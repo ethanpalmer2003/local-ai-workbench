@@ -13,7 +13,7 @@
 python -m scripts.tools.model_admin where "llamacpp/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp"
 python -m scripts.tools.model_admin add --category llms --group llamacpp --label "..." --filename "coding_models/..." --url "https://..." --in-use --apply --download
 python -m scripts.tools.model_admin remove "koboldcpp/model_model_XS" --apply
-python -m scripts.tools.model_admin replace "old/label" "new/label" --apply
+python -m scripts.tools.model_admin replace "old/label" "new/label" --apply --download
 python -m scripts.download.models.updates --only "koboldcpp/model_model_XXS"
 python -m scripts.download.models.model_sync
 ```
