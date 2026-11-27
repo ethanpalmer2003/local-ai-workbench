@@ -460,6 +460,17 @@ def touched_sections(paths: list[str]) -> set[str]:
     return sections
 
 
+def dead_code_targets(changed: list[str]) -> list[str]:
+    """The dead-code verdict reads the change set with deletions kept.
+
+    Every other code check reads a file that still exists, so a deleted path gives it nothing. The
+    dead-code verdict is the opposite: deleting a module is how a definition in a surviving file loses
+    its last reader, and the scan may be skipped only if every path it is given still has its upstream
+    names, which a deleted path never does.
+    """
+    return [path for path in changed if path.endswith(".py")]
+
+
 def _flag(argv: list[str], name: str) -> bool:
     return name in argv
 
@@ -491,7 +502,7 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
         ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
         ("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_files)),
         ("bare any", "\n=== BARE ANY ===", lambda: bare_any.main(python_files)),
-        ("dead code", "\n=== DEAD CODE ===", lambda: dead_code.scoped(python_files)),
+        ("dead code", "\n=== DEAD CODE ===", lambda: dead_code.scoped(dead_code_targets(changed))),
         ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
         ("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main(python_files)),
         ("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_files)),

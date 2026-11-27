@@ -23,8 +23,6 @@ Work that failed when last tried; the recorded state, not re-tested today. A dia
   cause, and if it runs the fault is in the rewrite prompt or the grading path. [Result](../scripts/tests/notes/OUTCOMES.md).
   ~30 min
 
-- [ ] Find why dead code survived the gate: `cleanup._report` was unused for a while without a finding, and the scoped scan is the suspect, since a definition left in an unchanged file goes unseen when its caller is deleted elsewhere and `verdict_cannot_change` then skips that file. Reproduce with a throwaway module and a caller in a second file, then decide whether the section scans the modules a change references. ~30 min
-
 - [ ] Make a ComfyUI update finish inside the run that started it: when the vendor updater script changed, `comfyui-rocm-updater.bat` starts `_updater_relaunch.bat` in its own console, which inherits the job's output pipe, does the work outside our log and stops at `pause`, so `update_frameworks --yes` printed UPDATED and never returned. Today it did update (`9f041c1`), and the window had to be stopped and the relaunch batch trashed by hand. Decide whether the wrapper follows `.last_update_hash` and stops the window it caused, or skips the app update and documents the manual step. ~45 min
 
 ## Needs your input
@@ -52,8 +50,6 @@ Code work that runs here without a live model.
 - [ ] Merge the two import rewriters (`rename_path` and `rewrite_imports`): they overlap, and the duplicate baseline records the shared block, so a merge needs a behavior-parity pass first. ~30-45 min
 
 - [ ] Re-validate the Lite audio patch after every KoboldCpp update: the unit tests use synthetic fixtures, so a changed upstream page breaks `patch_lite` only at serve time. Options are a post-install step in the framework updater that patches the live backend page and fails the update on an anchor miss, or a live check beside the speech tests that serves the installed page through the proxy. ~30 min
-
-- [ ] Decide whether the three file-set vocabularies stay split: `scripts/review/lists/sources.py` (maintained set), `scripts/review/lists/text_files.py` (tracked-text set) and `scripts/shared/changes.py` (changed set). The similarity pass found no shingle overlap, so options are keep all three (distinct meanings) or merge into one vocabulary with filters. ~20 min
 
 - [ ] Grow the speech workspace into the one screen that manages every default stack: [speech.html](../scripts/tests/ui/speech.html) with [launcher_speech.py](../scripts/launchers/launcher_speech.py) already drives the LLM, ASR and AudioCpp TTS arms with residency toggles, settings and a comparison tab, while image generation still starts through the ComfyUI and sd.cpp launchers with no shared screen. Add those arms in the same shape (load and unload, model pick, the same settings keys, a generated-image panel where the audio player sits), keep one settings contract across all of them, and cover the new controls with the front-end wiring check plus a comparison case beside [audiocpp_comparison.cjs](../scripts/tests/cases/audiocpp/audiocpp_comparison.cjs). ~4-6 h
 
