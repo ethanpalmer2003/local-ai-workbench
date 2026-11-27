@@ -282,6 +282,22 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertIn("exit", summary.failures[0])
         self.assertEqual(summary.available, [])
 
+    def test_the_updater_runs_under_the_relaunch_name_and_removes_its_copy(self):
+        # - that name disables the vendor's self-relaunch, whose second window would outlive this run
+        with (
+            CasePaths(__file__).temporary_directory() as folder,
+            patch.object(other_updates.subprocess, "run", return_value=Mock(returncode=0)) as run,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            dest = Path(folder)
+            exe = dest / "comfyui-rocm-updater.bat"
+            exe.write_text("@echo off\n", encoding="utf-8")
+            self.assertEqual(other_updates._run_updater(exe, dest), 0)
+            command = run.call_args.args[0]
+            self.assertEqual(Path(command[-1]).name, other_updates.RELAUNCH_NAME)
+            self.assertFalse((dest / other_updates.RELAUNCH_NAME).exists())
+            self.assertTrue(exe.is_file(), "the installed script is read, never rewritten")
+
     def test_a_run_prints_where_its_minutes_went(self):
         summary = updater.UpdateSummary()
         summary.timings["benchmarks/demo"] = {"check": 1.5, "update": 2.0}

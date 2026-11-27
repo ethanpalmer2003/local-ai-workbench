@@ -23,8 +23,6 @@ Work that failed when last tried; the recorded state, not re-tested today. A dia
   cause, and if it runs the fault is in the rewrite prompt or the grading path. [Result](../scripts/tests/notes/OUTCOMES.md).
   ~30 min
 
-- [ ] Make a ComfyUI update finish inside the run that started it: when the vendor updater script changed, `comfyui-rocm-updater.bat` starts `_updater_relaunch.bat` in its own console, which inherits the job's output pipe, does the work outside our log and stops at `pause`, so `update_frameworks --yes` printed UPDATED and never returned. Today it did update (`9f041c1`), and the window had to be stopped and the relaunch batch trashed by hand. Decide whether the wrapper follows `.last_update_hash` and stops the window it caused, or skips the app update and documents the manual step. ~45 min
-
 ## Needs your input
 Decisions only you can make.
 

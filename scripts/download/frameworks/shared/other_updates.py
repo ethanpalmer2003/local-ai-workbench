@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -222,19 +223,30 @@ def _pull_drift(folder: Path, drift: list[tuple[str, str, str, bool]]) -> None:
 
 
 def _run_updater(exe: Path, dest_dir: Path) -> int:
-    """Run the vendor updater attached and return its exit code.
+    """Run the vendor updater attached, under the name that suppresses its self-relaunch.
 
-    Detaching it into its own console made the run's summary wrong: a failed `git fetch` looked like a
-    finished update. Attached, its output joins the log and its exit code is this run's exit code; stdin
-    is closed so a trailing `pause` cannot wait for a keypress nobody will press.
+    When the vendor script itself changed, it copies the new one to `_updater_relaunch.bat`, starts it
+    in a second console and exits; that window does the work outside this run's output and stops at
+    `pause`, so a captured run waits forever. Running our copy under that same name takes the branch
+    away: the update runs in this process, robocopy still installs the new script from the clone, and
+    stdin is closed so the trailing `pause` cannot wait for a keypress nobody will press.
     """
     environment = os.environ.copy()
     environment["PIP_REQUIRE_VIRTUALENV"] = "false"
+    guard = exe if exe.name == RELAUNCH_NAME else dest_dir / RELAUNCH_NAME
+    if guard != exe:
+        shutil.copyfile(exe, guard)
     print("Status: UPDATING IN THIS RUN; output follows")
-    completed = subprocess.run(
-        ["cmd.exe", "/c", str(exe)], cwd=dest_dir, env=environment, stdin=subprocess.DEVNULL, check=False
-    )
+    try:
+        completed = subprocess.run(
+            ["cmd.exe", "/c", str(guard)], cwd=dest_dir, env=environment, stdin=subprocess.DEVNULL, check=False
+        )
+    finally:
+        guard.unlink(missing_ok=True)
     return completed.returncode
+
+
+RELAUNCH_NAME = "_updater_relaunch.bat"
 
 
 def _vendor_batch_state(
