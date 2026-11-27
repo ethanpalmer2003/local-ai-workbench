@@ -26,15 +26,19 @@ Work that failed when last tried; the recorded state, not re-tested today. A dia
 ## Needs your input
 Decisions only you can make.
 
-- [ ] Decide what to do with the HRX archive. None of the four retained patches applies to the current upstream heads (llama.cpp `76c3785b9`, HRX `b81ff778b`, rocm-systems `0ca1de96e9`), `tests/test-hrx-ops.cpp` no longer exists, and upstream has since landed its own IQ3_XXS decoding (#200, #175). Options: keep the tracked patches, snapshots and checkouts as a dated record, or trash the checkouts and snapshots and keep [the patch directory](../scripts/config/llamacpp/hrx-patches/README.md). ~15 min
-
-- [ ] Judge the Q2_K and Q4_K_M encoder pair on quality: both clips were saved and only timing was written up, so watch the two and record which one keeps. [Screen](reviews/COMFYUI-VIDEO-2026-11-09.md). ~15 min
-
 - [ ] Confirm the same armed gate on the next dsh start: OpenCode proved it end to end (a shell call was denied, `execute` stayed allowed, `graphify_stats` unlocked the turn), so only the dsh adapter's turn-steering is unexercised. [harness](../harness/README.md). ~5 min
+
+- [ ] Decide the fate of one inactive AudioCpp candidate whose installed copy does not match the Hub digest the new audit reads: re-download it (15.9 GiB), retire its [catalog](../scripts/config/models/catalog.json) entry, or keep it inactive and unverified. `model_admin digests` names it. ~15 min plus the transfer
+
+## Needs research
+Questions that need a comparison or a reading pass before any code is written.
 
 - [ ] Choose a documentation retrieval approach before building one: compare existing implementations and contextual-RAG variants (chunk-context augmentation, hybrid BM25 plus vectors, reranking) instead of hand-writing a chunker. [Anthropic contextual retrieval](https://www.anthropic.com/research/contextual-retrieval) is the reference design. The only embeddings available are the local server (`scripts/launchers/embeddings.py`, `embeddinggemma-2`): the OpenCode Go endpoint rejects outside clients (`x-opencode-session` required) and Zen is pay-as-you-go with no balance. [similarity](../scripts/review/SIMILARITY.md). ~1 h to compare, ~2-4 h to build
 
-- [ ] Decide the fate of one inactive AudioCpp candidate whose installed copy does not match the Hub digest the new audit reads: re-download it (15.9 GiB) or retire its [catalog](../scripts/config/models/catalog.json) entry. `model_admin digests` names it. ~15 min plus the transfer
+## Testing (needs model runs)
+Capability or quality checks that need the model stack; not failures.
+
+- [ ] Judge the Q2_K and Q4_K_M encoder pair on quality: both 5 s clips were saved with effectively equal timing and peak, so watch the two and record which keeps. [Screen](reviews/COMFYUI-VIDEO-2026-11-09.md). ~15 min
 
 ## Unattended
 Code work that runs here without a live model.
