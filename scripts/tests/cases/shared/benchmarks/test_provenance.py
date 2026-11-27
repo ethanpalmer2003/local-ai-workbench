@@ -129,14 +129,14 @@ class ProducerTests(unittest.TestCase):
         self.assertEqual(list(block["producer"]), [recorded])
 
     def test_a_matching_producer_is_not_reported(self):
-        path = Path(project_config.BASE_DIR) / "scripts/tools/capability_matrix.py"
+        path = Path(project_config.BASE_DIR) / "scripts/tools/reporting/capability_matrix.py"
         recorded = staleness.manifest([path], Path(project_config.BASE_DIR))
         self.assertEqual(provenance.changed_manifest(recorded), [])
 
     def test_a_changed_or_removed_producer_is_reported(self):
         self.assertEqual(
-            provenance.changed_manifest({"scripts/tools/capability_matrix.py": "0" * 64}),
-            ["scripts/tools/capability_matrix.py"],
+            provenance.changed_manifest({"scripts/tools/reporting/capability_matrix.py": "0" * 64}),
+            ["scripts/tools/reporting/capability_matrix.py"],
         )
         self.assertEqual(provenance.changed_manifest({"scripts/gone.py": "0" * 64}), ["scripts/gone.py"])
 

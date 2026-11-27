@@ -23,7 +23,7 @@ from scripts.download.models import DOWNLOAD_SECONDS, transfer, updates
 from scripts.download.models.hub_sources import parse_url
 from scripts.shared import consent
 from scripts.shared.tables import render_table
-from scripts.tools import model_admin
+from scripts.tools.maintenance import model_admin
 
 
 @dataclass

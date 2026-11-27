@@ -26,7 +26,8 @@ from scripts.review.checks.inventory_code import maintained_python
 from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
 from scripts.tests import validate
-from scripts.tools import cleanup, stage_runner
+from scripts.tools import stage_runner
+from scripts.tools.maintenance import cleanup
 
 # - a function past this many lines carries more than one idea, which a reader has to judge rather than fix
 LONG_FUNCTION = 60

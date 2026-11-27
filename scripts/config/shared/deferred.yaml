@@ -4,14 +4,14 @@
 # short, `os` when another operating system is needed, `vendor` when the GPU vendor is, `performance`
 # when a measured screen put it behind what is selected, and `unplanned` when no work is scheduled.
 # A capability row names the same thing by its subject, so the matrix reads its reason here.
-# Table view: python -m scripts.tools.yaml_table scripts/config/shared/deferred.yaml
+# Table view: python -m scripts.tools.reporting.yaml_table scripts/config/shared/deferred.yaml
 - thing: Fish Audio Drama 3, and every comparison of it
   kind: model
   cause: capacity
   subject: shared/drama3_offload
   reason: the installed 15.9 GiB TTS model ran at best RTF 1.21 here, slower than real time, so this machine cannot carry it
   revisit: a larger-memory target or a smaller conversion exists
-  source: scripts/tools/capability_matrix.py, scripts/benchmarks/audit_timing.py
+  source: scripts/tools/reporting/capability_matrix.py, scripts/benchmarks/audit_timing.py
 - thing: HRX llama.cpp
   kind: build
   cause: unplanned
@@ -24,14 +24,14 @@
   subject: probes/hrx_updates
   reason: HRX work is paused by the user, so its update probe stays out of the rerun set
   revisit: HRX returns
-  source: scripts/tools/capability_matrix.py
+  source: scripts/tools/reporting/capability_matrix.py
 - thing: llama.cpp backend benchmark
   kind: row
   cause: unplanned
   subject: llamacpp/benchmark_backends
   reason: its comparison arm is the paused HRX build, so the row cannot be judged while HRX is parked
   revisit: HRX returns
-  source: scripts/tools/capability_matrix.py
+  source: scripts/tools/reporting/capability_matrix.py
 - thing: Avalon
   kind: framework
   cause: performance

@@ -11,7 +11,7 @@ from scripts.config import paths
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import native_build
 from scripts.download.frameworks.llamacpp import rdna_build
-from scripts.tools import rocm_inventory
+from scripts.tools.diagnostics import rocm_inventory
 
 
 class ConfigPathTests(unittest.TestCase):

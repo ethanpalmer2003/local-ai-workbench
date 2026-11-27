@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.tests.shared.paths import CasePaths
-from scripts.tools import locate_files
+from scripts.tools.diagnostics import locate_files
 
 
 class LocateTests(unittest.TestCase):

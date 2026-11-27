@@ -12,7 +12,7 @@ import time
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
-from scripts.tools.capability_matrix import CATEGORY as _CATEGORIES
+from scripts.tools.reporting.capability_matrix import CATEGORY as _CATEGORIES
 
 # - category -> whole-run budget in seconds; the matrix owns which category a row is
 CATEGORY_SECONDS = {"smoke": 90, "probe": 300, "benchmark": 900}

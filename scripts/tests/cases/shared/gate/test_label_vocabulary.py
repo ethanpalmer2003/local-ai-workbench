@@ -13,7 +13,8 @@ from scripts.launchers import launcher_config as cfg
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.model_checks import requires_model_check
 from scripts.tests.shared.native_suites import SUITES
-from scripts.tools import capability_matrix, probe_runner
+from scripts.tools import probe_runner
+from scripts.tools.reporting import capability_matrix
 
 BUDGET_CLASSES = {"smoke", "probe", "benchmark"}
 SECTIONS = {"defaults", "alternatives"}

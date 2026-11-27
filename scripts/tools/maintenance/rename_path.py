@@ -1,8 +1,8 @@
 """Rename a tracked file or folder and repoint every reference in the same change.
 
 Run from C:/AI:
-  python -m scripts.tools.rename_path --move notes/OLD.md=notes/NEW.md
-  python -m scripts.tools.rename_path --move notes/OLD.md=notes/NEW.md --apply
+  python -m scripts.tools.maintenance.rename_path --move notes/OLD.md=notes/NEW.md
+  python -m scripts.tools.maintenance.rename_path --move notes/OLD.md=notes/NEW.md --apply
 
 The move is `git mv`, so history follows the path. References are the basenames, repo-relative
 paths, dotted module names and `from package import module` imports that appear in Markdown,
@@ -25,7 +25,7 @@ from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 from scripts.shared import consent
-from scripts.tools.rewrite_imports import EXCLUDED
+from scripts.tools.maintenance.rewrite_imports import EXCLUDED
 
 # - the workspace and generated trees this repository does not own, so a source path is never a reference there
 PRUNE = EXCLUDED | {"data", "frameworks", "trash", "graphify-out"}

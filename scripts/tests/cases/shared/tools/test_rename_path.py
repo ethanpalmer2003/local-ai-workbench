@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.tests.shared.paths import CasePaths
-from scripts.tools import rename_path
+from scripts.tools.maintenance import rename_path
 
 
 class MoveParsingTests(unittest.TestCase):
@@ -87,7 +87,9 @@ class ReferenceRewriteTests(unittest.TestCase):
             (root / "notes").mkdir()
             (root / "notes" / "doc.md").write_text("See [labels](OLD-INDEX.md) and OLD-INDEX.md.\n", encoding="utf-8")
             (root / "script.py").write_text('PATH = "notes/OLD-INDEX.md"\n', encoding="utf-8")
-            (root / "run.bat").write_text("python -m scripts.tools.yaml_table notes\\OLD-INDEX.md\n", encoding="utf-8")
+            (root / "run.bat").write_text(
+                "python -m scripts.tools.reporting.yaml_table notes\\OLD-INDEX.md\n", encoding="utf-8"
+            )
             moves = {"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}
             changed = rename_path.rewrite_references(moves, dry_run=False, root=root)
             self.assertEqual(len(changed), 3)

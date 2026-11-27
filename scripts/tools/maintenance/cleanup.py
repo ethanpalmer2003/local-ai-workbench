@@ -1,6 +1,6 @@
 """Clean the local trees: run evidence, the state logs the runner writes, and the trash itself.
 
-`python -m scripts.tools.cleanup --dry-run` says what would move; `--apply` moves it. Run evidence keeps the
+`python -m scripts.tools.maintenance.cleanup --dry-run` says what would move; `--apply` moves it. Run evidence keeps the
 newest run per case and outcome and anything a tracked file cites, so a superseded run leaves while the
 evidence behind a written decision stays. Output and state move under `trash_root()`; `empty_trash` here is the
 one owner of deleting what the trash holds, and the gate calls it with `TRASH_DAYS`.
@@ -18,7 +18,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.shared.file_sets import tracked_files
 from scripts.shared.tables import render_table
-from scripts.tools import state_cleanup
+from scripts.tools.maintenance import state_cleanup
 
 # - the two evidence roots, and the run-directory name shape they both use
 OUTPUT_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)

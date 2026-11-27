@@ -27,7 +27,7 @@ class TestSelection(unittest.TestCase):
 
     def test_a_module_name_maps_files_and_packages(self):
         cases = (
-            ("scripts/tools/model_admin.py", "scripts.tools.model_admin"),
+            ("scripts/tools/maintenance/model_admin.py", "scripts.tools.maintenance.model_admin"),
             ("scripts/tools/__init__.py", "scripts.tools"),
             ("notes/TODO.md", None),
             ("README.md", None),
@@ -186,7 +186,9 @@ class TestSelection(unittest.TestCase):
             kept = scoped_selection.select_test_classes(
                 DEFAULT_CLASSES, change_set=["scripts/launchers/audiocpp/audiocpp_proxy.py"]
             )
-            dropped = scoped_selection.select_test_classes(DEFAULT_CLASSES, change_set=["scripts/tools/rename_path.py"])
+            dropped = scoped_selection.select_test_classes(
+                DEFAULT_CLASSES, change_set=["scripts/tools/maintenance/rename_path.py"]
+            )
         self.assertEqual(kept.kept, (ProxyHTTP,), "a proxy change keeps the loopback tests that drive it")
         self.assertEqual(dropped.kept, (), "nothing outside the launcher wiring keeps the block")
 

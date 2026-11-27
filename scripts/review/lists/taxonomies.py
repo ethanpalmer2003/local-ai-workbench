@@ -22,7 +22,7 @@ from scripts.launchers import launcher_config as cfg
 from scripts.review.lists import entry_points
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.native_suites import SUITES
-from scripts.tools import capability_matrix
+from scripts.tools.reporting import capability_matrix
 
 GROUPINGS_INDEX = project_cfg.BASE_DIR / "notes" / "GROUPINGS-INDEX.md"
 
@@ -102,13 +102,13 @@ def build_taxonomies() -> dict[str, Taxonomy]:
         "Budget class": Taxonomy(
             "Budget class",
             "check-run",
-            "scripts/tools/capability_matrix.py",
+            "scripts/tools/reporting/capability_matrix.py",
             frozenset(capability_matrix.CATEGORY.values()),
         ),
         "Capability section": Taxonomy(
             "Capability section",
             "check-run",
-            "scripts/tools/capability_matrix.py",
+            "scripts/tools/reporting/capability_matrix.py",
             frozenset(capability_matrix.SECTION.values()),
         ),
         "ASR engine": Taxonomy(

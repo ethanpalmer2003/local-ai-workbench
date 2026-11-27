@@ -1,6 +1,6 @@
 """Find files by suffix under the repository's known roots, without walking the whole data tree.
 
-`python -m scripts.tools.locate_files .gguf` answers "where are the weights" in a bounded depth, so no
+`python -m scripts.tools.diagnostics.locate_files .gguf` answers "where are the weights" in a bounded depth, so no
 caller needs a recursive scan of `data/` or `frameworks/`.
 """
 

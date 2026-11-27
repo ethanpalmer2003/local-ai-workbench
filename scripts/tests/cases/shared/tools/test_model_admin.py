@@ -8,7 +8,7 @@ from unittest.mock import ANY, patch
 from scripts.config import models as model_cfg
 from scripts.config.models.types import ModelDownload
 from scripts.tests.shared.paths import CasePaths
-from scripts.tools import model_admin
+from scripts.tools.maintenance import model_admin
 
 
 class ModelAdminTests(unittest.TestCase):
