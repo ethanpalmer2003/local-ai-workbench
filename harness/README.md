@@ -56,6 +56,9 @@ checks each nested call, which still fires the hook. The machine's `opencode.jso
 The server reads the graph file as it stands, so a rebuild stays a separate step: the dsh `/graphify` command or the
 `graphify` CLI, which reports in `graph_stats` when the graph is older than `HEAD`.
 
+Web search comes from the Exa MCP server at `https://mcp.exa.ai/mcp`, which needs no credential; OpenCode's built-in
+`websearch` has no provider configured here and cancels, so an agent should use `web_search_exa` and `web_fetch_exa`.
+
 ## Checks
 
 `node --test harness/policies/policies.test.js harness/policies/adapters.test.js` runs the model-free policy and
