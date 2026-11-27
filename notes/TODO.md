@@ -47,8 +47,6 @@ Code work that runs here without a live model.
 
 - [ ] Grow the speech workspace into the one screen that manages every default stack: [speech.html](../scripts/tests/ui/speech.html) with [launcher_speech.py](../scripts/launchers/launcher_speech.py) already drives the LLM, ASR and AudioCpp TTS arms with residency toggles, settings and a comparison tab, while image generation still starts through the ComfyUI and sd.cpp launchers with no shared screen. Add those arms in the same shape (load and unload, model pick, the same settings keys, a generated-image panel where the audio player sits), keep one settings contract across all of them, and cover the new controls with the front-end wiring check plus a comparison case beside [audiocpp_comparison.cjs](../scripts/tests/cases/audiocpp/audiocpp_comparison.cjs). ~4-6 h
 
-- [ ] Consolidate the llama.cpp profile runner onto `trial.running_server`; the hand-rolled lifecycle is live-only, so the change needs a run that proves identical results. ~1 h
-
 ## Nice to have, deferred
 Quality comparisons and swaps that wait on time, a release or an install. Not failures.
 

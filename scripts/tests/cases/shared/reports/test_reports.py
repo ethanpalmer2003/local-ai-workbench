@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from scripts.benchmarks import amalgamate_benchmarks as summaries
 from scripts.benchmarks.llamacpp import benchmark_llamacpp_profiles as benchmark
+from scripts.benchmarks.llamacpp import trial
 from scripts.shared.timing import timed
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
@@ -18,8 +19,8 @@ class ReportOutputs(unittest.TestCase):
             with (
                 patch.object(benchmark, "output", output),
                 patch.object(benchmark.launch_util, "launch_process"),
-                patch.object(benchmark, "await_http"),
-                patch.object(benchmark, "stop_server"),
+                patch.object(trial, "await_http"),
+                patch.object(trial, "stop_server"),
                 patch.object(benchmark, "post_json", return_value={"choices": [{"message": {"content": "answer"}}]}),
             ):
                 for profile in ("swift15", "swift15-mtp-notemplate"):
