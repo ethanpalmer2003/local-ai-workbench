@@ -66,6 +66,29 @@ class ModelUpdatesTests(unittest.TestCase):
         self.assertEqual(updates._size(2 * 1024**3), "2.0 GiB")
         self.assertEqual(updates._size(None), "-")
 
+    def test_an_lfs_digest_is_read_from_the_field_the_client_publishes(self) -> None:
+        self.assertEqual(updates.lfs_digest(SimpleNamespace(lfs=SimpleNamespace(sha256="abc"))), "abc")
+        # - hub clients before 0.24 called the same value `oid`
+        self.assertEqual(updates.lfs_digest(SimpleNamespace(lfs=SimpleNamespace(oid="def"))), "def")
+        self.assertIsNone(updates.lfs_digest(SimpleNamespace(lfs=None)))
+
+    def test_a_verified_check_compares_the_published_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "weights.gguf"
+            path.write_bytes(b"weights")
+            digest = transfer.file_digest(path)
+            hub = FakeHub({})
+            sibling = SimpleNamespace(rfilename="weights.gguf", size=7, lfs=SimpleNamespace(sha256="0" * 64))
+            with patch.object(updates, "_pinned", return_value=(sibling, SimpleNamespace(repo_id="o/r"))):
+                self.assertEqual(
+                    updates.check(_model("https://huggingface.co/o/r", path), hub, verify=True).source, "changed"
+                )
+            sibling.lfs.sha256 = digest
+            with patch.object(updates, "_pinned", return_value=(sibling, SimpleNamespace(repo_id="o/r"))):
+                self.assertEqual(
+                    updates.check(_model("https://huggingface.co/o/r", path), hub, verify=True).source, "ok"
+                )
+
     def test_matching_source_and_size_is_ok(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "family.gguf"

@@ -5,6 +5,8 @@
   moves installed files to C:/AI/trash, and refuses when runtime references remain.
 - `replace OLD NEW --apply` rewrites active references, removes the old catalog
   entry, and moves the old weights to trash. Strata native configs are a boundary.
+- `digests --apply` records a missing sha256 from the Hub's LFS oid, but only where
+  the installed file hashes to it; a mismatch is reported and nothing is written.
 """
 
 import argparse
@@ -16,13 +18,16 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+import huggingface_hub
+
 from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import catalog
 from scripts.config.trash import trash_dir
-from scripts.download.models import download_catalog, model_sync
+from scripts.download.models import download_catalog, model_sync, transfer, updates
 from scripts.download.models import download_catalog as download
 from scripts.shared.paths import display_path
+from scripts.shared.tables import render_table
 
 
 @dataclass(frozen=True)
@@ -403,6 +408,63 @@ def command_add(args: argparse.Namespace) -> int:
     return run_model_sync()
 
 
+def _digest_state(model: model_cfg.ModelDownload, api: updates.Hub) -> tuple[str, str | None]:
+    """What the audit can say about one installed entry, and the digest when it may be recorded."""
+    if model.sha256 or not model.path.is_file():
+        return "", None
+    digest = updates.upstream_digest(model, api)
+    if digest is None:
+        return "no upstream digest", None
+    if transfer.file_digest(model.path) != digest:
+        return "MISMATCH", None
+    return "record", digest
+
+
+def _apply_digests(recorded: dict[str, str]) -> None:
+    """Write the digests into the file that lists each entry, in place, so the catalog keeps its order."""
+    homes = {catalog.entry_home(label) for label in recorded}
+    stamp = str(time.time_ns())
+    for home in homes:
+        backup_file(home, stamp)
+    for home in sorted(homes):
+        entries = catalog.load_entries(home)
+        for entry in entries:
+            if str(entry.get("label")) in recorded:
+                entry["sha256"] = recorded[str(entry["label"])]
+        catalog.save_catalog(entries, home)
+    catalog.write_ids()
+    print(f"[OK] recorded {len(recorded)} digest(s)")
+
+
+def command_digests(apply: bool) -> int:
+    """Record a missing sha256 from the Hub's LFS oid, after the installed file proves equal.
+
+    The Hub publishes the digest at the pinned revision; the installed copy is hashed first, so a file
+    that drifted is reported instead of being given a digest it does not have.
+    """
+    api = huggingface_hub.HfApi(token=project_cfg.HF_TOKEN)
+    rows: list[tuple[str, str, str]] = []
+    recorded: dict[str, str] = {}
+    mismatched = 0
+    for model in model_cfg.MODELS:
+        state, digest = _digest_state(model, api)
+        if not state:
+            continue
+        rows.append((model.label, state, digest[:12] if digest else "-"))
+        if state == "record" and digest:
+            recorded[model.label] = digest
+        elif state == "MISMATCH":
+            mismatched += 1
+    print(render_table(rows, ("entry", "state", "sha256")))
+    if not recorded:
+        print("[OK] no missing digest could be recorded")
+    elif not apply:
+        print(f"[Dry run] Re-run with --apply to record {len(recorded)} digest(s).")
+    else:
+        _apply_digests(recorded)
+    return int(bool(mismatched))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -434,6 +496,8 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--apply", action="store_true")
     add.add_argument("--overlay", action="store_true", help="Append to the input overlay instead of the catalog")
     add.add_argument("--download", action="store_true", help="Download after adding")
+    digests = sub.add_parser("digests", help="Record a missing sha256 from the Hub when the file matches it")
+    digests.add_argument("--apply", action="store_true", help="Write the digests into the owning catalog")
     args = parser.parse_args(argv)
     if args.command in ("status", "where"):
         model = model_for(args.label)
@@ -445,6 +509,8 @@ def main(argv: list[str] | None = None) -> int:
         if old.label == new.label:
             parser.error("old and new are the same catalog entry")
         return command_replace(old, new, args.apply, args.include_docs, args.include_tests, args.download)
+    if args.command == "digests":
+        return command_digests(args.apply)
     return command_add(args)
 
 

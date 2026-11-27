@@ -108,6 +108,23 @@ def _pinned(api: Hub, model: ModelDownload) -> tuple[Any, Any] | None:
     return sibling, source
 
 
+def lfs_digest(sibling: object) -> str | None:
+    """The sha256 of an LFS object; the Hub client names it `sha256`, older releases `oid`."""
+    lfs = getattr(sibling, "lfs", None)
+    if lfs is None:
+        return None
+    return getattr(lfs, "sha256", None) or getattr(lfs, "oid", None)
+
+
+def upstream_digest(model: ModelDownload, api: Hub) -> str | None:
+    """The sha256 the Hub publishes for the pinned file, or None when it publishes none."""
+    pinned = _pinned(api, model)
+    if pinned is None:
+        return None
+    sibling, _source = pinned
+    return lfs_digest(sibling)
+
+
 def check(model: ModelDownload, api: Hub, verify: bool = False) -> Row:
     installed = _installed(model)
     label, size = model.label, _size(installed)
@@ -124,8 +141,7 @@ def check(model: ModelDownload, api: Hub, verify: bool = False) -> Row:
     upstream = _size(upstream_bytes)
     if installed and upstream_bytes and installed != upstream_bytes:
         return Row(label, "changed", size, upstream, newer, upstream_bytes)
-    lfs = getattr(sibling, "lfs", None)
-    expected = getattr(lfs, "oid", None) if lfs is not None else None
+    expected = lfs_digest(sibling)
     if verify and expected and installed and expected != file_digest(model.path):
         return Row(label, "changed", size, upstream, newer, upstream_bytes)
     return Row(label, "ok", size, upstream, newer, upstream_bytes)
