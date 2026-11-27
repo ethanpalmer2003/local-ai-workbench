@@ -78,8 +78,9 @@ export class RetrievalGate {
     return this.matches(name);
   }
 
-  /** Whether the gate refuses this call; the adapter adds the fail-open check for a visible index. */
+  /** Whether the gate refuses this call; an allow entry always passes and never satisfies the gate. */
   blocked(name, args) {
+    if (this.allowedNames.has(name)) return false;
     if (this.required !== true || this.satisfied === true) return false;
     return !this.isRetrieval(name, args);
   }
