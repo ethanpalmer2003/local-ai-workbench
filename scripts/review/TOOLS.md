@@ -1,4 +1,4 @@
-# Code validation tooling
+﻿# Code validation tooling
 
 What runs today.
 
@@ -52,7 +52,7 @@ Measured on this machine; only the last two open a model or service. When to run
 | `docs.py` | doc roles, budgets, links, anchors, model names |
 | `model_references.py` | catalog ids, workflow defaults, AudioCpp runtime ids/paths |
 | [frontend wiring](FRONTEND-WIRING.md) | asset targets resolve, DOM ids exist, settings keys both emitted and provided |
-| `inventory_code.py` | inventory, file/function size, inline suppressions; `--complexity-debt` regenerates `GENERATED-COMPLEXITY-DEBT.md` |
+| `inventory_code.py` | inventory, file/function size, inline suppressions; `--complexity-debt` regenerates `lists/GENERATED-COMPLEXITY-DEBT.md` |
 | the overlay's private audit | personal names, private addresses, secrets and large files; absent on a clone with no overlay, so the gate reports a skip rather than a pass |
 | `dynamic_imports.py` | static imports; five loaders exempt |
 | `audit_timing.py` | which benchmark runners use the shared timing contract |
@@ -61,7 +61,7 @@ Measured on this machine; only the last two open a model or service. When to run
 
 Both ruff modes cover the repository root, `*.py`/`*.pyi` only, excluding `.venv`, `frameworks`, `data`, `trash`, `state`, run outputs and `ids.py`. Codespell reads tracked Python and Markdown.
 
-Lint gates at the [McCabe limit](../../.agents/CODE.md). Anything above it is listed in `GENERATED-COMPLEXITY-DEBT.md` and has to be split; the ledger is the only place debt is recorded. The table is currently empty. `S101` is ignored under `scripts/tests`; `S603/S606/S607/S310` repo-wide because known local executables and curated URLs are intended.
+Lint gates at the [McCabe limit](../../.agents/CODE.md). Anything above it is listed in `lists/GENERATED-COMPLEXITY-DEBT.md` and has to be split; the ledger is the only place debt is recorded. The table is currently empty. `S101` is ignored under `scripts/tests`; `S603/S606/S607/S310` repo-wide because known local executables and curated URLs are intended.
 
 ## Deliberately absent
 

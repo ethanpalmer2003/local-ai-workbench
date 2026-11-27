@@ -49,7 +49,7 @@ def save_file_baseline(rows: list[BaselineRow]) -> None:
 
 # - function size is reported for context; the one gate is ruff's McCabe complexity
 LARGEST_FUNCTIONS = 20
-DEBT_DOC = project_cfg.SCRIPTS_DIR / "review" / "GENERATED-COMPLEXITY-DEBT.md"
+DEBT_DOC = project_cfg.SCRIPTS_DIR / "review" / "lists" / "GENERATED-COMPLEXITY-DEBT.md"
 DEBT_PREAMBLE = (
     "# McCabe debt",
     "",
