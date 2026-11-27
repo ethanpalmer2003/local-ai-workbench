@@ -33,8 +33,29 @@ server, so the one adapter covers both clients. Load it by path in `opencode.jso
 { "plugins": ["C:/AI/harness/opencode/guards"] }
 ```
 
-The hook shapes follow the V2 plugin docs; no live OpenCode server has loaded it yet, so a first start should check
-that a refused call reaches the model as the policy's reason.
+The hook shapes follow the V2 plugin docs; the loaded plugin refuses a live scan and a live script write. The retrieval
+gate needs an index tool: the graphify MCP server serves the same `graphify-out/graph.json` the dsh plugin uses, as a
+direct tool list rather than Code Mode, so `graphify_*` names satisfy the gate and every call stays visible to the
+hooks. The machine's `opencode.json(c)` carries both entries:
+
+```jsonc
+{
+  "plugins": ["C:/AI/harness/opencode/guards"],
+  "mcp": {
+    "servers": {
+      "graphify": {
+        "type": "local",
+        "command": ["graphify-mcp", "C:/AI/graphify-out/graph.json"],
+        "cwd": "C:/AI",
+        "codemode": false
+      }
+    }
+  }
+}
+```
+
+Keep `codemode: false`: Code Mode groups the tools behind one `execute` call, which the gate would have to allow
+unconditionally, and the gate could no longer tell a lookup from a read.
 
 ## Checks
 

@@ -8,4 +8,4 @@ The `auto-rag` profile bundle forces code questions through the index first. Beh
 4. The gate fails open: if no retrieval tool is visible (index plugin down), everything is allowed.
 5. Each new user message re-arms; state is per agent, so subagents are gated independently.
 
-Limits: a lookup can succeed with useless results and still disarm the gate; the gate compels retrieval, not good use of it. The turn-steer cap means a stubborn answer eventually goes through. Config: `maxSteers` (default 2), `extraAllow` tool names, `extraRetrieval` regex sources.
+Limits: a lookup can succeed with useless results and still disarm the gate; the gate compels retrieval, not good use of it. The turn-steer cap means a stubborn answer eventually goes through. The OpenCode adapter needs a retrieval tool of its own: `graphify-mcp` serves the same `graphify-out/graph.json` as a direct MCP tool list, so `graphify_*` names satisfy the gate. Config: `maxSteers` (default 2), `extraAllow` tool names, `extraRetrieval` regex sources.
