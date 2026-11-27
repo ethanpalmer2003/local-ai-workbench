@@ -1,0 +1,95 @@
+/** Checks the shared guard policies without a harness, a model or a service. */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { scanRefusal, unboundedScan } from './deep_scan.js';
+import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
+import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
+
+const WORKSPACE = 'C:/AI';
+const HEAVY = { roots: ['data', 'frameworks', 'trash'], trees: ['scripts/state', 'scripts/runs'] };
+
+test('a recursive shell scan of an ignored tree is refused', () => {
+  assert.equal(unboundedScan('Get-ChildItem C:\\AI\\data -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local ignored tree');
+  assert.equal(scanRefusal({ tool: 'pwsh', input: { command: 'Get-ChildItem data -Recurse' } }, WORKSPACE, HEAVY).startsWith('Scan of a local ignored tree'), true);
+});
+
+test('a recursive scan rooted above the ignored trees is refused', () => {
+  assert.equal(unboundedScan('Get-ChildItem scripts -Recurse', WORKSPACE, HEAVY), 'its root contains the ignored trees under scripts');
+});
+
+test('a recursive flag with no root starts at the workspace root', () => {
+  assert.equal(unboundedScan('Get-ChildItem -Recurse', WORKSPACE, HEAVY), 'it names no folder, so it starts at the workspace root');
+});
+
+test('a bounded listing and a quoted flag pass', () => {
+  assert.equal(unboundedScan('Get-ChildItem data\\models -Filter *.gguf', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Select-String -Path docs.md -Pattern "-Recurse"', WORKSPACE, HEAVY), '');
+});
+
+test('a search tool naming an ignored tree is refused', () => {
+  assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
+  assert.notEqual(scanRefusal({ tool: 'grep', input: { path: 'C:/AI/frameworks/x' } }, WORKSPACE, HEAVY), '');
+  assert.equal(scanRefusal({ tool: 'glob', input: { path: 'scripts' } }, WORKSPACE, HEAVY), '');
+  assert.equal(scanRefusal({ tool: 'read', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
+});
+
+test('an ad-hoc stack script outside the workspace is refused, one inside is allowed', () => {
+  const body = 'from scripts.launchers.koboldcpp import launch_module';
+  assert.equal(adhocScript(WORKSPACE, '%USERPROFILE%/start.py', body), true);
+  assert.equal(adhocScript(WORKSPACE, 'C:/AI/scripts/tests/probe.py', body), false);
+  assert.equal(adhocScript(WORKSPACE, '%USERPROFILE%/start.txt', body), false);
+  assert.notEqual(launcherRefusal({ tool: 'write', input: { path: '%USERPROFILE%/start.py', content: body } }, WORKSPACE), '');
+});
+
+test('running such a file outside the workspace is refused', () => {
+  const readFile = () => 'import launch_module';
+  assert.equal(adhocRun(WORKSPACE, 'python %USERPROFILE%/start.py', readFile), '%USERPROFILE%/start.py');
+  assert.equal(adhocRun(WORKSPACE, 'python scripts/tests/probe.py', readFile), '');
+  assert.equal(adhocRun(WORKSPACE, 'python %USERPROFILE%/plain.py', () => 'print(1)'), '');
+});
+
+test('a code question arms the gate and an index lookup disarms it', () => {
+  const gate = new RetrievalGate();
+  gate.arm('where is the caller of launch_module');
+  assert.equal(gate.blocked('read', {}), true);
+  assert.equal(gate.blocked('cbm_search', {}), false);
+  gate.satisfy('cbm_search', {}, { isError: false, content: ['hit'] });
+  assert.equal(gate.blocked('read', {}), false);
+});
+
+test('a failed lookup does not disarm the gate and seeks stay capped', () => {
+  const gate = new RetrievalGate({ maxSteers: 2 });
+  gate.arm('explain the architecture of the launcher');
+  gate.satisfy('cbm_search', {}, { isError: true, content: ['error'] });
+  assert.equal(gate.blocked('read', {}), true);
+  assert.equal(gate.steerText(), STEER_TEXT);
+  assert.equal(gate.steerText(), STEER_TEXT);
+  assert.equal(gate.steerText(), '');
+  assert.equal(gate.steers, 2);
+});
+
+test('plain discussion, an allow entry and a new prompt reset the gate', () => {
+  const gate = new RetrievalGate({ allow: ['cbm_search'] });
+  gate.arm('hello there');
+  assert.equal(gate.blocked('read', {}), false);
+  gate.arm('find the bug in this file');
+  assert.equal(gate.isRetrieval('cbm_search', {}), false);
+  gate.arm('hello again');
+  assert.equal(gate.blocked('read', {}), false);
+});
+
+test('the denial names the index tools and the steers share one state', () => {
+  const gates = new RetrievalGates({ maxSteers: 1 });
+  gates.for('a').arm('where is the caller');
+  assert.equal(gates.for('a'), gates.for('a'));
+  assert.equal(gates.for('a').blocked('glob', {}), true);
+  assert.equal(DENY_REASON.includes('cbm_search'), true);
+  assert.equal(gates.for('b').blocked('glob', {}), false);
+});
+
+test('an invalid steer cap is rejected', () => {
+  assert.throws(() => new RetrievalGate({ maxSteers: -1 }), /invalid maxSteers/);
+  assert.throws(() => new RetrievalGate({ maxSteers: 1.5 }), /invalid maxSteers/);
+});
