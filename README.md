@@ -2,7 +2,7 @@
 
 A Windows-first workbench for local AI frameworks: installation, weights, configuration, launching and
 recorded evidence per engine. It serves two jobs: comparing frameworks that offer similar capabilities,
-and tuning single frameworks for one AMD device, an RX 7800 XT with 16 GB VRAM and 32 GB DDR5 RAM.
+and tuning one framework for a single device and memory budget.
 
 ## What the workspace adds
 
@@ -16,23 +16,24 @@ make them comparable:
 
 ## Comparing and tuning
 
-Frameworks are measured alone and in combined workflows that replicate real use: a multilingual LLM
-with speech and recognition behind one gateway, or a quantized LLM with a tuned inference engine and an
-agent harness. A workflow states what a framework must provide, and a stack that cannot meet it is
-refused at launch. Similar functions are compared across frameworks, for example TTS in Lemonade,
-KoboldCpp and AudioCpp.
+Frameworks are measured alone and in combined workflows that replicate real use: a language model with
+speech and recognition behind one gateway, or a quantized model with a tuned inference engine and an
+agent harness. A workflow states what a stack must provide, and a stack that cannot meet it is refused at
+launch. Similar functions are compared across engines; the comparable set, its weights and its workflows
+are the ones configured in the repository, for example the [model catalog](scripts/config/models/catalog.json).
 
-Tuning keeps the workload fixed and changes one variable for this device: ROCm against Vulkan builds,
-context and offload settings, quantization and batch size. Applied to llama.cpp, Strata, ComfyUI and
-SD.cpp. Both jobs follow the same evidence rule.
+Tuning keeps the workload fixed and changes one variable for this machine: the GPU runtime and build
+variant, context and offload settings, quantization and batch size. The engines, runtimes and builds
+tuned here are the configured ones, for example the [component configuration](scripts/config/project_config.py);
+a component's own guide carries its settings. Both jobs follow the same evidence rule.
 
 ## Evidence
 
 A long run records the workspace and framework commits, the digest of the script that produced it,
-weight identity, effective settings, corpus revision and manifest hash. Recognition is scored with word and
-character error rates against a pinned corpus holding twenty clips each in English, Spanish, French and
-Japanese; only the English clips have been scored so far. Synthesized speech is checked against the requested
-text. Methods are in [scripts/benchmarks/README.md](scripts/benchmarks/README.md).
+weight identity, effective settings, corpus revision and manifest hash. Recognition is scored with word
+and character error rates against a pinned multilingual corpus, whose languages and clips are recorded
+with its manifest. Synthesized speech is checked against the requested text. Methods are in
+[scripts/benchmarks/README.md](scripts/benchmarks/README.md).
 
 ## In progress
 
@@ -44,6 +45,6 @@ not yet made.
 
 Launchers are in [bat/](bat); code, configuration and setup in [scripts/](scripts/README.md); notes in
 [notes/](notes/); working rules in [AGENTS.md](AGENTS.md), indexed by the [working rules index](.agents/README.md);
-host configuration added to DeepSeek Harness in [harness/](harness/README.md). The `data/`,
+host configuration overlays and tool policies in [harness/](harness/README.md). The `data/`,
 `frameworks/` and `trash/` folders are not tracked by Git; see [onboarding](notes/ONBOARDING.md) to
 recreate the installations.

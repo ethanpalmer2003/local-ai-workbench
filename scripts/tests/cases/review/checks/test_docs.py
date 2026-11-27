@@ -362,5 +362,24 @@ class RunningListTests(unittest.TestCase):
         self.assertEqual(docs.running_list_issues("notes/TODO.md", text), [])
 
 
+class PathSpanTests(unittest.TestCase):
+    def test_an_existing_repo_path_in_inline_code_passes(self):
+        self.assertEqual(docs.path_span_issues("scripts/README.md", "See `scripts/config/models/catalog.json`."), [])
+
+    def test_a_missing_repo_path_in_inline_code_is_reported(self):
+        issues = docs.path_span_issues("scripts/README.md", "See `scripts/config/models/missing.json`.")
+        self.assertEqual(len(issues), 1)
+        self.assertIn("missing path", issues[0])
+
+    def test_a_path_from_the_document_folder_is_resolved_there(self):
+        self.assertEqual(docs.path_span_issues("scripts/review/README.md", "Run `checks/layout.py`."), [])
+        issues = docs.path_span_issues("scripts/review/README.md", "Run `checks/missing.py`.")
+        self.assertEqual(len(issues), 1)
+
+    def test_a_placeholder_and_an_untracked_root_are_not_paths(self):
+        text = "`scripts/tools/<group>.<module>` and `data/huggingface/models/x.gguf`."
+        self.assertEqual(docs.path_span_issues("scripts/README.md", text), [])
+
+
 if __name__ == "__main__":
     unittest.main()
