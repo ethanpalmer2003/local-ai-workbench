@@ -31,6 +31,35 @@ def download_model(model: ModelDownload, range_download: bool = False, resume_fi
     transfer.download(model)
 
 
+def _verify(models: list[ModelDownload]) -> int:
+    """Hash every installed entry that records a digest, and report what does not match.
+
+    A transfer is checked when it lands, so this is the one question a new transfer cannot answer:
+    whether a file installed before that check still matches the digest the catalog records. Nothing
+    is downloaded or moved here; a mismatch is a person's decision, not a rewrite.
+    """
+    rows = []
+    for model in models:
+        if not model.path.is_file():
+            rows.append((model.label, "missing", "-", "-"))
+            continue
+        size = f"{model.path.stat().st_size / 2**20:.0f} MiB"
+        recorded = (model.sha256 or "").lower()
+        if not recorded:
+            rows.append((model.label, "no digest", size, "-"))
+            continue
+        print(f"[HASH] {model.label}")
+        actual = transfer.file_digest(model.path)
+        rows.append((model.label, "ok" if actual == recorded else "mismatch", size, actual[:12]))
+    print(render_table(rows, ("entry", "state", "size", "sha256")))
+    mismatched = [row for row in rows if row[1] == "mismatch"]
+    if mismatched:
+        print(f"[FAIL] {len(mismatched)} installed file(s) do not match the catalog digest")
+        return 1
+    print("[OK] every installed file with a recorded digest matches it")
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="List model sources or explicitly download selected catalog entries.")
     parser.add_argument("--list", action="store_true", help="List only (also the default)")
@@ -41,6 +70,11 @@ def _parser() -> argparse.ArgumentParser:
     groups = {part for model in MODELS for part in (model.group, model.group.split("/")[0])}
     parser.add_argument("--group", choices=sorted(groups))
     parser.add_argument("--download", action="store_true", help="Download selected entries; otherwise only list")
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help="Hash every installed entry that records a digest and report a mismatch; nothing moves",
+    )
     parser.add_argument(
         "--range-download",
         action="store_true",
@@ -96,11 +130,15 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.list and args.download:
         parser.error("--list and --download cannot be combined")
+    if args.verify and args.download:
+        parser.error("--verify and --download cannot be combined")
     if args.download and not (args.model or args.active):
         parser.error("Downloads require --model or --active; use --list to inspect first")
     models = [model for model in MODELS if _matches(model, args)]
     if not models:
         parser.error("No catalog entries match the selection")
+    if args.verify:
+        raise SystemExit(_verify(models))
     if not args.download:
         _print_models(models)
         return
@@ -112,3 +150,7 @@ def main(argv: list[str] | None = None) -> None:
     if not consent.ask("Model download", DOWNLOAD_SECONDS, args.yes):
         raise SystemExit(1)
     _start_downloads(models, args)
+
+
+if __name__ == "__main__":
+    main()
