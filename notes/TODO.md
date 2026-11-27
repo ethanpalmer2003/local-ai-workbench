@@ -26,7 +26,7 @@ Work that failed when last tried; the recorded state, not re-tested today. A dia
 ## Needs your input
 Decisions only you can make.
 
-- [ ] Confirm the same armed gate on the next dsh start: OpenCode proved it end to end (a shell call was denied, `execute` stayed allowed, `graphify_stats` unlocked the turn), so only the dsh adapter's turn-steering is unexercised. [harness](../harness/README.md). ~5 min
+- [ ] Confirm the dsh adapter's turn-steering: an armed agent that answers with no lookup should get the steer notice at most twice, and the gate should fail open when no retrieval tool is visible. Deny, release and per-agent state are confirmed by three live probes on 2026-11-27 (both a `cbm_*` call and `query_graph` released it), so these two paths are the unexercised half. [harness](../harness/README.md). ~10 min
 
 ## Needs research
 Questions that need a comparison or a reading pass before any code is written.
