@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { heavyLists, scanRefusal } from '../policies/deep_scan.js';
+import { outputPipeRefusal } from '../policies/output_pipes.js';
 
 export const inject = ['tools'];
 
@@ -14,6 +15,9 @@ const HEAVY = heavyLists(WORKSPACE);
 
 export function apply(ctx) {
   ctx.effect(() =>
-    ctx.tools.guard((exec) => scanRefusal({ tool: exec.name, input: exec.arguments }, WORKSPACE, HEAVY) || undefined),
+    ctx.tools.guard((exec) => {
+      const call = { tool: exec.name, input: exec.arguments };
+      return scanRefusal(call, WORKSPACE, HEAVY) || outputPipeRefusal(call) || undefined;
+    }),
   );
 }

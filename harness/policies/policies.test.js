@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import { scanRefusal, unboundedScan } from './deep_scan.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
+import { outputPipeRefusal } from './output_pipes.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 
 const WORKSPACE = 'C:/AI';
@@ -94,4 +95,15 @@ test('the denial names the index tools and the steers share one state', () => {
 test('an invalid steer cap is rejected', () => {
   assert.throws(() => new RetrievalGate({ maxSteers: -1 }), /invalid maxSteers/);
   assert.throws(() => new RetrievalGate({ maxSteers: 1.5 }), /invalid maxSteers/);
+});
+
+test('a long run piped into a tail is refused, a short one is fine', () => {
+  const hidden = { tool: 'pwsh', input: { command: 'graphify label C:/AI | Select-Object -Last 20' } };
+  assert.match(outputPipeRefusal(hidden), /Progress-hiding pipe/);
+  const benchmark = { tool: 'bash', input: { command: 'python -m scripts.benchmarks.llamacpp.x --yes | Select-Object -Last 5' } };
+  assert.match(outputPipeRefusal(benchmark), /Progress-hiding pipe/);
+  const shortRun = { tool: 'pwsh', input: { command: 'git log --oneline -3 | Select-Object -Last 2' } };
+  assert.equal(outputPipeRefusal(shortRun), '');
+  const logged = { tool: 'pwsh', input: { command: 'graphify label C:/AI *> runs/state/temp/label.log' } };
+  assert.equal(outputPipeRefusal(logged), '');
 });

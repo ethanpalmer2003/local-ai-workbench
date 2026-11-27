@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { heavyLists, scanRefusal } from '../../policies/deep_scan.js';
 import { launcherRefusal } from '../../policies/launcher_scripts.js';
+import { outputPipeRefusal } from '../../policies/output_pipes.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
 
 // - three folders above this adapter (harness/opencode/guards), which is the checkout the guards protect
@@ -31,7 +32,7 @@ export default {
 
     await ctx.tool.hook('execute.before', async (event) => {
       const call = { tool: event.tool, input: event.input ?? {} };
-      const refusal = scanRefusal(call, WORKSPACE, HEAVY) || launcherRefusal(call, WORKSPACE);
+      const refusal = scanRefusal(call, WORKSPACE, HEAVY) || launcherRefusal(call, WORKSPACE) || outputPipeRefusal(call);
       if (refusal) refuse(refusal);
       const gate = gateFor(event.sessionID);
       if (!gate.blocked(event.tool, call.input)) return;
