@@ -29,7 +29,6 @@
     "scripts/tests/cases/audiocpp/audiocpp_streaming.py|scripts/tests/cases/llamacpp/gemma_breeze.py": 1,
     "scripts/tests/cases/koboldcpp/kobold_embedded_compare.py|scripts/tests/cases/suites/gemma_runtime_screen.py": 1,
     "scripts/tests/cases/koboldcpp/kobold_image_swap.py|scripts/tests/cases/suites/native_image_session.py": 2,
-    "scripts/tests/cases/llamacpp/gemma_breeze.py|scripts/tests/cases/suites/gemma_runtime_screen.py": 1,
-    "scripts/tools/maintenance/rename_path.py|scripts/tools/maintenance/rewrite_imports.py": 1
+    "scripts/tests/cases/llamacpp/gemma_breeze.py|scripts/tests/cases/suites/gemma_runtime_screen.py": 1
   }
 }

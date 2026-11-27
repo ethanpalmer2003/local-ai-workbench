@@ -25,10 +25,10 @@ from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 from scripts.shared import consent
-from scripts.tools.maintenance.rewrite_imports import EXCLUDED
+from scripts.tools.maintenance import rewrite_imports
 
 # - the workspace and generated trees this repository does not own, so a source path is never a reference there
-PRUNE = EXCLUDED | {"data", "frameworks", "trash", "graphify-out"}
+PRUNE = rewrite_imports.EXCLUDED | {"data", "frameworks", "trash", "graphify-out"}
 TEXT_SUFFIXES = {".md", ".py", ".bat", ".yaml", ".yml", ".json", ".js", ".cjs", ".mjs"}
 
 # - one planned rewrite, and the bare basenames a move may repoint beside it
@@ -44,14 +44,6 @@ class DottedPair(NamedTuple):
     new: str
 
 
-class ImportRename(NamedTuple):
-    """One `from package import module` component that changes."""
-
-    package: str
-    old: str
-    new: str
-
-
 class CollapsedRename(NamedTuple):
     """One collapsed package's import, with the parent and module name it moves under."""
 
@@ -59,13 +51,6 @@ class CollapsedRename(NamedTuple):
     old_name: str
     new_package: str
     new_name: str
-
-
-class MovedForms(NamedTuple):
-    """The dotted and import-name forms a move produces, before any file is read."""
-
-    dotted: list[DottedPair]
-    imports: list[ImportRename]
 
 
 # - `from package import module` names the module by its last component, so it needs its own rewrite
@@ -118,51 +103,6 @@ def dotted_forms(old: str, new: str) -> list[DottedPair]:
     if old_path.name == "__init__.py" or len(old_path.parts) < 2:
         return []
     return [DottedPair(".".join(old_path.with_suffix("").parts), ".".join(new_path.with_suffix("").parts))]
-
-
-def import_name_forms(old: str, new: str) -> list[ImportRename]:
-    """`from package import module` names the module by its last component, so that needs the package."""
-    old_path, new_path = PurePosixPath(old), PurePosixPath(new)
-    if old_path.suffix != ".py" or new_path.suffix != ".py" or old_path.name == "__init__.py":
-        return []
-    if old_path.stem == new_path.stem or len(old_path.parts) < 2:
-        return []
-    return [ImportRename(".".join(old_path.parent.parts), old_path.stem, new_path.stem)]
-
-
-def rename_import_names(text: str, forms: list[ImportRename]) -> str:
-    """Rewrite the module component of a `from package import module` line and keep any alias."""
-    if not forms:
-        return text
-
-    def replace(match: re.Match[str]) -> str:
-        package = match.group("package")
-        for expected, old, new in forms:
-            if package != expected:
-                continue
-            names = []
-            for name in match.group("names").split(","):
-                word, _, alias = name.strip().partition(" as ")
-                if word == old:
-                    names.append(f"{new} as {alias.strip()}" if alias else new)
-                else:
-                    names.append(name.strip())
-            return match.group("head") + ", ".join(names)
-        return match.group(0)
-
-    return FROM_IMPORT.sub(replace, text)
-
-
-def rename_dotted(text: str, pairs: list[DottedPair]) -> str:
-    """Replace dotted names only between word boundaries, so a longer module sharing the prefix survives.
-
-    The leading guard matters as much as the trailing one: `scripts.foo` also sits inside `old_scripts.foo`,
-    and rewriting that suffix would corrupt an unrelated module name.
-    """
-    for old, new in pairs:
-        pattern = rf"(?<![\w.]){re.escape(old)}(?![\w])"
-        text = re.sub(pattern, lambda _match, replacement=new: replacement, text)
-    return text
 
 
 def move_paths(moves: dict[str, str], *, dry_run: bool, root: Path = ROOT) -> None:
@@ -228,7 +168,8 @@ def rewrite_text(
     text: str,
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
-    imports: list[ImportRename],
+    *,
+    path: Path,
     collapsed: list[CollapsedRename] | None = None,
     local: list[PathPair] | None = None,
 ) -> tuple[str, int]:
@@ -236,6 +177,8 @@ def rewrite_text(
 
     `local` holds the bare basenames of the moved files, which only mean something in a file that
     sits in the moved file's own directory; a name like `README.md` matched elsewhere is a different file.
+    Python takes its imports from `rewrite_imports`, the one owner of that syntax, so a module that moved
+    to another package is written with the new package rather than the old one and a new name.
     """
     updated = text
     changes = 0
@@ -246,22 +189,22 @@ def rewrite_text(
         pattern = rf"(?<![\w]){re.escape(old)}(?![\w])"
         changes += len(re.findall(pattern, updated))
         updated = re.sub(pattern, lambda _match, replacement=new: replacement, updated)
-    for old, _new in dotted:
-        changes += len(re.findall(rf"(?<![\w.]){re.escape(old)}(?![\w])", updated))
     for old_package, old_name, _package, _name in collapsed or []:
         pattern = rf"^\s*from\s+{re.escape(old_package)}\s+import\s+[^\n]*\b{re.escape(old_name)}\b"
         changes += len(re.findall(pattern, updated, re.MULTILINE))
-    updated = rename_dotted(updated, dotted)
-    updated = rename_import_names(updated, imports)
+    # - the package is gone, so a collapsed import moves before the dotted rule would read its head
     updated = rename_collapsed_imports(updated, collapsed or [])
-    return updated, changes
+    moves = {pair.old: pair.new for pair in dotted}
+    if path.suffix == ".py":
+        updated, imported = rewrite_imports.rewrite_source(updated, path, moves)
+    else:
+        updated, imported = rewrite_imports.rewrite_dotted(updated, moves)
+    return updated, changes + imported
 
 
-def _moved_forms(moves: dict[str, str]) -> MovedForms:
-    """The dotted and import-name forms, which do not depend on where the move happens."""
-    dotted = [pair for old, new in moves.items() for pair in dotted_forms(old, new)]
-    imports = [form for old, new in moves.items() for form in import_name_forms(old, new)]
-    return MovedForms(dotted, imports)
+def _moved_forms(moves: dict[str, str]) -> list[DottedPair]:
+    """The dotted forms a move produces, which do not depend on where the move happens."""
+    return [pair for old, new in moves.items() for pair in dotted_forms(old, new)]
 
 
 def _pairs(moves: dict[str, str], root: Path = ROOT) -> tuple[list[tuple[str, str]], LocalForms]:
@@ -279,7 +222,6 @@ def _pairs(moves: dict[str, str], root: Path = ROOT) -> tuple[list[tuple[str, st
 def plan_forms(
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
-    imports: list[ImportRename],
     *,
     root: Path = ROOT,
     collapsed: list[CollapsedRename] | None = None,
@@ -290,7 +232,9 @@ def plan_forms(
     planned = []
     for path in text_files(root):
         text = path.read_text(encoding="utf-8", errors="replace")
-        updated, changes = rewrite_text(text, pairs, dotted, imports, collapsed, local.get(path.parent))
+        updated, changes = rewrite_text(
+            text, pairs, dotted, path=path, collapsed=collapsed, local=local.get(path.parent)
+        )
         if updated != text:
             planned.append((path, changes))
     return planned
@@ -299,14 +243,13 @@ def plan_forms(
 def preview(moves: dict[str, str], *, root: Path = ROOT) -> Planned:
     """Every file the rewrite would touch and how many references each holds, without writing."""
     pairs, local = _pairs(moves, root)
-    dotted, imports = _moved_forms(moves)
-    return plan_forms(pairs, dotted, imports, root=root, local=local)
+    dotted = _moved_forms(moves)
+    return plan_forms(pairs, dotted, root=root, local=local)
 
 
 def rewrite_forms(
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
-    imports: list[ImportRename],
     *,
     dry_run: bool,
     root: Path = ROOT,
@@ -318,7 +261,9 @@ def rewrite_forms(
     changed = []
     for path in text_files(root):
         text = path.read_text(encoding="utf-8", errors="replace")
-        updated, changes = rewrite_text(text, pairs, dotted, imports, collapsed, local.get(path.parent))
+        updated, changes = rewrite_text(
+            text, pairs, dotted, path=path, collapsed=collapsed, local=local.get(path.parent)
+        )
         if updated == text:
             continue
         print(f"[UPDATE] {path.relative_to(root).as_posix()} ({changes} reference(s))")
@@ -330,8 +275,8 @@ def rewrite_forms(
 
 def rewrite_references(moves: dict[str, str], *, dry_run: bool, root: Path = ROOT) -> list[Path]:
     pairs, local = _pairs(moves, root)
-    dotted, imports = _moved_forms(moves)
-    return rewrite_forms(pairs, dotted, imports, dry_run=dry_run, root=root, local=local)
+    dotted = _moved_forms(moves)
+    return rewrite_forms(pairs, dotted, dry_run=dry_run, root=root, local=local)
 
 
 class Collapse(NamedTuple):
@@ -396,7 +341,7 @@ def collapse(package: str, target: str, *, dry_run: bool, root: Path = ROOT) -> 
             plan.init.unlink()
         # - only the excluded caches can remain, since the package held one module and nothing else
         shutil.rmtree(plan.package, ignore_errors=True)
-    return rewrite_forms(plan.pairs, plan.dotted, [], dry_run=dry_run, root=root, collapsed=plan.imports)
+    return rewrite_forms(plan.pairs, plan.dotted, dry_run=dry_run, root=root, collapsed=plan.imports)
 
 
 def leftovers(moves: dict[str, str], *, root: Path = ROOT) -> list[str]:
@@ -461,7 +406,7 @@ def main(argv: list[str] | None = None) -> int:
             plan = collapse_plan(package, target, root=ROOT)
         except ValueError as error:
             parser.error(str(error))
-        planned += plan_forms(plan.pairs, plan.dotted, [], root=ROOT, collapsed=plan.imports)
+        planned += plan_forms(plan.pairs, plan.dotted, root=ROOT, collapsed=plan.imports)
     references = sum(count for _path, count in planned)
     print(f"[SCAN] {len(list(text_files(ROOT)))} text file(s) under {ROOT}")
     print(f"[PREVIEW] {references} reference(s) in {len(planned)} file(s)")
