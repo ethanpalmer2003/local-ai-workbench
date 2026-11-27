@@ -48,36 +48,28 @@ class MoveParsingTests(unittest.TestCase):
         self.assertEqual(rename_path.dotted_forms("scripts/tests/__init__.py", "scripts/tests/sub/__init__.py"), [])
         self.assertEqual(rename_path.dotted_forms("scripts/config/shared", "scripts/config/common"), [])
 
-    def test_a_dotted_name_rewrites_only_as_a_whole_name(self):
-        pairs = [rename_path.DottedPair("scripts.tools.x", "scripts.tools.y")]
-        self.assertEqual(rename_path.rename_dotted("import scripts.tools.x\n", pairs), "import scripts.tools.y\n")
-        # - a longer module that merely ends with the old name keeps its own prefix
-        self.assertEqual(rename_path.rename_dotted("old_scripts.tools.x", pairs), "old_scripts.tools.x")
-
 
 class ImportRewriteTests(unittest.TestCase):
+    def _rewritten(self, text: str, old: str, new: str) -> str:
+        dotted = rename_path._moved_forms({old: new})
+        updated, _changes = rename_path.rewrite_text(text, [], dotted, path=Path("caller.py"))
+        return updated
+
     def test_a_module_imported_by_name_is_renamed_and_its_alias_kept(self):
         text = "from scripts.tests import scoping, other\nfrom scripts.tests import scoping as scope\n"
-        rewritten = rename_path.rename_import_names(
-            text, [rename_path.ImportRename("scripts.tests", "scoping", "selection")]
-        )
+        rewritten = self._rewritten(text, "scripts/tests/scoping.py", "scripts/tests/selection.py")
         self.assertEqual(
             rewritten, "from scripts.tests import selection, other\nfrom scripts.tests import selection as scope\n"
         )
 
+    def test_a_module_that_moved_to_another_package_is_imported_from_the_new_one(self):
+        # - naming the module by its old package would leave an import that no longer resolves
+        rewritten = self._rewritten("from scripts.old import a\n", "scripts/old/a.py", "scripts/new/b.py")
+        self.assertEqual(rewritten, "from scripts.new import b\n")
+
     def test_another_package_and_a_longer_name_are_untouched(self):
         text = "from scripts.other import scoping\nfrom scripts.tests import scoping_extras\n"
-        self.assertEqual(
-            rename_path.rename_import_names(text, [rename_path.ImportRename("scripts.tests", "scoping", "selection")]),
-            text,
-        )
-
-    def test_a_dotted_name_sharing_the_prefix_is_not_truncated(self):
-        text = "from scripts.tests.scoping_extras import helper\n"
-        rewritten = rename_path.rename_dotted(
-            text, [rename_path.DottedPair("scripts.tests.scoping", "scripts.tests.selection")]
-        )
-        self.assertEqual(rewritten, text)
+        self.assertEqual(self._rewritten(text, "scripts/tests/scoping.py", "scripts/tests/selection.py"), text)
 
 
 class ReferenceRewriteTests(unittest.TestCase):

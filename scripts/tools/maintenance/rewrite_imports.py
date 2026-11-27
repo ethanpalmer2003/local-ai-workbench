@@ -1,10 +1,12 @@
-"""Rewrite Python import paths after moving modules.
+"""Move Python module paths: the one owner of import syntax and dotted module names.
 
 Run from C:/AI, for example:
   python -m scripts.tools.maintenance.rewrite_imports --root scripts --move old.module=new.module
 
-Only explicit module mappings are changed. Python import statements are parsed
-before rewriting, and matching dotted paths in Python source are updated too.
+Only explicit module mappings are changed. `rewrite_source` parses one source before rewriting, so
+`from package import module` moves to the package the module now lives in, and `rewrite_dotted`
+repoints a dotted name wherever it appears whole. `rename_path` calls both for a moved file, and the
+CLI applies mappings across a tree without moving anything.
 """
 
 import argparse
@@ -66,6 +68,7 @@ def _rewrite_import(node: ast.Import | ast.ImportFrom, moves: dict[str, str]) ->
         return _from_statement(mapped_module, node.names)
 
     groups: dict[str, list[ast.alias]] = defaultdict(list)
+    changed = False
     for alias in node.names:
         if alias.name == "*":
             groups[node.module].append(alias)
@@ -77,8 +80,9 @@ def _rewrite_import(node: ast.Import | ast.ImportFrom, moves: dict[str, str]) ->
         else:
             parent, leaf = mapped_name.rsplit(".", 1)
             groups[parent].append(ast.alias(name=leaf, asname=alias.asname))
+            changed = True
 
-    if len(groups) == 1 and node.module in groups:
+    if not changed:
         return None
     return "\n".join(_from_statement(module, aliases) for module, aliases in groups.items())
 
@@ -96,35 +100,55 @@ def _import_edits(source: str, tree: ast.Module, path: Path, moves: dict[str, st
         new_text = _rewrite_import(node, moves)
         if new_text is None:
             continue
-        if "#" in old_text:
+        current = lines[node.lineno - 1]
+        # - the node's own text stops before a trailing comment, so the raw lines are what is checked
+        span = lines[node.lineno - 1 : node.end_lineno or node.lineno]
+        if any("#" in line for line in span):
             print(f"[WARN] Import comment needs manual review: {path}:{node.lineno}")
             continue
-        current = lines[node.lineno - 1]
         indent = current[: len(current) - len(current.lstrip())]
         replacement = [indent + item + newline for item in new_text.splitlines()]
         edits.append((node.lineno - 1, node.end_lineno or node.lineno, replacement))
     return edits
 
 
-def _apply_moves(updated: str, moves: dict[str, str]) -> str:
+def rewrite_dotted(text: str, moves: dict[str, str]) -> tuple[str, int]:
+    """Replace dotted module names wherever they appear whole, and count the ones that changed.
+
+    The leading guard matters as much as the trailing one: `scripts.foo` also sits inside
+    `old_scripts.foo`, and rewriting that suffix would corrupt an unrelated module name.
+    """
+    changes = 0
     for old in sorted(moves, key=len, reverse=True):
-        updated = re.sub(rf"(?<![\w.]){re.escape(old)}(?=\.|\b)", moves[old], updated)
-    return updated
+        text, replaced = re.subn(rf"(?<![\w.]){re.escape(old)}(?![\w])", moves[old], text)
+        changes += replaced
+    return text, changes
+
+
+def rewrite_source(source: str, path: Path, moves: dict[str, str]) -> tuple[str, int]:
+    """One Python source with its imports and dotted names repointed, plus how many changed.
+
+    This is the whole rewrite rule, so a caller holding text rather than a file (a move that has
+    not been written yet) reads the same answer as `rewrite_file`.
+    """
+    try:
+        tree = ast.parse(source, filename=str(path))
+    except SyntaxError as error:
+        print(f"[WARN] Skipped unparsable Python: {path}: {error}")
+        return source, 0
+
+    lines = source.splitlines(keepends=True)
+    edits = _import_edits(source, tree, path, moves)
+    for start, end, replacement in sorted(edits, reverse=True):
+        lines[start:end] = replacement
+    updated, replaced = rewrite_dotted("".join(lines), moves)
+    return updated, len(edits) + replaced
 
 
 def rewrite_file(path: Path, moves: dict[str, str], *, dry_run: bool) -> bool:
     with path.open("r", encoding="utf-8", newline="") as stream:
         source = stream.read()
-    try:
-        tree = ast.parse(source, filename=str(path))
-    except SyntaxError as error:
-        print(f"[WARN] Skipped unparsable Python: {path}: {error}")
-        return False
-
-    lines = source.splitlines(keepends=True)
-    for start, end, replacement in sorted(_import_edits(source, tree, path, moves), reverse=True):
-        lines[start:end] = replacement
-    updated = _apply_moves("".join(lines), moves)
+    updated, _changes = rewrite_source(source, path, moves)
 
     if updated == source:
         return False
