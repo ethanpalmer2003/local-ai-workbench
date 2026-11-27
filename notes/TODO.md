@@ -40,6 +40,8 @@ Decisions only you can make.
 
 - [ ] Choose a documentation retrieval approach before building one: compare existing implementations and contextual-RAG variants (chunk-context augmentation, hybrid BM25 plus vectors, reranking) instead of hand-writing a chunker. [Anthropic contextual retrieval](https://www.anthropic.com/research/contextual-retrieval) is the reference design. The only embeddings available are the local server (`scripts/launchers/embeddings.py`, `embeddinggemma-2`): the OpenCode Go endpoint rejects outside clients (`x-opencode-session` required) and Zen is pay-as-you-go with no balance. [similarity](../scripts/review/SIMILARITY.md). ~1 h to compare, ~2-4 h to build
 
+- [ ] Decide the fate of one inactive AudioCpp candidate whose installed copy does not match the Hub digest the new audit reads: re-download it (15.9 GiB) or retire its [catalog](../scripts/config/models/catalog.json) entry. `model_admin digests` names it. ~15 min plus the transfer
+
 ## Unattended
 Code work that runs here without a live model.
 
@@ -52,8 +54,6 @@ Code work that runs here without a live model.
 - [ ] Grow the speech workspace into the one screen that manages every default stack: [speech.html](../scripts/tests/ui/speech.html) with [launcher_speech.py](../scripts/launchers/launcher_speech.py) already drives the LLM, ASR and AudioCpp TTS arms with residency toggles, settings and a comparison tab, while image generation still starts through the ComfyUI and sd.cpp launchers with no shared screen. Add those arms in the same shape (load and unload, model pick, the same settings keys, a generated-image panel where the audio player sits), keep one settings contract across all of them, and cover the new controls with the front-end wiring check plus a comparison case beside [audiocpp_comparison.cjs](../scripts/tests/cases/audiocpp/audiocpp_comparison.cjs). ~4-6 h
 
 - [ ] Consolidate the llama.cpp profile runner onto `trial.running_server`; the hand-rolled lifecycle is live-only, so the change needs a run that proves identical results. ~1 h
-
-- [ ] Record a digest for the 43 installed catalog entries that have none, from the Hub's LFS oid, so the `--verify` sweep can judge them too; `updates` already reads that oid when it compares a source. ~20 min
 
 ## Nice to have, deferred
 Quality comparisons and swaps that wait on time, a release or an install. Not failures.

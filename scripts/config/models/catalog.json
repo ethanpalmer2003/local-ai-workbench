@@ -9,7 +9,7 @@
       "url": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf",
       "in_use": true,
       "notes": "Official ggml-org GGUF; Q4_0 is the initial 4-bit pick for the language-practice chat model.",
-      "sha256": null,
+      "sha256": "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2",
       "roles": [
         "chat",
         "multilingual"
@@ -39,7 +39,7 @@
       "url": "https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27B-GSQ-RCO-GGUF/blob/main/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "e23eb251493b8a89f7d0217590b593e696ac9bacaeac8605541e477533dc5838",
       "roles": [
         "chat",
         "coding"
@@ -54,7 +54,7 @@
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q8_0.gguf",
       "in_use": false,
       "notes": "High-ranking ASR shortlist; native conversion quality parity unverified.",
-      "sha256": null,
+      "sha256": "b892857b820f0f937500ebd0bc4dc73f57e69a7ca548b63132e688b316193813",
       "roles": [],
       "source_page": null
     },
@@ -66,7 +66,7 @@
       "url": "https://huggingface.co/ibm-granite/granite-speech-5.0-2b-GGUF/resolve/main/granite-speech-5.0-2b-Q8_0.gguf",
       "in_use": false,
       "notes": "Official IBM conversion; requires matching audio projector and runtime support.",
-      "sha256": null,
+      "sha256": "4972786fa455b71ee1f020e8ae1b147ca6cd2b1e5b0818048011d7f1da242790",
       "roles": [],
       "source_page": null
     },
@@ -78,7 +78,7 @@
       "url": "https://huggingface.co/ibm-granite/granite-speech-5.0-2b-GGUF/resolve/main/mmproj-model-f16.gguf",
       "in_use": false,
       "notes": "Matching Granite 5.0 2B audio encoder; include in memory and disk accounting.",
-      "sha256": null,
+      "sha256": "c0d108e1a3cf345b22c411245fc2762319f1c6b6e56bb15bdffe748c9342ca7d",
       "roles": [],
       "source_page": null
     },
@@ -90,7 +90,7 @@
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/tdt-0.6b-v3-q8_0.gguf",
       "in_use": false,
       "notes": "Pinned Parakeet.cpp conversion; separate from NeMo/AudioCpp GGUF formats.",
-      "sha256": null,
+      "sha256": "4d69a4a6683f4f2d952bad794c1357ca6eb628027695b4699c5a9ad4cd07d757",
       "roles": [],
       "source_page": null
     },
@@ -102,7 +102,7 @@
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "in_use": false,
       "notes": "Pinned Parakeet.cpp conversion; separate from NeMo/AudioCpp GGUF formats.",
-      "sha256": null,
+      "sha256": "ba2f13eccd4a5245be728f77e6149bd6a4fdcdd133ff2e08ac6005bcef7a99f1",
       "roles": [],
       "source_page": null
     },
@@ -114,7 +114,7 @@
       "url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/1c8deaecc64b91f034d73e08dd8b64625eb3395d/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf",
       "in_use": true,
       "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
-      "sha256": null,
+      "sha256": "a5c435f294eea8f88ce68dd27b8c3bfea7f777cb2fbba04fcd30eaa555f429ae",
       "roles": [],
       "source_page": null
     },
@@ -126,7 +126,7 @@
       "url": "https://huggingface.co/sakasegawa/Qwen3-ASR-0.6B-GGUF/resolve/ee78f8709547f39bea3b924a16c72403826cac92/Qwen3-ASR-0.6B-Q8_0.gguf",
       "in_use": true,
       "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
-      "sha256": null,
+      "sha256": "416e10c15b4a3d9002bd337d18fc450233fdf68502b6e10d1379d2789838afd0",
       "roles": [],
       "source_page": null
     },
@@ -138,7 +138,7 @@
       "url": "https://huggingface.co/sakasegawa/silero-vad-GGUF/resolve/7fcb7aa2a70c312f8579fc987b3e1cdecf9321ca/silero-vad-309K-v6.2-F32.gguf",
       "in_use": true,
       "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
-      "sha256": null,
+      "sha256": "2fc312514e5fc4fa4ffd02b25c76a4853fa4130e8fb9777d01502183b01238cb",
       "roles": [],
       "source_page": null
     },
@@ -150,7 +150,7 @@
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/main/tdt_ctc-110m-q8_0.gguf",
       "in_use": true,
       "notes": "Parakeet.cpp quick-start English hybrid TDT+CTC model; shared by its CPU and Vulkan builds.",
-      "sha256": null,
+      "sha256": "614feee3a990cf0e672b0314f4da0c80ae8da9094507f5ccb7c42e43b5fc5a12",
       "roles": [],
       "source_page": null
     },
@@ -162,7 +162,7 @@
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/main/silero-vad-f16.gguf",
       "in_use": true,
       "notes": "Separate Silero VAD GGUF for Parakeet.cpp speech segmentation; not a Whisper VAD package.",
-      "sha256": null,
+      "sha256": "8160489282352accc0e95925c2f6bf3d76fb8f7bccdce5c7e46808cb15e8443c",
       "roles": [],
       "source_page": null
     },
@@ -174,7 +174,7 @@
       "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
       "in_use": true,
       "notes": "Multilingual Whisper.cpp model; upstream lists it at 547 MiB.",
-      "sha256": null,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
       "roles": [],
       "source_page": null
     },
@@ -186,7 +186,7 @@
       "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf",
       "in_use": true,
       "notes": "Optional llama.cpp ASR alternative; requires its matching Q8_0 audio projector.",
-      "sha256": null,
+      "sha256": "cd5f5ce9d7c9c03ff47d54d7f2726e63a39e61e3001640c5d08b6e4d3aed1e6d",
       "roles": [],
       "source_page": null
     },
@@ -198,7 +198,7 @@
       "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
       "in_use": true,
       "notes": "Audio encoder/projector for the Qwen3-ASR-1.7B Q8_0 llama.cpp alternative.",
-      "sha256": null,
+      "sha256": "24eaf9a96fa94fe36ed0c1de68d44cccdb3f2229ee614e5b1b5bab951bc37883",
       "roles": [],
       "source_page": null
     },
@@ -234,7 +234,7 @@
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/main/Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-q8_0.gguf",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "4149e682017512daa2ef6d3e63ea3e1e4d1ddc650f5e0a8a922adb3d873bd849",
       "roles": [],
       "source_page": null
     },
@@ -258,7 +258,7 @@
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/874fcb41ececda20bcbc0782d6b4ea7f7d069ea8/Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "in_use": true,
       "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
-      "sha256": null,
+      "sha256": "c58b62c1bdd6c5d7b14b08126c5bd16c1289fee6e0d6ac0761dbd3aa6d714935",
       "roles": [],
       "source_page": null
     },
@@ -270,7 +270,7 @@
       "url": "https://huggingface.co/audio-cpp/Ming-3.0-Audio-Tiny-GGUF/resolve/f7ada3dbe5b7808a8a8a31266d26a6743b1d2512/ming-3.0-audio-tiny-q4_k.gguf",
       "in_use": false,
       "notes": "Staged candidate: requires ming3_audio support. Optional session setting ming3_audio.disk_experts stages experts through a GPU cache; not Drama 3 CPU expert-layer execution. See config/audiocpp/MODELS.md.",
-      "sha256": null,
+      "sha256": "bcb01252e011736a7167637a9e0fb379bf81145004aa0be0b9a3c3fd402d75bf",
       "roles": [],
       "source_page": null
     },
@@ -282,7 +282,7 @@
       "url": "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx",
       "in_use": false,
       "notes": "Pinned Kokoro v1.0 ONNX INT8 comparison asset; distinct conversion from AudioCpp Q8_0.",
-      "sha256": null,
+      "sha256": "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e",
       "roles": [],
       "source_page": null,
       "speech_class": "fast-multilingual"
@@ -295,7 +295,7 @@
       "url": "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/voices.bin",
       "in_use": false,
       "notes": "Pinned Kokoro v1.0 ONNX INT8 comparison asset; distinct conversion from AudioCpp Q8_0.",
-      "sha256": null,
+      "sha256": "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29",
       "roles": [],
       "source_page": null
     },
@@ -319,7 +319,7 @@
       "url": "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/lexicon-us-en.txt",
       "in_use": false,
       "notes": "Pinned Kokoro v1.0 ONNX INT8 comparison asset; distinct conversion from AudioCpp Q8_0.",
-      "sha256": null,
+      "sha256": "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14",
       "roles": [],
       "source_page": null
     },
@@ -343,7 +343,7 @@
       "url": "https://huggingface.co/rhasspy/piper-voices/resolve/5041a7a49ae5b3a0f30e6837769eb03fdbb231bd/en/en_US/lessac/high/en_US-lessac-high.onnx",
       "in_use": false,
       "notes": "Higher-quality English Lessac voice; not a multilingual model or a size-matched Kokoro equivalent.",
-      "sha256": null,
+      "sha256": "4cabf7c3a638017137f34a1516522032d4fe3f38228a843cc9b764ddcbcd9e09",
       "roles": [],
       "source_page": null,
       "speech_class": "none"
@@ -380,7 +380,7 @@
       "url": "https://huggingface.co/csukuangfj/vits-piper-en_US-lessac-medium/resolve/main/en_US-lessac-medium.onnx",
       "in_use": false,
       "notes": "English Lessac medium ONNX voice; shared with Sherpa's Piper/VITS runner.",
-      "sha256": null,
+      "sha256": "ea793a648ce0370665f99fbf891eae3b3a973565c72b08534bb5b2c04e8f2332",
       "roles": [],
       "source_page": null,
       "speech_class": "none"
@@ -429,7 +429,7 @@
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Kokoro-82M-GGUF/kokoro-82m-multilingual-q8_0.gguf",
       "in_use": true,
       "notes": "Selectable but unprobed: no live probe or benchmark arm runs it, and Supertonic 3 stays the practice voice. The only Kokoro package kept; multilingual with bundled UniDic/eSpeak resources and all voices, and Japanese also requires the MeCab runtime DLL.",
-      "sha256": null,
+      "sha256": "c6864b5b66e94c83b94c45ad71f6cd1a445f25db19cfc0e59de28c694424ab18",
       "roles": [],
       "source_page": null,
       "speech_class": "fast-multilingual"
@@ -455,7 +455,7 @@
       "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_heart.pt",
       "in_use": false,
       "notes": "Optional Python Kokoro American English voice style.",
-      "sha256": null,
+      "sha256": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
       "roles": [],
       "source_page": null
     },
@@ -467,7 +467,7 @@
       "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/ef_dora.pt",
       "in_use": false,
       "notes": "Optional Python Kokoro Spanish voice style.",
-      "sha256": null,
+      "sha256": "d9d69b0f8a2b87a345f269d89639f89dfbd1a6c9da0c498ae36dd34afcf35530",
       "roles": [],
       "source_page": null
     },
@@ -479,7 +479,7 @@
       "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/ff_siwis.pt",
       "in_use": false,
       "notes": "Optional Python Kokoro French voice style.",
-      "sha256": null,
+      "sha256": "8073bf2d2c4b9543a90f2f0fd2144de4ed157e2d4b79ddeb0d5123066171fbc9",
       "roles": [],
       "source_page": null
     },
@@ -491,7 +491,7 @@
       "url": "https://huggingface.co/audio-cpp/Ming-3.0-TTS-0.5B-GGUF/resolve/2eb8d37c7f10672e69c8aa33091baa04c461b66c/ming-3.0-tts-0.5b-q8_0.gguf",
       "in_use": false,
       "notes": "Staged candidate: requires ming3_tts support; standalone offline GGUF. See config/audiocpp/MODELS.md.",
-      "sha256": null,
+      "sha256": "fcf2aa25e8e9cf2065a936e506581735c64d6255fb7869f09fbb61a2dde09aa1",
       "roles": [],
       "source_page": null,
       "speech_class": "fast-multilingual"
@@ -517,7 +517,7 @@
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/main/Breeze-TTS-2-GGUF/breeze-tts-2-q4_0.gguf",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "56b3cc598b1f9220b6fb23dc9eaa098a9a1d0cc6604298a76faac79eef4824b8",
       "roles": [],
       "source_page": null,
       "speech_class": "voice-design"
@@ -590,7 +590,7 @@
       "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q2_K.gguf",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "a70012eeea2fbee7c9c058fca5710842ec8cb9d9e94e630f2d1a0647a8d300f6",
       "roles": [],
       "source_page": null
     },
@@ -602,7 +602,7 @@
       "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "add54057106a531383711accfaf17e341e234cbe953fdafbc6cd6b309fb5e356",
       "roles": [],
       "source_page": null
     },
@@ -614,7 +614,7 @@
       "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
       "roles": [],
       "source_page": null
     },
@@ -626,7 +626,7 @@
       "url": "https://huggingface.co/joeygambino/LTX-2.5-Quantized/blob/main/LTX25-distilled-DiT-Q3_K_M.gguf",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "0ead463c1c3bbcd184021788b683a9e1368e705ac5188fa61e2afd13c383943d",
       "roles": [],
       "source_page": null
     },
@@ -638,7 +638,7 @@
       "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
       "roles": [],
       "source_page": null
     },
@@ -650,7 +650,7 @@
       "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-video-vae-bf16.safetensors",
       "in_use": true,
       "notes": "",
-      "sha256": null,
+      "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
       "roles": [],
       "source_page": null
     },
@@ -700,7 +700,7 @@
       "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf",
       "in_use": false,
       "notes": "Retained comparison weight cited by notes/reviews/EMBEDDINGS-2026-11-10.md; no launcher serves it, so it stays inactive.",
-      "sha256": null,
+      "sha256": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
       "roles": [],
       "source_page": null
     },

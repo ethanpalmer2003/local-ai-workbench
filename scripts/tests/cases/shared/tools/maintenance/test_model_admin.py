@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import io
 import unittest
 import uuid
@@ -142,3 +143,62 @@ class ModelAdminTests(unittest.TestCase):
         self.assertIn(f"{old.label} -> {new.label}", text)
         self.assertIn(f"{old.path.name} -> {new.path.name}", text)
         self.assertIn("[Dry run]", text)
+
+
+class DigestRecordingTests(unittest.TestCase):
+    def _model(self, root: Path, label: str, content: bytes) -> ModelDownload:
+        (root / "weights.gguf").write_bytes(content)
+        return ModelDownload("a", label, "https://huggingface.co/o/r/blob/main/weights.gguf", "weights.gguf")
+
+    def test_a_matching_file_records_the_hub_digest(self):
+        digest = hashlib.sha256(b"weights").hexdigest()
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            model = self._model(root, "a/good", b"weights")
+            with (
+                patch.object(model_admin.huggingface_hub, "HfApi"),
+                patch.object(model_admin.model_cfg, "MODELS", (model,)),
+                patch.object(model_admin.project_cfg, "DATA_DIR", root),
+                patch.object(model_admin.updates, "upstream_digest", return_value=digest),
+                patch.object(model_admin.catalog, "entry_home", return_value=root / "catalog.json"),
+                patch.object(model_admin.catalog, "load_entries", return_value=[{"label": "a/good"}]),
+                patch.object(model_admin.catalog, "save_catalog") as save,
+                patch.object(model_admin.catalog, "write_ids"),
+                patch.object(model_admin, "backup_file"),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(model_admin.command_digests(apply=True), 0)
+        self.assertEqual(save.call_args.args[0][0]["sha256"], digest)
+
+    def test_a_file_that_does_not_match_is_reported_and_not_recorded(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            model = self._model(root, "a/drifted", b"other")
+            with (
+                patch.object(model_admin.huggingface_hub, "HfApi"),
+                patch.object(model_admin.model_cfg, "MODELS", (model,)),
+                patch.object(model_admin.project_cfg, "DATA_DIR", root),
+                patch.object(model_admin.updates, "upstream_digest", return_value="0" * 64),
+                patch.object(model_admin.catalog, "save_catalog") as save,
+                contextlib.redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(model_admin.command_digests(apply=True), 1)
+        save.assert_not_called()
+        self.assertIn("MISMATCH", output.getvalue())
+
+    def test_a_dry_run_writes_nothing(self):
+        digest = hashlib.sha256(b"weights").hexdigest()
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            model = self._model(root, "a/good", b"weights")
+            with (
+                patch.object(model_admin.huggingface_hub, "HfApi"),
+                patch.object(model_admin.model_cfg, "MODELS", (model,)),
+                patch.object(model_admin.project_cfg, "DATA_DIR", root),
+                patch.object(model_admin.updates, "upstream_digest", return_value=digest),
+                patch.object(model_admin.catalog, "upsert_entry") as upsert,
+                contextlib.redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(model_admin.command_digests(apply=False), 0)
+        upsert.assert_not_called()
+        self.assertIn("[Dry run]", output.getvalue())
