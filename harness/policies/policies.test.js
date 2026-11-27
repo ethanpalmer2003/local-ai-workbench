@@ -77,6 +77,7 @@ test('plain discussion, an allow entry and a new prompt reset the gate', () => {
   assert.equal(gate.blocked('read', {}), false);
   gate.arm('find the bug in this file');
   assert.equal(gate.isRetrieval('cbm_search', {}), false);
+  assert.equal(gate.blocked('cbm_search', {}), false);
   gate.arm('hello again');
   assert.equal(gate.blocked('read', {}), false);
 });

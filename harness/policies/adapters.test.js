@@ -121,6 +121,8 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
 
   await prompt({ sessionID, prompt: { text: 'where is the caller of launch_module' } });
   await assert.rejects(async () => before({ tool: 'read', input: { path: 'README.md' }, sessionID }), /Retrieval gate/);
+  // - Code Mode carries the index call inside one execute, so that call stays allowed
+  await before({ tool: 'execute', input: { code: 'return await tools.graphify.graph_stats()' }, sessionID });
   await after({ sessionID, tool: 'cbm_search', status: 'completed', input: {}, result: { content: 'hit' } });
   await before({ tool: 'read', input: { path: 'README.md' }, sessionID });
 

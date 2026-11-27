@@ -19,7 +19,9 @@ function refuse(reason) {
 export default {
   id: 'local.project-guards',
   async setup(ctx) {
-    const gates = new RetrievalGates();
+    // - Code Mode reaches every tool through one `execute` call; the gate allows that call and checks each
+    //   nested tool, which still fires this hook
+    const gates = new RetrievalGates({ allow: ['execute'] });
     const gateFor = (sessionID) => gates.for(sessionID ?? 'session');
 
     // - a new user prompt is the only arming signal, so a lookup from an earlier turn does not count

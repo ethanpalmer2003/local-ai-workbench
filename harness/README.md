@@ -34,9 +34,9 @@ server, so the one adapter covers both clients. Load it by path in `opencode.jso
 ```
 
 The hook shapes follow the V2 plugin docs; the loaded plugin refuses a live scan and a live script write. The retrieval
-gate needs an index tool: the graphify MCP server serves the same `graphify-out/graph.json` the dsh plugin uses, as a
-direct tool list rather than Code Mode, so `graphify_*` names satisfy the gate and every call stays visible to the
-hooks. The machine's `opencode.json(c)` carries both entries:
+gate needs an index tool: the graphify MCP server serves the same `graphify-out/graph.json` the dsh plugin uses,
+namespaced as `tools.graphify.*`. Code Mode reaches it through one `execute` call, so the adapter allows `execute` and
+checks each nested call, which still fires the hook. The machine's `opencode.json(c)` carries both entries:
 
 ```jsonc
 {
@@ -46,16 +46,15 @@ hooks. The machine's `opencode.json(c)` carries both entries:
       "graphify": {
         "type": "local",
         "command": ["graphify-mcp", "C:/AI/graphify-out/graph.json"],
-        "cwd": "C:/AI",
-        "codemode": false
+        "cwd": "C:/AI"
       }
     }
   }
 }
 ```
 
-Keep `codemode: false`: Code Mode groups the tools behind one `execute` call, which the gate would have to allow
-unconditionally, and the gate could no longer tell a lookup from a read.
+The server reads the graph file as it stands, so a rebuild stays a separate step: the dsh `/graphify` command or the
+`graphify` CLI, which reports in `graph_stats` when the graph is older than `HEAD`.
 
 ## Checks
 
