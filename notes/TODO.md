@@ -38,7 +38,7 @@ Decisions only you can make.
 
 - [ ] Decide who owns `scripts/config/strata/strata-swift-iq2_xs.json`: twice on 2026-11-24 it was rewritten from one-space to two-space JSON with one `{AI_ROOT}` argument expanded to `C:\AI\...`, and a `.bak` sibling appeared, while nothing in `scripts/` writes either (no code creates `.bak`). Both times it followed a suite run, but a rerun with the file read-only left it untouched and no test failed, so the writer is probably the Strata app or its control script normalizing a config it was pointed at. Options: confirm the vendor tool may rewrite it and keep that file out of git, or make whichever caller passes a materialized copy under `runs/state/generated`. ~20 min
 
-- [ ] Confirm the shared guards on the next dsh start, and give OpenCode a retrieval tool: the OpenCode adapter loaded in OpenChamber and both guards refused a live call, but the retrieval gate fails open there because no `cbm_*` or graphify tool is configured. [harness](../harness/README.md). ~15 min
+- [ ] Confirm the armed gate in a live OpenCode turn: the graphify MCP connects and lists resources there, but no prompt has armed the gate since the adapter loaded, and the next dsh start still needs the same check. [harness](../harness/README.md). ~10 min
 
 ## Unattended
 Code work that runs here without a live model.
