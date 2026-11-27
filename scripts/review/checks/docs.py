@@ -475,7 +475,16 @@ ENTRY_LINE = re.compile(r"^\s*(?:- \[[ xX]\]|[-*+] |\d+\. |\|)")
 # - notes/TODO.md groups work under `##` sections only; a deeper heading there is a merge artifact
 MAX_RUNNING_LIST_DEPTH = {"notes/TODO.md": 2}
 # - the categories are deliberate: a new one edits this list, and a stray heading never lands silently
-TODO_SECTIONS = frozenset({"Broken now", "Needs your input", "Unattended", "Nice to have, deferred"})
+TODO_SECTIONS = frozenset(
+    {
+        "Broken now",
+        "Needs your input",
+        "Needs research",
+        "Testing (needs model runs)",
+        "Unattended",
+        "Nice to have, deferred",
+    }
+)
 
 
 def running_list_issues(relative: str, text: str) -> list[str]:

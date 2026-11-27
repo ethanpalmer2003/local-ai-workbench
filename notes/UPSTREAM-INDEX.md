@@ -40,7 +40,7 @@ The ComfyUI install self-updates and is never edited locally; see its
 
 | Upstream | Symptom on this machine | Why deferred |
 | --- | --- | --- |
-| HRX llama.cpp | Decode, bounds, MSVC and kernel issues on this Windows stack | Patches exist, but upstream changes too fast to keep re-merging; the IQ3_XXS analysis and latest-source build wait with it ([patches](../scripts/config/llamacpp/hrx-patches/README.md)) |
+| HRX llama.cpp | Decode, bounds, MSVC and kernel issues on this Windows stack | Patches exist, but upstream changes too fast to keep re-merging; the IQ3_XXS analysis and latest-source build wait with it ([limits](../scripts/config/llamacpp/HRX.md)) |
 | Lemonade Kokoro | Recipe maps French and Japanese wrongly although its espeak data ships both | Needs a corrected recipe in its own config; no rebuild planned, revisit with one ([draft](reviews/UPSTREAM-KOKORO-2026-11-08.md)) |
 | KoboldCpp Kokoro | Empty Japanese WAV, English fallback elsewhere: the build embeds one phonemizer | Needs a build embedding another phonemizer; revisit with one ([draft](reviews/UPSTREAM-KOKORO-2026-11-08.md)) |
 

@@ -27,9 +27,7 @@ TEXT_OWNED = re.compile(rf"(?<![\w/.-])(?:{OWNED_NAMES})/[^\s\"'`)]")
 # - a file that may name the paths: the owner itself, and this check's own fixtures
 OWNERS = frozenset({"scripts/config/project_config.py", "scripts/review/lists/hardcoded_paths.py"})
 # - a data file whose rows ARE paths, and a test that asserts a resolved path: both spell one on purpose
-ALLOWED = frozenset(
-    {"scripts/config/models/model_languages.json", "scripts/config/llamacpp/hrx-patches/corrected-manifest.json"}
-)
+ALLOWED = frozenset({"scripts/config/models/model_languages.json"})
 
 
 @dataclass(frozen=True)
