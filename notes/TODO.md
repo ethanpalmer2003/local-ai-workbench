@@ -38,7 +38,9 @@ Decisions only you can make.
 
 - [ ] Decide who owns `scripts/config/strata/strata-swift-iq2_xs.json`: twice on 2026-11-24 it was rewritten from one-space to two-space JSON with one `{AI_ROOT}` argument expanded to `C:\AI\...`, and a `.bak` sibling appeared, while nothing in `scripts/` writes either (no code creates `.bak`). Both times it followed a suite run, but a rerun with the file read-only left it untouched and no test failed, so the writer is probably the Strata app or its control script normalizing a config it was pointed at. Options: confirm the vendor tool may rewrite it and keep that file out of git, or make whichever caller passes a materialized copy under `runs/state/generated`. ~20 min
 
-- [ ] Confirm the armed gate in a live OpenCode turn: the graphify MCP connects and lists resources there, but no prompt has armed the gate since the adapter loaded, and the next dsh start still needs the same check. [harness](../harness/README.md). ~10 min
+- [ ] Confirm the same armed gate on the next dsh start: OpenCode proved it end to end (a shell call was denied, `execute` stayed allowed, `graphify_stats` unlocked the turn), so only the dsh adapter's turn-steering is unexercised. [harness](../harness/README.md). ~5 min
+
+- [ ] Decide whether the graph should cover documents. `graphify-out/.graphify_build.json` records `code_only: true` and `get_section` returns no doc heading, so documentation is covered only by `git grep` and reading, while code has graphify and CBM. Options: keep code-only; run a full extraction through the installed `claude-cli` backend, which spends Claude Code quota and no API key; or point `OPENAI_BASE_URL` and `OPENAI_API_KEY` at the existing OpenRouter key. [harness](../harness/README.md). ~30 min plus the build
 
 ## Unattended
 Code work that runs here without a live model.
