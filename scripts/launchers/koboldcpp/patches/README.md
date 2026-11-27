@@ -27,6 +27,9 @@ patch. If Kobold is stopped, append `--source-file` with an unmodified Lite page
 The export base is KoboldCpp 1.123.1 Lite v349, including
 embedded-server differences. Live-validated against the installed 1.125.1 on 2026-11-25:
 the proxy on 5001 serves the patched page, and the backend page on 5002 patches cleanly.
+Re-validated on 2026-11-27 against the then-installed page: both variants patch, and the `pr` anchor
+had to follow the blank-line-separated markup the page now ships. `--suite launchers --live kobold`
+checks the backend page and the proxy port, so a page that moved fails there instead of in a session.
 Verify/rebase against the intended upstream revision
 before submitting; these are reviewable patches, not a submitted pull request.
 Use `git apply --check` in a matching checkout.

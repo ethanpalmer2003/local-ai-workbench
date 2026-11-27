@@ -25,7 +25,7 @@ from scripts.config.shared import stage_times
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp, audiocpp_proxy
-from scripts.launchers.koboldcpp import kobold
+from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
@@ -156,6 +156,21 @@ class LiveFrameworks(unittest.TestCase):
         )
         self.assertEqual(status, 200, body[:1000])
         self.assertTrue(json.loads(body)["results"][0]["text"].strip(), "Kobold returned no generated text")
+
+    def test_kobold_lite_patches_the_installed_page(self):
+        # - the page ships inside the exe, so only a live fetch proves its anchors survived an update
+        backend = f"http://127.0.0.1:{kobold_port()}/"
+        status, body, _ = request(backend, timeout=live_timeout)
+        self.assertEqual(status, 200, body[:1000])
+        for variant in ("local", "pr"):
+            patched = kobold_lite.patch_lite(body.decode("utf-8"), variant)
+            marker = "window.koboldAudioStream" if variant == "local" else "tts_stream_audio"
+            self.assertIn(marker, patched)
+        # - and the proxy must serve the patched page, not the raw one, on its own port
+        lite = f"http://127.0.0.1:{cfg.KOBOLDCPP_SERVICE.streaming_ui_port}/"
+        status, served, _ = request(lite, timeout=30)
+        self.assertEqual(status, 200, served[:500])
+        self.assertIn("window.koboldAudioStream", served, "the Lite proxy served an unpatched page")
 
     def test_combined_proxies(self):
         # - Readiness only; standalone AudioCpp/sd.cpp targets own generation.

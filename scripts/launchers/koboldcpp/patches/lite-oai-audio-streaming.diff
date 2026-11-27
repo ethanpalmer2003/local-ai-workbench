@@ -1,56 +1,65 @@
 --- a/index.html
 +++ b/index.html
-@@ -4510,6 +4510,7 @@
- 		narrate_only_dialog: false,
+@@ -9328,6 +9328,7 @@
  		embed_narrations: false,
+ 
  		tts_stream: false,
 +        tts_stream_audio: false,
+ 
  		voice_end_delay: 300,
- 		voice_suppress_nonspeech: false,
- 		voice_typing_mode: 0,  //0=off, 1=on, 2=ptt, 3=ttt
-@@ -17388,6 +17389,7 @@
- 		document.getElementById("narrate_only_dialog").checked = localsettings.narrate_only_dialog;
+ 
+@@ -33041,7 +33042,7 @@
+ 
+ 									}
+ 
+-									else if(localflag && no_txt_model && !koboldcpp_has_txt2img && !koboldcpp_has_vision && !koboldcpp_has_whisper && !koboldcpp_has_tts && !is_using_kcpp_with_admin())
++									else if(localflag && no_txt_model && !koboldcpp_has_txt2img && !koboldcpp_has_vision && !koboldcpp_has_whisper && !koboldcpp_has_tts && !is_using_kcpp_with_admin() && !localStorage.getItem('kaihordewebui_custom_oai_endpoint'))
+ 
+ 									{
+ 
+@@ -36954,6 +36955,7 @@
  		document.getElementById("embed_narrations").checked = localsettings.embed_narrations;
+ 
  		document.getElementById("tts_stream").checked = localsettings.tts_stream;
 +        document.getElementById("tts_stream_audio").checked = localsettings.tts_stream_audio;
+ 
  		document.getElementById("tts_speed").value = localsettings.tts_speed;
- 		document.getElementById("voice_end_delay").value = localsettings.voice_end_delay;
- 		document.getElementById("voice_suppress_nonspeech").checked = localsettings.voice_suppress_nonspeech;
-@@ -18289,6 +18291,7 @@
- 		localsettings.narrate_only_dialog = (document.getElementById("narrate_only_dialog").checked?true:false);
+ 
+@@ -38776,6 +38778,7 @@
  		localsettings.embed_narrations = (document.getElementById("embed_narrations").checked?true:false);
+ 
  		localsettings.tts_stream = (document.getElementById("tts_stream").checked?true:false);
 +        localsettings.tts_stream_audio = document.getElementById("tts_stream_audio").checked;
+ 
  		localsettings.tts_speed = document.getElementById("tts_speed").value;
- 		localsettings.voice_end_delay = document.getElementById("voice_end_delay").value;
- 		localsettings.voice_suppress_nonspeech = (document.getElementById("voice_suppress_nonspeech").checked?true:false);
-@@ -19303,6 +19306,7 @@
- 	}
+ 
+@@ -41002,6 +41005,7 @@
+ 	/* split: src/session/new-game.js */
  
  	function restart_new_game(save = true, keep_memory = false) {
 + window.koboldAudioPlayback?.stop();
- 		tts_is_playing = false;
- 		tts_is_processing = false;
- 		tts_speak_input_queue = [];
-@@ -19784,6 +19788,7 @@
- 	}
+ 
+ 		++story_session;
+ 
+@@ -42000,6 +42004,7 @@
+ 	/* split: src/generation/abort.js */
  
  	function abort_generation() {
 + window.koboldAudioPlayback?.stop();
+ 
  		let id_to_cancel = pending_response_id;
  
- 		//flush any streaming text first
-@@ -20489,6 +20494,7 @@
- 		document.getElementById("narratestreamingdiv").classList.add("hidden");
+@@ -43434,6 +43439,7 @@
+ 
  
  		const selectedTTS = document.getElementById("ttsselect").value;
 + document.getElementById('streamaudiodiv').classList.toggle('hidden', selectedTTS != OAI_TTS_ID);
  
- 		if (selectedTTS <= 0) {
- 			document.getElementById("narratedialogdiv").classList.add("hidden");
-@@ -20840,7 +20846,11 @@
- 					ttsheaders = get_kobold_header();
- 				}
+ 
+ 
+@@ -44143,7 +44149,11 @@
+ 
+ 
  
 -				fetch(sub_endpt, {
 +if (is_oai_tts && (is_test ? document.getElementById('tts_stream_audio').checked : localsettings.tts_stream_audio)) {
@@ -58,12 +67,12 @@
 +                    return;
 +                }
 +                				fetch(sub_endpt, {
+ 
  					method: 'POST',
- 					headers: ttsheaders,
- 					body: JSON.stringify(payload),
-@@ -32955,6 +32965,12 @@
- 							<input title="Narration Streaming" type="checkbox" id="tts_stream">
+ 
+@@ -69100,6 +69110,12 @@
  							</div>
+ 
  						</div>
 +                        <div class="settinglabel" id="streamaudiodiv">
 +                            <div class="justifyleft" title="Play PCM/WAV or SSE speech while receiving it. Compressed audio waits for completion. OpenAI-compatible TTS only.">Stream audio</div>
@@ -72,18 +81,20 @@
 +                            </div>
 +                        </div>
  
- 					</div>
- 					<div class="settingitem wide">
-@@ -34717,5 +34733,5 @@
- 		console.log("service workers API not available");
- 	}
+ 
+ 
+@@ -72833,7 +72849,7 @@
+ 
  	</script>
+ 
 -</body>
 +<script src="pcm_audio.js"></script><script src="kobold_audio.js"></script></body>
+ 
  </html>
+ 
 --- /dev/null
 +++ b/pcm_audio.js
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,211 @@
 +/* Shared PCM16 playback. UI and backend-specific request options belong to callers. */
 +(() => {
 +    const concat = (a, b) => { const bytes = new Uint8Array(a.length + b.length); bytes.set(a); bytes.set(b, a.length); return bytes; };
@@ -190,6 +201,12 @@
 +        }
 +    }
 +
++    class RawPcmTransport {
++        constructor(sink) { this.sink = sink; }
++        feed(bytes) { this.sink.pcm(bytes); }
++        finish() {}
++    }
++
 +    class PcmSink {
 +        constructor(player, config) {
 +            this.player = player; this.config = config; this.epoch = player.epoch;
@@ -229,8 +246,12 @@
 +        }
 +        finish() {
 +            this.check();
++            if (!this.stats.chunks) {
++                const error = new Error(this.carry.length ? 'Incomplete PCM frame' : 'No audio received');
++                error.code = 'EMPTY_AUDIO_STREAM';
++                throw error;
++            }
 +            if (this.carry.length) throw new Error('Incomplete PCM frame');
-+            if (!this.stats.chunks) throw new Error('No audio received');
 +            return {...this.stats, recording: this.config.capture ? wav(this.parts, this.rate, this.channels) : null, recordingType: 'audio/wav'};
 +        }
 +    }
@@ -261,7 +282,8 @@
 +            const sse = type === 'text/event-stream';
 +            if (!sse && !['', 'application/octet-stream', 'audio/pcm', 'audio/x-pcm', 'audio/wav', 'audio/x-wav', 'audio/wave'].includes(type))
 +                throw new Error(`Unsupported streamed audio Content-Type: ${type}`);
-+            const transport = sse ? new SseTransport(sink) : new HttpTransport(sink, type.includes('wav'));
++            const transport = sse ? new SseTransport(sink)
++                : config.rawPcm ? new RawPcmTransport(sink) : new HttpTransport(sink, type.includes('wav'));
 +            const reader = response.body.getReader();
 +            const cancel = () => { reader.cancel().catch(() => {}); };
 +            config.signal?.addEventListener('abort', cancel, {once: true});

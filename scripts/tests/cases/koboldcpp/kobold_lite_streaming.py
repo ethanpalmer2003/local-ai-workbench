@@ -2,10 +2,12 @@
 
 import subprocess
 import unittest
+from email.message import Message
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.koboldcpp import kobold_lite
 from scripts.launchers.koboldcpp.kobold_lite import export_diff, patch_lite, preview_html, streaming_assets
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
@@ -44,7 +46,11 @@ class StreamingPatch(unittest.TestCase):
         function restart_new_game(save = true, keep_memory = false) {
         }
 \t\t\t\tfetch(sub_endpt, {});
-        </script><input title="Narration Streaming" type="checkbox" id="tts_stream">\n\t\t\t\t\t\t\t</div>\n\t\t\t\t\t\t</div></body>"""
+        </script><input title="Narration Streaming" type="checkbox" id="tts_stream">
+
+                            </div>
+
+                        </div></body>"""
         patched = patch_lite(original, "pr")
         self.assertIn("tts_stream_audio: false", patched)
         self.assertEqual(patched.count('id="tts_stream_audio"'), 1)
@@ -71,6 +77,24 @@ class StreamingPatch(unittest.TestCase):
             subprocess.run(["git", "apply", str(patch)], cwd=root, check=True, capture_output=True, timeout=10)
             for asset in streaming_assets("pr"):
                 self.assertEqual((root / asset.name).read_text(encoding="utf-8"), asset.read_text(encoding="utf-8"))
+
+    def test_a_page_the_patch_no_longer_knows_answers_a_named_503(self):
+        # - serve time is where upstream drift used to surface as a dropped connection
+        handler_class = type(
+            "Handler",
+            (kobold_lite._KoboldLiteHandler,),
+            {"upstream": "http://127.0.0.1:5002", "variant": "local", "external": None},
+        )
+        handler = handler_class.__new__(handler_class)
+        handler.path = "/"
+        handler.headers = Message()
+        with (
+            patch.object(kobold_lite.requests, "get", return_value=Mock(status_code=200, text="<html>new</html>")),
+            patch.object(kobold_lite, "send_bytes") as send,
+        ):
+            handler._serve_page()
+        self.assertEqual(send.call_args.args[1], 503)
+        self.assertIn("Installed Lite", send.call_args.args[2].decode())
 
     @fixture_processes()
     def test_shared_player_and_browser_integrations(self):
