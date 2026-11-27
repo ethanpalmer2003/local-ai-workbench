@@ -6,7 +6,7 @@ C:/AI/bat/update_frameworks.bat --category speech --check-only
 C:/AI/bat/update_frameworks.bat --only asr
 ```
 
-- Policy: install the latest release of every engine. The one retained fallback is the screened `vulkan-1.0.0` llama.cpp build, for the engine that changes constantly; an engine that ships releases slowly keeps none, and its previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) owns which tag is the fallback.
+- Policy: install the latest release of every engine. The one retained fallback is the screened `vulkan-1.1.0` llama.cpp build, for the engine that changes constantly; an engine that ships releases slowly keeps none, and its previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) owns which tag is the fallback.
 - Entry: [update_frameworks.py](update_frameworks.py); [framework_catalog.py](framework_catalog.py) composes catalogs and handlers. Shared download, verification and replacement logic lives in [update_shared.py](update_shared.py); [update_types.py](update_types.py) owns catalog types.
 - Categories: `llamacpp` -> [llamacpp/updates.py](llamacpp/updates.py); `speech` -> [audiocpp/updates.py](audiocpp/updates.py) and [tts/updates.py](tts/updates.py); `other` -> [shared/other_updates.py](shared/other_updates.py). ASR entries live in [asr/updates.py](asr/updates.py). Component keys resolve install paths through `framework_install_dir()`.
 - Check selected active entries first, print categories/status, then apply. `--category` and `--only KEY` combine; `--only` includes children. Disabled entries remain skipped. Omit `--check-only` to install/update.
