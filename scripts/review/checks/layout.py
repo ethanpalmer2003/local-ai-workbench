@@ -221,7 +221,7 @@ PLACEMENT_NAMES: dict[Path, frozenset[str]] = {
         }
     ),
     project_cfg.SCRIPTS_DIR: frozenset({"__init__.py", "README.md", "AGENTS.md", ".env", ".gitignore"}),
-    project_cfg.BAT_DIR: frozenset(ROOT_BATCHES | {"README.md", "_run.bat"}),
+    project_cfg.BAT_DIR: frozenset(ROOT_BATCHES | {"README.md", "GENERATED-BATCHES.md", "_run.bat"}),
 }
 
 PLACEMENT_SUFFIXES: dict[Path, frozenset[str]] = {
