@@ -143,10 +143,10 @@ class SpeechWorkflowDefaults:
 
 
 # - Supertonic 3: one self-contained GGUF, 31 languages, preset voices M1-M5/F1-F5, no cloning.
-SUPERTONIC_MODEL = "audiocpp/supertonic-3-q8_0"
+SUPERTONIC_MODEL = model_cfg.ModelId.AUDIOCPP_SUPERTONIC_3_Q8_0.value
 # - Kokoro's multilingual package stays selectable but is not probed or benchmarked any more; the
 #   compact and Q4 conversions and the PyTorch checkpoint are gone.
-KOKORO_MODEL = "audiocpp/kokoro-audiocpp-multilingual-q8_0"
+KOKORO_MODEL = model_cfg.ModelId.AUDIOCPP_KOKORO_AUDIOCPP_MULTILINGUAL_Q8_0.value
 
 # - The languages this workspace targets. The pinned corpus covers en/es/fr/ja; German was added from
 #   live synthesis only. Speech lists put these first and keep the model's own order after them.
@@ -155,7 +155,7 @@ PRACTICE_LANGUAGES = ("en", "es", "fr", "ja", "de")
 
 # - The tracked chat model: the profile falls back to it and it heads the KoboldCpp allowlist, so a
 #   clone with no overlay resolves a model it can download.
-DEFAULT_CHAT_MODEL = "llamacpp/gemma-4-E4B-it-Q4_0"
+DEFAULT_CHAT_MODEL = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_Q4_0.value
 
 # - KOBOLD_CHAT: Gemma E4B chat on the tracked catalog; the overlay's `chat.llm` names the heavier
 #   personal weights. Breeze voice-design TTS goes through the AudioCpp proxy, and there is no
@@ -170,7 +170,7 @@ KOBOLD_CHAT = SpeechWorkflowDefaults(
     framework="koboldcpp",
     asr_engine=None,
     llm_model=local_overlay.setting("chat.llm", DEFAULT_CHAT_MODEL),
-    tts_model=local_overlay.setting("chat.tts.model", "audiocpp/breeze-tts-2-q4_0"),
+    tts_model=local_overlay.setting("chat.tts.model", model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value),
     tts_voice=_CHAT_TTS_VOICE,
     image=_CHAT_IMAGE if _CHAT_IMAGE in IMAGE_MODES else "off",
 )
@@ -182,7 +182,7 @@ LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
     profile="language",
     framework="llamacpp",
     asr_engine=AsrStartupEngine.QWEN3_AUDIOCPP,
-    llm_model="llamacpp/gemma-4-E4B-it-Q4_0",
+    llm_model=model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_Q4_0.value,
     tts_model=SUPERTONIC_MODEL,
     tts_voice="F1",
 )
@@ -217,7 +217,7 @@ PARAKEETCPP_V3_ASR = ResidentAsrStartupSettings("parakeetcpp-v3", 8898)
 @dataclass
 class WhispercppAsrStartupRequestSettings:
     exe: Path = project_cfg.component("asr/whispercpp").framework_dir / "vulkan-build/whisper-server.exe"
-    model: Path = model_cfg.path("asr/whispercpp/large-v3-turbo-q5_0")
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)
     port: int = 8890
     threads: int = 4
     device: int | None = None
@@ -231,8 +231,8 @@ WHISPERCPP_ASR = WhispercppAsrStartupRequestSettings()
 @dataclass
 class ParakeetcppAsrStartupRequestSettings:
     build: str = "vulkan"
-    model: Path = model_cfg.path("asr/parakeetcpp/parakeet-tdt-ctc-110m-q8_0")
-    vad_model: Path = model_cfg.path("asr/parakeetcpp/silero-vad-f16")
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_PARAKEETCPP_PARAKEET_TDT_CTC_110M_Q8_0)
+    vad_model: Path = model_cfg.path(model_cfg.ModelId.ASR_PARAKEETCPP_SILERO_VAD_F16)
     vad: bool = True
     threads: int = 4
 
@@ -246,8 +246,8 @@ PARAKEETCPP_ASR = ParakeetcppAsrStartupRequestSettings()
 @dataclass
 class Qwen3AsrStartupRequestSettings:
     build: str = "vulkan"
-    model: Path = model_cfg.path("asr/llamacpp/qwen3-asr-1.7b-q8_0")
-    mmproj: Path = model_cfg.path("asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0")
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0)
+    mmproj: Path = model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0)
     port: int = 8891
     context_size: int = 8192
     threads: int = 4
@@ -265,7 +265,7 @@ QWEN3_ASR = Qwen3AsrStartupRequestSettings()
 class GemmaAudioAsrStartupRequestSettings:
     build: str = "vulkan"
     model: Path = model_cfg.path(LANGUAGE_PRACTICE.llm_model)
-    mmproj: Path = model_cfg.path("llamacpp/gemma-4-E4B-it-mmproj-q8_0")
+    mmproj: Path = model_cfg.path(model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_MMPROJ_Q8_0)
     port: int = 8892
     context_size: int = 8192
     threads: int = 4
@@ -279,8 +279,8 @@ class GemmaAudioAsrStartupRequestSettings:
 
 GEMMA_AUDIO_ASR = GemmaAudioAsrStartupRequestSettings()
 GRANITE_AUDIO_ASR = GemmaAudioAsrStartupRequestSettings(
-    model=model_cfg.path("asr/llamacpp/granite-speech-5.0-2b-q8_0"),
-    mmproj=model_cfg.path("asr/llamacpp/granite-speech-5.0-2b-mmproj-f16"),
+    model=model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_GRANITE_SPEECH_5_0_2B_Q8_0),
+    mmproj=model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_GRANITE_SPEECH_5_0_2B_MMPROJ_F16),
     port=8902,
 )
 
@@ -345,7 +345,7 @@ TTS_FAMILY_DEFAULT_VOICE = {"kokoro_tts": KOKORO_TTS.voice, "supertonic": SUPERT
 @dataclass(frozen=True)
 class AudiocppVadSettings:
     server_port: int = 8894
-    model: Path = model_cfg.path("audiocpp/silero-vad")
+    model: Path = model_cfg.path(model_cfg.ModelId.AUDIOCPP_SILERO_VAD)
     threshold: float = 0.5
     silence_ms: int = 700
     pre_roll_ms: int = 300
@@ -390,7 +390,7 @@ KOBOLDCPP_KCPPS_ARGS = {
     "quantkv": "q8_0",
     "reasoningeffort": "none",
     "splitmode": "layer",
-    "whispermodel": str(model_cfg.path("asr/whispercpp/large-v3-turbo-q5_0")),
+    "whispermodel": str(model_cfg.path(model_cfg.ModelId.ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)),
 }
 
 # - The port the server listens on; typed so callers need not narrow the kcpps mapping
@@ -455,7 +455,7 @@ MODEL_SAMPLER_DEFAULTS: dict[str, dict[str, float]] = _sampler_defaults()
 # - AudioCpp model sampler/limit facts the vendor config does not state. Ming's TTS checkpoint has a
 #   512-position context: a 13.6 s reference passes and 27.9 s fails with "Ming prompt exhausts the
 #   512-position context", so 20 s is the cap the comparison and the proxy both read.
-AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {"audiocpp/ming3-tts-0.5b-q8_0": 20.0}
+AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {model_cfg.ModelId.AUDIOCPP_MING3_TTS_0_5B_Q8_0.value: 20.0}
 
 # AUDIOCPP (AUDIOCPP TTS + STT) SETTINGS
 
@@ -466,11 +466,11 @@ AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {"audiocpp/ming3-tts-0.5b-q8
 # - "server" = audiocpp_server.exe only (no wrapping)
 # - "proxy"  = audiocpp_server.exe + model/voice-validating proxy (audiocpp_proxy.py)
 class AudiocppModel(str, Enum):
-    FISH_DRAMA3_Q2 = "audiocpp/fish-drama3-q2"
-    BREEZE_TTS = "audiocpp/breeze-tts-2-q4_0"
-    BREEZE_DESIGN = "audiocpp/breeze-tts-2-q4_0-design"
-    MING3_TTS = "audiocpp/ming3-tts-0.5b-q8_0"
-    MING3_AUDIO = "audiocpp/ming3-audio-tiny-q4_k"
+    FISH_DRAMA3_Q2 = model_cfg.ModelId.AUDIOCPP_FISH_DRAMA3_Q2.value
+    BREEZE_TTS = model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value
+    BREEZE_DESIGN = "audiocpp/breeze-tts-2-q4_0-design"  # not a catalog entry: the same weights, design task
+    MING3_TTS = model_cfg.ModelId.AUDIOCPP_MING3_TTS_0_5B_Q8_0.value
+    MING3_AUDIO = model_cfg.ModelId.AUDIOCPP_MING3_AUDIO_TINY_Q4_K.value
     SUPERTONIC_3 = SUPERTONIC_MODEL
     KOKORO_MULTILINGUAL = KOKORO_MODEL
 
@@ -624,8 +624,8 @@ SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_
 #   AUDIOCPP_PROXY_MODEL_PRESETS above), so the proxy's model-field handling
 #   below is cosmetic API compatibility, not hot-swapping
 SDCPP_MODELS = {
-    "nova3d": str(model_cfg.path("sdcpp/nova3DCGXL_ilV90")),
-    "nova3d-q4": str(model_cfg.path("sdcpp/nova3DCGXL_ilV90_q4_K")),
+    "nova3d": str(model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90)),
+    "nova3d-q4": str(model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K)),
 }
 # - The quantized checkpoint is bundled with CLIP/VAE; separate files are optional component overrides.
 
@@ -738,7 +738,7 @@ class EmbeddingsServerSettings:
     its build-specific environment comes with it, such as the ROCm entry hiding the Ryzen iGPU.
     """
 
-    model: Path = model_cfg.path("embeddings/embeddinggemma-2-Q8_0")
+    model: Path = model_cfg.path(model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0)
     port: int = 8791
     context: int = 4096
     batch: int = 4096
