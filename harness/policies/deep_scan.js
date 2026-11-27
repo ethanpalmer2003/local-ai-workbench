@@ -99,8 +99,9 @@ export function unboundedScan(command, workspace, heavy = heavyLists(workspace))
   if (!RECURSIVE.test(text)) return '';
   if (heavyWord(command, workspace, heavy)) return 'it names a local ignored tree';
   if (ABOVE_HEAVY.test(text)) return 'its root contains the ignored trees under scripts';
-  // - a recursive flag with no root at all starts at the working directory, which is the workspace root
-  if (!PATH_FLAG.test(text) && !text.includes('/') && !text.includes('\\')) {
+  // - a recursive flag with no root at all starts at the working directory, which is the workspace root;
+  //   the quoted path is read from the raw command, since unquoting drops it before this test
+  if (!PATH_FLAG.test(text) && !command.includes('/') && !command.includes('\\')) {
     return 'it names no folder, so it starts at the workspace root';
   }
   return '';

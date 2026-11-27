@@ -26,6 +26,7 @@ test('a recursive flag with no root starts at the workspace root', () => {
 test('a bounded listing and a quoted flag pass', () => {
   assert.equal(unboundedScan('Get-ChildItem data\\models -Filter *.gguf', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('Select-String -Path docs.md -Pattern "-Recurse"', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Get-ChildItem "C:\\AI\\docs" -Recurse', WORKSPACE, HEAVY), '');
 });
 
 test('a search tool naming an ignored tree is refused', () => {
