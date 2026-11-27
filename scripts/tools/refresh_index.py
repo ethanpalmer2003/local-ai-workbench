@@ -62,6 +62,16 @@ DISPLAY_NAMES: dict[str, str] = {
     "embeddings": "Embeddings",
     "shared": "Shared",
     "tools": "Tools",
+    "whispercpp": "WhisperCpp",
+    "parakeetcpp": "ParakeetCpp",
+    "speechcpp": "SpeechCpp",
+    "nemo-speechcpp": "NemoSpeechCpp",
+    "coding_agents": "Coding agents",
+    "deepseek": "DeepSeek",
+    "pi": "Pi",
+    "littlecoder": "LittleCoder",
+    "ohmypi": "OhMyPi",
+    "nanocoder": "NanoCoder",
 }
 
 # - a community this dominant in one name takes that name alone; otherwise the second name joins it
@@ -298,8 +308,10 @@ def name_for_path(source: str) -> str:
     for depth in range(min(len(parts), 3), 0, -1):
         role = "/".join(parts[:depth])
         if role in ROLE_NAMES:
-            rest = [part for part in parts[depth:] if part not in ("cases", "shared", "checks")]
-            return f"{ROLE_NAMES[role]}: {display(rest[0])}" if rest else ROLE_NAMES[role]
+            # - two folder levels after the role keep sibling engines apart; structural buckets are skipped
+            rest = [part for part in parts[depth:] if part not in ("cases", "shared")][:2]
+            detail = " ".join(display(part) for part in rest)
+            return f"{ROLE_NAMES[role]}: {detail}" if detail else ROLE_NAMES[role]
     # - a tracked file at the root has no role folder above it
     return f"Repository: {display(parts[0])}" if parts else "Repository root"
 

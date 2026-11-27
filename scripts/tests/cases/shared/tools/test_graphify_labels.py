@@ -13,7 +13,12 @@ class NameForPathTests(unittest.TestCase):
         self.assertEqual(refresh_index.name_for_path("scripts/tests/cases/llamacpp/x.py"), "Tests: llama.cpp")
 
     def test_a_role_without_a_component_keeps_the_role_name(self):
-        self.assertEqual(refresh_index.name_for_path("scripts/review/checks/layout.py"), "Repository review")
+        self.assertEqual(refresh_index.name_for_path("scripts/review/checks/layout.py"), "Repository review: Checks")
+
+    def test_two_levels_below_the_role_keep_sibling_engines_apart(self):
+        self.assertEqual(
+            refresh_index.name_for_path("scripts/launchers/asr/shared/streaming/live.py"), "Launchers: ASR Streaming"
+        )
 
     def test_a_root_file_is_repository_root(self):
         self.assertEqual(refresh_index.name_for_path("pyproject.toml"), "Repository root")
