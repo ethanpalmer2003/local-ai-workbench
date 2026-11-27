@@ -22,6 +22,10 @@
 - Prefer the code: a name or comment that states the rule beats prose.
 - One owner per thing: state a procedure, choice or fact once, then link it.
 - Describe capability and the command, not instances: ids and counts stay in config.
+- Broad hubs describe a category and point at the owning file, for example the [model catalog](../scripts/config/models/catalog.json);
+  a component guide may name the engine it covers. Instances drift, categories do not.
+- Inline code may cite a repo path: the docs check resolves it from the repository root or the document's
+  folder and fails a path that no longer exists, so a citation cannot outlive the file it names.
 - A component with measured settings has a `TUNING.md` its README links instead of repeating.
 - `TODO.md` holds pending work; completed evidence belongs in test status/results.
 - Test notes group by component when they belong together.

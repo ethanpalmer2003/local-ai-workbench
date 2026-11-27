@@ -398,6 +398,59 @@ def _module_reference_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
+# - inline code may point at a file instead of restating what it says; the path has to exist, which is the
+#   only way a document can cite an owner and stay current as that owner changes
+CODE_SPAN = re.compile(r"`([^`\n]+)`")
+REPO_PATH = re.compile(r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+$")
+PATH_SUFFIXES = (
+    ".py",
+    ".md",
+    ".json",
+    ".jsonc",
+    ".yaml",
+    ".yml",
+    ".ps1",
+    ".bat",
+    ".ini",
+    ".toml",
+    ".ts",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".css",
+    ".html",
+    ".sh",
+    ".txt",
+)
+# - only tracked trees are validated; run output, weights and installs are cited as plain paths and may be pruned
+UNTRACKED_ROOTS = frozenset({"data", "frameworks", "trash", "runs", "state", ".venv"})
+
+
+def path_span_issues(relative: str, text: str) -> list[str]:
+    """A repo path written as inline code must exist, so a citation cannot drift from the tree."""
+    issues = []
+    document_dir = (project_cfg.BASE_DIR / relative).parent
+    roots = [project_cfg.BASE_DIR] if document_dir == project_cfg.BASE_DIR else [project_cfg.BASE_DIR, document_dir]
+    for span in CODE_SPAN.findall(text):
+        token = span.strip()
+        if not token.lower().endswith(PATH_SUFFIXES) or not REPO_PATH.match(token):
+            continue
+        # - examples name placeholders or a pattern, not one file; a drive and a URL are not repo paths
+        first = token.split("/", 1)[0]
+        if any(char in token for char in "<>*{}|") or token.startswith(("~", ".", "-")):
+            continue
+        if first in UNTRACKED_ROOTS:
+            continue
+        # - a document may write a path from the repository root or from its own folder; both owners are checked
+        for root in roots:
+            if (root / token).exists():
+                break
+            if (root / first).is_dir():
+                issues.append(f"{relative}: inline code names a missing path {token}")
+                break
+    return issues
+
+
 def markdown_issues(path: Path, text: str) -> list[str]:
     issues = []
     relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
@@ -409,6 +462,7 @@ def markdown_issues(path: Path, text: str) -> list[str]:
     issues.extend(_link_issues(path, relative, text))
     issues.extend(_batch_reference_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))
+    issues.extend(path_span_issues(relative, text))
     issues.extend(policy_number_issues(relative, text))
     issues.extend(generated_page_issues(relative, text))
     if document_role(relative) == "running list":
