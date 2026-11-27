@@ -32,6 +32,7 @@ Two lists. The first is answered by a command: if the section fails, the change 
 | Grouped: does every value sit in one family with its owner? | [groupings](../notes/GROUPINGS-INDEX.md) indexes the families; a second place for a value is a defect |
 | Bounded and visible: does every long operation have a budget and a heartbeat? | A wait takes a timeout and prints progress; a silent minute is a defect |
 | Selected rather than hardcoded: ports, models, budgets, paths? | A literal in a branch is a defect; configuration owns the value |
+| Applied to every instance: does an existing case still contradict the rule this change introduces? | Bring every existing instance into line in the same change, or do not adopt the rule; a future-only rule leaves two conventions, and the size of the fix is not an argument |
 | Is the evidence still true? | Rerun the command you cite; a number without its context is not evidence |
 
 ## When a question keeps needing a reader
