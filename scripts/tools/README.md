@@ -14,7 +14,7 @@
 - `rename_path.py` moves one tracked file or folder and repoints its references: `--move OLD=NEW` previews the count and files, and `--apply` with the consent flag runs `git mv` and rewrites every path and import spelling in Markdown, Python, batch, YAML and JSON, ending with `[WARN]` for what it could not reach. A bare basename is rewritten only beside the moved file. Modules move with `rewrite_imports.py`; the checks confirm.
 - `python_upgrade.py` asks uv whether the dependencies resolve for another interpreter; `--install` proves the wheels in a scratch copy of the project.
 - `sample_code.py` writes one review sample: a module in full, the definitions it calls from other owners copied in under one header per owner, and a footer naming what was copied and what is still needed. `--include FILE:NAME`, `--title`.
-- `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. Costs: [code search](../../.agents/CODE-SEARCH.md#keeping-the-indexes-current).
+- `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. `--labels` names the graph communities from the folder taxonomy with no model, then regenerates the report and wiki. Costs: [code search](../../.agents/CODE-SEARCH.md#keeping-the-indexes-current).
 - `rewrite_imports.py` rewrites imports after moving Python modules. It uses
   explicit dotted-module mappings and also updates matching dotted references in
   Python source, including dynamic import paths.

@@ -7,22 +7,65 @@ costs about 25 s whatever changed, so it is started detached with a lock and fin
 prompt is back; a docs-only commit skips it. A commit is never failed by an indexer: a missing
 binary prints `[SKIP]` and a crash writes its exit code to the run log.
 
+`--labels` names the graph's communities from the folder taxonomy instead of an LLM, which is the
+only route when no model backend is reachable; it rewrites the labels sidecar and regenerates the
+report and wiki without touching the graph's code content.
+
 The procedure and its measured cost are in [CODE-SEARCH](../../.agents/CODE-SEARCH.md).
 """
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers.launch_util import describe_exit
 from scripts.shared import changes, file_sets
+
+# - one display name per role folder; FOLDERS.md owns the roles themselves
+ROLE_NAMES: dict[str, str] = {
+    "bat": "Batch entry",
+    "harness": "Harness overlay",
+    "notes": "Notes",
+    "scripts/tests": "Tests",
+    "scripts/launchers": "Launchers",
+    "scripts/benchmarks": "Benchmarks",
+    "scripts/config": "Configuration",
+    "scripts/download": "Downloads",
+    "scripts/review": "Repository review",
+    "scripts/shared": "Shared helpers",
+    "scripts/tools": "Repository tools",
+    "": "Repository root",
+}
+
+# - engines and areas whose display spelling differs from their folder key
+DISPLAY_NAMES: dict[str, str] = {
+    "llamacpp": "llama.cpp",
+    "koboldcpp": "KoboldCpp",
+    "audiocpp": "AudioCpp",
+    "sdcpp": "SD.cpp",
+    "comfyui": "ComfyUI",
+    "lemonade_server": "Lemonade",
+    "localai": "LocalAI",
+    "strata": "Strata",
+    "asr": "ASR",
+    "tts": "TTS",
+    "embeddings": "Embeddings",
+    "shared": "Shared",
+    "tools": "Tools",
+}
+
+# - a community this dominant in one name takes that name alone; otherwise the second name joins it
+DOMINANT_SHARE = 0.6
 
 # - what graphify extracts; a Markdown or YAML commit leaves its graph identical
 GRAPHIFY_SUFFIXES = frozenset({".py", ".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx"})
@@ -237,14 +280,85 @@ def refresh(paths: list[str] | None = None, root: Path | None = None) -> int:
     return 0 if code == 0 else 1
 
 
+def display(part: str) -> str:
+    """The display spelling of one folder key."""
+    if part in DISPLAY_NAMES:
+        return DISPLAY_NAMES[part]
+    return part.replace("_", " ").title()
+
+
+def name_for_path(source: str) -> str:
+    """The taxonomy name of one source file's folder."""
+    if not source:
+        return "External"
+    parts = [part for part in source.replace("\\", "/").split("/") if part]
+    if parts and "." in parts[-1]:
+        parts = parts[:-1]
+    # - the longest role prefix wins, so scripts/tests beats scripts and scripts/review/checks uses review
+    for depth in range(min(len(parts), 3), 0, -1):
+        role = "/".join(parts[:depth])
+        if role in ROLE_NAMES:
+            rest = [part for part in parts[depth:] if part not in ("cases", "shared", "checks")]
+            return f"{ROLE_NAMES[role]}: {display(rest[0])}" if rest else ROLE_NAMES[role]
+    # - a tracked file at the root has no role folder above it
+    return f"Repository: {display(parts[0])}" if parts else "Repository root"
+
+
+def community_names(nodes: list[dict[str, Any]]) -> dict[int, str]:
+    """One taxonomy name per community, from the folders its nodes come from."""
+    sources: dict[int, list[str]] = {}
+    for node in nodes:
+        cid = node.get("community")
+        source = node.get("source_file") or ""
+        if cid is not None and source:
+            sources.setdefault(int(cid), []).append(str(source))
+    names: dict[int, str] = {}
+    for cid, paths in sources.items():
+        counts = Counter(name_for_path(path) for path in paths)
+        ranked = counts.most_common(2)
+        top, count = ranked[0]
+        share = count / len(paths)
+        second_share = ranked[1][1] / len(paths) if len(ranked) > 1 else 0.0
+        names[cid] = top if share >= DOMINANT_SHARE or second_share < 0.3 else f"{top} + {ranked[1][0]}"
+    return names
+
+
+def label_graph(root: Path) -> int:
+    """Name the graph's communities from the folder taxonomy, then regenerate report and wiki."""
+    graph_path = root / "graphify-out" / "graph.json"
+    labels_path = graph_path.with_name(".graphify_labels.json")
+    if not graph_path.is_file():
+        print(f"[FAIL] no graph at {graph_path}; run graphify first")
+        return 1
+    labels = community_names(json.loads(graph_path.read_text(encoding="utf-8")).get("nodes", []))
+    body = json.dumps({str(k): v for k, v in sorted(labels.items())}, indent=2, ensure_ascii=False)
+    labels_path.write_text(body + "\n", encoding="utf-8")
+    # - the membership signature describes the previous labels; cluster-only would call them stale
+    labels_path.with_name(labels_path.name + ".sig").unlink(missing_ok=True)
+    tool = binary("graphify")
+    if not tool:
+        print("[FAIL] graphify not installed")
+        return 1
+    commands = (
+        (tool, "cluster-only", root.as_posix(), "--no-label"),
+        (tool, "export", "wiki", "--graph", graph_path.as_posix(), "--labels", labels_path.as_posix()),
+    )
+    code, tail = _run_commands(commands, root.as_posix())
+    print(f"[{'OK' if not code else 'FAIL'}] graphify labels: {len(labels)} communities {tail}")
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--paths", nargs="*", help="change set to judge; default is HEAD's commit plus the tree")
     parser.add_argument("--graphify-only", action="store_true", help="run the architecture rebuild here")
+    parser.add_argument("--labels", action="store_true", help="name communities from the folder taxonomy, no LLM")
     parser.add_argument("--lock", help="lock file this process removes when the rebuild ends")
     parser.add_argument("root", nargs="?", help="repository root; defaults to this checkout")
     args = parser.parse_args(argv)
     root = Path(args.root).resolve() if args.root else None
+    if args.labels:
+        return label_graph(root or project_cfg.BASE_DIR)
     if args.graphify_only:
         base = root or project_cfg.BASE_DIR
         commands = graphify_commands(binary("graphify"), base)

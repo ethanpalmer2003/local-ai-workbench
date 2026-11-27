@@ -42,8 +42,6 @@ Decisions only you can make.
 
 - [ ] Choose a documentation retrieval approach before building one: compare existing implementations and contextual-RAG variants (chunk-context augmentation, hybrid BM25 plus vectors, reranking) instead of hand-writing a chunker. [Anthropic contextual retrieval](https://www.anthropic.com/research/contextual-retrieval) is the reference design. The only embeddings available are the local server (`scripts/launchers/embeddings.py`, `embeddinggemma-2`): the OpenCode Go endpoint rejects outside clients (`x-opencode-session` required) and Zen is pay-as-you-go with no balance. [similarity](../scripts/review/SIMILARITY.md). ~1 h to compare, ~2-4 h to build
 
-- [ ] Finish the graph labels: two full Inkling passes on the rolling `vulkan` build labeled 147-152 of 341 communities and left the rest with structural hub names, each failing one of four batches with an empty JSON response; the server logged no truncation, so this is an Inkling-graphify interaction rather than context size. Options: accept the mix, retry with `--batch-size=20 --max-concurrency=1`, or label through `swift15`. ~20-30 min
-
 ## Unattended
 Code work that runs here without a live model.
 
