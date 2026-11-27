@@ -15,6 +15,14 @@ class NameForPathTests(unittest.TestCase):
     def test_a_role_without_a_component_keeps_the_role_name(self):
         self.assertEqual(refresh_index.name_for_path("scripts/review/checks/layout.py"), "Repository review: Checks")
 
+    def test_a_file_directly_in_a_role_folder_names_that_plumbing(self):
+        self.assertEqual(refresh_index.name_for_path("scripts/launchers/launch_util.py"), "Launcher plumbing")
+        self.assertEqual(refresh_index.name_for_path("scripts/tests/run.py"), "Test runner")
+
+    def test_a_shared_helper_folder_is_named_beyond_its_parent_role(self):
+        self.assertEqual(refresh_index.name_for_path("scripts/benchmarks/shared/benchmark.py"), "Benchmark contract")
+        self.assertEqual(refresh_index.name_for_path("scripts/tests/shared/paths.py"), "Test helpers")
+
     def test_two_levels_below_the_role_keep_sibling_engines_apart(self):
         self.assertEqual(
             refresh_index.name_for_path("scripts/launchers/asr/shared/streaming/live.py"), "Launchers: ASR Streaming"

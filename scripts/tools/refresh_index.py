@@ -44,7 +44,17 @@ ROLE_NAMES: dict[str, str] = {
     "scripts/review": "Repository review",
     "scripts/shared": "Shared helpers",
     "scripts/tools": "Repository tools",
+    "scripts/benchmarks/shared": "Benchmark contract",
+    "scripts/tests/shared": "Test helpers",
     "": "Repository root",
+}
+
+# - a file directly in a role folder is plumbing, not the role's whole area; these name that root group
+ROOT_NAMES: dict[str, str] = {
+    "scripts/launchers": "Launcher plumbing",
+    "scripts/benchmarks": "Benchmark tooling",
+    "scripts/tests": "Test runner",
+    "scripts/review": "Review gate",
 }
 
 # - engines and areas whose display spelling differs from their folder key
@@ -311,7 +321,9 @@ def name_for_path(source: str) -> str:
             # - two folder levels after the role keep sibling engines apart; structural buckets are skipped
             rest = [part for part in parts[depth:] if part not in ("cases", "shared")][:2]
             detail = " ".join(display(part) for part in rest)
-            return f"{ROLE_NAMES[role]}: {detail}" if detail else ROLE_NAMES[role]
+            if detail:
+                return f"{ROLE_NAMES[role]}: {detail}"
+            return ROOT_NAMES.get(role, ROLE_NAMES[role])
     # - a tracked file at the root has no role folder above it
     return f"Repository: {display(parts[0])}" if parts else "Repository root"
 
