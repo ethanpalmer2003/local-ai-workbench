@@ -40,7 +40,7 @@ Decisions only you can make.
 
 - [ ] Confirm the same armed gate on the next dsh start: OpenCode proved it end to end (a shell call was denied, `execute` stayed allowed, `graphify_stats` unlocked the turn), so only the dsh adapter's turn-steering is unexercised. [harness](../harness/README.md). ~5 min
 
-- [ ] Decide whether the graph should cover documents. `graphify-out/.graphify_build.json` records `code_only: true` and `get_section` returns no doc heading, so documentation is covered only by `git grep` and reading, while code has graphify and CBM. Options: keep code-only; run a full extraction through the installed `claude-cli` backend, which spends Claude Code quota and no API key; or point `OPENAI_BASE_URL` and `OPENAI_API_KEY` at the existing OpenRouter key. [harness](../harness/README.md). ~30 min plus the build
+- [ ] Choose how documentation gets retrieved. Nothing indexes prose today: the graphify graph is code-only (`{"code_only": true}`), CBM indexes symbols, and the embedding server only compares documents pairwise, so docs are reached with `git grep` and reading. Backends: the local llama.cpp proxy on 127.0.0.1:9931 is OpenAI-compatible and costs nothing; the OpenRouter key is stale, the Claude Code CLI has no subscription, and no Ollama is installed. Options: (a) full graphify extraction so docs join the graph, run through the local endpoint; (b) a document index over the existing embeddings server (`scripts/launchers/embeddings.py` plus `embeddinggemma-2`) exposed as an MCP tool; (c) keep text search. [similarity](../scripts/review/SIMILARITY.md). ~1 h for a, ~2-4 h for b
 
 ## Unattended
 Code work that runs here without a live model.
