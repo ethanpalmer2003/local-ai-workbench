@@ -20,7 +20,6 @@ import argparse
 import csv
 import json
 import statistics
-import subprocess
 import time
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -30,6 +29,7 @@ from typing import Any, NamedTuple, cast
 
 import requests
 
+from scripts.benchmarks.llamacpp.trial import await_http, running_server
 from scripts.benchmarks.shared import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
@@ -39,13 +39,10 @@ from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.launchers.llamacpp.llamacpp_profiles import ALL_LLAMACPP_PROFILES
-from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
-from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared import consent
 from scripts.shared.timing import timed
-from scripts.shared.wait import http_ready, wait_ready
 
 # - Two short, fixed prompts covering the two workloads these profiles
 #   actually get used for (general chat/reasoning vs. coding)
@@ -106,23 +103,6 @@ def post_json(url: str, payload: Mapping[str, object], timeout: float) -> dict[s
     return cast(dict[str, Any], response.json())
 
 
-def await_http(base_url: str, process: subprocess.Popen[bytes], timeout: float) -> None:
-    """llama.cpp answers /health once it can serve; this run's process ends the wait if it dies."""
-
-    wait_ready(
-        lambda: http_ready(base_url + "/health", timeout=2),
-        timeout,
-        label=f"llama-server at {base_url}",
-        process=process,
-        interval=1,
-    )
-
-
-def stop_server(process: subprocess.Popen[bytes]) -> None:
-
-    stop_owned(process, timeout=10, graceful=True)
-
-
 def completion_request(base_url: str, prompt: str, n_predict: int, timeout: float, cache_prompt: bool = True) -> Sample:
     """Send one /completion request and read both rates from server-reported timings.
 
@@ -176,8 +156,6 @@ def run_profile(
 ) -> ProfileRun:
     context = require_native_execution("llama.cpp benchmark")
 
-    if launch_util.llama_server_running() or launch_util.port_listening(cfg.LLAMACPP_SERVICE.port):
-        raise RuntimeError("Existing llama.cpp session/port retained; use a free test session")
     config = LlamaConfig(
         profile_name,
         build_name=build_name,
@@ -185,27 +163,20 @@ def run_profile(
         ini_overrides={"reasoning-effort": BENCHMARK_REASONING_EFFORT},
     )
     log_file = output.logs / f"llama-benchmark-{build_name or 'active'}-{profile_name}.log"
-    command = config.build_cmd(log_file)
-    base_url = f"http://127.0.0.1:{cfg.LLAMACPP_SERVICE.port}"
     baseline = snapshot_dict()
-    startup_started = time.perf_counter()
-    process = launch_util.launch_process(
-        command,
-        "Model benchmark",
-        cwd=str(config.build_dir),
-        kill_ports=config.port,
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
-        log_file=str(log_file),
-        env=gpu_selection.resolve_env(config.build_env),
-    )
-
     results: dict[str, list[Sample]] = {}
     prefill: dict[str, Sample] = {}
-    monitor = GpuMemoryMonitor(process.pid, output.logs / f"vram-{build_name or 'active'}-{profile_name}.jsonl")
-    monitor.stage = "startup"
     warmup_seconds = {}
     resident = {}
-    try:
+    startup_started = time.perf_counter()
+    # - wait=False hands over the process, so the monitor samples the startup it would otherwise miss
+    with running_server(config, log_file, title="Model benchmark", ready_timeout=startup_timeout, wait=False) as (
+        base_url,
+        command,
+        process,
+    ):
+        monitor = GpuMemoryMonitor(process.pid, output.logs / f"vram-{build_name or 'active'}-{profile_name}.jsonl")
+        monitor.stage = "startup"
         with monitor:
             await_http(base_url, process, startup_timeout)
             startup_seconds = time.perf_counter() - startup_started
@@ -236,8 +207,6 @@ def run_profile(
                         )
                     )
                     results[label].append(sample)
-    finally:
-        stop_server(process)
 
     metrics = {
         "benchmark": lifecycle.record(),
@@ -300,8 +269,6 @@ def overthink_profile(
     - Single request, no repeats, no ignore_eos: this is a behavior probe,
       not a speed benchmark
     """
-    if launch_util.llama_server_running() or launch_util.port_listening(cfg.LLAMACPP_SERVICE.port):
-        raise RuntimeError("Existing llama.cpp session/port retained; use a free test session")
     config = LlamaConfig(
         profile_name,
         build_name=build_name,
@@ -309,22 +276,12 @@ def overthink_profile(
         ini_overrides={"reasoning-effort": BENCHMARK_REASONING_EFFORT},
     )
     log_file = output.logs / f"llama-overthink-{build_name or 'active'}-{profile_name}.log"
-    command = config.build_cmd(log_file)
-    base_url = f"http://127.0.0.1:{cfg.LLAMACPP_SERVICE.port}"
-    process = launch_util.launch_process(
-        command,
-        "Model behavior probe",
-        cwd=str(config.build_dir),
-        kill_ports=config.port,
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
-        log_file=str(log_file),
-        env=gpu_selection.resolve_env(config.build_env),
-    )
-
     results: dict[str, dict[str, Any]] = {}
-    try:
-        await_http(base_url, process, startup_timeout)
-
+    with running_server(config, log_file, title="Model behavior probe", ready_timeout=startup_timeout) as (
+        base_url,
+        _command,
+        _process,
+    ):
         for label, prompt in prompts.items():
             wall_start = time.perf_counter()
             response = post_json(
@@ -358,8 +315,6 @@ def overthink_profile(
         )
         transcript_path.parent.mkdir(parents=True, exist_ok=True)
         transcript_path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
-    finally:
-        stop_server(process)
 
     return results
 

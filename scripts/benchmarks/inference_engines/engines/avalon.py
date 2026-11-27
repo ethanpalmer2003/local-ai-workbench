@@ -20,13 +20,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from scripts.benchmarks.inference_engines.engines.base import EngineOptions, EngineResult, RunSpec
-from scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles import (
-    Sample,
-    await_http,
-    build_filler,
-    completion_request,
-    stop_server,
-)
+from scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles import Sample, build_filler, completion_request
+from scripts.benchmarks.llamacpp.trial import await_http, stop_server
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.benchmarks.shared.vram import snapshot_dict
