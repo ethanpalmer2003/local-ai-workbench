@@ -3,6 +3,7 @@
 import argparse
 import difflib
 import json
+import re
 from collections.abc import Callable
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -130,9 +131,11 @@ def _patch_pr(html: str) -> str:
         ),
     ):
         html = _replace_once(html, old, new)
-    checkbox = (
-        '<input title="Narration Streaming" type="checkbox" id="tts_stream">\n\t\t\t\t\t\t\t</div>\n\t\t\t\t\t\t</div>'
-    )
+    checkbox = '<input title="Narration Streaming" type="checkbox" id="tts_stream">'
+    # - the page is reformatted upstream (blank lines, indentation), so the gap is matched, not spelled
+    block = re.compile(re.escape(checkbox) + r"\s*</div>\s*</div>")
+    if len(block.findall(html)) != 1:
+        raise ValueError("Installed Lite changed; expected one Narration Streaming checkbox block")
     row = """
                         <div class="settinglabel" id="streamaudiodiv">
                             <div class="justifyleft" title="Play PCM/WAV or SSE speech while receiving it. Compressed audio waits for completion. OpenAI-compatible TTS only.">Stream audio</div>
@@ -140,7 +143,7 @@ def _patch_pr(html: str) -> str:
                                 <input title="Stream Audio" type="checkbox" id="tts_stream_audio" onchange="window.koboldAudioPlayback?.stop()">
                             </div>
                         </div>"""
-    html = _replace_once(html, checkbox, checkbox + row)
+    html = block.sub(lambda match: match.group(0) + row, html, count=1)
     selected = 'const selectedTTS = document.getElementById("ttsselect").value;'
     html = _replace_once(
         html,
@@ -376,7 +379,13 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
             # - the page runs in the client's browser, so loopback would point at the phone
             host = self.headers.get("Host") or "127.0.0.1"
             seed = (f"http://{host}/v1", seed[1])
-        page = patch_lite(response.text, self.variant, seed)
+        try:
+            page = patch_lite(response.text, self.variant, seed)
+        except ValueError as error:
+            # - a page this build no longer knows is a named 503, not a dropped connection
+            print(f"[kobold-lite] {error}", flush=True)
+            send_bytes(self, 503, str(error).encode(), "text/plain; charset=utf-8")
+            return
         send_bytes(self, 200, page.encode(), "text/html; charset=utf-8")
 
     def _relay(self, method: str, path: str) -> None:

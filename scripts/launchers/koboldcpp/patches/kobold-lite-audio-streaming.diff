@@ -1,47 +1,59 @@
 --- a/index.html
 +++ b/index.html
-@@ -19303,6 +19303,7 @@
- 	}
+@@ -33041,7 +33041,7 @@
+ 
+ 									}
+ 
+-									else if(localflag && no_txt_model && !koboldcpp_has_txt2img && !koboldcpp_has_vision && !koboldcpp_has_whisper && !koboldcpp_has_tts && !is_using_kcpp_with_admin())
++									else if(localflag && no_txt_model && !koboldcpp_has_txt2img && !koboldcpp_has_vision && !koboldcpp_has_whisper && !koboldcpp_has_tts && !is_using_kcpp_with_admin() && !localStorage.getItem('kaihordewebui_custom_oai_endpoint'))
+ 
+ 									{
+ 
+@@ -41002,6 +41002,7 @@
+ 	/* split: src/session/new-game.js */
  
  	function restart_new_game(save = true, keep_memory = false) {
 + window.koboldAudioPlayback?.stop();
- 		tts_is_playing = false;
- 		tts_is_processing = false;
- 		tts_speak_input_queue = [];
-@@ -19784,6 +19785,7 @@
- 	}
+ 
+ 		++story_session;
+ 
+@@ -42000,6 +42001,7 @@
+ 	/* split: src/generation/abort.js */
  
  	function abort_generation() {
 + window.koboldAudioStream?.stop();
+ 
  		let id_to_cancel = pending_response_id;
  
- 		//flush any streaming text first
-@@ -20687,12 +20689,12 @@
- 		}
- 		let ssval = localsettings.tts_mode;
+@@ -43837,7 +43839,7 @@
+ 
  		let streamallowed = (ssval==XTTS_ID || ssval==ALLTALK_ID || ssval==OAI_TTS_ID || ssval==KCPP_TTS_ID);
+ 
 -		if(streamallowed && localsettings.tts_stream && !is_test)
 +		if(streamallowed && (ssval === OAI_TTS_ID && window.koboldAudioStream?.enabled() ? window.koboldAudioStream.useTextQueue(localsettings.tts_stream) : localsettings.tts_stream) && !is_test)
+ 
  		{
- 			//split into chunks by newline
- 			tts_speak_output_queue = [];
+ 
+@@ -43847,7 +43849,7 @@
+ 
  			let text2 = text.replaceAll(". ", ".\n").replaceAll("! ", "!\n").replaceAll("? ", "?\n");
+ 
 -			tts_speak_input_queue = text2.split("\n").map(chunk => chunk.trim()).filter(chunk => chunk.length > 0);
 +			tts_speak_input_queue = (ssval === OAI_TTS_ID && window.koboldAudioStream?.enabled()) ? window.koboldAudioStream.chunkText(text) : text2.split("\n").map(chunk => chunk.trim()).filter(chunk => chunk.length > 0);
+ 
  			tts_queue_embed = do_embed_tts;
- 			tts_queue_download = do_download;
- 		}
-@@ -20758,6 +20760,7 @@
- 		let ssrate = localsettings.tts_speed;
+ 
+@@ -43978,6 +43980,7 @@
  		let vcjson = localsettings.kcpp_tts_json;
+ 
  		let narrateonlydialog = localsettings.narrate_only_dialog;
 + const audioTone = window.koboldAudioStream?.toneInstruction(text) ?? null;
+ 
  		let pickedwebvoice = localsettings.wb_tts_choice;
  
- 		if(is_test)
-@@ -20840,7 +20843,19 @@
- 					ttsheaders = get_kobold_header();
- 				}
+@@ -44143,7 +44146,19 @@
+ 
+ 
  
 -				fetch(sub_endpt, {
 +if (is_oai_tts && window.koboldAudioStream) {
@@ -57,19 +69,21 @@
 +                    payload.response_format = 'wav';
 +                }
 +                				fetch(sub_endpt, {
+ 
  					method: 'POST',
- 					headers: ttsheaders,
- 					body: JSON.stringify(payload),
-@@ -34717,5 +34732,5 @@
- 		console.log("service workers API not available");
- 	}
+ 
+@@ -72833,7 +72848,7 @@
+ 
  	</script>
+ 
 -</body>
-+<script>window.koboldAudioSettings={"playback_buffer_ms": 2000, "pcm_sample_rate": 24000, "text_mode": "narration", "text_limit": 400, "transport": "audio", "stream_frames_per_event": null, "stream_lookahead_margin": null, "stream_chunk_policy": null, "streaming_enabled": true, "audioProxyPort": 8888, "tone_tags_enabled": true};</script><script src="pcm_audio.js"></script><script src="kobold_audio.js"></script><script src="kobold_streaming.js"></script></body>
++<script>window.koboldAudioSettings={"playback_buffer_ms": 2000, "pcm_sample_rate": 24000, "text_mode": "narration", "text_limit": 400, "transport": "audio", "stream_frames_per_event": null, "stream_lookahead_margin": null, "stream_chunk_policy": null, "streaming_enabled": false, "audioProxyPort": 8888, "tone_tags_supported": true};</script><script src="pcm_audio.js"></script><script src="kobold_audio.js"></script><script src="kobold_streaming.js"></script></body>
+ 
  </html>
+ 
 --- /dev/null
 +++ b/pcm_audio.js
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,211 @@
 +/* Shared PCM16 playback. UI and backend-specific request options belong to callers. */
 +(() => {
 +    const concat = (a, b) => { const bytes = new Uint8Array(a.length + b.length); bytes.set(a); bytes.set(b, a.length); return bytes; };
@@ -176,6 +190,12 @@
 +        }
 +    }
 +
++    class RawPcmTransport {
++        constructor(sink) { this.sink = sink; }
++        feed(bytes) { this.sink.pcm(bytes); }
++        finish() {}
++    }
++
 +    class PcmSink {
 +        constructor(player, config) {
 +            this.player = player; this.config = config; this.epoch = player.epoch;
@@ -215,8 +235,12 @@
 +        }
 +        finish() {
 +            this.check();
++            if (!this.stats.chunks) {
++                const error = new Error(this.carry.length ? 'Incomplete PCM frame' : 'No audio received');
++                error.code = 'EMPTY_AUDIO_STREAM';
++                throw error;
++            }
 +            if (this.carry.length) throw new Error('Incomplete PCM frame');
-+            if (!this.stats.chunks) throw new Error('No audio received');
 +            return {...this.stats, recording: this.config.capture ? wav(this.parts, this.rate, this.channels) : null, recordingType: 'audio/wav'};
 +        }
 +    }
@@ -247,7 +271,8 @@
 +            const sse = type === 'text/event-stream';
 +            if (!sse && !['', 'application/octet-stream', 'audio/pcm', 'audio/x-pcm', 'audio/wav', 'audio/x-wav', 'audio/wave'].includes(type))
 +                throw new Error(`Unsupported streamed audio Content-Type: ${type}`);
-+            const transport = sse ? new SseTransport(sink) : new HttpTransport(sink, type.includes('wav'));
++            const transport = sse ? new SseTransport(sink)
++                : config.rawPcm ? new RawPcmTransport(sink) : new HttpTransport(sink, type.includes('wav'));
 +            const reader = response.body.getReader();
 +            const cancel = () => { reader.cancel().catch(() => {}); };
 +            config.signal?.addEventListener('abort', cancel, {once: true});
@@ -322,7 +347,7 @@
 +})();
 --- /dev/null
 +++ b/kobold_streaming.js
-@@ -0,0 +1,222 @@
+@@ -0,0 +1,250 @@
 +/* Local Kobold Lite OpenAI speech streaming integration. */
 +(() => {
 +    const settings = window.koboldAudioSettings;
@@ -387,9 +412,11 @@
 +        </header>
 +        <div class="kas-content">
 +            <fieldset><legend>Text requests</legend>
-+                <p class="kas-help">Original Kobold controls remain in Media. The default follows its Narration streaming checkbox.</p>
-+                <label class="kas-field">Request mode <select id="kas-text-mode"><optgroup label="Original Kobold behavior"><option value="narration">Follow Media Narration streaming</option><option value="whole">Narration streaming OFF - whole response</option><option value="narration_on">Narration streaming ON - original chunks</option></optgroup><optgroup label="Local additions"><option value="bounded">Group text up to character limit</option><option value="sentences">Separate sentences (browser segmenter)</option></optgroup></select></label>
++                <p class="kas-help">Default follows Media's Narration streaming. Per-sentence tone tags need it on or Separate sentences mode.</p>
++                <label class="kas-field">Request mode <select id="kas-text-mode"><optgroup label="Original Kobold behavior"><option value="narration">Follow Media Narration streaming</option><option value="whole">Wait for full reply · one TTS request</option><option value="narration_on">Narration streaming ON - original chunks</option></optgroup><optgroup label="Local additions"><option value="bounded">Group text up to character limit</option><option value="sentences">Separate sentences (browser segmenter)</option></optgroup></select></label>
 +                <label class="kas-field">Character limit <input id="kas-text-limit" type="number" min="80" max="2000"><span class="kas-help">Only used by the local character-group mode.</span></label>
++                <label><input id="kas-tone-tags" type="checkbox"> Use tone tags as sentence instructions</label>
++                <p id="kas-tone-help" class="kas-help">Optional. Available with Breeze 2 in Follow narration or Separate sentences mode.</p>
 +            </fieldset>
 +            <fieldset><legend>Audio playback</legend>
 +                <label><input id="kas-enabled" type="checkbox" checked> Stream OpenAI TTS audio</label>
@@ -427,15 +454,23 @@
 +    const controls = [...panel.querySelectorAll('input,select')];
 +    for (const [id, key] of [['kas-enabled', 'streaming_enabled'], ['kas-buffer', 'playback_buffer_ms'],
 +        ['kas-rate', 'pcm_sample_rate'], ['kas-text-mode', 'text_mode'], ['kas-text-limit', 'text_limit'],
++        ['kas-tone-tags', 'tone_tags_supported'],
 +        ['kas-policy', 'stream_chunk_policy'], ['kas-frames', 'stream_frames_per_event'],
 +        ['kas-lookahead', 'stream_lookahead_margin']]) {
 +        const control = panel.querySelector('#' + id);
-+        if (control.type === 'checkbox') control.checked = settings[key];
++        if (control.type === 'checkbox') control.checked = id === 'kas-tone-tags' ? false : settings[key];
 +        else control.value = settings[key] ?? '';
 +    }
 +    panel.querySelector('#kas-transport').title = `Launcher default: ${settings.transport === 'sse' ? 'SSE' : 'Raw PCM'}`;
 +    try {
 +        const saved = JSON.parse(localStorage.getItem('kobold-audio-streaming') || '{}');
++        if (saved.text_mode_default_version === 2 && saved['kas-text-mode'] === 'whole') {
++            saved['kas-text-mode'] = 'narration';
++        }
++        if (saved.text_mode_default_version !== 3) {
++            saved.text_mode_default_version = 3;
++            localStorage.setItem('kobold-audio-streaming', JSON.stringify(saved));
++        }
 +        for (const control of controls) if (saved[control.id] !== undefined) {
 +            if (control.type === 'checkbox') control.checked = saved[control.id];
 +            else control.value = saved[control.id];
@@ -443,8 +478,21 @@
 +    } catch (error) { console.warn('[kobold-audio-stream] settings:', error); }
 +    function updateControls() {
 +        const streaming = panel.querySelector('#kas-enabled').checked;
++        const mode = panel.querySelector('#kas-text-mode').value;
++        const toneTags = panel.querySelector('#kas-tone-tags');
++        const toneAvailable = settings.tone_tags_supported === true;
 +        panel.querySelector('#kas-text-mode').disabled = !streaming;
 +        panel.querySelector('#kas-text-limit').disabled = !streaming || panel.querySelector('#kas-text-mode').value !== 'bounded';
++        toneTags.disabled = !streaming || !toneAvailable || !['narration', 'sentences'].includes(mode);
++        panel.querySelector('#kas-tone-help').textContent = !streaming
++            ? 'Requires Stream OpenAI TTS audio.'
++            : !toneAvailable
++            ? 'Tone tags are available with Breeze 2.'
++            : mode === 'narration'
++                ? "Optional. With Media's Narration streaming on, tags set each sentence's instruction; otherwise the first tag applies to the full reply."
++                : mode === 'sentences'
++                    ? 'Optional. Each sentence gets its tagged instruction.'
++                    : 'Optional. Requires Follow narration or Separate sentences mode.';
 +        for (const id of ['buffer', 'rate', 'transport', 'policy', 'frames', 'lookahead']) {
 +            panel.querySelector('#kas-' + id).disabled = !streaming;
 +        }
@@ -453,22 +501,27 @@
 +    panel.addEventListener('change', () => {
 +        updateControls();
 +        const saved = Object.fromEntries(controls.map(control => [control.id, control.type === 'checkbox' ? control.checked : control.value]));
++        saved.text_mode_default_version = 3;
 +        try { localStorage.setItem('kobold-audio-streaming', JSON.stringify(saved)); }
 +        catch (error) { console.warn('[kobold-audio-stream] settings:', error); }
 +    });
 +    const status = panel.querySelector('#kas-status');
 +    const tonePattern = /\[(?:Tone|Mood|Instruction|Voice):\s*([^\]]+)\]/gi;
++    function toneTagsEnabled() {
++        return settings.tone_tags_supported === true && panel.querySelector('#kas-tone-tags').checked
++            && ['narration', 'sentences'].includes(panel.querySelector('#kas-text-mode').value);
++    }
 +    function useTextQueue(originalNarrationStreaming) {
 +        const mode = panel.querySelector('#kas-text-mode').value;
 +        if (mode === 'whole') return false;
 +        return mode === 'narration' ? originalNarrationStreaming : true;
 +    }
 +    function toneInstruction(text) {
-+        if (settings.tone_tags_enabled === false) return null;
++        if (!toneTagsEnabled()) return null;
 +        return [...text.matchAll(tonePattern)][0]?.[1].trim() ?? null;
 +    }
 +    function chunkText(text) {
-+        if (settings.tone_tags_enabled === false) text = text.replace(tonePattern, '');
++        if (!toneTagsEnabled()) text = text.replace(tonePattern, '');
 +        const mode = panel.querySelector('#kas-text-mode').value;
 +        if (mode === 'whole') return [text.trim()].filter(Boolean);
 +        const blocks = [];
