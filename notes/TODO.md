@@ -42,7 +42,7 @@ Decisions only you can make.
 
 - [ ] Choose a documentation retrieval approach before building one: compare existing implementations and contextual-RAG variants (chunk-context augmentation, hybrid BM25 plus vectors, reranking) instead of hand-writing a chunker. [Anthropic contextual retrieval](https://www.anthropic.com/research/contextual-retrieval) is the reference design. The only embeddings available are the local server (`scripts/launchers/embeddings.py`, `embeddinggemma-2`): the OpenCode Go endpoint rejects outside clients (`x-opencode-session` required) and Zen is pay-as-you-go with no balance. [similarity](../scripts/review/SIMILARITY.md). ~1 h to compare, ~2-4 h to build
 
-- [ ] Label the graph's 341 communities when a backend exists. The hub-derived names are intact, the `openai` extra is now installed in the graphify tool, and OpenCode Go cannot serve a labeling run; options are the local llama.cpp proxy on 9931 (free, slow), OpenCode Models credits for Zen, or keeping the hub names. ~30 min plus the run
+- [ ] Label the graph's 341 communities. The hub-derived names are intact and the `openai` extra is installed in the graphify tool. OpenCode Go rejects outside clients (`x-opencode-session` required) and Zen has no credit balance, so the free route is the local 9931 proxy: profile `inkling` (32k, faster) first, `swift15` (27B) if names need more judgment; a later option is an OpenCode plugin that labels through the session model via `ctx.experimental.generate.text`. ~30 min plus the run
 
 ## Unattended
 Code work that runs here without a live model.
