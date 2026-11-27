@@ -23,11 +23,6 @@ Work that failed when last tried; the recorded state, not re-tested today. A dia
   cause, and if it runs the fault is in the rewrite prompt or the grading path. [Result](../scripts/tests/notes/OUTCOMES.md).
   ~30 min
 
-## Needs your input
-Decisions only you can make.
-
-- [ ] Confirm the dsh adapter's turn-steering: an armed agent that answers with no lookup should get the steer notice at most twice, and the gate should fail open when no retrieval tool is visible. Deny, release and per-agent state are confirmed by three live probes on 2026-11-27 (both a `cbm_*` call and `query_graph` released it), so these two paths are the unexercised half. [harness](../harness/README.md). ~10 min
-
 ## Needs research
 Questions that need a comparison or a reading pass before any code is written.
 
