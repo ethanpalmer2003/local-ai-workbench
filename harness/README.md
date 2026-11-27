@@ -1,14 +1,46 @@
 # Harness overlay
 
-Host configuration this workstation adds to [DeepSeek Harness](../.agents/DEEPSEEK-HARNESS.md), kept beside the
-code it guards rather than in `state/`, which the harness discards and the scan guard refuses to walk.
+Policies this workstation adds to an agent harness, kept beside the code they guard rather than in `state/`, which
+the harness discards and the scan guard refuses to walk.
 
-1. [guard-deep-scan](guard-deep-scan/index.js) refuses a recursive shell scan, `glob` or `grep` over an ignored
-   tree and names the bounded replacement. Behavior: [the guard](../.agents/DEEP-SCAN-GUARD.md).
-2. The profile links the bundle by path, so this folder is a live dependency: `%USERPROFILE%\.dsh\profiles\desktop\package.json`
-   carries `"@local/guard-deep-scan": "link:C:/AI/harness/guard-deep-scan"`, and `pnpm install` in that profile
-   recreates the link. A harness start imports it; an edit reaches the next start, not the running one.
-3. Anything machine-specific stays out: API routes, ports and account settings live in the profile's own
-   `cordis.patch.yml`, which is not tracked here.
-4. That profile is versioned separately in `overlay/`, a private repository this one ignores; its README carries
-   the two copy commands that apply a change and capture a live one.
+## Shared policies
+
+[policies/](policies) holds the harness-agnostic decisions: [deep_scan.js](policies/deep_scan.js),
+[launcher_scripts.js](policies/launcher_scripts.js) and [retrieval_gate.js](policies/retrieval_gate.js). Each takes
+tool name and input, reads no harness API, and returns a reason string or a boolean, so an adapter only translates
+that answer into its host's denial. Behavior: [deep scan](../.agents/DEEP-SCAN-GUARD.md), [retrieval
+gate](../.agents/AUTO-RAG.md), [launcher script](guard-launcher-scripts/DETAIL.md).
+
+## dsh adapters
+
+1. [guard-deep-scan](guard-deep-scan/index.js) refuses a recursive shell scan, `glob` or `grep` over an ignored tree.
+2. [auto-rag](auto-rag/index.js) requires one code-index lookup before ordinary tools, then steers a direct answer
+   back to the index at most twice.
+3. [guard-launcher-scripts](guard-launcher-scripts/index.js) refuses an ad-hoc script that starts or stops a stack.
+
+The profile links each bundle by path, so this folder is a live dependency: `%USERPROFILE%\.dsh\profiles\desktop\package.json`
+carries `"@local/guard-deep-scan": "link:C:/AI/harness/guard-deep-scan"` and the same form for the other two, and
+`pnpm install` in that profile recreates the links. A harness start imports it; an edit reaches the next start, not
+the running one.
+
+## OpenCode adapter
+
+[opencode/guards](opencode/guards/index.js) registers all three policies through the OpenCode V2 hooks
+(`session.prompt`, `tool.execute.before`, `tool.execute.after`, `session.context`). OpenChamber runs the OpenCode
+server, so the one adapter covers both clients. Load it by path in `opencode.json(c)`:
+
+```jsonc
+{ "plugins": ["C:/AI/harness/opencode/guards"] }
+```
+
+The hook shapes follow the V2 plugin docs; no live OpenCode server has loaded it yet, so a first start should check
+that a refused call reaches the model as the policy's reason.
+
+## Checks
+
+`node --test harness/policies/policies.test.js harness/policies/adapters.test.js` runs the model-free policy and
+adapter checks; it starts no harness, model or service.
+
+Machine-specific routes, ports and account settings stay in the profile's own `cordis.patch.yml`, not here. That
+profile is versioned separately in `overlay/`, a private repository this one ignores; its README carries the two
+copy commands that apply a change and capture a live one.

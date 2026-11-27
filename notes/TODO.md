@@ -38,6 +38,8 @@ Decisions only you can make.
 
 - [ ] Decide who owns `scripts/config/strata/strata-swift-iq2_xs.json`: twice on 2026-11-24 it was rewritten from one-space to two-space JSON with one `{AI_ROOT}` argument expanded to `C:\AI\...`, and a `.bak` sibling appeared, while nothing in `scripts/` writes either (no code creates `.bak`). Both times it followed a suite run, but a rerun with the file read-only left it untouched and no test failed, so the writer is probably the Strata app or its control script normalizing a config it was pointed at. Options: confirm the vendor tool may rewrite it and keep that file out of git, or make whichever caller passes a materialized copy under `runs/state/generated`. ~20 min
 
+- [ ] Confirm the shared guards in a live harness: the three dsh bundles load their policy modules on the next start; the OpenCode adapter needs `plugins` in `opencode.json(c)` and a server start, then one refused scan, one ad-hoc script and one gated lookup per harness. [harness](../harness/README.md). ~15 min
+
 ## Unattended
 Code work that runs here without a live model.
 

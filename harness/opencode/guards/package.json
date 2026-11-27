@@ -1,0 +1,11 @@
+{
+  "name": "@local/project-guards",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode V2 adapter for the shared deep-scan, launcher-script and retrieval-gate policies.",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": ["index.js"]
+}
