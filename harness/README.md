@@ -54,7 +54,9 @@ checks each nested call, which still fires the hook. The machine's `opencode.jso
 ```
 
 The server reads the graph file as it stands, so a rebuild stays a separate step: the dsh `/graphify` command or the
-`graphify` CLI, which reports in `graph_stats` when the graph is older than `HEAD`.
+`graphify` CLI, which reports in `graph_stats` when the graph is older than `HEAD`. Community names can come from the
+folder taxonomy instead of a model: `python -m scripts.tools.refresh_index --labels` rewrites them from the
+role folders and regenerates the report and wiki without an LLM.
 
 Web search comes from the Exa MCP server at `https://mcp.exa.ai/mcp`, which needs no credential; OpenCode's built-in
 `websearch` has no provider configured here and cancels, so an agent should use `web_search_exa` and `web_fetch_exa`.
