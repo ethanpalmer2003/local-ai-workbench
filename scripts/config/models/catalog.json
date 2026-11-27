@@ -504,7 +504,7 @@
       "url": "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/drama-3-backbone-8bit-experts-Q2_K.gguf",
       "in_use": false,
       "notes": "Optional 15.88 GiB Q2_K experts model; requires an AudioCpp build with fish_drama3 support. For lower VRAM use fish_drama3.cpu_expert_layers to offload experts to host RAM.",
-      "sha256": null,
+      "sha256": "5cb86588eff6404f4482830cfd3d69713f27115c02530a29f772535262fb7826",
       "roles": [],
       "source_page": null,
       "speech_class": "fast-multilingual"

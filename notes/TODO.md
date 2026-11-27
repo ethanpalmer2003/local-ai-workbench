@@ -28,8 +28,6 @@ Decisions only you can make.
 
 - [ ] Confirm the same armed gate on the next dsh start: OpenCode proved it end to end (a shell call was denied, `execute` stayed allowed, `graphify_stats` unlocked the turn), so only the dsh adapter's turn-steering is unexercised. [harness](../harness/README.md). ~5 min
 
-- [ ] Decide one inactive AudioCpp candidate: its installed copy is the repository's V1 release and hashes exactly to the preserved `original-2026-10-13` revision, while its catalog URL points at `main`, which now serves V2. Pin the catalog to the V1 revision (no transfer), move to V2 (15.9 GiB), or retire the entry. `model_admin digests` names it. ~15 min plus the transfer
-
 ## Needs research
 Questions that need a comparison or a reading pass before any code is written.
 
