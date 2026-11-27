@@ -36,6 +36,29 @@ class GateScopeTests(unittest.TestCase):
         self.assertTrue({"layout", "docs", "lint", "types", "dead code"} <= sections)
         self.assertNotIn("spelling", sections)
 
+    def test_dead_code_reads_a_deleted_module_in_the_change_set(self):
+        from scripts.review import __main__ as gate
+
+        self.assertEqual(gate.dead_code_targets(["scripts/gone.py", "notes/TODO.md"]), ["scripts/gone.py"])
+
+    def test_the_dead_code_section_is_handed_deleted_paths(self):
+        from scripts.review import __main__ as gate
+        from scripts.review.checks import dead_code
+
+        with (
+            contextlib.redirect_stdout(StringIO()),
+            patch.object(gate, "run_and_report") as runner,
+            patch.object(gate, "write_timings", return_value=Path("log")),
+            patch.object(gate, "_prune_after_run"),
+            patch.object(gate, "report_sections", return_value=0),
+        ):
+            gate.touched_gate([], ["scripts/gone.py", "scripts/live.py"])
+        sections = runner.call_args.args[0]
+        dead = next(section for section in sections if section.name == "dead code")
+        with patch.object(dead_code, "scoped", return_value=0) as scan:
+            dead.run()
+        scan.assert_called_once_with(["scripts/gone.py", "scripts/live.py"])
+
     def test_a_markdown_edit_adds_the_prose_sections_without_code_ones(self):
         from scripts.review.__main__ import touched_sections
 
