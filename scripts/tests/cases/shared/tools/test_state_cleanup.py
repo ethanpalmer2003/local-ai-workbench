@@ -7,7 +7,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from scripts.tools import state_cleanup
+from scripts.tools.maintenance import state_cleanup
 
 
 class StateCleanupTests(unittest.TestCase):

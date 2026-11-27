@@ -17,6 +17,7 @@ from scripts.shared.tables import render_table
 # - dotted module to kind; the scanner in test_entry_points derives the same keys from source
 ALL: dict[str, str] = {
     "scripts.review": "check",
+    "scripts.review.audit.package_audit": "check",
     "scripts.review.checks.annotations": "check",
     "scripts.review.checks.bare_any": "check",
     "scripts.review.checks.comments": "check",
@@ -51,24 +52,24 @@ ALL: dict[str, str] = {
     "scripts.review.ruff_ignores": "report",
     "scripts.review.tree_sizes": "report",
     "scripts.review.voice_references": "report",
-    "scripts.tools.capability_matrix": "generate",
-    "scripts.tools.cleanup": "act",
-    "scripts.tools.language_matrix": "generate",
-    "scripts.tools.local_work": "report",
-    "scripts.tools.locate_files": "report",
-    "scripts.tools.low_integrity": "check",
-    "scripts.tools.model_admin": "act",
+    "scripts.tools.reporting.capability_matrix": "generate",
+    "scripts.tools.maintenance.cleanup": "act",
+    "scripts.tools.reporting.language_matrix": "generate",
+    "scripts.tools.diagnostics.local_work": "report",
+    "scripts.tools.diagnostics.locate_files": "report",
+    "scripts.tools.diagnostics.low_integrity": "check",
+    "scripts.tools.maintenance.model_admin": "act",
     "scripts.tools.probe_runner": "act",
-    "scripts.tools.python_upgrade": "check",
+    "scripts.tools.maintenance.python_upgrade": "check",
     "scripts.tools.refresh_index": "act",
-    "scripts.tools.rename_path": "act",
-    "scripts.tools.rewrite_imports": "act",
-    "scripts.tools.rocm_inventory": "report",
-    "scripts.tools.sample_code": "generate",
+    "scripts.tools.maintenance.rename_path": "act",
+    "scripts.tools.maintenance.rewrite_imports": "act",
+    "scripts.tools.diagnostics.rocm_inventory": "report",
+    "scripts.tools.reporting.sample_code": "generate",
     "scripts.tools.stage_runner": "act",
-    "scripts.tools.state_cleanup": "act",
-    "scripts.tools.strata_profile": "check",
-    "scripts.tools.yaml_table": "report",
+    "scripts.tools.maintenance.state_cleanup": "act",
+    "scripts.tools.diagnostics.strata_profile": "check",
+    "scripts.tools.reporting.yaml_table": "report",
 }
 
 ROOTS = (
@@ -99,15 +100,15 @@ def _dotted(path: Path) -> str:
 
 def discovered() -> list[str]:
     """Every module with a main() under the command roots, derived from source."""
-    found = []
+    found = set()
     for root in ROOTS:
-        for path in root.glob("*.py"):
+        for path in root.rglob("*.py"):
             try:
                 tree = ast.parse(path.read_text(encoding="utf-8"))
             except (OSError, SyntaxError):
                 continue
             if any(isinstance(node, ast.FunctionDef) and node.name == "main" for node in ast.walk(tree)):
-                found.append(_dotted(path))
+                found.add(_dotted(path))
     return sorted(found)
 
 

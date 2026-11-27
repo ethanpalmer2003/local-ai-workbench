@@ -188,6 +188,9 @@ def _owner_issue(path: Path) -> list[str]:
             continue
         if root == project_cfg.SCRIPTS_DIR / "benchmarks":
             return []
+        # - repository tools group by purpose, like the review tree: the module is the owner, not a component
+        if root == project_cfg.SCRIPTS_DIR / "tools":
+            return []
         parts = path.relative_to(root).parts
         if root == project_cfg.TEST_CASES_DIR and parts[0] in TEST_GROUPS:
             return []

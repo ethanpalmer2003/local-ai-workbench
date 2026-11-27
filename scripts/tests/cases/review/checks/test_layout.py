@@ -59,6 +59,9 @@ class PolicyTests(unittest.TestCase):
                     [f"Empty package shell: {package.relative_to(project_cfg.BASE_DIR).as_posix()}"],
                 )
 
+    def test_a_tools_purpose_folder_is_not_a_component(self):
+        self.assertEqual(layout._owner_issue(project_cfg.SCRIPTS_DIR / "tools" / "maintenance" / "cleanup.py"), [])
+
     def test_a_batch_outside_the_entry_point_tree_is_reported(self):
         stray = project_cfg.SCRIPTS_DIR / "tools" / "run_thing.bat"
         wrapper = project_cfg.BASE_DIR / "scripts" / "review" / "check_repo.bat"

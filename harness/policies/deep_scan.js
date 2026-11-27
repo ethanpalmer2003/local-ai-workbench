@@ -27,7 +27,7 @@ const ABOVE_HEAVY = new RegExp(`(^|[\\s\\/="'])(${SCAN_ROOTS.join('|')})(?=[\\s"
 export const REFUSAL =
   'Scan of a local ignored tree (data, frameworks, trash, .git, .venv, node_modules, caches or run ' +
   'output) is refused: %s, and a scan there walks hundreds of thousands of files and runs for minutes. ' +
-  'Name the one folder you want, or use the depth-bounded locator, python -m scripts.tools.locate_files ' +
+  'Name the one folder you want, or use the depth-bounded locator, python -m scripts.tools.diagnostics.locate_files ' +
   '.gguf. The bounded alternative per question is in .agents/CODE-SEARCH.md, and .agents/README.md ' +
   'indexes every rule document.';
 

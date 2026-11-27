@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.tools import sample_code
+from scripts.tools.reporting import sample_code
 
 BASE = Path(project_cfg.BASE_DIR)
 

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.tools import rocm_inventory
+from scripts.tools.diagnostics import rocm_inventory
 
 
 def _tree(folder: str, name: str = "install", dlls: tuple[str, ...] = ("amdhip64_7.dll",)) -> Path:

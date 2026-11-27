@@ -1,7 +1,7 @@
 """List the local work this repository carries outside git, so a reader can review all of it in one place.
 
 A fix whose code upstream moved, a saved patch nobody reapplied, or an uncommitted edit in a checkout is work
-that only exists on this machine. Run `python -m scripts.tools.local_work` to see each one with its state.
+that only exists on this machine. Run `python -m scripts.tools.diagnostics.local_work` to see each one with its state.
 """
 
 import json

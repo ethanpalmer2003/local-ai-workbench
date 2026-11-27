@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 from scripts.config import project_config as project_cfg
 from scripts.config import trash as trash_config
-from scripts.tools import cleanup
+from scripts.tools.maintenance import cleanup
 
 
 def _run(root: Path, area: str, stamp: str, age_days: int) -> Path:

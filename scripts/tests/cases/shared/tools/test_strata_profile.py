@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.tools import strata_profile
+from scripts.tools.diagnostics import strata_profile
 
 
 class StrataProfileLinkTests(unittest.TestCase):

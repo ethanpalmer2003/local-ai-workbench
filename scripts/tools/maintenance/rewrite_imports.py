@@ -1,7 +1,7 @@
 """Rewrite Python import paths after moving modules.
 
 Run from C:/AI, for example:
-  python -m scripts.tools.rewrite_imports --root scripts --move old.module=new.module
+  python -m scripts.tools.maintenance.rewrite_imports --root scripts --move old.module=new.module
 
 Only explicit module mappings are changed. Python import statements are parsed
 before rewriting, and matching dotted paths in Python source are updated too.

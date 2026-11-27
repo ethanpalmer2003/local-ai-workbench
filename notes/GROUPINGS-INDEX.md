@@ -34,7 +34,7 @@ A new family adds a row here and a constant beside its owner, and the
 - **Check and run**: a check level says how much a stage costs and when it runs, a suite and its live targets say
   what a test may start, and a capability row's budget class and section say how long its runner gets and which half
   of the matrix it belongs to. [checks](../.agents/CHECKS.md), `SUITES` in
-  [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/capability_matrix.py).
+  [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/reporting/capability_matrix.py).
 - **Selection**: a service mode, an engine or model choice, a service policy and the launcher's `--usage-profile` say
   how one session runs. Their values appear only where they are defined and imported, so no second file restates
   them. [launcher_config.py](../scripts/launchers/launcher_config.py), `USAGE_PROFILES` in the same file.

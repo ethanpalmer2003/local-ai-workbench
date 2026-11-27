@@ -3,6 +3,6 @@ rem Inventory ROCm installs on this machine: location, kind, version, size and p
 rem Read-only. --json prints machine-readable rows, --no-sizes skips walking each tree.
 
 set "RUN_TITLE=ROCm Inventory"
-set "RUN_MODULE=scripts.tools.rocm_inventory"
+set "RUN_MODULE=scripts.tools.diagnostics.rocm_inventory"
 call "%~dp0..\_run.bat" %*
 exit /b %ERRORLEVEL%

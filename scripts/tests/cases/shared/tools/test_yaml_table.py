@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.tools import yaml_table
+from scripts.tools.reporting import yaml_table
 
 SAMPLE = """
 - thing: first

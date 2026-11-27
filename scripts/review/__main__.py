@@ -48,8 +48,8 @@ from scripts.shared.import_graph import (
     module_names,
     module_paths,
 )
-from scripts.tools import cleanup
-from scripts.tools.state_cleanup import prune_generated
+from scripts.tools.maintenance import cleanup
+from scripts.tools.maintenance.state_cleanup import prune_generated
 
 # - installed trees, weights, trash and run evidence hold no prose the spelling check owns
 SPELL_EXCLUDED = tuple(
