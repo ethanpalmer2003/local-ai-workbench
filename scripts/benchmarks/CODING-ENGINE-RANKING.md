@@ -43,8 +43,7 @@ Mainline b12602 loaded the `Mainline_Support` copy and answered nothing; b12651 
 3. Inkling 2 Mini: `vulkan` b12651, which runs the `Mainline_Support` copy on every task. The `unsloth` arm is
    retired, so decode-rate numbers above are history.
 4. Flash Next: Strata; Avalon is the fallback if Strata fails.
-5. The pinned `vulkan-1.0.0` and `rocm-lemonade` builds stay installed as fallbacks; both are within a few seconds
-   of the rolling build at 32K.
+5. The one engine fallback is the screened `vulkan-1.0.0`. `rocm-lemonade` stays selectable for a model that needs ROCm, not as a second fallback; both are within a few seconds of the rolling build at 32K.
 
 ## How to read "latest"
 
