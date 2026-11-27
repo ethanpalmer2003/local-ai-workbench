@@ -5,11 +5,9 @@ version token in the same family. A replacement stays an explicit `model_admin r
 """
 
 import argparse
-import hashlib
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, NamedTuple, Protocol
 
 import huggingface_hub
@@ -19,6 +17,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import MODELS as MODELS
 from scripts.config.models import ModelDownload as ModelDownload
 from scripts.download.models.hub_sources import parse_url
+from scripts.download.models.transfer import file_digest
 
 RELEASE = re.compile(r"^(?P<stem>.+?)-v(?P<version>\d+(?:\.\d+)*)(?:-GGUF)?$")
 FILE_VERSION = re.compile(r"-v(\d+(?:\.\d+)*)(?=[-_.])", re.IGNORECASE)
@@ -97,14 +96,6 @@ def _installed(model: ModelDownload) -> int | None:
         return None
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _pinned(api: Hub, model: ModelDownload) -> tuple[Any, Any] | None:
     if not model.url:
         return None
@@ -135,7 +126,7 @@ def check(model: ModelDownload, api: Hub, verify: bool = False) -> Row:
         return Row(label, "changed", size, upstream, newer, upstream_bytes)
     lfs = getattr(sibling, "lfs", None)
     expected = getattr(lfs, "oid", None) if lfs is not None else None
-    if verify and expected and installed and expected != _sha256(model.path):
+    if verify and expected and installed and expected != file_digest(model.path):
         return Row(label, "changed", size, upstream, newer, upstream_bytes)
     return Row(label, "ok", size, upstream, newer, upstream_bytes)
 

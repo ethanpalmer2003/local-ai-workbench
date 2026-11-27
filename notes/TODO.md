@@ -53,7 +53,7 @@ Code work that runs here without a live model.
 
 - [ ] Consolidate the llama.cpp profile runner onto `trial.running_server`; the hand-rolled lifecycle is live-only, so the change needs a run that proves identical results. ~1 h
 
-- [ ] Hash-check the installed catalog weights once: the download path now verifies each new transfer's `sha256`, but weights installed before that check have never been compared, and `download_model` still skips an existing file by size alone. Read every `catalog.json` entry with a recorded digest, report mismatches, and decide whether a mismatch is re-downloaded or moved to trash. ~30 min for the small ones, ~1 h if the large multimodal weights are included
+- [ ] Record a digest for the 43 installed catalog entries that have none, from the Hub's LFS oid, so the `--verify` sweep can judge them too; `updates` already reads that oid when it compares a source. ~20 min
 
 ## Nice to have, deferred
 Quality comparisons and swaps that wait on time, a release or an install. Not failures.

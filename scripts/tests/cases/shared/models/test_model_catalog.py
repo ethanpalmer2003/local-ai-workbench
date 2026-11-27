@@ -1,6 +1,8 @@
 """Model restore destinations and explicit selection; no network access."""
 
+import contextlib
 import hashlib
+import io
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -130,6 +132,39 @@ class ModelCatalogTests(unittest.TestCase):
                 fetch.assert_not_called()
                 ranges.assert_not_called()
                 self.assertEqual(model.path.read_bytes(), b"existing-model")
+
+    def test_verify_reports_an_installed_file_that_no_longer_matches_its_digest(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            (root / "good.gguf").write_bytes(b"weights")
+            (root / "bad.gguf").write_bytes(b"weights")
+            entries = [
+                download.ModelDownload("a", "a/good", None, "good.gguf", sha256=hashlib.sha256(b"weights").hexdigest()),
+                download.ModelDownload("a", "a/bad", None, "bad.gguf", sha256="0" * 64),
+            ]
+            with patch.object(project_cfg, "DATA_DIR", root), contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(download._verify(entries), 1)
+        self.assertIn("a/bad", output.getvalue())
+        self.assertIn("[FAIL] 1 installed file(s)", output.getvalue())
+
+    def test_verify_passes_a_matching_digest_and_skips_what_it_cannot_judge(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            (root / "good.gguf").write_bytes(b"weights")
+            entries = [
+                download.ModelDownload("a", "a/good", None, "good.gguf", sha256=hashlib.sha256(b"weights").hexdigest()),
+                download.ModelDownload("a", "a/missing", None, "absent.gguf", sha256=None),
+                download.ModelDownload("a", "a/undigested", None, "good.gguf", sha256=None),
+            ]
+            with patch.object(project_cfg, "DATA_DIR", root), contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(download._verify(entries), 0)
+        self.assertIn("[OK] every installed file with a recorded digest matches it", output.getvalue())
+        self.assertIn("a/missing", output.getvalue())
+        self.assertIn("no digest", output.getvalue())
+
+    def test_verify_and_download_cannot_be_combined(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            download.main(["--verify", "--download", "--active"])
 
     def test_listing_does_not_download_and_active_skips_candidates(self):
         with patch.object(download, "download_model") as fetch, patch("builtins.print"):
