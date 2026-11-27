@@ -24,6 +24,9 @@
 - Describe capability and the command, not instances: ids and counts stay in config.
 - Broad hubs describe a category and point at the owning file, for example the [model catalog](../scripts/config/models/catalog.json);
   a component guide may name the engine it covers. Instances drift, categories do not.
+- A table that restates the tree (batches, tests, modules, generated pages) is generated into its own
+  `GENERATED-` page and linked from the hub. A table that records a decision (ownership, label families,
+  check purposes) stays beside that decision, because no generator can produce the judgment.
 - Inline code may cite a repo path: the docs check resolves it from the repository root or the document's
   folder and fails a path that no longer exists, so a citation cannot outlive the file it names.
 - A component with measured settings has a `TUNING.md` its README links instead of repeating.
