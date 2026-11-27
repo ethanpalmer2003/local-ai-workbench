@@ -34,6 +34,11 @@ test('the deep-scan adapter refuses a recursive scan of an ignored tree', () => 
   assert.match(guard({ name: 'pwsh', arguments: { command: 'Get-ChildItem data -Recurse' } }), /Scan of a local ignored tree/);
   assert.equal(guard({ name: 'pwsh', arguments: { command: 'Get-ChildItem scripts -Filter *.py' } }), undefined);
   assert.match(guard({ name: 'grep', arguments: { pattern: 'x', path: 'C:/AI/data' } }), /Scan of a local ignored tree/);
+  assert.match(
+    guard({ name: 'pwsh', arguments: { command: 'graphify label C:/AI | Select-Object -Last 20' } }),
+    /Progress-hiding pipe/,
+  );
+  assert.equal(guard({ name: 'pwsh', arguments: { command: 'git log --oneline -3 | Select-Object -Last 2' } }), undefined);
 });
 
 test('the launcher adapter refuses an ad-hoc stack script', () => {
@@ -117,6 +122,10 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
   await assert.rejects(
     async () => before({ tool: 'write', input: { path: '%USERPROFILE%/start.py', content: 'import launch_module' }, sessionID }),
     /Ad-hoc stack script refused/,
+  );
+  await assert.rejects(
+    async () => before({ tool: 'shell', input: { command: 'graphify label C:/AI | Select-Object -Last 20' }, sessionID }),
+    /Progress-hiding pipe/,
   );
 
   await prompt({ sessionID, prompt: { text: 'where is the caller of launch_module' } });
