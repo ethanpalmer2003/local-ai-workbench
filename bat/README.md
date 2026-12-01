@@ -8,6 +8,11 @@ Every batch that only runs a module delegates to [_run.bat](_run.bat), which own
 directory, title, pause and exit code; the layout check fails a batch that repeats that work. Placement
 and naming: [folder rules](../.agents/FOLDERS.md).
 
+[_root.bat](_root.bat) owns the one other shared step: it resolves the checkout from its own folder, stops
+with the path named when that folder holds no `pyproject.toml`, and leaves the caller at the root with
+`REPO_ROOT` set. The batches the runner cannot host call it directly instead of repeating the check:
+`call "<repo>\bat\_root.bat" "%~dp0.." %~nx0`.
+
 - [Generated batch index](GENERATED-BATCHES.md) lists every tracked batch with its title and purpose,
   grouped by folder, derived from each batch and its module.
 - Review wrappers sit beside their own tree: [formatting](../scripts/review/format_py.bat) and

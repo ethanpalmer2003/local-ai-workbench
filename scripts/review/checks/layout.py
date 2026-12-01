@@ -128,7 +128,7 @@ def batch_issues(path: Path, text: str) -> list[str]:
 
 
 ROOT_BATCHES = frozenset(
-    {"update_frameworks.bat", "_run.bat", "launch_llamacpp_pi_agent.bat", "launch_strata_pi_agent.bat"}
+    {"update_frameworks.bat", "_run.bat", "_root.bat", "launch_llamacpp_pi_agent.bat", "launch_strata_pi_agent.bat"}
 )
 # - root folders that hold runtime data or tool state rather than tracked files; tool caches live under
 #   runs/state/cache instead, so a .pytest_cache or .ruff_cache here is a finding. graphify-out is the
@@ -406,11 +406,13 @@ def batch_placement_issues() -> list[str]:
 
 
 # - every batch in the entry-point tree hands its run to the shared runner, which owns the venv path,
-#   working directory, title, pause and exit code. These four start something the runner cannot:
-#   the runner itself, the environment it installs into, and ComfyUI's own interpreter.
+#   working directory, title, pause and exit code. These five start something the runner cannot:
+#   the runner itself, the shared root check it calls, the environment it installs into, and ComfyUI's
+#   own interpreter.
 BATCH_RUNS_ALONE = frozenset(
     {
         "bat/_run.bat",
+        "bat/_root.bat",
         "bat/models/sync_python_env.bat",
         "bat/browser/comfyui/comfyui_bootstrap.bat",
         "bat/browser/comfyui/launch_comfyui.bat",
