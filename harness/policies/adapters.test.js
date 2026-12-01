@@ -1,7 +1,9 @@
 /** Checks the dsh adapters register the shared policies and answer with their decisions. */
 
 import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { DENY_REASON } from '../policies/retrieval_gate.js';
 import * as autoRag from '../auto-rag/index.js';
@@ -9,6 +11,11 @@ import commandcodeGuards from '../commandcode/guards/index.js';
 import opencodeGuards from '../opencode/guards/index.js';
 import * as deepScan from '../guard-deep-scan/index.js';
 import * as launcher from '../guard-launcher-scripts/index.js';
+
+// - the adapters derive the checkout from their own file location, so these fixtures do the same rather
+//   than spelling this machine's path; `outside` is a sibling of the checkout, whatever the host path is
+const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUTSIDE = join(WORKSPACE, '..', 'scratch', 'start.py');
 
 /** A dsh context stand-in that records hooks and returns the guard function. */
 function fakeContext() {
@@ -34,9 +41,9 @@ test('the deep-scan adapter refuses a recursive scan of an ignored tree', () => 
   deepScan.apply(ctx);
   assert.match(guard({ name: 'pwsh', arguments: { command: 'Get-ChildItem data -Recurse' } }), /Scan of a local ignored tree/);
   assert.equal(guard({ name: 'pwsh', arguments: { command: 'Get-ChildItem scripts -Filter *.py' } }), undefined);
-  assert.match(guard({ name: 'grep', arguments: { pattern: 'x', path: 'C:/AI/data' } }), /Scan of a local ignored tree/);
+  assert.match(guard({ name: 'grep', arguments: { pattern: 'x', path: join(WORKSPACE, 'data') } }), /Scan of a local ignored tree/);
   assert.match(
-    guard({ name: 'pwsh', arguments: { command: 'graphify label C:/AI | Select-Object -Last 20' } }),
+    guard({ name: 'pwsh', arguments: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` } }),
     /Progress-hiding pipe/,
   );
   assert.equal(guard({ name: 'pwsh', arguments: { command: 'git log --oneline -3 | Select-Object -Last 2' } }), undefined);
@@ -45,9 +52,9 @@ test('the deep-scan adapter refuses a recursive scan of an ignored tree', () => 
 test('the launcher adapter refuses an ad-hoc stack script', () => {
   const { ctx, guard } = fakeContext();
   launcher.apply(ctx);
-  const adhoc = { name: 'write', arguments: { path: '%USERPROFILE%/start.py', content: 'import launch_module' } };
+  const adhoc = { name: 'write', arguments: { path: OUTSIDE, content: 'import launch_module' } };
   assert.match(guard(adhoc), /Ad-hoc stack script refused/);
-  const owned = { name: 'write', arguments: { path: 'C:/AI/scripts/tests/probe.py', content: 'import launch_module' } };
+  const owned = { name: 'write', arguments: { path: join(WORKSPACE, 'scripts', 'tests', 'probe.py'), content: 'import launch_module' } };
   assert.equal(guard(owned), undefined);
 });
 
@@ -112,7 +119,7 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
     /Scan of a local ignored tree/,
   );
   assert.equal(before('powershell', { command: 'Get-ChildItem scripts -Filter *.py' }), undefined);
-  assert.match(before('grep', { pattern: 'x', path: 'C:/AI/data' }).additionalContext, /Scan of a local ignored tree/);
+  assert.match(before('grep', { pattern: 'x', path: join(WORKSPACE, 'data') }).additionalContext, /Scan of a local ignored tree/);
   // - a shell call keeps its flags in `args`, so a recursive flag there is read like one in the command
   assert.match(
     before('shell_command', { command: 'Get-ChildItem', args: ['data', '-Recurse'] }).additionalContext,
@@ -120,11 +127,11 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
   );
 
   assert.match(
-    before('write_file', { file_path: '%USERPROFILE%/start.py', content: 'import launch_module' }).additionalContext,
+    before('write_file', { file_path: OUTSIDE, content: 'import launch_module' }).additionalContext,
     /Ad-hoc stack script refused/,
   );
   assert.match(
-    before('shell_command', { command: 'graphify label C:/AI | Select-Object -Last 20' }).additionalContext,
+    before('shell_command', { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` }).additionalContext,
     /Progress-hiding pipe/,
   );
 
@@ -177,11 +184,11 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
     /Scan of a local ignored tree/,
   );
   await assert.rejects(
-    async () => before({ tool: 'write', input: { path: '%USERPROFILE%/start.py', content: 'import launch_module' }, sessionID }),
+    async () => before({ tool: 'write', input: { path: OUTSIDE, content: 'import launch_module' }, sessionID }),
     /Ad-hoc stack script refused/,
   );
   await assert.rejects(
-    async () => before({ tool: 'shell', input: { command: 'graphify label C:/AI | Select-Object -Last 20' }, sessionID }),
+    async () => before({ tool: 'shell', input: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` }, sessionID }),
     /Progress-hiding pipe/,
   );
 

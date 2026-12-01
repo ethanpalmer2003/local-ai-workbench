@@ -19,9 +19,9 @@ scan](../.agents/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/AUTO-RAG.md), 
 3. [guard-launcher-scripts](guard-launcher-scripts/index.js) refuses an ad-hoc script that starts or stops a stack.
 
 The profile links each bundle by path, so this folder is a live dependency: `%USERPROFILE%\.dsh\profiles\desktop\package.json`
-carries `"@local/guard-deep-scan": "link:C:/AI/harness/guard-deep-scan"` and the same form for the other two, and
-`pnpm install` in that profile recreates the links. A harness start imports it; an edit reaches the next start, not
-the running one.
+carries `"@local/guard-deep-scan": "link:<repo>/harness/guard-deep-scan"`, with `<repo>` the checkpoint's own
+absolute path, and the same form for the other two. `pnpm install` in that profile recreates the links. A harness
+start imports it; an edit reaches the next start, not the running one.
 
 ## OpenCode adapter
 
@@ -30,7 +30,7 @@ the running one.
 server, so the one adapter covers both clients. Load it by path in `opencode.json(c)`:
 
 ```jsonc
-{ "plugins": ["C:/AI/harness/opencode/guards"] }
+{ "plugins": ["<repo>/harness/opencode/guards"] }
 ```
 
 The hook shapes follow the V2 plugin docs; the loaded plugin refuses a live scan and a live script write. The retrieval
@@ -40,13 +40,13 @@ checks each nested call, which still fires the hook. The machine's `opencode.jso
 
 ```jsonc
 {
-  "plugins": ["C:/AI/harness/opencode/guards"],
+  "plugins": ["<repo>/harness/opencode/guards"],
   "mcp": {
     "servers": {
       "graphify": {
         "type": "local",
-        "command": ["graphify-mcp", "C:/AI/graphify-out/graph.json"],
-        "cwd": "C:/AI"
+        "command": ["graphify-mcp", "<repo>/graphify-out/graph.json"],
+        "cwd": "<repo>"
       }
     }
   }
@@ -70,7 +70,7 @@ vocabulary the policies read. The registry only loads it when a settings file na
 `.commandcode/settings.local.json` carries the path:
 
 ```jsonc
-{ "mods": { "paths": ["C:/AI/harness/commandcode/guards/index.js"] } }
+{ "mods": { "paths": ["<repo>/harness/commandcode/guards/index.js"] } }
 ```
 
 The retrieval gate needs a visible index tool. The same graphify server is registered at local scope
