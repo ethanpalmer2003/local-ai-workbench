@@ -8,11 +8,13 @@ import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 
-const WORKSPACE = 'C:/AI';
+// - a workspace spelled the way a checkout is portable: the policy reads its root from the caller, so a
+//   fixture must not depend on this machine's own path
+const WORKSPACE = 'D:/work/repo';
 const HEAVY = { roots: ['data', 'frameworks', 'trash'], trees: ['scripts/state', 'scripts/runs'] };
 
 test('a recursive shell scan of an ignored tree is refused', () => {
-  assert.equal(unboundedScan('Get-ChildItem C:\\AI\\data -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local ignored tree');
+  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\data -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local ignored tree');
   assert.equal(scanRefusal({ tool: 'pwsh', input: { command: 'Get-ChildItem data -Recurse' } }, WORKSPACE, HEAVY).startsWith('Scan of a local ignored tree'), true);
 });
 
@@ -27,29 +29,29 @@ test('a recursive flag with no root starts at the workspace root', () => {
 test('a bounded listing and a quoted flag pass', () => {
   assert.equal(unboundedScan('Get-ChildItem data\\models -Filter *.gguf', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('Select-String -Path docs.md -Pattern "-Recurse"', WORKSPACE, HEAVY), '');
-  assert.equal(unboundedScan('Get-ChildItem "C:\\AI\\docs" -Recurse', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Get-ChildItem "D:\\work\\repo\\docs" -Recurse', WORKSPACE, HEAVY), '');
 });
 
 test('a search tool naming an ignored tree is refused', () => {
   assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
-  assert.notEqual(scanRefusal({ tool: 'grep', input: { path: 'C:/AI/frameworks/x' } }, WORKSPACE, HEAVY), '');
+  assert.notEqual(scanRefusal({ tool: 'grep', input: { path: 'D:/work/repo/frameworks/x' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'glob', input: { path: 'scripts' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'read', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
 });
 
 test('an ad-hoc stack script outside the workspace is refused, one inside is allowed', () => {
   const body = 'from scripts.launchers.koboldcpp import launch_module';
-  assert.equal(adhocScript(WORKSPACE, '%USERPROFILE%/start.py', body), true);
-  assert.equal(adhocScript(WORKSPACE, 'C:/AI/scripts/tests/probe.py', body), false);
-  assert.equal(adhocScript(WORKSPACE, '%USERPROFILE%/start.txt', body), false);
-  assert.notEqual(launcherRefusal({ tool: 'write', input: { path: '%USERPROFILE%/start.py', content: body } }, WORKSPACE), '');
+  assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.py', body), true);
+  assert.equal(adhocScript(WORKSPACE, 'D:/work/repo/scripts/tests/probe.py', body), false);
+  assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.txt', body), false);
+  assert.notEqual(launcherRefusal({ tool: 'write', input: { path: 'D:/scratch/start.py', content: body } }, WORKSPACE), '');
 });
 
 test('running such a file outside the workspace is refused', () => {
   const readFile = () => 'import launch_module';
-  assert.equal(adhocRun(WORKSPACE, 'python %USERPROFILE%/start.py', readFile), '%USERPROFILE%/start.py');
+  assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/start.py', readFile), 'D:/scratch/start.py');
   assert.equal(adhocRun(WORKSPACE, 'python scripts/tests/probe.py', readFile), '');
-  assert.equal(adhocRun(WORKSPACE, 'python %USERPROFILE%/plain.py', () => 'print(1)'), '');
+  assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'), '');
 });
 
 test('a code question arms the gate and an index lookup disarms it', () => {
@@ -98,12 +100,12 @@ test('an invalid steer cap is rejected', () => {
 });
 
 test('a long run piped into a tail is refused, a short one is fine', () => {
-  const hidden = { tool: 'pwsh', input: { command: 'graphify label C:/AI | Select-Object -Last 20' } };
+  const hidden = { tool: 'pwsh', input: { command: 'graphify label D:/work/repo | Select-Object -Last 20' } };
   assert.match(outputPipeRefusal(hidden), /Progress-hiding pipe/);
   const benchmark = { tool: 'bash', input: { command: 'python -m scripts.benchmarks.llamacpp.x --yes | Select-Object -Last 5' } };
   assert.match(outputPipeRefusal(benchmark), /Progress-hiding pipe/);
   const shortRun = { tool: 'pwsh', input: { command: 'git log --oneline -3 | Select-Object -Last 2' } };
   assert.equal(outputPipeRefusal(shortRun), '');
-  const logged = { tool: 'pwsh', input: { command: 'graphify label C:/AI *> runs/state/temp/label.log' } };
+  const logged = { tool: 'pwsh', input: { command: 'graphify label D:/work/repo *> runs/state/temp/label.log' } };
   assert.equal(outputPipeRefusal(logged), '');
 });

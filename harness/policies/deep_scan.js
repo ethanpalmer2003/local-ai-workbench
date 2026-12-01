@@ -13,16 +13,27 @@ const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|-r\s+\S+\s+\.|\bfind\s+
 // - a call that names its root with one of these is bounded by that root, whatever the spelling
 const PATH_FLAG = /-path\b|-literalpath\b|--path\b/i;
 // - a recursion rooted here walks a heavy tree without spelling its name: `scripts` holds all three
-//   run-output trees, so a scan of the whole source tree is already a 60k-file walk
-const SCAN_ROOTS = [
-  '\\.',
-  'scripts',
-  'scripts[\\\\/]tests',
-  'scripts[\\\\/]benchmarks',
-  'c:[\\\\/]ai',
-  'c:[\\\\/]ai[\\\\/]scripts',
-];
-const ABOVE_HEAVY = new RegExp(`(^|[\\s\\/="'])(${SCAN_ROOTS.join('|')})(?=[\\s"']|$)`, 'i');
+//   run-output trees, so a scan of the whole source tree is already a 60k-file walk; the checkout's own
+//   absolute root is added from the workspace the caller passes, so no machine path is spelled here
+const RELATIVE_SCAN_ROOTS = ['\\.', 'scripts', 'scripts[\\\\/]tests', 'scripts[\\\\/]benchmarks'];
+
+/** One absolute path as a regex body: either separator, every literal escaped. */
+function separatorTolerant(value) {
+  return String(value)
+    .replace(/\\/g, '/')
+    .replace(/\/+$/, '')
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[\\\\/]');
+}
+
+/** The pattern for a recursion rooted above the ignored trees, built for one checkout. */
+export function aboveHeavy(workspace) {
+  const root = separatorTolerant(workspace);
+  const scanRoots = root ? [...RELATIVE_SCAN_ROOTS, root, `${root}[\\\\/]scripts`] : RELATIVE_SCAN_ROOTS;
+  return new RegExp(`(^|[\\s\\/="'])(${scanRoots.join('|')})(?=[\\s"']|$)`, 'i');
+}
 
 export const REFUSAL =
   'Scan of a local ignored tree (data, frameworks, trash, .git, .venv, node_modules, caches or run ' +
@@ -69,9 +80,18 @@ export function heavyLists(workspace) {
   };
 }
 
+/** A path made relative to one checkout, so `D:/work/repo/data` and `data` read the same. */
+function workspaceRelative(value, workspace) {
+  const path = String(value).replace(/\\/g, '/');
+  const root = String(workspace ?? '').replace(/\\/g, '/').replace(/\/+$/, '');
+  // - Windows paths are case-insensitive, so the prefix test is too; every other host compares as written
+  const prefix = root && path.toLowerCase().startsWith(`${root.toLowerCase()}/`) ? root.length : 0;
+  return (prefix ? path.slice(prefix) : path).toLowerCase().replace(/^\/+/, '');
+}
+
 /** Whether a path names one of the heavyweight trees, by where that name is heavy. */
 export function heavyPath(value, workspace, heavy = heavyLists(workspace)) {
-  const path = String(value).replace(/\\/g, '/').toLowerCase().replace(/^[a-z]:\/ai\/?/, '');
+  const path = workspaceRelative(value, workspace);
   const parts = path.split('/');
   if (heavy.roots.includes(parts[0])) return true;
   if (parts.some((part) => REPEATING.some((name) => part === name || part.startsWith(`${name}-`)))) return true;
@@ -98,7 +118,7 @@ export function unboundedScan(command, workspace, heavy = heavyLists(workspace))
   const text = unquoted(command);
   if (!RECURSIVE.test(text)) return '';
   if (heavyWord(command, workspace, heavy)) return 'it names a local ignored tree';
-  if (ABOVE_HEAVY.test(text)) return 'its root contains the ignored trees under scripts';
+  if (aboveHeavy(workspace).test(text)) return 'its root contains the ignored trees under scripts';
   // - a recursive flag with no root at all starts at the working directory, which is the workspace root;
   //   the quoted path is read from the raw command, since unquoting drops it before this test
   if (!PATH_FLAG.test(text) && !command.includes('/') && !command.includes('\\')) {
