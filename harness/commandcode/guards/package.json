@@ -1,0 +1,14 @@
+{
+  "name": "@local/commandcode-guards",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Command Code mod adapter for the shared deep-scan, launcher-script, output-pipe and retrieval-gate policies.",
+  "exports": {
+    ".": "./index.js"
+  },
+  "commandcode": {
+    "mods": ["./index.js"]
+  },
+  "files": ["index.js"]
+}

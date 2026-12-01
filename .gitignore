@@ -7,6 +7,10 @@
 
 # Editor and tool state stays local.
 /.zed/
+# Command Code project state (taste, agents, mods); this host's personal config.
+/.commandcode/
+# a `cmd mcp add --scope project` entry lands here, and this host's server paths are machine settings
+/.mcp.json
 /.coverage
 *.lnk
 # the private overlay repo for this host's harness profile; see harness/README.md
