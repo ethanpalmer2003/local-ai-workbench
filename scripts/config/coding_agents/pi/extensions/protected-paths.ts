@@ -1,7 +1,7 @@
 /**
  * Protected Paths Extension (allow-list variant)
  *
- * Blocks write and edit operations outside C:/AI.
+ * Blocks write and edit operations outside the checkout it runs in.
  * Read-only tools (read, ls, rg, grep, find) are unaffected.
  *
  * Based on examples/extensions/protected-paths.ts, inverted from a
@@ -11,8 +11,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-
-const ALLOW_ROOT = "C:/AI";
 
 function canonicalize(input: string, cwd: string): string {
 	let p = input.trim();
@@ -33,15 +31,15 @@ export default function (pi: ExtensionAPI) {
 
 		const raw = event.input.path as string;
 		const path = canonicalize(raw, ctx.cwd);
-		const root = ALLOW_ROOT.toLowerCase().replaceAll("\\", "/");
+		const root = canonicalize(ctx.cwd, ctx.cwd);
 
 		const allowed = path === root || path.startsWith(root + "/");
 
 		if (!allowed) {
 			if (ctx.hasUI) {
-				ctx.ui.notify(`Blocked write outside ${ALLOW_ROOT}: ${raw}`, "warning");
+				ctx.ui.notify(`Blocked write outside ${root}: ${raw}`, "warning");
 			}
-			return { block: true, reason: `Path "${raw}" is outside ${ALLOW_ROOT}` };
+			return { block: true, reason: `Path "${raw}" is outside ${root}` };
 		}
 
 		return undefined;

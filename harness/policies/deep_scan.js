@@ -80,7 +80,7 @@ export function heavyLists(workspace) {
   };
 }
 
-/** A path made relative to one checkout, so `D:/work/repo/data` and `data` read the same. */
+/** A path made relative to one checkout, so `<checkout>/data` and `data` read the same. */
 function workspaceRelative(value, workspace) {
   const path = String(value).replace(/\\/g, '/');
   const root = String(workspace ?? '').replace(/\\/g, '/').replace(/\/+$/, '');

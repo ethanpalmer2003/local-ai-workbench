@@ -35,11 +35,14 @@ CONFIG_DIR = SCRIPTS_DIR / "config"
 RUNS_DIR = BASE_DIR / "runs"
 # - the graph plugin needs this name at its canonical path; it is untracked runtime output
 GRAPHIFY_OUT_DIR = BASE_DIR / "graphify-out"
+GRAPHIFY_GRAPH = GRAPHIFY_OUT_DIR / "graph.json"
 STATE_DIR = RUNS_DIR / "state"
 GENERATED_DIR = STATE_DIR / "generated"
 LOGS_DIR = Path(os.environ.get("AI_LOGS_DIR") or STATE_DIR / "logs")
 CACHE_DIR = STATE_DIR / "cache"
 TEST_CASES_DIR = TESTS_DIR / "cases"
+GENERATED_TESTS_PAGE = TESTS_DIR / "GENERATED-TESTS.md"
+GENERATED_CHECKS_PAGE = SCRIPTS_DIR / "review" / "lists" / "GENERATED-CHECKS.md"
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
 BENCHMARK_OUTPUT_DIR = RUNS_DIR / "benchmarks"
 # - runtime data and run evidence, not source; the tree tools and the gate subtract these from the
