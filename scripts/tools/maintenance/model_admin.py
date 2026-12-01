@@ -2,7 +2,7 @@
 
 - `where LABEL` lists catalog/runtime/workflow/Strata references and source mentions.
 - `remove LABEL` is a dry run; `--apply` edits catalog.json, regenerates ids.py,
-  moves installed files to C:/AI/trash, and refuses when runtime references remain.
+  moves installed files to the checkout's `trash`, and refuses when runtime references remain.
 - `replace OLD NEW --apply` rewrites active references, removes the old catalog
   entry, and moves the old weights to trash. Strata native configs are a boundary.
 - `digests --apply` records a missing sha256 from the Hub's LFS oid, but only where

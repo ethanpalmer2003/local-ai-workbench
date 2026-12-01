@@ -14,7 +14,7 @@ From that source directory, install dependencies, check and build:
 ```powershell
 npm.cmd ci --ignore-scripts
 npm.cmd run check
-$env:LLAMA_UI_OUT_DIR = 'C:/AI/frameworks/llamacpp/additions/speech-ui'
+$env:LLAMA_UI_OUT_DIR = '<repo>/frameworks/llamacpp/additions/speech-ui'
 npm.cmd run build
 ```
 

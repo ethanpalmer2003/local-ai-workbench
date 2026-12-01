@@ -1,10 +1,10 @@
 ﻿# Repository review
 
-Run the complete review from `C:/AI`:
+Run the complete review from `<repo>`:
 
 ```powershell
 python -m scripts.review
-C:/AI/scripts/review/check_repo.bat
+<repo>/scripts/review/check_repo.bat
 ```
 
 The default run is scoped to what changed since upstream. `--all` checks every section in a minute, so it never asks; runs expected to pass five minutes ask, through [consent](../shared/consent.py). `--summary` prints one line per section.

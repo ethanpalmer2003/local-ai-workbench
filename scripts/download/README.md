@@ -4,10 +4,10 @@
 - Canonical component/path owner: `project_config.COMPONENTS`; model destinations derive through `model_destination()`.
 
 ```powershell
-C:/AI/bat/models/download_models.bat --list
-C:/AI/bat/models/download_models.bat --group asr --list
-C:/AI/bat/models/download_models.bat --group asr --download
-C:/AI/bat/models/check_installed_models.bat --group asr
+<repo>/bat/models/download_models.bat --list
+<repo>/bat/models/download_models.bat --group asr --list
+<repo>/bat/models/download_models.bat --group asr --download
+<repo>/bat/models/check_installed_models.bat --group asr
 ```
 
 - Default lists only. Download requires explicit `--model` or `--active`; `--inactive` exposes optional/unknown-source entries.

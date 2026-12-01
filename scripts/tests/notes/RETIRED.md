@@ -32,10 +32,10 @@ Excluded from the default suite. Preserved without format conversion. Current ru
 | output/probes/comfyui_video/unreviewed/20261011-manual | `old/output/probes/comfyui_video/unreviewed/20261011-manual` | ComfyUI evidence predating shared settings/results reporting |
 | output/probes/comfyui_video/unreviewed/20261011-modes | `old/output/probes/comfyui_video/unreviewed/20261011-modes` | ComfyUI evidence predating shared settings/results reporting |
 | output/models/convert_overthink_to_json | `old/output/models/convert_overthink_to_json` | output from retired transcript conversion runner |
-| cases/models/convert_overthink_to_json.py | `C:/AI/trash/retired-cleanup-20261025/scripts/tests/retired/models/convert_overthink_to_json.py` | retired converter; evidence remains in old/output/models/convert_overthink_to_json |
+| cases/models/convert_overthink_to_json.py | `<repo>/trash/retired-cleanup-20261025/scripts/tests/retired/models/convert_overthink_to_json.py` | retired converter; evidence remains in old/output/models/convert_overthink_to_json |
 
 ## Retirement policy applied (2026-10-25)
 
-- Obsolete launchers/workflow copies/utilities: preserved under `C:/AI/trash/retired-cleanup-20261025/`; original paths, sizes and SHA-256 values in `manifest.json`.
+- Obsolete launchers/workflow copies/utilities: preserved under `<repo>/trash/retired-cleanup-20261025/`; original paths, sizes and SHA-256 values in `manifest.json`.
 - Historical result folders, reusable test material and rollback patches: retained in place.
 - Removed old wrappers: `old/llama_bench.ps1`, `old/test_sdcpp_proxy.ps1`, `old/test_imagegen_proxy_save_img.ps1`.

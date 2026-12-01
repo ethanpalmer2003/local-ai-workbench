@@ -9,7 +9,7 @@
 - Compute buffer: rough flat allowance (batch-size dependent)
 - These are CALCULATIONS from file size + header metadata, except the compute
   allowance which is an ESTIMATE
-- Run from C:/AI: python -m scripts.tests.cases.koboldcpp.kobold_vram_estimate
+- Run from the repository root: python -m scripts.tests.cases.koboldcpp.kobold_vram_estimate
 """
 
 import json

@@ -4,7 +4,7 @@
 - A denial that looks like a permanent folder ACL is usually a Low mandatory integrity label, which blocks writes and deletes even at full access. Check the object with `icacls <path>`: a `Mandatory Label\Low` line is the cause. Repair with [fix_low_integrity.ps1](../scripts/tools/diagnostics/fix_low_integrity.ps1); background in [ELECTRON-LOW-INTEGRITY-CRASH.md](ELECTRON-LOW-INTEGRITY-CRASH.md).
 - `tempfile.mkdtemp` and `TemporaryDirectory` create mode 0700. On Windows that DACL excludes a restricted sandbox token, so a confined run cannot create or delete inside the directory it just made. Create scratch directories with `Path.mkdir()`: `CasePaths.temporary_directory`, the pi write-probe and the framework staging directories do.
 - The model-free suite passes at full access; under `workspace-write` some tests fail, because the sandbox denies the piped child process that `platform.win32_ver` and scipy's numpy import use.
-- Withdraw a launcher by moving it into `C:/AI/trash`; `bat/` blocks that only while its integrity label is wrong.
+- Withdraw a launcher by moving it into `<repo>/trash`; `bat/` blocks that only while its integrity label is wrong.
 - Files written by an earlier low-integrity run can stay unreadable (`.pytest_cache`, `tmp*` run directories, which then break the structure review). Repair the label, then remove them.
 - No multi-line Python through `pwsh -Command`, and no `python -c` one-liner carrying quotes, braces or newlines: heredocs break, PowerShell rewrites the quoting, and a bad edit corrupts files. Use a scratch script or the file-edit tool.
 - Staging is the other silent one: stage explicit paths, never `git add -A`. Guards: [failure modes](FAILURES.md).

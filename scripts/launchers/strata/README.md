@@ -1,9 +1,9 @@
 # Strata with Pi
 
 ```powershell
-C:/AI/bat/launch_strata_pi_agent.bat
-C:/AI/bat/launch_strata_pi_agent.bat --no-start
-C:/AI/bat/launch_strata_pi_agent.bat --config C:/path/to/native-config.json
+<repo>/bat/launch_strata_pi_agent.bat
+<repo>/bat/launch_strata_pi_agent.bat --no-start
+<repo>/bat/launch_strata_pi_agent.bat --config C:/path/to/native-config.json
 ```
 
 - Reuse a ready backend from saved native settings; model/auth/context/image capability come from that server.

@@ -16,8 +16,8 @@ warmup and cleanup are separate from measured requests. Unknown phase splits sta
 unknown; no estimated loading cost is subtracted.
 
 ```powershell
-C:/AI/bat/benchmarks/benchmark_asr_compare.bat
-C:/AI/bat/benchmarks/benchmark_asr_compare.bat --run --repeats 2 --clips 2
+<repo>/bat/benchmarks/benchmark_asr_compare.bat
+<repo>/bat/benchmarks/benchmark_asr_compare.bat --run --repeats 2 --clips 2
 python -m scripts.benchmarks.asr.coverage
 ```
 
@@ -47,7 +47,7 @@ their existing orchestration and decoder controls. They have not been rerun afte
 migration. Handy requires manual evaluation. Kobold Gemma uses the separate migrated runner. This is not
 a complete quality or speed ranking.
 
-The old cold CLI runner and leaderboard were archived under `C:/AI/trash/benchmark-cleanup-2026-10-28/`. Functional transcript parsing remains in `file_diagnostic.py`.
+The old cold CLI runner and leaderboard were archived under `<repo>/trash/benchmark-cleanup-2026-10-28/`. Functional transcript parsing remains in `file_diagnostic.py`.
 Its process-inclusive results are [historical evidence](../../../../notes/asr/ASR-COMPARISON.md),
 not resident latency. Existing resource/smoke probes remain useful functional checks.
 

@@ -22,14 +22,14 @@ Official Windows x64 CPU installations:
 | `tts/piper` | `frameworks/tts/piper/` |
 
 ```powershell
-C:/AI/bat/update_frameworks.bat --only tts --check-only
+<repo>/bat/update_frameworks.bat --only tts --check-only
 ```
 
 Remove `--check-only` to install/update. See the [updater guide](../../download/frameworks/UPDATES.md) for categories and replacement behavior.
 
 AudioCpp is the selected TTS framework; Piper/Sherpa are retained alternatives
 for benchmark comparison only. The interactive CLI wrapper was retired to
-`C:/AI/trash/scripts-tests-old/tts_cli.py`. Sherpa retains its vendor
+`<repo>/trash/scripts-tests-old/tts_cli.py`. Sherpa retains its vendor
 `bin/` and `lib/` layout; the downloaded package includes ASR executables too.
 One installation serves both capabilities.
 

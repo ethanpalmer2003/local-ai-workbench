@@ -2,8 +2,11 @@
 $ErrorActionPreference = 'Continue'
 whoami /all
 
+# the checkout this script sits in, three folders above scripts/tests/cases/suites
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path.Replace('\', '/')
+
 foreach ($name in @('llamacpp', 'pi', 'littlecoder', 'ohmypi')) {
-    $root = "C:/AI/frameworks/$name"
+    $root = "$repo/frameworks/$name"
     $probe = "$root/.permission-probe-$([guid]::NewGuid().ToString('N'))"
     try {
         [System.IO.Directory]::CreateDirectory($probe) | Out-Null
@@ -14,25 +17,25 @@ foreach ($name in @('llamacpp', 'pi', 'littlecoder', 'ohmypi')) {
     }
 }
 
-$python = @'
+$python = @"
 from pathlib import Path
 import uuid
 for name in ('llamacpp', 'pi', 'littlecoder', 'ohmypi'):
-    path = Path('C:/AI/frameworks') / name / ('.permission-probe-' + uuid.uuid4().hex)
+    path = Path('$repo/frameworks') / name / ('.permission-probe-' + uuid.uuid4().hex)
     try:
         path.mkdir()
         path.rmdir()
         print(name, 'Python: OK')
     except OSError as error:
         print(name, 'Python:', error)
-'@
-& C:/AI/.venv/Scripts/python.exe -c $python
+"@
+& "$repo/.venv/Scripts/python.exe" -c $python
 
-$javascript = @'
+$javascript = @"
 const fs = require('fs');
 const crypto = require('crypto');
 for (const name of ['llamacpp', 'pi', 'littlecoder', 'ohmypi']) {
-    const path = 'C:/AI/frameworks/' + name + '/.permission-probe-' + crypto.randomUUID();
+    const path = '$repo/frameworks/' + name + '/.permission-probe-' + crypto.randomUUID();
     try {
         fs.mkdirSync(path);
         fs.rmdirSync(path);
@@ -41,5 +44,5 @@ for (const name of ['llamacpp', 'pi', 'littlecoder', 'ohmypi']) {
         console.log(name, 'Node:', error.message);
     }
 }
-'@
+"@
 & node -e $javascript

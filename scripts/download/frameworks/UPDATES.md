@@ -1,9 +1,9 @@
 # Framework updates
 
 ```powershell
-C:/AI/bat/update_frameworks.bat --check-only
-C:/AI/bat/update_frameworks.bat --category speech --check-only
-C:/AI/bat/update_frameworks.bat --only asr
+<repo>/bat/update_frameworks.bat --check-only
+<repo>/bat/update_frameworks.bat --category speech --check-only
+<repo>/bat/update_frameworks.bat --only asr
 ```
 
 - Policy: install the latest release of every engine. The one retained fallback is the screened `vulkan-1.1.0` llama.cpp build, for the engine that changes constantly; an engine that ships releases slowly keeps none, and its previous install is only a trash rollback. [Build selection](../../config/llamacpp/BUILDS.md) owns which tag is the fallback.

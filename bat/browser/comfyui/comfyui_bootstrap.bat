@@ -4,7 +4,7 @@ setlocal enabledelayedexpansion
 :: ============================================================
 :: Install location (script can live anywhere)
 :: ============================================================
-pushd "C:\AI"
+pushd "%~dp0..\..\.."
 for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)"') do set "COMFYUI_ROCM_DIR=%%I"
 for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)"') do set "COMFYUI_OUTPUT_DIR=%%I"
 for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import sync_configs as s; print(s.installed_node())"') do set "COMFYUI_NODE_FILE=%%I"
@@ -63,7 +63,7 @@ if not defined COMFYUI_NODE_FILE (
     exit /b 1
 )
 echo %GREEN%[INFO]%RESET% Checking the installed ComfyUI node...
-"%PYTHON_DIR%\python.exe" "C:\AI\scripts\config\comfyui\verify_node.py" "!COMFYUI_NODE_FILE!"
+"%PYTHON_DIR%\python.exe" "scripts\config\comfyui\verify_node.py" "!COMFYUI_NODE_FILE!"
 if errorlevel 1 (
     echo [FAIL] The installed ComfyUI node does not load under this interpreter. Startup stopped.
     popd

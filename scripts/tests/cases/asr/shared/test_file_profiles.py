@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from scripts.benchmarks.asr.metrics import pooled_scores, unicode_errors
 from scripts.config import models as model_cfg
+from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.launchers.asr.shared.file_cli import build_command, required_files
 from scripts.launchers.runtime import gpu_selection
@@ -121,7 +122,7 @@ class FileProfiles(unittest.TestCase):
         self.assertEqual(result["samples"], 2)
 
     def test_commands_use_explicit_local_weights_and_same_audio(self):
-        audio = Path("C:/AI/data/input/example.wav")
+        audio = project_cfg.DATA_DIR / "input" / "example.wav"
         for engine, profile in ASR_FILE_PROFILES.items():
             with self.subTest(engine=engine):
                 command = build_command(engine, audio)

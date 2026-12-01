@@ -10,8 +10,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.config import project_config as project_cfg
 from scripts.tools import refresh_index
 from scripts.tools.refresh_index import Plan, Step
+
+ROOT = project_cfg.BASE_DIR
 
 
 def present(name: str) -> str:
@@ -24,14 +27,14 @@ def code_plan() -> Plan:
 
 class RefreshPlanTests(unittest.TestCase):
     def test_code_change_plans_both_indexes(self):
-        item = refresh_index.plan(["scripts/tools/refresh_index.py"], Path("C:/AI"), resolve=present)
+        item = refresh_index.plan(["scripts/tools/refresh_index.py"], ROOT, resolve=present)
         self.assertEqual(len(item.graphify), 3)
-        self.assertEqual(item.graphify[1][1:3], ("cluster-only", "C:/AI"))
+        self.assertEqual(item.graphify[1][1:3], ("cluster-only", ROOT.as_posix()))
         self.assertEqual(item.graphify[2][1:4], ("export", "wiki", "--graph"))
-        self.assertEqual(item.memory.cwd, "C:/AI")
+        self.assertEqual(item.memory.cwd, ROOT.as_posix())
 
     def test_docs_only_change_skips_graphify(self):
-        item = refresh_index.plan([".agents/CODE-SEARCH.md", "notes/TODO.md"], Path("C:/AI"), resolve=present)
+        item = refresh_index.plan([".agents/CODE-SEARCH.md", "notes/TODO.md"], ROOT, resolve=present)
         self.assertEqual(item.graphify, ())
         self.assertEqual(item.graphify_skip, "no extracted file in this commit")
 
@@ -41,7 +44,7 @@ class RefreshPlanTests(unittest.TestCase):
         self.assertTrue(refresh_index.needs_graphify(["README.md", "scripts/x.py"]))
 
     def test_missing_binaries_plan_no_command(self):
-        item = refresh_index.plan(["scripts/x.py"], Path("C:/AI"), resolve=lambda name: "")
+        item = refresh_index.plan(["scripts/x.py"], ROOT, resolve=lambda name: "")
         self.assertEqual(item.memory.commands, ())
         self.assertTrue(item.memory.skip.endswith("not installed"))
         self.assertEqual(item.graphify_skip, "graphify not installed")
@@ -61,7 +64,7 @@ class RefreshLockTests(unittest.TestCase):
         settled = subprocess.CompletedProcess(args=["graphify"], returncode=code, stdout=output, stderr="")
         buffer = io.StringIO()
         with contextlib.redirect_stdout(buffer), patch.object(refresh_index.subprocess, "run", return_value=settled):
-            result = refresh_index.run_graphify([["graphify", "update"]], Path("C:/AI"), lock)
+            result = refresh_index.run_graphify([["graphify", "update"]], ROOT, lock)
         return buffer.getvalue(), result
 
     def test_the_background_run_reports_and_releases_the_lock(self):
@@ -109,7 +112,7 @@ class RefreshBackgroundTests(unittest.TestCase):
             contextlib.redirect_stdout(buffer),
             patch.multiple(refresh_index, plan=lambda paths, root: item, run_step=lambda step: result, **patched),
         ):
-            code = refresh_index.refresh(["scripts/x.py"], Path("C:/AI"))
+            code = refresh_index.refresh(["scripts/x.py"], ROOT)
         return buffer.getvalue(), code
 
     def test_a_running_refresh_is_skipped_rather_than_duplicated(self):
@@ -122,9 +125,9 @@ class RefreshBackgroundTests(unittest.TestCase):
             code_plan(),
             (Step("codebase-memory"), 2.0, 0, ""),
             acquire=lambda lock: True,
-            start_graphify=lambda root, lock: "C:/AI/index-refresh.log",
+            start_graphify=lambda root, lock: f"{ROOT.as_posix()}/index-refresh.log",
         )
-        self.assertIn("[START] graphify in background: C:/AI/index-refresh.log", output)
+        self.assertIn(f"[START] graphify in background: {ROOT.as_posix()}/index-refresh.log", output)
 
     def test_a_failed_call_graph_still_fails_the_run(self):
         output, code = self._refresh(

@@ -69,9 +69,9 @@ class ConsentTests(unittest.TestCase):
             patch("scripts.shared.consent.sys.stdin", Mock(isatty=lambda: False)),
             contextlib.redirect_stdout(io.StringIO()),
         ):
-            self.assertFalse(consent.confirm("Stop every C:\\AI-owned service"))
+            self.assertFalse(consent.confirm("Stop every checkout-owned service"))
         with patch("scripts.shared.consent.sys.stdin", Mock(isatty=lambda: False)):
-            self.assertTrue(consent.confirm("Stop every C:\\AI-owned service", given=True))
+            self.assertTrue(consent.confirm("Stop every checkout-owned service", given=True))
 
     def test_require_refuses_an_unattended_entry_point(self):
         with (

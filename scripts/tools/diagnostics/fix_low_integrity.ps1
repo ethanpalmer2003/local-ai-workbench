@@ -1,11 +1,11 @@
 # ============================== SETTINGS ==============================
 # Edit the defaults here, or override on the command line, e.g.:
-#   .\scripts\tools\fix_low_integrity.ps1 -Paths C:\AI              (quick check of all of C:\AI)
-#   .\scripts\tools\fix_low_integrity.ps1 -Paths C:\AI -Mode Fix    (fix it)
+#   .\scripts\tools\diagnostics\fix_low_integrity.ps1 -Paths <repo>              (quick check of the checkout)
+#   .\scripts\tools\diagnostics\fix_low_integrity.ps1 -Paths <repo> -Mode Fix    (fix it)
 param(
     [ValidateSet("Check","Fix")]
     [string]  $Mode     = "Check",                  # Check = report only | Fix = set Medium
-    [string[]]$Paths    = @("C:\AI\frameworks"),    # folders to scan
+    [string[]]$Paths    = @((Join-Path $PSScriptRoot '..\..\..\frameworks')),    # folders to scan
     [string[]]$Patterns = @("*.exe"),               # @("*") = everything (slow, finds folders too)
     [bool]    $Recurse  = $true,                    # include subfolders
     [string[]]$Exclude  = @()                       # skip results, e.g. @("*\node_modules\*")

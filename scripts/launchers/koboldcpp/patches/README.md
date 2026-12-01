@@ -13,14 +13,14 @@ The proxy patches Lite HTML at request time; exported diffs are separate patch a
 See the [audio delivery guide](../../audiocpp/TTS-DELIVERY.md) for transport support,
 defaults and limitations.
 
-From `C:/AI`, regenerate the minimal patch:
+From `<repo>`, regenerate the minimal patch:
 
 ```powershell
-python -m scripts.launchers.koboldcpp.kobold_lite --variant pr --export-diff C:/AI/scripts/launchers/koboldcpp/patches/lite-oai-audio-streaming.diff
+python -m scripts.launchers.koboldcpp.kobold_lite --variant pr --export-diff <repo>/scripts/launchers/koboldcpp/patches/lite-oai-audio-streaming.diff
 ```
 
 Use `--variant local` with
-`C:/AI/scripts/launchers/koboldcpp/patches/kobold-lite-audio-streaming.diff` for the detailed
+`<repo>/scripts/launchers/koboldcpp/patches/kobold-lite-audio-streaming.diff` for the detailed
 patch. If Kobold is stopped, append `--source-file` with an unmodified Lite page. Serving without
 `--export-diff` defaults to the local variant; `--variant pr` serves the minimal UI.
 

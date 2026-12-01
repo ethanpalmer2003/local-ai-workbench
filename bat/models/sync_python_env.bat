@@ -1,6 +1,6 @@
 @echo off
 setlocal
-pushd "C:\AI"
+pushd "%~dp0..\.."
 title Sync Python Environment
 uv sync --frozen --group dev %*
 set "SYNC_EXIT=%ERRORLEVEL%"

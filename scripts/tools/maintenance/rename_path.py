@@ -1,6 +1,6 @@
 """Rename a tracked file or folder and repoint every reference in the same change.
 
-Run from C:/AI:
+Run from the repository root:
   python -m scripts.tools.maintenance.rename_path --move notes/OLD.md=notes/NEW.md
   python -m scripts.tools.maintenance.rename_path --move notes/OLD.md=notes/NEW.md --apply
 
