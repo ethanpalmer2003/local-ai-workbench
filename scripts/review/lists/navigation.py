@@ -19,9 +19,9 @@ from scripts.config import project_config as project_cfg
 from scripts.review.lists import entry_points
 from scripts.shared.tables import render_table
 
-BAT_PAGE = project_cfg.BASE_DIR / "bat" / "GENERATED-BATCHES.md"
-TEST_PAGE = project_cfg.BASE_DIR / "scripts" / "tests" / "GENERATED-TESTS.md"
-CHECK_PAGE = project_cfg.BASE_DIR / "scripts" / "review" / "lists" / "GENERATED-CHECKS.md"
+BAT_PAGE = project_cfg.BAT_DIR / "GENERATED-BATCHES.md"
+TEST_PAGE = project_cfg.GENERATED_TESTS_PAGE
+CHECK_PAGE = project_cfg.GENERATED_CHECKS_PAGE
 
 TITLE = re.compile(r'set "RUN_TITLE=([^"]*)"')
 MODULE = re.compile(r'set "RUN_MODULE=([^"]*)"')

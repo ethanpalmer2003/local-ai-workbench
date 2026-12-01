@@ -45,6 +45,22 @@ class HardcodedPathTests(unittest.TestCase):
             found = hardcoded_paths.findings([owner])
         self.assertEqual(found, [])
 
+    def test_a_machine_path_literal_in_code_fails(self):
+        found = self._findings("guard.js", 'const ROOT = "C:/work/repo";\n')
+        self.assertEqual([item.line for item in found], [1])
+        self.assertIn("machine path", found[0].detail)
+
+    def test_a_home_directory_literal_in_code_fails(self):
+        found = self._findings("guard.ts", 'const home = "%USERPROFILE%/repo";\n')
+        self.assertEqual(len(found), 1)
+
+    def test_a_machine_path_in_prose_or_a_python_file_passes(self):
+        self.assertEqual(self._findings("notes.md", "a scan of C:/work/repo is refused\n"), [])
+        self.assertEqual(self._findings("module.py", 'DEFAULT = "C:/work/repo"\n'), [])
+
+    def test_a_js_fixture_may_spell_the_hostile_path_it_proves_is_refused(self):
+        self.assertEqual(self._findings("guards.test.js", "const bad = 'C:/work/repo';\n"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

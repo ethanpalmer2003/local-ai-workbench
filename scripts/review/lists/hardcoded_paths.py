@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.file_sets import maintained_files
+from scripts.shared.file_sets import maintained_files, tracked_files
 
 # - config-owned trees: a literal naming one of these, at any depth, belongs in project_config
 OWNED_ROOTS = ("state", "runs", "data", "frameworks", "trash", "graphify-out")
@@ -24,6 +24,13 @@ OWNED_PATH = re.compile(rf"^(?:\./)?(?:{OWNED_NAMES})/[^\s\"'`)]")
 # - in a comment or a data file the path sits mid-line, so any token boundary counts, but a longer
 #   component name that merely contains one (`download/frameworks/...`) still does not
 TEXT_OWNED = re.compile(rf"(?<![\w/.-])(?:{OWNED_NAMES})/[^\s\"'`)]")
+# - a checkout's absolute root, or a home directory, spelled inside code: the scripts read these from
+#   project_config, and the JavaScript adapters derive them from their own file location
+CODE_SUFFIXES = frozenset({".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"})
+# - a code literal that IS a machine path: a drive root, a home directory, or the checkout's own root
+MACHINE_PATH = re.compile(
+    rf"(?:[\"'`])(?:[A-Za-z]:[\\/]|/Users/|/home/)|[\"'`]{re.escape(project_cfg.BASE_DIR.as_posix())}(?:[\"'`]|/)"
+)
 # - a file that may name the paths: the owner itself, and this check's own fixtures
 OWNERS = frozenset({"scripts/config/project_config.py", "scripts/review/lists/hardcoded_paths.py"})
 # - a data file whose rows ARE paths, and a test that asserts a resolved path: both spell one on purpose
@@ -97,13 +104,14 @@ def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Find
 
 
 def findings(paths: list[Path] | None = None) -> list[Finding]:
-    """Every hand-spelled config-owned path outside its owner."""
+    """Every hand-spelled config-owned or machine path outside its owner."""
     checked: list[Finding] = []
-    for path in maintained_files() if paths is None else paths:
-        if path.suffix.lower() not in {".py", ".toml", ".yml", ".yaml", ".bat", ".json"}:
+    for path in maintained_files() + _code_files() if paths is None else paths:
+        if path.suffix.lower() not in {".py", ".toml", ".yml", ".yaml", ".bat", ".json", *CODE_SUFFIXES}:
             continue
         relative = _relative(path)
-        if relative in OWNERS or relative in ALLOWED:
+        # - a guard's own test spells the hostile path it proves is refused; that is the subject, not a copy
+        if relative in OWNERS or relative in ALLOWED or relative.endswith(".test.js"):
             continue
         if path.name in {"project_config.py", "hardcoded_paths.py"}:
             continue
@@ -114,6 +122,7 @@ def findings(paths: list[Path] | None = None) -> list[Finding]:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
+        checked.extend(_machine_findings(relative, text, path.suffix.lower()))
         owned, reported = [], set()
         if path.suffix.lower() == ".py":
             try:
@@ -127,6 +136,28 @@ def findings(paths: list[Path] | None = None) -> list[Finding]:
             owned, reported = _owned_lines(relative, text)
         checked.extend(owned)
     return checked
+
+
+def _code_files() -> list[Path]:
+    """Tracked JavaScript and TypeScript, which maintained_files does not walk.
+
+    Git decides the set, so a vendored or generated tree the repository ignores is never read.
+    """
+    return [path for path in tracked_files() if path.suffix.lower() in CODE_SUFFIXES]
+
+
+def _machine_findings(relative: str, text: str, suffix: str) -> list[Finding]:
+    """A checkout root or home directory spelled literally in code.
+
+    Prose may name one (`a scan of C:/AI`), so only a quoted literal counts, and only in code.
+    """
+    if suffix not in CODE_SUFFIXES:
+        return []
+    return [
+        Finding(relative, number, "spells a machine path; derive it from the checkout instead")
+        for number, line in enumerate(text.splitlines(), start=1)
+        if MACHINE_PATH.search(line)
+    ]
 
 
 def _owned_lines(relative: str, text: str) -> tuple[list[Finding], set[int]]:

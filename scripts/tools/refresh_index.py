@@ -349,7 +349,11 @@ def community_names(nodes: list[dict[str, Any]]) -> dict[int, str]:
 
 def label_graph(root: Path) -> int:
     """Name the graph's communities from the folder taxonomy, then regenerate report and wiki."""
-    graph_path = root / "graphify-out" / "graph.json"
+    graph_path = (
+        project_cfg.GRAPHIFY_GRAPH
+        if root == project_cfg.BASE_DIR
+        else root / project_cfg.GRAPHIFY_OUT_DIR.name / project_cfg.GRAPHIFY_GRAPH.name
+    )
     labels_path = graph_path.with_name(".graphify_labels.json")
     if not graph_path.is_file():
         print(f"[FAIL] no graph at {graph_path}; run graphify first")
