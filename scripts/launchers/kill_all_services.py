@@ -1,4 +1,4 @@
-r"""Stop C:\AI-owned processes listening on project service ports."""
+r"""Stop checkout-owned processes listening on project service ports."""
 
 import argparse
 import os
@@ -19,7 +19,7 @@ from scripts.shared import consent
 ROOT = project_cfg.BASE_DIR.resolve()
 EXTRA_SERVICE_PORTS = {5551, 8080, 8188}  # Kobold RPC, Strata config, ComfyUI default.
 # - Only interpreter/runtime wrappers can run project code while living outside
-#   C:\AI. A document argument in a third-party app is not ownership.
+#   the checkout. A document argument in a third-party app is not ownership.
 PROJECT_RUNTIMES = {"python.exe", "pythonw.exe", "node.exe", "uv.exe"}
 AGENT_MARKERS = (
     "coding_agents",
@@ -166,7 +166,7 @@ def process_identity(pid: int) -> ProcessIdentity:
     executable = info.get("exe") or next(iter(info.get("cmdline") or []), "")
     if in_workspace(executable):
         return ProcessIdentity(name, True, info)
-    # - Third-party apps can carry a C:\AI document argument, or even cwd there.
+    # - Third-party apps can carry a checkout document argument, or even cwd there.
     #   Only interpreter/runtime wrappers are project-owned outside the workspace.
     if Path(executable).name.casefold() not in PROJECT_RUNTIMES:
         return ProcessIdentity(name, False, info)
@@ -307,7 +307,7 @@ def main() -> int:
     context_failure = report_context()
     if context_failure is not None:
         return context_failure
-    scope = "non-agent services" if args.non_agents else "every C:\\AI-owned service"
+    scope = "non-agent services" if args.non_agents else "every service owned by this checkout"
     if not consent.confirm(f"Stop {scope}", args.yes):
         return 1
 
@@ -316,7 +316,7 @@ def main() -> int:
     roots = agent_roots() if args.non_agents else []
     keep_ports = agent_ports() if args.non_agents else set()
     print(
-        f"Checking {len(ports)} configured service ports and all active TCP/UDP listeners for C:\\AI-owned processes."
+        f"Checking {len(ports)} configured service ports and all active TCP/UDP listeners for checkout-owned processes."
     )
     if args.non_agents:
         print("Mode          : non-agent services only (coding agents, llama.cpp and Strata are preserved).")

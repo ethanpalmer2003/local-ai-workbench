@@ -136,7 +136,7 @@ class TrashPathTests(unittest.TestCase):
             folder.rmdir()
 
     def test_a_second_module_building_the_trash_path_is_reported(self):
-        issues = self._issues("from pathlib import Path\nTRASH = Path('C:/AI') / 'trash'\n")
+        issues = self._issues("from pathlib import Path\nTRASH = Path('D:/work/repo') / 'trash'\n")
         self.assertEqual(len(issues), 1)
         self.assertIn("joins a 'trash' path", issues[0])
 

@@ -8,12 +8,12 @@ for Git; weights and raw app configurations stay ignored. Snapshot refreshes
 must use a new dated destination, preserving the old evidence.
 
 Catalog identity: [models/catalog.json](../../config/models/catalog.json). Owner: [analyze_model.py](analyze_model.py). Inventory:
-`C:/AI/runs/state/shared/model_metadata.json`.
+`<repo>/runs/state/shared/model_metadata.json`.
 
 ```powershell
-C:/AI/bat/models/analyze_model_metadata.bat
-C:/AI/bat/models/analyze_model_metadata.bat --hub --native
-C:/AI/bat/models/analyze_model_metadata.bat --group asr audiocpp tts llamacpp
+<repo>/bat/models/analyze_model_metadata.bat
+<repo>/bat/models/analyze_model_metadata.bat --hub --native
+<repo>/bat/models/analyze_model_metadata.bat --group asr audiocpp tts llamacpp
 ```
 
 Offline inspection reads GGUF, safetensors and legacy Whisper headers, ONNX
@@ -36,7 +36,7 @@ elements are not active parameter counts.
 
 `--model NAME` filters IDs/paths; `--path PATH` adds files/directories.
 Partial scans preserve other entries. Unchanged headers are cached; `--refresh`
-bypasses that cache. Previous inventories go to `C:/AI/trash/shared/model_metadata/`.
+bypasses that cache. Previous inventories go to `<repo>/trash/shared/model_metadata/`.
 Source/inspector failures remain recorded.
 
 Three evidence kinds stay separate: header/sidecar capabilities (`local`/`summary`),

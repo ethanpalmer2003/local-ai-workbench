@@ -149,7 +149,7 @@ def _code_files() -> list[Path]:
 def _machine_findings(relative: str, text: str, suffix: str) -> list[Finding]:
     """A checkout root or home directory spelled literally in code.
 
-    Prose may name one (`a scan of C:/AI`), so only a quoted literal counts, and only in code.
+    Prose may name one (`a scan of the checkout root`), so only a quoted literal counts, and only in code.
     """
     if suffix not in CODE_SUFFIXES:
         return []

@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import ANY, patch
 
 from scripts.config import models as model_cfg
+from scripts.config import project_config as project_cfg
 from scripts.config.models.types import ModelDownload
 from scripts.tests.shared.paths import CasePaths
 from scripts.tools.maintenance import model_admin
@@ -71,15 +72,16 @@ class ModelAdminTests(unittest.TestCase):
             self.assertIn("trash", output.getvalue())
 
     def test_trash_target_stays_under_project_trash(self):
-        target = model_admin.trash_target(Path("C:/AI/data/huggingface/models/example.gguf"), "stamp")
+        installed = project_cfg.DATA_DIR / "huggingface" / "models" / "example.gguf"
+        target = model_admin.trash_target(installed, "stamp")
         self.assertIn("trash", target.parts)
         self.assertIn("model_admin", target.parts)
 
     def test_path_matches_split_gguf_parts(self):
-        base = Path("C:/AI/data/models/foo-00001-of-00003.gguf")
-        part = Path("C:/AI/data/models/foo-00002-of-00003.gguf")
+        base = project_cfg.DATA_DIR / "models" / "foo-00001-of-00003.gguf"
+        part = project_cfg.DATA_DIR / "models" / "foo-00002-of-00003.gguf"
         self.assertTrue(model_admin.path_matches(part, base))
-        self.assertFalse(model_admin.path_matches(Path("C:/AI/data/models/bar.gguf"), base))
+        self.assertFalse(model_admin.path_matches(project_cfg.DATA_DIR / "models" / "bar.gguf", base))
 
     def test_remove_apply_edits_catalog_and_moves_weights(self):
         model = model_admin.model_for(self.swift)

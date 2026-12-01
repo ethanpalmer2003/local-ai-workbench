@@ -4,7 +4,7 @@
 - Explicit selection; normal default remains unchanged.
 
 ```powershell
-C:/AI/bat/launch_strata_pi_agent.bat --config C:/AI/scripts/config/strata/reference-3695-32gb.json
+<repo>/bat/launch_strata_pi_agent.bat --config <repo>/scripts/config/strata/reference-3695-32gb.json
 ```
 
 - Local machine: 16 GiB RX 7800 XT, 32 GiB host RAM; reference author used 96 GiB RAM. Installed engine/model versions also differ, so this is an adaptation, not reproduction.

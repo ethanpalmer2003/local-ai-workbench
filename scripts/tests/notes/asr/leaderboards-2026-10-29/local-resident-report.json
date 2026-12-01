@@ -12,8 +12,8 @@
   "clips": [
     {
       "id": "internal-0",
-      "source": "C:\\AI\\scripts\\tests\\output\\shared\\kobold_embedded_compare\\unreviewed\\1793231643344683600\\internal\\artifacts\\sample-0.wav",
-      "file": "C:\\AI\\scripts\\tests\\output\\asr\\shared\\resident_compare\\unreviewed\\1793254500105109300\\artifacts\\clip-0.wav",
+      "source": "scripts/tests/output/shared/kobold_embedded_compare/unreviewed/1793231643344683600/internal/artifacts/sample-0.wav",
+      "file": "scripts/tests/output/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/clip-0.wav",
       "reference": "Hello. Tell me about your day, and I will help you practice a natural conversation.",
       "language": "en",
       "duration_seconds": 5.3,
@@ -21,8 +21,8 @@
     },
     {
       "id": "internal-1",
-      "source": "C:\\AI\\scripts\\tests\\output\\shared\\kobold_embedded_compare\\unreviewed\\1793231643344683600\\internal\\artifacts\\sample-1.wav",
-      "file": "C:\\AI\\scripts\\tests\\output\\asr\\shared\\resident_compare\\unreviewed\\1793254500105109300\\artifacts\\clip-1.wav",
+      "source": "scripts/tests/output/shared/kobold_embedded_compare/unreviewed/1793231643344683600/internal/artifacts/sample-1.wav",
+      "file": "scripts/tests/output/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/clip-1.wav",
       "reference": "Imagine that we are meeting at a small cafe. Please order a drink, ask about the menu, and tell me where you would like to sit. After you finish, I will suggest one useful correction.",
       "language": "en",
       "duration_seconds": 11.5,
@@ -33,11 +33,11 @@
     {
       "engine": "llamacpp-qwen-1.7b",
       "command": [
-        "C:\\AI\\frameworks\\llamacpp\\vulkan\\llama-server.exe",
+        "frameworks/llamacpp/vulkan/llama-server.exe",
         "-m",
-        "C:\\AI\\data\\huggingface\\models\\asr\\llamacpp\\qwen3_asr\\Qwen3-ASR-1.7B-Q8_0.gguf",
+        "data/huggingface/models/asr/llamacpp/qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
         "--mmproj",
-        "C:\\AI\\data\\huggingface\\models\\asr\\llamacpp\\qwen3_asr\\mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+        "data/huggingface/models/asr/llamacpp/qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
         "--host",
         "127.0.0.1",
         "--port",
@@ -60,7 +60,7 @@
         "512",
         "--jinja"
       ],
-      "model": "C:\\AI\\data\\huggingface\\models\\asr\\llamacpp\\qwen3_asr\\Qwen3-ASR-1.7B-Q8_0.gguf",
+      "model": "data/huggingface/models/asr/llamacpp/qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
       "model_sha256": "58e22d0532d4eacaf034cfac17a6fed159f37c41390c710186783be439d1fc57",
       "status": "completed",
       "samples": [
@@ -156,7 +156,7 @@
         }
       ],
       "projector": {
-        "file": "C:\\AI\\data\\huggingface\\models\\asr\\llamacpp\\qwen3_asr\\mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+        "file": "data/huggingface/models/asr/llamacpp/qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
         "sha256": "46c1d533af3f354ceb37ce855dbceff7da7fa7cf1e6a523df3b13440bd164c0d"
       },
       "resources": {
@@ -408,13 +408,13 @@
     {
       "engine": "audiocpp-cohere",
       "command": [
-        "C:\\AI\\frameworks\\audiocpp\\vulkan\\audiocpp_server.exe",
+        "frameworks/audiocpp/vulkan/audiocpp_server.exe",
         "--config",
-        "C:\\AI\\scripts\\tests\\output\\asr\\shared\\resident_compare\\unreviewed\\1793254500105109300\\temp\\audiocpp-cohere.json",
+        "scripts/tests/output/asr/shared/resident_compare/unreviewed/1793254500105109300/temp/audiocpp-cohere.json",
         "--port",
         "18941"
       ],
-      "model": "C:\\AI\\data\\huggingface\\models\\asr\\audiocpp\\cohere-transcribe-03-2026-q8_0.gguf",
+      "model": "data/huggingface/models/asr/audiocpp/cohere-transcribe-03-2026-q8_0.gguf",
       "model_sha256": "b892857b820f0f937500ebd0bc4dc73f57e69a7ca548b63132e688b316193813",
       "status": "completed",
       "samples": [
@@ -758,9 +758,9 @@
     {
       "engine": "speechcpp",
       "command": [
-        "C:\\AI\\frameworks\\asr\\speechcpp\\vulkan\\speech.exe",
+        "frameworks/asr/speechcpp/vulkan/speech.exe",
         "serve",
-        "C:\\AI\\data\\huggingface\\models\\asr\\speechcpp\\Qwen3-ASR-0.6B-Q8_0.gguf",
+        "data/huggingface/models/asr/speechcpp/Qwen3-ASR-0.6B-Q8_0.gguf",
         "--device",
         "gpu",
         "--threads",
@@ -768,7 +768,7 @@
         "--port",
         "18941"
       ],
-      "model": "C:\\AI\\data\\huggingface\\models\\asr\\speechcpp\\Qwen3-ASR-0.6B-Q8_0.gguf",
+      "model": "data/huggingface/models/asr/speechcpp/Qwen3-ASR-0.6B-Q8_0.gguf",
       "model_sha256": "416e10c15b4a3d9002bd337d18fc450233fdf68502b6e10d1379d2789838afd0",
       "status": "completed",
       "samples": [
@@ -1112,15 +1112,15 @@
     {
       "engine": "parakeetcpp-v3",
       "command": [
-        "C:\\AI\\frameworks\\asr\\parakeetcpp\\vulkan\\parakeet-server.exe",
+        "frameworks/asr/parakeetcpp/vulkan/parakeet-server.exe",
         "--model",
-        "C:\\AI\\data\\huggingface\\models\\asr\\parakeetcpp\\tdt-0.6b-v3-q8_0.gguf",
+        "data/huggingface/models/asr/parakeetcpp/tdt-0.6b-v3-q8_0.gguf",
         "--port",
         "18941",
         "--threads",
         "4"
       ],
-      "model": "C:\\AI\\data\\huggingface\\models\\asr\\parakeetcpp\\tdt-0.6b-v3-q8_0.gguf",
+      "model": "data/huggingface/models/asr/parakeetcpp/tdt-0.6b-v3-q8_0.gguf",
       "model_sha256": "4d69a4a6683f4f2d952bad794c1357ca6eb628027695b4699c5a9ad4cd07d757",
       "status": "completed",
       "samples": [
@@ -1464,11 +1464,11 @@
     {
       "engine": "llamacpp-granite-5-2b",
       "command": [
-        "C:\\AI\\frameworks\\llamacpp\\vulkan\\llama-server.exe",
+        "frameworks/llamacpp/vulkan/llama-server.exe",
         "-m",
-        "C:\\AI\\data\\huggingface\\models\\asr\\llamacpp\\granite-speech-5.0-2b-Q8_0.gguf",
+        "data/huggingface/models/asr/llamacpp/granite-speech-5.0-2b-Q8_0.gguf",
         "--mmproj",
-        "C:\\AI\\data\\huggingface\\models\\asr\\llamacpp\\granite-speech-5.0-2b-mmproj-f16.gguf",
+        "data/huggingface/models/asr/llamacpp/granite-speech-5.0-2b-mmproj-f16.gguf",
         "--host",
         "127.0.0.1",
         "--port",
@@ -1491,7 +1491,7 @@
         "512",
         "--jinja"
       ],
-      "model": "C:\\AI\\data\\huggingface\\models\\asr\\llamacpp\\granite-speech-5.0-2b-Q8_0.gguf",
+      "model": "data/huggingface/models/asr/llamacpp/granite-speech-5.0-2b-Q8_0.gguf",
       "model_sha256": "4972786fa455b71ee1f020e8ae1b147ca6cd2b1e5b0818048011d7f1da242790",
       "status": "completed",
       "samples": [
@@ -1587,7 +1587,7 @@
         }
       ],
       "projector": {
-        "file": "C:\\AI\\data\\huggingface\\models\\asr\\llamacpp\\granite-speech-5.0-2b-mmproj-f16.gguf",
+        "file": "data/huggingface/models/asr/llamacpp/granite-speech-5.0-2b-mmproj-f16.gguf",
         "sha256": "c0d108e1a3cf345b22c411245fc2762319f1c6b6e56bb15bdffe748c9342ca7d"
       },
       "resources": {

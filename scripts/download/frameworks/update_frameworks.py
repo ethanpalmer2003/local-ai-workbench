@@ -69,7 +69,9 @@ def consent_for_later_phases(tools: list[cfg.ToolSpec], args: argparse.Namespace
                 f"Framework build ({names})", build_frameworks.BUILD_SECONDS, args.build_missing or args.yes
             )
             if not builds:
-                print(f"[SKIP] Build later with: C:/AI/bat/update_frameworks.bat --only {missing[0].name}")
+                print(
+                    f"[SKIP] Build later with: {project_cfg.BAT_DIR / 'update_frameworks.bat'} --only {missing[0].name}"
+                )
     rdna = args.build == "rdna" and not args.check_only
     if rdna and not consent.ask("RDNA llama.cpp build", RDNA_BUILD_SECONDS, args.yes):
         return builds, False

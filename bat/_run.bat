@@ -7,8 +7,9 @@ if not defined RUN_MODULE (
   echo [FAIL] _run.bat needs RUN_MODULE
   exit /b 2
 )
-if not defined RUN_TITLE set "RUN_TITLE=C:\AI"
-pushd "C:\AI"
+if not defined RUN_TITLE set "RUN_TITLE=%~dp0.."
+rem the checkout root is the parent of this bat folder, whatever the host path is
+pushd "%~dp0.."
 title %RUN_TITLE%
 ".venv\Scripts\python.exe" -m %RUN_MODULE% %*
 set "RUN_EXIT=%ERRORLEVEL%"

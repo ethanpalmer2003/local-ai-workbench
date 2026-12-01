@@ -7,7 +7,7 @@ Graphify is AST extraction only, so semantic near-duplicate work still belongs t
 
 | Tool | Install | Index | Query |
 | --- | --- | --- | --- |
-| Codebase Memory (`cbm_*` tools) | `uv tool install codebase-memory-mcp`, then toggle the bundle so the plugin resolves the runtime | `codebase-memory-mcp cli index_repository '{"repo_path": "C:/AI"}'`; live sizes from `python -m scripts.review.lists.index_status`; excludes `.git`, `.venv`, `data`, `.pytest_cache`, `node_modules`; UI on `http://localhost:9749/` | `cbm_trace`, `cbm_search`, `cbm_snippet`, `cbm_arch` |
+| Codebase Memory (`cbm_*` tools) | `uv tool install codebase-memory-mcp`, then toggle the bundle so the plugin resolves the runtime | `codebase-memory-mcp cli index_repository '{"repo_path": "<repo>"}'`; live sizes from `python -m scripts.review.lists.index_status`; excludes `.git`, `.venv`, `data`, `.pytest_cache`, `node_modules`; UI on `http://localhost:9749/` | `cbm_trace`, `cbm_search`, `cbm_snippet`, `cbm_arch` |
 | Graphify (`dsh-graphify`, `graphify` CLI) | plugin bundle plus `uv tool install 'graphifyy[mcp]'` | `graphify update <repo> --no-cluster`, then `cluster-only --no-label` and `export wiki`; live sizes from `python -m scripts.review.lists.index_status`, no model needed | `graphify affected`, `god-nodes`, `path`, `explain`; `query` needs community labels |
 
 Default choice: Codebase Memory for callers, snippets and name lookup; Graphify for architecture, hubs and
@@ -30,10 +30,10 @@ docs-only commit skips it, and a second refresh prints `[SKIP]` while
 Run it by hand with `python -m scripts.tools.refresh_index --paths ...`; `pre-commit install --hook-type
 post-commit` writes the hook into a fresh clone.
 
-1. Codebase Memory: `codebase-memory-mcp cli index_repository --repo-path C:/AI --mode fast` rewrites
+1. Codebase Memory: `codebase-memory-mcp cli index_repository --repo-path <repo> --mode fast` rewrites
    `~/.cache/codebase-memory-mcp/C-AI.db` (21 tables: `nodes`, `edges`, `nodes_fts`, `node_vectors`,
    `token_vectors`); the full corpus in 2 to 4 s.
-2. Graphify: `graphify update C:/AI --no-cluster`, then `graphify cluster-only C:/AI --no-label --no-viz`;
+2. Graphify: `graphify update <repo> --no-cluster`, then `graphify cluster-only <repo> --no-label --no-viz`;
    the full corpus, code only. It re-extracts 40-odd files every run, so the
    cost is flat rather than proportional to the change.
 3. Upgrades are separate from refreshes: `codebase-memory-mcp update -y` replaces the versioned binary the

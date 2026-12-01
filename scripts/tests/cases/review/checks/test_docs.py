@@ -186,11 +186,11 @@ class LinkTests(unittest.TestCase):
 
     def test_link_format_must_be_relative_with_forward_slashes(self):
         cases = {
-            "absolute": "[Notes](C:/AI/notes/TODO.md)",
+            "absolute": "[Notes](D:/work/repo/notes/TODO.md)",
             "rooted": "[Notes](/notes/TODO.md)",
             "backslash": "[Notes](..\\notes/TODO.md)",
             "space": "[Notes](../notes/TO DO.md)",
-            "scheme": "[Notes](file:///C:/AI/notes/TODO.md)",
+            "scheme": "[Notes](file:///D:/work/repo/notes/TODO.md)",
         }
         for name, link in cases.items():
             with self.subTest(name=name):

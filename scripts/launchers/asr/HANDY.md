@@ -6,7 +6,7 @@
 
 ```powershell
 python -m scripts.launchers.asr.handy
-C:/AI/bat/update_frameworks.bat --only asr/handy
+<repo>/bat/update_frameworks.bat --only asr/handy
 ```
 
 - First use -> select custom `ggml-large-v3-turbo-q5_0`, configure microphone and recording shortcut.

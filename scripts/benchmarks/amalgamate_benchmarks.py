@@ -11,7 +11,7 @@
 - Writes one combined CSV plus a human-readable table, so you can review
   which build/profile performs best at a glance
 
-Run from C:/AI:
+Run from the repository root:
     python -m scripts.benchmarks.amalgamate_benchmarks
 """
 

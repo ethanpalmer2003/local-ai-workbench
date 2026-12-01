@@ -16,7 +16,7 @@ class MoveParsingTests(unittest.TestCase):
         self.assertEqual(rename_path.parse_moves(["notes/OLD.md=notes/NEW.md"]), {"notes/OLD.md": "notes/NEW.md"})
 
     def test_a_move_cannot_escape_the_workspace(self):
-        for value in ("../outside.md=notes/NEW.md", "notes/OLD.md=C:/AI/elsewhere.md"):
+        for value in ("../outside.md=notes/NEW.md", "notes/OLD.md=D:/work/elsewhere.md"):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "inside the workspace"):
                 rename_path.parse_moves([value])
 

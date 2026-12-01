@@ -61,7 +61,7 @@ class TestBoundaries(unittest.TestCase):
 
         with (
             patch.object(launch_util, "listening_process_ids", return_value=[4242]),
-            patch.object(launch_util, "describe_process", return_value="node.exe | C:/AI/frameworks/pi"),
+            patch.object(launch_util, "describe_process", return_value="node.exe | D:/work/repo/frameworks/pi"),
             patch("scripts.launchers.launch_util.subprocess.run") as run,
             self.assertRaisesRegex(RuntimeError, "unowned listeners"),
         ):

@@ -29,9 +29,9 @@
 ## Launch
 
 ```powershell
-C:/AI/bat/browser/launch_language_kobold.bat
-C:/AI/bat/browser/launch_language.bat
-C:/AI/bat/browser/launch_test.bat
+<repo>/bat/browser/launch_language_kobold.bat
+<repo>/bat/browser/launch_language.bat
+<repo>/bat/browser/launch_test.bat
 ```
 
 - Select alternatives with `--transcription-engine` (streaming: `audiocpp-nemotron`, `audiocpp-qwen3`, `nemo-nemotron`, `parakeetcpp-nemotron-cpu`; completed-turn: `speechcpp-qwen-0.6b`, `whisper-vulkan`, `parakeetcpp-v3`, `embedded` for KoboldCpp's own Whisper); the practice TTS stays Vulkan; the practice page defaults to `audiocpp-qwen3`, while `ASR_SERVICE` keeps `qwen3-asr` for one-shot transcription.

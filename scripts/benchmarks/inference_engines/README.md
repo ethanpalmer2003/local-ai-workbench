@@ -1,13 +1,13 @@
 # Strata vs Avalon inference benchmark
 
-- Runner: `scripts.benchmarks.inference_engines.benchmark_strata_avalon`; entry `C:/AI/bat/benchmarks/benchmark_strata_avalon.bat`.
+- Runner: `scripts.benchmarks.inference_engines.benchmark_strata_avalon`; entry `<repo>/bat/benchmarks/benchmark_strata_avalon.bat`.
 - Answers "which engine is faster, and in which phase"; the [coding-agent benchmark](../coding_agents/README.md) answers "does the agent finish the task".
 - Generic cross-engine runner: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs one coding corpus (two tasks, one fresh generation and one rewrite of given code) with cold and warm requests against `--engine llamacpp` (a configured profile/build) or `--engine endpoint` (any OpenAI-compatible server, including Strata, Avalon, Lemonade and KoboldCpp). It reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings, which makes it the comparable row across engines.
 
 ```powershell
-C:/AI/bat/benchmarks/benchmark_strata_avalon.bat
-C:/AI/bat/benchmarks/benchmark_strata_avalon.bat --engines strata --repeats 5
-C:/AI/bat/benchmarks/benchmark_strata_avalon.bat --conversation --strata-resident-experts
+<repo>/bat/benchmarks/benchmark_strata_avalon.bat
+<repo>/bat/benchmarks/benchmark_strata_avalon.bat --engines strata --repeats 5
+<repo>/bat/benchmarks/benchmark_strata_avalon.bat --conversation --strata-resident-experts
 python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile swift15
 ```
 
@@ -56,4 +56,4 @@ Kept because it was once a decision basis. Do not mix it into a new table; re-ru
 
 Both arms report native server `timings`: prefill tok/s, decode tok/s and TTFT, plus parsed prompt-cache reuse per arm. HTTP request time is not decode throughput, and this is a paired screen, not a ranking. Every run records startup, warmup, samples, settings, failures and logs under `runs/benchmarks/llm/`.
 
-The retired llama.cpp build sweep is archived in `C:/AI/trash/retired-llm-inference-sweep`.
+The retired llama.cpp build sweep is archived in `<repo>/trash/retired-llm-inference-sweep`.

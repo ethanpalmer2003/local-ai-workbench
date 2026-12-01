@@ -207,13 +207,13 @@ class SharedContracts(unittest.TestCase):
                 ["backend.exe", "a'b $value `text"],
                 "test",
                 mode=launch_util.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
-                log_file="C:/AI/log $value.txt",
+                log_file="D:/work/repo/log $value.txt",
                 report_vram=False,
             )
         self.assertEqual(
             spawn.call_args.args[0][-1],
             "$Host.UI.RawUI.WindowTitle = 'test'; Write-Host 'test'; & 'backend.exe' 'a''b $value `text' 2>&1 | Tee-Object "
-            "-FilePath 'C:/AI/log $value.txt'",
+            "-FilePath 'D:/work/repo/log $value.txt'",
         )
 
     def test_proxy_closes_listener_when_serving_fails(self):

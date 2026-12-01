@@ -1,12 +1,12 @@
 # Repository tools
 
-Small one-shot tools, grouped by the job they do. Each runs from `C:/AI` as
+Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 `python -m scripts.tools.<group>.<module>`; the runners other roles call directly stay at this root.
 
 ## maintenance/
 
 - `cleanup.py` moves superseded run evidence to trash, weighting a benchmark above a fast suite run and never touching a cited run id; `--keep`/`--older-than` override the class, `--state` prunes regenerable state, and `--empty-trash DAYS` is the explicit door. The gate runs it after each run.
-- `model_admin.py` resolves a catalog model to every reference and source mention; a dry run is the default. `--apply` edits the owning catalog, regenerates `scripts/config/models/ids.py`, rewrites active runtime/config references for `replace` (add `--include-docs`/`--include-tests` for maintained docs/tests), and moves weights to `C:/AI/trash`, pruned after two days. `remove` refuses while runtime references remain; a component's native configs are a manual boundary. `digests --apply` records a missing `sha256` from the Hub's LFS digest, only where the installed file hashes to it; a mismatch is reported and not blessed.
+- `model_admin.py` resolves a catalog model to every reference and source mention; a dry run is the default. `--apply` edits the owning catalog, regenerates `scripts/config/models/ids.py`, rewrites active runtime/config references for `replace` (add `--include-docs`/`--include-tests` for maintained docs/tests), and moves weights to `<repo>/trash`, pruned after two days. `remove` refuses while runtime references remain; a component's native configs are a manual boundary. `digests --apply` records a missing `sha256` from the Hub's LFS digest, only where the installed file hashes to it; a mismatch is reported and not blessed.
 - `rename_path.py` moves one tracked file or folder and repoints its references: `--move OLD=NEW` previews the count and files, and `--apply` with the consent flag runs `git mv` and rewrites every path, dotted module name and import spelling in Markdown, Python, batch, YAML and JSON, ending with `[WARN]` for what it could not reach. A bare basename is rewritten only beside the moved file. Import syntax belongs to `rewrite_imports.py`, which the move calls for Python.
 - `rewrite_imports.py` is the one owner of module-path rewriting: `rewrite_source` repoints the imports and dotted names of one Python source, `rewrite_dotted` does the same for any text, and the CLI applies explicit dotted mappings across a tree without moving a file.
 - `python_upgrade.py` asks uv whether the dependencies resolve for another interpreter; `--install` proves the wheels in a scratch copy of the project.
@@ -31,7 +31,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `C:/AI` as
 - `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. `--labels` names the graph communities from the folder taxonomy with no model, then regenerates the report and wiki. Costs: [code search](../../.agents/CODE-SEARCH.md#keeping-the-indexes-current).
 - `stage_runner.py` runs long stages behind one progress bar: each stage is a module command with an expected duration, `[PROGRESS] n/m` drives the count, and a stage above its high mark is reported as slow. Wrap one command as `python -m scripts.tools.stage_runner MODULE [ARGS...] --stage-known KEY`.
 
-Preview changes with `--dry-run` before applying them. Run from `C:/AI`:
+Preview changes with `--dry-run` before applying them. Run from `<repo>`:
 
 ```powershell
 python -m scripts.tools.maintenance.rewrite_imports --root scripts --dry-run --move old.module=new.module

@@ -1,4 +1,4 @@
-# Agent instructions - C:/AI
+# Agent instructions - this repository
 
 - First response in a session must begin exactly: LOCAL_AGENTS_MD_LOADED
 - Read [README.md](README.md), [scripts/README.md](scripts/README.md), and the relevant guide.
@@ -31,7 +31,7 @@
 - Reuse one canonical component key wherever that component owns files, so identity stays consistent across config, catalogs, tests and batches; paths come from `project_config.component()`.
 - Change, move or remove a model through `python -m scripts.tools.maintenance.model_admin` (`where`, `replace`, `remove`): it edits the owning catalog, regenerates `ids.py`, rewrites references and trashes the weights. [Tools](scripts/tools/README.md).
 - [Folder rules](.agents/FOLDERS.md) own typed bindings, naming and the move checklist. Preserve model identity and shared assets through a move.
-- Preserve nonempty data by moving it to `C:/AI/trash`; delete only empty files and directories, and verify each resolved path first.
+- Preserve nonempty data by moving it to `<repo>/trash`; delete only empty files and directories, and verify each resolved path first.
 - Preserve the evidence a tracked decision cites and the newest run per capability case; an older run nobody references may move to trash.
 - Use uv; the interpreter and its checks are in [checks](.agents/CHECKS.md). Secrets are in `scripts/.env`, Hugging Face data in `data/huggingface/`.
 - Codex under [.agents/CODEX-HARNESS.md](.agents/CODEX-HARNESS.md): a command refusal is a hard stop; report what must be allowed.

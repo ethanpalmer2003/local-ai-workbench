@@ -20,4 +20,4 @@ python -m scripts.download.models.updates --only "koboldcpp/model_model_XXS"
 python -m scripts.download.models.model_sync
 ```
 
-Removal and replacement never physically delete weights: they move installed files to `C:/AI/trash/model_admin/<timestamp>/`. If the file is already missing, the catalog and reference cleanup still runs; `replace` warns when the new model is not installed.
+Removal and replacement never physically delete weights: they move installed files to `<repo>/trash/model_admin/<timestamp>/`. If the file is already missing, the catalog and reference cleanup still runs; `replace` warns when the new model is not installed.

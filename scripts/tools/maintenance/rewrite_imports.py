@@ -1,6 +1,6 @@
 """Move Python module paths: the one owner of import syntax and dotted module names.
 
-Run from C:/AI, for example:
+Run from the repository root, for example:
   python -m scripts.tools.maintenance.rewrite_imports --root scripts --move old.module=new.module
 
 Only explicit module mappings are changed. `rewrite_source` parses one source before rewriting, so

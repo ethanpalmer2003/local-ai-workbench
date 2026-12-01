@@ -12,8 +12,8 @@ NeMo retains its vendor bin/lib layout. Other archives retain their runtime file
 All advertised archive SHA256 hashes verified; executable paths and updater markers checked. CLI help/model-catalog inspection subsequently passed outside the sandbox: AppContainer=false, administrator=false. No inference or service was started. Each installation has `INSTALL.json`; installation evidence in `runs/state/logs/asr/shared/framework-downloads-1793159220414877900.json`.
 
 ```powershell
-C:/AI/bat/update_frameworks.bat --category asr --check-only
-C:/AI/bat/update_frameworks.bat --only asr/nemo-speechcpp
+<repo>/bat/update_frameworks.bat --category asr --check-only
+<repo>/bat/update_frameworks.bat --only asr/nemo-speechcpp
 ```
 
 Remove `--check-only` to update all active ASR entries. NeMo uses stable releases; nightly is not selected. Source archives/download metadata are preserved under `runs/state/cache/asr/shared/`.
