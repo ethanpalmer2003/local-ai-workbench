@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import { DENY_REASON } from '../policies/retrieval_gate.js';
 import * as autoRag from '../auto-rag/index.js';
+import commandcodeGuards from '../commandcode/guards/index.js';
 import opencodeGuards from '../opencode/guards/index.js';
 import * as deepScan from '../guard-deep-scan/index.js';
 import * as launcher from '../guard-launcher-scripts/index.js';
@@ -89,6 +90,62 @@ test('a direct answer is steered back to the index at most twice', async () => {
   await stop();
   assert.equal(steered.length, 2);
   assert.match(steered[0].content[0].text, /Retrieval gate/);
+});
+
+/** A Command Code mod host stand-in that records the hooks and reports one index tool. */
+function fakeCommandCode() {
+  const hooks = {};
+  const cmd = {
+    hooks: (registered) => Object.assign(hooks, registered),
+    getAllTools: () => ['graphify_query', 'read_file'],
+  };
+  return { cmd, hooks };
+}
+
+test('the Command Code adapter refuses, gates and steers through its mod hooks', () => {
+  const { cmd, hooks } = fakeCommandCode();
+  commandcodeGuards(cmd);
+  const before = (toolName, input) => hooks.beforeToolCall({ toolName, input });
+
+  assert.match(
+    before('powershell', { command: 'Get-ChildItem data -Recurse' }).additionalContext,
+    /Scan of a local ignored tree/,
+  );
+  assert.equal(before('powershell', { command: 'Get-ChildItem scripts -Filter *.py' }), undefined);
+  assert.match(before('grep', { pattern: 'x', path: 'C:/AI/data' }).additionalContext, /Scan of a local ignored tree/);
+  // - a shell call keeps its flags in `args`, so a recursive flag there is read like one in the command
+  assert.match(
+    before('shell_command', { command: 'Get-ChildItem', args: ['data', '-Recurse'] }).additionalContext,
+    /Scan of a local ignored tree/,
+  );
+
+  assert.match(
+    before('write_file', { file_path: '%USERPROFILE%/start.py', content: 'import launch_module' }).additionalContext,
+    /Ad-hoc stack script refused/,
+  );
+  assert.match(
+    before('shell_command', { command: 'graphify label C:/AI | Select-Object -Last 20' }).additionalContext,
+    /Progress-hiding pipe/,
+  );
+
+  // - a typed code question arms the gate and an ordinary tool is refused until the index is consulted
+  hooks.transformInput({ text: 'where is the caller of launch_module' });
+  assert.equal(before('read_file', { file_path: 'README.md' }).additionalContext, DENY_REASON);
+
+  hooks.afterToolCall({ toolName: 'graphify_query', input: {}, result: [{ type: 'text', text: 'hit' }], isError: false });
+  assert.equal(before('read_file', { file_path: 'README.md' }), undefined);
+
+  // - a headless run never reaches transformInput, so its first turn arms the gate from the message it carries
+  const state = { messages: [{ role: 'user', content: [{ type: 'text', text: 'where is launch_module used' }] }] };
+  assert.equal(hooks.onTurnStart({ state, turnNumber: 1 }), state);
+  assert.equal(before('read_file', { file_path: 'README.md' }).additionalContext, DENY_REASON);
+  hooks.afterToolCall({ toolName: 'graphify_query', input: {}, result: [{ type: 'text', text: 'hit' }], isError: false });
+
+  // - a direct answer is steered back to the index twice, then the cap lets the run end
+  hooks.transformInput({ text: 'explain the architecture' });
+  assert.match(hooks.onStop().reason, /Retrieval gate/);
+  assert.match(hooks.onStop().reason, /Retrieval gate/);
+  assert.equal(hooks.onStop(), undefined);
 });
 
 /** An OpenCode V2 context stand-in that records hooks. */

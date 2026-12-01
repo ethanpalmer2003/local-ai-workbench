@@ -81,6 +81,7 @@ REVIEW_EXCLUDED = EXCLUDED | {
     "build",
     ".mypy_cache",
     ".zed",
+    ".commandcode",
     "old",
     "retired",
 }

@@ -141,6 +141,7 @@ RUNTIME_ROOTS = {
     ".git",
     ".venv",
     ".zed",
+    ".commandcode",
     "node_modules",
     "__pycache__",
     "runs",

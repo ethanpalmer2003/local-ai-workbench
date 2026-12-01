@@ -61,6 +61,22 @@ role folders and regenerates the report and wiki without an LLM.
 Web search comes from the Exa MCP server at `https://mcp.exa.ai/mcp`, which needs no credential; OpenCode's built-in
 `websearch` has no provider configured here and cancels, so an agent should use `web_search_exa` and `web_fetch_exa`.
 
+## Command Code adapter
+
+[commandcode/guards](commandcode/guards/index.js) is a mod for the Command Code desktop app and CLI. It registers the
+same four policies through `transformInput`, `beforeToolCall`, `afterToolCall`, `onSessionStart` and `onStop`, and
+renames Command Code's tools (`powershell`, `shell_command`, `write_file`, `edit_file`, `glob`, `grep`) into the
+vocabulary the policies read. The registry only loads it when a settings file names it, so the machine's local
+`.commandcode/settings.local.json` carries the path:
+
+```jsonc
+{ "mods": { "paths": ["C:/AI/harness/commandcode/guards/index.js"] } }
+```
+
+The retrieval gate needs a visible index tool. The same graphify server is registered at local scope
+(`~/.commandcode/projects/<slug>/mcp.json`), so its tools arrive as `mcp__graphify__*` and satisfy the gate.
+`cmdc mods list` names the loaded mod and `cmdc mods inspect <path>` reports its hooks without running it.
+
 ## Checks
 
 `node --test harness/policies/policies.test.js harness/policies/adapters.test.js` runs the model-free policy and
