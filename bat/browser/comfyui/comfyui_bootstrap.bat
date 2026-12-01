@@ -4,12 +4,8 @@ setlocal enabledelayedexpansion
 :: ============================================================
 :: Install location (script can live anywhere)
 :: ============================================================
-pushd "%~dp0..\..\.."
-if not exist pyproject.toml (
-    echo [FAIL] %~nx0 derived the checkout at "%CD%", which has no pyproject.toml.
-    popd
-    exit /b 2
-)
+call "%~dp0..\..\..\bat\_root.bat" "%~dp0..\..\.." %~nx0
+if errorlevel 1 exit /b 2
 for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)"') do set "COMFYUI_ROCM_DIR=%%I"
 for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)"') do set "COMFYUI_OUTPUT_DIR=%%I"
 for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import sync_configs as s; print(s.installed_node())"') do set "COMFYUI_NODE_FILE=%%I"
