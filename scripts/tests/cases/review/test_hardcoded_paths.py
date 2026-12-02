@@ -51,7 +51,8 @@ class HardcodedPathTests(unittest.TestCase):
         self.assertIn("machine path", found[0].detail)
 
     def test_a_home_directory_literal_in_code_fails(self):
-        found = self._findings("guard.ts", 'const home = "%USERPROFILE%/repo";\n')
+        home = Path.home().as_posix()
+        found = self._findings("guard.ts", f'const home = "{home}/repo";\n')
         self.assertEqual(len(found), 1)
 
     def test_a_machine_path_in_prose_or_a_python_file_passes(self):
