@@ -1,6 +1,6 @@
 """Tokens-per-second and prefill benchmark for configured llama.cpp profiles.
 
-- Run from C:/AI: `python -m scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles`
+- Run from the repository root: `python -m scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles`
 - Per profile: launch server once, then per prompt send one cold request whose
   prompt is processed from scratch (that request measures prefill), then time
   several decode requests that reuse the prompt cache
@@ -21,15 +21,12 @@ import csv
 import json
 import statistics
 import time
-from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, NamedTuple, cast
+from typing import Any, NamedTuple
 
-import requests
-
-from scripts.benchmarks.llamacpp.trial import await_http, running_server
+from scripts.benchmarks.llamacpp.trial import await_http, post_json, running_server
 from scripts.benchmarks.shared import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
@@ -95,12 +92,6 @@ class Sample:
     @property
     def prompt_tokens_per_second(self) -> float:
         return self.prompt_tokens / self.prompt_seconds if self.prompt_seconds > 0 else 0.0
-
-
-def post_json(url: str, payload: Mapping[str, object], timeout: float) -> dict[str, Any]:
-    response = requests.post(url, json=cast(dict[str, Any], dict(payload)), timeout=timeout)
-    response.raise_for_status()
-    return cast(dict[str, Any], response.json())
 
 
 def completion_request(base_url: str, prompt: str, n_predict: int, timeout: float, cache_prompt: bool = True) -> Sample:

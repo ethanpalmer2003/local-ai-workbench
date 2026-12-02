@@ -6,9 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles import post_json
 from scripts.benchmarks.llamacpp.benchmark_ngram import CANDIDATES, Candidate
-from scripts.benchmarks.llamacpp.trial import require_free_session, running_server, speculation_config
+from scripts.benchmarks.llamacpp.trial import post_json, require_free_session, running_server, speculation_config
 from scripts.benchmarks.shared import BENCHMARK_SECONDS, reporting
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
@@ -22,11 +21,7 @@ def run_candidate(output: RunPaths, probe: Path, conf: LlamaConfig, candidate: C
     options = candidate.options()
     trial = speculation_config(conf, options)
     log = output.logs / f"{candidate.name}-server.log"
-    with running_server(trial, log, title="Specspeed comparison", guard=False, alias="qwen3.8-27b") as (
-        base,
-        command,
-        _,
-    ):
+    with running_server(trial, log, title="Specspeed comparison", alias="qwen3.8-27b") as (base, command, _):
         post_json(
             f"{base}/completion",
             {"prompt": "Describe a red bicycle.", "n_predict": 32, "temperature": 0, "cache_prompt": False},

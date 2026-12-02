@@ -1,9 +1,11 @@
 """The handoff bundle ranks the files that ask for judgment and leaves the mechanical findings out."""
 
 import ast
+import io
 import json
 import unittest
 import unittest.mock
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -53,6 +55,18 @@ class HandlerTests(unittest.TestCase):
             "        open('y')\n"
         )
         self.assertEqual(handoff.suppression_sites(ast.parse(source)), [(7, False), (9, True)])
+
+    def test_async_suppress_is_counted_but_an_empty_suppress_is_not(self):
+        source = (
+            "import contextlib\n\n"
+            "async def quietly() -> None:\n"
+            "    async with contextlib.suppress(OSError):\n"
+            "        await work()\n\n"
+            "def noop() -> None:\n"
+            "    with contextlib.suppress():\n"
+            "        pass\n"
+        )
+        self.assertEqual(handoff.suppression_sites(ast.parse(source)), [(4, False)])
 
 
 class FullRunTests(unittest.TestCase):
@@ -201,6 +215,22 @@ class BundleTests(unittest.TestCase):
             other.write_text("VALUE = 2\n", encoding="utf-8")
             records = handoff.index(workspace, workspace / "scripts" / "launchers")
         self.assertEqual([record["path"] for record in records], ["scripts/launchers/a.py"])
+
+    def test_a_path_outside_the_workspace_is_refused_before_indexing(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            workspace = Path(folder)
+            outside = workspace.parent / "outside"
+            with (
+                unittest.mock.patch.object(handoff.project_cfg, "BASE_DIR", workspace),
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(handoff.main(["--path", str(outside)]), 1)
+        self.assertIn("must stay inside the workspace", output.getvalue())
+
+    def test_a_negative_ranked_count_is_rejected(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            handoff.main(["--ranked", "-1"])
+        self.assertEqual(raised.exception.code, 2)
 
     def test_the_brief_rolls_the_weight_up_by_area(self):
         records: list[handoff.FileRecord] = [

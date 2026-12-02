@@ -216,39 +216,6 @@ def prune_outputs(dry_run: bool, *, keep: int | None = None, older_days: int | N
     return len(stale), freed
 
 
-def main(arguments: list[str] | None = None) -> int:
-    """Report or perform the cleanup; without a selector it reports every tree and changes nothing."""
-    parser = argparse.ArgumentParser(description="Prune superseded run evidence, state logs and the trash.")
-    parser.add_argument("--outputs", action="store_true", help="move superseded runs out of the evidence roots")
-    parser.add_argument("--state", action="store_true", help="prune old state logs through state_cleanup")
-    parser.add_argument("--keep", type=int, help="runs to keep per case, overriding the cost class")
-    parser.add_argument("--older-than", type=int, help="age floor in days, overriding the cost class")
-    parser.add_argument("--empty-trash", type=int, metavar="DAYS", help="delete dated trash folders older than DAYS")
-    parser.add_argument("--dry-run", action="store_true", help="report without moving or deleting")
-    parser.add_argument("--apply", action="store_true", help="carry the changes out")
-    options = parser.parse_args(arguments)
-    if not options.apply and not options.dry_run:
-        options.dry_run = True
-    if options.dry_run and options.apply:
-        parser.error("choose --dry-run or --apply, not both")
-    selected = options.outputs or options.state or options.empty_trash is not None
-    if not selected:
-        print("nothing selected; pass --outputs, --state or --empty-trash DAYS")
-        days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in trash_days()[:10]]
-        if days:
-            print(render_table(days, ("trash day", "size")))
-        return 0
-    status = 0
-    if options.outputs:
-        count, freed = prune_outputs(options.dry_run, keep=options.keep, older_days=options.older_than)
-        print(f"{count} superseded run(s), {freed / 1e6:.1f} MB")
-    if options.state:
-        state_cleanup.prune_generated(7, 30, 30, options.dry_run)
-    if options.empty_trash is not None:
-        status |= _empty(options.empty_trash, options.dry_run)
-    return status
-
-
 def _empty(older_than: int, dry_run: bool) -> int:
     """Report or delete the dated trash folders older than `older_than` days."""
     if dry_run:
@@ -263,13 +230,68 @@ def _empty(older_than: int, dry_run: bool) -> int:
 
 
 def _walk(root: Path, depth: int):
-    """Yield every directory under `root`, stopping at `depth` levels."""
+    """Yield every readable directory under `root`, stopping at `depth` levels."""
     if depth <= 0 or not root.is_dir():
         return
-    for entry in root.iterdir():
-        if entry.is_dir() and not entry.is_symlink():
+    try:
+        entries = list(root.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            directory = entry.is_dir() and not entry.is_symlink()
+        except OSError:
+            continue
+        if directory:
             yield entry
             yield from _walk(entry, depth - 1)
+
+
+def _validate_options(parser: argparse.ArgumentParser, options: argparse.Namespace) -> None:
+    """Reject contradictory selectors and retention values before any cleanup starts."""
+    if not options.apply and not options.dry_run:
+        options.dry_run = True
+    if options.dry_run and options.apply:
+        parser.error("choose --dry-run or --apply, not both")
+    if options.keep is not None and options.keep < 0:
+        parser.error("--keep must not be negative")
+    if options.older_than is not None and options.older_than < 0:
+        parser.error("--older-than must not be negative")
+    if options.empty_trash is not None and options.empty_trash < 0:
+        parser.error("--empty-trash must not be negative")
+    if (options.keep is not None or options.older_than is not None) and not options.outputs:
+        parser.error("--keep and --older-than require --outputs")
+
+
+def main(arguments: list[str] | None = None) -> int:
+    """Report or perform the cleanup; without a selector it reports every tree and changes nothing."""
+    parser = argparse.ArgumentParser(description="Prune superseded run evidence, state logs and the trash.")
+    parser.add_argument("--outputs", action="store_true", help="move superseded runs out of the evidence roots")
+    parser.add_argument("--state", action="store_true", help="prune old state logs through state_cleanup")
+    parser.add_argument("--keep", type=int, help="runs to keep per case, overriding the cost class")
+    parser.add_argument("--older-than", type=int, help="age floor in days, overriding the cost class")
+    parser.add_argument("--empty-trash", type=int, metavar="DAYS", help="delete dated trash folders older than DAYS")
+    parser.add_argument("--dry-run", action="store_true", help="report without moving or deleting")
+    parser.add_argument("--apply", action="store_true", help="carry the changes out")
+    options = parser.parse_args(arguments)
+    _validate_options(parser, options)
+    selected = options.outputs or options.state or options.empty_trash is not None
+    if not selected:
+        print("nothing selected; pass --outputs, --state or --empty-trash DAYS")
+        days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in trash_days()[:10]]
+        if days:
+            print(render_table(days, ("trash day", "size")))
+        return 0
+    status = 0
+    if options.outputs:
+        count, freed = prune_outputs(options.dry_run, keep=options.keep, older_days=options.older_than)
+        print(f"{count} superseded run(s), {freed / 1e6:.1f} MB")
+    if options.state:
+        for line in state_cleanup.prune_generated(7, 30, 30, options.dry_run):
+            print(f"{'[WOULD REMOVE]' if options.dry_run else '[REMOVED]'} {line}")
+    if options.empty_trash is not None:
+        status |= _empty(options.empty_trash, options.dry_run)
+    return status
 
 
 if __name__ == "__main__":

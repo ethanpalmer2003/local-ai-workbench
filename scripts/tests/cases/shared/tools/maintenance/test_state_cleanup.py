@@ -53,6 +53,17 @@ class StateCleanupTests(unittest.TestCase):
         self.assertEqual(count, 1)
         self.assertTrue(folder.exists())
 
+    def test_a_failed_removal_is_not_counted_as_freed_space(self):
+        root = self.root()
+        folder = root / "_MEI4"
+        folder.mkdir()
+        (folder / "payload.bin").write_bytes(b"x")
+        self.age(folder, 8)
+        with unittest.mock.patch.object(state_cleanup, "_remove", return_value=False):
+            count, freed = state_cleanup.prune("_MEI*", root, time.time() - 7 * 86400, False)
+        self.assertEqual((count, freed), (0, 0))
+        self.assertTrue(folder.exists())
+
     def test_the_model_cache_prunes_direct_children_only(self):
         cache = self.root() / "audiocpp-gguf" / "abc"
         cache.mkdir(parents=True)
@@ -113,6 +124,17 @@ class StateCleanupTests(unittest.TestCase):
         count, _ = state_cleanup.prune_extractions(root, False, keep=1)
         self.assertEqual(count, 0)
         self.assertEqual(len(list(root.iterdir())), 4)
+
+    def test_an_extraction_that_vanishes_during_scanning_does_not_abort_the_prune(self):
+        root = self.root()
+        surviving = root / "_MEI1"
+        surviving.mkdir()
+        (surviving / "payload.bin").write_bytes(b"x")
+        self.age(surviving, 8)
+        with unittest.mock.patch.object(Path, "glob", return_value=[root / "_MEImissing", surviving]):
+            count, _ = state_cleanup.prune_extractions(root, False, keep=0, min_age_hours=0)
+        self.assertEqual(count, 1)
+        self.assertFalse(surviving.exists())
 
     def _suite_case(self, root: Path, runs: int) -> Path:
         """The layout a suite writes: runs/<suite>/<case>/unreviewed/<date>/<epoch>/{artifacts,logs,temp}."""
