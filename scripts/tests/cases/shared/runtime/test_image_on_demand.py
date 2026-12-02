@@ -254,6 +254,36 @@ class NativePassthroughTests(unittest.TestCase):
             pipeline.start()
         start.assert_not_called()
 
+    def test_proxy_start_failure_closes_the_processes_already_started(self):
+        process = running_process(pid=123)
+        pipeline = demand.ImageSessionPipeline(Mock(return_value=process))
+        with (
+            patch.object(pipeline, "_check_ports"),
+            patch.object(pipeline.native, "start"),
+            patch.object(pipeline, "_start_proxies", side_effect=RuntimeError("proxy failed")),
+            patch.object(pipeline, "close") as close,
+            self.assertRaisesRegex(RuntimeError, "proxy failed"),
+        ):
+            pipeline.start()
+        close.assert_called_once_with()
+
+    def test_preload_failure_closes_proxies_and_processes(self):
+        pipeline = demand.ImageSessionPipeline(Mock(return_value=running_process(pid=123)))
+        pipeline.servers = [Mock(), Mock(), Mock()]
+        with (
+            patch.object(pipeline, "_check_ports"),
+            patch.object(pipeline.native, "start"),
+            patch.object(pipeline, "_start_proxies"),
+            patch.object(pipeline.coordinator, "lease", return_value=nullcontext()),
+            patch.object(
+                demand.audiocpp_proxy, "_trigger_audiocpp_preload", side_effect=RuntimeError("preload failed")
+            ),
+            patch.object(pipeline, "close") as close,
+            self.assertRaisesRegex(RuntimeError, "preload failed"),
+        ):
+            pipeline.start()
+        close.assert_called_once_with()
+
 
 if __name__ == "__main__":
     unittest.main()

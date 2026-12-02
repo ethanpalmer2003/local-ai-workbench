@@ -40,15 +40,20 @@ def path_size(path: Path) -> int:
     return total
 
 
-def _remove(path: Path) -> None:
-    if path.is_dir():
-        shutil.rmtree(path, ignore_errors=True)
-        return
+def _remove(path: Path) -> bool:
+    """Remove one artifact; a locked or vanished entry never counts as freed space."""
     try:
-        path.unlink(missing_ok=True)
-    except PermissionError:
-        # - a running service keeps its log open; leave it for the next prune instead of failing the gate
-        return
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink(missing_ok=True)
+    except FileNotFoundError:
+        return True
+    except OSError as error:
+        # - a running service can keep its log open; leave it for the next prune and say why
+        print(f"[WARN] Could not remove {path}: {error}")
+        return False
+    return True
 
 
 # - the current update and the last working one are all a repair needs
@@ -79,11 +84,8 @@ def prune(pattern: str, root: Path, cutoff: float, dry_run: bool, recursive: boo
         except OSError:
             continue
         size = path_size(path)
-        if not dry_run:
-            try:
-                _remove(path)
-            except OSError:
-                continue
+        if not dry_run and not _remove(path):
+            continue
         count += 1
         freed += size
     return count, freed
@@ -100,8 +102,8 @@ def prune_update_logs(dry_run: bool) -> tuple[int, int]:
     count = freed = 0
     for path in stale:
         size = path_size(path)
-        if not dry_run:
-            _remove(path)
+        if not dry_run and not _remove(path):
+            continue
         count += 1
         freed += size
     return count, freed
@@ -114,21 +116,21 @@ def prune_extractions(
     if not root.is_dir():
         return 0, 0
     # - ties break by name: extraction folders created in one second keep a stable order
-    entries = sorted(root.glob("_MEI*"), key=lambda path: (path.stat().st_mtime, path.name), reverse=True)
-    youngest = time.time() - min_age_hours * 3600
-    count = freed = 0
-    for path in entries[keep:]:
+    entries: list[tuple[float, str, Path]] = []
+    for path in root.glob("_MEI*"):
         try:
-            if path.stat().st_mtime >= youngest:
-                continue
+            entries.append((path.stat().st_mtime, path.name, path))
         except OSError:
             continue
+    entries.sort(reverse=True)
+    youngest = time.time() - min_age_hours * 3600
+    count = freed = 0
+    for modified, _name, path in entries[keep:]:
+        if modified >= youngest:
+            continue
         size = path_size(path)
-        if not dry_run:
-            try:
-                _remove(path)
-            except OSError:
-                continue
+        if not dry_run and not _remove(path):
+            continue
         count += 1
         freed += size
     return count, freed
@@ -143,8 +145,8 @@ def prune_review_reports(dry_run: bool) -> tuple[int, int]:
     count = freed = 0
     for path in folders[:-KEEP_REVIEW_LOGS]:
         size = path_size(path)
-        if not dry_run:
-            _remove(path)
+        if not dry_run and not _remove(path):
+            continue
         count += 1
         freed += size
     return count, freed
@@ -166,8 +168,8 @@ def prune_launch_cache(cutoff: float, dry_run: bool) -> tuple[int, int]:
         if age >= cutoff:
             continue
         size = path_size(path)
-        if not dry_run:
-            _remove(path)
+        if not dry_run and not _remove(path):
+            continue
         count += 1
         freed += size
     return count, freed
@@ -211,8 +213,8 @@ def prune_cache_root(cutoff: float, dry_run: bool) -> tuple[int, int]:
     count = freed = 0
     for path in _stale_cache_files(root, launch, cutoff):
         size = path_size(path)
-        if not dry_run:
-            _remove(path)
+        if not dry_run and not _remove(path):
+            continue
         count += 1
         freed += size
     if count and not dry_run:
@@ -229,8 +231,8 @@ def prune_review_logs(dry_run: bool) -> tuple[int, int]:
     count = freed = 0
     for path in logs[:-KEEP_REVIEW_LOGS]:
         size = path_size(path)
-        if not dry_run:
-            _remove(path)
+        if not dry_run and not _remove(path):
+            continue
         count += 1
         freed += size
     return count, freed
@@ -244,23 +246,26 @@ def prune_log_areas(dry_run: bool) -> tuple[int, int]:
         relative = str(area.relative_to(root)).replace("\\\\", "/")
         if any(relative == special or relative.startswith(special + "/") for special in SPECIAL_LOG_AREAS):
             continue
-        if len(area.relative_to(root).parts) > 4 or not any(entry.is_file() for entry in area.iterdir()):
+        try:
+            if len(area.relative_to(root).parts) > 4 or not any(entry.is_file() for entry in area.iterdir()):
+                continue
+            entries = [*area.glob("*")]
+            files = [entry for entry in entries if entry.is_file()]
+        except OSError:
             continue
-        entries = [*area.glob("*")]
-        files = [entry for entry in entries if entry.is_file()]
         stale = stale_entries(files, KEEP_LOG_ENTRIES)
         for path in stale:
             size = path_size(path)
-            if not dry_run:
-                _remove(path)
+            if not dry_run and not _remove(path):
+                continue
             count += 1
             freed += size
     builds = root / "framework-builds"
     if builds.is_dir():
         for path in stale_entries([*builds.glob("*")], KEEP_LOG_ENTRIES):
             size = path_size(path)
-            if not dry_run:
-                _remove(path)
+            if not dry_run and not _remove(path):
+                continue
             count += 1
             freed += size
     return count, freed
@@ -274,11 +279,14 @@ def stale_entries(entries: list[Path], keep: int) -> list[Path]:
 
 def run_folders(root: Path) -> list[Path]:
     """Run folders under `root`: a populated leaf named with the epoch stamp `CasePaths` writes."""
-    return [
-        path
-        for path in root.rglob("*")
-        if path.is_dir() and path.name.isdigit() and len(path.name) >= 15 and any(path.iterdir())
-    ]
+    found: list[Path] = []
+    for path in root.rglob("*"):
+        try:
+            if path.is_dir() and path.name.isdigit() and len(path.name) >= 15 and any(path.iterdir()):
+                found.append(path)
+        except OSError:
+            continue
+    return found
 
 
 def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
@@ -293,8 +301,8 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
     for runs in cases.values():
         for path in sorted(runs, key=lambda item: item.name)[:-KEEP_SUITE_RUNS]:
             size = path_size(path)
-            if not dry_run:
-                _remove(path)
+            if not dry_run and not _remove(path):
+                continue
             count += 1
             freed += size
     if not dry_run:
@@ -323,8 +331,8 @@ def prune_scratch_files(cutoff: float, dry_run: bool) -> tuple[int, int]:
         except OSError:
             continue
         size = path_size(path)
-        if not dry_run:
-            _remove(path)
+        if not dry_run and not _remove(path):
+            continue
         count += 1
         freed += size
     return count, freed

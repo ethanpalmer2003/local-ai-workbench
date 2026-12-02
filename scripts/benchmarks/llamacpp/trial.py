@@ -4,18 +4,22 @@
   benchmark repeat this block verbatim; keeping it here is the single owner.
 """
 
+import copy
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple, cast
+
+import requests
 
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.launchers.runtime import gpu_selection
+from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.wait import http_ready, wait_ready
 
@@ -26,6 +30,13 @@ class RunningServer(NamedTuple):
     base_url: str
     command: list[str]
     process: subprocess.Popen[bytes]
+
+
+def post_json(url: str, payload: Mapping[str, object], timeout: float) -> dict[str, Any]:
+    """POST one JSON body and return the decoded object, with the caller's request budget."""
+    response = requests.post(url, json=cast(dict[str, Any], dict(payload)), timeout=timeout)
+    response.raise_for_status()
+    return cast(dict[str, Any], response.json())
 
 
 def await_http(base_url: str, process: subprocess.Popen[bytes], timeout: float) -> None:
@@ -51,9 +62,15 @@ def require_free_session(message: str = "Stop the existing llama-server before r
 
 
 def speculation_config(conf: LlamaConfig, options: dict[str, str]) -> LlamaConfig:
-    """A trial LlamaConfig whose profile extra_args are the base profile plus the candidate options."""
-    trial = LlamaConfig(ini_overrides={**options, "fit": "off", "reasoning-effort": BENCHMARK_REASONING_EFFORT})
+    """Copy one configured trial, changing speculation without losing its build, port or INI overrides."""
+    trial = copy.copy(conf)
     trial.profile = replace(conf.profile, extra_args={**conf.profile.extra_args, **options})
+    trial.ini_overrides = {
+        **conf.ini_overrides,
+        **options,
+        "fit": "off",
+        "reasoning-effort": BENCHMARK_REASONING_EFFORT,
+    }
     return trial
 
 
@@ -74,6 +91,7 @@ def running_server(
     rewrites the --alias argument; `wait=False` hands the server over before it is ready, for a
     caller that samples the process while it starts; the tree is killed even on failure.
     """
+    require_native_execution("llama.cpp benchmark")
     command = trial.build_cmd(log)
     if alias is not None:
         command[command.index("--alias") + 1] = alias

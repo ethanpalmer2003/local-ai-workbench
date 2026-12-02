@@ -165,12 +165,12 @@ def suppression_sites(tree: ast.AST) -> list[tuple[int, bool]]:
     """
     sites = []
     for node in ast.walk(tree):
-        if not isinstance(node, ast.With):
+        if not isinstance(node, ast.With | ast.AsyncWith):
             continue
         for item in node.items:
             call = suppress_call(item)
-            if call is not None:
-                sites.append((node.lineno, broad_kind(call.args[0] if call.args else None)))
+            if call is not None and call.args:
+                sites.append((node.lineno, broad_kind(call.args[0])))
     return sites
 
 
@@ -659,10 +659,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--path", help="limit the index to a subtree, for example scripts/launchers")
     parser.add_argument("--out", help="folder for the bundle (default: the generated handoff tree)")
     args = parser.parse_args(argv)
-    scope = project_cfg.BASE_DIR / args.path if args.path else None
-    if scope is not None and not scope.is_dir():
-        print(f"[FAIL] No such folder: {args.path}")
-        return 1
+    if args.ranked < 0:
+        parser.error("--ranked must not be negative")
+    scope = (project_cfg.BASE_DIR / args.path).resolve() if args.path else None
+    if scope is not None:
+        try:
+            scope.relative_to(project_cfg.BASE_DIR.resolve())
+        except ValueError:
+            print(f"[FAIL] --path must stay inside the workspace: {args.path}")
+            return 1
+        if not scope.is_dir():
+            print(f"[FAIL] No such folder: {args.path}")
+            return 1
     issues = full_run_issues(last_full_run())
     if issues:
         for issue in issues:

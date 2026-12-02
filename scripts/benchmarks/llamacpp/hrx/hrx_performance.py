@@ -9,8 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles import post_json
-from scripts.benchmarks.llamacpp.trial import await_http, stop_server
+from scripts.benchmarks.llamacpp.trial import await_http, post_json, stop_server
 from scripts.benchmarks.shared import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.launchers import launch_util

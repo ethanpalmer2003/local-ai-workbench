@@ -35,7 +35,14 @@ class NgramWorkloads(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))
             output.create()
-            conf = Mock(port=9931, alias="test", build_dir=Path(folder), model=Path(folder) / "unused.gguf")
+            conf = Mock(
+                port=9931,
+                alias="test",
+                build_dir=Path(folder),
+                model=Path(folder) / "unused.gguf",
+                ini_overrides={},
+                build_env={},
+            )
             from scripts.launchers.llamacpp.llamacpp_profiles import SWIFT15_BASE
 
             conf.profile = SWIFT15_BASE
@@ -44,6 +51,7 @@ class NgramWorkloads(unittest.TestCase):
             with (
                 patch.object(sys, "argv", ["benchmark", "--repeats", "2"]),
                 patch.object(trial.launch_util, "llama_server_running", return_value=False),
+                patch.object(trial, "require_native_execution", return_value={}),
                 patch.object(trial.launch_util, "port_listening", return_value=False),
                 patch.object(trial.launch_util, "kill_process_tree"),
                 patch.object(

@@ -362,22 +362,22 @@ class ImageSessionPipeline:
 
     def start(self) -> None:
         self._check_ports()
-        # - a failure after Kobold or one native server starts must not leave it running
+        # - every step after the first launch can fail, so the whole startup owns cleanup
         try:
             self.kobold_process = self.start_kobold()
             self.native.start()
+            self._start_proxies()
+            deadline = time.monotonic() + 30
+            while len(self.servers) != 3:
+                if self.stopping.is_set() or time.monotonic() >= deadline:
+                    raise RuntimeError("Image-session proxies did not start")
+                time.sleep(0.1)
+            with self.coordinator.lease("conversation"):
+                pass
+            audiocpp_proxy._trigger_audiocpp_preload()
         except BaseException:
             self.close()
             raise
-        self._start_proxies()
-        deadline = time.monotonic() + 30
-        while len(self.servers) != 3:
-            if self.stopping.is_set() or time.monotonic() >= deadline:
-                raise RuntimeError("Image-session proxies did not start")
-            time.sleep(0.1)
-        with self.coordinator.lease("conversation"):
-            pass
-        audiocpp_proxy._trigger_audiocpp_preload()
 
     def _check_ports(self) -> None:
         if launch_util.llama_server_running():

@@ -1,9 +1,11 @@
 """The cleanup keeps what a decision cites and weights history by how expensive a run was."""
 
+import io
 import os
 import time
 import unittest
 import unittest.mock
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -91,3 +93,36 @@ class CleanupTests(unittest.TestCase):
             runs = [_run(root, "runs/tests/suites", f"17947692132288599{index:02d}", 30) for index in range(4)]
             kept = cleanup.superseded(runs, set(), keep=3, older_days=7)
         self.assertEqual(len(kept), 1)
+
+    def test_state_cleanup_reports_each_action_in_dry_run_and_apply_modes(self):
+        for flag, prefix in (("--dry-run", "[WOULD REMOVE]"), ("--apply", "[REMOVED]")):
+            with (
+                self.subTest(flag=flag),
+                unittest.mock.patch.object(
+                    cleanup.state_cleanup, "prune_generated", return_value=["old logs: 1 item(s), 2.0 MB"]
+                ),
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(cleanup.main(["--state", flag]), 0)
+            self.assertIn(f"{prefix} old logs: 1 item(s), 2.0 MB", output.getvalue())
+
+    def test_retention_overrides_require_the_output_selector(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            cleanup.main(["--keep", "2"])
+        self.assertEqual(raised.exception.code, 2)
+
+    def test_negative_retention_values_are_rejected(self):
+        for arguments in (("--outputs", "--keep", "-1"), ("--outputs", "--older-than", "-1"), ("--empty-trash", "-1")):
+            with (
+                self.subTest(arguments=arguments),
+                redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit) as raised,
+            ):
+                cleanup.main(list(arguments))
+            self.assertEqual(raised.exception.code, 2)
+
+    def test_an_unreadable_directory_does_not_abort_the_walk(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with unittest.mock.patch.object(Path, "iterdir", side_effect=OSError("locked")):
+                self.assertEqual(cleanup.run_directories(root), [])

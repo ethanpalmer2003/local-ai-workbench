@@ -12,9 +12,8 @@ from typing import Any
 
 from scipy.stats import t
 
-from scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles import post_json
 from scripts.benchmarks.llamacpp.benchmark_ngram import CANDIDATES, Candidate
-from scripts.benchmarks.llamacpp.trial import require_free_session, running_server, speculation_config
+from scripts.benchmarks.llamacpp.trial import post_json, require_free_session, running_server, speculation_config
 from scripts.benchmarks.shared import BENCHMARK_SECONDS, reporting
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
