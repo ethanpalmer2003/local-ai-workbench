@@ -102,6 +102,15 @@ class PolicyTests(unittest.TestCase):
         for relative in sorted(layout.BATCH_RUNS_ALONE):
             self.assertEqual(layout._batch_runner_issue(relative, '".venv\\Scripts\\python.exe" -m x\n'), [])
 
+    def test_a_batch_that_skips_the_runner_must_call_the_root_check(self):
+        self.assertEqual(layout._root_check_issue("bat/models/x.bat", 'call "bat\\_root.bat" "%~dp0.." %~nx0\n'), [])
+        self.assertEqual(layout._root_check_issue("bat/models/x.bat", 'call "%~dp0..\\_run.bat" %*\n'), [])
+        self.assertEqual(layout._root_check_issue("bat/_root.bat", ""), [])
+        self.assertEqual(
+            layout._root_check_issue("bat/models/x.bat", '".venv\\Scripts\\python.exe" -m x\n'),
+            ["Batch neither calls _run.bat nor bat/_root.bat, so it never checks its root: bat/models/x.bat"],
+        )
+
     def test_a_root_folder_holding_no_tracked_file_is_a_leftover(self):
         from scripts.tests.shared.paths import CasePaths
 
