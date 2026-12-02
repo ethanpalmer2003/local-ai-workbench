@@ -421,6 +421,11 @@ BATCH_RUNS_ALONE = frozenset(
 RUNNER_CALL = re.compile(r'call\s+"%~dp0[^"]*_run\.bat"', re.IGNORECASE)
 VENV_PYTHON = re.compile(r"\.venv[\\/]Scripts[\\/]python\.exe", re.IGNORECASE)
 COMMENT_LINE = re.compile(r"^\s*(?:rem\b|::)", re.IGNORECASE)
+# - every batch resolves its root through one check; the runner and the ComfyUI bootstrap already call
+#   it, so a batch only needs to name the check when it skips both
+ROOT_CHECK_OWNER = "bat/_root.bat"
+ROOT_CHECK_CALL = re.compile(r"_root\.bat", re.IGNORECASE)
+REACHES_ROOT_CHECK = re.compile(r"_run\.bat|comfyui_bootstrap\.bat", re.IGNORECASE)
 
 
 def _executed_lines(text: str) -> str:
@@ -434,7 +439,9 @@ def batch_runner_issues() -> list[str]:
         if path.suffix != ".bat" or not path.is_relative_to(project_cfg.BAT_DIR):
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        issues += _batch_runner_issue(relative, path.read_text(encoding="utf-8-sig"))
+        text = path.read_text(encoding="utf-8-sig")
+        issues += _batch_runner_issue(relative, text)
+        issues += _root_check_issue(relative, text)
     return issues
 
 
@@ -447,6 +454,15 @@ def _batch_runner_issue(relative: str, text: str) -> list[str]:
     if VENV_PYTHON.search(executed):
         return [f"Batch runs the venv python itself instead of only _run.bat: {relative}"]
     return []
+
+
+def _root_check_issue(relative: str, text: str) -> list[str]:
+    """A batch that skips the runner and the bootstrap must call the shared root check itself."""
+    if relative == ROOT_CHECK_OWNER or ROOT_CHECK_CALL.search(_executed_lines(text)):
+        return []
+    if REACHES_ROOT_CHECK.search(_executed_lines(text)):
+        return []
+    return [f"Batch neither calls _run.bat nor bat/_root.bat, so it never checks its root: {relative}"]
 
 
 def state_issues() -> list[str]:
