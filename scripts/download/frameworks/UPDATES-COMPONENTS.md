@@ -18,7 +18,7 @@ Per-component install and update specifics; commands, categories and the HRX not
 | Avalon | Deferred, not merely unused: llama.cpp fork (`freriadoc/Avalon`) cloned and compiled by hand with cmake, and its `deferred_reason` explains why the screen was dropped. One local commit carries the MSVC fix for `close()` in `ggml/src/ggml-cuda/moe-cache.cu`; `pull --rebase --autostash` replays it, so the update is never blocked and the change stays single. A dirty tree still reports a merge. A pulled commit is reported as still needing a build, which `bat/update_frameworks.bat` runs |
 | DeepSeek Harness | Electron app tracking its nightly feed (`download.deepseek.com/dsh-desk`); compared by the executable's own version and installed silently when the app is closed |
 | ComfyUI | Delegated updater, run attached so its exit code becomes this run's result; owned config sync is separate |
-| Model servers | `frameworks/model_servers/` groups the engines that wrap other engines. KoboldCpp installs from its GitHub release; Lemonade Server, LocalAI and Text generation WebUI have no catalog row because none is installed and each ships its own launcher, so [deferred.yaml](../../config/shared/deferred.yaml) records why they wait |
+| Model servers | `frameworks/model_servers/` groups the engines that wrap other engines. KoboldCpp installs from its GitHub release; Lemonade Server is installed with its own launcher and comparison runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row because each ships its own launcher, so [deferred.yaml](../../config/shared/deferred.yaml) records why the uninstalled two wait |
 
 ## Routes that never update here
 
