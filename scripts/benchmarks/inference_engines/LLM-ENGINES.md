@@ -23,7 +23,7 @@ Retest after an update and keep the first failing line.
 | Engine | What fails | Why it may clear |
 | --- | --- | --- |
 | Loom | `loom-serve` finds no AMD endpoint; the CPU path is unfinished | the AMDF device layer is new and still moving |
-| [HRX](../../config/llamacpp/HRX.md) | `hrx-info` reports `amdgpu: 0 devices`; the three registered fixes drift against the 2026-12-03 head | the HRX runtime is a cutting-edge fork awaiting its device fix |
+| [HRX](../../config/llamacpp/HRX.md) | `hrx-info` reports `amdgpu: 0 devices`; the three registered fixes drift against the 2026-12-03 head | the HRX runtime is a cutting-edge fork awaiting its device fix; build upstream alone first |
 
 ## Blocked
 
@@ -54,7 +54,7 @@ it does not update everything on this page.
 | llama.cpp, KoboldCpp | `bat/update_frameworks.bat` | `bat/benchmarks/retest_working_llm_engines.bat` |
 | Loom | `bat/update_frameworks.bat` | `bat/benchmarks/retest_broken_llm_engines.bat` |
 | Avalon | re-enable its `in_use` row, then update; skipped today | working retest |
-| HRX | [HRX merge/build](../../download/frameworks/UPDATES.md#hrx); disabled in routine updates | broken retest after the build |
+| HRX | `bat/update_frameworks.bat` (source); [HRX merge/build](../../download/frameworks/UPDATES.md#hrx) | broken retest after the build |
 | Strata | update inside the app | working retest |
 | Lemonade Server | its own installer; no catalog row | working retest |
 | GAIA / gaiacpp | `bat/update_frameworks.bat` (standalone binary); the desktop app updates itself | not measured |

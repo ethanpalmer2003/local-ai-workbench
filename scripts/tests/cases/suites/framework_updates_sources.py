@@ -242,9 +242,6 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "audiocpp/additions/rocm/therock-10.2-hip-7.17-gfx1101",
                 "asr/whispercpp/vulkan",
                 "llamacpp/rdna",
-                "llamacpp/additions/hrx/llama.cpp",
-                "llamacpp/additions/hrx/hrx-system",
-                "llamacpp/additions/hrx/rocm-systems",
                 "coding_agents/littlecoder",
                 "coding_agents/nanocoder",
                 "coding_agents/ohmypi",
@@ -381,6 +378,12 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertTrue(
             all(tool.category == "loom" and tool.in_use for tool in cfg.TOOLS if tool.name.startswith("loom/"))
         )
+
+    def test_hrx_sources_update_and_keep_the_fix_registry_separate(self):
+        tools = [tool for tool in cfg.TOOLS if tool.name.startswith("llamacpp/additions/hrx/")]
+        self.assertEqual(len(tools), 3)
+        self.assertTrue(all(tool.in_use for tool in tools))
+        self.assertTrue(all(tool.rebuild_required for tool in tools))
 
     def test_the_gaia_catalog_tracks_the_standalone_windows_zip(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "gaia/gaiacpp")

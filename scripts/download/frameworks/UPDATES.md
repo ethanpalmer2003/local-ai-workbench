@@ -24,14 +24,15 @@ Per-component install and update specifics are in [UPDATES-COMPONENTS.md](UPDATE
 
 ## HRX
 
-All three HRX repositories are disabled in routine updates. Even `--only llamacpp/additions/hrx` skips them; re-enable their `in_use` fields in `llamacpp/updates.py` before requesting source updates. Existing checkouts and manual builds remain available.
+The three HRX repositories update like any source row: a clean checkout fast-forwards, reports `BUILD REQUIRED`, and never applies the local fix registry. The registry is separate and deferred; `hrx/build.py` builds upstream alone unless `--with-fixes` is passed.
 
 ```powershell
 python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install
+python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install --with-fixes
 ```
 
 - Source update: clean checkouts fast-forward; dirty/local commits require review/merge. Preserve patches under `runs/state/llamacpp/hrx/source-patches/`.
-- Build: merge/build/validate/install with rollback; omit `--install` for staged candidate. `--validate-only` reuses build output. Runtime checks are live work, not ordinary static verification.
+- Build: merge/build/validate/install with rollback; omit `--install` for staged candidate. `--validate-only` reuses build output. `--with-fixes` applies the registry after the merge; the default tests upstream alone. Runtime checks are live work, not ordinary static verification.
 - Restore checkpoints with `scripts.download.frameworks.llamacpp.hrx.prepare`; [evidence/limits](../../config/llamacpp/HRX.md).
 - AMD ROCm nightly index: https://nightly.repo.amd.com/rocm/core/tarball/ ; no automatic SDK install.
 
