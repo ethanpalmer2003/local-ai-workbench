@@ -347,7 +347,9 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_every_release_type_maps_to_one_reported_update_kind(self):
         self.assertEqual(set(update_types.KIND_OF_RELEASE), set(cfg.ReleaseType))
-        self.assertEqual(set(update_types.KIND_OF_RELEASE.values()), set(update_types.UPDATE_KINDS))
+        self.assertLessEqual(set(update_types.KIND_OF_RELEASE.values()), set(update_types.UPDATE_KINDS))
+        self.assertIn("git fast-forward + build", update_types.UPDATE_KINDS)
+        self.assertIn("git snapshot + build", update_types.UPDATE_KINDS)
         self.assertEqual(len(update_types.UPDATE_KINDS), len(set(update_types.UPDATE_KINDS)))
 
     def test_summary_nests_status_under_update_kind_inside_its_category(self):

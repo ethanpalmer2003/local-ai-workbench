@@ -27,4 +27,4 @@ Only a compile is left. These entries are `in_use=False`, so no routine run fetc
 
 | Cause | Entries |
 | --- | --- |
-| A compile completes it (`local build`) | three HRX checkouts, `llamacpp/rdna`, `avalon` |
+| A compile completes it (`git fast-forward + build`) | three HRX checkouts, `llamacpp/rdna`, `avalon` |

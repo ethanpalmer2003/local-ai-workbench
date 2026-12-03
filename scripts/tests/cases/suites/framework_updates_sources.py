@@ -425,6 +425,10 @@ class FrameworkUpdateSources(unittest.TestCase):
         )
         self.assertEqual({tool.name for tool in tools if not tool.in_use}, set())
 
+    def test_aider_polyglot_is_a_snapshot(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/aider-polyglot")
+        self.assertEqual(tool.release_type, cfg.ReleaseType.SNAPSHOT)
+
     def test_specspeed_update_preserves_english_code_scope(self):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "specspeed.py"
@@ -493,7 +497,7 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_merge_and_build_only_sources_are_reported_separately(self):
         # - rdna carries local patches, so upstream changes need a merge; the rest only have to
-        #   be recompiled after an update, which is why they report the local build kind.
+        #   be recompiled after an update, which is why they report the source kind plus build.
         self.assertEqual([tool.name for tool in cfg.TOOLS if tool.manual_merge], ["llamacpp/rdna"])
         self.assertEqual(
             [tool.name for tool in cfg.TOOLS if tool.rebuild_required],
@@ -505,7 +509,9 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "avalon",
             ],
         )
-        self.assertEqual({cfg.update_kind(tool) for tool in cfg.TOOLS if tool.rebuild_required}, {"local build"})
+        self.assertEqual(
+            {cfg.update_kind(tool) for tool in cfg.TOOLS if tool.rebuild_required}, {"git fast-forward + build"}
+        )
         audio = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/vulkan")
         self.assertEqual(audio.release_type, cfg.ReleaseType.DATE)
         self.assertEqual(audio.install_subdir, "")

@@ -37,7 +37,11 @@ def pi_tools() -> tuple[ToolSpec, ...]:
 def benchmark_tools() -> tuple[ToolSpec, ...]:
     return (
         ToolSpec(
-            "benchmarks/aider-polyglot", "", ReleaseType.SOURCE, repo="Aider-AI/polyglot-benchmark", group="benchmarks"
+            "benchmarks/aider-polyglot",
+            "",
+            ReleaseType.SNAPSHOT,
+            repo="Aider-AI/polyglot-benchmark",
+            group="benchmarks",
         ),
         ToolSpec("benchmarks/club-rdna16", "", ReleaseType.SNAPSHOT, repo="5p00kyy/club-rdna16", group="benchmarks"),
         ToolSpec(

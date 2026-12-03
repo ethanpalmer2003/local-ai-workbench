@@ -30,6 +30,8 @@ UPDATE_KINDS = (
     "app installer",
     "vendor script",
     "git snapshot",
+    "git fast-forward + build",
+    "git snapshot + build",
     "pip wheel",
     "local build",
 )
@@ -53,8 +55,10 @@ UNCLASSIFIED_KIND = "unclassified"
 
 
 def update_kind(tool: "ToolSpec") -> str:
-    """The kind that updates this entry; a compile it must finish first is its own kind."""
-    return "local build" if tool.rebuild_required else KIND_OF_RELEASE.get(tool.release_type, UNCLASSIFIED_KIND)
+    """The kind that updates this entry; a source that also needs a compile says so."""
+    if tool.rebuild_required and tool.release_type in (ReleaseType.SOURCE, ReleaseType.SNAPSHOT):
+        return "git snapshot + build" if tool.release_type is ReleaseType.SNAPSHOT else "git fast-forward + build"
+    return KIND_OF_RELEASE.get(tool.release_type, UNCLASSIFIED_KIND)
 
 
 @dataclass
