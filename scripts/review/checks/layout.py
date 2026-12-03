@@ -131,6 +131,7 @@ ROOT_BATCHES = frozenset(
     {
         "update_frameworks.bat",
         "build_frameworks.bat",
+        "land.bat",
         "_run.bat",
         "_root.bat",
         "launch_llamacpp_pi_agent.bat",
