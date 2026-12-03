@@ -140,6 +140,13 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(targets[0].binary, project_cfg.AUDIOCPP_ROCM_BUILD_DIR / "audiocpp_server.exe")
         self.assertIn("scripts.download.frameworks.audiocpp.updates", targets[0].build_command)
 
+    def test_a_plain_build_skips_the_deferred_audiocpp_arm(self):
+        self.assertEqual(
+            [target.name for target in build_all.buildable(build_all.targets())], ["avalon", "hrx", "rdna"]
+        )
+        self.assertEqual([target.name for target in build_all.buildable(build_all.targets(["audiocpp"]))], [])
+        self.assertEqual([target.name for target in build_all.targets(["audiocpp"])], ["audiocpp"])
+
     def test_the_audiocpp_build_compiles_the_current_checkout_without_moving_it(self):
         with (
             patch.object(audiocpp_updates, "process_audiocpp_hip", return_value=True) as build,
@@ -264,7 +271,6 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "avalon",
                 "tts/sherpa-onnx",
                 "tts/piper",
-                "audiocpp/rocm",
                 "audiocpp/additions/rocm/7.1-old",
                 "audiocpp/additions/rocm/therock-10.2-hip-7.17-gfx1101",
                 "asr/whispercpp/vulkan",

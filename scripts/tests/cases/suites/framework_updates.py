@@ -152,20 +152,20 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_official_audiocpp_rocm_asset_selection_and_install_path(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/rocm")
-        # - the 10.2 HIP build superseded this release zip, so the entry is deferred with its reason
-        self.assertFalse(tool.in_use)
-        self.assertIn("10.2 HIP build", tool.deferred_reason or "")
+        # - the release zip is the ROCm arm this host updates; the self-built HIP package is the parked one
+        self.assertTrue(tool.in_use)
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         self.assertEqual(project_cfg.framework_install_dir(tool.name), project_cfg.AUDIOCPP_FRAMEWORK_DIR / "rocm")
-        asset = {"name": "audio-v0.9.3-bin-windows-x64-rocm10.0.0-test.zip"}
+        plain = {"name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-test.zip"}
+        rocblas = {"name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-rocblas-test.zip"}
         response = Mock()
         response.json.return_value = {
-            "tag_name": "v0.9.3",
-            "assets": [{"name": "audio-v0.9.3-bin-ubuntu-x64-rocm10.0.0-test.tar.gz"}, asset],
+            "tag_name": "v0.9.7",
+            "assets": [{"name": "audio-v0.9.7-bin-ubuntu-x64-rocm10.0.0-test.tar.gz"}, rocblas, plain],
         }
         with patch.object(updater.requests, "get", return_value=response):
             _, selected = updater.get_release(tool)
-        self.assertEqual(selected, asset)
+        self.assertEqual(selected, rocblas)
 
     def test_whisper_stable_release_resolves_its_linked_binary_release(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "asr/whispercpp/vulkan-build")

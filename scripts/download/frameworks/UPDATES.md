@@ -34,7 +34,7 @@ bat/build_frameworks.bat --build --only hrx
 python -m scripts.download.frameworks.build_frameworks --check
 ```
 
-- Targets: Avalon, AudioCpp HIP, HRX and RDNA. AudioCpp HIP compiles `audiocpp/additions/source` as it stands; its catalog row and the `audiocpp/rocm` zip stay parked. Whisper has a native-build handler; Loom has no build.
+- Targets: Avalon, HRX and RDNA, plus a deferred AudioCpp HIP arm that runs only when named. AudioCpp itself updates from its Vulkan and ROCm release zips; Whisper has a native-build handler; Loom has no build.
 - Status: `current` (recorded source matches), `stale` (source moved), `missing` (no binary), `no record` (binary without a build record), `source missing` (checkout absent).
 - A source update keeps the old binary; it becomes `stale`, not deleted. HRX `--install` replaces the runtime with rollback.
 

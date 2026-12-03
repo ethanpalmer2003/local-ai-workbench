@@ -104,6 +104,12 @@
   reason: Supertonic measured faster in the TTS screen (RTF 0.027 against 0.033), so no live arm speaks with it
   revisit: a probe or benchmark arm speaks with it again
   source: scripts/launchers/launcher_speech.py
+- thing: AudioCpp build against the installed ROCm 10.2
+  kind: build
+  cause: unplanned
+  reason: the Vulkan and ROCm release zips are the two tested arms, so compiling audio.cpp locally is only a later test
+  revisit: the release arms are measured again and a local build has a reason to exist
+  source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - thing: RDNA-boosts llama.cpp builds (ROCm and Vulkan)
   kind: build
   cause: performance

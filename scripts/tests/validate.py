@@ -108,7 +108,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--force", action="store_true", help="rerun live suites even when they are unchanged")
     parser.add_argument("--no-update", action="store_true", help="skip the framework update preflight")
     parser.add_argument(
-        "--build", choices=("avalon", "hrx", "rdna"), help="add a timed build for this target after updates"
+        "--build", choices=("audiocpp", "avalon", "hrx", "rdna"), help="add a timed build for this target after updates"
     )
     parser.add_argument("--dry-run", action="store_true", help="print the plan and expected ranges")
     parser.add_argument("--verbose", action="store_true", help="stream every child line instead of the tagged ones")
