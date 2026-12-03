@@ -25,7 +25,7 @@ platform gap. Blocked is expected by definition, because the vendor or OS exclud
 
 | Engine | Broken as of | Expected? | What fails | Next |
 | --- | --- | --- | --- | --- |
-| Loom | 2026-12-03, 0.3.0 | No: RDNA 3 on Windows is a documented target, and libamdf activates the card | `loom-run --list_devices=amdgpu` lists no device, so `loom-serve` exits with `NOT_FOUND; no AMD endpoint matches` (`driver.c:844`), while `amdf-info --device=rdna://1 --activate` returns `Activation: OK`; the CPU path is unfinished | the AMDF device layer is new and still moving; file the discovery evidence upstream |
+| Loom | 2026-12-03, 0.3.0 | No: RDNA 3 on Windows is a documented target, and libamdf activates the card | `loom-run --list_devices=amdgpu` lists no device, so `loom-serve` exits with `NOT_FOUND; no AMD endpoint matches` (`driver.c:844`); `amdf-info --device=rdna://1 --activate` returns `Activation: OK` but publishes no queue families, and the cached Qwen2.5 0.5B port fails lowering on Vulkan and task in 0.3 s (`LOWERING/045 ... target_mismatch`) | the AMDF queue discovery is new and still moving; file the zero-queue evidence upstream |
 | [HRX](../../config/llamacpp/HRX.md) | 2026-12-03, source `bef40395` | Yes: upstream has not validated Windows, and ROCr sees the card here | `hrx-info` reports `amdgpu: 0 devices` with either ROCr DLL and any `ROCR_VISIBLE_DEVICES`, while HIP's `hipInfo` lists the RX 7800 XT; the three registered fixes drift against that head | HRX's Windows runtime path is the gap; build upstream alone first |
 
 ## Blocked
