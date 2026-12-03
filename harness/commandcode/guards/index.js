@@ -7,6 +7,7 @@ import { heavyLists, scanRefusal } from '../../policies/deep_scan.js';
 import { fullRunRefusal } from '../../policies/full_runs.js';
 import { launcherRefusal } from '../../policies/launcher_scripts.js';
 import { outputPipeRefusal } from '../../policies/output_pipes.js';
+import { probeRefusal } from '../../policies/probe_scripts.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
 
 // - three folders above this adapter (harness/commandcode/guards), which is the checkout the guards protect
@@ -43,6 +44,7 @@ export function refusal(toolName, input) {
     scanRefusal(call, WORKSPACE, HEAVY) ||
     launcherRefusal(call, WORKSPACE) ||
     outputPipeRefusal(call) ||
+    probeRefusal(call, WORKSPACE) ||
     fullRunRefusal(call)
   );
 }

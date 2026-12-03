@@ -17,6 +17,10 @@ Both arms serve the same Strata Swift IQ2_XS weights with the `strata_profiles` 
 
 Installed, working, blocked and uninstalled: [LLM engines](LLM-ENGINES.md).
 
+## Loom probe
+
+`python -m scripts.benchmarks.inference_engines.loom_probe --device <uri>` starts `loom-serve` with the cached 0.5B card, waits for its ready event, then reads `/v1/status`. A failed registration returns at once with the compiler error it carries, so a broken port costs a second rather than a timeout; the broken retest uses it, and a Loom pass means a model registered, not just a server that stayed up.
+
 ## Engines to try
 
 Queued, neither installed: [trial engines](TRIAL-ENGINES.md).
