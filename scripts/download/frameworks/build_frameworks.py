@@ -44,6 +44,15 @@ class BuildTarget:
 
 TARGETS = (
     BuildTarget(
+        "audiocpp",
+        "AudioCpp HIP",
+        (project_cfg.framework_install_dir("audiocpp/additions/source"),),
+        project_cfg.AUDIOCPP_ROCM_BUILD_DIR / "audiocpp_server.exe",
+        (sys.executable, "-m", "scripts.download.frameworks.audiocpp.updates", "--build"),
+        project_cfg.BASE_DIR,
+        "compiles the checkout as it stands with the ROCm HIP SDK and Visual Studio C++ tools",
+    ),
+    BuildTarget(
         "avalon",
         "Avalon",
         (project_cfg.AVALON_FRAMEWORK_DIR,),
