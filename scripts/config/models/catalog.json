@@ -703,6 +703,30 @@
       "sha256": "fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657",
       "roles": [],
       "source_page": null
+    },
+    {
+      "category": "llms",
+      "group": "llamacpp",
+      "label": "llamacpp/ukisai_Swift-Inkling-2-GSQ-RCO-IQ3_S",
+      "filename": "coding_models/Swift-Inkling-2-GSQ-RCO-IQ3_S.gguf",
+      "url": "https://huggingface.co/ukisai/Swift-Inkling-2-GSQ-RCO-GGUF/resolve/main/Swift-Inkling-2-GSQ-RCO-IQ3_S.gguf",
+      "in_use": false,
+      "notes": "ukisai Swift-tuned Inkling-2 at IQ3_S (11.4 GB, GSQ-RCO mix with a v1 imatrix). Downloaded 2026-12-03 as the larger Swift candidate: it trades VRAM for quality against the installed Unsloth IQ3_XXS.",
+      "sha256": "f672baac5eda6d91ebf83b10381fc1ad8af0e5e89c16209d49c82d347dc19f83",
+      "roles": [],
+      "source_page": null
+    },
+    {
+      "category": "llms",
+      "group": "llamacpp",
+      "label": "llamacpp/ukisai_Swift-Inkling-2-Mini-IQ3_XXS",
+      "filename": "coding_models/Swift-Inkling-2-Mini-IQ3_XXS.gguf",
+      "url": "https://huggingface.co/ukisai/Swift-Inkling-2-Mini-GGUF/resolve/main/Swift-Inkling-2-Mini-IQ3_XXS.gguf",
+      "in_use": false,
+      "notes": "ukisai Swift-tuned Inkling-2-Mini at IQ3_XXS (13.3 GB). Keeps the installed Unsloth IQ3_XXS bit budget while adding the Swift tuning; downloaded 2026-12-03 for the same screen.",
+      "sha256": "3ad8277a9882d1e482faea173c01507f93cfaff34541484f87adf0a7e4d9b2dd",
+      "roles": [],
+      "source_page": null
     }
   ]
 }
