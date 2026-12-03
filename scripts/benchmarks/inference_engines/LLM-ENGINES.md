@@ -1,33 +1,48 @@
 # LLM inference engines
 
-What this host has for local text generation, what runs, and what stays parked. One row per engine project;
-a build or flag stays in the owning guide. Installed means a local binary or tree exists here, not that the
-engine is selected. Platform class stays in [PLATFORMS.md](../../download/frameworks/PLATFORMS.md); this
-page owns status and verdict.
+What this host has for local text generation, what runs, and what is broken or blocked. One row per engine
+project; a build or flag stays in the owning guide. Installed means a local binary or tree exists here, not
+that the engine is selected. Platform class stays in [PLATFORMS.md](../../download/frameworks/PLATFORMS.md);
+this page owns status and verdict.
 
-| Engine | Backend here | Installed | Result on this host | Verdict |
-| --- | --- | --- | --- | --- |
-| llama.cpp | Vulkan (default), ROCm (Lemonade build) | yes | both serve; ROCm needs the Ryzen iGPU hidden and loses prefill above 64K | Keep; Vulkan is the default, ROCm the fit-context arm |
-| KoboldCpp | CPU (`nocuda`) | yes | serves language practice | Keep for practice only |
-| Lemonade Server | wraps llama.cpp | yes | passed the recorded practice comparison, whose row is stale | Keep; only the framework comparison runs it |
-| Strata | ROCm app | yes | serves the 27B arm; slower than llama.cpp on coding | Keep as its own app |
-| Avalon | ROCm/HIP (local build), CUDA upstream | yes | paired screen at 27.6-34.1 tok/s decode, 61-65 prefill | Fallback for Flash Next only |
-| Loom | AMD through IREE | yes | `loom-serve` finds no AMD endpoint; the CPU path is unfinished | Blocked; upstream question pending |
-| HRX | llama.cpp fork | yes | `hrx-info` reports `amdgpu: 0 devices` | Paused by the user |
+## Working
 
-Not installed: LocalAI (no Windows release), Text generation WebUI (portable zip, unplanned), the ExLlama
-family (Linux/ROCm and EXL2), RustingStrata and LexiEngine (queued trials). GAIA's gaiacpp is an agent
-harness, not an engine; it calls Lemonade Server for the model.
-
-## Blocked by GPU vendor
-
-These are popular and queue nowhere here because this card is AMD. LocalAI is blocked by its OS, not by
-the vendor, so it stays in the list above.
-
-| Engine | Requirement | Why not this host |
+| Engine | Backend here | Evidence |
 | --- | --- | --- |
-| Basalt | NVIDIA Blackwell (sm_120), CUDA 13 | RX 7800 XT is RDNA3; an RTX 40 card can only be a secondary expert tier with a special build |
-| TensorRT-LLM | NVIDIA GPU and TensorRT | no AMD backend |
+| llama.cpp | Vulkan (default), ROCm (Lemonade build) | both serve; ROCm needs the Ryzen iGPU hidden and loses prefill above 64K |
+| KoboldCpp | CPU (`nocuda`) | serves language practice |
+| Lemonade Server | wraps llama.cpp | passed the recorded practice comparison; the row is stale, so re-run it before quoting |
+| Strata | ROCm app | serves the 27B arm; slower than llama.cpp on coding |
+| Avalon | ROCm/HIP (local build), CUDA upstream | paired screen at 27.6-34.1 tok/s decode, 61-65 prefill; fallback for Flash Next only |
+
+## Broken
+
+Expected to work here; the fault is in a moving engine or its device layer, not in the card or the OS.
+Retest after an update and keep the first failing line.
+
+| Engine | What fails | Why it may clear |
+| --- | --- | --- |
+| Loom | `loom-serve` finds no AMD endpoint; the CPU path is unfinished | the AMDF device layer is new and still moving |
+| HRX | `hrx-info` reports `amdgpu: 0 devices` | the HRX runtime is a cutting-edge fork awaiting its device fix |
+
+## Blocked
+
+Known unsupported on this host. These are not retested; the reason is the hardware or the OS, not a bug.
+
+| Engine | Blocked by | Why |
+| --- | --- | --- |
+| Basalt | GPU vendor | NVIDIA Blackwell (sm_120), CUDA 13; RX 7800 XT is RDNA3 |
+| TensorRT-LLM | GPU vendor | NVIDIA GPU and TensorRT; no AMD backend |
+| LocalAI | OS | no Windows release |
+| ExLlama family (hipfire, TabbyAPI) | OS | Linux with ROCm and EXL2/EXL3 weights |
+
+## Not installed
+
+Queued or deferred, with no blocker yet:
+
+- RustingStrata and LexiEngine are trial candidates in [TRIAL-ENGINES.md](TRIAL-ENGINES.md).
+- Text generation WebUI has a portable Windows zip but no planned install.
+- GAIA's gaiacpp is an agent harness, not an engine; it calls Lemonade Server for the model.
 
 ## Updating and retesting
 
@@ -36,16 +51,20 @@ it does not update everything on this page.
 
 | Engine | Update | Retest |
 | --- | --- | --- |
-| llama.cpp, KoboldCpp, Loom | `bat/update_frameworks.bat` | [coding engines](README.md), [Loom TODO](../../../notes/TODO.md) |
-| Avalon | re-enable its `in_use` row, then update; skipped today | `bat/benchmarks/benchmark_strata_avalon.bat --engines avalon` |
-| HRX | [HRX merge/build](../../download/frameworks/UPDATES.md#hrx); disabled in routine updates | the same command's discovery step |
-| Strata | update inside the app | `bat/benchmarks/benchmark_strata_avalon.bat --engines strata` |
-| Lemonade Server | its own installer; no catalog row | `bat/benchmarks/benchmark_framework_compare.bat` |
+| llama.cpp, KoboldCpp | `bat/update_frameworks.bat` | `bat/benchmarks/retest_working_llm_engines.bat` |
+| Loom | `bat/update_frameworks.bat` | `bat/benchmarks/retest_broken_llm_engines.bat` |
+| Avalon | re-enable its `in_use` row, then update; skipped today | working retest |
+| HRX | [HRX merge/build](../../download/frameworks/UPDATES.md#hrx); disabled in routine updates | broken retest after the build |
+| Strata | update inside the app | working retest |
+| Lemonade Server | its own installer; no catalog row | working retest |
 | GAIA / gaiacpp | its own installer; not tracked | not measured |
 
-A retest after an update uses the arm that owns the row, so the new build meets the same prompt contract
-and weights. Loom and HRX also print their device line first; that line is the result to keep when the
-engine still cannot see the card.
+The [broken retest](../../../bat/benchmarks/retest_broken_llm_engines.bat) is the default: Loom and HRX
+only. The [working retest](../../../bat/benchmarks/retest_working_llm_engines.bat) re-runs a short arm for
+each working engine. Both record a report under `runs/benchmarks/inference_engines/retest/` and leave the
+engine's own evidence to its arm. A retest uses the same prompt contract and weights as the row it checks.
+Loom passes when the AMD device opens and the server stays up; serving a model is the next check. HRX
+passes when discovery sees a device.
 
 Owners: [parking reasons](../../config/shared/deferred.yaml), [trial candidates](TRIAL-ENGINES.md),
 [build faults](../../../notes/UPSTREAM-INDEX.md), [llama.cpp builds](../../config/llamacpp/BUILDS.md),
