@@ -6,11 +6,12 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import patch
 
 import requests
 
-from scripts.launchers.workbench import api, server
+from scripts.launchers.workbench import actions, api, server
 
 
 class WorkbenchApiTests(unittest.TestCase):
@@ -89,6 +90,86 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertIn("workbench", payload)
 
 
+class WorkbenchActionTests(unittest.TestCase):
+    def setUp(self):
+        actions._owned.clear()
+
+    def tearDown(self):
+        actions._owned.clear()
+
+    def test_start_owns_the_process_it_launches(self):
+        process = SimpleNamespace(pid=4321, poll=lambda: None)
+        launched = []
+
+        def launch():
+            launched.append(True)
+            return process
+
+        with (
+            patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", launch)}),
+            patch.object(actions.launch_util, "port_listening", return_value=False),
+            patch.object(actions, "wait_ready"),
+            patch.object(actions, "http_ready", return_value=True),
+        ):
+            state = actions.start("sdcpp")
+        self.assertTrue(state["owned"])
+        self.assertEqual(state["pid"], 4321)
+        self.assertEqual(len(launched), 1)
+
+    def test_start_leaves_a_service_it_did_not_start(self):
+        def launch():
+            raise AssertionError("a listening service must not be launched again")
+
+        with (
+            patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", launch)}),
+            patch.object(actions.launch_util, "port_listening", return_value=True),
+            self.assertRaises(RuntimeError),
+        ):
+            actions.start("sdcpp")
+
+    def test_stop_refuses_a_process_it_does_not_own(self):
+        with (
+            patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", lambda: None)}),
+            self.assertRaises(RuntimeError),
+        ):
+            actions.stop("sdcpp")
+
+    def test_stop_stops_only_the_owned_process(self):
+        process = SimpleNamespace(pid=4321, poll=lambda: None)
+        actions._owned["sdcpp"] = cast(Any, process)
+        with (
+            patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", lambda: None)}),
+            patch.object(actions, "stop_owned") as stop,
+            patch.object(actions, "MODEL_ACTIONS", {}),
+        ):
+            state = actions.stop("sdcpp")
+        stop.assert_called_once_with(process, title="sd.cpp")
+        self.assertFalse(state["owned"])
+        self.assertNotIn("sdcpp", actions._owned)
+
+    def test_load_uses_the_owning_service_route(self):
+        with (
+            patch.object(actions.launch_all, "service_launches", return_value={"audiocpp": ("AudioCpp", lambda: None)}),
+            patch.object(actions, "_audio_model", return_value={"id": "tts"}),
+            patch.object(actions, "_post", return_value={}) as post,
+        ):
+            actions.load("audiocpp")
+        self.assertEqual(post.call_args.args[1], "/v1/models/load")
+        self.assertEqual(post.call_args.args[2], {"id": "tts"})
+
+    def test_perform_refuses_an_unknown_action(self):
+        with self.assertRaises(ValueError):
+            actions.perform("sdcpp", "restart")
+
+    def test_perform_refuses_a_second_action(self):
+        self.assertTrue(actions._action_lock.acquire(blocking=False))
+        try:
+            with self.assertRaises(BlockingIOError):
+                actions.perform("sdcpp", "start")
+        finally:
+            actions._action_lock.release()
+
+
 class WorkbenchServerTests(unittest.TestCase):
     def test_asset_path_stays_inside_the_ui_folder(self):
         self.assertIsNotNone(server._asset_path("/"))
@@ -110,3 +191,28 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("AI Workbench", page.text)
         self.assertEqual(health.json(), {"ok": True})
+
+    def test_the_action_route_refuses_bad_input_and_foreign_origins(self):
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            unknown = requests.post(base + "/api/action", json={"service": "nope", "action": "start"}, timeout=2)
+            foreign = requests.post(
+                base + "/api/action",
+                json={"service": "sdcpp", "action": "start"},
+                headers={"Origin": "http://evil.example"},
+                timeout=2,
+            )
+            wrong_type = requests.post(base + "/api/action", data="service=sdcpp", timeout=2)
+            listed = requests.get(base + "/api/actions", timeout=2)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(unknown.status_code, 400)
+        self.assertEqual(foreign.status_code, 403)
+        self.assertEqual(wrong_type.status_code, 400)
+        self.assertEqual(listed.status_code, 200)
+        self.assertIsInstance(listed.json(), list)

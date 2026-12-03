@@ -1,0 +1,187 @@
+"""Explicit workbench actions: owned service start/stop and per-service model load/unload."""
+
+import threading
+from collections.abc import Callable
+from subprocess import Popen
+from typing import Any
+
+import requests
+
+from scripts.config.audiocpp import server as audio_cfg
+from scripts.launchers import launch_all, launch_util
+from scripts.launchers import launcher_config as cfg
+from scripts.launchers.sdcpp import proxy as sdcpp_proxy
+from scripts.launchers.shared.services.process import stop_owned
+from scripts.launchers.workbench import api
+from scripts.shared.wait import http_ready, wait_ready
+
+# - Only processes this workbench started are stopped here; one started by a batch or another
+#   launcher is external and stays untouched.
+_owned: dict[str, Popen[Any]] = {}
+_state_lock = threading.RLock()
+_action_lock = threading.Lock()
+
+SERVICE_ACTIONS = ("start", "stop", "load", "unload")
+
+
+def _managed(service_id: str) -> tuple[str, Callable[[], Any]]:
+    launches = launch_all.service_launches(include_disabled=True)
+    if service_id not in launches:
+        raise ValueError(f"{service_id} is not started by the stack launcher")
+    return launches[service_id]
+
+
+def _url(service_id: str, *, internal: bool = False) -> str:
+    endpoint = api.SERVICE_ENDPOINTS[service_id]
+    port = endpoint.internal_port if internal else endpoint.port
+    if port is None:
+        raise ValueError(f"{service_id} has no internal port")
+    return f"http://127.0.0.1:{port}"
+
+
+def _post(url: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    response = requests.post(url + path, json=payload, timeout=120)
+    if not response.ok:
+        raise RuntimeError(f"{path} answered {response.status_code}: {response.text[:200]}")
+    return response.json() if response.content else {}
+
+
+def _audio_model() -> dict[str, Any]:
+    models = audio_cfg.read()["models"]
+    return next(model for model in models if model["id"] == cfg.AUDIOCPP_SERVICE.model)
+
+
+def _audio_load() -> None:
+    _post(_url("audiocpp", internal=True), "/v1/models/load", _audio_model())
+
+
+def _audio_unload() -> None:
+    _post(_url("audiocpp", internal=True), "/v1/models/unload", {"id": _audio_model()["id"]})
+
+
+def _sd_load() -> None:
+    sdcpp_proxy.load_model()
+
+
+def _sd_unload() -> None:
+    _post(_url("sdcpp", internal=True), "/sdcpp/v1/models/unload", {})
+
+
+MODEL_ACTIONS: dict[str, tuple[Callable[[], None], Callable[[], None]]] = {
+    "audiocpp": (_audio_load, _audio_unload),
+    "sdcpp": (_sd_load, _sd_unload),
+}
+
+
+def _state(service_id: str) -> dict[str, Any]:
+    title, _launch = _managed(service_id)
+    with _state_lock:
+        process = _owned.get(service_id)
+        if process is not None and process.poll() is not None:
+            process = _owned.pop(service_id, None)
+        owned = process is not None
+        pid = process.pid if process is not None else None
+    supported = ["start", "stop"]
+    if service_id in MODEL_ACTIONS:
+        supported += ["load", "unload"]
+    return {"id": service_id, "title": title, "owned": owned, "pid": pid, "actions": supported}
+
+
+def snapshot() -> list[dict[str, Any]]:
+    return [_state(service_id) for service_id in launch_all.service_launches(include_disabled=True)]
+
+
+def start(service_id: str) -> dict[str, Any]:
+    title, launch = _managed(service_id)
+    endpoint = api.SERVICE_ENDPOINTS[service_id]
+    with _state_lock:
+        process = _owned.get(service_id)
+        if process is not None and process.poll() is None:
+            return _state(service_id)
+        ports = [endpoint.port]
+        if endpoint.internal_port is not None:
+            ports.append(endpoint.internal_port)
+        busy = next((port for port in ports if launch_util.port_listening(port)), None)
+        if busy is not None:
+            raise RuntimeError(
+                f"{endpoint.label} is already listening on port {busy}; "
+                "it was not started by the workbench and is left alone"
+            )
+        process = launch()
+        if process is None:
+            raise RuntimeError(f"{title} was reused by its launcher and is not owned by the workbench")
+        _owned[service_id] = process
+    try:
+        wait_ready(
+            lambda: http_ready(api.service_endpoint(service_id), strict=True),
+            120,
+            label=title,
+            process=process,
+            interval=0.5,
+        )
+    except BaseException:
+        _stop_process(service_id)
+        raise
+    return _state(service_id)
+
+
+def _stop_process(service_id: str) -> None:
+    with _state_lock:
+        process = _owned.pop(service_id, None)
+    if process is not None:
+        title, _launch = _managed(service_id)
+        stop_owned(process, title=title)
+
+
+def _unload_quietly(service_id: str) -> None:
+    actions = MODEL_ACTIONS.get(service_id)
+    if actions is None:
+        return
+    try:
+        actions[1]()
+    except Exception as error:
+        print(f"[workbench] {service_id} unload before stop failed: {error}")
+
+
+def stop(service_id: str) -> dict[str, Any]:
+    _managed(service_id)
+    with _state_lock:
+        process = _owned.get(service_id)
+        if process is None or process.poll() is not None:
+            _owned.pop(service_id, None)
+            raise RuntimeError(f"{service_id} is not owned by the workbench; it was left running")
+    _unload_quietly(service_id)
+    _stop_process(service_id)
+    return _state(service_id)
+
+
+def load(service_id: str) -> dict[str, Any]:
+    _managed(service_id)
+    actions = MODEL_ACTIONS.get(service_id)
+    if actions is None:
+        raise ValueError(f"{service_id} has no model load route; start or stop it instead")
+    actions[0]()
+    return _state(service_id)
+
+
+def unload(service_id: str) -> dict[str, Any]:
+    _managed(service_id)
+    actions = MODEL_ACTIONS.get(service_id)
+    if actions is None:
+        raise ValueError(f"{service_id} has no model unload route; stop it instead")
+    actions[1]()
+    return _state(service_id)
+
+
+def perform(service_id: str, action: str) -> dict[str, Any]:
+    """Run one allowlisted action; a second action while one runs is refused."""
+    runners: dict[str, Callable[[str], dict[str, Any]]] = {"start": start, "stop": stop, "load": load, "unload": unload}
+    if action not in runners:
+        raise ValueError(f"Unknown action: {action}")
+    if not _action_lock.acquire(blocking=False):
+        raise BlockingIOError("Another workbench action is running")
+    try:
+        print(f"[workbench] {action} {service_id}", flush=True)
+        return runners[action](service_id)
+    finally:
+        _action_lock.release()

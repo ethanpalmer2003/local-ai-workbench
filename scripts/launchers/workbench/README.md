@@ -1,7 +1,7 @@
 # Workbench dashboard
 
-Local, read-only dashboard for the configured workspace: services, catalog models, GPU state, recent run
-evidence and bounded log tails.
+Local dashboard for the configured workspace: services, catalog models, GPU state, recent run evidence,
+bounded log tails and explicit service/model actions.
 
 ```powershell
 python -m scripts.launchers.workbench
@@ -19,17 +19,38 @@ loads no model and starts no service.
 | `/api/status` | GPU snapshot, service rows, model counts and five recent runs |
 | `/api/models` | every catalog entry with install state, size, roles and active flag |
 | `/api/services` | configured endpoints, readiness, listener and PID |
+| `/api/actions` | owned processes, PIDs and the actions each service supports |
+| `POST /api/action` | one action: `{"service": "...", "action": "start"}` |
 | `/api/runs` | newest run folders under the configured evidence roots |
 | `/api/logs` | recent files under the log and generated roots |
 | `/api/log-tail?path=...&lines=...` | bounded tail of one allowlisted file |
 | `/api/health` | process liveness |
 
+## Actions
+
+Start and stop follow ownership. The workbench starts a service as its child through
+`launch_all.service_launches()`, waits for readiness, and stops it with `stop_owned`. A service already
+listening from a batch or another launcher is never adopted or stopped; start refuses it and stop reports
+that it is not owned.
+
+Load and unload go to the service that owns the model:
+
+| Service | Load | Unload |
+| --- | --- | --- |
+| `audiocpp` | `POST /v1/models/load` on the internal port | `POST /v1/models/unload` |
+| `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
+| `llamacpp` | not exposed; the raw server owns its model | stop the service |
+
+KoboldCpp, Strata and the speech practice page are not managed here. A configured service that is disabled
+for the all-stack launch still appears here so it can be started on demand. Only one action runs at a time,
+and a second request is refused.
+
 ## Boundaries
 
-- The UI never starts, stops or loads a service. Actions stay with their existing launchers until a
-  dedicated action layer owns ownership and rollback.
 - The UI reads existing owners: `model_cfg`, `launcher_config`, `launch_util`, `gpu_memory`, `cleanup`
   and the log/generated roots.
-- No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots.
+- No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots; the action
+  route names a configured service and a fixed verb.
+- `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
 - `/test/` stays the owner of speech controls and measurements; the Speech tab embeds it.
 - The front end is static ES modules, so it needs no Node build or package manager.

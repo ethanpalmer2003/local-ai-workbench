@@ -3,6 +3,7 @@
 import argparse
 import json
 import mimetypes
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -10,11 +11,21 @@ from urllib.parse import parse_qs, urlsplit
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
-from scripts.launchers.workbench import api
+from scripts.launchers.workbench import actions, api
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 DEFAULT_TAIL = 200
+MAX_ACTION_BYTES = 4096
+API_ROUTES: dict[str, Callable[[], object]] = {
+    "/api/health": lambda: {"ok": True},
+    "/api/status": api.status,
+    "/api/models": api.model_rows,
+    "/api/services": api.service_rows,
+    "/api/actions": actions.snapshot,
+    "/api/runs": api.recent_runs,
+    "/api/logs": api.log_rows,
+}
 
 
 class WorkbenchHandler(BaseHTTPRequestHandler):
@@ -32,28 +43,61 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         send_bytes(self, 200, target.read_bytes(), content_type)
 
+    def do_POST(self) -> None:
+        parsed = urlsplit(self.path)
+        if parsed.path != "/api/action":
+            send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
+            return
+        try:
+            self._action()
+        except FileNotFoundError:
+            send_json_error(self, 404, "File not found", "not_found")
+        except (ValueError, KeyError, TypeError) as error:
+            send_json_error(self, 400, str(error), "invalid_request")
+        except PermissionError as error:
+            send_json_error(self, 403, str(error), "forbidden")
+        except BlockingIOError as error:
+            send_json_error(self, 409, str(error), "busy")
+        except (RuntimeError, OSError, TimeoutError) as error:
+            send_json_error(self, 409, str(error), "action_error")
+
+    def _action(self) -> None:
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        if length <= 0 or length > MAX_ACTION_BYTES:
+            # - the body is left unread, so do not reuse this connection
+            self.close_connection = True
+            raise ValueError(f"Action payload must be 1 to {MAX_ACTION_BYTES} bytes")
+        # - drain the body before any check: a kept-alive socket with unread data
+        #   aborts the connection and the caller never reads the refusal
+        raw = self.rfile.read(length)
+        # - a browser sends Origin on a cross-site POST; refuse anything that is not this page
+        origin = self.headers.get("Origin")
+        if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+            raise PermissionError("Cross-origin actions are refused")
+        if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+            raise ValueError("Expected application/json")
+        body = json.loads(raw)
+        if not isinstance(body, dict):
+            raise ValueError("Expected a JSON object")
+        service_id, action = body.get("service"), body.get("action")
+        if not isinstance(service_id, str) or not isinstance(action, str):
+            raise ValueError("Expected string service and action fields")
+        payload = actions.perform(service_id, action)
+        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+
     def _api(self, path: str, query: str) -> None:
         try:
-            if path == "/api/health":
-                payload: object = {"ok": True}
-            elif path == "/api/status":
-                payload = api.status()
-            elif path == "/api/models":
-                payload = api.model_rows()
-            elif path == "/api/services":
-                payload = api.service_rows()
-            elif path == "/api/runs":
-                payload = api.recent_runs()
-            elif path == "/api/logs":
-                payload = api.log_rows()
-            elif path == "/api/log-tail":
+            if path == "/api/log-tail":
                 values = parse_qs(query)
                 relative = values.get("path", [""])[0]
                 lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
-                payload = {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
+                payload: object = {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
             else:
-                send_json_error(self, 404, f"Unknown API route: {path}", "not_found")
-                return
+                handler = API_ROUTES.get(path)
+                if handler is None:
+                    send_json_error(self, 404, f"Unknown API route: {path}", "not_found")
+                    return
+                payload = handler()
             send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
         except FileNotFoundError:
             send_json_error(self, 404, "File not found", "not_found")

@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Thread
 
 from scripts.launchers import launcher_config as cfg
-from scripts.launchers.launch_util import prepare_service_port, print_settings, trigger_preload
+from scripts.launchers.launch_util import port_listening, prepare_service_port, print_settings, trigger_preload
 from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
 from scripts.launchers.proxy_util import run_json_proxy
 from scripts.launchers.runtime.backend_readiness import ready_url
@@ -49,9 +49,9 @@ def _transform(payload: dict[str, object]) -> dict[str, object]:
     return payload
 
 
-def _trigger_sdcpp_preload() -> None:
+def _trigger_sdcpp_preload(*, force: bool = False) -> None:
     trigger_preload(
-        enabled=cfg.SDCPP_SERVICE.warmup,
+        enabled=True if force else cfg.SDCPP_SERVICE.warmup,
         tag="sdcpp",
         ready_url=ready_url("sdcpp", cfg.SDCPP_SERVICE.internal_port),
         url=f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}/v1/images/generations",
@@ -64,6 +64,13 @@ def _trigger_sdcpp_preload() -> None:
             "_skip_save": True,  # warmup image, don't write it to SDCPP_OUT_DIR
         },
     )
+
+
+def load_model() -> None:
+    """Load the configured image model with the same one-step warmup the proxy uses at startup."""
+    if not port_listening(cfg.SDCPP_SERVICE.port):
+        raise RuntimeError("sd.cpp proxy is not listening; start it first")
+    _trigger_sdcpp_preload(force=True)
 
 
 def _open_test_page() -> None:

@@ -13,38 +13,48 @@ from scripts.launchers.launch_util import launch_module
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 
 
-def stack_services() -> list[tuple[str, Callable[[], Any]]]:
+def service_launches(*, include_disabled: bool = False) -> dict[str, tuple[str, Callable[[], Any]]]:
     """
-    - Launch order for the current config
-    - Services with enabled=False are skipped entirely
+    - service id -> (title, launch) for the current config; the one owner of module choice
+    - Services with enabled=False stay out of the all-stack launch unless include_disabled names them
+      for an on-demand action
     - In PROXY mode the proxy module owns the raw server (it spawns it
       internally); SERVER mode launches the raw binary directly
     """
-    services: list[tuple[str, Callable[[], Any]]] = []
+    services: dict[str, tuple[str, Callable[[], Any]]] = {}
 
     if cfg.LLAMACPP_SERVICE.mode == cfg.ServiceMode.PROXY:
-        services.append(("LlamaCpp Proxy", lambda: launch_module(llamacpp_proxy.MODULE, llamacpp_proxy.TITLE)))
+        services["llamacpp"] = ("LlamaCpp Proxy", lambda: launch_module(llamacpp_proxy.MODULE, llamacpp_proxy.TITLE))
     else:
-        services.append(("llama.cpp", llamacpp.launch))
+        services["llamacpp"] = ("llama.cpp", llamacpp.launch)
 
-    if cfg.AUDIOCPP_SERVICE.enabled:
+    if cfg.AUDIOCPP_SERVICE.enabled or include_disabled:
         if cfg.AUDIOCPP_SERVICE.mode == cfg.ServiceMode.SERVER:
-            services.append(("audio.cpp", audiocpp.launch))
+            services["audiocpp"] = ("audio.cpp", audiocpp.launch)
         elif cfg.AUDIOCPP_SERVICE.mode == cfg.ServiceMode.PROXY:
-            services.append(
-                ("AudioCpp Proxy", lambda: launch_module("scripts.launchers.audiocpp.audiocpp_proxy", "AudioCpp Proxy"))
+            services["audiocpp"] = (
+                "AudioCpp Proxy",
+                lambda: launch_module("scripts.launchers.audiocpp.audiocpp_proxy", "AudioCpp Proxy"),
             )
 
-    if cfg.SDCPP_SERVICE.enabled:
+    if cfg.SDCPP_SERVICE.enabled or include_disabled:
         if cfg.SDCPP_SERVICE.mode == cfg.ServiceMode.SERVER:
             # - sdcpp.main() owns the SDCPP_OUT_DIR decision (raw server vs
             #   saving proxy)
             # - Spawning the module keeps that decision in one place
-            services.append(("SdCpp Server", lambda: launch_module("scripts.launchers.sdcpp.server", "SdCpp Server")))
+            services["sdcpp"] = (
+                "SdCpp Server",
+                lambda: launch_module("scripts.launchers.sdcpp.server", "SdCpp Server"),
+            )
         elif cfg.SDCPP_SERVICE.mode == cfg.ServiceMode.PROXY:
-            services.append(("SdCpp Proxy", lambda: launch_module("scripts.launchers.sdcpp.proxy", "SdCpp Proxy")))
+            services["sdcpp"] = ("SdCpp Proxy", lambda: launch_module("scripts.launchers.sdcpp.proxy", "SdCpp Proxy"))
 
     return services
+
+
+def stack_services() -> list[tuple[str, Callable[[], Any]]]:
+    """Launch order for the current config, as (title, launch) pairs."""
+    return list(service_launches().values())
 
 
 def main() -> None:
