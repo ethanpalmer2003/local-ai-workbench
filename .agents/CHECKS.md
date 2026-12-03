@@ -9,18 +9,18 @@
 
 - `python -m scripts.review.checks.layout` checks structure; `.docs` documents; `.comments` rejects markers, banners and commented-out code; `.expression` rejects a condition nesting operators three levels deep.
 - `basedpyright --level error` catches type/name contracts; syntax compilation alone is not enough. Run from `<repo>` with the project environment and a normal-token invocation, or dependency discovery reports false missing imports.
-- `python -m scripts.review` or `scripts/review/check_repo.bat` runs every static check; `--tests` adds the suite.
+- `python -m scripts.review` runs only at a hook stage; run one section (`python -m scripts.review.checks.<name>`) while iterating. `scripts/review/check_repo.bat` runs the full push-stage gate by hand.
 - An import smoke check starts no suite, model, GPU or service.
 
 ## When
 
 - A commit checks what it is recording: `--commit` reads the working tree against `HEAD`, so earlier unpushed commits do not run again. The scoped gate and scoped suite follow ruff, codespell and the punctuation pass. About five seconds for a code change, seconds for prose.
 - Both stages run fast to slow: lint, format, codespell and punctuation, then the gate, then the suite, and pre-commit stops at the first failing hook. Inside the gate the measured-slowest sections start first in parallel, so a green run costs one batch; a cheap failure does not cancel work already running. Medians: `python -m scripts.review.gate_times`.
-- To collect every finding in one run instead of one hook at a time, run by hand: `python -m scripts.review --all --manual` reports every failing section, `--tests` adds the suite, and `python -m scripts.tests.validate --yes` runs every stage through a failure and prints one summary. The hooks stay fail-fast.
+- To collect every finding in one run, commit and push: the hooks run the full gate and suite and report every failing section. `python -m scripts.tests.validate --yes` runs the native and live stages through a failure and prints one summary. The hooks stay fail-fast.
 - A push checks everything: `--push` runs every section and every class when the unpushed commits touch Python, and the prose sections with no class when they do not; no Python behavior changed, and the last push was green.
-- By hand both need `--manual`; hooks pass their stage. Single files and sections are exempt; there is no separate edit stage.
+- Full gate and suite runs ignore `--yes`; only the hook stages select them. The deny list is `consent.YES_BLOCKED`, so removing an entry is the future switch that lets `--yes` unlock it. Single files and sections are exempt; there is no separate edit stage.
 - The suite is a feedback loop: one import hop from the change. No Python path runs none; comments and docstrings too, and the three manifest files ([registry](../scripts/tests/registry.py), runner, selection) keep every class.
-- The gate is scoped the same way; the type check covers the changed modules plus their direct importers. `--commit` reads the working tree, `--push` and `--manual` add unpushed commits, and an empty set runs every section. `--fast` skips types, inventory, advisories and the package summary. Each section records its seconds under `runs/state/logs/shared/review/`.
+- The gate is scoped the same way; the type check covers the changed modules plus their direct importers. `--commit` reads the working tree, `--push` adds unpushed commits, and an empty set runs every section. `--fast` skips types, inventory, advisories and the package summary. Each section records its seconds under `runs/state/logs/shared/review/`.
 - Staleness has one owner per question: which files to read and what moved since upstream is [file sets](../scripts/shared/file_sets.py), git only; whether inputs still match a recorded run is [staleness](../scripts/shared/staleness.py), content only, backing the live-suite stamps and the validation cache; evidence age is an age rule beside the evidence.
 - Live and measure work is scheduled from [TODO](../notes/TODO.md), never part of a code change. Levels: [tool inventory](../scripts/review/TOOLS.md#levels).
 - Prove a live configuration in seconds first: paths, ports, mode flags, one short request. A misconfiguration must fail immediately.

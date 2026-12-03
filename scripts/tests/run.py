@@ -11,21 +11,18 @@ from scripts.tests.registry import TEST_CLASSES
 from scripts.tests.scoped_selection import select_test_classes
 
 if __name__ == "__main__":
-    if consent.manual_refused(sys.argv[1:]):
+    if consent.full_run_refused("scripts.tests.run", sys.argv[1:]):
         print(
             "[REFUSE] the suite runs at commit (--commit, pre-commit hook) and at push "
-            "(--push, pre-push hook); it is not a by-hand command. Pass --manual to run it "
-            "anyway, or run one pytest file when iterating.",
+            f"(--push, pre-push hook); {consent.FLAG} is not a bypass for this entry point. Run one "
+            "pytest file when iterating.",
             flush=True,
         )
         raise SystemExit(2)
     pushing = "--push" in sys.argv[1:]
     committing = "--commit" in sys.argv[1:]
     # - the suite's own parser must not see the stage flag
-    sys.argv = [
-        sys.argv[0],
-        *[argument for argument in sys.argv[1:] if argument not in ("--push", "--commit", "--manual")],
-    ]
+    sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument not in ("--push", "--commit")]]
     arguments = sys.argv[1:]
     with timed("default regressions"):
         # - --push is the pre-push stage: every class when a code change is unpushed, none when only

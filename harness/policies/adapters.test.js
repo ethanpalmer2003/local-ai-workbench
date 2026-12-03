@@ -191,6 +191,10 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
     async () => before({ tool: 'shell', input: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` }, sessionID }),
     /Progress-hiding pipe/,
   );
+  await assert.rejects(
+    async () => before({ tool: 'shell', input: { command: 'python -m scripts.review --all' }, sessionID }),
+    /hook-only/,
+  );
 
   await prompt({ sessionID, prompt: { text: 'where is the caller of launch_module' } });
   await assert.rejects(async () => before({ tool: 'read', input: { path: 'README.md' }, sessionID }), /Retrieval gate/);
