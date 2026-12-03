@@ -9,6 +9,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from scripts.benchmarks.inference_engines import loom_probe
 from scripts.benchmarks.shared.paths import dated_run
 from scripts.config import project_config as project_cfg
 
@@ -92,7 +93,7 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
     logs = run_dir / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     info_exe = project_cfg.FRAMEWORKS_DIR / "loom" / "tools" / "amdf-info.exe"
-    serve_exe = project_cfg.FRAMEWORKS_DIR / "loom" / "serve" / "loom-serve.exe"
+    serve_exe = loom_probe.serve_exe()
     if not info_exe.is_file() or not serve_exe.is_file():
         return {
             "key": retest.key,
@@ -111,14 +112,20 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
     )
     (logs / "amdf-info.json").write_text(info.stdout + info.stderr, encoding="utf-8")
     port = _free_port()
-    process = subprocess.Popen(
-        [str(serve_exe), "--device=amdgpu", f"--listen=127.0.0.1:{port}"],
-        cwd=BASE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
+    command = [str(serve_exe), "--device=amdgpu", f"--listen=127.0.0.1:{port}"]
+    # - a cached model makes the retest read a registration, which is what a failed lowering shows in
+    if loom_probe.MODEL.is_file():
+        command.append(f"--model={loom_probe.MODEL}")
+    process = subprocess.Popen(command, cwd=BASE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    registrations: list[loom_probe.Registration] = []
+    model_probed = loom_probe.MODEL.is_file()
     try:
+        read = loom_probe.reader(port)
+        wait_started = time.monotonic()
+        while read() is None and process.poll() is None and time.monotonic() - wait_started < 20:
+            time.sleep(loom_probe.POLL_SECONDS)
+        if process.poll() is None and model_probed:
+            registrations = loom_probe.await_registration(read)
         output = _collect(process, timeout=20)
         # - the server exits when the AMD device cannot open; staying up is the fix
         code = process.returncode or 1
@@ -131,12 +138,14 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
             output = _collect(process, timeout=10)
         code = 0
     (logs / "loom-serve.log").write_text(output, encoding="utf-8")
+    registered = not model_probed or (bool(registrations) and all(row.state == "ready" for row in registrations))
     return {
         "key": retest.key,
         "label": retest.label,
-        "status": "passed" if code == 0 and info.returncode == 0 else "failed",
+        "status": "passed" if code == 0 and info.returncode == 0 and registered else "failed",
         "exit_code": code,
         "amdf_info_exit": info.returncode,
+        "registrations": [row.__dict__ for row in registrations],
         "seconds": round(time.perf_counter() - started, 2),
     }
 

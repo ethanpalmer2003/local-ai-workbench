@@ -7,6 +7,7 @@ import { scanRefusal, unboundedScan } from './deep_scan.js';
 import { fullRunRefusal } from './full_runs.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { outputPipeRefusal } from './output_pipes.js';
+import { LONG_MS, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 
 // - a workspace spelled the way a checkout is portable: the policy reads its root from the caller, so a
@@ -64,6 +65,25 @@ test('full gate and suite commands are refused, single checks are not', () => {
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
   assert.equal(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
   assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+});
+
+test('a probe script outside the repository is refused, one inside is allowed', () => {
+  const shell = (command, extra = {}) => ({ tool: 'shell', input: { command, ...extra } });
+  assert.equal(outsideScript(WORKSPACE, 'D:/scratch/probe.py'), true);
+  assert.equal(outsideScript(WORKSPACE, 'D:/work/repo/runs/state/temp/probe.py'), false);
+  assert.notEqual(probeRefusal({ tool: 'write', input: { path: 'D:/scratch/probe.py', content: 'print(1)' } }, WORKSPACE), '');
+  assert.notEqual(probeRefusal(shell('python D:/scratch/probe.py --budget 270'), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe'), WORKSPACE), '');
+});
+
+test('a foreground command asking for more than two minutes needs a repository runner', () => {
+  const shell = (command, timeout) => ({ tool: 'shell', input: { command, timeout } });
+  assert.notEqual(probeRefusal(shell('python scripts/probe.py', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('bat/build_frameworks.bat --build', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('python -m pytest scripts/tests/cases/review', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('git commit -m message', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(probeRefusal({ tool: 'shell', input: { command: 'python scripts/probe.py', timeout: LONG_MS, background: true } }, WORKSPACE), '');
 });
 
 test('a code question arms the gate and an index lookup disarms it', () => {
