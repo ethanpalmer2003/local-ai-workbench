@@ -23,7 +23,7 @@ Retest after an update and keep the first failing line.
 | Engine | What fails | Why it may clear |
 | --- | --- | --- |
 | Loom | `loom-serve` finds no AMD endpoint; the CPU path is unfinished | the AMDF device layer is new and still moving |
-| HRX | `hrx-info` reports `amdgpu: 0 devices` | the HRX runtime is a cutting-edge fork awaiting its device fix |
+| [HRX](../../config/llamacpp/HRX.md) | `hrx-info` reports `amdgpu: 0 devices`; the three registered fixes drift against the 2026-12-03 head | the HRX runtime is a cutting-edge fork awaiting its device fix |
 
 ## Blocked
 
@@ -42,7 +42,7 @@ Queued or deferred, with no blocker yet:
 
 - RustingStrata and LexiEngine are trial candidates in [TRIAL-ENGINES.md](TRIAL-ENGINES.md).
 - Text generation WebUI has a portable Windows zip but no planned install.
-- GAIA's gaiacpp is an agent harness, not an engine; it calls Lemonade Server for the model.
+- GAIA's gaiacpp is an agent harness, not an engine; its standalone binary is tracked as a release asset, while the desktop app updates itself.
 
 ## Updating and retesting
 
@@ -57,7 +57,7 @@ it does not update everything on this page.
 | HRX | [HRX merge/build](../../download/frameworks/UPDATES.md#hrx); disabled in routine updates | broken retest after the build |
 | Strata | update inside the app | working retest |
 | Lemonade Server | its own installer; no catalog row | working retest |
-| GAIA / gaiacpp | its own installer; not tracked | not measured |
+| GAIA / gaiacpp | `bat/update_frameworks.bat` (standalone binary); the desktop app updates itself | not measured |
 
 The [broken retest](../../../bat/benchmarks/retest_broken_llm_engines.bat) is the default: Loom and HRX
 only. The [working retest](../../../bat/benchmarks/retest_working_llm_engines.bat) re-runs a short arm for

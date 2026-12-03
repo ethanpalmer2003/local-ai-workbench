@@ -382,6 +382,13 @@ class FrameworkUpdateSources(unittest.TestCase):
             all(tool.category == "loom" and tool.in_use for tool in cfg.TOOLS if tool.name.startswith("loom/"))
         )
 
+    def test_the_gaia_catalog_tracks_the_standalone_windows_zip(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "gaia/gaiacpp")
+        self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
+        self.assertEqual(tool.asset_pattern, r"^gaiacpp-windows-x64\.zip$")
+        self.assertEqual(tool.exe, "gaiacpp.exe")
+        self.assertTrue(tool.in_use)
+
     def test_the_loom_sdk_install_records_where_pip_put_the_console_script(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
