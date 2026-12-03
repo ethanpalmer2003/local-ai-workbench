@@ -32,9 +32,10 @@ through the AudioCpp proxy, which strips `voice` for preset-voice models.
 
 ## Backends
 
-Vulkan is the default backend, and both release arms are installed from their zips. Three screens put Vulkan
-at RTF 0.34-0.39 against 0.42-0.47 on the ROCm release, so the ROCm arm runs only when asked with
-`--backend rocm-release`. Its zip is `audiocpp/rocm`, the `-rocblas-test` asset in
+Vulkan is the default backend, and both release arms are installed from their zips. The 2026-12-03 screen of
+0.9.7 put Vulkan at RTF 0.34 against 0.76 on the ROCm release arm (three requests each, same text), so the
+ROCm arm runs only when asked with `--backend rocm-release`; it also returned shorter audio for that text,
+1.92 s against 2.56 s. Its zip is `audiocpp/rocm`, the `-rocblas-test` asset in
 `frameworks/audiocpp/rocm`; installed 2026-12-03 as audio.cpp 0.9.7 at `b913f2e`, which reports
 `hip_backend: dynamic` and loads rocBLAS from the local ROCm 10.2 install, so `--version` prints
 `backends: cpu,hip` there. The third arm, a local build against the installed ROCm 10.2, is parked as a

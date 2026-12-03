@@ -316,8 +316,8 @@ def run_backend(
     }
 
 
-# - Vulkan is the shipped backend: three screens measured RTF 0.34-0.39 against 0.42-0.47 on the ROCm
-#   release, so that arm runs only when asked with --backend rocm-release
+# - Vulkan is the shipped backend: the 2026-12-03 0.9.7 screen measured RTF 0.34 on Vulkan against 0.76 on
+#   the ROCm release, so that arm runs only when asked with --backend rocm-release
 DEFAULT_BACKENDS = ("vulkan",)
 LIMITATIONS = (
     "Offline generation only; one short prompt with the recorded sample count per backend. "
