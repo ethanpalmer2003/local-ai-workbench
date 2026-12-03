@@ -707,8 +707,8 @@
     {
       "category": "llms",
       "group": "llamacpp",
-      "label": "llamacpp/ukisai_Swift-Inkling-2-GSQ-RCO-IQ3_S",
-      "filename": "coding_models/Swift-Inkling-2-GSQ-RCO-IQ3_S.gguf",
+      "label": "llamacpp/ista_Swift-Inkling-2-Mini-IQ3_S",
+      "filename": "coding_models/Swift-Inkling-2-Mini-ISTA-IQ3_S.gguf",
       "url": "https://huggingface.co/ukisai/Swift-Inkling-2-GSQ-RCO-GGUF/resolve/main/Swift-Inkling-2-GSQ-RCO-IQ3_S.gguf",
       "in_use": false,
       "notes": "ukisai Swift-tuned Inkling-2 at IQ3_S (11.4 GB, GSQ-RCO mix with a v1 imatrix). Downloaded 2026-12-03 as the larger Swift candidate: it trades VRAM for quality against the installed Unsloth IQ3_XXS.",
@@ -719,7 +719,7 @@
     {
       "category": "llms",
       "group": "llamacpp",
-      "label": "llamacpp/ukisai_Swift-Inkling-2-Mini-IQ3_XXS",
+      "label": "llamacpp/Swift-Inkling-2-Mini-IQ3_XXS",
       "filename": "coding_models/Swift-Inkling-2-Mini-IQ3_XXS.gguf",
       "url": "https://huggingface.co/ukisai/Swift-Inkling-2-Mini-GGUF/resolve/main/Swift-Inkling-2-Mini-IQ3_XXS.gguf",
       "in_use": false,

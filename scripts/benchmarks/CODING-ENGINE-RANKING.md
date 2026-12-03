@@ -37,20 +37,22 @@ Mainline b12602 loaded the `Mainline_Support` copy and answered nothing; b12651 
 
 ## Swift-tuned Inkling 2 Mini (2026-12-03)
 
-Three arms on the same `inkling-q3.ini` at 32K, `vulkan` build 12969 (74e7f4465), one repeat per task:
+`ista_Swift-Inkling-2-Mini-IQ3_S` keeps ISTA's per-tensor allocation with the 97 Swift tensors swapped in;
+`Swift-Inkling-2-Mini-IQ3_XXS` is a plain llama.cpp quant of the Swift weights. The baseline is `inkling`.
+
+Speed on `vulkan` 12969 at 32K, one repeat, each arm on its declared preset (baseline temperature 1.0,
+top-p 1.0, top-k 0; both Swift arms temperature 1.0, top-p 0.95, top-k 20, `reasoning_effort=max`):
 
 | Arm | Weights | Startup | Cold prefill | Decode | TTFT |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `inkling` | Unsloth IQ3_XXS, 11.66 GB | 12.8 s | 846 tok/s | 51.8 tok/s | 0.143 s |
-| `inkling-swift-iq3s` | GSQ-RCO IQ3_S, 11.43 GB | 7.7 s | 959 tok/s | 54.0 tok/s | 0.143 s |
-| `inkling-swift-mini` | Swift Mini IQ3_XXS, 13.31 GB | 7.6 s | 1002 tok/s | 53.0 tok/s | 0.137 s |
+| `inkling` | Unsloth IQ3_XXS, 11.66 GB | 6.6 s | 982 tok/s | 51.0 tok/s | 0.132 s |
+| `inkling-swift-ista-iq3s` | ISTA IQ3_S, 11.43 GB | 6.6 s | 1003 tok/s | **53.7 tok/s** | 0.137 s |
+| `inkling-swift-iq3xxs` | IQ3_XXS, 13.31 GB | 7.7 s | **1026 tok/s** | 52.8 tok/s | 0.137 s |
 
-Speed separates them by at most 4 percent. The `chunk(text, limit)` answer does. The baseline packs
-whitespace-separated words up to a character limit and hard-splits a word longer than the limit; IQ3_S reads
-`limit` as a word count and returns nested lists; the Swift Mini packs characters but leaves an oversized
-word over the limit. The baseline is the only answer that keeps the limit for every input. IQ3_S is fastest
-because it answers without a visible reasoning pass, not because it codes better: 4.6 s against 12.2 s and
-8.7 s.
+Under 5 percent apart, so the `chunk(text, limit)` answer decides it. The baseline answered in JavaScript
+but split an over-long word; the ISTA arm answered in Python yet left the word oversized; the IQ3_XXS arm
+answered in Python and raised instead of exceeding the limit. The Swift arms also answered slower: 23.3 s
+and 25.7 s against 12.8 s.
 
 ## What to run
 
