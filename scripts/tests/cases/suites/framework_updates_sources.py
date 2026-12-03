@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import os
 import re
 import shutil
 import sys
@@ -17,6 +18,7 @@ from scripts.download.frameworks import build_frameworks as build_all
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
+from scripts.download.frameworks.asr import whispercpp as whisper_build
 from scripts.download.frameworks.audiocpp import updates as audiocpp_updates
 from scripts.download.frameworks.llamacpp import rdna_release
 from scripts.download.frameworks.loom import updates as loom_updates
@@ -135,14 +137,43 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_build_command_targets_are_the_sources_compiled_by_hand(self):
         targets = build_all.targets()
-        self.assertEqual([target.name for target in targets], ["audiocpp", "avalon", "hrx", "rdna"])
+        self.assertEqual([target.name for target in targets], ["audiocpp", "avalon", "hrx", "rdna", "whisper"])
         self.assertEqual(targets[1].build_command[:2], ("cmake", "--build"))
         self.assertEqual(targets[0].binary, project_cfg.AUDIOCPP_ROCM_BUILD_DIR / "audiocpp_server.exe")
         self.assertIn("scripts.download.frameworks.audiocpp.updates", targets[0].build_command)
+        self.assertIn("scripts.download.frameworks.asr.whispercpp", targets[4].build_command)
+
+    def test_the_whisper_build_compiles_the_newest_checkout_without_checking_upstream(self):
+        with (
+            patch.object(whisper_build, "build_checkout") as build,
+            patch.object(whisper_build, "latest_source_tag") as upstream,
+        ):
+            self.assertEqual(whisper_build.main(["--build"]), 0)
+        build.assert_called_once()
+        upstream.assert_not_called()
+
+    def test_the_newest_whisper_checkout_is_the_one_built(self):
+        tool = whisper_build.build_tool()
+        with CasePaths(__file__).temporary_directory() as folder:
+            additions = Path(folder)
+            older = additions / "source-b100"
+            newer = additions / "source-b200"
+            older.mkdir()
+            newer.mkdir()
+            os.utime(older, (1_000_000, 1_000_000))
+            os.utime(newer, (1_000_100, 1_000_100))
+            with patch.object(whisper_build.project_cfg, "framework_install_dir", return_value=additions):
+                self.assertEqual(whisper_build.newest_checkout(tool), newer)
+
+    def test_a_build_target_may_name_its_own_commit(self):
+        target = build_all.BuildTarget(
+            "fixture", "Fixture", (), Path("binary.exe"), ("true",), Path("."), commit=lambda: "abc"
+        )
+        self.assertEqual(build_all.source_commit(target), "abc")
 
     def test_a_plain_build_skips_the_deferred_audiocpp_arm(self):
         self.assertEqual(
-            [target.name for target in build_all.buildable(build_all.targets())], ["avalon", "hrx", "rdna"]
+            [target.name for target in build_all.buildable(build_all.targets())], ["avalon", "hrx", "rdna", "whisper"]
         )
         self.assertEqual([target.name for target in build_all.buildable(build_all.targets(["audiocpp"]))], [])
         self.assertEqual([target.name for target in build_all.targets(["audiocpp"])], ["audiocpp"])
