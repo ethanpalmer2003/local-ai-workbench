@@ -15,6 +15,7 @@
 - Every GitHub API call goes through [github.py](github.py), which reads `GITHUB_TOKEN` from `scripts/.env`. Without it, checks share GitHub's anonymous 60 requests/hour limit and start failing as `rate limit exceeded`.
 - Detailed logs: `runs/state/logs/shared/framework_updates/`. Native/backend work requires the documented execution context.
 - Status detail: `source missing` means the checkout is absent and will be cloned; `local build` means the source is current but the binary is stale until it is compiled.
+- Local version reads are cached by executable size, mtime and version pattern; a ComfyUI custom-node drift check runs four lookups at once.
 - Verify advertised archive SHA256 before replacement; preserve previous installs in trash. Before applying, stop processes using selected update targets (including child processes); if shutdown fails, block all updates. Unrelated services are left running.
 - Date-based packages track release timestamp and asset name. Installers run only where the entry declares it: Handy's portable setup (only while the app is missing) and the Electron coding-agent apps, each installed silently and the resulting version re-read; a running app is stopped first. Strata is not checked here: update it in its own app.
 - Source entries: `SOURCE UPDATE AVAILABLE; BUILD REQUIRED` (clean checkout, recompile required), `UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED` (local patches first), or a replayed local commit where `rebase_local` is set.
