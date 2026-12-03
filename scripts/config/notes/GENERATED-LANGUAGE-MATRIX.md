@@ -17,7 +17,6 @@ open question, and no per-language measurement exists.
 | Parakeet TDT/CTC 110M | asr | yes |  |  |  |  | 1 | declared |
 | Gemma 4 E4B audio | asr |  |  |  |  |  | unknown | declared |
 | Ming 3.0 Audio Tiny | asr+tts | yes |  |  |  |  | 2 | declared |
-| Higgs Audio v3 STT | asr | yes |  |  |  |  | 1 | declared |
 | Kokoro v1.0 / 82M | tts | yes | yes | yes | yes |  | 8 | declared |
 | Piper Lessac medium | tts | yes |  |  |  |  | 1 | declared |
 | Piper Lessac high | tts | yes |  |  |  |  | 1 | declared |
@@ -28,6 +27,6 @@ open question, and no per-language measurement exists.
 | Cohere Transcribe 03-2026 | asr | yes | yes | yes | yes | yes | 14 | declared |
 | Granite Speech 5.0 2B | asr | yes | yes | yes | yes | yes | 6 | declared |
 
-20 speech checkpoints; practice languages are en, es, fr, ja, de.
+19 speech checkpoints; practice languages are en, es, fr, ja, de.
 `Declared` counts listed languages; `Tiers` names coverage tiers where a checkpoint publishes them.
 Unknown: Gemma 4 E4B audio.

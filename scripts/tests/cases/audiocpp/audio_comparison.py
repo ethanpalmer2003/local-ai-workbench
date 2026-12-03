@@ -144,7 +144,7 @@ class AudioComparison(unittest.TestCase):
                             {"id": cfg.AudiocppModel.BREEZE_TTS.value, "path": "breeze.gguf"},
                             {"id": cfg.AudiocppModel.FISH_DRAMA3_Q2.value, "path": "missing.gguf"},
                             {"id": cfg.AudiocppModel.BREEZE_DESIGN.value, "path": "breeze.gguf"},
-                            {"id": "asr/audiocpp/higgs-audio-v3-stt-q8_0", "path": "breeze.gguf"},
+                            {"id": model_cfg.ModelId.ASR_AUDIOCPP_QWEN3_ASR_1_7B_Q8_0.value, "path": "breeze.gguf"},
                         ]
                     }
                 ),

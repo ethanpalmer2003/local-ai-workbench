@@ -880,28 +880,6 @@
       ]
     },
     {
-      "distribution": "higgs-v3-stt",
-      "name": "Higgs Audio v3 STT",
-      "tasks": [
-        "asr"
-      ],
-      "model_ids": [
-        "asr/audiocpp/higgs-audio-v3-stt-q8_0"
-      ],
-      "languages": [
-        "en"
-      ],
-      "locales": [],
-      "dialects": [],
-      "notes": "English in card/spec; a multilingual Whisper encoder does not imply multilingual output.",
-      "sources": [
-        {
-          "url": "https://huggingface.co/bosonai/higgs-audio-v3-stt",
-          "revision": "2ffd1aa39f5a1266931e405cba12e404a9f994b2"
-        }
-      ]
-    },
-    {
       "distribution": "kokoro-v1",
       "name": "Kokoro v1.0 / 82M",
       "practice_default_language": "fr",

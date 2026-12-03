@@ -228,18 +228,6 @@
     },
     {
       "category": "asr",
-      "group": "asr/audiocpp",
-      "label": "asr/audiocpp/higgs-audio-v3-stt-q8_0",
-      "filename": "higgs-audio-v3-stt-q8_0.gguf",
-      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/main/Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-q8_0.gguf",
-      "in_use": true,
-      "notes": "",
-      "sha256": "4149e682017512daa2ef6d3e63ea3e1e4d1ddc650f5e0a8a922adb3d873bd849",
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "asr",
       "group": "audiocpp",
       "label": "audiocpp/silero-vad",
       "filename": "silero-vad/silero_vad_16k.safetensors",
