@@ -313,6 +313,13 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertIn("2.0 s", text)
         self.assertIn("| total", text)
 
+    def test_a_single_tool_timing_does_not_add_a_duplicate_total(self):
+        summary = updater.UpdateSummary()
+        summary.timings["benchmarks/demo"] = {"check": 1.5}
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            summary.print_timings()
+        self.assertNotIn("| total", output.getvalue())
+
     def test_a_current_only_table_drops_the_detail_column(self):
         summary = updater.UpdateSummary()
         tool = cfg.ToolSpec("benchmarks/demo", "", cfg.ReleaseType.SOURCE, category="other")

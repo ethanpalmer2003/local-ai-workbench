@@ -109,7 +109,8 @@ class UpdateSummary:
             )
         check = sum(values.get("check", 0.0) for values in self.timings.values())
         update = sum(values.get("update", 0.0) for values in self.timings.values())
-        rows.append(("total", f"{check:.1f} s", f"{update:.1f} s"))
+        if len(self.timings) > 1:
+            rows.append(("total", f"{check:.1f} s", f"{update:.1f} s"))
         print("\n=== TIMINGS ===")
         print(render_table(rows, ("tool", "check", "update")))
 
