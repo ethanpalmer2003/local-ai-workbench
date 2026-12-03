@@ -4,6 +4,7 @@ import json
 import os
 import platform
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict, cast
 
@@ -27,6 +28,37 @@ MAX_RUNS = 25
 MAX_LOGS = 80
 MAX_TAIL_BYTES = 64 * 1024
 MAX_LOG_DEPTH = 4
+
+
+@dataclass(frozen=True)
+class ServiceEndpoint:
+    """One configured service endpoint; the single place its port and role live."""
+
+    label: str
+    role: str
+    port: int
+    backend: str | None = None
+    internal_port: int | None = None
+
+
+SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
+    "llamacpp": ServiceEndpoint("llama.cpp", "chat/coding", cfg.LLAMACPP_SERVICE.port, "llamacpp"),
+    "audiocpp": ServiceEndpoint(
+        "AudioCpp", "speech", cfg.AUDIOCPP_SERVICE.port, "audiocpp", cfg.AUDIOCPP_SERVICE.internal_port
+    ),
+    "sdcpp": ServiceEndpoint("sd.cpp", "images", cfg.SDCPP_SERVICE.port, "sdcpp", cfg.SDCPP_SERVICE.internal_port),
+    "koboldcpp": ServiceEndpoint(
+        "KoboldCpp",
+        "chat/speech",
+        cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["port"]),
+        "koboldcpp",
+        cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+    ),
+    "practice": ServiceEndpoint(
+        "Speech practice", "page", cfg.LLAMACPP_PRACTICE.port, None, cfg.LLAMACPP_PRACTICE.internal_port
+    ),
+    "strata": ServiceEndpoint("Strata", "chat", cfg.STRATA_SERVICE.port, "strata"),
+}
 
 
 class ModelRow(TypedDict):
@@ -142,22 +174,19 @@ def _service(
     }
 
 
+def service_endpoint(service_id: str) -> str:
+    """The readiness URL of one configured service."""
+    endpoint = SERVICE_ENDPOINTS[service_id]
+    if endpoint.backend:
+        return ready_url(endpoint.backend, endpoint.port)
+    return f"http://127.0.0.1:{endpoint.port}/"
+
+
 def service_rows() -> list[ServiceRow]:
     """Configured services and their current readiness, without starting or stopping anything."""
-    kobold_port = cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["port"])
     return [
-        _service("llamacpp", "llama.cpp", "chat/coding", cfg.LLAMACPP_SERVICE.port, "llamacpp"),
-        _service(
-            "audiocpp", "AudioCpp", "speech", cfg.AUDIOCPP_SERVICE.port, "audiocpp", cfg.AUDIOCPP_SERVICE.internal_port
-        ),
-        _service("sdcpp", "sd.cpp", "images", cfg.SDCPP_SERVICE.port, "sdcpp", cfg.SDCPP_SERVICE.internal_port),
-        _service(
-            "koboldcpp", "KoboldCpp", "chat/speech", kobold_port, "koboldcpp", cfg.KOBOLDCPP_SERVICE.streaming_ui_port
-        ),
-        _service(
-            "practice", "Speech practice", "page", cfg.LLAMACPP_PRACTICE.port, None, cfg.LLAMACPP_PRACTICE.internal_port
-        ),
-        _service("strata", "Strata", "chat", cfg.STRATA_SERVICE.port, "strata"),
+        _service(service_id, endpoint.label, endpoint.role, endpoint.port, endpoint.backend, endpoint.internal_port)
+        for service_id, endpoint in SERVICE_ENDPOINTS.items()
     ]
 
 
