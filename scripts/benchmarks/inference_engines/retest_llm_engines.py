@@ -155,11 +155,14 @@ def run(kind: str) -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
     report: dict[str, object] = {"set": kind, "started": time.time(), "results": []}
     results: list[dict[str, object]] = []
+    recorded = time.strftime("%Y-%m-%d")
     for retest in retests:
         print(f"\n=== {retest.label} ===", flush=True)
         result = _run_loom(retest, run_dir) if retest.probe == "loom" else _run_command(retest, run_dir)
+        # - a verdict without its date reads as current later; the doc row quotes this one
+        result["recorded"] = recorded
         results.append(result)
-        print(f"[{str(result['status']).upper()}] {retest.label}: {result['seconds']} s", flush=True)
+        print(f"[{str(result['status']).upper()}] {retest.label}: {result['seconds']} s as of {recorded}", flush=True)
     report["results"] = results
     report["passed"] = all(row["status"] == "passed" for row in results)
     (run_dir / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
