@@ -132,20 +132,6 @@
       "limits": "Not measured on our Q8 speech.cpp conversion."
     },
     {
-      "model_ids": [
-        "asr/audiocpp/higgs-audio-v3-stt-q8_0"
-      ],
-      "publisher_model": "bosonai/higgs-audio-v3-stt",
-      "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
-      "observed_date": "2026-10-28",
-      "verification": "user-provided leaderboard snapshot; aggregate not independently reproduced",
-      "benchmark": "Open ASR leaderboard; tab/dataset selection not fully captured",
-      "reported_rank": 18,
-      "reported_average_wer_percent": 5.92,
-      "limits": "Publisher warns leaderboard results predate its June 2026 checkpoint update. GGUF conversion revision/parity unknown.",
-      "checkpoint_warning_source": "https://huggingface.co/bosonai/higgs-audio-v3-stt"
-    },
-    {
       "model_ids": [],
       "publisher_model": "nvidia/Nemotron-3.5-Transcribe-30B-A4B",
       "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",

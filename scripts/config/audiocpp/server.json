@@ -5,13 +5,6 @@
   "lazy_load": true,
   "models": [
     {
-      "id": "asr/audiocpp/higgs-audio-v3-stt-q8_0",
-      "family": "higgs_audio_stt",
-      "path": "{AI_ROOT}/data/huggingface/models/asr/audiocpp/higgs-audio-v3-stt-q8_0.gguf",
-      "task": "asr",
-      "mode": "offline"
-    },
-    {
       "id": "audiocpp/breeze-tts-2-q4_0",
       "family": "breeze_tts",
       "path": "{AI_ROOT}/data/huggingface/models/audiocpp/breeze-tts-2-q4_0.gguf",
