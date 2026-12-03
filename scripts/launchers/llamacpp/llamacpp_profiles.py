@@ -80,13 +80,18 @@ INKLING_BASE = model_base(model_cfg.path("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3
 INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": ContextSize.K32})
 
 # --- Swift-tuned Inkling 2 candidates ---------------------------------
-# - both keep the installed arm's 32K context so the screen changes only the weights
-SWIFT_INKLING_IQ3_S = model_base(model_cfg.path("llamacpp/ukisai_Swift-Inkling-2-GSQ-RCO-IQ3_S").name, "inkling-q3.ini")
-SWIFT_INKLING_IQ3_S_32K = with_extra(SWIFT_INKLING_IQ3_S, **{"ctx-size": ContextSize.K32})
-SWIFT_INKLING_MINI_IQ3_XXS = model_base(
-    model_cfg.path("llamacpp/ukisai_Swift-Inkling-2-Mini-IQ3_XXS").name, "inkling-q3.ini"
+# - both are Swift Inkling 2 Mini; the upstream card recommends temperature 1.0, top-k 20, top-p 0.95,
+#   min-p 0.0 with thinking on at maximum effort, which `swift-inkling.ini` carries
+SWIFT_INKLING_IQ3_S = with_extra(
+    model_base(model_cfg.path("llamacpp/ista_Swift-Inkling-2-Mini-IQ3_S").name, "swift-inkling.ini"),
+    **{"reasoning-effort": "max"},
 )
-SWIFT_INKLING_MINI_IQ3_XXS_32K = with_extra(SWIFT_INKLING_MINI_IQ3_XXS, **{"ctx-size": ContextSize.K32})
+SWIFT_INKLING_IQ3_S_32K = with_extra(SWIFT_INKLING_IQ3_S, **{"ctx-size": ContextSize.K32})
+SWIFT_INKLING_IQ3_XXS = with_extra(
+    model_base(model_cfg.path("llamacpp/Swift-Inkling-2-Mini-IQ3_XXS").name, "swift-inkling.ini"),
+    **{"reasoning-effort": "max"},
+)
+SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": ContextSize.K32})
 
 
 # --- selected ----------------------------------------------------------
@@ -108,8 +113,8 @@ LLAMACPP_BENCHMARK_PROFILES: dict[str, LLMProfile] = {
     "swift15-f16-kv": SWIFT15_F16_KV,
     "swift15-noreason": SWIFT15_NOREASON,
     "swift15-nofa": SWIFT15_NOFA,
-    "inkling-swift-iq3s": SWIFT_INKLING_IQ3_S_32K,
-    "inkling-swift-mini": SWIFT_INKLING_MINI_IQ3_XXS_32K,
+    "inkling-swift-ista-iq3s": SWIFT_INKLING_IQ3_S_32K,
+    "inkling-swift-iq3xxs": SWIFT_INKLING_IQ3_XXS_32K,
 }
 # - one merge of the launcher's profiles and the benchmark-only ones: a benchmark addresses both by name
 ALL_LLAMACPP_PROFILES: dict[str, LLMProfile] = {**LLAMACPP_PROFILES, **LLAMACPP_BENCHMARK_PROFILES}
