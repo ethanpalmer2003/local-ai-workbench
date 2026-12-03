@@ -318,6 +318,11 @@ def main() -> None:
     parser.add_argument(
         "--merge", action="store_true", help="Fetch and merge upstream, stopping on dirty checkouts or conflicts"
     )
+    parser.add_argument(
+        "--with-fixes",
+        action="store_true",
+        help="Apply the local HRX fix registry after merging; the default builds upstream alone.",
+    )
     parser.add_argument("--install", action="store_true", help="Run full correctness checks and install with rollback")
     parser.add_argument("--jobs", type=int, default=8)
     args = parser.parse_args()
@@ -336,8 +341,11 @@ def main() -> None:
     paths.create()
     if args.merge:
         merge_sources(paths)
-        if fixes.ensure():
-            raise RuntimeError("A required HRX fix could not be applied; see the messages above")
+        if args.with_fixes:
+            if fixes.ensure():
+                raise RuntimeError("A required HRX fix could not be applied; see the messages above")
+        else:
+            print("[INFO] local HRX fixes are deferred; building upstream alone", flush=True)
     if not args.validate_only:
         build(paths, args.jobs)
     candidate = stage_candidate(paths)
