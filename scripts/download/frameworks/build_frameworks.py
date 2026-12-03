@@ -5,10 +5,12 @@ import json
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.download.frameworks.asr import whispercpp
 from scripts.shared import consent
 from scripts.shared.tables import render_table
 
@@ -23,6 +25,12 @@ HRX_ROOT = project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx"
 RDNA_SOURCE = project_cfg.LLAMACPP_FRAMEWORK_DIR / "rdna"
 
 
+def _whisper_commit() -> str | None:
+    """The commit of the checkout a Whisper build would compile."""
+    source = whispercpp.newest_checkout(whispercpp.build_tool())
+    return whispercpp.checkout_head(source) if source else None
+
+
 @dataclass(frozen=True)
 class BuildTarget:
     key: str
@@ -34,6 +42,8 @@ class BuildTarget:
     note: str = ""
     # - a deferred build only runs when it is named, so a plain build never starts a test arm
     deferred: bool = False
+    # - a target whose checkout is chosen at build time names its own commit instead of a fixed path
+    commit: Callable[[], str | None] | None = None
 
     @property
     def name(self) -> str:
@@ -80,6 +90,16 @@ TARGETS = (
         (sys.executable, "-m", "scripts.download.frameworks.llamacpp.rdna_build", "--build-llamacpp-rdna"),
         project_cfg.BASE_DIR,
     ),
+    BuildTarget(
+        "whisper",
+        "Whisper Vulkan",
+        (),
+        project_cfg.framework_install_dir("asr/whispercpp/vulkan-build") / "whisper-cli.exe",
+        (sys.executable, "-m", "scripts.download.frameworks.asr.whispercpp", "--build"),
+        project_cfg.BASE_DIR,
+        "compiles the newest source-b* checkout with the Vulkan SDK and Visual Studio tools",
+        commit=_whisper_commit,
+    ),
 )
 
 
@@ -111,6 +131,8 @@ def _save_state(state: dict[str, dict[str, object]]) -> None:
 
 
 def source_commit(target: BuildTarget) -> str | None:
+    if target.commit is not None:
+        return target.commit()
     commits = []
     for source in target.sources:
         if not source.is_dir():

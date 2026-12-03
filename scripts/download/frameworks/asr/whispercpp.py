@@ -1,18 +1,20 @@
 """Build the current upstream Whisper release for Windows Vulkan."""
 
+import argparse
 import hashlib
 import json
 import re
 import shutil
 import subprocess
+from importlib import import_module
 from pathlib import Path
 
 from scripts.benchmarks.shared.paths import dated_run
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import github, native_build
 from scripts.download.frameworks.native_build import run as run
-from scripts.download.frameworks.update_shared import UpdateError, replace_installation
-from scripts.download.frameworks.update_types import ToolSpec
+from scripts.download.frameworks.update_shared import UpdateError, replace_installation, staging_scope
+from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.launchers.runtime.execution_context import require_native_execution
 
 
@@ -110,31 +112,41 @@ def process(tool: ToolSpec, destination: Path, temporary: Path, check_only: bool
     print(f"Whisper {tag}: {commit}; {'current' if current else 'update available'}", flush=True)
     if current or check_only:
         return not current
-    context = dict(require_native_execution("Whisper native build/install"))
+    logs = _logs()
+    source = _checked_out_source(tool, tag, commit, logs)
+    _compile_and_install(tool, tag, commit, source, destination, temporary, logs)
+    return True
+
+
+def _logs() -> Path:
     logs = dated_run(project_cfg.component("asr/whispercpp").logs_dir / "builds")
     logs.mkdir(parents=True)
     print(f"[LOGS] {logs}", flush=True)
-    manifest = {
-        "repository": f"https://github.com/{tool.repo}",
-        "release_tag": tag,
-        "source_commit": commit,
-        "execution_context": context,
-    }
+    return logs
+
+
+def _compile_and_install(
+    tool: ToolSpec, tag: str, commit: str, source: Path, destination: Path, temporary: Path, logs: Path
+) -> None:
+    context = dict(require_native_execution("Whisper native build/install"))
     env, cmake, ninja, sdk = _toolchain()
     build = project_cfg.framework_install_dir(tool.source_checkout) / f"build-{tag}-vulkan"
-    source = _checked_out_source(tool, tag, commit, logs)
     configure = _configure_command(cmake, source, build, ninja)
     run(configure, logs / "configure.log", env, 180)
     build_command = [cmake, "--build", str(build), "--target", "whisper-cli", "whisper-server", "--parallel", "6"]
     run(build_command, logs / "build.log", env)
     staged = _staged_package(build, temporary, logs)
-    manifest.update(
-        backend="vulkan",
-        vulkan_sdk=str(sdk),
-        configure=configure,
-        build=build_command,
-        cmake_version=subprocess.check_output([cmake, "--version"], text=True).splitlines()[0],
-    )
+    manifest = {
+        "repository": f"https://github.com/{tool.repo}",
+        "release_tag": tag,
+        "source_commit": commit,
+        "execution_context": context,
+        "backend": "vulkan",
+        "vulkan_sdk": str(sdk),
+        "configure": configure,
+        "build": build_command,
+        "cmake_version": subprocess.check_output([cmake, "--version"], text=True).splitlines()[0],
+    }
     (staged / ".build_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     replace_installation(staged, destination)
     manifest["files_sha256"] = {
@@ -143,6 +155,75 @@ def process(tool: ToolSpec, destination: Path, temporary: Path, check_only: bool
         if file.suffix.lower() in (".exe", ".dll")
     }
     manifest["logs"] = str(logs)
-    marker.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (destination / ".build_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"[OK] {destination}", flush=True)
-    return True
+
+
+def build_tool() -> ToolSpec:
+    """The catalog row that compiles Whisper locally."""
+    asr_updates = import_module("scripts.download.frameworks.asr.updates")
+    for tool in asr_updates.TOOLS:
+        if tool.release_type is ReleaseType.NATIVE_BUILD:
+            return tool
+    raise UpdateError("No Whisper native-build entry in the framework catalog")
+
+
+def newest_checkout(tool: ToolSpec) -> Path | None:
+    """The newest local `source-<tag>` checkout, or None when the source was never cloned."""
+    if not tool.source_checkout:
+        return None
+    additions = project_cfg.framework_install_dir(tool.source_checkout)
+    checkouts = [path for path in additions.glob("source-*") if path.is_dir()]
+    return max(checkouts, key=lambda path: path.stat().st_mtime, default=None)
+
+
+def checkout_head(source: Path) -> str:
+    return subprocess.check_output(
+        ["git", "-c", f"safe.directory={source.as_posix()}", "-C", str(source), "rev-parse", "HEAD"],
+        text=True,
+        timeout=30,
+    ).strip()
+
+
+def build_checkout(tool: ToolSpec, destination: Path, temporary: Path) -> None:
+    """Compile the newest checkout as it stands; no network call and no source move."""
+    source = newest_checkout(tool)
+    if source is None:
+        raise UpdateError(
+            f"No Whisper source checkout under {project_cfg.framework_install_dir(tool.source_checkout or '')}; "
+            "run bat/update_frameworks.bat --only asr/whispercpp/vulkan-build first"
+        )
+    dirty = subprocess.check_output(
+        ["git", "-c", f"safe.directory={source.as_posix()}", "-C", str(source), "diff", "--name-only"],
+        text=True,
+        timeout=30,
+    ).strip()
+    if dirty:
+        raise UpdateError(f"Source has local changes; review before building: {dirty}")
+    tag = source.name.removeprefix("source-")
+    _compile_and_install(tool, tag, checkout_head(source), source, destination, temporary, _logs())
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Compile the newest Whisper checkout and install it, without checking upstream."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build", action="store_true", help="compile the newest local checkout and install it")
+    args = parser.parse_args(argv)
+    tool = build_tool()
+    if not args.build:
+        print(f"{tool.name}: add --build to compile its newest checkout")
+        return 0
+    destination = project_cfg.framework_install_dir(tool.name)
+    cache = project_cfg.component("shared").cache_dir / "whisper_build"
+    cache.mkdir(parents=True, exist_ok=True)
+    try:
+        with staging_scope(cache, prefix="whisper-") as folder:
+            build_checkout(tool, destination, folder)
+    except (UpdateError, subprocess.CalledProcessError) as error:
+        print(f"[FAIL] Whisper build: {error}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

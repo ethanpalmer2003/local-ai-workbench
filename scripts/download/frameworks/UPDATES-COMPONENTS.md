@@ -5,7 +5,7 @@ Per-component install and update specifics; commands, categories and the HRX not
 | Component | Maintenance |
 | --- | --- |
 | Parakeet CPU/Vulkan | Official Windows releases; `--only asr/parakeetcpp`. The streaming library is the release's `lib-win-cpu` asset installed into `cpu-stream/`, so no local build is pinned; [models/commands](../../launchers/asr/PARAKEET.md) |
-| Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`; source build with the normal check/apply plan; legacy prebuilt disabled |
+| Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`; source build with the normal check/apply plan, and `bat/build_frameworks.bat --only whisper` recompiles the newest checkout without checking upstream; legacy prebuilt disabled |
 | Handy | `--only asr/handy` downloads the installer and installs the portable app when missing; the app then uses its built-in updater; [portable setup](../../launchers/asr/HANDY.md) |
 | llama.cpp Vulkan | Official assets; ASR and coding share one install. Build ids `vulkan`, `rocm-lemonade` and `rocm-rdna` update from their releases, while `vulkan-1.1.0` and `vulkan-1.0.0` are deliberate pins that no update replaces |
 | rdna-boosts | The patch set comes from `patches.tar.gz` on the newest release of `stew675/llama-cpp-rdna-boosts`, tag recorded in its `release.json`, so [the build](../../download/frameworks/llamacpp/rdna_build.py) applies a named patch set instead of whatever `origin/main` held; it checks out that release's `base` commit first, so a new patch release names its own llama.cpp commit |
