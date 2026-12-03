@@ -23,7 +23,7 @@ failing run, so a retest that passes moves the row instead of leaving a claim th
 
 | Engine | Broken as of | What fails | Why it may clear |
 | --- | --- | --- | --- |
-| Loom | 2026-12-03, 0.3.0 | `loom-serve --device=amdgpu` exits 1 with `NOT_FOUND; no AMD endpoint matches` (`driver.c:844`), while `amdf-info` lists `gfx1102` and activates `rdna://0`; the CPU path is unfinished | the AMDF device layer is new and still moving |
+| Loom | 2026-12-03, 0.3.0 | `loom-run --list_devices=amdgpu` lists no device, so `loom-serve` exits with `NOT_FOUND; no AMD endpoint matches` (`driver.c:844`), while `amdf-info --device=rdna://1 --activate` returns `Activation: OK` on the RX 7800 XT; the CPU path is unfinished | the AMDF device layer is new and still moving; upstream lists RDNA 3 `gfx1100`-`gfx1103` as a primary Windows target |
 | [HRX](../../config/llamacpp/HRX.md) | 2026-12-03, source `bef40395` | `hrx-info` reports `amdgpu: 0 devices`; the three registered fixes drift against that head | the HRX runtime is a cutting-edge fork awaiting its device fix; build upstream alone first |
 
 ## Blocked
