@@ -32,6 +32,8 @@ class BuildTarget:
     command: tuple[str, ...]
     cwd: Path
     note: str = ""
+    # - a deferred build only runs when it is named, so a plain build never starts a test arm
+    deferred: bool = False
 
     @property
     def name(self) -> str:
@@ -51,6 +53,7 @@ TARGETS = (
         (sys.executable, "-m", "scripts.download.frameworks.audiocpp.updates", "--build"),
         project_cfg.BASE_DIR,
         "compiles the checkout as it stands with the ROCm HIP SDK and Visual Studio C++ tools",
+        deferred=True,
     ),
     BuildTarget(
         "avalon",
@@ -82,6 +85,11 @@ TARGETS = (
 
 def targets(only: list[str] | None = None) -> list[BuildTarget]:
     return [target for target in TARGETS if not only or target.key in only]
+
+
+def buildable(selected: list[BuildTarget]) -> list[BuildTarget]:
+    """The targets a plain build runs; a deferred one waits until it is named."""
+    return [target for target in selected if not target.deferred]
 
 
 def _state() -> dict[str, dict[str, object]]:
@@ -140,6 +148,9 @@ def check(targets: list[BuildTarget]) -> None:
             (target.name, state, (commit or "-")[:12], "yes" if target.binary.is_file() else "no", built or "-")
         )
     print(render_table(rows, ("target", "status", "source", "binary", "last build")))
+    deferred = [target for target in targets if target.deferred]
+    for target in deferred:
+        print(f"{target.name}: deferred ({target.note}); build it with --only {target.name}")
 
 
 def _record(target: BuildTarget, commit: str, seconds: float) -> None:
@@ -215,9 +226,17 @@ def main(argv: list[str] | None = None) -> int:
     if not args.build:
         check(selected)
         return 0
-    if not args.dry_run and not consent.ask("Framework build", BUILD_SECONDS * max(1, len(selected)), args.yes):
+    # - a plain build leaves the deferred arms alone; naming one with --only runs it
+    to_build = selected if args.only else buildable(selected)
+    if len(to_build) != len(selected):
+        names = ", ".join(target.name for target in selected if target not in to_build)
+        print(f"Deferred, not built: {names} (name it with --only to run it)")
+    if not to_build:
+        print("Nothing to build.")
+        return 0
+    if not args.dry_run and not consent.ask("Framework build", BUILD_SECONDS * len(to_build), args.yes):
         return 1
-    return 1 if run_builds(selected, foreground=not args.detach, dry_run=args.dry_run) else 0
+    return 1 if run_builds(to_build, foreground=not args.detach, dry_run=args.dry_run) else 0
 
 
 if __name__ == "__main__":

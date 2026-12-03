@@ -41,10 +41,8 @@ TOOLS = [
         "audiocpp_server.exe",
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
-        asset_pattern=r"^audio-.*-bin-windows-x64-rocm[\d.]+(?:-test)?\.zip$",
-        # - the 10.2 HIP build is newer than this rocm10.0.0-test zip, so the release is parked
-        in_use=False,
-        deferred_reason="superseded by the 10.2 HIP build; re-enable to fetch the ROCm release arm again",
+        # - the rocblas variant bundles the rocBLAS kernels this GPU needs; the plain -test zip omits them
+        asset_pattern=r"^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$",
     ),
     ToolSpec(
         "audiocpp/additions/espeak-ng",
@@ -73,6 +71,7 @@ TOOLS = [
         source_checkout="audiocpp/additions/source",
         gpu_targets="gfx1101",
         in_use=False,
+        deferred_reason="self-built HIP arm; run bat/build_frameworks.bat --only audiocpp to test it",
     ),
 ]
 
