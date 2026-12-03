@@ -28,6 +28,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 ## Runners
 
 - `probe_runner.py` runs a capability module under a hard wall-clock deadline and kills it when the budget passes (`ProbeTimeout`, exit 124), because inner timeouts bound one read only. Budgets are per category (smoke 90 s, probe 300 s, benchmark 900 s) from the table in the tool; `--category` or `--deadline` overrides one run.
+- `land.py` stages everything, commits with the commit-level gate and suite deferred, and pushes so those run once at the push stage; `bat/land.bat -m "message"` wraps it.
 - `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. `--labels` names the graph communities from the folder taxonomy with no model, then regenerates the report and wiki. Costs: [code search](../../.agents/CODE-SEARCH.md#keeping-the-indexes-current).
 - `stage_runner.py` runs long stages behind one progress bar: each stage is a module command with an expected duration, `[PROGRESS] n/m` drives the count, and a stage above its high mark is reported as slow. Wrap one command as `python -m scripts.tools.stage_runner MODULE [ARGS...] --stage-known KEY`.
 
