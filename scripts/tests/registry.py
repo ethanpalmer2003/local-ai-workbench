@@ -22,6 +22,7 @@ from scripts.tests.cases.audiocpp.audio_comparison import AudioComparison
 from scripts.tests.cases.coding_agents.shared.framework_clients import FrameworkClients
 from scripts.tests.cases.koboldcpp.kobold_lite_streaming import StreamingPatch
 from scripts.tests.cases.suites import frameworks_smoke
+from scripts.tests.cases.suites.framework_builds import BuildStatusTests, FrameworkBuilds
 from scripts.tests.cases.suites.framework_update_additions import FrameworkUpdateAdditions
 from scripts.tests.cases.suites.framework_updates import FrameworkUpdates
 from scripts.tests.cases.suites.framework_updates_sources import FrameworkUpdateSources
@@ -70,6 +71,8 @@ SUITE_CLASSES: tuple[type[unittest.TestCase], ...] = (
     FrameworkUpdateAdditions,
     FrameworkUpdates,
     FrameworkUpdateSources,
+    FrameworkBuilds,
+    BuildStatusTests,
     # - the launcher and proxy block is scoped like everything else: a change to that wiring keeps it,
     #   a change elsewhere leaves it to the push, so no class sits outside the graph
     *frameworks_smoke.DEFAULT_CLASSES,

@@ -15,6 +15,7 @@ LEGACY_SCOPES = {
     "timings",
     "inference_engines/benchmark_coding_engines.py": "server-native prefill/decode/TTFT per request; no host-side split "
     "to share",
+    "inference_engines/retest_llm_engines.py": "functional engine retest; elapsed seconds per check, no ranked throughput",
     "amalgamate_benchmarks.py": "historical artifact aggregation",
 }
 

@@ -44,6 +44,8 @@ class BuildTarget:
     deferred: bool = False
     # - a target whose checkout is chosen at build time names its own commit instead of a fixed path
     commit: Callable[[], str | None] | None = None
+    # - the build command clones its own checkout, so a missing source is a starting point, not a fault
+    clones_source: bool = False
 
     @property
     def name(self) -> str:
@@ -89,6 +91,7 @@ TARGETS = (
         RDNA_SOURCE / "build/bin/llama-server.exe",
         (sys.executable, "-m", "scripts.download.frameworks.llamacpp.rdna_build", "--build-llamacpp-rdna"),
         project_cfg.BASE_DIR,
+        clones_source=True,
     ),
     BuildTarget(
         "whisper",
@@ -196,11 +199,13 @@ def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: 
             print(f"{target.name}: {command}  (cwd {target.cwd})", flush=True)
             continue
         commit = source_commit(target)
-        if commit is None:
+        if commit is None and not target.clones_source:
             print(f"[FAIL] {target.name}: source missing", flush=True)
             failed += 1
             rows.append((target.name, "source missing", "-"))
             continue
+        if commit is None:
+            print(f"[SETUP] {target.name}: checkout missing; the build command creates it", flush=True)
         if not foreground:
             print(f"[BUILD] {target.name}: new terminal -> {command}", flush=True)
             titled = f"title {project_cfg.BASE_DIR.as_posix()} build: {target.name} && echo [BUILD] {target.name} && {command}"
@@ -221,7 +226,12 @@ def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: 
             rows.append((target.name, "failed", f"{time.perf_counter() - started:.1f} s"))
             continue
         seconds = time.perf_counter() - started
-        _record(target, commit, seconds)
+        built_commit = source_commit(target)
+        if built_commit is None:
+            print(f"[WARN] {target.name}: no checkout to record the build against", flush=True)
+            rows.append((target.name, "ok, unrecorded", f"{seconds:.1f} s"))
+            continue
+        _record(target, built_commit, seconds)
         rows.append((target.name, "ok", f"{seconds:.1f} s"))
     if not dry_run:
         print()
