@@ -25,6 +25,7 @@ class FixState(str, Enum):
     APPLIED = "applied"
     NEEDED = "needed"
     DRIFTED = "drifted"
+    MISSING = "missing"
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,8 @@ def state(fix: Fix) -> FixState:
     root = roots().get(fix.repository)
     if root is None:
         raise updater.UpdateError(f"Fix {fix.identity} names an unknown repository: {fix.repository}")
+    if not root.is_dir():
+        return FixState.MISSING
     marker_path = root / fix.marker_file
     if marker_path.is_file() and fix.marker in marker_path.read_text(encoding="utf-8", errors="replace"):
         return FixState.APPLIED
@@ -97,6 +100,9 @@ def ensure() -> int:
                 failures += 1
             else:
                 print(f"[OK] fix {fix.identity}: reapplied")
+        elif current is FixState.MISSING:
+            print(f"[WARN] fix {fix.identity}: checkout is missing; clone HRX before applying")
+            failures += 1
         else:
             print(
                 f"[WARN] fix {fix.identity}: the patch no longer applies, so upstream changed "

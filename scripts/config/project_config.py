@@ -152,6 +152,7 @@ COMPONENTS = {
         "coding_agents/shared",
         "shared",
         "workbench",
+        "gaia",
         "localai",
         "text-generation-webui",
         "benchmarks",

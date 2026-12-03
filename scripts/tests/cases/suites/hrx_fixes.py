@@ -44,6 +44,12 @@ class FixStateTests(unittest.TestCase):
             ):
                 self.assertIs(fixes.state(record), fixes.FixState.DRIFTED)
 
+    def test_a_missing_checkout_is_not_reported_as_drifted(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            record, root = self.record(Path(folder))
+            with patch.object(fixes, "roots", return_value={"llama.cpp": root / "gone"}):
+                self.assertIs(fixes.state(record), fixes.FixState.MISSING)
+
     def test_ensure_applies_what_it_can_and_counts_what_it_cannot(self):
         with CasePaths(__file__).temporary_directory() as folder:
             record, root = self.record(Path(folder))
