@@ -134,8 +134,8 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(summary.available, [tool.name])
 
     def test_build_command_targets_are_the_sources_compiled_by_hand(self):
-        targets = build_all.build_targets()
-        self.assertEqual([tool.name for tool in targets], ["avalon"])
+        targets = build_all.targets()
+        self.assertEqual([target.name for target in targets], ["avalon", "hrx", "rdna"])
         self.assertEqual(targets[0].build_command[:2], ("cmake", "--build"))
 
     def test_missing_source_check_only_does_not_clone(self):
@@ -694,6 +694,34 @@ class FrameworkUpdateSources(unittest.TestCase):
                 handy.install_app()
             run.assert_not_called()
             prepare.assert_called_once()
+
+
+class BuildStatusTests(unittest.TestCase):
+    def target(self, root: Path) -> build_all.BuildTarget:
+        return build_all.BuildTarget("fixture", "Fixture", (root,), root / "binary.exe", ("true",), root)
+
+    def test_build_status_distinguishes_missing_stale_and_current(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            target = self.target(root)
+            with (
+                patch.object(build_all, "source_commit", return_value="abc"),
+                patch.object(build_all, "BUILD_STATE", root / "builds.json"),
+            ):
+                self.assertEqual(build_all.status(target)[0], "missing")
+                target.binary.write_bytes(b"exe")
+                self.assertEqual(build_all.status(target)[0], "no record")
+                build_all._record(target, "old", 1.0)
+                self.assertEqual(build_all.status(target)[0], "stale")
+                build_all._record(target, "abc", 1.0)
+                self.assertEqual(build_all.status(target)[0], "current")
+
+    def test_a_missing_source_is_not_a_build(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            target = self.target(root)
+            with patch.object(build_all, "source_commit", return_value=None):
+                self.assertEqual(build_all.status(target), ("source missing", None, None))
 
 
 class UpFrontConsentTests(unittest.TestCase):

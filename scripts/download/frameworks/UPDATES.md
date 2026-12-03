@@ -19,10 +19,24 @@
 - Verify advertised archive SHA256 before replacement; preserve previous installs in trash. Before applying, stop processes using selected update targets (including child processes); if shutdown fails, block all updates. Unrelated services are left running.
 - Date-based packages track release timestamp and asset name. Installers run only where the entry declares it: Handy's portable setup (only while the app is missing) and the Electron coding-agent apps, each installed silently and the resulting version re-read; a running app is stopped first. Strata is not checked here: update it in its own app.
 - Source entries: `SOURCE UPDATE AVAILABLE; BUILD REQUIRED` (clean checkout, recompile required), `UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED` (local patches first), or a replayed local commit where `rebase_local` is set.
-- `bat/update_frameworks.bat` also builds: when an entry that declares a build command has no install directory yet, the run asks once up front, before the first check, and `--build-missing` answers that without asking. The build module keeps its own entry point (`python -m scripts.download.frameworks.build_frameworks --only NAME`).
+- `bat/update_frameworks.bat` also builds: when a source target has no binary yet, the run asks once up front, before the first check, and `--build-missing` answers that without asking. The build itself now belongs to [build_frameworks](build_frameworks.py); [UPDATES.md](UPDATES.md#builds) owns the commands.
 - A source that must be compiled reports its source kind plus `+ build`, whatever its repository kind; entries: [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md#routes-that-never-update-here).
 
 Per-component install and update specifics are in [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md).
+
+## Builds
+
+`bat/build_frameworks.bat` is the build owner; `--build` runs and times the selected targets.
+
+```powershell
+bat/build_frameworks.bat
+bat/build_frameworks.bat --build --only hrx
+python -m scripts.download.frameworks.build_frameworks --check
+```
+
+- Targets: Avalon, HRX and RDNA. AudioCpp HIP and Whisper builds stay in their update handlers; Loom has no build.
+- Status: `current` (recorded source matches), `stale` (source moved), `missing` (no binary), `no record` (binary without a build record), `source missing` (checkout absent).
+- A source update keeps the old binary; it becomes `stale`, not deleted. HRX `--install` replaces the runtime with rollback.
 
 ## HRX
 
