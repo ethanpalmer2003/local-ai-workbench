@@ -8,6 +8,7 @@ below `low`, which is normal and not reported.
 RANGES: dict[str, tuple[int, int, int]] = {
     "frameworks": (15, 35, 600),
     "models": (10, 30, 120),
+    "build": (60, 300, 3600),
     "gate": (45, 55, 80),
     "suite": (20, 45, 80),
     "launchers": (70, 110, 200),
