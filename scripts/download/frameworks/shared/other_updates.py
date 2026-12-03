@@ -101,8 +101,8 @@ TOOLS = [
         channel="nightly",
         in_use=False,
     ),
-    # - Lemonade Server, LocalAI and Text generation WebUI stay unmanaged: none is installed here, each
-    #   ships its own launcher, and [deferred.yaml] records why, so no catalog row restates it.
+    # - Lemonade Server is installed with its own launcher; LocalAI and Text generation WebUI are not.
+    #   All three stay unmanaged: each ships its own launcher, and [deferred.yaml] records why.
     ToolSpec(
         name=project_cfg.SDCPP_ROCM_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
