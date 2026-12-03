@@ -1,5 +1,6 @@
 """AudioCpp releases and HIP build handlers."""
 
+import argparse
 import fnmatch
 import json
 import os
@@ -293,6 +294,21 @@ def _require_clean_source(source_dir: Path) -> None:
         raise shared.UpdateError(f"AudioCpp source checkout has local changes; review it before building: {source_dir}")
 
 
+def _local_commit(source_dir: Path) -> str:
+    """The commit already checked out; a build never moves the source."""
+    if not source_dir.is_dir():
+        raise shared.UpdateError(
+            f"AudioCpp source checkout is missing; update audiocpp/additions/source first: {source_dir}"
+        )
+    result = subprocess.run(
+        ["git", "-c", f"safe.directory={source_dir.as_posix()}", "-C", str(source_dir), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip()
+
+
 def _resolve_commit(
     tool: cfg.ToolSpec, source_tool: cfg.ToolSpec, source_dir: Path, latest: str, check_only: bool
 ) -> str:
@@ -308,7 +324,14 @@ def _resolve_commit(
     return commit
 
 
-def process_audiocpp_hip(tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool) -> bool:
+def process_audiocpp_hip(
+    tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool, *, update_source: bool = True
+) -> bool:
+    """Compile the HIP package from `source_checkout`; `update_source` off builds the current commit.
+
+    The updater refreshes the checkout first. A standalone build leaves it alone, so the recorded
+    commit is the one the binary came from.
+    """
     if not tool.repo or not tool.source_checkout or (not tool.gpu_targets):
         raise shared.UpdateError("AudioCpp HIP build entry is missing its source or GPU target configuration")
     source_dir = project_cfg.framework_install_dir(tool.source_checkout)
@@ -316,8 +339,11 @@ def process_audiocpp_hip(tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, chec
         name=tool.name, exe="", release_type=cfg.ReleaseType.SOURCE, repo=tool.repo, branch=tool.branch
     )
     _require_clean_source(source_dir)
-    latest_commit = shared.github.get_json(f"{shared.github.API}/repos/{tool.repo}/commits/{tool.branch}")["sha"]
-    commit = _resolve_commit(tool, source_tool, source_dir, latest_commit, check_only)
+    if update_source:
+        latest_commit = shared.github.get_json(f"{shared.github.API}/repos/{tool.repo}/commits/{tool.branch}")["sha"]
+        commit = _resolve_commit(tool, source_tool, source_dir, latest_commit, check_only)
+    else:
+        commit = _local_commit(source_dir)
     rocm_path = find_audiocpp_rocm_path()
     rocm_version = audiocpp_rocm_version(rocm_path)
     manifest = {
@@ -392,3 +418,36 @@ def process_tool(
     needed = process_audiocpp_hip(tool, destination, temporary, check_only)
     if summary is not None:
         summary.record(tool, "available" if needed else "current")
+
+
+def hip_build_tool() -> ToolSpec:
+    """The catalog row that compiles the HIP package."""
+    for tool in TOOLS:
+        if tool.release_type is ReleaseType.BUILD:
+            return tool
+    raise shared.UpdateError("No AudioCpp HIP build entry in the framework catalog")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Compile and install the HIP package from the checkout as it stands."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build", action="store_true", help="compile and install the HIP package")
+    args = parser.parse_args(argv)
+    tool = hip_build_tool()
+    if not args.build:
+        print(f"{tool.name}: add --build to compile it")
+        return 0
+    destination = project_cfg.framework_install_dir(tool.name)
+    cache = project_cfg.component("shared").cache_dir / "audiocpp_hip_build"
+    cache.mkdir(parents=True, exist_ok=True)
+    try:
+        with shared.staging_scope(cache, prefix="audiocpp-hip-") as folder:
+            process_audiocpp_hip(tool, destination, folder, check_only=False, update_source=False)
+    except (shared.UpdateError, subprocess.CalledProcessError) as error:
+        print(f"[FAIL] AudioCpp HIP build: {error}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

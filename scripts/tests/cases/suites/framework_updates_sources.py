@@ -17,6 +17,7 @@ from scripts.download.frameworks import build_frameworks as build_all
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
+from scripts.download.frameworks.audiocpp import updates as audiocpp_updates
 from scripts.download.frameworks.llamacpp import rdna_release
 from scripts.download.frameworks.loom import updates as loom_updates
 from scripts.download.frameworks.shared import other_updates
@@ -134,8 +135,35 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_build_command_targets_are_the_sources_compiled_by_hand(self):
         targets = build_all.targets()
-        self.assertEqual([target.name for target in targets], ["avalon", "hrx", "rdna"])
-        self.assertEqual(targets[0].build_command[:2], ("cmake", "--build"))
+        self.assertEqual([target.name for target in targets], ["audiocpp", "avalon", "hrx", "rdna"])
+        self.assertEqual(targets[1].build_command[:2], ("cmake", "--build"))
+        self.assertEqual(targets[0].binary, project_cfg.AUDIOCPP_ROCM_BUILD_DIR / "audiocpp_server.exe")
+        self.assertIn("scripts.download.frameworks.audiocpp.updates", targets[0].build_command)
+
+    def test_the_audiocpp_build_compiles_the_current_checkout_without_moving_it(self):
+        with (
+            patch.object(audiocpp_updates, "process_audiocpp_hip", return_value=True) as build,
+            patch.object(updater, "process_source") as source,
+            patch.object(audiocpp_updates, "hip_build_tool", return_value=audiocpp_updates.TOOLS[-1]),
+        ):
+            self.assertEqual(audiocpp_updates.main(["--build"]), 0)
+        self.assertFalse(build.call_args.kwargs["update_source"])
+        source.assert_not_called()
+
+    def test_a_local_build_reads_the_checked_out_commit(self):
+        tool = audiocpp_updates.hip_build_tool()
+        with (
+            CasePaths(__file__).temporary_directory() as folder,
+            patch.object(audiocpp_updates, "_require_clean_source"),
+            patch.object(audiocpp_updates.project_cfg, "framework_install_dir", return_value=Path(folder)),
+            patch.object(audiocpp_updates, "_local_commit", return_value="0125a991") as local,
+            patch.object(audiocpp_updates.shared.github, "get_json") as network,
+            patch.object(audiocpp_updates, "find_audiocpp_rocm_path", side_effect=updater.UpdateError("no rocm")),
+            self.assertRaises(updater.UpdateError),
+        ):
+            audiocpp_updates.process_audiocpp_hip(tool, Path(folder), Path(folder), False, update_source=False)
+        local.assert_called_once()
+        network.assert_not_called()
 
     def test_missing_source_check_only_does_not_clone(self):
         response = Mock()
