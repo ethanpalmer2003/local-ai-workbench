@@ -1,5 +1,6 @@
 """Generic stage runner: progress parsing, skip detection and the slow marks."""
 
+import contextlib
 import io
 import queue
 import unittest
@@ -57,6 +58,24 @@ class StageRunnerTests(unittest.TestCase):
     def test_the_one_stage_cli_accepts_an_explicit_limit(self) -> None:
         stage = stage_runner._stage_from_argv(["pkg.module", "--stage-limit", "90", "--check"])
         self.assertEqual((stage.key, stage.limit, stage.arguments), ("module", 90.0, ("--check",)))
+
+    def test_a_single_stage_summary_does_not_repeat_the_result(self) -> None:
+        stages = (stage_runner.Stage("gate", "scripts.review", typical=1, high=2),)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            stage_runner.summary([stage_runner.Result("gate", "ok", 1.0)], stages)
+        self.assertEqual(output.getvalue(), "")
+
+    def test_a_multi_stage_summary_totals_the_stage_budgets(self) -> None:
+        stages = (
+            stage_runner.Stage("gate", "scripts.review", typical=10, high=20),
+            stage_runner.Stage("suite", "scripts.tests.run", typical=20, high=40),
+        )
+        results = [stage_runner.Result("gate", "ok", 12.0), stage_runner.Result("suite", "ok", 30.0)]
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            stage_runner.summary(results, stages)
+        text = output.getvalue()
+        self.assertIn("total", text)
+        self.assertIn("60 s", text)
 
     def test_a_finished_run_records_its_stage_verdicts_beside_the_logs(self) -> None:
         import json

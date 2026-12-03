@@ -256,14 +256,15 @@ def _run_stage(stage: Stage, log_path: Path, bar: tqdm[Any], prefix: float, stre
     return Result(stage.key, status, seconds, live.note, log_path)
 
 
-def _describe(result: Result, stage: Stage) -> str:
+def _describe(result: Result, stage: Stage, *, budget: bool = False) -> str:
     if result.status == "skipped":
         return f"[SKIP] {stage.key}: {result.seconds:.1f} s, unchanged since the last pass"
     if result.status == "failed":
         return f"[FAIL] {stage.key}: {result.seconds:.1f} s (expected under {stage.high:.0f} s)"
     if stage.high and result.seconds > stage.high:
         return f"[WARN] {stage.key}: {result.seconds:.1f} s, above the expected {stage.high:.0f} s"
-    return f"[OK] {stage.key}: {result.seconds:.1f} s"
+    suffix = f" (under {stage.high:.0f} s)" if budget else ""
+    return f"[OK] {stage.key}: {result.seconds:.1f} s{suffix}"
 
 
 def _mark(result: Result, stage: Stage) -> str:
@@ -277,13 +278,16 @@ def _mark(result: Result, stage: Stage) -> str:
 
 
 def summary(results: list[Result], stages: tuple[Stage, ...]) -> None:
+    if len(results) < 2:
+        return
     by_key = {stage.key: stage for stage in stages}
     rows = [
         (result.key, _mark(result, by_key[result.key]), f"{result.seconds:.1f} s", f"{by_key[result.key].high:.0f} s")
         for result in results
     ]
     spent = sum(result.seconds for result in results)
-    rows.append(("total", "", f"{spent:.1f} s", f"planned about {sum(s.typical for s in stages):.0f} s"))
+    budget = sum(by_key[result.key].high for result in results)
+    rows.append(("total", "", f"{spent:.1f} s", f"{budget:.0f} s"))
     print()
     print(render_table(rows, ("stage", "result", "time", "expected under")))
 
@@ -380,7 +384,7 @@ def run(
                 continue
             result = _run_stage(stage, log_dir / f"{stage.key}.log", bar, prefix, stream or stage.stream)
             result.fingerprint = fingerprint_after(stage.key) if fingerprint_after else stage.fingerprint
-            bar.write(_describe(result, stage))
+            bar.write(_describe(result, stage, budget=len(stages) == 1))
             results.append(result)
             prefix += stage.typical
             bar.n = prefix
