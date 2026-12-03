@@ -20,11 +20,13 @@ this page owns status and verdict.
 Expected to work here; the fault is in a moving engine or its device layer, not in the card or the OS.
 Retest after an update and keep the first failing line. Each row names the date and version of its last
 failing run, so a retest that passes moves the row instead of leaving a claim that reads as current.
+`Expected?` is the triage: `no` is an engine fault on a platform upstream supports, `yes` is a known
+platform gap. Blocked is expected by definition, because the vendor or OS excludes it.
 
-| Engine | Broken as of | What fails | Why it may clear |
-| --- | --- | --- | --- |
-| Loom | 2026-12-03, 0.3.0 | `loom-run --list_devices=amdgpu` lists no device, so `loom-serve` exits with `NOT_FOUND; no AMD endpoint matches` (`driver.c:844`), while `amdf-info --device=rdna://1 --activate` returns `Activation: OK` on the RX 7800 XT; the CPU path is unfinished | the AMDF device layer is new and still moving; upstream lists RDNA 3 `gfx1100`-`gfx1103` as a primary Windows target |
-| [HRX](../../config/llamacpp/HRX.md) | 2026-12-03, source `bef40395` | `hrx-info` reports `amdgpu: 0 devices`; the three registered fixes drift against that head | the HRX runtime is a cutting-edge fork awaiting its device fix; build upstream alone first |
+| Engine | Broken as of | Expected? | What fails | Next |
+| --- | --- | --- | --- | --- |
+| Loom | 2026-12-03, 0.3.0 | No: RDNA 3 on Windows is a documented target, and libamdf activates the card | `loom-run --list_devices=amdgpu` lists no device, so `loom-serve` exits with `NOT_FOUND; no AMD endpoint matches` (`driver.c:844`), while `amdf-info --device=rdna://1 --activate` returns `Activation: OK`; the CPU path is unfinished | the AMDF device layer is new and still moving; file the discovery evidence upstream |
+| [HRX](../../config/llamacpp/HRX.md) | 2026-12-03, source `bef40395` | Yes: upstream has not validated Windows, and ROCr sees the card here | `hrx-info` reports `amdgpu: 0 devices` with either ROCr DLL and any `ROCR_VISIBLE_DEVICES`, while HIP's `hipInfo` lists the RX 7800 XT; the three registered fixes drift against that head | HRX's Windows runtime path is the gap; build upstream alone first |
 
 ## Blocked
 
