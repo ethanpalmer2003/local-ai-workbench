@@ -18,12 +18,13 @@ this page owns status and verdict.
 ## Broken
 
 Expected to work here; the fault is in a moving engine or its device layer, not in the card or the OS.
-Retest after an update and keep the first failing line.
+Retest after an update and keep the first failing line. Each row names the date and version of its last
+failing run, so a retest that passes moves the row instead of leaving a claim that reads as current.
 
-| Engine | What fails | Why it may clear |
-| --- | --- | --- |
-| Loom | `loom-serve` finds no AMD endpoint; the CPU path is unfinished | the AMDF device layer is new and still moving |
-| [HRX](../../config/llamacpp/HRX.md) | `hrx-info` reports `amdgpu: 0 devices`; the three registered fixes drift against the 2026-12-03 head | the HRX runtime is a cutting-edge fork awaiting its device fix; build upstream alone first |
+| Engine | Broken as of | What fails | Why it may clear |
+| --- | --- | --- | --- |
+| Loom | 2026-12-03, 0.3.0 | `loom-serve --device=amdgpu` exits 1 with `NOT_FOUND; no AMD endpoint matches` (`driver.c:844`), while `amdf-info` lists `gfx1102` and activates `rdna://0`; the CPU path is unfinished | the AMDF device layer is new and still moving |
+| [HRX](../../config/llamacpp/HRX.md) | 2026-12-03, source `bef40395` | `hrx-info` reports `amdgpu: 0 devices`; the three registered fixes drift against that head | the HRX runtime is a cutting-edge fork awaiting its device fix; build upstream alone first |
 
 ## Blocked
 

@@ -23,6 +23,7 @@
 - Respect explicit test deferrals; a TODO or saved result never authorizes a live test.
 - Fix a defect in code already being touched, then and there. Record a larger unrelated fix as a TODO entry.
 - A failed step names its root cause and the guard that stops it repeating; process failures: [failure modes](.agents/FAILURES.md).
+- A broken or blocked claim names the date and the version or commit it was measured on, so a reader can tell a live fault from a stale one.
 - Each invocation uses its current tool policy; earlier approval does not change later defaults.
 - Before native/GPU work or servers, state execution context via `scripts.launchers.runtime.execution_context` and record it beside the evidence.
 - Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only processes a run started and never stop an unrelated session. Port policy: [shared launcher helpers](scripts/launchers/shared/README.md).
