@@ -573,7 +573,17 @@ def _head_commit(dest_dir: Path) -> str:
 def _clone_source(tool: cfg.ToolSpec, dest_dir: Path) -> str:
     dest_dir.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["git", "clone", "--depth", "1", "--branch", tool.branch, f"https://github.com/{tool.repo}.git", str(dest_dir)],
+        [
+            "git",
+            "clone",
+            "--quiet",
+            "--depth",
+            "1",
+            "--branch",
+            tool.branch,
+            f"https://github.com/{tool.repo}.git",
+            str(dest_dir),
+        ],
         check=True,
     )
     print("Status: SOURCE INSTALLED (not compiled)")
@@ -584,8 +594,8 @@ def _install_missing_source(
     tool: cfg.ToolSpec, dest_dir: Path, summary: UpdateSummary | None, check_only: bool, latest: str
 ) -> str:
     if summary is not None:
-        summary.record(tool, "available", "not installed")
-    print(render_fields((("Local commit", "NOT INSTALLED"), ("Upstream commit", latest))))
+        summary.record(tool, "available", "source missing")
+    print(render_fields((("Local commit", "SOURCE MISSING"), ("Upstream commit", latest))))
     return latest if check_only else _clone_source(tool, dest_dir)
 
 
@@ -597,7 +607,7 @@ def _checkout_ahead(tool: cfg.ToolSpec, command: list[str], dest_dir: Path) -> b
 
 
 def _pull(command: list[str], branch: str, options: tuple[str, ...] = ()) -> None:
-    subprocess.run([*command, "pull", *options, "origin", branch], check=True)
+    subprocess.run([*command, "pull", "--quiet", *options, "origin", branch], check=True)
 
 
 def _replay_local_commit(
@@ -783,19 +793,25 @@ def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: U
         return False
 
 
+def print_progress(label: str, index: int, total: int, name: str) -> None:
+    """One rewritten line in a terminal, one line per item when piped; never a line per file."""
+    filled = 20 * index // total
+    bar = f"[{'#' * filled}{'-' * (20 - filled)}]"
+    if sys.stdout.isatty():
+        print(f"\r{label} {bar} {index}/{total} {name:<60}", end="", flush=True)
+        return
+    print(f"[PROGRESS] {label} {bar} {index}/{total} {name}", flush=True)
+
+
+def end_progress() -> None:
+    if sys.stdout.isatty():
+        print()
+
+
 def check_tools(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummary, log: TextIO) -> None:
     total = len(tools)
     for index, tool in enumerate(tools, 1):
-        if sys.stdout.isatty():
-            # - a terminal rewrites one line in place
-            print(f"\rChecking frameworks: {index}/{total}", end="", flush=True)
-        else:
-            # - piped output turns carriage returns into many lines, so a stage gets the one line it
-            #   already knows how to fold into its own bar
-            filled = 20 * index // total
-            print(
-                f"[PROGRESS] frameworks [{'#' * filled}{'-' * (20 - filled)}] {index}/{total} {tool.name}", flush=True
-            )
+        print_progress("frameworks", index, total, tool.name)
         captured = io.StringIO()
         started = time.perf_counter()
         try:
@@ -810,7 +826,7 @@ def check_tools(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummary,
             summary.discard(tool)
             summary.record(tool, "failures")
     if tools and sys.stdout.isatty():
-        print()
+        end_progress()
 
 
 def save_pending_patches(summary: UpdateSummary, log: TextIO) -> bool:
@@ -859,17 +875,19 @@ def apply_updates(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummar
     print("\n=== APPLYING UPDATES ===")
     updated, failed = [], []
     for index, tool in enumerate(selected, 1):
-        print(f"[{index}/{len(selected)}] Updating {tool_label(tool)}", flush=True)
+        print_progress("apply", index, len(selected), tool_label(tool))
         started = time.perf_counter()
         success = apply_one_update(tool, folder, log)
         summary.time(tool, "update", started)
         (updated if success else failed).append(tool_label(tool))
-    for title, names in (("UPDATE COMMAND COMPLETED", updated), ("UPDATE FAILED", failed)):
+    end_progress()
+    builds = [tool_label(tool) for tool in selected if tool.rebuild_required and tool_label(tool) in updated]
+    ready = [name for name in updated if name not in builds]
+    for title, names in (("UPDATED", ready), ("UPDATE FAILED", failed)):
         if names:
             print(f"\n=== {title} ===")
             for name in names:
                 print(f"- {name}")
-    builds = [tool_label(tool) for tool in selected if tool.rebuild_required and tool_label(tool) in updated]
     if builds:
         print("\n=== BUILD REQUIRED ===")
         for name in builds:

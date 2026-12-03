@@ -269,7 +269,11 @@ class FrameworkUpdates(unittest.TestCase):
         tool = self._comfyui_tool()
         with (
             CasePaths(__file__).temporary_directory() as folder,
-            patch.object(other_updates.subprocess, "run", side_effect=[Mock(stdout="local\n"), Mock(returncode=1)]),
+            patch.object(
+                other_updates.subprocess,
+                "run",
+                side_effect=[Mock(stdout="local\n"), Mock(returncode=1, stdout="", stderr="")],
+            ),
             patch.object(other_updates.requests, "get", return_value=Mock(json=lambda: {"sha": "remote"})),
             contextlib.redirect_stdout(io.StringIO()),
         ):
