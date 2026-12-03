@@ -75,11 +75,6 @@ def targets(only: list[str] | None = None) -> list[BuildTarget]:
     return [target for target in TARGETS if not only or target.key in only]
 
 
-def build_targets(only: list[str] | None = None) -> list[BuildTarget]:
-    """Compatibility name for the build registry."""
-    return targets(only)
-
-
 def _state() -> dict[str, dict[str, object]]:
     try:
         payload = json.loads(BUILD_STATE.read_text(encoding="utf-8"))

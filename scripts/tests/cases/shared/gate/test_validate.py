@@ -49,10 +49,11 @@ class ValidatePlanTests(unittest.TestCase):
         self.assertIn("models", output.getvalue())
         self.assertIn("backends", output.getvalue())
 
-    def test_a_parked_build_is_forwarded_to_the_framework_preflight(self) -> None:
+    def test_a_parked_build_gets_its_own_stage(self) -> None:
         stages = {stage.key: stage for stage in validate.plan(build="rdna")}
-        self.assertIn("--build", stages["frameworks"].arguments)
-        self.assertIn("rdna", stages["frameworks"].arguments)
+        self.assertEqual(stages["build"].module, "scripts.download.frameworks.build_frameworks")
+        self.assertEqual(stages["build"].arguments, ("--build", "--only", "rdna", "--yes"))
+        self.assertNotIn("--build", stages["frameworks"].arguments)
         self.assertNotIn("--build", stages["gate"].arguments)
 
     def test_no_update_drops_the_framework_preflight(self) -> None:

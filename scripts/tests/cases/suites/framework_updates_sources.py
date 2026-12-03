@@ -9,7 +9,6 @@ import sys
 import unittest
 import zipfile
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, patch
 
@@ -722,56 +721,3 @@ class BuildStatusTests(unittest.TestCase):
             target = self.target(root)
             with patch.object(build_all, "source_commit", return_value=None):
                 self.assertEqual(build_all.status(target), ("source missing", None, None))
-
-
-class UpFrontConsentTests(unittest.TestCase):
-    """Every question an update asks is collected before the first check, so no prompt interrupts progress."""
-
-    def args(self, **overrides) -> Any:
-        values = {"check_only": False, "build_missing": False, "build": None, "yes": False}
-        values.update(overrides)
-        return SimpleNamespace(**values)
-
-    def tool(self) -> Any:
-        return SimpleNamespace(name="fixture/build", build_command=["cmake"])
-
-    def test_a_missing_source_install_is_agreed_before_the_first_check(self):
-        tool = self.tool()
-        with (
-            patch.object(entry, "missing_builds", return_value=[tool]),
-            patch.object(entry.consent, "ask", return_value=True) as ask,
-        ):
-            self.assertEqual(entry.consent_for_later_phases([tool], self.args()), (True, False))
-        self.assertIn("fixture/build", ask.call_args.args[0])
-
-    def test_declining_the_build_prints_how_to_run_it_later_and_never_builds(self):
-        tool = self.tool()
-        printed = io.StringIO()
-        with (
-            patch.object(entry, "missing_builds", return_value=[tool]),
-            patch.object(entry.consent, "ask", return_value=False),
-            contextlib.redirect_stdout(printed),
-        ):
-            self.assertEqual(entry.consent_for_later_phases([tool], self.args()), (False, False))
-        self.assertIn("--only fixture/build", printed.getvalue())
-
-    def test_a_requested_parked_build_asks_before_the_update_starts(self):
-        with (
-            patch.object(entry, "missing_builds", return_value=[]),
-            patch.object(entry.consent, "ask", return_value=True) as ask,
-        ):
-            self.assertEqual(entry.consent_for_later_phases([], self.args(build="rdna")), (False, True))
-        self.assertIn("RDNA", ask.call_args.args[0])
-
-    def test_declining_the_parked_build_leaves_it_out_of_the_run(self):
-        with (
-            patch.object(entry, "missing_builds", return_value=[]),
-            patch.object(entry.consent, "ask", return_value=False),
-        ):
-            self.assertEqual(entry.consent_for_later_phases([], self.args(build="rdna")), (False, False))
-        self.assertTrue(entry.run_requested_build(self.args(build="rdna"), False))
-
-    def test_a_check_only_run_asks_nothing(self):
-        with patch.object(entry.consent, "ask") as ask:
-            self.assertEqual(entry.consent_for_later_phases([], self.args(check_only=True)), (False, False))
-        ask.assert_not_called()

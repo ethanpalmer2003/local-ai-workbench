@@ -8,7 +8,6 @@ ranges live in `scripts/config/shared/stage_times.py`.
 
 import argparse
 import os
-from dataclasses import replace
 
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import stage_times
@@ -49,6 +48,8 @@ def stage_fingerprints() -> dict[str, str]:
         "models": staleness.fingerprint([path for path in updaters if path.suffix == ".py"], project_cfg.BASE_DIR),
         "gate": staleness.fingerprint(files, project_cfg.BASE_DIR),
         "suite": staleness.fingerprint(python, project_cfg.BASE_DIR),
+        # - a requested build is explicit, so it is never skipped for an unchanged fingerprint
+        "build": "",
     }
     live = live_stamp.fingerprint()
     digests["launchers"] = live
@@ -71,22 +72,32 @@ def _stage(key: str, fingerprints: dict[str, str]) -> stage_runner.Stage:
     )
 
 
+def _build_stage(build: str) -> stage_runner.Stage:
+    return stage_runner.Stage(
+        key="build",
+        module="scripts.download.frameworks.build_frameworks",
+        arguments=("--build", "--only", build, "--yes"),
+        typical=stage_times.typical("build"),
+        high=stage_times.high("build"),
+        stream=True,
+        fingerprint="",
+    )
+
+
 def plan(
     only: list[str] | None = None, models: bool = False, build: str | None = None
 ) -> tuple[stage_runner.Stage, ...]:
     """The stages for this run, in execution order; `only` narrows, `models` adds the source check.
 
-    `build` names a parked build the framework preflight should rebuild, so one validation can produce a
-    fresh binary instead of the build staying hand-run.
+    `build` adds a separate build stage after the framework preflight, so the updater never builds.
     """
     keys = list(only) if only else [key for key in ALL_KEYS if models or key in DEFAULT_KEYS]
     fingerprints = stage_fingerprints()
     stages = []
     for key in keys:
-        stage = _stage(key, fingerprints)
+        stages.append(_stage(key, fingerprints))
         if key == "frameworks" and build:
-            stage = replace(stage, arguments=(*stage.arguments, "--build", build))
-        stages.append(stage)
+            stages.append(_build_stage(build))
     return tuple(stages)
 
 
@@ -96,7 +107,9 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--models", action="store_true", help="also check catalog sources against the Hub")
     parser.add_argument("--force", action="store_true", help="rerun live suites even when they are unchanged")
     parser.add_argument("--no-update", action="store_true", help="skip the framework update preflight")
-    parser.add_argument("--build", choices=("rdna",), help="rebuild this parked build in the frameworks stage")
+    parser.add_argument(
+        "--build", choices=("avalon", "hrx", "rdna"), help="add a timed build for this target after updates"
+    )
     parser.add_argument("--dry-run", action="store_true", help="print the plan and expected ranges")
     parser.add_argument("--verbose", action="store_true", help="stream every child line instead of the tagged ones")
     consent.flag(parser)
