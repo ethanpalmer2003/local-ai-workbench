@@ -3,7 +3,8 @@
 What each installed family targets, and what this machine actually ran. This workspace runs Windows x64
 only, so `Windows` means the installed artifact is a Windows binary; `any` means the package itself is not
 bound to an OS. A row marked `not established` is a claim nobody here tested: read the component guide
-before relying on it.
+before relying on it. LLM engine status and verdict:
+[LLM-ENGINES.md](../../benchmarks/inference_engines/LLM-ENGINES.md).
 
 | Family | Class | GPU / accelerator | Tested here |
 | --- | --- | --- | --- |
@@ -27,7 +28,7 @@ before relying on it.
 | sd.cpp ROCm | Windows, AMD | AMD | Image generation |
 | sd.cpp Vulkan | Windows, any GPU | Vulkan | Image generation |
 | ComfyUI ROCm | Windows, AMD | AMD | Media generation |
-| Avalon | Windows, NVIDIA | CUDA | Parked; the fork trails stable llama.cpp |
+| Avalon | Windows, AMD (HIP) or NVIDIA (CUDA) | RX 7800 XT HIP build | Parked on performance; the fork trails stable llama.cpp |
 | Pi, Little Coder, Nanocoder | any, CPU | none | Coding clients over HTTP |
 | oh-my-pi | Windows, CPU | none | Coding client over HTTP |
 | DeepSeek Harness | Windows app, CPU | none | Coding client over HTTP |
