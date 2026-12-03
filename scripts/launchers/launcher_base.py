@@ -73,6 +73,17 @@ class GenericStartupServiceSettings:
     warmup: bool = True
 
 
+@dataclass(frozen=True)
+class WorkbenchStartupSettings:
+    """The local dashboard; loopback only and model-free on startup."""
+
+    host: str = "127.0.0.1"
+    port: int = 5099
+
+
+WORKBENCH = WorkbenchStartupSettings()
+
+
 # --- LLAMACPP SETTINGS ---
 
 
