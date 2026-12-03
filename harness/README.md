@@ -6,10 +6,11 @@ the harness discards and the scan guard refuses to walk.
 ## Shared policies
 
 [policies/](policies) holds the harness-agnostic decisions: [deep_scan.js](policies/deep_scan.js),
-[launcher_scripts.js](policies/launcher_scripts.js), [output_pipes.js](policies/output_pipes.js) and
-[retrieval_gate.js](policies/retrieval_gate.js). Each takes tool name and input, reads no harness API, and returns a
-reason string or a boolean, so an adapter only translates that answer into its host's denial. Behavior: [deep
-scan](../.agents/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/AUTO-RAG.md), [launcher script](guard-launcher-scripts/DETAIL.md).
+[full_runs.js](policies/full_runs.js), [launcher_scripts.js](policies/launcher_scripts.js),
+[output_pipes.js](policies/output_pipes.js) and [retrieval_gate.js](policies/retrieval_gate.js). Each takes tool
+name and input, reads no harness API, and returns a reason string or a boolean, so an adapter only translates that
+answer into its host's denial. Behavior: [deep scan](../.agents/DEEP-SCAN-GUARD.md),
+[retrieval gate](../.agents/AUTO-RAG.md), [launcher script](guard-launcher-scripts/DETAIL.md).
 
 ## dsh adapters
 
@@ -25,7 +26,7 @@ start imports it; an edit reaches the next start, not the running one.
 
 ## OpenCode adapter
 
-[opencode/guards](opencode/guards/index.js) registers all three policies through the OpenCode V2 hooks
+[opencode/guards](opencode/guards/index.js) registers all five policies through the OpenCode V2 hooks
 (`session.prompt`, `tool.execute.before`, `tool.execute.after`, `session.context`). OpenChamber runs the OpenCode
 server, so the one adapter covers both clients. Load it by path in `opencode.json(c)`:
 

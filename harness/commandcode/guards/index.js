@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { heavyLists, scanRefusal } from '../../policies/deep_scan.js';
+import { fullRunRefusal } from '../../policies/full_runs.js';
 import { launcherRefusal } from '../../policies/launcher_scripts.js';
 import { outputPipeRefusal } from '../../policies/output_pipes.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
@@ -38,7 +39,12 @@ export function translate(toolName, input) {
 export function refusal(toolName, input) {
   const call = translate(toolName, input);
   if (!call) return '';
-  return scanRefusal(call, WORKSPACE, HEAVY) || launcherRefusal(call, WORKSPACE) || outputPipeRefusal(call);
+  return (
+    scanRefusal(call, WORKSPACE, HEAVY) ||
+    launcherRefusal(call, WORKSPACE) ||
+    outputPipeRefusal(call) ||
+    fullRunRefusal(call)
+  );
 }
 
 /** The text of one message's content, whether it is a string or text blocks. */

@@ -12,8 +12,8 @@ default instead, which is a better question than a duration, and an irreversible
 `confirm`, which asks every time.
 
 A third rule is about occasion, not duration: the gate and the suite run at commit and push through
-their hooks, never by hand. Their entry points refuse a manual full run unless it carries `--manual`;
-`--commit` and `--push` are the hook stages, so they always pass.
+their hooks, never by hand. Their entry points refuse anything without `--commit` or `--push`, so no
+by-hand flag can unlock a full run.
 """
 
 import argparse
@@ -26,8 +26,8 @@ LONG_RUN_SECONDS = 300
 FLAG = "--yes"
 # - hook stage flags: pre-commit runs with --commit, pre-push with --push; anything else is by hand
 HOOK_STAGES = ("--commit", "--push")
-# - the explicit opt-in for running the whole gate or suite outside a hook
-MANUAL = "--manual"
+# - entry points where --yes is deliberately not a bypass yet; delete a name to let --yes unlock it
+YES_BLOCKED = frozenset({"scripts.review", "scripts.tests.run"})
 
 
 def is_long(expected_seconds: float) -> bool:
@@ -108,6 +108,12 @@ def flag(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def manual_refused(argv: list[str]) -> bool:
-    """Whether a gate or suite entry point must refuse: no hook stage flag and no explicit --manual."""
-    return MANUAL not in argv and not any(stage in argv for stage in HOOK_STAGES)
+def full_run_refused(entry: str, argv: list[str]) -> bool:
+    """Whether a full gate or suite entry point must refuse.
+
+    A hook stage always passes. `--yes` would confirm a by-hand full run, but an entry point on
+    `YES_BLOCKED` ignores it until its name is removed from that list.
+    """
+    if any(stage in argv for stage in HOOK_STAGES):
+        return False
+    return FLAG not in argv or entry in YES_BLOCKED

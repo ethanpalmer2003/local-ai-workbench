@@ -549,7 +549,6 @@ def full_gate(argv: list[str] | None = None) -> int:
     """Run every section; --all and an empty change set both land here."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
-    parser.add_argument("--tests", action="store_true", help="also run the model-free test suite")
     parser.add_argument("--summary", action="store_true", help="one line per section instead of the transcript")
     parser.add_argument("--prune", action="store_true", help="list installed packages nothing imports or declares")
     parser.add_argument("--remove", action="store_true", help="with --prune: uninstall those leftovers")
@@ -652,19 +651,6 @@ def full_gate(argv: list[str] | None = None) -> int:
     )
     run_and_report(sections, args.summary)
 
-    tests_status = 0
-    if args.tests:
-        print("\n=== TEST SUITE ===", flush=True)
-        started = time.perf_counter()
-        tests_status = subprocess.run(
-            [str(project_cfg.VENV_DIR / "Scripts" / "python.exe"), "-m", "scripts.tests.run", "--all", "--manual"],
-            cwd=project_cfg.BASE_DIR,
-            check=False,
-        ).returncode
-        TIMES.append(
-            {"section": "test suite", "seconds": round(time.perf_counter() - started, 2), "status": tests_status}
-        )
-
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
     print(f"\n[TIME] {write_timings()} (slowest: {summary})")
@@ -686,7 +672,7 @@ def main(argv: list[str] | None = None) -> int:
     _started_at = time.perf_counter()
     pushing = _flag(argv, "--push")
     committing = _flag(argv, "--commit")
-    argv = [argument for argument in argv if argument not in ("--push", "--commit", "--manual")]
+    argv = [argument for argument in argv if argument not in ("--push", "--commit")]
     baseline = True
     try:
         changed = changed_since_head() if committing else changed_since_upstream()
@@ -714,11 +700,11 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    if consent.manual_refused(sys.argv[1:]):
+    if consent.full_run_refused("scripts.review", sys.argv[1:]):
         print(
             "[REFUSE] the gate runs at commit (--commit, pre-commit hook) and at push "
-            "(--push, pre-push hook); it is not a by-hand command. Pass --manual to run it "
-            "anyway, or run one review section (python -m scripts.review.checks.<name>) when iterating.",
+            f"(--push, pre-push hook); {consent.FLAG} is not a bypass for this entry point. Run one "
+            "review section (python -m scripts.review.checks.<name>) when iterating.",
             flush=True,
         )
         raise SystemExit(2)

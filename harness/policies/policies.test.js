@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { scanRefusal, unboundedScan } from './deep_scan.js';
+import { fullRunRefusal } from './full_runs.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
@@ -52,6 +53,17 @@ test('running such a file outside the workspace is refused', () => {
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/start.py', readFile), 'D:/scratch/start.py');
   assert.equal(adhocRun(WORKSPACE, 'python scripts/tests/probe.py', readFile), '');
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'), '');
+});
+
+test('full gate and suite commands are refused, single checks are not', () => {
+  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  assert.notEqual(fullRunRefusal(shell('python -m scripts.review --all')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.run --all')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.validate')), '');
+  assert.notEqual(fullRunRefusal(shell('scripts/review/check_repo.bat')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
+  assert.equal(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
+  assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
 });
 
 test('a code question arms the gate and an index lookup disarms it', () => {

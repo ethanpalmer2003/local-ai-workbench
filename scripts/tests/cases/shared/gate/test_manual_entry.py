@@ -11,16 +11,21 @@ from scripts.shared import consent
 
 
 class ManualRefusalTests(unittest.TestCase):
-    def test_hook_stages_and_manual_pass_but_bare_runs_refuse(self):
-        self.assertTrue(consent.manual_refused([]))
-        self.assertTrue(consent.manual_refused(["--all"]))
-        self.assertTrue(consent.manual_refused(["--fast"]))
-        for argv in (["--commit"], ["--push"], ["--manual"], ["--all", "--manual"]):
-            self.assertFalse(consent.manual_refused(argv), argv)
+    def test_only_hook_stages_pass_and_yes_is_denied_for_full_runs(self):
+        for entry in ("scripts.review", "scripts.tests.run"):
+            for argv in ([], ["--all"], ["--fast"], ["--yes"], ["--all", "--yes"], ["--manual"]):
+                self.assertTrue(consent.full_run_refused(entry, argv), (entry, argv))
+            for argv in (["--commit"], ["--push"], ["--all", "--commit"], ["--all", "--push"]):
+                self.assertFalse(consent.full_run_refused(entry, argv), (entry, argv))
+        self.assertFalse(consent.full_run_refused("other.entry", ["--yes"]))
 
-    def _entry_refuses(self, module: str) -> str:
+    def _entry_refuses(self, module: str, arguments: list[str] | None = None) -> str:
         buffer = StringIO()
-        with patch.object(sys, "argv", [module]), redirect_stdout(buffer), self.assertRaises(SystemExit) as outcome:
+        with (
+            patch.object(sys, "argv", [module, *(arguments or [])]),
+            redirect_stdout(buffer),
+            self.assertRaises(SystemExit) as outcome,
+        ):
             runpy.run_module(module, run_name="__main__", alter_sys=True)
         self.assertEqual(outcome.exception.code, 2)
         return buffer.getvalue()
@@ -28,12 +33,17 @@ class ManualRefusalTests(unittest.TestCase):
     def test_bare_gate_refuses_with_the_workflow_text(self):
         output = self._entry_refuses("scripts.review")
         self.assertIn("[REFUSE]", output)
-        self.assertIn("--manual", output)
+        self.assertIn("--yes is not a bypass", output)
 
     def test_bare_suite_refuses_with_the_workflow_text(self):
         output = self._entry_refuses("scripts.tests.run")
         self.assertIn("[REFUSE]", output)
-        self.assertIn("--manual", output)
+        self.assertIn("--yes is not a bypass", output)
+
+    def test_yes_does_not_unlock_a_blocked_full_run(self):
+        for module in ("scripts.review", "scripts.tests.run"):
+            with self.subTest(module=module):
+                self.assertIn("--yes is not a bypass", self._entry_refuses(module, ["--all", "--yes"]))
 
 
 if __name__ == "__main__":

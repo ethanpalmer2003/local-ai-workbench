@@ -1,13 +1,8 @@
 ﻿# Repository review
 
-Run the complete review from `<repo>`:
+Run the complete review through the git hooks: pre-commit runs the scoped gate, pre-push the full gate. `<repo>/scripts/review/check_repo.bat` runs the full push-stage gate by hand. `python -m scripts.review` ignores `--yes` until its name leaves `consent.YES_BLOCKED`.
 
-```powershell
-python -m scripts.review
-<repo>/scripts/review/check_repo.bat
-```
-
-The default run is scoped to what changed since upstream. `--all` checks every section in a minute, so it never asks; runs expected to pass five minutes ask, through [consent](../shared/consent.py). `--summary` prints one line per section.
+The hook run is scoped to what changed since upstream at commit and covers everything at push. Runs expected to pass five minutes ask, through [consent](../shared/consent.py). `--summary` prints one line per section.
 
 The gate runs the repository's own checks and three external tools: `ruff` (lint and formatting),
 `basedpyright` (types) and `deptry` (package audit). What each repository check catches is in the
@@ -37,7 +32,7 @@ wiring](FRONTEND-WIRING.md). Both are in the gate.
 Each check runs alone, for example `python -m scripts.review.checks.layout`. `checks/docs.py --words` prints every
 document by word count with its budget, `--roles` counts documents per role, and `--links` reports pointers,
 repeats and unlinked documents; a link fails when it is absolute, uses a backslash, points into an untracked
-path, or misses its target. Add `--tests` to run the model-free suite afterwards. Document organization:
+path, or misses its target. The model-free suite runs from the commit and push hooks. Document organization:
 [NOTES-CONVENTIONS](../../.agents/NOTES-CONVENTIONS.md).
 
 ## Framework validation
