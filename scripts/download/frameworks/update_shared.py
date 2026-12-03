@@ -941,7 +941,7 @@ def apply_updates(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummar
         print("\n=== BUILD REQUIRED ===")
         for name in builds:
             print(f"- {name}: source updated; recompile before it is used again")
-        print(f"\nRun: {project_cfg.BAT_DIR / 'update_frameworks.bat'}")
+        print(f"\nBuild: {project_cfg.BAT_DIR / 'build_frameworks.bat'} --build")
     return bool(failed)
 
 

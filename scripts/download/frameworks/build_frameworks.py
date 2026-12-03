@@ -1,71 +1,219 @@
-"""Recompile every framework that has to be built by hand after a source update."""
+"""Check and recompile every framework that has to be built by hand."""
 
 import argparse
+import json
 import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.download.frameworks import framework_catalog as update_cfg
-from scripts.download.frameworks.update_types import ToolSpec
 from scripts.shared import consent
+from scripts.shared.tables import render_table
 
 # - a source build is minutes of compiler work, so it asks before it starts
 BUILD_SECONDS = 900
-# - a foreground build that outlives this bound is a hang, not a slow compiler; the console shows its output
+# - a foreground build that outlives this bound is a hang, not a slow compiler
 BUILD_LIMIT_SECONDS = 3600
+# - what each target last built, so a source update can be told apart from a current binary
+BUILD_STATE = project_cfg.component("shared").cache_dir / "framework_builds.json"
+
+HRX_ROOT = project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx"
+RDNA_SOURCE = project_cfg.LLAMACPP_FRAMEWORK_DIR / "rdna"
 
 
-def build_targets(only: list[str] | None = None) -> list[ToolSpec]:
-    return [tool for tool in update_cfg.TOOLS if tool.build_command and (not only or tool.name in only)]
+@dataclass(frozen=True)
+class BuildTarget:
+    key: str
+    label: str
+    sources: tuple[Path, ...]
+    binary: Path
+    command: tuple[str, ...]
+    cwd: Path
+    note: str = ""
+
+    @property
+    def name(self) -> str:
+        return self.key
+
+    @property
+    def build_command(self) -> tuple[str, ...]:
+        return self.command
 
 
-def run_builds(targets: list[ToolSpec], *, foreground: bool = False, dry_run: bool = False) -> int:
-    """Build each target where it is installed; returns how many failed."""
+TARGETS = (
+    BuildTarget(
+        "avalon",
+        "Avalon",
+        (project_cfg.AVALON_FRAMEWORK_DIR,),
+        project_cfg.AVALON_SERVER_EXE,
+        ("cmake", "--build", "build", "--target", "llama-server"),
+        project_cfg.AVALON_FRAMEWORK_DIR,
+    ),
+    BuildTarget(
+        "hrx",
+        "HRX",
+        (HRX_ROOT / "llama.cpp", HRX_ROOT / "hrx-system", HRX_ROOT / "rocm-systems"),
+        HRX_ROOT / "runtime/llama-server.exe",
+        (sys.executable, "-m", "scripts.download.frameworks.llamacpp.hrx.build", "--install"),
+        project_cfg.BASE_DIR,
+        "builds the current checkouts without merging or applying the patch registry",
+    ),
+    BuildTarget(
+        "rdna",
+        "RDNA-boosts",
+        (RDNA_SOURCE,),
+        RDNA_SOURCE / "build/bin/llama-server.exe",
+        (sys.executable, "-m", "scripts.download.frameworks.llamacpp.rdna_build", "--build-llamacpp-rdna"),
+        project_cfg.BASE_DIR,
+    ),
+)
+
+
+def targets(only: list[str] | None = None) -> list[BuildTarget]:
+    return [target for target in TARGETS if not only or target.key in only]
+
+
+def build_targets(only: list[str] | None = None) -> list[BuildTarget]:
+    """Compatibility name for the build registry."""
+    return targets(only)
+
+
+def _state() -> dict[str, dict[str, object]]:
+    try:
+        payload = json.loads(BUILD_STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    return {key: value for key, value in payload.items() if isinstance(value, dict)}
+
+
+def _save_state(state: dict[str, dict[str, object]]) -> None:
+    try:
+        BUILD_STATE.parent.mkdir(parents=True, exist_ok=True)
+        BUILD_STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def source_commit(target: BuildTarget) -> str | None:
+    commits = []
+    for source in target.sources:
+        if not source.is_dir():
+            return None
+        result = subprocess.run(
+            ["git", "-C", str(source), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+        )
+        if result.returncode != 0:
+            return None
+        commits.append(result.stdout.strip())
+    return "+".join(commits)
+
+
+def status(target: BuildTarget) -> tuple[str, str | None, str | None]:
+    """build state, source commit and last built time; one word a reader can act on."""
+    commit = source_commit(target)
+    if commit is None:
+        return "source missing", None, None
+    record = _state().get(target.key)
+    built = str(record.get("built_at")) if record and record.get("built_at") else None
+    if not target.binary.is_file():
+        return "missing", commit, built
+    if record is None:
+        return "no record", commit, built
+    if record.get("source_commit") != commit:
+        return "stale", commit, built
+    return "current", commit, built
+
+
+def check(targets: list[BuildTarget]) -> None:
+    rows = []
+    for target in targets:
+        state, commit, built = status(target)
+        rows.append(
+            (target.name, state, (commit or "-")[:12], "yes" if target.binary.is_file() else "no", built or "-")
+        )
+    print(render_table(rows, ("target", "status", "source", "binary", "last build")))
+
+
+def _record(target: BuildTarget, commit: str, seconds: float) -> None:
+    state = _state()
+    state[target.key] = {
+        "source_commit": commit,
+        "built_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "seconds": round(seconds, 1),
+        "command": list(target.command),
+    }
+    _save_state(state)
+
+
+def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: bool = False) -> int:
+    """Build each target where its source exists; returns how many failed."""
     failed = 0
-    for tool in targets:
-        folder = project_cfg.framework_install_dir(tool.name)
-        if not folder.is_dir():
-            print(f"[FAIL] {tool.name}: not installed at {folder}", flush=True)
-            failed += 1
-            continue
-        command = subprocess.list2cmdline(list(tool.build_command or []))
+    rows: list[tuple[str, str, str]] = []
+    for target in targets:
+        command = subprocess.list2cmdline(list(target.command))
         if dry_run:
-            print(f"{tool.name}: {command}  (cwd {folder})", flush=True)
+            print(f"{target.name}: {command}  (cwd {target.cwd})", flush=True)
             continue
-        if foreground:
-            print(f"\n=== {tool.name} ===\n{command}", flush=True)
-            try:
-                subprocess.run(list(tool.build_command or []), cwd=folder, check=True, timeout=BUILD_LIMIT_SECONDS)
-            except subprocess.TimeoutExpired:
-                print(f"[FAIL] {tool.name}: build still running after {BUILD_LIMIT_SECONDS} s; stopped it", flush=True)
-                failed += 1
-            except subprocess.CalledProcessError:
-                failed += 1
+        commit = source_commit(target)
+        if commit is None:
+            print(f"[FAIL] {target.name}: source missing", flush=True)
+            failed += 1
+            rows.append((target.name, "source missing", "-"))
             continue
-        print(f"[BUILD] {tool.name}: new terminal -> {command}", flush=True)
-        # - the new window carries its own title and a first line, so a stray console is identifiable
-        titled = f"title {project_cfg.BASE_DIR.as_posix()} build: {tool.name} && echo [BUILD] {tool.name} && {command}"
-        subprocess.Popen(["cmd.exe", "/k", titled], cwd=folder, creationflags=subprocess.CREATE_NEW_CONSOLE)
-    if foreground and failed:
-        print(f"\n[FAIL] {failed} build(s) failed")
+        if not foreground:
+            print(f"[BUILD] {target.name}: new terminal -> {command}", flush=True)
+            titled = f"title {project_cfg.BASE_DIR.as_posix()} build: {target.name} && echo [BUILD] {target.name} && {command}"
+            subprocess.Popen(["cmd.exe", "/k", titled], cwd=target.cwd, creationflags=subprocess.CREATE_NEW_CONSOLE)
+            rows.append((target.name, "detached", "-"))
+            continue
+        print(f"\n=== {target.name} ===\n{command}", flush=True)
+        started = time.perf_counter()
+        try:
+            subprocess.run(list(target.command), cwd=target.cwd, check=True, timeout=BUILD_LIMIT_SECONDS)
+        except subprocess.TimeoutExpired:
+            print(f"[FAIL] {target.name}: build still running after {BUILD_LIMIT_SECONDS} s; stopped it", flush=True)
+            failed += 1
+            rows.append((target.name, "timeout", f"{time.perf_counter() - started:.1f} s"))
+            continue
+        except subprocess.CalledProcessError:
+            failed += 1
+            rows.append((target.name, "failed", f"{time.perf_counter() - started:.1f} s"))
+            continue
+        seconds = time.perf_counter() - started
+        _record(target, commit, seconds)
+        rows.append((target.name, "ok", f"{seconds:.1f} s"))
+    if not dry_run:
+        print()
+        print(render_table(rows, ("target", "result", "time")))
     return failed
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--only", nargs="+", help="build only these catalog names")
+    parser.add_argument("--only", nargs="+", help="limit to these targets")
+    parser.add_argument("--check", action="store_true", help="print the build status and stop (the default)")
+    parser.add_argument("--build", action="store_true", help="run the selected builds")
     parser.add_argument(
-        "--foreground", action="store_true", help="Build in this console instead of one new terminal per target."
+        "--detach", action="store_true", help="open one new terminal per build instead of timing it here"
     )
-    parser.add_argument("--dry-run", action="store_true", help="Print the resolved commands and stop.")
+    parser.add_argument("--dry-run", action="store_true", help="print the resolved commands and stop")
     consent.flag(parser)
-    args = parser.parse_args()
-    targets = build_targets(args.only)
-    if not targets:
-        missing = ", ".join(args.only) if args.only else "no name given"
-        parser.error(f"No catalog entry declares a build command: {missing}")
-    if not args.dry_run and not consent.ask("Framework build", BUILD_SECONDS, args.yes):
+    args = parser.parse_args(argv)
+    if args.check and args.build:
+        parser.error("--check and --build are exclusive")
+    selected = targets(args.only)
+    if not selected:
+        parser.error(f"No build target matches {args.only!r}")
+    if not args.build:
+        check(selected)
+        return 0
+    if not args.dry_run and not consent.ask("Framework build", BUILD_SECONDS * max(1, len(selected)), args.yes):
         return 1
-    return 1 if run_builds(targets, foreground=args.foreground, dry_run=args.dry_run) else 0
+    return 1 if run_builds(selected, foreground=not args.detach, dry_run=args.dry_run) else 0
 
 
 if __name__ == "__main__":

@@ -9,7 +9,6 @@ from scripts.download.frameworks import build_frameworks, toolchains
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.coding_agents.pi import packages as pi_packages
-from scripts.download.frameworks.llamacpp import rdna_build
 from scripts.shared import consent
 
 # - a check plus the installs it decides on is minutes of network and unpacking
@@ -18,12 +17,12 @@ UPDATE_SECONDS = 600
 RDNA_BUILD_SECONDS = 1500
 
 
-def missing_builds(tools: list[cfg.ToolSpec]) -> list[cfg.ToolSpec]:
-    """Source builds the update just touched that have no install directory yet."""
+def missing_builds(tools: list[cfg.ToolSpec]) -> list[build_frameworks.BuildTarget]:
+    """Source builds the update just touched that have no binary yet."""
     return [
-        tool
-        for tool in build_frameworks.build_targets([tool.name for tool in tools])
-        if not project_cfg.framework_install_dir(tool.name).is_dir()
+        target
+        for target in build_frameworks.build_targets([tool.name for tool in tools])
+        if not target.binary.is_file()
     ]
 
 
@@ -39,7 +38,7 @@ def offer_missing_builds(tools: list[cfg.ToolSpec], *, check_only: bool, assume_
     return bool(build_missing(missing))
 
 
-def build_missing(missing: list[cfg.ToolSpec]) -> int:
+def build_missing(missing: list[build_frameworks.BuildTarget]) -> int:
     """Build the absent installs here; returns failures."""
     return build_frameworks.run_builds(missing, foreground=True)
 
@@ -51,7 +50,7 @@ def run_requested_build(args: argparse.Namespace, allowed: bool) -> bool:
     if not allowed:
         return True
     print("\n=== RDNA BUILD ===")
-    return build_rdna(assume_yes=True)
+    return bool(build_frameworks.run_builds(build_frameworks.build_targets(["rdna"]), foreground=True))
 
 
 def consent_for_later_phases(tools: list[cfg.ToolSpec], args: argparse.Namespace) -> tuple[bool, bool]:
@@ -76,22 +75,6 @@ def consent_for_later_phases(tools: list[cfg.ToolSpec], args: argparse.Namespace
     if rdna and not consent.ask("RDNA llama.cpp build", RDNA_BUILD_SECONDS, args.yes):
         return builds, False
     return builds, rdna
-
-
-def build_rdna(assume_yes: bool) -> bool:
-    """Run the parked RDNA-boosts build, which the update loop never starts on its own; True on failure."""
-    if not consent.ask("RDNA llama.cpp build", RDNA_BUILD_SECONDS, assume_yes):
-        return True
-    parser = argparse.ArgumentParser(add_help=False)
-    rdna_build.add_arguments(parser)
-    namespace = parser.parse_args([])
-    namespace.build_llamacpp_rdna = True
-    try:
-        rdna_build.run(namespace)
-    except rdna_build.UpdateError as error:
-        print(f"[FAIL] rdna build: {error}")
-        return True
-    return False
 
 
 def main() -> int:

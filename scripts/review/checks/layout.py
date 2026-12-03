@@ -128,7 +128,14 @@ def batch_issues(path: Path, text: str) -> list[str]:
 
 
 ROOT_BATCHES = frozenset(
-    {"update_frameworks.bat", "_run.bat", "_root.bat", "launch_llamacpp_pi_agent.bat", "launch_strata_pi_agent.bat"}
+    {
+        "update_frameworks.bat",
+        "build_frameworks.bat",
+        "_run.bat",
+        "_root.bat",
+        "launch_llamacpp_pi_agent.bat",
+        "launch_strata_pi_agent.bat",
+    }
 )
 # - root folders that hold runtime data or tool state rather than tracked files; tool caches live under
 #   runs/state/cache instead, so a .pytest_cache or .ruff_cache here is a finding. graphify-out is the

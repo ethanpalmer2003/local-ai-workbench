@@ -54,7 +54,7 @@ it does not update everything on this page.
 | llama.cpp, KoboldCpp | `bat/update_frameworks.bat` | `bat/benchmarks/retest_working_llm_engines.bat` |
 | Loom | `bat/update_frameworks.bat` | `bat/benchmarks/retest_broken_llm_engines.bat` |
 | Avalon | re-enable its `in_use` row, then update; skipped today | working retest |
-| HRX | `bat/update_frameworks.bat` (source); [HRX merge/build](../../download/frameworks/UPDATES.md#hrx) | broken retest after the build |
+| HRX | `bat/update_frameworks.bat` (source), then `bat/build_frameworks.bat --build --only hrx` | broken retest after the build |
 | Strata | update inside the app | working retest |
 | Lemonade Server | its own installer; no catalog row | working retest |
 | GAIA / gaiacpp | `bat/update_frameworks.bat` (standalone binary); the desktop app updates itself | not measured |
