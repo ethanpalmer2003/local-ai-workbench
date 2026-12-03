@@ -520,6 +520,21 @@ class FrameworkUpdateSources(unittest.TestCase):
         ):
             self.assertEqual(updater.get_local_version(tool, Path("koboldcpp-nocuda.exe")), "v1.122.1")
 
+    def test_an_unchanged_exe_reuses_its_cached_version(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "koboldcpp")
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            exe = root / "koboldcpp-nocuda.exe"
+            exe.write_bytes(b"exe")
+            with (
+                patch.object(updater, "VERSION_CACHE", root / "versions.json"),
+                patch.object(updater.subprocess, "run", return_value=Mock(stdout="1.122.1\n", stderr="")) as run,
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(updater.get_local_version(tool, exe), "v1.122.1")
+                self.assertEqual(updater.get_local_version(tool, exe), "v1.122.1")
+            run.assert_called_once()
+
     def test_npm_check_only_reads_framework_manifest(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)

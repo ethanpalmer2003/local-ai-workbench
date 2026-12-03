@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import psutil
@@ -179,31 +180,39 @@ def managed_nodes(script: Path) -> list[tuple[str, str]]:
     return UPDATER_NODE.findall(script.read_text(encoding="utf-8", errors="replace"))
 
 
+def _checkout_drift(checkout: Path, managed: set[str]) -> tuple[str, str, str, bool] | None:
+    config = checkout / ".git" / "config"
+    if not config.is_file():
+        return None
+    remote = GITHUB_REMOTE.search(config.read_text(encoding="utf-8", errors="replace"))
+    if remote is None:
+        return None
+    command = ["git", "-c", f"safe.directory={checkout.as_posix()}", "-C", str(checkout)]
+    branch = subprocess.run(
+        [*command, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, check=False
+    ).stdout.strip()
+    local = subprocess.run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    if not branch or not local.stdout.strip():
+        return None
+    latest = shared.github.get_json(f"{shared.github.API}/repos/{remote.group(1)}/{remote.group(2)}/commits/{branch}")
+    if local.stdout.strip() != latest["sha"]:
+        return (checkout.name, local.stdout.strip()[:7], latest["sha"][:7], checkout.name in managed)
+    return None
+
+
 def checkout_drift(folder: Path, managed: set[str]) -> list[tuple[str, str, str, bool]]:
-    """Checkouts whose HEAD is behind their GitHub origin; the flag marks vendor-managed ones."""
-    drift: list[tuple[str, str, str, bool]] = []
+    """Checkouts whose HEAD is behind their GitHub origin; the flag marks vendor-managed ones.
+
+    Each checkout costs one git read and one API call, so a few run at once; the result keeps the
+    sorted folder order so the report does not depend on which reply arrived first.
+    """
     if not folder.is_dir():
-        return drift
-    for checkout in sorted(folder.iterdir()):
-        config = checkout / ".git" / "config"
-        if not config.is_file():
-            continue
-        remote = GITHUB_REMOTE.search(config.read_text(encoding="utf-8", errors="replace"))
-        if remote is None:
-            continue
-        command = ["git", "-c", f"safe.directory={checkout.as_posix()}", "-C", str(checkout)]
-        branch = subprocess.run(
-            [*command, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, check=False
-        ).stdout.strip()
-        local = subprocess.run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
-        if not branch or not local.stdout.strip():
-            continue
-        latest = shared.github.get_json(
-            f"{shared.github.API}/repos/{remote.group(1)}/{remote.group(2)}/commits/{branch}"
-        )
-        if local.stdout.strip() != latest["sha"]:
-            drift.append((checkout.name, local.stdout.strip()[:7], latest["sha"][:7], checkout.name in managed))
-    return drift
+        return []
+    checkouts = [path for path in sorted(folder.iterdir()) if (path / ".git" / "config").is_file()]
+    if not checkouts:
+        return []
+    with ThreadPoolExecutor(max_workers=min(4, len(checkouts))) as pool:
+        return [row for row in pool.map(lambda path: _checkout_drift(path, managed), checkouts) if row is not None]
 
 
 def pull_checkout(checkout: Path) -> str:

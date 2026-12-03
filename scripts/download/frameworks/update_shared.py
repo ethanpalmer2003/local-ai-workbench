@@ -27,6 +27,7 @@ from scripts.shared.tables import render_fields, render_table
 
 MARKER_NAME = ".release_published_at"
 ASSET_MARKER_NAME = ".release_asset"
+VERSION_CACHE = project_cfg.component("shared").cache_dir / "framework_versions.json"
 CATEGORY_HEADINGS = (
     ("llamacpp", "LLAMA.CPP"),
     ("speech", "TTS / ASR"),
@@ -300,10 +301,46 @@ def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
     return release, asset
 
 
+def _version_cache() -> dict[str, dict[str, object]]:
+    try:
+        payload = json.loads(VERSION_CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    return {key: value for key, value in payload.items() if isinstance(value, dict)}
+
+
+def _save_version_cache(cache: dict[str, dict[str, object]]) -> None:
+    try:
+        VERSION_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        VERSION_CACHE.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        # - a cache that cannot be written only costs the next check's startup time
+        pass
+
+
 def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
     if not exe.exists():
         print("Local: NOT FOUND")
         return None
+
+    try:
+        stat = exe.stat()
+    except OSError:
+        stat = None
+    key = str(exe.resolve()) if stat is not None else None
+    if stat is not None and key is not None:
+        cached = _version_cache().get(key)
+        if (
+            cached
+            and cached.get("mtime_ns") == stat.st_mtime_ns
+            and cached.get("size") == stat.st_size
+            and cached.get("regex") == tool.version_regex
+            and cached.get("prefix") == tool.version_prefix
+        ):
+            version = cached.get("version")
+            return str(version) if version else None
 
     env = os.environ.copy()
     env["TEMP"] = env["TMP"] = str(project_cfg.component("shared").cache_dir / "framework_updates")
@@ -316,7 +353,18 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
     if tool.version_regex:
         m = re.search(tool.version_regex, text)
         if m:
-            return f"{tool.version_prefix}{m.group(1)}"
+            version = f"{tool.version_prefix}{m.group(1)}"
+            if stat is not None and key is not None:
+                cache = _version_cache()
+                cache[key] = {
+                    "mtime_ns": stat.st_mtime_ns,
+                    "size": stat.st_size,
+                    "regex": tool.version_regex,
+                    "prefix": tool.version_prefix,
+                    "version": version,
+                }
+                _save_version_cache(cache)
+            return version
     return None
 
 
