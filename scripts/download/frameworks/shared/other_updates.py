@@ -244,11 +244,25 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
     guard = exe if exe.name == RELAUNCH_NAME else dest_dir / RELAUNCH_NAME
     if guard != exe:
         shutil.copyfile(exe, guard)
-    print("Status: UPDATING IN THIS RUN; output follows")
+    print("Status: UPDATING IN THIS RUN; vendor output goes to the log")
     try:
+        # - a hidden console keeps the vendor's title and banner out of this run; its output
+        #   goes to the captured log, and only a failure tail reaches the terminal
         completed = subprocess.run(
-            ["cmd.exe", "/c", str(guard)], cwd=dest_dir, env=environment, stdin=subprocess.DEVNULL, check=False
+            ["cmd.exe", "/c", str(guard)],
+            cwd=dest_dir,
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
+        if completed.returncode:
+            output = f"{completed.stdout or ''}{completed.stderr or ''}"
+            if output.strip():
+                print("\n".join(output.splitlines()[-20:]))
     finally:
         guard.unlink(missing_ok=True)
     return completed.returncode
