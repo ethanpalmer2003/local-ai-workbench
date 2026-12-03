@@ -22,6 +22,7 @@
 | Model downloads/audit | [guide](download/README.md) |
 | Config sync | `python -m scripts.config.sync_configs`, [ownership](config/README.md) |
 | Code review | [review guide](review/README.md); [tool inventory](review/TOOLS.md) |
+| Workbench dashboard | [read-only service, model, run and log view](launchers/workbench/README.md) |
 | Tests | [test guide](tests/README.md) |
 | Benchmarks | [runners and measurement rules](benchmarks/README.md) |
 | Repository tools | [tools](tools/README.md) |

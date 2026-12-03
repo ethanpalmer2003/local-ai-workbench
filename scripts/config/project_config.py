@@ -151,6 +151,7 @@ COMPONENTS = {
         "coding_agents/nanocoder",
         "coding_agents/shared",
         "shared",
+        "workbench",
         "localai",
         "text-generation-webui",
         "benchmarks",

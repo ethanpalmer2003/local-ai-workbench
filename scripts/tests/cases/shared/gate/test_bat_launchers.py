@@ -26,6 +26,7 @@ SKIP_MODULES = {
     "scripts.tools.stage_runner": "takes a module path and forwards the rest of the command",
     "scripts.launchers.llamacpp.language_practice": "delegates argument parsing to workspace.main",
     "scripts.launchers.llamacpp.llamacpp_pi": "delegates argument parsing to llamacpp_coding.main",
+    "scripts.launchers.workbench": "runs through its __main__ block and delegates parsing to server.main",
 }
 
 

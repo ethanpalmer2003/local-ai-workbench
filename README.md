@@ -4,6 +4,12 @@ A Windows-first workbench for local AI frameworks: installation, weights, config
 recorded evidence per engine. It serves two jobs: comparing frameworks that offer similar capabilities,
 and tuning one framework for a single device and memory budget.
 
+## Workbench
+
+[bat/browser/launch_workbench.bat](bat/browser/launch_workbench.bat) opens a read-only local dashboard for
+services, catalog models, GPU state, recent runs and logs. The existing speech test page is embedded as its
+Speech tab. [Guide](scripts/launchers/workbench/README.md).
+
 ## What the workspace adds
 
 Each framework is third-party and keeps its own configuration, ports and weight paths. Four conventions

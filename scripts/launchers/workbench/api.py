@@ -1,0 +1,290 @@
+"""Read-only workbench data: services, catalog models, GPU state, runs and logs."""
+
+import json
+import os
+import platform
+import time
+from pathlib import Path
+from typing import TypedDict, cast
+
+from scripts.config import models as model_cfg
+from scripts.config import project_config as project_cfg
+from scripts.launchers import launch_util
+from scripts.launchers import launcher_config as cfg
+from scripts.launchers.runtime.backend_readiness import ready_url
+from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
+from scripts.shared.wait import http_ready
+from scripts.tools.maintenance import cleanup
+
+LOG_ROOTS = (project_cfg.LOGS_DIR, project_cfg.STATE_DIR / "generated")
+RUN_ROOTS = (
+    project_cfg.TEST_OUTPUT_DIR,
+    project_cfg.BENCHMARK_OUTPUT_DIR,
+    project_cfg.SCRIPTS_DIR / "tests" / "output",
+    project_cfg.SCRIPTS_DIR / "benchmarks" / "output",
+)
+MAX_RUNS = 25
+MAX_LOGS = 80
+MAX_TAIL_BYTES = 64 * 1024
+MAX_LOG_DEPTH = 4
+
+
+class ModelRow(TypedDict):
+    id: str
+    group: str
+    category: str
+    installed: bool
+    size_bytes: int | None
+    in_use: bool
+    roles: list[str]
+    filename: str | None
+    notes: str
+
+
+class ServiceRow(TypedDict):
+    id: str
+    label: str
+    role: str
+    port: int
+    internal_port: int | None
+    ready: bool
+    listening: bool
+    pid: int | None
+
+
+class RunRow(TypedDict):
+    area: str
+    case: str
+    run_id: str
+    name: str
+    status: str
+    outcome: str
+    modified: float
+    report: str
+
+
+class LogRow(TypedDict):
+    path: str
+    size_bytes: int
+    modified: float
+
+
+class GpuRow(TypedDict):
+    used_mb: float
+    total_mb: float | None
+    available_mb: float | None
+    process_used_mb: float | None
+    adapter_id: str | None
+
+
+_gpu_cache: tuple[float, GpuRow | None] = (0.0, None)
+
+
+def _gpu_row() -> GpuRow | None:
+    """Snapshot the GPU, reusing a two-second result so a polling page cannot spawn a process per view."""
+    global _gpu_cache
+    now = time.monotonic()
+    if now - _gpu_cache[0] < 2:
+        return _gpu_cache[1]
+    snapshot = get_gpu_memory_snapshot()
+    row: GpuRow | None = None
+    if snapshot is not None:
+        row = {
+            "used_mb": snapshot.used_mb,
+            "total_mb": snapshot.total_mb,
+            "available_mb": snapshot.available_mb,
+            "process_used_mb": snapshot.process_used_mb,
+            "adapter_id": snapshot.adapter_id,
+        }
+    _gpu_cache = (now, row)
+    return row
+
+
+def model_rows() -> list[ModelRow]:
+    """Every catalog entry with its local install and size, active entries first."""
+    rows: list[ModelRow] = []
+    for model in model_cfg.MODELS:
+        installed = model.path.is_file()
+        try:
+            size = model.path.stat().st_size if installed else None
+        except OSError:
+            size = None
+        rows.append(
+            {
+                "id": model.label,
+                "group": model.group,
+                "category": model.category,
+                "installed": installed,
+                "size_bytes": size,
+                "in_use": model.in_use,
+                "roles": list(model.roles),
+                "filename": model.filename,
+                "notes": model.notes,
+            }
+        )
+    return sorted(rows, key=lambda row: (not row["in_use"], not row["installed"], row["id"].casefold()))
+
+
+def _service(
+    service_id: str, label: str, role: str, port: int, backend: str | None, internal_port: int | None = None
+) -> ServiceRow:
+    url = ready_url(backend, port) if backend else f"http://127.0.0.1:{port}/"
+    pids = launch_util.listening_process_ids(port)
+    return {
+        "id": service_id,
+        "label": label,
+        "role": role,
+        "port": port,
+        "internal_port": internal_port,
+        "ready": http_ready(url, timeout=0.4),
+        "listening": bool(pids),
+        "pid": pids[0] if pids else None,
+    }
+
+
+def service_rows() -> list[ServiceRow]:
+    """Configured services and their current readiness, without starting or stopping anything."""
+    kobold_port = cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["port"])
+    return [
+        _service("llamacpp", "llama.cpp", "chat/coding", cfg.LLAMACPP_SERVICE.port, "llamacpp"),
+        _service(
+            "audiocpp", "AudioCpp", "speech", cfg.AUDIOCPP_SERVICE.port, "audiocpp", cfg.AUDIOCPP_SERVICE.internal_port
+        ),
+        _service("sdcpp", "sd.cpp", "images", cfg.SDCPP_SERVICE.port, "sdcpp", cfg.SDCPP_SERVICE.internal_port),
+        _service(
+            "koboldcpp", "KoboldCpp", "chat/speech", kobold_port, "koboldcpp", cfg.KOBOLDCPP_SERVICE.streaming_ui_port
+        ),
+        _service(
+            "practice", "Speech practice", "page", cfg.LLAMACPP_PRACTICE.port, None, cfg.LLAMACPP_PRACTICE.internal_port
+        ),
+        _service("strata", "Strata", "chat", cfg.STRATA_SERVICE.port, "strata"),
+    ]
+
+
+def _run_row(path: Path, root: Path) -> RunRow | None:
+    try:
+        relative = path.relative_to(root)
+        modified = path.stat().st_mtime
+    except OSError:
+        return None
+    report = path / "artifacts" / "report.json"
+    payload: dict[str, object] = {}
+    if report.is_file():
+        try:
+            payload = cast(dict[str, object], json.loads(report.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            payload = {}
+    return {
+        "area": "/".join(relative.parts[:2]),
+        "case": relative.parts[0] if relative.parts else root.name,
+        "run_id": path.name,
+        "name": str(payload.get("name") or relative.as_posix()),
+        "status": str(payload.get("status") or "unrecorded"),
+        "outcome": str(payload.get("outcome") or path.parent.name),
+        "modified": modified,
+        "report": report.relative_to(project_cfg.BASE_DIR).as_posix() if report.is_file() else "",
+    }
+
+
+def recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
+    """The newest run folders under the configured evidence roots."""
+    rows: list[RunRow] = []
+    seen: set[Path] = set()
+    for root in RUN_ROOTS:
+        if not root.is_dir():
+            continue
+        for path in cleanup.run_directories(root):
+            resolved = path.resolve()
+            if resolved in seen:
+                continue
+            seen.add(resolved)
+            row = _run_row(path, root)
+            if row is not None:
+                rows.append(row)
+    rows.sort(key=lambda row: row["modified"], reverse=True)
+    return rows[:limit]
+
+
+def _walk_files(root: Path, depth: int = 0) -> list[Path]:
+    if not root.is_dir() or depth > MAX_LOG_DEPTH:
+        return []
+    found: list[Path] = []
+    try:
+        entries = sorted(root.iterdir())
+    except OSError:
+        return []
+    for entry in entries:
+        try:
+            if entry.is_file() and entry.suffix.lower() in {".log", ".jsonl", ".txt", ".json"}:
+                found.append(entry)
+            elif entry.is_dir():
+                found.extend(_walk_files(entry, depth + 1))
+        except OSError:
+            continue
+    return found
+
+
+def log_rows() -> list[LogRow]:
+    """Recent log and generated files inside the allowlisted roots."""
+    rows: list[LogRow] = []
+    seen: set[Path] = set()
+    for root in LOG_ROOTS:
+        for path in _walk_files(root):
+            try:
+                resolved = path.resolve()
+                if resolved in seen:
+                    continue
+                seen.add(resolved)
+                rows.append(
+                    {
+                        "path": path.relative_to(project_cfg.BASE_DIR).as_posix(),
+                        "size_bytes": path.stat().st_size,
+                        "modified": path.stat().st_mtime,
+                    }
+                )
+            except OSError:
+                continue
+    rows.sort(key=lambda row: row["modified"], reverse=True)
+    return rows[:MAX_LOGS]
+
+
+def _allowed_log(relative: str) -> Path:
+    path = (project_cfg.BASE_DIR / relative).resolve()
+    roots = tuple(root.resolve() for root in LOG_ROOTS)
+    if not any(path.is_relative_to(root) for root in roots):
+        raise ValueError("log path is outside the allowlisted roots")
+    if not path.is_file():
+        raise FileNotFoundError(relative)
+    return path
+
+
+def log_tail(relative: str, lines: int = 200) -> str:
+    """The last few lines of one allowlisted file, bounded before it is decoded."""
+    path = _allowed_log(relative)
+    with path.open("rb") as stream:
+        stream.seek(0, os.SEEK_END)
+        size = stream.tell()
+        stream.seek(max(size - MAX_TAIL_BYTES, 0))
+        raw = stream.read()
+    return "\n".join(raw.decode("utf-8", errors="replace").splitlines()[-max(lines, 1) :])
+
+
+def status() -> dict[str, object]:
+    """One dashboard response, with no write and no model start."""
+    models = model_rows()
+    return {
+        "workbench": {
+            "host": cfg.WORKBENCH.host,
+            "port": cfg.WORKBENCH.port,
+            "platform": platform.platform(),
+            "pid": os.getpid(),
+        },
+        "gpu": _gpu_row(),
+        "services": service_rows(),
+        "models": {
+            "total": len(models),
+            "installed": sum(1 for row in models if row["installed"]),
+            "active": sum(1 for row in models if row["in_use"]),
+        },
+        "recent_runs": recent_runs(5),
+    }
