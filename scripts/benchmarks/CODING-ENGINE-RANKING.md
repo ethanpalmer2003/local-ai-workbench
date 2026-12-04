@@ -1,9 +1,9 @@
 # Coding engine ranking
 
 Method: the coding-agent benchmark with Pi, the local `whitespace`, `duration` and `ledger` tasks, one repeat, 32K
-context unless a row says otherwise. The agent benchmark fixes temperature 0 for every arm; the coding-engine
-screen takes sampling from each profile. Times include harness startup and tools. Each row is one engine and
-model pair, ranked by the median of its tasks.
+context unless a row says otherwise. Sampling comes from the arm's profile; a run names a temperature only when its
+contract does. Rows recorded before 2026-12-03 ran at a fixed temperature 0 because the benchmark forced it. Times
+include harness startup and tools. Each row is one engine and model pair, ranked by the median of its tasks.
 
 ## Swift-1.5 27B (IQ3_XXS, ISTA GSQ-RCO)
 
