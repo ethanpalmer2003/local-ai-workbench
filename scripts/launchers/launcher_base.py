@@ -247,8 +247,8 @@ PI_CLIENT = SharedStartupRequestCodingClientSettings(
 def _strata_profile() -> tuple[Path, str]:
     """Tracked profile file plus the model name recorded inside it."""
     folder = project_cfg.component("strata").config_dir
-    path = folder / "prefill.json"
-    fallback = "swift-1.5-iq2_xs-prefill"
+    path = folder / "inkling.json"
+    fallback = "inkling-2-mini"
     try:
         return path, str(config_paths.load_json(path).get("model_name") or fallback)
     except (OSError, ValueError):
@@ -263,7 +263,7 @@ class StrataStartupServiceSettings:
     control_dir: Path = project_cfg.component("strata").framework_dir / "control"
     # - Profile file is the tracked default; its own model_name decides which saved runtime the launcher targets
     config_path: Path = _STRATA_CONFIG_PATH
-    model: str = "swift-iq2_xs"
+    model: str = "inkling-2-mini"
     model_name: str = _STRATA_MODEL_NAME
     port: int = 18501
     startup_timeout_s: float = 180

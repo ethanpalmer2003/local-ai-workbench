@@ -1,7 +1,7 @@
 """Report stale sources and newer releases for catalog models.
 
 Read-only: compares each entry's pinned Hugging Face file with the repository, and looks for a higher
-version token in the same family. A replacement stays an explicit `model_admin replace` step.
+version token in the same family. A replacement stays an explicit `model_admin remove --to` step.
 """
 
 import argparse

@@ -1,10 +1,12 @@
 """Inspect, locate, add, replace and safely retire model-catalog weights.
 
 - `where LABEL` lists catalog/runtime/workflow/Strata references and source mentions.
-- `remove LABEL` is a dry run; `--apply` edits catalog.json, regenerates ids.py,
-  moves installed files to the checkout's `trash`, and refuses when runtime references remain.
-- `replace OLD NEW --apply` rewrites active references, removes the old catalog
-  entry, and moves the old weights to trash. Strata native configs are a boundary.
+- `remove LABEL --to NEW` is the default replacement: rewrites active references,
+  removes the old catalog entry, and moves the old weights to trash. `replace OLD NEW`
+  is the same operation under its older name. Strata native configs are a boundary.
+- `remove LABEL --delete-only` removes without a replacement; `--strip-references`
+  deletes standalone label/path lines, while anything left blocks `--apply` unless
+  `--force` is given. `--apply` edits catalog.json and regenerates ids.py.
 - `digests --apply` records a missing sha256 from the Hub's LFS oid, but only where
   the installed file hashes to it; a mismatch is reported and nothing is written.
 """
@@ -209,24 +211,57 @@ def command_status(model: model_cfg.ModelDownload) -> int:
     return 0
 
 
-def command_remove(model: model_cfg.ModelDownload, apply: bool) -> int:
+def _line_is_only_reference(text: str, needles: set[str]) -> bool:
+    """True when a line is just a quoted label/path, so deleting it cannot strand syntax."""
+    stripped = text.strip().rstrip(",").strip()
+    if stripped.startswith(('"', "'")) and stripped.endswith(('"', "'")):
+        stripped = stripped[1:-1]
+    return stripped in needles
+
+
+def strip_references(
+    model: model_cfg.ModelDownload, include_docs: bool, include_tests: bool
+) -> tuple[list[tuple[Path, str]], list[str]]:
+    """Delete standalone reference lines and return the rest for a human to decide."""
+    needles = {model.label, model.path.name, model.destination}
+    changed: list[tuple[Path, str]] = []
+    leftovers: list[str] = []
+    for file in rewrite_files(include_docs, include_tests):
+        text = file.read_text(encoding="utf-8-sig", errors="replace")
+        lines = text.splitlines(keepends=True)
+        kept: list[str] = []
+        removed = 0
+        for line in lines:
+            if any(needle and needle in line for needle in needles):
+                if _line_is_only_reference(line, needles):
+                    removed += 1
+                    continue
+                leftovers.append(f"{display_path(file)}: {line.strip()}")
+            kept.append(line)
+        if removed:
+            changed.append((file, "".join(kept)))
+    return changed, leftovers
+
+
+def _removal_plan(
+    model: model_cfg.ModelDownload, strip: bool, include_docs: bool, include_tests: bool
+) -> tuple[list[str], list[tuple[Path, str]], list[Path]]:
     refs, _ = references(model)
     blockers = blocker_lines(model, refs, mentions(model))
-    files = installed_files(model)
-    print(f"Remove {model.label}")
-    for file in files:
-        print(f"  move -> {trash_target(file, '<run>')}")
-    if not files:
-        print("  [WARN] No installed file; cleaning the catalog/references only.")
-    if blockers:
-        print("\n[FAIL] Refusing removal; still referenced:")
-        for line in blockers[:80]:
-            print(f"  {line}")
-        return 1
-    if not apply:
-        print("\n[Dry run] Re-run with --apply to edit catalog.json and move files to trash.")
-        return 0
-    stamp = str(time.time_ns())
+    changed: list[tuple[Path, str]] = []
+    if strip:
+        changed, leftovers = strip_references(model, include_docs, include_tests)
+        blockers = [*blockers, *leftovers]
+    return blockers, changed, installed_files(model)
+
+
+def _apply_removal(
+    model: model_cfg.ModelDownload, changed: list[tuple[Path, str]], files: list[Path], stamp: str
+) -> None:
+    for file, updated in changed:
+        backup_file(file, stamp)
+        file.write_text(updated, encoding="utf-8")
+        print(f"[OK] {display_path(file)}")
     home = catalog.entry_home(model.label)
     backup_file(home, stamp)
     removed = catalog.remove_entry(model.label)
@@ -237,6 +272,44 @@ def command_remove(model: model_cfg.ModelDownload, apply: bool) -> int:
         print(f"[OK] Removed {model.label} from {display_path(removed)}")
     for file in files:
         move_to_trash(file, stamp)
+
+
+def command_remove(
+    model: model_cfg.ModelDownload,
+    apply: bool,
+    *,
+    to: str | None = None,
+    strip: bool = False,
+    include_docs: bool = False,
+    include_tests: bool = False,
+    download: bool = False,
+    force: bool = False,
+) -> int:
+    if to is not None:
+        new = model_for(to)
+        if new.label == model.label:
+            print("[FAIL] replacement and old model are the same entry")
+            return 1
+        return command_replace(model, new, apply, include_docs, include_tests, download)
+    blockers, changed, files = _removal_plan(model, strip, include_docs, include_tests)
+    if strip:
+        _print_changes(changed)
+    print(f"Remove {model.label}")
+    for file in files:
+        print(f"  move -> {trash_target(file, '<run>')}")
+    if not files:
+        print("  [WARN] No installed file; cleaning the catalog/references only.")
+    if blockers and not force:
+        print("\n[FAIL] Refusing removal; still referenced:")
+        for line in blockers[:80]:
+            print(f"  {line}")
+        if not strip:
+            print("\nUse --to NEW to replace references, or --delete-only --strip-references for standalone lines.")
+        return 1
+    if not apply:
+        print("\n[Dry run] Re-run with --apply to edit catalog.json and move files to trash.")
+        return 0
+    _apply_removal(model, changed, files, str(time.time_ns()))
     return run_model_sync()
 
 
@@ -472,8 +545,17 @@ def main(argv: list[str] | None = None) -> int:
     status.add_argument("label")
     where = sub.add_parser("where", help="List every reference and source mention")
     where.add_argument("label")
-    remove = sub.add_parser("remove", help="Dry-run or remove an unreferenced model")
+    remove = sub.add_parser("remove", help="Replace references with --to NEW, or delete with --delete-only")
     remove.add_argument("label")
+    remove.add_argument("--to", metavar="NEW", help="Replace the old model with this label (default mode)")
+    remove.add_argument(
+        "--delete-only", action="store_true", help="Delete without a replacement; rewrite or report references"
+    )
+    remove.add_argument("--strip-references", action="store_true", help="Delete standalone reference lines in code")
+    remove.add_argument("--include-docs", action="store_true", help="Also rewrite maintained Markdown docs")
+    remove.add_argument("--include-tests", action="store_true", help="Also rewrite maintained test fixtures")
+    remove.add_argument("--download", action="store_true", help="Fetch the replacement first when it is missing")
+    remove.add_argument("--force", action="store_true", help="Proceed despite references that were not rewritten")
     remove.add_argument("--apply", action="store_true", help="Edit catalog.json and move files to trash")
     replace = sub.add_parser("replace", help="Rewrite references and retire the old model")
     replace.add_argument("old")
@@ -503,7 +585,18 @@ def main(argv: list[str] | None = None) -> int:
         model = model_for(args.label)
         return command_status(model)
     if args.command == "remove":
-        return command_remove(model_for(args.label), args.apply)
+        if args.to is None and not args.delete_only:
+            parser.error("choose --to NEW for replacement, or --delete-only for removal")
+        return command_remove(
+            model_for(args.label),
+            args.apply,
+            to=args.to,
+            strip=args.strip_references,
+            include_docs=args.include_docs,
+            include_tests=args.include_tests,
+            download=args.download,
+            force=args.force,
+        )
     if args.command == "replace":
         old, new = model_for(args.old), model_for(args.new)
         if old.label == new.label:
