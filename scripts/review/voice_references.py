@@ -45,7 +45,7 @@ def report() -> list[Row]:
 
 
 def main() -> int:
-    """Print every reference that needs regenerating; the private overlay owns the audio itself."""
+    """Print every reference that needs regenerating; the local overlay owns the audio itself."""
     rows = report()
     flagged = [row for row in rows if row["problems"]]
     for row in flagged:

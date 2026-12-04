@@ -7,7 +7,7 @@ the scoped gate and suite, and the closing full validation ran five stages in 31
 ## Config and generated data
 
 1. `catalog.render_ids` defaulted to the overlay-inclusive `MODELS`, so a caller omitting its argument would render
-   private overlay labels into the tracked `ids.py`. The writer and `ids_match` already passed `overlay=False`, and
+   local overlay labels into the tracked `ids.py`. The writer and `ids_match` already passed `overlay=False`, and
    `ids_match()` was true before the fix; the default is tracked-only now and a test pins it.
 2. `_destination` accepted a `filename` that disagreed with its `destination`, so a download and an install path
    could name different files. Validation refuses the pair now; all 69 entries already matched.

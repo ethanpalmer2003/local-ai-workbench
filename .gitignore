@@ -13,7 +13,7 @@
 /.mcp.json
 /.coverage
 *.lnk
-# the private overlay repo for this host's harness profile; see harness/README.md
+# the local overlay repo for this host's harness profile; see harness/README.md
 /harness/overlay/
 
 # The graph plugin needs this name at its canonical path; it is a junction into scripts/state/cache.

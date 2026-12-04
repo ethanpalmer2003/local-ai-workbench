@@ -143,7 +143,7 @@ def _build(payload: dict[str, Any]) -> tuple[ModelDownload, ...]:
 def _load(path: str, overlay: bool) -> tuple[ModelDownload, ...]:
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if overlay and Path(path) == CATALOG_PATH.resolve() and local_overlay.model_overlay_path().is_file():
-        # - personal entries stay in the input overlay, never in the tracked catalog
+        # - personal entries stay in the local overlay, never in the tracked catalog
         payload_overlay = yaml.safe_load(local_overlay.model_overlay_path().read_text(encoding="utf-8"))
         extra = (payload_overlay or {}).get("models") or []
         payload["models"] = [*payload.get("models", []), *extra]
@@ -151,7 +151,7 @@ def _load(path: str, overlay: bool) -> tuple[ModelDownload, ...]:
 
 
 def load_catalog(path: Path | None = None, overlay: bool = True) -> tuple[ModelDownload, ...]:
-    """MODELS includes the input overlay; the tracked ids.py is generated with overlay=False."""
+    """MODELS includes the local overlay; the tracked ids.py is generated with overlay=False."""
     return _load(str((path or CATALOG_PATH).resolve()), overlay)
 
 
@@ -233,12 +233,12 @@ def load_entries(path: Path | None = None) -> list[dict[str, Any]]:
 
 
 def overlay_path() -> Path:
-    """The input overlay that carries local entries; absent when no overlay checkout exists."""
+    """The local overlay that carries local entries; absent when no overlay checkout exists."""
     return local_overlay.model_overlay_path()
 
 
 def entry_home(label: str) -> Path:
-    """The file that lists this label: the tracked catalog first, otherwise the input overlay."""
+    """The file that lists this label: the tracked catalog first, otherwise the local overlay."""
     if any(str(entry.get("label")) == label for entry in load_entries()):
         return CATALOG_PATH
     return overlay_path()
@@ -298,7 +298,7 @@ def _constant_name(label: str) -> str:
 
 
 def render_ids(models: tuple[ModelDownload, ...] | None = None) -> str:
-    # - ids.py is tracked, so it is rendered from the tracked catalog; the input overlay never reaches it
+    # - ids.py is tracked, so it is rendered from the tracked catalog; the local overlay never reaches it
     models = load_catalog(overlay=False) if models is None else models
     used: set[str] = set()
     lines = []

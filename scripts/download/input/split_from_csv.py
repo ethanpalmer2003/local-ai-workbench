@@ -144,7 +144,7 @@ def merge_rows(
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--voice", default=local_overlay.default_voice(), help="voice id under the input overlay")
+    parser.add_argument("--voice", default=local_overlay.default_voice(), help="voice id under the local overlay")
     args = parser.parse_args()
     paths = source_paths(args.voice)
     paths.out_dir.mkdir(parents=True, exist_ok=True)

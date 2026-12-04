@@ -85,7 +85,7 @@ def _proxy_issues(runtime_models: list[Any]) -> list[str]:
 def provenance_issues(models_in_catalog: dict[str, Any]) -> list[str]:
     """An installed weight must be re-fetchable or byte-pinned: a source link, or a hash of the bytes.
 
-    A private overlay entry may have no public link, but leaving both blank means a lost file cannot be
+    A local overlay entry may have no public link, but leaving both blank means a lost file cannot be
     recognized or fetched again, so that gap fails the check instead of waiting to be noticed.
     """
     return [
@@ -96,7 +96,7 @@ def provenance_issues(models_in_catalog: dict[str, Any]) -> list[str]:
 
 
 def link_issues() -> list[str]:
-    """A model file link belongs to the catalog or the private overlay; consumer code asks the catalog.
+    """A model file link belongs to the catalog or the local overlay; consumer code asks the catalog.
 
     Docs and evidence may quote a link, and the download package builds URLs from parsed ones, so only
     the code that resolves and serves models is scanned here.
