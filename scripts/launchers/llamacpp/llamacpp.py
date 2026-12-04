@@ -141,6 +141,7 @@ class LlamaConfig:
         profile_extra = self.profile.extra_args
         if profile_extra:
             args += build_cli_args(profile_extra)
+        args += list(self.profile.flags)
 
         return [str(self.exe)] + args
 

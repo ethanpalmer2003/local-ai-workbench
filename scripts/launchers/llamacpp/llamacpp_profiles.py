@@ -22,11 +22,17 @@ class ContextSize(StrEnum):
 class LLMProfile:
     model: str
     ini: str
-    extra_args: dict[str, object] = field(default_factory=dict)
+    extra_args: dict[str, str] = field(default_factory=dict)
+    # - bare switches with no value, rendered after the flags the INI and extra_args produce
+    flags: tuple[str, ...] = ()
 
 
-def with_extra(base: LLMProfile, **extra: object) -> LLMProfile:
+def with_extra(base: LLMProfile, **extra: str) -> LLMProfile:
     return replace(base, extra_args={**base.extra_args, **extra})
+
+
+def with_flags(base: LLMProfile, *flags: str) -> LLMProfile:
+    return replace(base, flags=(*base.flags, *flags))
 
 
 def model_base(model: str, ini: str) -> LLMProfile:
@@ -70,15 +76,13 @@ SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": Con
 # --- Qwen4 35B-A3B ------------------------------------------------------
 # - 28.7 GB over 16 GB VRAM: Unsloth's recipe keeps the per-layer token embedding on CPU and mmaps the
 #   weights from SSD (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`), at 1.0/0.95/20/0.0
-QWEN4_BASE = with_extra(
-    model_base(model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS").name, "qwen4.ini"),
-    **{
-        "load-mode": "mmap",
-        "lazy-mode": "on",
-        "-ot": "per_layer_token_embd=CPU",
-        "ctx-size": ContextSize.K16,
-        "no-jinja": True,
-    },
+QWEN4_BASE = with_flags(
+    with_extra(
+        model_base(model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS").name, "qwen4.ini"),
+        **{"load-mode": "mmap", "lazy-mode": "on", "-ot": "per_layer_token_embd=CPU", "ctx-size": ContextSize.K16},
+    ),
+    # - the GGUF chat template fails jinja parsing, so this profile asks for the non-jinja path
+    "--no-jinja",
 )
 
 # - HRX runs its own 8K f16 profile with speculation off; kept separate from the coding default
