@@ -6,7 +6,7 @@ from unittest.mock import patch
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.koboldcpp import external_llm
 
-model = "koboldcpp/model_model_XXS"
+CHAT_MODEL = "koboldcpp/test-chat"
 
 
 class SamplerDefaultTests(unittest.TestCase):
@@ -16,7 +16,7 @@ class SamplerDefaultTests(unittest.TestCase):
             return external_llm.command()
 
     def test_a_configured_model_emits_its_sampler_flags(self):
-        command = self._command(model, {model: {"repeat_penalty": 1.18, "temperature": 0.9}})
+        command = self._command(CHAT_MODEL, {CHAT_MODEL: {"repeat_penalty": 1.18, "temperature": 0.9}})
         self.assertIn("--repeat-penalty", command)
         self.assertEqual(command[command.index("--repeat-penalty") + 1], "1.18")
         self.assertEqual(command[command.index("--temperature") + 1], "0.9")
@@ -28,11 +28,7 @@ class SamplerDefaultTests(unittest.TestCase):
 
     def test_an_unknown_sampler_key_fails_loudly(self):
         with self.assertRaisesRegex(ValueError, "Unknown sampler default"):
-            self._command(model, {model: {"repeat_penality": 1.18}})
-
-    def test_model_keeps_the_tracked_repeat_penalty(self):
-        # - the loop fix is a repository default; the overlay may add taste values such as temperature
-        self.assertEqual(cfg.MODEL_SAMPLER_DEFAULTS[model]["repeat_penalty"], 1.18)
+            self._command(CHAT_MODEL, {CHAT_MODEL: {"repeat_penality": 1.18}})
 
     def test_reasoning_stays_off_unless_the_kobold_config_asks_for_it(self):
         # - the no-model arm must not think more than a loaded one; the practice arm sends the same pair

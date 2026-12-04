@@ -55,9 +55,7 @@ def _model(
 
 class ModelUpdatesTests(unittest.TestCase):
     def test_release_parsing(self) -> None:
-        self.assertEqual(
-            updates._release("bartowski/model_model.1-GGUF"), ("model_model-26B-A4B", (1, 1))
-        )
+        self.assertEqual(updates._release("bartowski/Nebula-9B-v1.1-GGUF"), ("Nebula-9B", (1, 1)))
         self.assertEqual(updates._release("a/family-v1"), ("family", (1,)))
         self.assertIsNone(updates._release("ggml-org/whisper.cpp"))
         self.assertIsNone(updates._release("bartowski/plain-GGUF"))
