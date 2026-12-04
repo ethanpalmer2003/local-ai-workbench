@@ -89,22 +89,11 @@ QWEN4_DEFAULTS = with_flags(
 # - the same recipe at the whole-repo floor; only the context changes
 QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
-# - HRX runs its own 8K f16 profile with speculation off; kept separate from the coding default
-INKLING_HRX = with_extra(
-    INKLING_BASE,
-    **{"ctx-size": "8192", "cache-type-k": "f16", "cache-type-v": "f16", "spec-type": "none", "reasoning": "off"},
-)
-
 
 # --- selected ----------------------------------------------------------
 
 
-LLAMACPP_PROFILES: dict[str, LLMProfile] = {
-    "inkling": INKLING_32K,
-    "inkling-hrx": INKLING_HRX,
-    "qwen4": QWEN4_DEFAULTS,
-    "qwen4-repo": QWEN4_REPO,
-}
+LLAMACPP_PROFILES: dict[str, LLMProfile] = {"inkling": INKLING_32K, "qwen4": QWEN4_DEFAULTS, "qwen4-repo": QWEN4_REPO}
 
 LLAMACPP_BENCHMARK_PROFILES: dict[str, LLMProfile] = {
     "inkling-swift-ista-iq3s": SWIFT_INKLING_IQ3_S_32K,
