@@ -45,7 +45,10 @@ def model_base(model: str, ini: str) -> LLMProfile:
 
 BASE: dict[str, str] = {"ctx-size": ContextSize.K96}
 
-# - the tuned MTP plus n-gram drafter; one table shared by every profile that turns speculation on
+# - MTP draft depth plus the n-gram drafter, shared by every profile that turns speculation on.
+#   `spec-draft-n-max` is the MTP depth and the only MTP knob: the head count comes from the GGUF's
+#   nextn layers. The three `spec-ngram-mod-*` values are the engine's own defaults, pinned here so an
+#   upstream default change cannot move them silently; only `spec-type` is what turns the drafter on.
 SPECULATION: dict[str, str] = {
     "spec-type": "draft-mtp,ngram-mod",
     "spec-draft-n-max": "2",
