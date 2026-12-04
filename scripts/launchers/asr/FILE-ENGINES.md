@@ -16,9 +16,9 @@ NeMo and AudioCpp require separate GGUF conversions. speech.cpp uses its packed 
 
 ```powershell
 python -m scripts.launchers.asr.shared.file_cli --list
-python -m scripts.launchers.asr.shared.file_cli --engine nemo-speechcpp --input <repo>/data/input/speech.wav --mode streaming
-python -m scripts.launchers.asr.shared.file_cli --engine speechcpp --input <repo>/data/input/speech.wav
-python -m scripts.launchers.asr.shared.file_cli --engine audiocpp-vulkan --input <repo>/data/input/speech.wav --mode streaming
+python -m scripts.launchers.asr.shared.file_cli --engine nemo-speechcpp --input <path-to-speech.wav> --mode streaming
+python -m scripts.launchers.asr.shared.file_cli --engine speechcpp --input <path-to-speech.wav>
+python -m scripts.launchers.asr.shared.file_cli --engine audiocpp-vulkan --input <path-to-speech.wav> --mode streaming
 ```
 
 Use mono 16 kHz PCM16 WAV for common file comparisons. The Python entry also accepts `--engine audiocpp-rocm`. `--print-command` previews arguments without loading weights. `--output transcript.txt` is available for NeMo and AudioCpp; other CLIs write text to stdout. Existing output files are refused.

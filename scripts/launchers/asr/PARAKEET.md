@@ -8,9 +8,9 @@
 ```powershell
 <repo>/bat/update_frameworks.bat --only asr/parakeetcpp
 <repo>/bat/models/download_models.bat --group asr --download
-python -m scripts.launchers.asr.parakeetcpp.transcribe --input <repo>/data/input/speech.wav
-python -m scripts.launchers.asr.parakeetcpp.transcribe --profile v3 --input <repo>/data/input/speech.wav
-python -m scripts.launchers.asr.parakeetcpp.transcribe --profile nemotron --build cpu --stream --language en --input <repo>/data/input/speech.wav
+python -m scripts.launchers.asr.parakeetcpp.transcribe --input <path-to-speech.wav>
+python -m scripts.launchers.asr.parakeetcpp.transcribe --profile v3 --input <path-to-speech.wav>
+python -m scripts.launchers.asr.parakeetcpp.transcribe --profile nemotron --build cpu --stream --language en --input <path-to-speech.wav>
 ```
 
 - CPU -> `--build cpu`; default Vulkan -> `Vulkan0`. Settings: `PARAKEETCPP_ASR`, four threads.
