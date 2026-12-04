@@ -25,7 +25,9 @@ class ModelSupportTests(unittest.TestCase):
             rows = list(model_support.profile_rows("inkling", {name: weights}))
             by_name = {row[1]: row for row in rows}
             self.assertEqual(by_name["inkling"][3], "yes")
-            self.assertEqual(list(model_support.profile_rows("qwen4", {name: weights})), [])
+            rows = list(model_support.profile_rows("qwen4", {name: weights}))
+            self.assertEqual([row[1] for row in rows], ["qwen4"])
+            self.assertEqual(rows[0][3], "no")
 
     def test_a_strata_config_names_its_model_and_reports_a_missing_path(self):
         with CasePaths(__file__).temporary_directory() as folder:
