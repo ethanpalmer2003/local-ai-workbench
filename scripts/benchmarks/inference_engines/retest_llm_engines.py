@@ -39,7 +39,7 @@ RETESTS = (
             "--engine",
             "llamacpp",
             "--profile",
-            "swift15",
+            "inkling",
             "--repeats",
             "1",
             "--tokens",

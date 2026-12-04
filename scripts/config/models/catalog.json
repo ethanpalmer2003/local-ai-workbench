@@ -32,21 +32,6 @@
       "source_page": null
     },
     {
-      "category": "llms",
-      "group": "llamacpp",
-      "label": "llamacpp/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp",
-      "filename": "coding_models/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf",
-      "url": "https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27B-GSQ-RCO-GGUF/blob/main/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf",
-      "in_use": true,
-      "notes": "",
-      "sha256": "e23eb251493b8a89f7d0217590b593e696ac9bacaeac8605541e477533dc5838",
-      "roles": [
-        "chat",
-        "coding"
-      ],
-      "source_page": null
-    },
-    {
       "category": "asr",
       "group": "asr/audiocpp",
       "label": "asr/audiocpp/cohere-transcribe-03-2026-q8_0",
@@ -701,7 +686,10 @@
       "in_use": false,
       "notes": "Unsloth dynamic IQ3_XXS of Inkling-2-Mini (Thinking Machines, 26B MoE, 24 blocks with a three-pass looped core); this is the Mainline_Support copy, because the repository root file stores 24 blocks. Mainline build 12602 loaded it without usable chat content; b12651 runs it, at a 30.3 s median over the three local coding tasks against Unsloth b12649's 40.8. The GGUF declares temperature 1.0, top-p 1.0, top-k 0 and min-p 0.0.",
       "sha256": "fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657",
-      "roles": [],
+      "roles": [
+        "chat",
+        "coding"
+      ],
       "source_page": null
     },
     {

@@ -47,32 +47,6 @@ NGRAM_BASE = {
 }
 
 
-# --- Swift 1.5 ---------------------------------------------------------
-
-SWIFT15_BASE = model_base(model_cfg.path("llamacpp/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp").name, "swift-q3.ini")
-
-SWIFT15_MTP_NGRAM = with_extra(SWIFT15_BASE, **NGRAM_BASE)
-SWIFT15_MTP_NGRAM_8K = with_extra(SWIFT15_MTP_NGRAM, **{"ctx-size": "8192"})
-SWIFT15_MTP_NGRAM_LEGACY = with_extra(
-    SWIFT15_MTP_NGRAM, **{"spec-ngram-mod-n-min": "4", "spec-ngram-mod-n-max": "8", "spec-ngram-mod-n-match": "32"}
-)
-SWIFT15_MTP_NOTEMPLATE = SWIFT15_BASE
-SWIFT15_MTP_MEDIUM = with_extra(SWIFT15_BASE, **{"reasoning-effort": "medium"})
-SWIFT15_NOSPEC = with_extra(SWIFT15_BASE, **{"spec-type": "none"})
-# - KV precision screen: same flags as the default profile, f16 cache instead of q8'
-SWIFT15_F16_KV = with_extra(SWIFT15_BASE, **{"cache-type-k": "f16", "cache-type-v": "f16"})
-# - reasoning-off screen: does the think block swallow the answer at depth
-SWIFT15_NOREASON = with_extra(SWIFT15_MTP_NGRAM, **{"reasoning": "off"})
-# - diagnostic pair for the flash-attention question: attention off needs f16 KV, so it states both
-SWIFT15_NOFA = with_extra(
-    SWIFT15_BASE, **{"spec-type": "none", "fa": "off", "cache-type-k": "f16", "cache-type-v": "f16"}
-)
-SWIFT15_HRX = with_extra(
-    SWIFT15_BASE,
-    **{"ctx-size": "8192", "cache-type-k": "f16", "cache-type-v": "f16", "spec-type": "none", "reasoning": "off"},
-)
-
-
 # --- Inkling 2 Mini ----------------------------------------------------
 # - looped MoE: no MTP or ngram speculation, and Unsloth's guide asks for temperature 1.0, top-p 1.0,
 #   top-k 0 and min-p 0.0, which the INI carries as the server default
@@ -93,26 +67,19 @@ SWIFT_INKLING_IQ3_XXS = with_extra(
 )
 SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": ContextSize.K32})
 
+# - HRX runs its own 8K f16 profile with speculation off; kept separate from the coding default
+INKLING_HRX = with_extra(
+    INKLING_BASE,
+    **{"ctx-size": "8192", "cache-type-k": "f16", "cache-type-v": "f16", "spec-type": "none", "reasoning": "off"},
+)
+
 
 # --- selected ----------------------------------------------------------
 
 
-LLAMACPP_PROFILES: dict[str, LLMProfile] = {
-    "swift15": SWIFT15_MTP_NGRAM,
-    "swift15-8k": SWIFT15_MTP_NGRAM_8K,
-    "swift15-hrx": SWIFT15_HRX,
-    "inkling": INKLING_32K,
-}
+LLAMACPP_PROFILES: dict[str, LLMProfile] = {"inkling": INKLING_32K, "inkling-hrx": INKLING_HRX}
 
 LLAMACPP_BENCHMARK_PROFILES: dict[str, LLMProfile] = {
-    "swift15-ngram-legacy": SWIFT15_MTP_NGRAM_LEGACY,
-    "swift15-ngram-upstream": SWIFT15_MTP_NGRAM,
-    "swift15-mtp-notemplate": SWIFT15_MTP_NOTEMPLATE,
-    "swift15-mtp-medium": SWIFT15_MTP_MEDIUM,
-    "swift15-nospec": SWIFT15_NOSPEC,
-    "swift15-f16-kv": SWIFT15_F16_KV,
-    "swift15-noreason": SWIFT15_NOREASON,
-    "swift15-nofa": SWIFT15_NOFA,
     "inkling-swift-ista-iq3s": SWIFT_INKLING_IQ3_S_32K,
     "inkling-swift-iq3xxs": SWIFT_INKLING_IQ3_XXS_32K,
 }

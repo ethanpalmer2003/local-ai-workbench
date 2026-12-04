@@ -11,7 +11,7 @@
 - Reuse weights already on disk, loaded by another engine, before downloading a second copy; the vendor pack is the last resort after adapting what is there.
 
 ```powershell
-python -m scripts.tools.maintenance.model_admin where "llamacpp/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp"
+python -m scripts.tools.maintenance.model_admin where "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"
 python -m scripts.tools.maintenance.model_admin add --category llms --group llamacpp --label "..." --filename "coding_models/..." --url "https://..." --in-use --apply --download
 python -m scripts.tools.maintenance.model_admin remove "koboldcpp/model_model_XS" --apply
 python -m scripts.tools.maintenance.model_admin replace "old/label" "new/label" --apply --download

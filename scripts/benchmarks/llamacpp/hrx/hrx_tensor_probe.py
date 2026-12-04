@@ -23,7 +23,7 @@ from scripts.shared import consent
 HRX_ROOT = project_cfg.FRAMEWORKS_DIR / "llamacpp/additions/hrx"
 LLAMA_SOURCE = HRX_ROOT / "llama.cpp"
 RUNTIME_BIN = project_cfg.TEST_OUTPUT_DIR / "probes/hrx_backend/verified/20261010-codebook-dispatch/temp/bin"
-MODEL = model_cfg.path("llamacpp/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp")
+MODEL = model_cfg.path("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS")
 
 
 def native_build_environment() -> tuple[Path, dict[str, str]]:

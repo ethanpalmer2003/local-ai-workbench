@@ -52,7 +52,7 @@ class BenchmarkEndpoint:
 
 
 def benchmark_llama_config(
-    overrides: dict[str, str], profile: str = "swift15", build: str | None = None
+    overrides: dict[str, str], profile: str = "inkling", build: str | None = None
 ) -> llamacpp.LlamaConfig:
     conf = llamacpp.LlamaConfig(
         profile_name=profile,

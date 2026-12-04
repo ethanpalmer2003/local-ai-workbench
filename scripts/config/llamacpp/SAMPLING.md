@@ -8,15 +8,17 @@ marked as one.
 
 | Profile | INI | Temperature | Top-p | Top-k | Min-p | Thinking | Source |
 | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| `swift15` | `swift-q3.ini` | 1.0 | 0.95 | 20 | 0.0 | on, format auto | [Swift-1.5 27B card](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27B-GSQ-RCO-GGUF) |
 | `inkling` | `inkling-q3.ini` | 1.0 | 1.0 | 0 | 0.0 | model default | [Unsloth GGUF metadata](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) |
 | `inkling-swift-ista-iq3s`, `inkling-swift-iq3xxs` | `swift-inkling.ini` | 1.0 | 0.95 | 20 | 0.0 | on, `reasoning_effort=max` | [Swift Mini card](https://huggingface.co/ukisai/Swift-Inkling-2-Mini-GGUF), [ISTA-splice card](https://huggingface.co/ukisai/Swift-Inkling-2-GSQ-RCO-GGUF) |
 
-The Swift-1.5 card prints `--temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0` in its llama-server command. The Swift
-Inkling cards state "temperature 1.0, top_p 0.95, top_k 20, min_p 0.0, no repeat penalty" and thinking at maximum
-effort. The Unsloth Inkling GGUF declares its own temperature 1.0, top-p 1.0, top-k 0 and min-p 0.0, and
+The Swift Inkling cards state "temperature 1.0, top_p 0.95, top_k 20, min_p 0.0, no repeat penalty" and thinking at
+maximum effort. The Unsloth Inkling GGUF declares its own temperature 1.0, top-p 1.0, top-k 0 and min-p 0.0, and
 [Thinking Machines' card](https://huggingface.co/thinkingmachines/Inkling-2-Mini) gives no sampling of its own, so
 the GGUF metadata is the source.
+
+Retired on 2026-12-03 with the Qwen3.8 arm: the `swift15` settings live in
+`retired/swift-q3.ini` and `../../launchers/llamacpp/retired/profiles.py`;
+the weights are in `trash/`.
 
 ## Engine defaults
 
@@ -34,8 +36,7 @@ screen.
 ## Reasoning effort
 
 The launcher sends `--reasoning-effort medium`; the coding-agent benchmark defaults to `low` so agent turns stay
-inside their budget. Neither value has been measured against the other; the 27B profile `swift15-mtp-medium` names
-the medium arm when a screen needs it.
+inside their budget. Neither value has been measured against the other.
 
 ## Rule
 
