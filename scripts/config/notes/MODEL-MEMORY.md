@@ -15,3 +15,5 @@ One place for the names that differ between engines. Use these words the same wa
 - Strata: Qwen4 passes shard 2 as `--ple-gguf`. `--ple-io direct` reads rows from the SSD, `mmap` maps the table, and `ram` locks it in RAM; `--ple-row-cache` and `--ple-inflight` tune the reads. MTP is a separate drafter. Engram is not used for Qwen4.
 
 Use "n-gram table" for the generic idea, and PLE or Engram when the implementation matters. Qwen4's table is PLE, not Engram. llama.cpp's `--spec-ngram-*` options are speculative decoding, not the storage table.
+
+Measured memory modes: [Qwen4 PLE review, 2026-12-04](../../../notes/reviews/QWEN4-PLE-2026-12-04.md).
