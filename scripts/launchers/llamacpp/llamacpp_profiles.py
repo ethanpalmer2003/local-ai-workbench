@@ -22,10 +22,10 @@ class ContextSize(StrEnum):
 class LLMProfile:
     model: str
     ini: str
-    extra_args: dict[str, str] = field(default_factory=dict)
+    extra_args: dict[str, object] = field(default_factory=dict)
 
 
-def with_extra(base: LLMProfile, **extra: str) -> LLMProfile:
+def with_extra(base: LLMProfile, **extra: object) -> LLMProfile:
     return replace(base, extra_args={**base.extra_args, **extra})
 
 
