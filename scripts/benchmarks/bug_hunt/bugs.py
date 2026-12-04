@@ -29,6 +29,16 @@ STALENESS_NEW = """            try:
                 # - a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")"""
 
+STALENESS_LARGE_NEW = """            try:
+                if path.stat().st_size < 4096:
+                    digest.update(path.read_bytes())
+                else:
+                    # - large files keep the walk fast; the path above already names the file
+                    digest.update(str(path.stat().st_size).encode())
+            except OSError:
+                # - a file removed between the walk and the read moved as surely as an edited one
+                digest.update(b"missing")"""
+
 STALENESS_REPRO = """
 import shutil
 import tempfile
@@ -90,6 +100,71 @@ print("all checks passed")
 """
 
 
+STALENESS_LARGE_REPRO = """
+import shutil
+import tempfile
+from pathlib import Path
+
+from scripts.shared import staleness
+
+root = Path(tempfile.mkdtemp())
+try:
+    (root / "src").mkdir()
+    target = root / "src" / "a.py"
+    target.write_text("x" * 5000 + "\\n", encoding="utf-8")
+    before = staleness.tree_fingerprint(["src"], root, frozenset({".py"}), frozenset())
+    target.write_text("x" * 100 + "y" + "x" * 4899 + "\\n", encoding="utf-8")
+    after = staleness.tree_fingerprint(["src"], root, frozenset({".py"}), frozenset())
+    assert before != after, "a same-length edit in a large file left the tree fingerprint unchanged"
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+"""
+
+STALENESS_LARGE_CHECK = """
+import shutil
+import tempfile
+from pathlib import Path
+
+from scripts.shared import staleness
+
+root = Path(tempfile.mkdtemp())
+try:
+    src = root / "src"
+    src.mkdir()
+    target = src / "a.py"
+    suffixes = frozenset({".py"})
+    skip = frozenset()
+    target.write_text("x" * 5000 + "\\n", encoding="utf-8")
+    base = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    target.write_text("x" * 100 + "y" + "x" * 4899 + "\\n", encoding="utf-8")
+    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    assert current != base, "a same-length edit in a large file was invisible"
+    target.write_text("x" * 5001 + "\\n", encoding="utf-8")
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) != current, "a length change was invisible"
+    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    small = src / "b.py"
+    small.write_text("value = 1\\n", encoding="utf-8")
+    small_base = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    small.write_text("value = 2\\n", encoding="utf-8")
+    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    assert current != small_base, "a small same-length edit was invisible"
+    notes = src / "notes.md"
+    notes.write_text("prose\\n", encoding="utf-8")
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
+    notes.write_text("different prose\\n", encoding="utf-8")
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip, extra=b"x") != current, "extra input was ignored"
+    explicit = staleness.fingerprint([target], root)
+    target.write_text("x" * 5002 + "\\n", encoding="utf-8")
+    assert staleness.fingerprint([target], root) != explicit, "the explicit file digest stopped reading bytes"
+    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    target.unlink()
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) != current, "a removed file was invisible"
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+print("all checks passed")
+"""
+
 BUGS = {
     "staleness-size": Bug(
         name="staleness-size",
@@ -99,5 +174,14 @@ BUGS = {
         new=STALENESS_NEW,
         repro=STALENESS_REPRO,
         check=STALENESS_CHECK,
-    )
+    ),
+    "staleness-large": Bug(
+        name="staleness-large",
+        summary="Files over 4 KiB hash only their size, so a same-length edit in a large file is invisible.",
+        path="scripts/shared/staleness.py",
+        old=STALENESS_OLD,
+        new=STALENESS_LARGE_NEW,
+        repro=STALENESS_LARGE_REPRO,
+        check=STALENESS_LARGE_CHECK,
+    ),
 }

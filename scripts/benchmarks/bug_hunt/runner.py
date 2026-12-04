@@ -154,7 +154,7 @@ def grade(sandbox: Sandbox, before: dict[str, str], output: RunPaths) -> dict[st
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bug", choices=sorted(BUGS), default="staleness-size")
+    parser.add_argument("--bug", choices=sorted(BUGS), default="staleness-large")
     parser.add_argument("--base-url", help="OpenAI-compatible endpoint, for example http://127.0.0.1:8091/v1")
     parser.add_argument("--model", help="Model id the endpoint serves")
     parser.add_argument("--api-key", default="noop")

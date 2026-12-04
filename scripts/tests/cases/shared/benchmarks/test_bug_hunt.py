@@ -24,27 +24,28 @@ class BugHuntSandboxTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "found 2"):
                 sandbox.replace_once(path, "value = 2", "value = 3")
 
-    def test_the_demo_reproduces_then_the_check_passes_after_the_repair(self):
-        bug = BUGS["staleness-size"]
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / "scripts" / "shared").mkdir(parents=True)
-            (root / "scripts" / "__init__.py").write_text("", encoding="utf-8")
-            (root / "scripts" / "shared" / "__init__.py").write_text("", encoding="utf-8")
-            target = root / bug.path
-            shutil.copy2(project_cfg.BASE_DIR / bug.path, target)
+    def test_each_demo_reproduces_then_the_check_passes_after_the_repair(self):
+        for name in ("staleness-size", "staleness-large"):
+            with self.subTest(bug=name), tempfile.TemporaryDirectory() as folder:
+                bug = BUGS[name]
+                root = Path(folder)
+                (root / "scripts" / "shared").mkdir(parents=True)
+                (root / "scripts" / "__init__.py").write_text("", encoding="utf-8")
+                (root / "scripts" / "shared" / "__init__.py").write_text("", encoding="utf-8")
+                target = root / bug.path
+                shutil.copy2(project_cfg.BASE_DIR / bug.path, target)
 
-            sandbox.apply_bug(root, bug)
-            with fixture_processes():
-                failed = sandbox.run_python(root, bug.repro)
-            self.assertNotEqual(failed.returncode, 0)
-            self.assertIn("same-length edit", failed.stdout + failed.stderr)
+                sandbox.apply_bug(root, bug)
+                with fixture_processes():
+                    failed = sandbox.run_python(root, bug.repro)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn("same-length edit", failed.stdout + failed.stderr)
 
-            shutil.copy2(project_cfg.BASE_DIR / bug.path, target)
-            with fixture_processes():
-                passed = sandbox.run_python(root, bug.check)
-            self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
-            self.assertIn("all checks passed", passed.stdout)
+                shutil.copy2(project_cfg.BASE_DIR / bug.path, target)
+                with fixture_processes():
+                    passed = sandbox.run_python(root, bug.check)
+                self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+                self.assertIn("all checks passed", passed.stdout)
 
     def test_the_reported_error_is_the_exception_line_not_the_repro_source(self):
         output = 'Traceback (most recent call last):\n  File "<string>", line 9\nAssertionError: a same-length edit left the tree fingerprint unchanged\n'
