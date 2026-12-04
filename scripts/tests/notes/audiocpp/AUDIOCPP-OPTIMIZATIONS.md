@@ -11,7 +11,7 @@
 
 | Candidate | Scope / constraint |
 | --- | --- |
-| CPU threads / text segmentation | Compare completed model and Gemma replies. Larger segments may delay first speech |
+| CPU threads / text segmentation | Compare completed chat-model and Gemma replies. Larger segments may delay first speech |
 | Expert cache / pinned experts | Drama MoE; compare bounded cache against CPU expert execution; check support, transfer counters and 32 GiB host headroom |
 | Restricted output projection | Drama-specific installed implementation; end-to-end offload gain unestablished |
 | `top_k=4097` stall fix | Drama sampling recommendation; do not copy into Breeze |
@@ -20,4 +20,4 @@
 - Breeze emission options are model-specific; playback buffering does not speed synthesis.
 - After baseline: threads, then expert cache, then pinning and segment sizes, one change at a time with quality review.
 - Upstream CUDA/RTX 5090 results do not predict AMD Q2 streaming gains. [Drama guide](https://github.com/0xShug0/audio.cpp/blob/main/docs/models/fish_drama3.md), [cache/pinning](https://github.com/0xShug0/audio.cpp/pull/927).
-- [Historical outcomes](../OUTCOMES.md#drama-3-with-resident-model) retain the retired idle-residency limitations.
+- [Historical outcomes](../OUTCOMES.md#drama-3-with-a-resident-chat-model) retain the retired idle-residency limitations.

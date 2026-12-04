@@ -15,7 +15,6 @@ from scripts.launchers.asr import selector as transcription
 from scripts.launchers.koboldcpp import external_llm, speech
 from scripts.launchers.launch_util import backend_running, launch_module, launch_process, port_listening
 from scripts.launchers.launcher_config import ConsoleTerminalLaunchMode
-from scripts.launchers.runtime import shared_gpu
 from scripts.launchers.runtime.browser import open_browser
 from scripts.shared.wait import http_ready, wait_ready
 
@@ -35,7 +34,7 @@ def model_overrides(usage_profile: str = "standalone") -> dict[str, Any]:
         raise ValueError(f"Unknown usage profile: {usage_profile}")
     options = dict(cfg.KOBOLDCPP_MODEL_KCPPS_OVERRIDES.get(cfg.KOBOLDCPP_SERVICE.model, {}))
     if usage_profile == "shared":
-        options.update(shared_gpu.KOBOLDCPP_MODEL_ARGS.get(cfg.KOBOLDCPP_SERVICE.model, {}))
+        options.update(cfg.KOBOLDCPP_MODEL_SHARED_ARGS.get(cfg.KOBOLDCPP_SERVICE.model, {}))
     return options
 
 

@@ -1,4 +1,4 @@
-"""Matched Drama 3 offload screen: standalone versus idle resident model Vulkan."""
+"""Matched Drama 3 offload screen: standalone versus idle resident chat model Vulkan."""
 
 import argparse
 import json
@@ -105,11 +105,11 @@ def save(run: RunPaths, report: dict[str, Any]) -> None:
     }
     (run.artifacts / "vram.json").write_text(json.dumps(resources, indent=2) + "\n", encoding="utf-8")
     lines = [
-        "# Drama 3 solo versus resident model",
+        "# Drama 3 solo versus resident chat model",
         "",
         "- Q2 experts; clone reference; Vulkan; 2048 context; eight AudioCpp threads.",
-        "- Same model-generated text, seed and request cap; startup/warmup excluded from measured requests.",
-        "- model generation finishes before TTS; the combined condition keeps its model/KV cache resident.",
+        "- Same chat model-generated text, seed and request cap; startup/warmup excluded from measured requests.",
+        "- chat model generation finishes before TTS; the combined condition keeps its model/KV cache resident.",
         "",
         "| Condition | CPU layers | Audio / gen second | First audio (s) | Drama VRAM peak (GiB) | GPU total peak (GiB) "
         "| Drama RAM RSS peak (GiB) | Min free RAM (GiB) |",
@@ -152,7 +152,7 @@ def save(run: RunPaths, report: dict[str, Any]) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-    context = require_native_execution("Drama 3/model offload comparison")
+    context = require_native_execution("Drama 3/chat model offload comparison")
     print(json.dumps(context), flush=True)
     paths = RunPaths(args.resume_run.resolve()) if args.resume_run else BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {paths.root}", flush=True)
@@ -167,7 +167,7 @@ def run(args: argparse.Namespace) -> None:
         "execution_context": context,
         "results": [],
         "cpu_layers": args.layers,
-        "conditions": "Drama solo versus model resident and idle; no overlapping LLM generation.",
+        "conditions": "Drama solo versus chat model resident and idle; no overlapping LLM generation.",
         "kobold_model": cfg.KOBOLDCPP_SERVICE.model,
         "kobold_settings": cfg.KOBOLDCPP_KCPPS_ARGS,
         "audiocpp_exe": str(project_cfg.AUDIOCPP_SERVER_EXE),
@@ -217,7 +217,7 @@ def run(args: argparse.Namespace) -> None:
         save(paths, report)
         paths.write_report(
             {
-                "name": "Drama 3 CPU offload with/without model",
+                "name": "Drama 3 CPU offload with/without chat model",
                 "category": "probes",
                 "status": "incomplete"
                 if len(report["results"]) != 2 * len(args.layers)

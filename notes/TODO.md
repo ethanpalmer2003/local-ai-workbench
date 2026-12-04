@@ -43,6 +43,8 @@ Code work that runs here without a live model.
 ## Nice to have, deferred
 Quality comparisons and swaps that wait on time, a release or an install. Not failures.
 
+- [ ] Scrub private model names from published history: the current tree is clean, but the private audit's `--history` reports 22 older blobs; a rewrite force-pushes every branch, so it needs explicit approval. Use `python data/input/tools/scrub.py rewrite` and `verify` once approved. ~30 min
+
 - [ ] Judge Inkling 2 Mini on harder tasks against the 27B. On 2026-11-23 at 32K, Pi, one repeat, all three local coding tasks passed on both builds: mainline `vulkan` b12651 (f5e6915c2) ran the `Mainline_Support` copy at 32.1, 26.5 and 30.3 s (median 30.3) with 43.0 tok/s decode and 607 prefill, while `unsloth` b12649-mix c7059d6 ran the root copy with DSpark at 28.3, 55.7 and 40.8 s (median 40.8) with 54.1 decode at 80% acceptance and 195 prefill; the 27B's two-task median is 35.2. Hard-task quality is still unmeasured, and mainline still rejects the DSpark drafter on a vocab mismatch. [Ranking](../scripts/benchmarks/CODING-ENGINE-RANKING.md). ~1 h
 
 

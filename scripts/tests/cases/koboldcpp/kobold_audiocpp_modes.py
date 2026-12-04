@@ -1,4 +1,4 @@
-"""Compare Kobold Lite text delivery modes using one completed model reply."""
+"""Compare Kobold Lite text delivery modes using one completed chat model reply."""
 
 import argparse
 import base64
@@ -83,7 +83,7 @@ def kobold_reply(timeout: float, max_tokens: int) -> dict[str, Any]:
                 tokens.append(str(token))
     text = "".join(tokens).strip()
     if not text:
-        raise RuntimeError("model returned no generated text")
+        raise RuntimeError("chat model returned no generated text")
     return {
         "text": text,
         "elapsed_seconds": time.perf_counter() - started,
@@ -177,9 +177,9 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
     case = CasePaths(__file__)
     paths = case.new_run()
     with backend_sessions(paths, ("kobold", "audio")) as memory:
-        memory.stage = "model-generation"
+        memory.stage = "chat-generation"
         generated = kobold_reply(timeout, max_tokens)
-        (paths.artifacts / "model-reply.txt").write_text(generated["text"] + "\n", encoding="utf-8")
+        (paths.artifacts / "chat-reply.txt").write_text(generated["text"] + "\n", encoding="utf-8")
         warmup_text = split_text(generated["text"], "narration")[0]
         memory.stage = "breeze-warmup"
         warmup = speech_request(warmup_text, timeout)
@@ -188,7 +188,7 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
         for mode in MODES:
             memory.stage = f"breeze-{mode}"
             chunks = split_text(generated["text"], mode)
-            # The completed model response is reused; these requests never overlap LLM generation.
+            # The completed chat model response is reused; these requests never overlap LLM generation.
             pcm = bytearray()
             requests = []
             underruns = 0
@@ -227,7 +227,7 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
         if model["id"] == cfg.AUDIOCPP_SERVICE.model
     )
     report = {
-        "name": "Kobold model reply delivered to Breeze through AudioCpp proxy",
+        "name": "Kobold chat model reply delivered to Breeze through AudioCpp proxy",
         "execution_context": context,
         "model": cfg.KOBOLDCPP_SERVICE.model,
         "audiocpp_model": cfg.AUDIOCPP_SERVICE.model,
@@ -247,17 +247,17 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
         "llm_generation_finished_before_tts": True,
         "delivery_modes": per_mode,
         "limits": [
-            "One completed model reply is reused across the three modes; TTS does not run during LLM generation.",
+            "One completed chat model reply is reused across the three modes; TTS does not run during LLM generation.",
             "Underruns are simulated per request at 2 seconds; browser playback and queue transition gaps are unmeasured.",
         ],
     }
     (paths.artifacts / "summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     lines = [
-        "# Sequential model to Breeze delivery modes",
+        "# Sequential chat model to Breeze delivery modes",
         "",
-        f"- model generation: {generated['elapsed_seconds']:.2f}s.",
+        f"- chat model generation: {generated['elapsed_seconds']:.2f}s.",
         "- Same completed reply in each mode; generated-text warmup excluded.",
-        "- model remained loaded; generation finished before TTS.",
+        "- chat model remained loaded; generation finished before TTS.",
         "",
         "| Kobold Lite mode | Requests | Audio (s) | TTS time (s) | RTF | Simulated underruns at 2 s |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",

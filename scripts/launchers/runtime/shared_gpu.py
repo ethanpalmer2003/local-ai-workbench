@@ -9,7 +9,6 @@ from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import gpu_selection
 
 VAE_ARGS = ("--vae-tiling", "--vae-tile-size", "512x512")
-KOBOLDCPP_MODEL_ARGS = {"koboldcpp/model_model_XS": {"gpulayers": 16}}
 AUDIO_SESSION_OPTIONS = {
     "fish_drama3": {"fish_drama3.cpu_expert_layers": 40},
     "ming3_audio": {"ming3_audio.disk_experts": True, "ming3_audio.pin_experts": False},

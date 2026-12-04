@@ -39,7 +39,7 @@
 
 ## Delivery and transport outcomes
 
-model/Gemma delivery, SSE transport and Ming listening impressions moved to [OUTCOMES-DELIVERY-TRANSPORT.md](OUTCOMES-DELIVERY-TRANSPORT.md).
+Chat-model/Gemma delivery, SSE transport and Ming listening impressions moved to [OUTCOMES-DELIVERY-TRANSPORT.md](OUTCOMES-DELIVERY-TRANSPORT.md).
 
 ## Breeze Q4_0 backend screen
 
@@ -55,7 +55,7 @@ model/Gemma delivery, SSE transport and Ming listening impressions moved to [OUT
 - Longer-speech screen: 28 layers RTF 1.21/9.11 GiB peak; 40 layers 1.38/6.12 GiB. Neither reached real time; one sample and differing audio lengths limit ranking. User selected 40 layers/2048 context.
 - Offload evidence (../output/probes/drama3_offload/).
 
-## Drama 3 with resident model
+## Drama 3 with a resident chat model
 
 - Idle-residency comparison retired as evidence for active overlap. Replacement baseline must record simultaneous generation, queue delay and underruns.
 

@@ -396,20 +396,35 @@ KOBOLDCPP_KCPPS_ARGS = {
 # - The port the server listens on; typed so callers need not narrow the kcpps mapping
 KOBOLDCPP_PORT: int = cast(int, KOBOLDCPP_KCPPS_ARGS["port"])
 
-# - KoboldCpp chat allowlist, in the canonical registry-label namespace; paths come from the registry.
-#   Configured weights can come from the overlay, so a clone without it keeps the tracked model.
+# - KoboldCpp chat allowlist: the tracked default plus every koboldcpp registry label.
+#   Personal weights stay in the overlay, so the allowlist follows the registry instead of naming models.
 KOBOLDCPP_CHAT_LABELS = (
     DEFAULT_CHAT_MODEL,
-    "koboldcpp/model_model_XS",
-    "koboldcpp/model_model_XS",
-    "koboldcpp/model_model_XXS",
-    "koboldcpp/model_model_XXS",
+    *sorted((model.label for model in model_cfg.MODELS if model.group == "koboldcpp"), key=str.casefold),
 )
 KOBOLDCPP_MODELS = {
     label: model_cfg.path(label)
     for label in KOBOLDCPP_CHAT_LABELS
     if label in {model.label for model in model_cfg.MODELS}
 }
+
+
+def _model_settings(key: str) -> dict[str, dict[str, object]]:
+    """Per-model launch settings from the overlay, keyed by catalog label."""
+    configured = local_overlay.setting(key, {})
+    if not isinstance(configured, dict):
+        return {}
+    return {
+        str(label): dict(fields)
+        for label, fields in configured.items()
+        if isinstance(label, str) and isinstance(fields, dict)
+    }
+
+
+# - Per-model KoboldCpp arguments live in the overlay (`chat.koboldcpp.args`); the shared GPU
+#   profile adds `chat.koboldcpp.shared_args` on top of them.
+KOBOLDCPP_MODEL_KCPPS_OVERRIDES = _model_settings("chat.koboldcpp.args")
+KOBOLDCPP_MODEL_SHARED_ARGS = _model_settings("chat.koboldcpp.shared_args")
 
 
 def kobold_chat_model_label() -> str:
@@ -421,27 +436,16 @@ def kobold_chat_model_path() -> Path:
     return KOBOLDCPP_MODELS[kobold_chat_model_label()]
 
 
-# 	Vulkan0 (GPU)	Vulkan_Host (CPU)
-# moecpu=1	11590.28 MiB	906.12 MiB
-# moecpu=2	11215.93 MiB	1280.46 MiB
-KOBOLDCPP_MODEL_KCPPS_OVERRIDES = {
-    "koboldcpp/model_model_XXS": {"moecpu": 10, "usevulkan": [0], "gpulayers": 30}
-}
-
-# - Per-model sampler defaults for the external llama.cpp arm: llama-server CLI flags are the
-#   default when a request omits them, so an explicit UI value still wins. The native KoboldCpp
-#   arm has no server-side sampler knob; there the Lite UI sliders stay in charge. Values below
-#   are the repository default; the overlay's `chat.sampler` merges over them per model label.
-_TRACKED_SAMPLER_DEFAULTS: dict[str, dict[str, float]] = {
-    "koboldcpp/model_model_XXS": {"repeat_penalty": 1.18}
-}
-
-
+# - Per-model sampler defaults for the external llama.cpp arm come from the overlay's `chat.sampler`:
+#   keys are catalog labels, values are llama-server flags applied when a request omits them, so an
+#   explicit UI value still wins. The native KoboldCpp arm has no server-side sampler knob.
 def _sampler_defaults() -> dict[str, dict[str, float]]:
-    """Tracked defaults with the overlay's `chat.sampler` merged over them, per model label."""
-    merged = {label: dict(fields) for label, fields in _TRACKED_SAMPLER_DEFAULTS.items()}
-    overlay = local_overlay.setting("chat.sampler", {})
-    for label, fields in overlay.items():
+    """Overlay `chat.sampler`, per model label."""
+    configured = local_overlay.setting("chat.sampler", {})
+    if not isinstance(configured, dict):
+        return {}
+    merged: dict[str, dict[str, float]] = {}
+    for label, fields in configured.items():
         if not isinstance(label, str) or not isinstance(fields, dict):
             continue
         numbers = {str(key): float(value) for key, value in fields.items() if isinstance(value, (int, float))}

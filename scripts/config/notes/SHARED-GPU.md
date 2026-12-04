@@ -11,7 +11,7 @@
 | AudioCpp Breeze | Selected quantized GPU model; no supported partial CPU offload |
 | AudioCpp Drama | 40 CPU expert layers; other native session settings preserved |
 | Ming Tiny | Only with compatible loaders/config; not enabled/tested |
-| model Kobold | Vulkan, 16 GPU layers, original 16K context/Q8 KV |
+| Configured chat model | Vulkan, 16 GPU layers, original 16K context/Q8 KV |
 
 - Layer policy is model-specific; other Kobold models retain their configured overrides.
 - Native AudioCpp lacks CLI session-option overrides; shared startup derives `runs/state/generated/audiocpp/shared-<port>.json` from the base JSON. Edit the source/policy, not generated files.

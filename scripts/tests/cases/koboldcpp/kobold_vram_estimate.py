@@ -121,7 +121,7 @@ def lookup(name: str) -> None:
         return
     data: dict[str, Any] = json.loads(cache.read_text(encoding="utf-8"))
     models = cast(dict[str, dict[str, float]], data["models"])
-    # - substring match wins over exact key so "model"/"breeze" work
+    # - substring match wins over exact key so "chat-model"/"breeze" work
     hits = [k for k in models if name.lower() in k.lower()] or [k for k in models if k.lower() in name.lower()]
     if not hits:
         print(f"'{name}' not in cache (updated {data['updated']})")
