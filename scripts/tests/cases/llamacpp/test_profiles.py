@@ -20,6 +20,13 @@ class Qwen4ProfileTests(unittest.TestCase):
         self.assertIs(profiles.LLAMACPP_PROFILES["qwen4"], profiles.QWEN4_DEFAULTS)
         self.assertIs(profiles.LLAMACPP_PROFILES["qwen4-repo"], profiles.QWEN4_REPO)
 
+    def test_swift_arms_share_settings_and_differ_by_weights(self):
+        ista = profiles.SWIFT_INKLING_IQ3_S
+        swift = profiles.SWIFT_INKLING_IQ3_XXS
+        self.assertEqual(ista.ini, swift.ini)
+        self.assertEqual(ista.extra_args, swift.extra_args)
+        self.assertNotEqual(ista.model, swift.model)
+
 
 if __name__ == "__main__":
     unittest.main()
