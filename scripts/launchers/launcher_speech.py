@@ -623,10 +623,9 @@ SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_
 # - NOTE: sd-server.exe loads one model at a time via -m (same limitation as
 #   AUDIOCPP_PROXY_MODEL_PRESETS above), so the proxy's model-field handling
 #   below is cosmetic API compatibility, not hot-swapping
-SDCPP_MODELS = {
-    "nova3d": str(model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90)),
-    "nova3d-q4": str(model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K)),
-}
+SDCPP_MODELS = {"nova3d-q4": str(model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K))}
+# - Only the Q4_K checkpoint is kept: it is the one the service uses, and the
+#   f16 safetensors was never selected by any profile.
 # - The quantized checkpoint is bundled with CLIP/VAE; separate files are optional component overrides.
 
 SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"

@@ -48,7 +48,6 @@ class ModelId(StrEnum):
     SDCPP_NOVA_3DCG_XL_ILV90_Q4_K_M = "sdcpp/Nova-3DCG-XL-ilV90-Q4_K_M"
     SDCPP_CLIP_G = "sdcpp/clip_g"
     SDCPP_CLIP_L = "sdcpp/clip_l"
-    SDCPP_NOVA3DCGXL_ILV90 = "sdcpp/nova3DCGXL_ilV90"
     SDCPP_NOVA3DCGXL_ILV90_Q4_K = "sdcpp/nova3DCGXL_ilV90_q4_K"
     SDCPP_XLVAEC_C91 = "sdcpp/xlVAEC_c91"
     TTS_PIPER_LESSAC_HIGH_CARD = "tts/piper/lessac-high/card"

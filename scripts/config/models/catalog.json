@@ -522,18 +522,6 @@
     {
       "category": "images",
       "group": "sdcpp",
-      "label": "sdcpp/nova3DCGXL_ilV90",
-      "filename": "nova3DCGXL_ilV90.safetensors",
-      "url": null,
-      "in_use": false,
-      "notes": "Exact original source not recorded; the sha256 pins these bytes, so a copy can be verified.",
-      "sha256": "7e6a80d04a39fb5ad3f397307ca20fe4c2a78d7fb85daf33f53d13fb3f138f4c",
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "images",
-      "group": "sdcpp",
       "label": "sdcpp/nova3DCGXL_ilV90_q4_K",
       "filename": "nova3DCGXL_ilV90_q4_K.gguf",
       "url": null,
