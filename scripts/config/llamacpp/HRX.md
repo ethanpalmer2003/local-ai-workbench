@@ -3,6 +3,8 @@
 - Select `--llama-cpp-build hrx` when starting the API proxy module (`python -m scripts.launchers.llamacpp.llamacpp_proxy --llama-cpp-build hrx`). Runtime: `frameworks/llamacpp/additions/hrx/runtime`.
 - Lemonade remains the normal default; HRX uses its matching Swift profile. Preserve installed native paths and retained rollback packages.
 
+- Layout: `build/` is generated output (`build/llamacpp` is llama.cpp) and deletable; `runtime/` is the loadable install.
+
 ## Latest local evidence
 
 - 2026-10-15 source heads: llama.cpp `4dfa7b2`, HRX `bf1d3963e`, ROCr `65d961f109`, with Windows fixes. This is the last pair known to build.

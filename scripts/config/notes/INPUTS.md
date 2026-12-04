@@ -14,7 +14,7 @@ lists every consumer.
 
 - Location: `data/input/` by default, or the path in `AI_INPUT_DIR`.
 - Layout: `voice_sources.yaml` (voice ids and download sources), `defaults.yaml` `chat.tts.voice` (the default voice), `kobold/` (character cards and saved scenarios), `prompts/` (tone instructions).
-- Clips are assets, not overlay config: `data/voices/<id>/` by default, or `AI_VOICES_DIR`; like weights they are downloaded, so a backup of the overlay stays small.
+- Clips are assets, not overlay config: `data/voices/<id>/` by default, or `AI_VOICES_DIR`; like weights they are downloaded, so a backup of the overlay stays small. A fetched source zip is unpacked into `generated/` then discarded; `generated/source.json` keeps its url, build marker and sha256, so the archive does not stay duplicated on disk.
 - Absent overlay: voice cloning reports nothing available, the voice pipeline has no entries, and launchers still start. No code change is needed to take the inputs out or put them back.
 - Voice pipeline: `python -m scripts.download.input.get_tts_voices --characters <id> ...` reads its sources from the manifest; nothing is hard-coded per character. The manifest shape is [voice_sources.example.yaml](../voice_sources.example.yaml), placeholders only: copy it into the overlay and fill in real ids.
 - `models.overlay.yaml` holds extra model catalog entries and merges into the catalog when present. The tracked `catalog.json` and generated `ids.py` never carry them.

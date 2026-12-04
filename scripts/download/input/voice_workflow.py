@@ -206,11 +206,13 @@ def ensure_sources(config: CharacterConfig, workspace: CharacterWorkspace) -> Pa
     print("DOWNLOAD MODE ON")
     generated.mkdir(parents=True, exist_ok=True)
     download(config.url, workspace.archive)
-    record_source(config, workspace)
     target = directory / workspace.archive.stem
     target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(workspace.archive) as z:
         z.extractall(target)
+    record_source(config, workspace)
+    # - the unpacked tree is the source; source.json pins the archive bytes, so the download is not kept
+    workspace.archive.unlink(missing_ok=True)
     return directory
 
 
