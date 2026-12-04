@@ -45,14 +45,15 @@ def model_base(model: str, ini: str) -> LLMProfile:
 
 BASE: dict[str, str] = {"ctx-size": ContextSize.K96}
 
-NGRAM_BASE = {
-    **BASE,
+# - the tuned MTP plus n-gram drafter; one table shared by every profile that turns speculation on
+SPECULATION: dict[str, str] = {
     "spec-type": "draft-mtp,ngram-mod",
     "spec-draft-n-max": "2",
     "spec-ngram-mod-n-min": "48",
     "spec-ngram-mod-n-max": "64",
     "spec-ngram-mod-n-match": "24",
 }
+NGRAM_BASE = {**BASE, **SPECULATION}
 
 
 # --- Inkling 2 Mini ----------------------------------------------------
@@ -78,10 +79,17 @@ SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str
 # --- Qwen4 35B-A3B ------------------------------------------------------
 # - 28.7 GB over 16 GB VRAM: Unsloth's recipe keeps the per-layer token embedding on CPU and mmaps the
 #   weights from SSD (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`), at 1.0/0.95/20/0.0
+# - the GGUF carries blk.40.nextn MTP heads, so the same profile enables draft-mtp and ngram-mod
 QWEN4_DEFAULTS = with_flags(
     with_extra(
         model_base(model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS").name, "qwen4.ini"),
-        **{"load-mode": "mmap", "lazy-mode": "on", "-ot": "per_layer_token_embd=CPU", "ctx-size": str(contexts.QUICK)},
+        **{
+            "load-mode": "mmap",
+            "lazy-mode": "on",
+            "-ot": "per_layer_token_embd=CPU",
+            "ctx-size": str(contexts.QUICK),
+            **SPECULATION,
+        },
     ),
     # - the GGUF chat template fails jinja parsing, so this profile asks for the non-jinja path
     "--no-jinja",
