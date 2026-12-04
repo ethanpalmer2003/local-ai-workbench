@@ -9,12 +9,15 @@ import time
 from pathlib import Path
 from typing import Any
 
+import requests
+
 from scripts.benchmarks.bug_hunt.bugs import BUGS
 from scripts.benchmarks.bug_hunt.sandbox import Sandbox, changed_paths, prepare_sandbox, run_python, tree_manifest
 from scripts.benchmarks.coding_agents.shared.benchmark_agents import client_command
 from scripts.benchmarks.coding_agents.shared.benchmark_backends import BenchmarkEndpoint
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp import llamacpp
@@ -84,16 +87,45 @@ def agent_environment(sandbox: Sandbox, env: dict[str, str]) -> dict[str, str]:
     return env
 
 
+def context_from_models(payload: dict[str, Any], model: str) -> int | None:
+    """Read the context a server reports, from the shapes llama.cpp and Strata use."""
+    entries = [entry for entry in payload.get("data") or [] if isinstance(entry, dict)]
+    chosen = next((entry for entry in entries if entry.get("id") == model), entries[0] if entries else {})
+    sources = (chosen, chosen.get("meta") if isinstance(chosen.get("meta"), dict) else {})
+    for source in sources:
+        for key in ("context_window", "context_length", "max_model_len", "n_ctx"):
+            value = source.get(key) if isinstance(source, dict) else None
+            if isinstance(value, (int, float)) and value > 0:
+                return int(value)
+            if isinstance(value, str) and value.isdigit() and int(value) > 0:
+                return int(value)
+    return None
+
+
+def served_context(base_url: str, model: str, api_key: str) -> int | None:
+    """Ask the endpoint what context it serves; None when it does not say."""
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    try:
+        response = requests.get(f"{base_url.rstrip('/')}/models", headers=headers, timeout=10)
+        response.raise_for_status()
+        return context_from_models(response.json(), model)
+    except (requests.RequestException, ValueError) as error:
+        print(f"[WARN] endpoint context unavailable: {error}", flush=True)
+        return None
+
+
 def run_agent(sandbox: Sandbox, args: argparse.Namespace, output: RunPaths) -> dict[str, Any]:
     """Run Pi until it stops or the clock expires; the copy is the only writable checkout."""
     state_dir = sandbox.home / "agent-state"
+    served = served_context(args.base_url, args.model, args.api_key)
+    if served is not None and served < contexts.REPO_WORK:
+        raise RuntimeError(f"server reports {served} context; bug hunt needs at least {contexts.REPO_WORK}")
+    context_window = min(args.context_window, served) if served is not None else args.context_window
+    if served is None:
+        print(f"[WARN] endpoint did not report context; keep it at {contexts.REPO_WORK} or more", flush=True)
+    print(f"[INFO] context: {context_window}", flush=True)
     endpoint = BenchmarkEndpoint(
-        "bug_hunt",
-        args.model,
-        args.base_url,
-        args.api_key,
-        context_window=args.context_window,
-        max_tokens=args.max_tokens,
+        "bug_hunt", args.model, args.base_url, args.api_key, context_window=context_window, max_tokens=args.max_tokens
     )
     cmd, env = client_command("pi", llamacpp.LlamaConfig(), endpoint=endpoint, state_dir=state_dir)
     for extension in cfg.PI_CLIENT.extensions:
@@ -128,6 +160,7 @@ def run_agent(sandbox: Sandbox, args: argparse.Namespace, output: RunPaths) -> d
         "seconds": round(time.perf_counter() - started, 1),
         "returncode": returncode,
         "timed_out": timed_out,
+        "context_window": context_window,
         "log": str(log_path),
     }
 
@@ -152,20 +185,39 @@ def grade(sandbox: Sandbox, before: dict[str, str], output: RunPaths) -> dict[st
     }
 
 
-def main() -> None:
+def repo_context(value: str) -> int:
+    """Parse a context size, refusing anything below the whole-repo floor."""
+    size = int(value)
+    if size < contexts.REPO_WORK:
+        raise argparse.ArgumentTypeError(f"bug hunt needs at least {contexts.REPO_WORK} context")
+    return size
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """The command line, including the context floor bug hunt needs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bug", choices=sorted(BUGS), default="staleness-large")
     parser.add_argument("--base-url", help="OpenAI-compatible endpoint, for example http://127.0.0.1:8091/v1")
     parser.add_argument("--model", help="Model id the endpoint serves")
     parser.add_argument("--api-key", default="noop")
     parser.add_argument("--timeout", type=float, default=900, help="Agent seconds before the process tree is stopped")
-    parser.add_argument("--context-window", type=int, default=32768)
+    parser.add_argument(
+        "--context-window",
+        type=repo_context,
+        default=contexts.REPO_WORK,
+        help=f"Model context; {contexts.REPO_WORK} is the whole-repo floor",
+    )
     parser.add_argument("--max-tokens", type=int, default=8192)
     parser.add_argument("--prepare-only", action="store_true", help="Build and reproduce, then keep the copy")
     parser.add_argument("--keep-sandbox", action="store_true", help="Keep the copy after grading for inspection")
     parser.add_argument("--allow-dirty", action="store_true", help="Snapshot a dirty checkout while developing")
     parser.add_argument("--list", action="store_true", help="List the available bugs")
     consent.flag(parser)
+    return parser
+
+
+def main() -> None:
+    parser = build_parser()
     args = parser.parse_args()
 
     if args.list:
@@ -185,7 +237,13 @@ def main() -> None:
             output,
             f"bug_hunt/{bug.name}",
             "bug_hunt",
-            settings={"bug": bug.name, "model": args.model, "base_url": args.base_url, "timeout_seconds": args.timeout},
+            settings={
+                "bug": bug.name,
+                "model": args.model,
+                "base_url": args.base_url,
+                "timeout_seconds": args.timeout,
+                "context_window": args.context_window,
+            },
         ) as report:
             sandbox = prepare_sandbox(bug, require_clean=not args.allow_dirty)
             (output.artifacts / "error.txt").write_text(sandbox.error + "\n", encoding="utf-8", newline="\n")

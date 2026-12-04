@@ -1,13 +1,15 @@
 """The bug-hunt sandbox reproduces its defect, hides its solution, and grades the repair."""
 
+import argparse
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.benchmarks.bug_hunt import sandbox
+from scripts.benchmarks.bug_hunt import runner, sandbox
 from scripts.benchmarks.bug_hunt.bugs import BUGS
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import contexts
 from scripts.tests.shared.model_free import fixture_processes
 
 
@@ -68,6 +70,23 @@ class BugHuntSandboxTests(unittest.TestCase):
         self.assertEqual(
             sandbox.changed_paths(before, after), {"added": ["d.py"], "modified": ["b.py"], "removed": ["c.py"]}
         )
+
+    def test_bug_hunt_context_floor_is_whole_repo_work(self):
+        self.assertGreaterEqual(contexts.REPO_WORK, 65536)
+        self.assertEqual(runner.repo_context(str(contexts.REPO_WORK)), contexts.REPO_WORK)
+        with self.assertRaises(argparse.ArgumentTypeError):
+            runner.repo_context(str(contexts.REPO_WORK - 1))
+
+    def test_bug_hunt_parser_defaults_to_the_repo_work_context(self):
+        args = runner.build_parser().parse_args(["--bug", "staleness-large", "--prepare-only"])
+        self.assertEqual(args.context_window, contexts.REPO_WORK)
+
+    def test_context_from_models_reads_common_server_shapes(self):
+        self.assertEqual(runner.context_from_models({"data": [{"id": "m", "meta": {"n_ctx": 65536}}]}, "m"), 65536)
+        self.assertEqual(runner.context_from_models({"data": [{"id": "m", "context_length": 98304}]}, "m"), 98304)
+        self.assertEqual(runner.context_from_models({"data": [{"id": "m", "max_model_len": 65536}]}, "m"), 65536)
+        self.assertEqual(runner.context_from_models({"data": [{"id": "m", "meta": {"n_ctx": "65536"}}]}, "m"), 65536)
+        self.assertIsNone(runner.context_from_models({"data": [{"id": "m"}]}, "m"))
 
 
 if __name__ == "__main__":
