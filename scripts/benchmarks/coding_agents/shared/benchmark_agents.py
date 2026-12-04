@@ -379,7 +379,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--build", choices=sorted(cfg.LLAMACPP_BUILDS))
     parser.add_argument("--context-size", type=int, default=32768)
     parser.add_argument("--max-output-tokens", type=int, default=16384)
-    parser.add_argument("--temperature", type=float, default=0)
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        help="Override the profile's sampling temperature; omitted uses the profile preset",
+    )
     parser.add_argument("--top-p", type=float, default=None, help="Sampling cutoff; omitted leaves the server default")
     parser.add_argument("--top-k", type=int, default=None, help="Sampling cutoff; 0 disables it")
     parser.add_argument("--min-p", type=float, default=None, help="Sampling floor; omitted leaves the server default")
@@ -410,8 +415,9 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
         parser.error("--max-turns must be positive")
     if args.context_size < 4096 or not 1 <= args.max_output_tokens < args.context_size:
         parser.error("Context must be at least 4096, with a positive output cap smaller than context")
-    if args.reasoning_budget < 0 or not 0 <= args.temperature <= 2:
-        parser.error("Reasoning budget must be nonnegative; temperature must be 0..2")
+    temperature_out_of_range = args.temperature is not None and not 0 <= args.temperature <= 2
+    if args.reasoning_budget < 0 or temperature_out_of_range:
+        parser.error("Reasoning budget must be nonnegative; temperature must be 0..2 when given")
     if not 1 <= args.seed <= 2147483647:
         parser.error("Seed must be 1..2147483647 for both backends")
     if args.thinking == "off":

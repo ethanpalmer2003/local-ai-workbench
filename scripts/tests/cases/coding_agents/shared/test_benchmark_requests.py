@@ -91,8 +91,9 @@ class BenchmarkRequestsTests(unittest.TestCase):
         result = request_settings({}, endpoint, {**SETTINGS, **sampling})
         self.assertEqual(result["temperature"], 1.0)
         self.assertEqual((result["top_p"], result["top_k"], result["min_p"]), (1.0, 0, 0.0))
-        plain = request_settings({}, endpoint, SETTINGS)
-        for key in ("top_p", "top_k", "min_p"):
+        # - no temperature named means the server's profile preset applies, not greedy decoding
+        plain = request_settings({}, endpoint, {key: value for key, value in SETTINGS.items() if key != "temperature"})
+        for key in ("temperature", "top_p", "top_k", "min_p"):
             self.assertNotIn(key, plain)
 
     def test_usage_events_are_not_counted_twice_and_reasoning_is_not_added_again(self):

@@ -45,16 +45,10 @@ class TimingMark(Protocol):
 def request_settings(body: dict[str, Any], endpoint: BenchmarkEndpoint, settings: dict[str, Any]) -> dict[str, Any]:
     requested = body.get("max_tokens", body.get("max_completion_tokens"))
     cap = min(requested, endpoint.max_tokens) if isinstance(requested, int) and requested > 0 else endpoint.max_tokens
-    body = {
-        **body,
-        "model": endpoint.model,
-        "temperature": settings["temperature"],
-        "max_tokens": cap,
-        "seed": settings.get("seed", 42),
-    }
+    body = {**body, "model": endpoint.model, "max_tokens": cap, "seed": settings.get("seed", 42)}
     # - a model's own sampling recommendation is sent only when the caller names it, so an arm that
     #   never sets these keeps the server default it was measured with
-    for key in ("top_p", "top_k", "min_p"):
+    for key in ("temperature", "top_p", "top_k", "min_p"):
         value = settings.get(key)
         if value is not None:
             body[key] = value
