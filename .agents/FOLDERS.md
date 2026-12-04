@@ -20,11 +20,11 @@
 
 ## Local only
 
-Two ignore files split the untracked tree: the root file holds the heavyweight trees, [`scripts/.gitignore`](../scripts/.gitignore) the folders its code writes. None of it ships: hundreds of gigabytes, all rebuildable but the input overlay and `trash/`.
+Two ignore files split the untracked tree: the root file holds the heavyweight trees, [`scripts/.gitignore`](../scripts/.gitignore) the folders its code writes. None of it ships: hundreds of gigabytes, all rebuildable but the local overlay and `trash/`.
 
 | Path | Holds |
 | --- | --- |
-| `data/` | Weights, video-gen media, SDKs, generated audio/image/video, private input overlay. `data/huggingface/hub/` is the Hugging Face cache for benchmark datasets and transient tool downloads only; installed model weights live under `data/huggingface/models/`. |
+| `data/` | Weights, video-gen media, SDKs, generated audio/image/video, local overlay. `data/huggingface/hub/` is the Hugging Face cache for benchmark datasets and transient tool downloads only; installed model weights live under `data/huggingface/models/`. |
 | `frameworks/` | Installed engines |
 | `trash/` | Moved-out files; the only removal path for nonempty data |
 | `.venv/` | The interpreter |

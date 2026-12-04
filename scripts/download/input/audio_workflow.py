@@ -1,6 +1,6 @@
 """Shared paths and tuning values for the custom voice-recording workflow.
 
-- Paths derive from the input overlay ([local_overlay.py](../../config/local_overlay.py)); no per-character constants live here
+- Paths derive from the local overlay ([local_overlay.py](../../config/local_overlay.py)); no per-character constants live here
 - Silence/tuning values are consumed by split_from_csv.py and tune_silence.py
 """
 

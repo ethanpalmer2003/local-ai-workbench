@@ -1,4 +1,4 @@
-"""The input overlay supplies voices, characters and prompts, and stays optional."""
+"""The local overlay supplies voices, characters and prompts, and stays optional."""
 
 import unittest
 from pathlib import Path

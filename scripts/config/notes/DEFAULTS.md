@@ -1,6 +1,6 @@
 # Defaults
 
-Every default has one owner in the repository; the input overlay overrides only local values. The overlay is `data/input/` (or `AI_INPUT_DIR`), never tracked.
+Every default has one owner in the repository; the local overlay overrides only local values. The overlay is `data/input/` (or `AI_INPUT_DIR`), never tracked.
 
 | Default | Repository owner | Overlay override |
 | --- | --- | --- |

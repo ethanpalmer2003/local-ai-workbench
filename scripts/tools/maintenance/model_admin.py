@@ -576,7 +576,7 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--roles", nargs="+")
     add.add_argument("--source-page")
     add.add_argument("--apply", action="store_true")
-    add.add_argument("--overlay", action="store_true", help="Append to the input overlay instead of the catalog")
+    add.add_argument("--overlay", action="store_true", help="Append to the local overlay instead of the catalog")
     add.add_argument("--download", action="store_true", help="Download after adding")
     digests = sub.add_parser("digests", help="Record a missing sha256 from the Hub when the file matches it")
     digests.add_argument("--apply", action="store_true", help="Write the digests into the owning catalog")

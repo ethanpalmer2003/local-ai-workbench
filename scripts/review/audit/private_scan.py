@@ -20,7 +20,7 @@ def run_private_audit(arguments: list[str]) -> int:
     """Run the scan with these arguments; a missing overlay is a skip, never a pass."""
     script = local_overlay.private_audit_script()
     if not script.is_file():
-        print("[SKIP] no private overlay on this machine, so nothing was screened")
+        print("[SKIP] no local overlay on this machine, so nothing was screened")
         return 0
     if any(flag in arguments for flag in CONSENT_ARGUMENTS):
         if not consent.confirm(
