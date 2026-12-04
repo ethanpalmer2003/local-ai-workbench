@@ -8,6 +8,7 @@ from pathlib import Path
 from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agents.pi import packages as pi_packages
+from scripts.config.shared import contexts
 
 # - deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
 from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_BENCHMARK_PROFILES as LLAMACPP_BENCHMARK_PROFILES
@@ -307,8 +308,8 @@ NANOCODER_CLIENT = SharedStartupRequestCodingClientSettings(
 #   no provider routes until a `providers` section names them. DSH_* below is
 #   the local llama.cpp route that makes the running llama-server selectable
 #   from the harness model picker, alongside the DeepSeek routes
-# - default_context_window mirrors profiles.ContextSize.K96, the ctx-size the
-#   LLAMACPP_PROFILES entries launch with
+# - default_context_window is the shared quick size (scripts/config/shared/contexts.py), the ctx-size the
+#   active LLAMACPP_PROFILES entries launch with
 @dataclass
 class DeepseekStartupRequestClientSettings:
     home: Path = project_cfg.component("coding_agents/deepseek").state_dir
@@ -317,7 +318,7 @@ class DeepseekStartupRequestClientSettings:
     route: str = "llamacpp"
     display_name: str = "llama.cpp (local)"
     api_key_env: str = LLAMACPP_API_KEY_ENV
-    default_context_window: int = 98304
+    default_context_window: int = contexts.QUICK
     default_max_tokens: int = 32768
     # - the idle timeout covers the gap before the first token, which is where a
     #   lazily started server spends its whole load; the adapter's own 5 minute

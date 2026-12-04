@@ -2,10 +2,12 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
 from scripts.config import models as model_cfg
+from scripts.config.shared import contexts
 
 
 class ContextSize(StrEnum):
     K16 = "16384"
+    # - quick screen default and meaningful test default, from scripts/config/shared/contexts.py
     K32 = "32768"
     K48 = "49152"
     K64 = "65536"
@@ -57,7 +59,7 @@ NGRAM_BASE = {
 # - looped MoE: no MTP or ngram speculation, and Unsloth's guide asks for temperature 1.0, top-p 1.0,
 #   top-k 0 and min-p 0.0, which the INI carries as the server default
 INKLING_BASE = model_base(model_cfg.path("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS").name, "inkling-q3.ini")
-INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": ContextSize.K32})
+INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
 
 # --- Swift-tuned Inkling 2 candidates ---------------------------------
 # - both are Swift Inkling 2 Mini; the upstream card recommends temperature 1.0, top-k 20, top-p 0.95,
@@ -66,12 +68,12 @@ SWIFT_INKLING_IQ3_S = with_extra(
     model_base(model_cfg.path("llamacpp/ista_Swift-Inkling-2-Mini-IQ3_S").name, "swift-inkling.ini"),
     **{"reasoning-effort": "max"},
 )
-SWIFT_INKLING_IQ3_S_32K = with_extra(SWIFT_INKLING_IQ3_S, **{"ctx-size": ContextSize.K32})
+SWIFT_INKLING_IQ3_S_32K = with_extra(SWIFT_INKLING_IQ3_S, **{"ctx-size": str(contexts.QUICK)})
 SWIFT_INKLING_IQ3_XXS = with_extra(
     model_base(model_cfg.path("llamacpp/Swift-Inkling-2-Mini-IQ3_XXS").name, "swift-inkling.ini"),
     **{"reasoning-effort": "max"},
 )
-SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": ContextSize.K32})
+SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str(contexts.QUICK)})
 
 # --- Qwen4 35B-A3B ------------------------------------------------------
 # - 28.7 GB over 16 GB VRAM: Unsloth's recipe keeps the per-layer token embedding on CPU and mmaps the
@@ -79,7 +81,7 @@ SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": Con
 QWEN4_BASE = with_flags(
     with_extra(
         model_base(model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS").name, "qwen4.ini"),
-        **{"load-mode": "mmap", "lazy-mode": "on", "-ot": "per_layer_token_embd=CPU", "ctx-size": ContextSize.K16},
+        **{"load-mode": "mmap", "lazy-mode": "on", "-ot": "per_layer_token_embd=CPU", "ctx-size": str(contexts.QUICK)},
     ),
     # - the GGUF chat template fails jinja parsing, so this profile asks for the non-jinja path
     "--no-jinja",

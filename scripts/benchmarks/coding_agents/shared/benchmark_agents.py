@@ -25,6 +25,7 @@ from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp import coding_clients, llamacpp, llamacpp_coding
@@ -377,7 +378,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--profile", choices=sorted(PROFILES), default="inkling")
     parser.add_argument("--build", choices=sorted(cfg.LLAMACPP_BUILDS))
-    parser.add_argument("--context-size", type=int, default=32768)
+    parser.add_argument(
+        "--context-size",
+        type=int,
+        choices=contexts.LADDER,
+        default=contexts.QUICK,
+        help="Prompt context: 32768 quick, 65536 meaningful, 98304 deep",
+    )
     parser.add_argument("--max-output-tokens", type=int, default=16384)
     parser.add_argument(
         "--temperature",

@@ -31,6 +31,7 @@ from scripts.benchmarks.coding_agents.strata_profiles import PREFIX
 from scripts.benchmarks.shared import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
@@ -87,7 +88,13 @@ def llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSessio
     profiles = {**LLAMACPP_PROFILES, **LLAMACPP_BENCHMARK_PROFILES}
     if args.profile not in profiles:
         raise ValueError(f"Unknown profile {args.profile}; choose from {', '.join(sorted(profiles))}")
-    config = LlamaConfig(args.profile, build_name=args.build, profiles=profiles)
+    config = LlamaConfig(
+        args.profile,
+        build_name=args.build,
+        profiles=profiles,
+        # - the quick/meaningful/deep choice is applied here, so the profile keeps its own default
+        context_size=args.context_size,
+    )
     log_file = output.logs / "llama-server.log"
     process = launch_util.launch_process(
         config.build_cmd(log_file),
@@ -305,6 +312,13 @@ def main() -> None:
     parser.add_argument("--model", default="", help="Model name a server requires in the request body")
     parser.add_argument("--tokens", type=int, default=128, help="Tokens generated per measured request")
     parser.add_argument("--repeats", type=int, default=3, help="Warm measured requests per task")
+    parser.add_argument(
+        "--context-size",
+        type=int,
+        choices=contexts.LADDER,
+        default=contexts.QUICK,
+        help="Prompt context: 32768 quick, 65536 meaningful, 98304 deep",
+    )
     parser.add_argument("--context", choices=("prefix", "none"), default="prefix", help="Code context before each task")
     parser.add_argument("--startup-timeout", type=float, default=180)
     parser.add_argument("--timeout", type=float, default=600, help="Per-request timeout in seconds")
