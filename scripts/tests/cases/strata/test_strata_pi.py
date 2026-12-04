@@ -57,6 +57,49 @@ class StrataPiTests(unittest.TestCase):
                 saved = strata_pi.saved_connections()
             self.assertEqual([entry.config_path for entry in saved], [path])
 
+    def test_context_override_rewrites_max_context_and_writes_a_variant(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            saved = connection()
+            saved.config_path = root / "saved.json"
+            saved.config.update(
+                {
+                    "args": ["--native", "model.gguf", "--max-context", "32768"],
+                    "args_written": ["--native", "model.gguf", "--max-context", "32768"],
+                    "args_derived": ["--native", "model.gguf", "--max-context", "32768"],
+                    "model_name": "swift",
+                    "log": "engine.log",
+                }
+            )
+            saved.config_path.write_text(json.dumps(saved.config), encoding="utf-8")
+            variant = strata_pi.with_context(saved, 65536, folder=root / "variants")
+            expected = ["--native", "model.gguf", "--max-context", "65536"]
+            self.assertEqual(variant.config["args"], expected)
+            self.assertEqual(variant.config["args_written"], expected)
+            self.assertEqual(variant.config["args_derived"], expected)
+            self.assertEqual(variant.config["model_name"], "swift")
+            self.assertEqual(variant.config["log"], "engine-65536.log")
+            self.assertEqual(variant.port, saved.port)
+            self.assertEqual(variant.api_key, saved.api_key)
+            self.assertEqual(json.loads(variant.config_path.read_text(encoding="utf-8")), variant.config)
+            self.assertEqual(variant.config_path.parent, root / "variants")
+
+    def test_context_override_appends_max_context_when_the_config_omits_it(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            saved = connection()
+            saved.config_path = root / "saved.json"
+            saved.config["args"] = ["--native", "model.gguf"]
+            variant = strata_pi.with_context(saved, 65536, folder=root / "variants")
+            self.assertEqual(variant.config["args"][-2:], ["--max-context", "65536"])
+
+    def test_a_running_backend_at_another_context_is_refused(self):
+        with (
+            patch.object(strata_pi, "ready_model", return_value=MODEL),
+            self.assertRaisesRegex(RuntimeError, "already serving 32768"),
+        ):
+            strata_pi.running_connection([connection()], 65536)
+
     def test_model_probe_uses_auth_and_rejects_a_different_model(self):
         with patch.object(strata_pi.requests, "get", return_value=answer({"data": [MODEL]})) as get:
             self.assertEqual(strata_pi.ready_model(connection()), MODEL)

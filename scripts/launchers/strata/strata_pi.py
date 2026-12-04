@@ -74,6 +74,43 @@ def saved_connections(config_path: Path | None = None) -> list[StrataConnection]
     return connections
 
 
+def _set_context(args: list[str], context: int) -> None:
+    """Set the value beside --max-context, appending the pair when the config omits it."""
+    try:
+        index = args.index("--max-context")
+    except ValueError:
+        args.extend(["--max-context", str(context)])
+        return
+    if index + 1 < len(args):
+        args[index + 1] = str(context)
+    else:
+        args.append(str(context))
+
+
+def with_context(connection: StrataConnection, context: int, folder: Path | None = None) -> StrataConnection:
+    """Materialize the same config with only --max-context changed, never a second hand-edited JSON."""
+    if context <= 0:
+        raise ValueError("Strata context must be positive")
+    args = list(connection.config.get("args") or [])
+    _set_context(args, context)
+    config = {**connection.config, "args": args}
+    for key in ("args_written", "args_derived"):
+        values = connection.config.get(key)
+        if isinstance(values, list):
+            updated = list(values)
+            _set_context(updated, context)
+            config[key] = updated
+    log = config.get("log")
+    if isinstance(log, str) and log:
+        path = Path(log)
+        config["log"] = str(path.with_name(f"{path.stem}-{context}{path.suffix}"))
+    target_dir = folder or project_cfg.component("strata").generated_dir / "configs"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / f"{connection.config_path.stem}-{context}.json"
+    target.write_text(json.dumps(config, indent=1) + "\n", encoding="utf-8")
+    return StrataConnection(target, config, connection.port, connection.api_key)
+
+
 def ready_model(connection: StrataConnection) -> dict[str, Any] | None:
     headers = {"Authorization": f"Bearer {connection.api_key}"} if connection.api_key else {}
     try:
@@ -92,6 +129,31 @@ def ready_model(connection: StrataConnection) -> dict[str, Any] | None:
     if model is None:
         raise RuntimeError(f"Port {connection.port} serves a different model; no process was stopped.")
     return model
+
+
+def _check_context(model: dict[str, Any], requested: int | None) -> None:
+    """Refuse to reuse a loaded backend at a different context than the run asked for."""
+    if requested is None:
+        return
+    served = int((model.get("meta") or {}).get("n_ctx") or 0)
+    if served and served != requested:
+        raise RuntimeError(f"Strata is already serving {served} context; stop it before starting {requested}.")
+    if not served:
+        print("[WARN] Strata did not report n_ctx; reusing it ignores --context.", flush=True)
+
+
+def running_connection(
+    connections: list[StrataConnection], requested: int | None
+) -> tuple[StrataConnection | None, dict[str, Any] | None]:
+    """The first ready connection and its model, or (None, None) when none is running."""
+    for candidate in connections:
+        model = ready_model(candidate)
+        if model:
+            _check_context(model, requested)
+            return candidate, model
+        if launch_util.backend_running(candidate.port):
+            raise RuntimeError(f"Port {candidate.port} is occupied but not ready. Finish loading Strata and retry.")
+    return None, None
 
 
 def prepare_backend(connection: StrataConnection) -> StrataConnection:
@@ -188,21 +250,20 @@ def pi_command(connection: StrataConnection, model: dict[str, Any]) -> list[str]
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, help="Saved Strata model configuration (default: discover Swift)")
+    parser.add_argument(
+        "--context", type=int, help="Override --max-context in the selected config without a second JSON"
+    )
     parser.add_argument("--no-start", action="store_true", help="Require an already running Strata backend")
     parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Pi options after --")
     args = parser.parse_args(argv)
 
     print("[strata_pi] Execution context: " + json.dumps(execution_context()), flush=True)
     connections = saved_connections(args.config)
-    connection = max(connections, key=lambda saved: saved.config_path.stat().st_mtime_ns)
-    model = None
-    for candidate in connections:
-        model = ready_model(candidate)
-        if model:
-            connection = candidate
-            break
-        if launch_util.backend_running(candidate.port):
-            raise RuntimeError(f"Port {candidate.port} is occupied but not ready. Finish loading Strata and retry.")
+    if args.context is not None:
+        connections = [with_context(saved, args.context) for saved in connections]
+    connection, model = running_connection(connections, args.context)
+    if connection is None:
+        connection = max(connections, key=lambda saved: saved.config_path.stat().st_mtime_ns)
     process = None
     try:
         if model is None:

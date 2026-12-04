@@ -61,18 +61,18 @@ NGRAM_BASE = {
 INKLING_BASE = model_base(model_cfg.path("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS").name, "inkling-q3.ini")
 INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
 
+
 # --- Swift-tuned Inkling 2 candidates ---------------------------------
 # - both are Swift Inkling 2 Mini; the upstream card recommends temperature 1.0, top-k 20, top-p 0.95,
 #   min-p 0.0 with thinking on at maximum effort, which `swift-inkling.ini` carries
-SWIFT_INKLING_IQ3_S = with_extra(
-    model_base(model_cfg.path("llamacpp/ista_Swift-Inkling-2-Mini-IQ3_S").name, "swift-inkling.ini"),
-    **{"reasoning-effort": "max"},
-)
+def swift_inkling(model: str) -> LLMProfile:
+    """One sampling/reasoning recipe for each Swift weight file."""
+    return with_extra(model_base(model, "swift-inkling.ini"), **{"reasoning-effort": "max"})
+
+
+SWIFT_INKLING_IQ3_S = swift_inkling(model_cfg.path("llamacpp/ista_Swift-Inkling-2-Mini-IQ3_S").name)
 SWIFT_INKLING_IQ3_S_32K = with_extra(SWIFT_INKLING_IQ3_S, **{"ctx-size": str(contexts.QUICK)})
-SWIFT_INKLING_IQ3_XXS = with_extra(
-    model_base(model_cfg.path("llamacpp/Swift-Inkling-2-Mini-IQ3_XXS").name, "swift-inkling.ini"),
-    **{"reasoning-effort": "max"},
-)
+SWIFT_INKLING_IQ3_XXS = swift_inkling(model_cfg.path("llamacpp/Swift-Inkling-2-Mini-IQ3_XXS").name)
 SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str(contexts.QUICK)})
 
 # --- Qwen4 35B-A3B ------------------------------------------------------
