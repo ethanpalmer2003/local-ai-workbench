@@ -15,7 +15,9 @@ about the commit. Tuning lives in [TUNING.md](TUNING.md); symptoms: [upstream](.
 | ROCm b1373, b1375 | Same abort with `ROCm error: unspecified launch failure`, `current device: -1` | Same escape hatch; b1372 tolerated the iGPU; [note](../../../notes/reviews/ROCM-DRIVER-TIMEOUT-2026-11-13.md) |
 
 Selection: the rolling `vulkan` build is the default; `LLAMACPP_CODING_BUILD` and `LLAMACPP_EMBEDDINGS_BUILD`
-override it per use.
+override it per use. The version banner is not the selector: the rolling build and the `vulkan-1.1.0` pin both
+print `1.1.0-dev`, so name a build by its build number and commit (rolling build 12973, commit `59b716523` on
+2026-12-03; pin build 12774, commit `171527522`).
 
 Fallback: exactly one, the screened `vulkan-1.1.0`. `$env:LLAMACPP_DEFAULT_BUILD = 'vulkan-1.1.0'` pins it for
 one session. `vulkan-1.0.0` stays installed as the older bracket the regression was measured against, and is
