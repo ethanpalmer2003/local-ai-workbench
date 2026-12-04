@@ -5,6 +5,7 @@ from typing import Any
 
 import yaml
 
+from scripts.config.shared import contexts
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp import llamacpp
 
@@ -21,7 +22,9 @@ def model_provider(conf: llamacpp.LlamaConfig) -> dict[str, Any]:
                 "reasoning": True,
                 "compat": {"supportsReasoningEffort": False},
                 "input": ["text"],
-                "contextWindow": int({**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", "98304")),
+                "contextWindow": int(
+                    {**conf.get_ini(), **conf.profile.extra_args}.get("ctx-size", str(contexts.QUICK))
+                ),
                 "maxTokens": 16384,
             }
         ],

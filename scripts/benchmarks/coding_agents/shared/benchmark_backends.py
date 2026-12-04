@@ -14,6 +14,7 @@ import requests
 
 from scripts.benchmarks.inference_engines.engines import avalon
 from scripts.benchmarks.shared.paths import RunPaths
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp import llamacpp
@@ -28,7 +29,7 @@ class BenchmarkEndpoint:
     model: str
     base_url: str
     api_key: str = field(repr=False)
-    context_window: int = 32768
+    context_window: int = contexts.QUICK
     max_tokens: int = 16384
     metadata: dict[str, Any] = field(default_factory=dict)
 

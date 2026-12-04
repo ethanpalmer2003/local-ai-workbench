@@ -53,6 +53,7 @@ class LlamaConfig:
         skip_ini: bool = False,
         profiles: dict[str, profiles.LLMProfile] | None = None,
         port: int | None = None,
+        context_size: int | None = None,
     ) -> None:
         build = self._resolve_build(build_name, build_dir)
         self.name: str = profile_name or build.default_profile or cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE
@@ -62,6 +63,9 @@ class LlamaConfig:
             raise ValueError(f"Unknown profile: {self.name}")
 
         self.profile = _merge_profile(profiles[self.name], prof_overrides)
+        if context_size is not None:
+            # - a run's context choice wins over the profile's own default and is recorded by the caller
+            self.profile = replace(self.profile, extra_args={**self.profile.extra_args, "ctx-size": str(context_size)})
         self.build_dir: Path
         self.build_extra: dict[str, str]
         self.build_dir, self.build_extra = Path(build.bin_dir), dict(build.extra_args)

@@ -16,6 +16,7 @@
 | One slot | Interactive choice; no ngram restriction implied |
 
 - Faults: [builds](BUILDS.md).
+- Context sizes come from one place, `scripts/config/shared/contexts.py`: a quick check is 32768, a meaningful comparison 65536, and the deep arm 98304. Every active profile defaults to the quick size; Strata, Avalon and the launcher's client settings use the meaningful size where they carried 65536 before. A run changes it with `--context-size`, whose choices are the same three numbers, so a quick screen can walk 32K, 64K and 96K without editing a profile.
 - Legacy ngram 32/4/8 is a named profile; do not merge unrelated screens into a stronger claim.
 - Optional `swift15-8k`: short greedy screen rose from 38.02 to 57.26 tok/s versus 96K capacity, with identical 64-token outputs. Use only when complete prompt/history/output fits; filled-context/everyday-sampling performance remains unverified.
 - Screens recorded 2026-10-04: MTP evidence (../../runs/tests/llamacpp/benchmark_speedbench/verified/1791093433528713400/artifacts/comparison.md), copy evidence (../../runs/tests/llamacpp/benchmark_ngram/no-gain/1791087672992167800/artifacts/comparison.md).
