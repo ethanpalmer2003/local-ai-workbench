@@ -15,18 +15,18 @@ class LocalOverlayTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "voice_sources.yaml").write_text("voices:\n  second: {}\n  first: {}\n", encoding="utf-8")
-            with patch.dict(local_overlay.os.environ, {"AI_INPUT_DIR": str(root)}):
+            with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(local_overlay.voice_ids(), ("first", "second"))
                 # - with no setting the first discovered id answers, so the tools still work
                 self.assertEqual(local_overlay.default_voice(), "first")
             (root / "defaults.yaml").write_text("chat:\n  tts:\n    voice: second\n", encoding="utf-8")
-            with patch.dict(local_overlay.os.environ, {"AI_INPUT_DIR": str(root)}):
+            with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(local_overlay.default_voice(), "second")
 
     def test_without_the_overlay_every_lookup_is_empty_rather_than_an_error(self):
         with (
             CasePaths(__file__).temporary_directory() as folder,
-            patch.dict(local_overlay.os.environ, {"AI_INPUT_DIR": str(Path(folder) / "absent")}),
+            patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(Path(folder) / "absent")}),
             patch.dict(local_overlay.os.environ, {"AI_VOICES_DIR": str(Path(folder) / "absent-voices")}),
         ):
             self.assertEqual(local_overlay.voice_ids(), ())
@@ -42,7 +42,7 @@ class LocalOverlayTests(unittest.TestCase):
             (root / "kobold" / "ignore.png").write_bytes(b"x")
             (root / "prompts").mkdir()
             (root / "prompts" / "tone_tags.txt").write_text("[Tone: calm]", encoding="utf-8")
-            with patch.dict(local_overlay.os.environ, {"AI_INPUT_DIR": str(root)}):
+            with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(list(local_overlay.character_cards()), ["scenario"])
                 self.assertEqual(local_overlay.tone_prompt(), "[Tone: calm]")
 
@@ -53,7 +53,7 @@ class LocalOverlayTests(unittest.TestCase):
                 'chat:\n  tts:\n    voice: chosen\n    clone_voice: not-a-bool\nimage:\n  loras: "<lora:style:0.6>"\n',
                 encoding="utf-8",
             )
-            with patch.dict(local_overlay.os.environ, {"AI_INPUT_DIR": str(root)}):
+            with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(local_overlay.setting("chat.tts.voice", ""), "chosen")
                 self.assertEqual(local_overlay.setting("image.loras", ""), "<lora:style:0.6>")
                 # - absent key, wrong type and malformed file all keep the repository default
@@ -61,7 +61,7 @@ class LocalOverlayTests(unittest.TestCase):
                 self.assertIs(local_overlay.setting("chat.tts.clone_voice", False), False)
                 self.assertEqual(local_overlay.setting("chat.tts.instruction", "none"), "none")
             (root / "defaults.yaml").write_text("chat: [unclosed\n", encoding="utf-8")
-            with patch.dict(local_overlay.os.environ, {"AI_INPUT_DIR": str(root)}):
+            with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(local_overlay.setting("chat.tts.voice", "repo-default"), "repo-default")
 
     def test_comments_are_allowed_and_strings_keep_their_slashes(self):
@@ -73,7 +73,7 @@ class LocalOverlayTests(unittest.TestCase):
                 'image:\n  loras: "<lora:style:0.6>"\nchat:\n  llm: http://example/model\n',
                 encoding="utf-8",
             )
-            with patch.dict(local_overlay.os.environ, {"AI_INPUT_DIR": str(root)}):
+            with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(local_overlay.setting("image.loras", ""), "<lora:style:0.6>")
                 self.assertEqual(local_overlay.setting("chat.llm", ""), "http://example/model")
                 self.assertEqual(local_overlay.setting("chat.tts.instruction", "none"), "none")
@@ -104,7 +104,7 @@ class LocalOverlayTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "defaults.yaml").write_text("chat:\n  tts:\n    voice: current\n", encoding="utf-8")
-            with patch.dict(local_overlay.os.environ, {"AI_INPUT_DIR": str(root)}):
+            with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(local_overlay.superseded_voices(), {"old": "current"})
                 # - a superseded id stays listed but sorts last, so a picker opens on a current voice
                 self.assertEqual(local_overlay.voice_ids(), ("current", "nonsense", "self", "old"))

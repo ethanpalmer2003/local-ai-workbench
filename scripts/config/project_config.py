@@ -25,7 +25,7 @@ VENV_DIR = BASE_DIR / ".venv"
 BAT_DIR = BASE_DIR / "bat"
 ENV_FILE = SCRIPTS_DIR / ".env"
 
-INPUT_DIR = DATA_DIR / "input"
+LOCAL_OVERLAY_DIR = DATA_DIR / "local_overlay"
 VOICES_DIR = DATA_DIR / "voices"
 OUTPUT_DIR = Path(os.environ.get("AI_OUTPUT_DIR") or DATA_DIR / "output")
 TESTS_DIR = SCRIPTS_DIR / "tests"

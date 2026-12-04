@@ -16,8 +16,8 @@ SELF_REFERENTIAL = {
     "scripts/tests/cases/review/checks/test_overlay_access.py",
     "scripts/tests/cases/shared/tools/test_local_overlay.py",
 }
-ENV_READS = ("AI_INPUT_DIR", "AI_VOICES_DIR")
-ATTRIBUTE_READS = (".INPUT_DIR", ".VOICES_DIR")
+ENV_READS = ("AI_LOCAL_OVERLAY_DIR", "AI_VOICES_DIR")
+ATTRIBUTE_READS = (".LOCAL_OVERLAY_DIR", ".VOICES_DIR")
 
 
 def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[str]:

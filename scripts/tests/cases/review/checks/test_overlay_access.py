@@ -17,9 +17,9 @@ class OverlayAccessTests(unittest.TestCase):
             return overlay_access.issues(root, [Path(relative)])
 
     def test_direct_environment_read_is_reported(self):
-        found = self._scan("scripts/launchers/example.py", 'root = os.environ.get("AI_INPUT_DIR")\n')
+        found = self._scan("scripts/launchers/example.py", 'root = os.environ.get("AI_LOCAL_OVERLAY_DIR")\n')
         self.assertEqual(len(found), 1)
-        self.assertIn("AI_INPUT_DIR", found[0])
+        self.assertIn("AI_LOCAL_OVERLAY_DIR", found[0])
 
     def test_direct_project_path_read_is_reported(self):
         found = self._scan("scripts/download/example.py", "path = project_cfg.VOICES_DIR\n")
@@ -28,10 +28,10 @@ class OverlayAccessTests(unittest.TestCase):
 
     def test_owner_module_and_declarations_are_exempt(self):
         self.assertEqual(self._scan("scripts/config/local_overlay.py", 'os.environ["AI_VOICES_DIR"]\n'), [])
-        self.assertEqual(self._scan("scripts/config/project_config.py", "INPUT_DIR = DATA_DIR\n"), [])
+        self.assertEqual(self._scan("scripts/config/project_config.py", "LOCAL_OVERLAY_DIR = DATA_DIR\n"), [])
 
     def test_other_file_types_are_ignored(self):
-        self.assertEqual(self._scan("scripts/config/notes.md", "AI_INPUT_DIR and data/input\n"), [])
+        self.assertEqual(self._scan("scripts/config/notes.md", "AI_LOCAL_OVERLAY_DIR and data/local_overlay\n"), [])
 
 
 if __name__ == "__main__":

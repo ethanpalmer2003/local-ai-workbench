@@ -17,10 +17,10 @@ Destructive and user-gated: start only when the user explicitly asks to publish 
 
 ## Rewrite
 
-- `python data/input/tools/scrub.py rewrite` derives the rules from the overlay, writes them with
+- `python data/local_overlay/tools/scrub.py rewrite` derives the rules from the local overlay, writes them with
   plain LF, backs up, rewrites, re-adds the origin remote filter-repo removes, and fails when the
   tree id moved. Add `--invert PATH` for a file that must leave history; pass every historical path.
-- `python data/input/tools/scrub.py verify` then compares the local and remote tree ids and runs the
+- `python data/local_overlay/tools/scrub.py verify` then compares the local and remote tree ids and runs the
   scrub again before a push.
 - Or squash: `git checkout --orphan fresh`, stage the cleaned tree, one commit, `git branch -M main`.
 - A force-push leaves old commits addressable by SHA on the host, and search caches what it indexed.
@@ -30,7 +30,7 @@ Destructive and user-gated: start only when the user explicitly asks to publish 
 
 ## Local inputs
 
-- An optional second checkout holds the `input/` tree unchanged; `AI_INPUT_DIR` points at it.
+- An optional second checkout holds the local overlay tree unchanged; `AI_LOCAL_OVERLAY_DIR` points at it.
 - The public repo names the variable and the layout only.
 
 ## Verify
