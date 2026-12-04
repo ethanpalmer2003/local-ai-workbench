@@ -58,6 +58,8 @@ ALL: dict[str, str] = {
     "scripts.tools.reporting.language_matrix": "generate",
     "scripts.tools.diagnostics.local_work": "report",
     "scripts.tools.diagnostics.locate_files": "report",
+    "scripts.tools.land": "act",
+    "scripts.tools.reporting.model_support": "report",
     "scripts.tools.diagnostics.low_integrity": "check",
     "scripts.tools.maintenance.model_admin": "act",
     "scripts.tools.probe_runner": "act",
