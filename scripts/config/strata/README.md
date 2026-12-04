@@ -33,5 +33,6 @@ The app's profile tree is relocated into this workspace with NTFS directory junc
 - Record: `relocation.json` in this folder, written when the junctions were recreated after the 0.2.13 reinstall replaced the originals.
 - Keep the junctions and their targets; an installer may replace a junction, so recheck after a major update and repeat the move plus `mklink /J` if the app wrote a real folder again.
 - Model weights stay under `<repo>/data/`; binaries under `<repo>/frameworks/`; the app updates its engine components inside the relocated `desktop/`.
+- A shape can pin its own portable engine: `components/engine/` holds the generic `strata-engine`, while `components/shapes/inkling2/engine/` holds the `strata-inkling` subset. Both are app-managed and are not duplicate installs.
 - An older workspace copy made before the reinstall is retired to trash; the table above is the only live mapping.
 - After a full installer: [manage_strata_profile.bat](../../../bat/manage/manage_strata_profile.bat) checks the junctions and `--fix` relocates a profile folder the installer recreated.
