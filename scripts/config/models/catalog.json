@@ -715,6 +715,18 @@
       "sha256": "3ad8277a9882d1e482faea173c01507f93cfaff34541484f87adf0a7e4d9b2dd",
       "roles": [],
       "source_page": null
+    },
+    {
+      "category": "llms",
+      "group": "llamacpp",
+      "label": "llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS",
+      "filename": "coding_models/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+      "in_use": false,
+      "notes": "Unsloth dynamic IQ3_XXS of Qwen4-35B-A3B (28.7 GB over two shards; the second is found by its -00002-of-00002 name). Architectures name it qwen4exp. Too large for 16 GB VRAM, so it needs MoE expert offload: the profile keeps the token embedding on CPU and mmaps the weights from SSD.",
+      "sha256": "5dd9d1b30830d9573649aa1d2d2e5a6533e2f6c8eba27bd6e042c6a2adb50ecb",
+      "roles": [],
+      "source_page": null
     }
   ]
 }
