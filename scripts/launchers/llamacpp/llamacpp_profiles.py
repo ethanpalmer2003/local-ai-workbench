@@ -78,7 +78,7 @@ SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str
 # --- Qwen4 35B-A3B ------------------------------------------------------
 # - 28.7 GB over 16 GB VRAM: Unsloth's recipe keeps the per-layer token embedding on CPU and mmaps the
 #   weights from SSD (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`), at 1.0/0.95/20/0.0
-QWEN4_BASE = with_flags(
+QWEN4_DEFAULTS = with_flags(
     with_extra(
         model_base(model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS").name, "qwen4.ini"),
         **{"load-mode": "mmap", "lazy-mode": "on", "-ot": "per_layer_token_embd=CPU", "ctx-size": str(contexts.QUICK)},
@@ -86,6 +86,8 @@ QWEN4_BASE = with_flags(
     # - the GGUF chat template fails jinja parsing, so this profile asks for the non-jinja path
     "--no-jinja",
 )
+# - the same recipe at the whole-repo floor; only the context changes
+QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
 # - HRX runs its own 8K f16 profile with speculation off; kept separate from the coding default
 INKLING_HRX = with_extra(
@@ -97,10 +99,14 @@ INKLING_HRX = with_extra(
 # --- selected ----------------------------------------------------------
 
 
-LLAMACPP_PROFILES: dict[str, LLMProfile] = {"inkling": INKLING_32K, "inkling-hrx": INKLING_HRX}
+LLAMACPP_PROFILES: dict[str, LLMProfile] = {
+    "inkling": INKLING_32K,
+    "inkling-hrx": INKLING_HRX,
+    "qwen4": QWEN4_DEFAULTS,
+    "qwen4-repo": QWEN4_REPO,
+}
 
 LLAMACPP_BENCHMARK_PROFILES: dict[str, LLMProfile] = {
-    "qwen4": QWEN4_BASE,
     "inkling-swift-ista-iq3s": SWIFT_INKLING_IQ3_S_32K,
     "inkling-swift-iq3xxs": SWIFT_INKLING_IQ3_XXS_32K,
 }
