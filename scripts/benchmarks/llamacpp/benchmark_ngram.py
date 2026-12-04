@@ -3,6 +3,7 @@
 import argparse
 import ast
 import json
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -79,28 +80,42 @@ class Workload:
     prompt: str
     requested_depth: int = 0
     expected: str | None = None
+    # - a rewrite reproduces a function, so it needs room the shared output budget does not give
+    output_tokens: int = 0
+
+
+CODE_START = re.compile(r"^(?:def |class |@)")
 
 
 def first_parsable_block(content: str) -> str | None:
-    """The longest prefix of the answer that parses as Python.
+    """The code the model wrote, without an echoed instruction above it or prose after it.
 
-    At depth the model keeps talking after the function, so grading the whole answer marks a correct
-    rewrite wrong; the code it emitted is the part worth grading.
+    A raw completion repeats the prompt and then rambles, so the answer is read as: skip leading
+    non-code lines, take the longest run that parses, and refuse when a further top-level block follows
+    it. Refusing the second block keeps an appended extra function a wrong answer.
     """
     lines = content.strip().splitlines()
-    for end in range(len(lines), 0, -1):
-        candidate = "\n".join(lines[:end]).rstrip()
-        if not candidate:
+    for start in range(len(lines)):
+        if not CODE_START.match(lines[start]):
             continue
-        try:
-            ast.parse(candidate)
-        except SyntaxError:
-            continue
-        return candidate
+        for end in range(len(lines), start, -1):
+            block = "\n".join(lines[start:end]).rstrip()
+            try:
+                ast.parse(block)
+            except SyntaxError:
+                continue
+            if any(CODE_START.match(line) for line in lines[end:]):
+                return None
+            return block
     return None
 
 
 def rewrite_correct(content: str, expected: str) -> bool:
+    """Whether the answer is exactly the expected function, ignoring an echoed instruction above it.
+
+    A raw completion may repeat the prompt before answering, so leading prose is dropped. Anything the
+    model adds after the function is a wrong answer, which keeps an appended second function failing.
+    """
     block = first_parsable_block(content)
     if block is None:
         return False
@@ -132,16 +147,21 @@ def workload_context(base: str, settings: Settings, cache: dict[int, str]) -> st
 def workloads(base: str, settings: Settings, round_index: int, cache: dict[int, str]) -> list[Workload]:
     context = workload_context(base, settings, cache)
     target = source_block(9000 + round_index)
+    # - the function to edit comes last, because a raw completion continues whatever the prompt ends
+    #   with: the model carried on writing the reference file instead of editing the function
     return [
         Workload(
             "generation", f"Implement a Python bounded queue with capacity {11 + round_index}. Explain edge cases.", 0
         ),
         Workload(
             "rewrite",
-            f"Reference module:\n{context}\nRewrite only this function, changing negative amount to invalid amount. "
-            f"Return the complete function without fences or commentary.\n{target}",
+            f"Rewrite the function at the end of this file, changing negative amount to invalid amount. "
+            f"Return only the complete function, without fences or commentary.\n\n"
+            f"Reference module for style only:\n{context}\n\n"
+            f"Function to rewrite:\n{target}",
             settings.context_tokens,
             target.replace("negative amount", "invalid amount"),
+            output_tokens=256,
         ),
     ]
 
@@ -182,12 +202,15 @@ def measure_workload(
             f"{base}/completion",
             {
                 "prompt": workload.prompt,
-                "n_predict": settings.output_tokens,
+                "n_predict": workload.output_tokens or settings.output_tokens,
                 "temperature": 0,
                 "seed": 42,
                 "cache_prompt": False,
                 "ignore_eos": workload.expected is None,
-                "stop": ["\n\ndef "] if workload.expected is not None else [],
+                # - no stop sequence: a raw completion echoes the instruction, so a stop on code shape
+                #   cuts before the function. The grader reads only the function and the token budget
+                #   bounds the rest.
+                "stop": [],
             },
             settings.timeout,
         )
