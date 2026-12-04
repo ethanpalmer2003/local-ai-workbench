@@ -18,7 +18,9 @@ endpoint and keeps the copy for inspection. `--keep-sandbox` keeps the copy afte
 Bug hunt is whole-repo work, not a toy-file check. `--context-window` defaults to `contexts.REPO_WORK` (65536) in
 [contexts](../../config/shared/contexts.py) and refuses a lower value. The runner asks `/v1/models` what the
 endpoint serves, stops when a reported context is below 65536, and warns when the answer is unknown. Pass a larger
-`--context-window` when the server serves more; the effective value is the smaller of the two.
+`--context-window` when the server serves more; the effective value is the smaller of the two. On llama.cpp,
+`qwen4-repo` is the matching profile: the Qwen4 defaults with only `ctx-size` raised to `REPO_WORK`
+([tuning](../../config/llamacpp/TUNING.md)).
 
 ## What the model sees
 
