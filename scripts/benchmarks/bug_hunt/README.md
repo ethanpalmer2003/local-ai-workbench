@@ -1,0 +1,57 @@
+# Bug-hunt benchmark
+
+One local model, one injected defect, one hidden repair check. The runner copies the tracked tree to a disposable
+directory, applies an exact source edit, captures the failure, gives the model only that failure, and grades the
+result with a check the model never sees. Deleting the copy is the revert.
+
+```powershell
+<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --list
+<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-size --prepare-only --allow-dirty
+<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-size --base-url http://127.0.0.1:8091/v1 --model qwen4-35b-a3b --yes
+```
+
+`--base-url` names an already running OpenAI-compatible server; the runner does not start or stop a model. Pass
+`--api-key` when the server requires one. `--timeout` is the agent budget in seconds (900 by default), and a run
+over five minutes needs `--yes` when the user asked for it. `--prepare-only` builds and reproduces without an
+endpoint and keeps the copy for inspection. `--keep-sandbox` keeps the copy after grading.
+
+## What the model sees
+
+The copy holds every tracked file except `notes/reviews/` and this harness, so the model gets the code and the
+documentation but not the review records or the defect implementer. Git metadata is deliberately absent. Pi's
+tool policy refuses `git`, network commands and paths outside the copy. The prompt contains the exception line,
+not the repro source, and no hidden check.
+
+The copy is a tidy sandbox, not a security boundary. Pi and its Python run as the current Windows user, so a
+model that deliberately explores the host can still read the real checkout. For a hard boundary, run the agent
+under a dedicated Windows user whose NTFS permissions deny the real tree, or in a VM. The copy and its state
+live under the system temp directory, not under this repository, so `git` cannot walk upward into the real
+checkout.
+
+## Bugs
+
+`bugs.py` owns one `Bug` record per task:
+
+- `path`: the file to edit.
+- `old` and `new`: the exact anchor and its replacement; the runner refuses anything but one match.
+- `repro`: a short Python script that must fail in the copy.
+- `check`: a short Python script that must pass after a correct repair.
+- `summary`: one line for `--list`.
+
+The demo is `staleness-size`: `tree_fingerprint` hashes file size instead of file bytes, so a same-length edit
+leaves the digest unchanged. The existing suite passes; the repro fails with `AssertionError`. It is pure
+Python, fast and unrelated to the coding-LLM stack, so the heavy model keeps the machine.
+
+To add a bug, choose a model-free behavior with a natural failure, write the repro and the check, and prove both
+directions before adding it: the repro fails with `old` and passes with `new`; the check passes with `new` and
+fails with `old`. Keep the check broader than the repro so a narrow patch cannot game it.
+
+## Evidence
+
+Each run writes `logs/agent.log`, `artifacts/error.txt`, `artifacts/repro.log`, `artifacts/check.log`,
+`artifacts/summary.json`, and the changed files under `artifacts/changed/`. The report records the source commit,
+endpoint, model, timeout, elapsed time and whether the check passed. A timed-out run is graded like any other,
+so an unfinished repair is a failure rather than a missing row.
+
+The real checkout is checked for a clean tree before a prepared run. `--allow-dirty` exists only for developing a
+bug spec; a published result should name a commit and use a clean tree.

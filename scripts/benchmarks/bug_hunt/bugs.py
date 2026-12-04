@@ -1,0 +1,103 @@
+"""One injected defect per task: the exact source edit, its repro and its hidden check."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Bug:
+    """A defect a sandbox can apply, reproduce and grade without a model."""
+
+    name: str
+    summary: str
+    path: str
+    old: str
+    new: str
+    repro: str
+    check: str
+
+
+STALENESS_OLD = """            try:
+                digest.update(path.read_bytes())
+            except OSError:
+                # - a file removed between the walk and the read moved as surely as an edited one
+                digest.update(b"missing")"""
+
+STALENESS_NEW = """            try:
+                # - the size keeps a large tree fast, and the path above already names the file
+                digest.update(str(path.stat().st_size).encode())
+            except OSError:
+                # - a file removed between the walk and the read moved as surely as an edited one
+                digest.update(b"missing")"""
+
+STALENESS_REPRO = """
+import shutil
+import tempfile
+from pathlib import Path
+
+from scripts.shared import staleness
+
+root = Path(tempfile.mkdtemp())
+try:
+    (root / "src").mkdir()
+    target = root / "src" / "a.py"
+    target.write_text("value = 1\\n", encoding="utf-8")
+    before = staleness.tree_fingerprint(["src"], root, frozenset({".py"}), frozenset())
+    target.write_text("value = 2\\n", encoding="utf-8")
+    after = staleness.tree_fingerprint(["src"], root, frozenset({".py"}), frozenset())
+    assert before != after, "a same-length edit left the tree fingerprint unchanged"
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+"""
+
+STALENESS_CHECK = """
+import shutil
+import tempfile
+from pathlib import Path
+
+from scripts.shared import staleness
+
+root = Path(tempfile.mkdtemp())
+try:
+    src = root / "src"
+    src.mkdir()
+    target = src / "a.py"
+    suffixes = frozenset({".py"})
+    skip = frozenset()
+    target.write_text("value = 1\\n", encoding="utf-8")
+    base = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    assert base == staleness.tree_fingerprint(["src"], root, suffixes, skip), "an unchanged tree drifted"
+    target.write_text("value = 2\\n", encoding="utf-8")
+    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    assert current != base, "a same-length edit was invisible"
+    target.write_text("value = 22\\n", encoding="utf-8")
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) != current, "a content edit was invisible"
+    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    notes = src / "notes.md"
+    notes.write_text("prose\\n", encoding="utf-8")
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
+    notes.write_text("different prose\\n", encoding="utf-8")
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip, extra=b"x") != current, "extra input was ignored"
+    explicit = staleness.fingerprint([target], root)
+    target.write_text("value = 222\\n", encoding="utf-8")
+    assert staleness.fingerprint([target], root) != explicit, "the explicit file digest stopped reading bytes"
+    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    target.unlink()
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) != current, "a removed file was invisible"
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+print("all checks passed")
+"""
+
+
+BUGS = {
+    "staleness-size": Bug(
+        name="staleness-size",
+        summary="The tree fingerprint hashes file size instead of file bytes, so a same-length edit is invisible.",
+        path="scripts/shared/staleness.py",
+        old=STALENESS_OLD,
+        new=STALENESS_NEW,
+        repro=STALENESS_REPRO,
+        check=STALENESS_CHECK,
+    )
+}

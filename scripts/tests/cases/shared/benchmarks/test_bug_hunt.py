@@ -1,0 +1,73 @@
+"""The bug-hunt sandbox reproduces its defect, hides its solution, and grades the repair."""
+
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.benchmarks.bug_hunt import sandbox
+from scripts.benchmarks.bug_hunt.bugs import BUGS
+from scripts.config import project_config as project_cfg
+from scripts.tests.shared.model_free import fixture_processes
+
+
+class BugHuntSandboxTests(unittest.TestCase):
+    def test_replace_once_refuses_a_missing_or_ambiguous_anchor(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.py"
+            path.write_text("value = 1\n", encoding="utf-8")
+            sandbox.replace_once(path, "value = 1", "value = 2")
+            self.assertEqual(path.read_text(encoding="utf-8"), "value = 2\n")
+            with self.assertRaisesRegex(RuntimeError, "found 0"):
+                sandbox.replace_once(path, "value = 1", "value = 3")
+            path.write_text("value = 2\nvalue = 2\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "found 2"):
+                sandbox.replace_once(path, "value = 2", "value = 3")
+
+    def test_the_demo_reproduces_then_the_check_passes_after_the_repair(self):
+        bug = BUGS["staleness-size"]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "scripts" / "shared").mkdir(parents=True)
+            (root / "scripts" / "__init__.py").write_text("", encoding="utf-8")
+            (root / "scripts" / "shared" / "__init__.py").write_text("", encoding="utf-8")
+            target = root / bug.path
+            shutil.copy2(project_cfg.BASE_DIR / bug.path, target)
+
+            sandbox.apply_bug(root, bug)
+            with fixture_processes():
+                failed = sandbox.run_python(root, bug.repro)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("same-length edit", failed.stdout + failed.stderr)
+
+            shutil.copy2(project_cfg.BASE_DIR / bug.path, target)
+            with fixture_processes():
+                passed = sandbox.run_python(root, bug.check)
+            self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+            self.assertIn("all checks passed", passed.stdout)
+
+    def test_the_reported_error_is_the_exception_line_not_the_repro_source(self):
+        output = 'Traceback (most recent call last):\n  File "<string>", line 9\nAssertionError: a same-length edit left the tree fingerprint unchanged\n'
+        self.assertEqual(
+            sandbox.last_error_line(output), "AssertionError: a same-length edit left the tree fingerprint unchanged"
+        )
+
+    def test_the_leak_scan_finds_the_fixed_source_and_the_real_root(self):
+        bug = BUGS["staleness-size"]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "notes.md").write_text(bug.old, encoding="utf-8")
+            (root / "path.md").write_text(str(project_cfg.BASE_DIR), encoding="utf-8")
+            issues = sandbox.leak_candidates(root, bug)
+            self.assertEqual(len(issues), 2)
+
+    def test_changed_paths_separates_added_modified_and_removed(self):
+        before = {"a.py": "1", "b.py": "2", "c.py": "3"}
+        after = {"a.py": "1", "b.py": "4", "d.py": "5"}
+        self.assertEqual(
+            sandbox.changed_paths(before, after), {"added": ["d.py"], "modified": ["b.py"], "removed": ["c.py"]}
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
