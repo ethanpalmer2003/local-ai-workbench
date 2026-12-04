@@ -25,10 +25,10 @@ def run_private_audit(arguments: list[str]) -> int:
     if any(flag in arguments for flag in CONSENT_ARGUMENTS):
         if not consent.confirm(
             "The private audit will read the repository history and this machine's overlay vocabulary",
-            given="--yes" in arguments,
+            given=consent.FLAG in arguments,
         ):
             return 1
-        arguments = [argument for argument in arguments if argument != "--yes"]
+        arguments = [argument for argument in arguments if argument != consent.FLAG]
     inherited = os.environ.get("PYTHONPATH", "")
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(project_cfg.BASE_DIR), *filter(None, [inherited])])}
     return subprocess.run(
