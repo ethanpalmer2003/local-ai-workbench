@@ -127,22 +127,35 @@ def conversation(task: str, context: str, *, suffix: str = "") -> list[dict[str,
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content + suffix}]
 
 
-def request_body(model: str, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
-    return {
+def request_body(
+    model: str, messages: list[dict[str, str]], tokens: int, *, temperature: float | None = None, seed: int = 42
+) -> dict[str, Any]:
+    """One request body; sampling comes from the profile unless the run names a temperature.
+
+    A profile's `.ini` is the model's declared preset, so it is the default here: forcing greedy decoding
+    silently measured every model at someone else's setting.
+    """
+    body: dict[str, Any] = {
         "model": model,
         "messages": messages,
         "max_tokens": tokens,
-        "temperature": 0,
-        "seed": 42,
+        "seed": seed,
         "stream": True,
         "stream_options": {"include_usage": True},
     }
+    if temperature is not None:
+        body["temperature"] = temperature
+    return body
 
 
 def task_rows(session: EngineSession, args: argparse.Namespace, context: str) -> dict[str, Any]:
     model = session.model or "default"
     stream_chat(
-        session.connection, request_body(model, conversation("Reply with the word ready.", ""), 8), timeout=args.timeout
+        session.connection,
+        request_body(
+            model, conversation("Reply with the word ready.", ""), 8, temperature=args.temperature, seed=args.seed
+        ),
+        timeout=args.timeout,
     )
     cold: dict[str, dict[str, Any]] = {}
     warm: dict[str, list[dict[str, Any]]] = {}
@@ -152,18 +165,32 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
             session.connection,
             # - the nonce leads the context, not the task: a tail-only change leaves the shared
             #   prefix cached, so tasks after the first would report a cache hit as cold prefill
-            request_body(model, conversation(task, NONCE.format(index=index) + context), 8),
+            request_body(
+                model,
+                conversation(task, NONCE.format(index=index) + context),
+                8,
+                temperature=args.temperature,
+                seed=args.seed,
+            ),
             timeout=args.timeout,
         )
         cold_rate = (cold[label].get("native_timings") or {}).get("prompt_per_second")
         print(f"  {label}: cold prefill {cold_rate} tok/s", flush=True)
         # - one unmeasured request warms the shared prefix and the draft model; without it the
         #   first measured sample carries the ramp and pulls the reported rate down
-        stream_chat(session.connection, request_body(model, prompt, args.tokens), timeout=args.timeout)
+        stream_chat(
+            session.connection,
+            request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed),
+            timeout=args.timeout,
+        )
         warm[label] = []
         for sample in range(args.repeats):
             warm[label].append(
-                stream_chat(session.connection, request_body(model, prompt, args.tokens), timeout=args.timeout)
+                stream_chat(
+                    session.connection,
+                    request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed),
+                    timeout=args.timeout,
+                )
             )
             metrics = stream_metrics(warm[label])
             print(
@@ -281,6 +308,13 @@ def main() -> None:
     parser.add_argument("--context", choices=("prefix", "none"), default="prefix", help="Code context before each task")
     parser.add_argument("--startup-timeout", type=float, default=180)
     parser.add_argument("--timeout", type=float, default=600, help="Per-request timeout in seconds")
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        help="override the profile's sampling temperature; default uses the profile's .ini",
+    )
+    parser.add_argument("--seed", type=int, default=42, help="sampling seed recorded in every request")
     args = parser.parse_args()
 
     context_info = require_native_execution("coding-engine benchmark") if args.engine == "llamacpp" else {}
@@ -295,8 +329,13 @@ def main() -> None:
         settings={
             "execution_context": context_info,
             "arguments": vars(args),
-            "contract": f"{len(CODING_TASKS)} coding tasks ({', '.join(CODING_TASKS)}), temperature 0, seed 42, "
-            "server-native timings",
+            "contract": f"{len(CODING_TASKS)} coding tasks ({', '.join(CODING_TASKS)}), "
+            + (
+                f"request temperature {args.temperature}, "
+                if args.temperature is not None
+                else "sampling temperature from the profile, "
+            )
+            + f"seed {args.seed}, server-native timings",
             "context": "strata_profiles PREFIX (100 Python functions)" if context else "none",
         },
     ) as report:
