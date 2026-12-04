@@ -20,6 +20,12 @@ class Qwen4ProfileTests(unittest.TestCase):
         self.assertIs(profiles.LLAMACPP_PROFILES["qwen4"], profiles.QWEN4_DEFAULTS)
         self.assertIs(profiles.LLAMACPP_PROFILES["qwen4-repo"], profiles.QWEN4_REPO)
 
+    def test_qwen4_defaults_enable_mtp_and_ngram(self):
+        for profile in (profiles.QWEN4_DEFAULTS, profiles.QWEN4_REPO):
+            self.assertEqual(profile.extra_args["spec-type"], "draft-mtp,ngram-mod")
+            self.assertEqual(profile.extra_args["spec-draft-n-max"], "2")
+            self.assertEqual(profile.extra_args["spec-ngram-mod-n-match"], "24")
+
     def test_swift_arms_share_settings_and_differ_by_weights(self):
         ista = profiles.SWIFT_INKLING_IQ3_S
         swift = profiles.SWIFT_INKLING_IQ3_XXS
