@@ -14,6 +14,23 @@ from scripts.tests.shared.process_fixtures import running_process
 
 
 class NgramWorkloads(unittest.TestCase):
+    def test_a_rewrite_grades_true_when_the_instruction_is_echoed_above_the_function(self):
+        expected = "def f(record):\n    return record['amount']\n"
+        answer = (
+            "Rewrite the function below, changing negative amount to invalid amount.\n\n"
+            "def f(record):\n    return record['amount']\n"
+        )
+        self.assertTrue(benchmark.rewrite_correct(answer, expected))
+
+    def test_a_rewrite_grades_false_for_a_different_function(self):
+        expected = "def f(record):\n    return record['amount']\n"
+        answer = "def f(record):\n    return record['other']\n"
+        self.assertFalse(benchmark.rewrite_correct(answer, expected))
+
+    def test_a_rewrite_answer_gets_room_beyond_the_shared_output_budget(self):
+        rewrite = benchmark.Workload("rewrite", "prompt", 0, "expected", output_tokens=256)
+        self.assertGreater(rewrite.output_tokens or 128, 128)
+
     def setUp(self) -> None:
         """Model-free report and command building must not probe a native device list."""
         for patcher in (patch("scripts.launchers.runtime.gpu_selection.resolve_env", side_effect=lambda env: env),):
