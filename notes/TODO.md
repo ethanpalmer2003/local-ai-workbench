@@ -35,6 +35,8 @@ Capability or quality checks that need the model stack; not failures.
 
 - [ ] Judge the Q2_K and Q4_K_M encoder pair on quality: both 5 s clips were saved with effectively equal timing and peak, so watch the two and record which keeps. [Screen](reviews/COMFYUI-VIDEO-2026-11-09.md). ~15 min
 
+- [ ] Test llama.cpp n-gram speculative decoding on the coding models: `--spec-type ngram-*` is separate from PLE and Engram and is not enabled in the current profiles. Compare decode and draft acceptance on one short coding task at 32K with and without speculation, and rank only a completed resident request. [Model memory](../scripts/config/notes/MODEL-MEMORY.md), [coding agents](../scripts/benchmarks/coding_agents/README.md). ~30 min
+
 ## Unattended
 Code work that runs here without a live model.
 
