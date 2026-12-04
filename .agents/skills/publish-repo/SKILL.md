@@ -9,7 +9,7 @@ Destructive and user-gated: start only when the user explicitly asks to publish 
 
 ## Before touching git
 
-1. `python -m scripts.review --scrub` must print `0 finding(s)`. The scan is the overlay's
+1. `python -m scripts.review --scrub` must print `0 finding(s)`. It asks before reading every commit; add `--yes` only when the user asked for the publish check. The scan is the overlay's
    `tools/private_audit.py`, which owns its categories and terms; a hit is fixed in the tree, never
    allow-listed to get past this step.
 2. Confirm local inputs live outside git: [local inputs](../../../scripts/config/notes/INPUTS.md) covers the overlay layout and file names. The same scan without `--scrub` reads the tree only, and `--history` adds every commit, where a hit needs the rewrite below.

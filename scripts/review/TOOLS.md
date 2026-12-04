@@ -32,7 +32,7 @@ Measured on this machine; only the last two open a model or service. When to run
 | `python -m scripts.tools.stage_runner MODULE [ARGS...]` | wraps one long command in the same bar; `--stage-known KEY` takes the range from `stage_times` |
 | ... with `AI_MODEL_CHECKS=1` | adds asset/model checks kept out of regressions |
 | `pre-commit run --all-files` | ruff lint and format, codespell |
-| `python -m scripts.review --scrub` | tree and history scan for private content, through the overlay |
+| `python -m scripts.review --scrub` | tree and history scan for private content, through the overlay; asks first, `--yes` when the user asked for it |
 | the overlay's `tools/private_audit.py [--history]` | the same scan, run directly |
 | `python -m scripts.review.checks.duplicates` | pylint verbatim blocks against the reviewed baseline |
 | `python -m scripts.review.checks.similarity --code` | semantic duplicate pairs; needs the model |
