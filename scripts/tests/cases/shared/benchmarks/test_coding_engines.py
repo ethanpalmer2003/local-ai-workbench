@@ -70,6 +70,14 @@ class CodingEngineSummaryTests(unittest.TestCase):
         self.assertEqual(record["native_timings"]["draft_n_accepted"], 50)
         self.assertNotIn("content", record)
 
+    def test_a_request_body_keeps_the_profile_sampling_unless_overridden(self) -> None:
+        body = benchmark.request_body("m", [{"role": "user", "content": "x"}], 8)
+        self.assertNotIn("temperature", body)
+        self.assertEqual(body["seed"], 42)
+        overridden = benchmark.request_body("m", [], 8, temperature=0.7, seed=7)
+        self.assertEqual(overridden["temperature"], 0.7)
+        self.assertEqual(overridden["seed"], 7)
+
     def test_context_is_prepended_only_when_given(self) -> None:
         with_context = benchmark.conversation("task", "ctx")
         self.assertIn("ctx\n\ntask", with_context[-1]["content"])

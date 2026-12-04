@@ -1,8 +1,9 @@
 # Coding engine ranking
 
 Method: the coding-agent benchmark with Pi, the local `whitespace`, `duration` and `ledger` tasks, one repeat, 32K
-context unless a row says otherwise. 27B arms sample at temperature 0; Inkling uses its own declared sampling.
-Times include harness startup and tools. Each row is one engine and model pair, ranked by the median of its tasks.
+context unless a row says otherwise. The agent benchmark fixes temperature 0 for every arm; the coding-engine
+screen takes sampling from each profile. Times include harness startup and tools. Each row is one engine and
+model pair, ranked by the median of its tasks.
 
 ## Swift-1.5 27B (IQ3_XXS, ISTA GSQ-RCO)
 
@@ -40,14 +41,14 @@ Mainline b12602 loaded the `Mainline_Support` copy and answered nothing; b12651 
 `ista_Swift-Inkling-2-Mini-IQ3_S` keeps ISTA's per-tensor allocation with the 97 Swift tensors swapped in;
 `Swift-Inkling-2-Mini-IQ3_XXS` is a plain llama.cpp quant of the Swift weights. The baseline is `inkling`.
 
-Speed on `vulkan` 12969 at 32K, one repeat, each arm on its declared preset (baseline temperature 1.0,
-top-p 1.0, top-k 0; both Swift arms temperature 1.0, top-p 0.95, top-k 20, `reasoning_effort=max`):
+Speed on `vulkan` 12969 at 32K, one repeat, each arm on its own profile preset (baseline and Swift arms all
+temperature 1.0; the Swift arms also top-p 0.95, top-k 20 and `reasoning_effort=max`):
 
 | Arm | Weights | Startup | Cold prefill | Decode | TTFT |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `inkling` | Unsloth IQ3_XXS, 11.66 GB | 6.6 s | 982 tok/s | 51.0 tok/s | 0.132 s |
-| `inkling-swift-ista-iq3s` | ISTA IQ3_S, 11.43 GB | 6.6 s | 1003 tok/s | **53.7 tok/s** | 0.137 s |
-| `inkling-swift-iq3xxs` | IQ3_XXS, 13.31 GB | 7.7 s | **1026 tok/s** | 52.8 tok/s | 0.137 s |
+| `inkling` | Unsloth IQ3_XXS, 11.66 GB | 7.1 s | 906 tok/s | 50.0 tok/s | 0.135 s |
+| `inkling-swift-ista-iq3s` | ISTA IQ3_S, 11.43 GB | 7.1 s | 937 tok/s | **54.1 tok/s** | 0.142 s |
+| `inkling-swift-iq3xxs` | IQ3_XXS, 13.31 GB | 7.6 s | **958 tok/s** | 53.0 tok/s | **0.131 s** |
 
 Under 5 percent apart, so the `chunk(text, limit)` answer decides it. The baseline answered in JavaScript
 but split an over-long word; the ISTA arm answered in Python yet left the word oversized; the IQ3_XXS arm
