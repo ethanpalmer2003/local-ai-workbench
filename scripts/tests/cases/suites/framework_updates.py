@@ -655,6 +655,17 @@ class FrameworkUpdates(unittest.TestCase):
         return next(tool for tool in cfg.TOOLS if tool.name == "coding_agents/deepseek")
 
 
+class SubmoduleNoiseTests(unittest.TestCase):
+    def test_duplicate_gitmodules_warnings_are_dropped_and_real_errors_are_kept(self):
+        text = (
+            "warning: abc:.gitmodules, multiple configurations found for 'submodule.x.path'. Skipping second one!\n"
+            "fatal: unable to access the repository"
+        )
+        cleaned = updater.without_submodule_noise(text)
+        self.assertNotIn("multiple configurations", cleaned)
+        self.assertIn("fatal: unable to access", cleaned)
+
+
 if __name__ == "__main__":
     with timed("shared/framework_updates"):
         unittest.main()

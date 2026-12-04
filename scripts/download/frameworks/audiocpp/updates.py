@@ -368,7 +368,13 @@ def process_audiocpp_hip(
     if not source_dir.is_dir():
         raise shared.UpdateError(f"AudioCpp source checkout was not created: {source_dir}")
     git = ["git", "-c", f"safe.directory={source_dir.as_posix()}", "-C", str(source_dir)]
-    subprocess.run([*git, "submodule", "update", "--init", "--recursive"], check=True)
+    submodules = subprocess.run(
+        [*git, "submodule", "update", "--init", "--recursive"], capture_output=True, text=True, check=False
+    )
+    for line in shared.without_submodule_noise(submodules.stderr or "").splitlines():
+        print(line)
+    if submodules.returncode:
+        raise shared.UpdateError(f"AudioCpp submodules did not update: {submodules.stderr.strip()[-400:]}")
     vcvars, cmake_dir, ninja_dir = find_audiocpp_vs_tools()
     build_script = source_dir / "scripts/build_windows_hip.ps1"
     if not build_script.is_file():

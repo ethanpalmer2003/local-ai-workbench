@@ -656,7 +656,23 @@ def _checkout_ahead(tool: cfg.ToolSpec, command: list[str], dest_dir: Path) -> b
 
 
 def _pull(command: list[str], branch: str, options: tuple[str, ...] = ()) -> None:
-    subprocess.run([*command, "pull", "--quiet", *options, "origin", branch], check=True)
+    result = subprocess.run(
+        [*command, "pull", "--quiet", *options, "origin", branch], capture_output=True, text=True, check=False
+    )
+    stderr = result.stderr if isinstance(result.stderr, str) else ""
+    for line in without_submodule_noise(stderr).splitlines():
+        print(line, file=sys.stderr)
+    if isinstance(result.returncode, int) and result.returncode:
+        raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
+
+
+# - an upstream .gitmodules can list a submodule twice; git warns about their checkout on every pull
+SUBMODULE_NOISE = "multiple configurations found for 'submodule."
+
+
+def without_submodule_noise(text: str) -> str:
+    """Drop git's duplicate-`.gitmodules` warnings, which describe the upstream checkout rather than ours."""
+    return "\n".join(line for line in text.splitlines() if SUBMODULE_NOISE not in line)
 
 
 def _replay_local_commit(
