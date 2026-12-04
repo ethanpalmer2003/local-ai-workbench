@@ -553,7 +553,7 @@ def full_gate(argv: list[str] | None = None) -> int:
     parser.add_argument("--prune", action="store_true", help="list installed packages nothing imports or declares")
     parser.add_argument("--remove", action="store_true", help="with --prune: uninstall those leftovers")
     parser.add_argument("--scrub", action="store_true", help="scan the tree and history for personal terms")
-    parser.add_argument("--yes", action="store_true", help="with --scrub, skip the scan confirmation")
+    parser.add_argument(consent.FLAG, action="store_true", help="with --scrub, skip the scan confirmation")
     parser.add_argument(
         "--fast", action="store_true", help="skip the type check, inventory and advisory feed; about five seconds"
     )
@@ -566,7 +566,7 @@ def full_gate(argv: list[str] | None = None) -> int:
     if args.prune:
         return package_audit.main(remove=args.remove)
     if args.scrub:
-        return run_private_audit(["--scrub", *(["--yes"] if args.yes else [])])
+        return run_private_audit(["--scrub", *([consent.FLAG] if args.yes else [])])
 
     counts = _package_summary(args.fast)
     sections = [
