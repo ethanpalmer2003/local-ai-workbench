@@ -1,5 +1,8 @@
 # AI workspace
 
+> Status: public for visibility only. This repository is not published for external use: no support,
+> compatibility promise or stable interface. Expect breaking changes.
+
 A Windows-first workbench for local AI frameworks: installation, weights, configuration, launching and
 recorded evidence per engine. It serves two jobs: comparing frameworks that offer similar capabilities,
 and tuning one framework for a single device and memory budget.

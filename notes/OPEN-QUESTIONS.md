@@ -91,4 +91,4 @@ Windows is the only supported host, so anything that needs another operating sys
 
 ### Visibility
 
-- **Repositories.** This repository is public since 2026-11-11; the local overlay stays out of git.
+- **Repositories.** This repository is public since 2026-11-11 but unshared: it is visible for reference only, not published for external use. It makes no support, compatibility or stable-interface promise; the local overlay stays out of git.
