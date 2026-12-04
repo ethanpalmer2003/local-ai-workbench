@@ -1,7 +1,7 @@
 # llama.cpp tuning
 
-- Owners: [profiles](../../launchers/llamacpp/llamacpp_profiles.py), [defaults](defaults.ini), [model overrides](swift-q3.ini), [build selection](../../launchers/launcher_config.py).
-- `defaults.ini` holds the repeated flags; a model INI keeps its sampling and reasoning, and engine defaults cover the rest.
+- Owners: [profiles](../../launchers/llamacpp/llamacpp_profiles.py), [defaults](defaults.ini), [model overrides](swift-q3.ini), [sampling sources](SAMPLING.md), [build selection](../../launchers/launcher_config.py).
+- `defaults.ini` holds the repeated flags; a model INI keeps its sampling and reasoning, and engine defaults cover the rest. Every sampling value and its source: [sampling](SAMPLING.md).
 - Profile values override INI; the launcher supplies the model. Sampling or reasoning may override startup defaults.
 - Coding default: `swift15` (96K capacity, Q8 KV, FA on, one slot; benchmark reasoning low, normal launcher medium) on the rolling **vulkan** build, the llama.cpp default for every use ([builds](BUILDS.md)). The allocation picks the build: at 96K Vulkan prefills a 3044-token prompt in 11.5 s against ROCm's 46.7 s (526 against 117 tok/s), while ROCm decodes faster (216 against 199 tok/s fresh, 83 against 71 on a rewrite). At 64K both read about 526 tok/s, so ROCm collapses only above 64K. It wins at 8K and needs the iGPU hidden to load ([upstream](../../../notes/UPSTREAM-INDEX.md), [note](../../../notes/reviews/ROCM-DRIVER-TIMEOUT-2026-11-13.md)); select it with `--build rocm-lemonade` when the context fits; the Lemonade *server* is a different framework.
 
