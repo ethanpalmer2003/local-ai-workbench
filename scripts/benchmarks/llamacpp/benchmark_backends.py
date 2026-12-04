@@ -30,7 +30,7 @@ def run_trial(
     port: int,
 ) -> Path:
     conf = LlamaConfig(
-        profile_name="swift15-hrx", build_name=build, port=port, ini_overrides={"reasoning": "off", "fit": "off"}
+        profile_name="inkling", build_name=build, port=port, ini_overrides={"reasoning": "off", "fit": "off"}
     )
     conf.profile = replace(
         conf.profile,

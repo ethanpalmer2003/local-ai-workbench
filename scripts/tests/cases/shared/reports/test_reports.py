@@ -23,7 +23,7 @@ class ReportOutputs(unittest.TestCase):
                 patch.object(trial, "stop_server"),
                 patch.object(benchmark, "post_json", return_value={"choices": [{"message": {"content": "answer"}}]}),
             ):
-                for profile in ("swift15", "swift15-mtp-notemplate"):
+                for profile in ("inkling", "inkling-swift-iq3xxs"):
                     benchmark.overthink_profile(profile, {"code": "prompt"}, 1, 1)
             self.assertEqual(len(list((output.artifacts / "overthink").glob("*.json"))), 2)
 
@@ -48,7 +48,7 @@ class ReportOutputs(unittest.TestCase):
             output = RunPaths(Path(folder))
             output.create()
             with (
-                patch.object(sys, "argv", ["benchmark", "--profiles", "swift15"]),
+                patch.object(sys, "argv", ["benchmark", "--profiles", "inkling"]),
                 patch.object(benchmark.launch_util, "llama_server_running", return_value=False),
                 patch.object(benchmark, "BenchmarkPaths") as paths,
                 patch.object(benchmark, "run_profile", side_effect=RuntimeError("server rejected options")),
@@ -88,7 +88,7 @@ class ReportOutputs(unittest.TestCase):
                 benchmark.main()
             profiles = benchmark.ALL_LLAMACPP_PROFILES
             self.assertTrue(all(call.args[0] in profiles for call in run.call_args_list))
-            self.assertEqual([call.args[0] for call in run.call_args_list], ["swift15", "swift15-mtp-notemplate"])
+            self.assertEqual([call.args[0] for call in run.call_args_list], ["inkling", "inkling-swift-iq3xxs"])
             self.assertEqual(len(list(output.artifacts.glob("*.csv"))), 1)
             self.assertEqual(len(list(output.artifacts.glob("llama-benchmark-summary-*.txt"))), 1)
 
@@ -98,10 +98,10 @@ class ReportOutputs(unittest.TestCase):
             source = root / "input" / "legacy" / "artifacts" / "summaries"
             source.mkdir(parents=True)
             (source / "llama-benchmark-summary-old.txt").write_text(
-                "profile\tprompt\ttokens\tavg_seconds\ttokens_per_second\nswift15\tcode\t12\t3\t4\n", encoding="utf-8"
+                "profile\tprompt\ttokens\tavg_seconds\ttokens_per_second\ninkling\tcode\t12\t3\t4\n", encoding="utf-8"
             )
             (source / "llama-benchmark-summary-new.txt").write_text(
-                "build/profile\tprompt\ttokens\tctx_depth\tavg_s\ttok/s\nlemonade/swift15\tprose\t20\t1024\t2\t10\n",
+                "build/profile\tprompt\ttokens\tctx_depth\tavg_s\ttok/s\nlemonade/inkling\tprose\t20\t1024\t2\t10\n",
                 encoding="utf-8",
             )
             output = RunPaths(root / "output")
@@ -127,7 +127,7 @@ class ReportOutputs(unittest.TestCase):
             row = summaries.Row(
                 "then",
                 "lemonade",
-                "swift15",
+                "inkling",
                 "original.gguf",
                 "original.ini",
                 "draft=4",

@@ -181,7 +181,7 @@ def parse_settings() -> argparse.Namespace:
     parser.add_argument(
         "--builds", nargs="+", choices=tuple(sorted(cfg.LLAMACPP_BUILDS)), default=["vulkan", "rocm-lemonade"]
     )
-    parser.add_argument("--profile", default="swift15")
+    parser.add_argument("--profile", default="inkling")
     parser.add_argument("--capacity", type=int, default=8192)
     parser.add_argument("--prompt-tokens", type=int, default=0)
     parser.add_argument("--tokens", type=int, default=512)

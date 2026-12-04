@@ -37,7 +37,7 @@ from scripts.shared.timing import timed
 #   wiring so a screen can name one with --clients, but a run without that flag measures Pi alone.
 CLIENTS = ("pi", "littlecoder", "ohmypi", "nanocoder")
 DEFAULT_CLIENTS = ("pi",)
-# - launcher profiles plus the benchmark-only ones, so a screen can name `swift15-nospec` directly
+# - launcher profiles plus the benchmark-only ones, so a screen can name any registered profile directly
 PROFILES = {**cfg.LLAMACPP_PROFILES, **cfg.LLAMACPP_BENCHMARK_PROFILES}
 
 

@@ -204,8 +204,8 @@ class LauncherBehaviors(unittest.TestCase):
         from scripts.launchers import launcher_config as cfg
 
         hrx = LlamaConfig(build_name="hrx")
-        self.assertEqual(hrx.name, "swift15-hrx")
-        self.assertEqual(LlamaConfig(build_dir=hrx.build_dir).name, "swift15-hrx")
+        self.assertEqual(hrx.name, "inkling-hrx")
+        self.assertEqual(LlamaConfig(build_dir=hrx.build_dir).name, "inkling-hrx")
         self.assertEqual(LlamaConfig().name, cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE)
         command = hrx.build_cmd(Path("test.log"))
         self.assertNotIn("--reasoning-effort", command)

@@ -14,10 +14,10 @@ from scripts.tools.maintenance import model_admin
 
 
 class ModelAdminTests(unittest.TestCase):
-    swift = "llamacpp/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp"
+    inkling = "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"
 
     def test_where_finds_catalog_and_profile_references(self):
-        model = model_admin.model_for(self.swift)
+        model = model_admin.model_for(self.inkling)
         refs, warnings = model_admin.references(model)
         sources = {ref.source for ref in refs}
         self.assertTrue(any(source.startswith("download catalog:") for source in sources))
@@ -26,10 +26,10 @@ class ModelAdminTests(unittest.TestCase):
         self.assertTrue(model_admin.mentions(model))
 
     def test_catalog_entry_lives_in_json_and_generated_ids(self):
-        model = model_admin.model_for(self.swift)
+        model = model_admin.model_for(self.inkling)
         self.assertEqual(model.category, "llms")
         self.assertEqual(model_admin.catalog.CATALOG_PATH.name, "catalog.json")
-        self.assertIn(self.swift, model_admin.entry_json(model))
+        self.assertIn(self.inkling, model_admin.entry_json(model))
         self.assertTrue(model_admin.catalog.ids_match())
         # - ids.py covers the tracked catalog; MODELS also merges the input overlay
         public = model_admin.catalog.load_catalog(overlay=False)
@@ -41,15 +41,15 @@ class ModelAdminTests(unittest.TestCase):
             root = Path(folder)
             catalog_path = root / "catalog.json"
             ids_path = root / "ids.py"
-            entries = [model_admin.catalog.entry_dict(model_admin.model_for(self.swift))]
+            entries = [model_admin.catalog.entry_dict(model_admin.model_for(self.inkling))]
             model_admin.catalog.save_catalog(entries, catalog_path)
             models = model_admin.catalog.load_catalog(catalog_path)
-            self.assertEqual([model.label for model in models], [self.swift])
+            self.assertEqual([model.label for model in models], [self.inkling])
             model_admin.catalog.write_ids(models, ids_path)
             self.assertTrue(model_admin.catalog.ids_match(models, ids_path))
 
     def test_remove_refuses_a_referenced_model_without_moving_it(self):
-        model = model_admin.model_for(self.swift)
+        model = model_admin.model_for(self.inkling)
         if not model.path.is_file():
             self.skipTest("this model's weights are not installed in this checkout")
         output = io.StringIO()
@@ -84,7 +84,7 @@ class ModelAdminTests(unittest.TestCase):
         self.assertFalse(model_admin.path_matches(project_cfg.DATA_DIR / "models" / "bar.gguf", base))
 
     def test_remove_apply_edits_catalog_and_moves_weights(self):
-        model = model_admin.model_for(self.swift)
+        model = model_admin.model_for(self.inkling)
         entry = model_admin.catalog.entry_dict(model)
         with CasePaths(__file__).temporary_directory() as folder:
             source = Path(folder) / "weights.gguf"
@@ -106,7 +106,7 @@ class ModelAdminTests(unittest.TestCase):
         move.assert_called_once_with(source, ANY)
 
     def test_replace_apply_rewrites_active_references_and_retires_old(self):
-        old = model_admin.model_for(self.swift)
+        old = model_admin.model_for(self.inkling)
         new = model_admin.model_for("llamacpp/gemma-4-E4B-it-Q4_0")
         with CasePaths(__file__).temporary_directory() as folder:
             source = Path(folder) / "config.py"
@@ -134,7 +134,7 @@ class ModelAdminTests(unittest.TestCase):
         ids.assert_called_once()
 
     def test_replace_dry_run_prints_the_label_and_file_substitution(self):
-        old = model_admin.model_for(self.swift)
+        old = model_admin.model_for(self.inkling)
         new = model_admin.model_for("llamacpp/gemma-4-E4B-it-Q4_0")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):

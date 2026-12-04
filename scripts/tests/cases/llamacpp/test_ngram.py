@@ -43,9 +43,9 @@ class NgramWorkloads(unittest.TestCase):
                 ini_overrides={},
                 build_env={},
             )
-            from scripts.launchers.llamacpp.llamacpp_profiles import SWIFT15_BASE
+            from scripts.launchers.llamacpp.llamacpp_profiles import INKLING_BASE
 
-            conf.profile = SWIFT15_BASE
+            conf.profile = INKLING_BASE
             conf.build_cmd.return_value = ["unused"]
             runner = Mock(side_effect=[Result(), Result(), KeyboardInterrupt()])
             with (

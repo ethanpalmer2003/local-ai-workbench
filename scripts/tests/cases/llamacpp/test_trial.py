@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 from scripts.benchmarks.llamacpp import trial
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.llamacpp.llamacpp_profiles import SWIFT15_BASE
+from scripts.launchers.llamacpp.llamacpp_profiles import INKLING_BASE
 from scripts.tests.shared.process_fixtures import running_process
 
 
@@ -21,7 +21,7 @@ def _config() -> Mock:
 class TrialConfigTests(unittest.TestCase):
     def test_speculation_keeps_the_configured_build_port_and_ini(self):
         conf = SimpleNamespace(
-            profile=SWIFT15_BASE,
+            profile=INKLING_BASE,
             ini_overrides={"existing": "value"},
             build_env={"HIP_VISIBLE_DEVICES": "0"},
             build_dir=Path("build"),
