@@ -7,13 +7,16 @@ One place for the names that differ between engines. Use these words the same wa
 | n-gram table (generic) | A lookup table keyed by token n-grams. PLE and Engram are two implementations of this idea. | Implemented as PLE | Implemented as Engram |
 | PLE, per-layer token embedding, `per_layer_token_embd` | Qwen4's n-gram table: a per-layer token lookup. This is the name to use when the engine-specific table matters. | Yes, 11.52 GB Q4 (about 10.7 GiB) | No |
 | Engram | Strata's name for the n-gram table in DeepSeek V4.1 and Hy4. It is 110-203 GB and stays on the SSD. | No | Yes |
-| n-gram speculative decoding | Draft tokens guessed from repeated n-grams. This is llama.cpp's `--spec-type ngram-*` family. It is a drafting feature, not model storage. | On in the llama.cpp `qwen4` profile; Strata Qwen4 has MTP only | No |
+| n-gram speculative decoding | Draft tokens guessed from repeated n-grams in the request's own context. This is llama.cpp's `--spec-type ngram-*` family: it is a drafting feature holding a fixed in-memory table, not model storage. | On in the llama.cpp `qwen4` profile; Strata Qwen4 has MTP only | No |
 
 ## Qwen4
 
 - llama.cpp: the `qwen4` profile uses `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`. `-ot` keeps the PLE tensor on the CPU; `--lazy-mode on` reads its rows on demand from the mapped file. VRAM holds the 15.7 GB model buffer and KV; the 10.99 GB PLE stays in host memory or the file cache. Removing `-ot` would put about 10.7 GiB of PLE in VRAM, which does not fit a 16 GB card.
 - Strata: Qwen4 passes shard 2 as `--ple-gguf`. `--ple-io direct` reads rows from the SSD, `mmap` maps the table, and `ram` locks it in RAM; `--ple-row-cache` and `--ple-inflight` tune the reads. MTP is a separate drafter. Engram is not used for Qwen4.
 - Speculation: llama.cpp `qwen4` enables `draft-mtp,ngram-mod` with MTP depth 2 and n-gram 24/48/64. Strata Qwen4 enables MTP only; Engram is a DeepSeek/Hy4 table, not a Qwen4 drafter.
+- MTP has one knob. `spec-draft-n-max` is the draft depth, and the head count comes from the GGUF's `nextn` layers rather than the flag, so Qwen4's single MTP head leaves depth as the only setting. `spec-draft-n-min` and `spec-draft-p-min` are the other two levers. The n-gram values 24/48/64 are the engine's own defaults, pinned in the profile so an upstream change cannot move them silently; `n_match` below 16 warns as poor quality.
+- The n-gram drafter is not the PLE table and is nothing like Engram in cost. llama.cpp allocates its `ngram-mod` table once per server as `4*1024*1024` entries of one token id, so about 16 MiB in RAM (see `n_match, 4*1024*1024` in `common/speculative.cpp`). It never touches the SSD, and it is not the 11.5 GB PLE tensor, which is model weights the drafter does not read.
+- So a llama.cpp-versus-Strata memory comparison is not "RAM table against an SSD table". Neither engine drafts from a stored table here: llama.cpp drafts from context with `ngram-mod` plus the model's MTP head, and Strata drafts with MTP alone. The SSD-versus-RAM question on Qwen4 belongs to PLE only, and there llama.cpp keeps it in host memory or page cache while Strata's default `direct` reads rows from the SSD.
 
 Use "n-gram table" for the generic idea, and PLE or Engram when the implementation matters. Qwen4's table is PLE, not Engram. llama.cpp's `--spec-ngram-*` options are speculative decoding, not the storage table.
 
