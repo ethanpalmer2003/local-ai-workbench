@@ -8,7 +8,7 @@ Historical evidence and prior per-area scope; current status lives in [STATUS](S
 | --- | --- |
 | ASR | Whisper ABBA synthetic screen and Qwen API integration passed before later refactors; Gemma audio worked on both runtimes including 30 seconds. [Checkpoint](../../../notes/asr/ASR-IMPLEMENTATION.md) |
 | Language-practice refactor | Whisper/Qwen API/chat, Gemma both runtimes, Parakeet CPU/Vulkan/VAD pass; browser/Handy pending. [Current evidence](../../../notes/NATIVE-VALIDATION.md) |
-| Strata profile | Initial 36.3 tok/s median; final easy Pi task passed. [Profile](../../config/strata/REFERENCE.md) |
+| Strata profile | Inkling 2 Mini at 32K loaded and answered a 2026-12-04 probe; long tasks unmeasured. [Tuning](../../config/strata/TUNING.md) |
 | Coding harnesses | Supplied easy tasks passed across compared clients; timings do not establish a universal ranking. [Guide](../../benchmarks/coding_agents/README.md) |
 | llama.cpp tuning | Short MTP/ngram/context screens support scoped choices. [Rationale](../../config/llamacpp/TUNING.md) |
 | Audio/sd.cpp | Native Kokoro/images pass; brief Breeze/Ming on v0.9.3 Vulkan/ROCm pass. Ming HTML cloning/streaming/browser smoke passes. [Current evidence](../../../notes/NATIVE-VALIDATION.md) |

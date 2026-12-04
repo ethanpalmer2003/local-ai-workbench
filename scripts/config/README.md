@@ -29,7 +29,7 @@ python -m scripts.config.sync_configs --only comfyui --apply
 - Layout/docs guards, the full review and their commands: [checks](../../.agents/CHECKS.md).
 
 - Model registry: edit [models/catalog.json](models/catalog.json); the [models package](models/README.md) owns identity and layout. Import the package API. `models/ids.py` is generated; category modules are compatibility wrappers. Storage group, task roles and runtime candidates are separate. Runtime candidates do not prove tested compatibility.
-- Inspect, add or retire a model: `python -m scripts.tools.maintenance.model_admin where|add|remove|replace ...`; `--apply` edits `catalog.json`, regenerates `ids.py`, rewrites active references and moves weights to trash. Strata native configs remain a manual boundary.
+- Inspect, add or retire a model: `python -m scripts.tools.maintenance.model_admin where|add|remove ...`; `remove --to NEW` replaces references and is the default, while `remove --delete-only --strip-references` removes standalone entries. `--apply` edits `catalog.json`, regenerates `ids.py`, rewrites active references and moves weights to trash. Strata native configs remain a manual boundary; Strata packs use `strata_pack_admin`.
 
 ## Notes
 

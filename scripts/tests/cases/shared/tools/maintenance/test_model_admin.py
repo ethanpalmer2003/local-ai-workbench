@@ -48,6 +48,26 @@ class ModelAdminTests(unittest.TestCase):
             model_admin.catalog.write_ids(models, ids_path)
             self.assertTrue(model_admin.catalog.ids_match(models, ids_path))
 
+    def test_strip_references_removes_only_standalone_lines(self):
+        model = model_admin.model_for(self.inkling)
+        with CasePaths(__file__).temporary_directory() as folder:
+            source = Path(folder) / "labels.py"
+            source.write_text(
+                f'LABELS = (\n    "{model.label}",\n    "keep-{model.label}-suffix",\n)\n', encoding="utf-8"
+            )
+            with patch.object(model_admin, "rewrite_files", return_value=[source]):
+                changed, leftovers = model_admin.strip_references(model, False, False)
+            self.assertEqual(len(changed), 1)
+            self.assertNotIn(f'"{model.label}"', changed[0][1])
+            self.assertEqual(len(leftovers), 1)
+            self.assertIn("keep-", leftovers[0])
+
+    def test_remove_with_a_target_uses_replacement(self):
+        model = model_admin.model_for(self.inkling)
+        with patch.object(model_admin, "command_replace", return_value=0) as replace:
+            self.assertEqual(model_admin.command_remove(model, apply=False, to="llamacpp/gemma-4-E4B-it-Q4_0"), 0)
+        replace.assert_called_once()
+
     def test_remove_refuses_a_referenced_model_without_moving_it(self):
         model = model_admin.model_for(self.inkling)
         if not model.path.is_file():

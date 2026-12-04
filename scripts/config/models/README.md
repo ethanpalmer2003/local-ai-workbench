@@ -13,8 +13,8 @@
 ```powershell
 python -m scripts.tools.maintenance.model_admin where "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"
 python -m scripts.tools.maintenance.model_admin add --category llms --group llamacpp --label "..." --filename "coding_models/..." --url "https://..." --in-use --apply --download
-python -m scripts.tools.maintenance.model_admin remove "<label>" --apply
-python -m scripts.tools.maintenance.model_admin replace "old/label" "new/label" --apply --download
+python -m scripts.tools.maintenance.model_admin remove "<label>" --to "<new-label>" --apply --download
+python -m scripts.tools.maintenance.model_admin remove "<label>" --delete-only --strip-references --apply
 python -m scripts.download.models.update_models --dry-run
 python -m scripts.download.models.updates --only "<label>"
 python -m scripts.download.models.model_sync

@@ -13,4 +13,4 @@
 - A reused backend remains running. A task-owned backend stops with Pi, including failed startup. Occupied ports are refused.
 - New launcher logs: `runs/state/logs/strata/`; native desktop/engine state remains app-managed.
 - The registered native `frameworks/Strata` casing is an explicit path-map exception.
-- [Experimental profile](../../config/strata/REFERENCE.md), [comparisons](../../benchmarks/coding_agents/README.md).
+- [Strata tuning](../../config/strata/TUNING.md), [comparisons](../../benchmarks/coding_agents/README.md).

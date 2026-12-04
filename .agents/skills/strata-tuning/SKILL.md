@@ -1,21 +1,20 @@
 ---
 name: strata-tuning
-description: Use when the user wants Strata faster, asks which Strata settings or profile to use, or wants a decode/prefill comparison on this machine. Covers the measured profile pair, the reference harness and the safe order of knob changes.
+description: Use when the user wants Strata faster, asks which Strata settings or profile to use, or wants a decode/prefill comparison on this machine. Covers the Inkling 32K profile, the reference harness and the safe order of knob changes.
 ---
 
 # Tuning Strata on this box
 
 Hardware ceiling: RX 7800 XT 16 GB, 31 GiB RAM. Any claim needs a measured pair, never a single run.
 
-## Two delivered profiles
+## One delivered profile
 
 | profile | decode | cold prompt read |
 | --- | ---: | ---: |
-| [decode](../../../scripts/config/strata/decode.json) | ~37 tok/s | ~187 tok/s |
-| [prefill](../../../scripts/config/strata/prefill.json) | ~22 tok/s | ~525 tok/s |
+| [inkling.json](../../../scripts/config/strata/inkling.json) | ~48 tok/s (short probe) | ~67 tok/s (20-token prompt) |
 
-- Prefill wins when fresh tokens are roughly 2-4x the output tokens, which is normal codebase work; decode wins for long single-shot output.
-- Prefill gain comes from RAM-resident experts plus the reference env switches, not from `--spec`.
+- The profile loads Inkling 2 Mini IQ3_XXS through the `strata-inkling` shape at 32K; long-task numbers are not measured yet.
+- The earlier Flash Next decode/prefill pair is retired with its pack; do not reuse those expectations for Inkling.
 
 ## Measure
 
@@ -30,9 +29,9 @@ Both run the shared preflight and free their own ports.
 
 ## Knobs, in order of effect
 
-1. `--resident-budget-gib` (RAM experts) and `--vram-reserve-mib` (VRAM tier): the largest lever, prefill and decode trade off.
-2. `-ngl`: less GPU offload frees VRAM for TTS/image, slows the LLM.
-3. `--spec 2` beats `--spec 4` here; `--kv k8v4`, `--cache-reuse 256` are cheap.
-4. Context size: decode is flat between 64K and 131K on this card.
+1. `--vram-experts-gb` and `--ram-experts-gb`: the expert offload split, the largest lever.
+2. `--max-context`: 32K is the tested default; raising it spends KV memory and needs a fresh fit check.
+3. `--draft off|on`: speculation is off in the delivered profile; measure before enabling it.
+4. `--kv fp16|int8|q4_0`: smaller KV can buy context or expert room, at a quality cost.
 
 Change one knob per run; matched offload, KV type and context or the comparison means nothing. Details: [llm guide](../../../scripts/benchmarks/inference_engines/README.md), [config guide](../../../scripts/config/strata/README.md).

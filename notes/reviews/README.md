@@ -18,7 +18,7 @@ Dated records, newest first: [Loom device evidence](LOOM-DEVICE-2026-12-03.md),
 [heavyweight review triage](HEAVYWEIGHT-REVIEW-2026-11-21.md),
 [ROCm driver timeout](ROCM-DRIVER-TIMEOUT-2026-11-13.md),
 [embeddings](EMBEDDINGS-2026-11-10.md), [llama.cpp Vulkan](LLAMACPP-VULKAN-2026-11-09.md),
-[Strata profiles](STRATA-PROFILES-2026-11-09.md), [ComfyUI video](COMFYUI-VIDEO-2026-11-09.md) and
+[ComfyUI video](COMFYUI-VIDEO-2026-11-09.md) and
 [upstream Kokoro](UPSTREAM-KOKORO-2026-11-08.md).
 
 Validation evidence belongs in [test status](../../scripts/tests/notes/STATUS-INDEX.md).

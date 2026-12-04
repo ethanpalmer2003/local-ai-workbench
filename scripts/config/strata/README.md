@@ -1,12 +1,12 @@
 # Strata backend configuration
 
-- Pi/backend source: [decode.json](decode.json) (default) and [prefill.json](prefill.json); editable native JSON, never regenerated.
-- Which profile to run, what each was measured at and what stays unmeasured: [TUNING.md](TUNING.md). One experimental profile, not the default: [issue-3695 reference](REFERENCE.md).
-- Switching: `--config <repo>/scripts/config/strata/prefill.json` on the launch bat, or edit `STRATA.config_path`. A loaded model keeps its settings until restart.
+- Pi/backend source: [inkling.json](inkling.json); editable native JSON, never regenerated.
+- Which profile to run, what it was measured at and what stays unmeasured: [TUNING.md](TUNING.md).
+- Switching: `--config <repo>/scripts/config/strata/inkling.json` on the launch bat, or edit `STRATA.config_path`. A loaded model keeps its settings until restart.
 - Default location: `STRATA.config_path` in [launcher_config.py](../../launchers/launcher_config.py).
 - Alternate file: `<repo>/bat/launch_strata_pi_agent.bat --config C:/path/to/config.json`.
 - Launch host/port/API key: supplied separately by the launcher; API key kept in memory.
-- Model paths/load/memory settings: edit `decode.json`; restart the backend.
+- Model paths/load/memory settings: edit `inkling.json`; restart the backend.
 - Engine/console logs: `runs/state/strata/`.
 - Shared source: desktop and Pi use this same file; no config synchronization or regeneration.
 - Desktop folder preference: app-managed under the profile tree above; the state copy is historical.
