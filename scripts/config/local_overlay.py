@@ -9,9 +9,9 @@ import yaml
 from scripts.config import project_config as project_cfg
 
 
-def input_dir() -> Path:
-    """Root of the local overlay; AI_INPUT_DIR lets another checkout supply the same tree."""
-    return Path(os.environ.get("AI_INPUT_DIR") or project_cfg.INPUT_DIR)
+def overlay_dir() -> Path:
+    """Root of the local overlay; AI_LOCAL_OVERLAY_DIR lets another checkout supply the same tree."""
+    return Path(os.environ.get("AI_LOCAL_OVERLAY_DIR") or project_cfg.LOCAL_OVERLAY_DIR)
 
 
 def voices_dir() -> Path:
@@ -20,26 +20,26 @@ def voices_dir() -> Path:
 
 
 def kobold_dir() -> Path:
-    return input_dir() / "kobold"
+    return overlay_dir() / "kobold"
 
 
 def prompts_dir() -> Path:
-    return input_dir() / "prompts"
+    return overlay_dir() / "prompts"
 
 
 def voice_sources_path() -> Path:
     """Manifest of downloadable voice sources; absent means no voice pipeline entries."""
-    return input_dir() / "voice_sources.yaml"
+    return overlay_dir() / "voice_sources.yaml"
 
 
 def model_overlay_path() -> Path:
     """Extra model catalog entries: character LoRAs and other personal weights."""
-    return input_dir() / "models.overlay.yaml"
+    return overlay_dir() / "models.overlay.yaml"
 
 
 def private_audit_script() -> Path:
     """The overlay's own scan of the public tree; absent means no private audit on this machine."""
-    return input_dir() / "tools" / "private_audit.py"
+    return overlay_dir() / "tools" / "private_audit.py"
 
 
 def _manifest(path: Path) -> dict[str, Any]:
@@ -124,7 +124,7 @@ def tone_prompt() -> str | None:
 
 def overrides_path() -> Path:
     """Optional overlay file that replaces code-owned defaults with personal ones."""
-    return input_dir() / "defaults.yaml"
+    return overlay_dir() / "defaults.yaml"
 
 
 def overrides() -> dict[str, object]:
