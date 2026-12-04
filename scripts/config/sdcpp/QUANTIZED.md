@@ -1,7 +1,7 @@
 # Quantized checkpoint
 
 - Working on current Vulkan sd.cpp `e41fbcf`; no conversion or new download required.
-- Default profile: `nova3d-q4`. Original full-precision checkpoint remains selectable with `--model-profile nova3d`.
+- Default profile: `nova3d-q4`; it is the only bundled checkpoint. The former full-precision safetensors was retired on 2026-12-03 because no profile selected it.
 - Launch: `<repo>/bat/browser/launch_sdcpp.bat --build vulkan --model-profile nova3d-q4`.
 - Persistent selection: `SDCPP_SERVICE.model = "nova3d-q4"` in [launcher_config.py](../../launchers/launcher_config.py); restart.
 - Model-profile selection applies at startup; request-body model labels do not hot-swap the loaded checkpoint.
