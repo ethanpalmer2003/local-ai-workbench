@@ -1,16 +1,16 @@
 # HRX experimental backend
 
 - Select `--llama-cpp-build hrx` when starting the API proxy module (`python -m scripts.launchers.llamacpp.llamacpp_proxy --llama-cpp-build hrx`). Runtime: `frameworks/llamacpp/additions/hrx/runtime`.
-- Lemonade remains the normal default; HRX uses its matching Swift profile. Preserve installed native paths and retained rollback packages.
+- Lemonade remains the normal default; HRX uses the normal Inkling profile. Preserve installed native paths and retained rollback packages.
 
 - Layout: `build/` is generated output (`build/llamacpp` is llama.cpp) and deletable; `runtime/` is the loadable install.
 
 ## Latest local evidence
 
 - 2026-10-15 source heads: llama.cpp `4dfa7b2`, HRX `bf1d3963e`, ROCr `65d961f109`, with Windows fixes. This is the last pair known to build.
-- GPU discovery, six CPU-reference operators, normal/chunk-size-3 tensors, exact code tokens/text, chat and installation hashes passed. Short decode: 14.74/15.92 tok/s, 8K/f16 KV/no speculation. Validation (../../runs/tests/probes/hrx_updates/verified/20261015-rebuild/artifacts/report.md).
-- Matched previous/current 64-token screen: aggregate 13.62 versus 13.92 tok/s (+2.2%); variation exceeded the difference, so no demonstrated decode speedup. Comparison (../../runs/tests/probes/hrx_performance/unreviewed/1792112820577230300/artifacts/report.json).
-- Larger contexts/other models remain unverified. Merged prefill/router changes do not establish benefits for this dense IQ3_XXS decode workload.
+- GPU discovery, six CPU-reference operators, normal/chunk-size-3 tensors, exact code tokens/text, chat and installation hashes passed. Short decode: 14.74/15.92 tok/s, 8K/f16 KV/no speculation (the performance probe's baseline). Validation (../../runs/tests/probes/hrx_updates/verified/20261015-rebuild/artifacts/report.md).
+- Matched 64-token screen: 13.62 versus 13.92 tok/s (+2.2%); variation exceeded the difference, so no demonstrated speedup. Comparison (../../runs/tests/probes/hrx_performance/unreviewed/1792112820577230300/artifacts/report.json).
+- Larger contexts/other models remain unverified. Merged prefill/router changes do not establish benefits for this decode workload.
 - 2026-11-21: no retained patch applies to the current heads. `tests/test-hrx-ops.cpp` is gone, and upstream landed IQ3_XXS skinny-matmul decoding (#200) and routed expert pairs (#175), the subject of two of them, so the patch set describes the 2026-10-15 stack only.
 - 2026-11-27: the four saved patches were checked against `3e71ba3ff` and each failed to apply, so they and their manifests were removed, and the three source checkouts (2.35 GiB) and saved snapshots went to trash. `iq2-iq3-s-decode-unfused` was rejected for a chunked-prefill regression; `iq2-iq3-s-unfused-normal-output` was superseded by #200/#175; `latest-loom-q4-bounds` patched a kernel-corpus hunk that moved; `msvc-test-lambdas` patched the removed test file. What survives is the local-only commits as git bundles ([local-work](../../download/frameworks/llamacpp/hrx/local-work/README.md)), the verified pointer below, and this page's revisions.
 - 2026-11-21 merge and build: all three checkouts moved cleanly to llama.cpp `3e71ba3ff`, HRX `b6ad3f37e` and rocm-systems `6ac2f27c18`. Build prerequisites are now owned by code and here: `wkmi.lib` is a DVC pointer fetched anonymously from `s3://therock-dvc/rocm-systems`; ROCr needs `Clang_DIR`/`LLVM_DIR` from `data/ROCm/therock-dist-windows-gfx110X-all-10.2.0a20260927/lib/llvm/lib/cmake`; HRX needs `AMDF_BUILD`, `IREE_ROCM_PATH` and the current venv's Python, which `hrx/build.py` passes; llama.cpp needs `hrx_DIR`, `loomc_DIR` and [packages.cmake](../../download/frameworks/llamacpp/hrx/packages.cmake), since its test targets link `hrx::hrx` from a sibling directory.

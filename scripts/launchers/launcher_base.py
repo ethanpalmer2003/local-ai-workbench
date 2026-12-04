@@ -113,7 +113,7 @@ LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
                 project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx/runtime/hsa-runtime64.dll"
             ),
         },
-        default_profile="inkling-hrx",
+        default_profile="inkling",
         unsupported_server_args=("reasoning-effort",),
     ),
     # - v1.1.0 release pin: the nightly published with the v1.1.0 tag (b12774), installed from its

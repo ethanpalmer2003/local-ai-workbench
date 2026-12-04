@@ -200,16 +200,17 @@ class LauncherBehaviors(unittest.TestCase):
                 llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "absent"]))
             llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "vulkan"]))
 
-    def test_hrx_selection_uses_compatible_profile_and_leaves_default_build_unchanged(self):
+    def test_hrx_selection_uses_the_normal_profile_and_leaves_default_build_unchanged(self):
         from scripts.launchers import launcher_config as cfg
 
         hrx = LlamaConfig(build_name="hrx")
-        self.assertEqual(hrx.name, "inkling-hrx")
-        self.assertEqual(LlamaConfig(build_dir=hrx.build_dir).name, "inkling-hrx")
+        self.assertEqual(hrx.name, "inkling")
+        self.assertEqual(LlamaConfig(build_dir=hrx.build_dir).name, "inkling")
         self.assertEqual(LlamaConfig().name, cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE)
         command = hrx.build_cmd(Path("test.log"))
         self.assertNotIn("--reasoning-effort", command)
-        for flag, expected in (("--ctx-size", "8192"), ("--cache-type-k", "f16"), ("--spec-type", "none")):
+        self.assertNotIn("--spec-type", command)
+        for flag, expected in (("--ctx-size", "32768"), ("--cache-type-k", "q8_0")):
             index = max(i for i, value in enumerate(command) if value == flag)
             self.assertEqual(command[index + 1], expected)
 
