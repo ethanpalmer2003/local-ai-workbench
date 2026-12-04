@@ -47,5 +47,32 @@ class ModelSupportTests(unittest.TestCase):
             self.assertEqual(rows[0][2], "Qwen/Qwen4-35B-A3B")
 
 
+def _u32(value: int) -> bytes:
+    return value.to_bytes(4, "little")
+
+
+def _u64(value: int) -> bytes:
+    return value.to_bytes(8, "little")
+
+
+def _text(value: str) -> bytes:
+    raw = value.encode("utf-8")
+    return _u64(len(raw)) + raw
+
+
+class GgufHeaderTests(unittest.TestCase):
+    def test_the_architecture_is_read_from_a_minimal_header(self):
+        header = b"GGUF" + _u32(3) + _u64(0) + _u64(1)
+        header += _text("general.architecture") + _u32(8) + _text("qwen4exp")
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = Path(folder) / "qwen4.gguf"
+            path.write_bytes(header)
+            self.assertEqual(model_support.gguf_architecture(path), "qwen4exp")
+
+    def test_architecture_names_come_from_the_llm_arch_names_table(self):
+        source = 'static const char * LLM_ARCH_NAMES[] = {\n { LLM_ARCH_QWEN4EXP, "qwen4exp" },\n { LLM_ARCH_LLAMA, "llama" },\n};'
+        self.assertEqual(model_support.supported_architectures(source), ["qwen4exp", "llama"])
+
+
 if __name__ == "__main__":
     unittest.main()
