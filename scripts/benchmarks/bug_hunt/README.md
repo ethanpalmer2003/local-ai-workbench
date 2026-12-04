@@ -6,8 +6,8 @@ result with a check the model never sees. Deleting the copy is the revert.
 
 ```powershell
 <repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --list
-<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-size --prepare-only --allow-dirty
-<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-size --base-url http://127.0.0.1:8091/v1 --model qwen4-35b-a3b --yes
+<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --prepare-only --allow-dirty
+<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --base-url http://127.0.0.1:8091/v1 --model qwen4-35b-a3b --yes
 ```
 
 `--base-url` names an already running OpenAI-compatible server; the runner does not start or stop a model. Pass
@@ -38,9 +38,11 @@ checkout.
 - `check`: a short Python script that must pass after a correct repair.
 - `summary`: one line for `--list`.
 
-The demo is `staleness-size`: `tree_fingerprint` hashes file size instead of file bytes, so a same-length edit
-leaves the digest unchanged. The existing suite passes; the repro fails with `AssertionError`. It is pure
-Python, fast and unrelated to the coding-LLM stack, so the heavy model keeps the machine.
+Two demos cover the same behavior. `staleness-size` hashes file size instead of file bytes, so every same-length
+edit is invisible. `staleness-large` reads files under 4 KiB but hashes only the size of larger ones, so the
+small-file tests still pass and only a large same-length edit fails; it is the default. The existing suite
+passes on both, the repro fails with `AssertionError`, and both are pure Python, fast and unrelated to the
+coding-LLM stack, so the heavy model keeps the machine.
 
 To add a bug, choose a model-free behavior with a natural failure, write the repro and the check, and prove both
 directions before adding it: the repro fails with `old` and passes with `new`; the check passes with `new` and
