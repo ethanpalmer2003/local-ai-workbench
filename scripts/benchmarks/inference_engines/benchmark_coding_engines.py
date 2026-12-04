@@ -298,7 +298,7 @@ def run_engine(args: argparse.Namespace, output: RunPaths, context: str) -> dict
 def main() -> None:
     parser = argparse.ArgumentParser(description="Coding-engine prefill, decode and TTFT benchmark")
     parser.add_argument("--engine", choices=("llamacpp", "endpoint"), default="llamacpp")
-    parser.add_argument("--profile", default="swift15", help="llama.cpp profile (--engine llamacpp)")
+    parser.add_argument("--profile", default="inkling", help="llama.cpp profile (--engine llamacpp)")
     parser.add_argument("--build", default=None, help="llama.cpp build (default: the active build)")
     parser.add_argument("--endpoint", default=None, help="OpenAI-compatible base URL (--engine endpoint)")
     parser.add_argument("--api-key", default="", help="Bearer token for --endpoint")

@@ -4,7 +4,7 @@
 - One coding corpus across engines: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs cold and warm requests per task and reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings. `--engine llamacpp` starts a profile; `--engine endpoint` dials any OpenAI-compatible server ([scope](inference_engines/README.md)).
 - Strata vs Avalon on identical Strata IQ2_XS weights: `scripts.benchmarks.inference_engines.benchmark_strata_avalon` (Strata keeps MTP/cache; Avalon cannot use either on this quant).
 - The cross-engine build sweep was retired to `<repo>/trash/retired-llm-inference-sweep`; hipfire and TabbyAPI/ExLlamaV3 skip on Windows and need non-GGUF weights, so Swift IQ3_XXS numbers stay llama.cpp-only.
-- Current default profile: `swift15`; `swift15-mtp-notemplate` remains selectable. Historical `swift15-mtp` labels are not current profile IDs.
+- Current default profile: `inkling`; `swift15` and `swift15-mtp-notemplate` remain selectable until the Qwen3.8 arm is retired. Historical `swift15-mtp` labels are not current profile IDs.
 
 ```powershell
 python -m scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles --builds vulkan rocm-lemonade --profiles swift15-8k --prompt-set prose --max-tokens 64 --warmup-tokens 64 --repeats 3
