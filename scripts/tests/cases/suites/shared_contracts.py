@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -88,6 +89,21 @@ class SharedContracts(unittest.TestCase):
             self.assertFalse(voice_model.record_source(manual, workspace))
             self.assertFalse(voice_model.record_source(fetched, workspace))
             self.assertFalse(workspace.source_manifest.exists())
+
+    def test_voice_download_discards_the_archive_after_extracting(self):
+        def fetch(_url, destination):
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(destination, "w") as archive:
+                archive.writestr("clip.wav", b"RIFF")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = voice_model.CharacterWorkspace(Path(tmp), "voice")
+            config = voice_model.CharacterConfig(url="https://example.test/clips.zip?updated=1755551893")
+            with patch.object(voice_workflow, "download", side_effect=fetch):
+                voice_workflow.ensure_sources(config, workspace)
+            self.assertTrue((workspace.directory / "voice" / "clip.wav").is_file())
+            self.assertFalse(workspace.archive.exists())
+            self.assertTrue(workspace.source_manifest.is_file())
 
     def test_url_preserves_encoded_revision_and_path_without_query(self):
         target = cli_download.parse_url(
