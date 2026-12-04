@@ -119,7 +119,6 @@ LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
     #   win-vulkan zip rather than built. Chosen as the fallback, so it should come out if it faults.
     "vulkan-1.1.0": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "vulkan-1.1.0", extra_args={}),
     # - v1.0.0 release pin (nightly b12359), kept for A/B against the rolling vulkan build
-    "vulkan-1.0.0": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "vulkan-1.0.0", extra_args={}),
     "vulkan": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "vulkan", extra_args={}),
     # - Unsloth's fork is retired: mainline runs Inkling 2 Mini from the Mainline_Support copy
     "rocm-lemonade": LlamacppStartupBuild(
