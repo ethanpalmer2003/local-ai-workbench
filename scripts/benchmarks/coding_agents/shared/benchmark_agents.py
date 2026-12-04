@@ -375,7 +375,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--strata-config", type=Path, help="Prepared Strata model configuration; default: discover Swift"
     )
-    parser.add_argument("--profile", choices=sorted(PROFILES), default="swift15")
+    parser.add_argument("--profile", choices=sorted(PROFILES), default="inkling")
     parser.add_argument("--build", choices=sorted(cfg.LLAMACPP_BUILDS))
     parser.add_argument("--context-size", type=int, default=32768)
     parser.add_argument("--max-output-tokens", type=int, default=16384)

@@ -162,7 +162,7 @@ def llamacpp_build(use: str = "coding") -> str:
     return chosen
 
 
-LLAMACPP_ACTIVE_CODING_AGENT_PROFILE = "swift15"
+LLAMACPP_ACTIVE_CODING_AGENT_PROFILE = "inkling"
 
 
 @dataclass(kw_only=True)

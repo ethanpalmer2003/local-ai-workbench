@@ -8,7 +8,7 @@
 <repo>/bat/benchmarks/benchmark_strata_avalon.bat
 <repo>/bat/benchmarks/benchmark_strata_avalon.bat --engines strata --repeats 5
 <repo>/bat/benchmarks/benchmark_strata_avalon.bat --conversation --strata-resident-experts
-python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile swift15
+python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile inkling
 ```
 
 Both arms serve the same Strata Swift IQ2_XS weights with the `strata_profiles` contract (long Python prefix, 128 tokens, temperature 0, seed 42), so their medians share one scope. The first sample per arm is discarded (`--warmup-samples`) because it pays the cold expert pages. Arms run sequentially; whatever holds a chosen port is stopped first, so a run never waits on a session. `--draft-n-max` sets Avalon's MTP depth; `--strata-resident-experts` and `--strata-cache-floor-mib` alter the Strata arm only.
