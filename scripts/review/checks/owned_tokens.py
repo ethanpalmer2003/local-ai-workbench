@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 
 
@@ -54,7 +55,7 @@ def _relative(path) -> str:
 def _python_strings(path) -> list[tuple[str, int]]:
     """Every string literal with its line, so a docstring mention inside the owner still counts."""
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        tree = ast.parse(file_sets.read_text(path, errors="replace"))
     except SyntaxError:
         return []
     return [
@@ -66,7 +67,7 @@ def _python_strings(path) -> list[tuple[str, int]]:
 
 def _text_lines(path) -> list[tuple[str, int]]:
     try:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = file_sets.read_text(path, errors="replace")
     except OSError:
         return []
     return [(line, number) for number, line in enumerate(text.splitlines(), start=1)]

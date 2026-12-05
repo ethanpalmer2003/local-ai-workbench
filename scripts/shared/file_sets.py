@@ -9,6 +9,7 @@ The check-specific entry wrappers stay with their checks: `sources.check_targets
 `text_files.text_check_targets` narrow these sets to one run's arguments.
 """
 
+import contextlib
 import subprocess
 from pathlib import Path
 
@@ -102,17 +103,66 @@ def git_ls_files(root: Path | None = None) -> list[str]:
     return [name for name in result.stdout.decode("utf-8", errors="replace").split("\0") if name]
 
 
+# - one gate run calls a walker about twenty times; a run holds the listing and each file's text so the
+#   tree is walked and read once instead of per section. Cache is opt-in: a caller that writes then
+#   re-reads (a test, a tool) sees the new tree, because nothing caches outside `cached()`
+_CACHE: dict[str, object] = {}
+
+
+def cached() -> contextlib.AbstractContextManager[None]:
+    """Hold the listing and file text for one run, then drop them.
+
+    The single-owner callers are the gate and a tool that walks the tree once; a long-lived process
+    that expects fresh reads must not be inside this block when it writes.
+    """
+    return _Held()
+
+
+class _Held:
+    def __enter__(self) -> None:
+        _CACHE.clear()
+        _CACHE["enabled"] = True
+
+    def __exit__(self, *exc_info: object) -> None:
+        _CACHE.clear()
+
+
+def read_text(path: Path, encoding: str = "utf-8", errors: str = "replace") -> str:
+    """A file's text, read once per run when the caller is inside `cached()`.
+
+    The encoding and error mode are part of the key: a reader that strips a BOM and one that replaces
+    undecodable bytes must not share an entry.
+    """
+    key = f"text:{encoding}:{errors}:{path}"
+    held = _CACHE.get(key)
+    if isinstance(held, str):
+        return held
+    text = path.read_text(encoding=encoding, errors=errors)
+    if _CACHE.get("enabled"):
+        _CACHE[key] = text
+    return text
+
+
 def tracked_files() -> list[Path]:
     """Every file Git tracks, whatever its type; placement rules read this list."""
+    held = _CACHE.get("tracked")
+    if isinstance(held, list):
+        return list(held)
     try:
         names = git_ls_files()
     except GitError:
-        return []
-    return [project_cfg.BASE_DIR / name for name in names]
+        names = []
+    paths = [project_cfg.BASE_DIR / name for name in names]
+    if _CACHE.get("enabled"):
+        _CACHE["tracked"] = paths
+    return list(paths)
 
 
 def maintained_files() -> list[Path]:
     """Every Python, Markdown and batch source the checks read, parked trees excluded."""
+    held = _CACHE.get("maintained")
+    if isinstance(held, list):
+        return list(held)
     # - root documents are included so document placement can reject them
     files = sorted(project_cfg.BASE_DIR.glob("*.md"))
     for root in (
@@ -130,7 +180,9 @@ def maintained_files() -> list[Path]:
                     pending.append(path)
                 elif path.is_file() and path.suffix in (".py", ".md", ".bat"):
                     files.append(path)
-    return files
+    if _CACHE.get("enabled"):
+        _CACHE["maintained"] = files
+    return list(files)
 
 
 def is_text(path: str) -> bool:

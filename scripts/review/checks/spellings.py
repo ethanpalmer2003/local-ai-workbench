@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 from scripts.review.lists import text_files
+from scripts.shared import file_sets
 
 # - British form -> American form; each entry is matched as a whole word, case preserved
 VARIANTS: dict[str, str] = {
@@ -179,7 +180,7 @@ def check(root: Path, paths: list[str]) -> int:
     findings = [
         (path, number, found, american_form)
         for path in paths
-        for number, found, american_form in scan_text(path, (root / path).read_text(encoding="utf-8", errors="ignore"))
+        for number, found, american_form in scan_text(path, file_sets.read_text(root / path, errors="ignore"))
     ]
     for path, number, found, american_form in findings:
         print(f"[FAIL] {path}:{number}: {found} -> {american_form}")

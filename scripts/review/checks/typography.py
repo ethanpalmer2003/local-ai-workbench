@@ -18,6 +18,7 @@ import tokenize
 from pathlib import Path
 
 from scripts.review.lists import text_files
+from scripts.shared import file_sets
 
 # - character -> readable kind; every one has a plain ASCII replacement
 BANNED = {
@@ -100,7 +101,7 @@ def prose_dashes(path: str, text: str) -> list[tuple[int, str]]:
 def check(root: Path, paths: list[str]) -> int:
     findings = []
     for path in paths:
-        text = (root / path).read_text(encoding="utf-8", errors="ignore")
+        text = file_sets.read_text(root / path, errors="ignore")
         findings.extend((path, number, kind) for number, kind in scan_text(path, text))
         findings.extend((path, number, kind) for number, kind in prose_dashes(path, text))
     for path, number, kind in findings:
