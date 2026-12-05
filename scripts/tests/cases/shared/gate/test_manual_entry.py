@@ -13,7 +13,7 @@ from scripts.shared import consent
 class ManualRefusalTests(unittest.TestCase):
     def test_only_hook_stages_pass_and_yes_is_denied_for_full_runs(self):
         for entry in ("scripts.review", "scripts.tests.run"):
-            for argv in ([], ["--all"], ["--fast"], ["--yes"], ["--all", "--yes"], ["--manual"]):
+            for argv in ([], ["--all"], ["--yes"], ["--all", "--yes"], ["--manual"]):
                 self.assertTrue(consent.full_run_refused(entry, argv), (entry, argv))
             for argv in (["--commit"], ["--push"], ["--all", "--commit"], ["--all", "--push"]):
                 self.assertFalse(consent.full_run_refused(entry, argv), (entry, argv))

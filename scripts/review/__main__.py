@@ -151,12 +151,8 @@ def format_check(paths: list[str] | None = None) -> int:
     ).returncode
 
 
-def type_check(fast: bool) -> int:
-    """basedpyright; the slowest section, so --fast skips it."""
-    if fast:
-        print("\n=== TYPE CHECK ===")
-        print("[SKIP] --fast")
-        return 0
+def type_check() -> int:
+    """basedpyright over the whole project; the slowest section, so it runs at push only."""
     print("\n=== TYPE CHECK ===", flush=True)
     checker = project_cfg.VENV_DIR / "Scripts" / "basedpyright.exe"
     try:
@@ -178,16 +174,12 @@ def type_check(fast: bool) -> int:
     return result.returncode
 
 
-def scoped_type_check(paths: list[str], fast: bool) -> int:
+def scoped_type_check(paths: list[str]) -> int:
     """basedpyright on what the change reaches: its modules and their direct importers.
 
     Anything further away cannot have been broken by this change, and the full project runs at push.
     A reach covering most of the tree costs less as one whole-project run, so it falls back to that.
     """
-    if fast:
-        print("\n=== TYPE CHECK ===")
-        print("[SKIP] --fast")
-        return 0
     print("\n=== TYPE CHECK ===", flush=True)
     modules = module_names(paths)
     known = git_module_files()
@@ -195,7 +187,7 @@ def scoped_type_check(paths: list[str], fast: bool) -> int:
         return 0
     reachable = find_affected_modules(import_graph(), modules, depth=REACH_DEPTH)
     if len(reachable) * 2 > len(known):
-        return type_check(fast)
+        return type_check()
     checker = project_cfg.VENV_DIR / "Scripts" / "basedpyright.exe"
     targets = module_paths(reachable)
     print(f"[SCOPE] types: {len(targets)} of {len(known)} modules, the change and its direct importers")
@@ -208,20 +200,14 @@ def scoped_type_check(paths: list[str], fast: bool) -> int:
         return 1
 
 
-def inventory_check(counts: dict[str, int], fast: bool, paths: list[str] | None = None) -> int:
-    """Folder and function inventory; it writes a report, so --fast skips it."""
-    if fast:
-        return 0
+def inventory_check(counts: dict[str, int], paths: list[str] | None = None) -> int:
+    """Folder and function inventory; it writes a report, so it runs at push only."""
     print("\n=== REPOSITORY INVENTORY ===", flush=True)
     return inventory_code.main(counts, None if paths is None else [project_cfg.BASE_DIR / path for path in paths])
 
 
-def advisory_check(fast: bool) -> int:
-    """Installed-package advisories; the only section that needs the network, so --fast skips it."""
-    if fast:
-        print("\n=== DEPENDENCY ADVISORIES ===")
-        print("[SKIP] --fast")
-        return 0
+def advisory_check() -> int:
+    """Installed-package advisories; the only section that needs the network, so it runs at push only."""
     print("\n=== DEPENDENCY ADVISORIES ===", flush=True)
     status, note = security_audit()
     print(note)
@@ -441,10 +427,10 @@ PYTHON_SECTIONS = frozenset(
 MARKDOWN_SECTIONS = frozenset({"typography", "spelling variants", "spelling"})
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
 DEPENDENCY_FILES = ("pyproject.toml", "uv.lock")
-# - slow and unusual, and a few local commits of delay cannot land them in a push: a type error, a
-#   file over the cap or a dead definition is caught when the branch is pushed. A commit runs the
-#   sections whose findings are cheap to fix where they were made
-PUSH_ONLY_SECTIONS = frozenset({"types", "inventory", "dead code"})
+# - slow or network-bound, and a few local commits of delay cannot land them in a push: a type error,
+#   an over-cap file, a dead definition or a new CVE is caught when the branch is pushed. A commit runs
+#   the sections whose findings are cheap to fix where they were made
+PUSH_ONLY_SECTIONS = frozenset({"types", "inventory", "dead code", "advisories"})
 
 
 def touched_sections(paths: list[str]) -> set[str]:
@@ -511,9 +497,9 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
         ("overlay access", "\n=== OVERLAY ACCESS ===", lambda: overlay_access.main(python_files)),
         ("private data", "\n=== PRIVATE DATA ===", lambda: privacy_check(existing)),
         ("lint", "\n=== LINT ===", lint_check),
-        ("types", "", lambda: scoped_type_check(existing, _flag(argv, "--fast"))),
+        ("types", "", lambda: scoped_type_check(existing)),
         ("formatting", "\n=== PYTHON FORMATTING ===", lambda: format_check(python_files)),
-        ("inventory", "", lambda: inventory_check({}, _flag(argv, "--fast"), python_files)),
+        ("inventory", "", lambda: inventory_check({}, python_files)),
         ("typography", "\n=== TYPOGRAPHIC PUNCTUATION ===", lambda: typography.main(existing)),
         ("comments", "\n=== COMMENTS ===", lambda: comments.main(python_files)),
         ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
@@ -529,7 +515,7 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
         ("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_files)),
         ("spelling variants", "\n=== AMERICAN SPELLING ===", lambda: spellings.main(existing)),
         ("spelling", "\n=== SPELLING ===", lambda: spelling_check(existing)),
-        ("advisories", "", lambda: advisory_check(_flag(argv, "--fast"))),
+        ("advisories", "", advisory_check),
         ("lock check", "\n=== DEPENDENCY HYGIENE ===", lock_check),
         ("deptry", "", declaration_check),
     )
@@ -558,10 +544,8 @@ def _prune_after_run() -> None:
         print(f"[PRUNE] trash older than {cleanup.TRASH_DAYS} days: {expired} folder(s)")
 
 
-def _package_summary(fast: bool) -> dict[str, int] | None:
-    """Installed package counts, recorded as their own section; --fast skips the audit."""
-    if fast:
-        return None
+def _package_summary() -> dict[str, int] | None:
+    """Installed package counts, recorded as their own section beside the advisory audit."""
     started = time.perf_counter()
     counts = package_audit.summary()
     TIMES.append({"section": "package summary", "seconds": round(time.perf_counter() - started, 2), "status": 0})
@@ -578,11 +562,6 @@ def full_gate(argv: list[str] | None = None) -> int:
     parser.add_argument("--scrub", action="store_true", help="scan the tree and history for personal terms")
     parser.add_argument(consent.FLAG, action="store_true", help="with --scrub, skip the scan confirmation")
     parser.add_argument(
-        "--fast",
-        action="store_true",
-        help="skip types, inventory, advisories and the package summary; about five seconds",
-    )
-    parser.add_argument(
         "--all",
         action="store_true",
         help="run every section; without it the gate runs only what changed, and an empty change set runs all",
@@ -593,7 +572,7 @@ def full_gate(argv: list[str] | None = None) -> int:
     if args.scrub:
         return run_private_audit(["--scrub", *([consent.FLAG] if args.yes else [])])
 
-    counts = _package_summary(args.fast)
+    counts = _package_summary()
     sections = [
         Section("layout", "=== LAYOUT ===", layout.main),
         Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: owned_tokens.main([])),
@@ -618,8 +597,8 @@ def full_gate(argv: list[str] | None = None) -> int:
             lint_check,
             lambda status: print("[OK] Lint clean" if not status else "[FAIL] Lint findings above"),
         ),
-        Section("types", "", lambda: type_check(args.fast)),
-        Section("inventory", "", lambda: inventory_check(counts or {}, args.fast)),
+        Section("types", "", type_check),
+        Section("inventory", "", lambda: inventory_check(counts or {})),
     ]
     if not args.no_format_check:
         sections.append(
@@ -670,7 +649,7 @@ def full_gate(argv: list[str] | None = None) -> int:
                 spelling_check,
                 lambda status: print("[OK] Spelling clean" if not status else "[FAIL] Spelling findings above"),
             ),
-            Section("advisories", "", lambda: advisory_check(args.fast)),
+            Section("advisories", "", advisory_check),
             Section("lock check", "\n=== DEPENDENCY HYGIENE ===", run_lock, report_lock),
             Section("deptry", "", declaration_check, report_declaration),
         ]
@@ -709,7 +688,7 @@ def main(argv: list[str] | None = None) -> int:
         # Nothing to compare against, so no section can be narrowed on evidence; every one runs.
         baseline = False
         changed = []
-        print("[GATE] this branch has no upstream ref; every section runs, and --fast skips the slow ones", flush=True)
+        print("[GATE] this branch has no upstream ref; every section runs", flush=True)
     # - a clean tree is evidence that nothing needs checking, unless a flag asked for the whole gate
     forced = _flag(argv, "--all") or _flag(argv, "--prune") or _flag(argv, "--scrub")
     if not changed and not forced:

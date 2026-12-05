@@ -1,7 +1,7 @@
 """Typical gate section times: medians over the retained run logs, so no doc quotes a guess.
 
 Each gate run writes its per-section seconds beside the report; the count column shows how many
-runs each median rests on, since --fast runs skip the slow sections.
+runs each median rests on, so a section that only runs at push is counted less often.
 """
 
 import argparse

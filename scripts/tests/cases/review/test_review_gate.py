@@ -74,6 +74,20 @@ class GateScopeTests(unittest.TestCase):
             gate.touched_gate([], ["scripts/a.py"])
         self.assertIn("[DEFER] to push: dead code, inventory, types", printed.getvalue())
 
+    def test_a_dependency_change_defers_advisories_too(self):
+        from scripts.review import __main__ as gate
+
+        printed = StringIO()
+        with (
+            contextlib.redirect_stdout(printed),
+            patch.object(gate, "run_and_report"),
+            patch.object(gate, "write_timings", return_value=Path("log")),
+            patch.object(gate, "_prune_after_run"),
+            patch.object(gate, "report_sections", return_value=0),
+        ):
+            gate.touched_gate([], ["uv.lock"])
+        self.assertIn("advisories", printed.getvalue().split("[DEFER]")[1])
+
     def test_a_push_runs_the_slow_sections_and_defers_nothing(self):
         from scripts.review import __main__ as gate
 
@@ -88,7 +102,8 @@ class GateScopeTests(unittest.TestCase):
             gate.touched_gate([], ["scripts/a.py"], pushing=True)
         self.assertNotIn("[DEFER]", printed.getvalue())
         names = {section.name for section in runner.call_args.args[0]}
-        self.assertTrue(names >= gate.PUSH_ONLY_SECTIONS)
+        # - a code change selects three of the four; advisories selects only on a dependency change
+        self.assertEqual(names & gate.PUSH_ONLY_SECTIONS, {"dead code", "inventory", "types"})
 
     def test_a_data_edit_runs_the_orphan_half_but_a_code_edit_does_not(self):
         from scripts.review.__main__ import touched_sections
@@ -278,7 +293,7 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "module_paths", side_effect=lambda modules: sorted(f"{name}.py" for name in modules)),
             patch.object(gate.subprocess, "run", return_value=completed) as run,
         ):
-            self.assertEqual(gate.scoped_type_check(["scripts/a.py"], False), 0)
+            self.assertEqual(gate.scoped_type_check(["scripts/a.py"]), 0)
         self.assertEqual(sorted(run.call_args.args[0][3:]), ["scripts.a.py", "scripts.b.py"])
 
     def test_scoped_types_run_the_whole_project_when_the_reach_is_wide(self):
@@ -290,8 +305,8 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "git_module_files", return_value={name: Path(name) for name in edges}),
             patch.object(gate, "type_check", return_value=0) as full,
         ):
-            self.assertEqual(gate.scoped_type_check(["scripts/a.py"], False), 0)
-        full.assert_called_once_with(False)
+            self.assertEqual(gate.scoped_type_check(["scripts/a.py"]), 0)
+        full.assert_called_once_with()
 
     def test_a_section_reads_its_arguments_or_the_whole_tree(self):
         from scripts.config import project_config as project_cfg
