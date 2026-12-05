@@ -10,7 +10,7 @@ Measured on this machine; only the last two open a model or service. When to run
 | --- | --- | --- |
 | edit | staged-file hooks: ruff, codespell, ASCII punctuation | seconds |
 | module | one `scripts.review.*` check: docs, layout, wiring, typography, model references | under 2 s |
-| fast | `python -m scripts.review --commit --fast`: repo-wide, minus types, inventory, advisories and the package listing | about 5 s |
+| fast | no separate level; see `--commit`, which defers the slow sections | about 5 s |
 | gate | `python -m scripts.review --commit` or `--push`; `--yes` is denied by `consent.YES_BLOCKED`, and sections log to `runs/state/logs/shared/review/` | see `gate_times` |
 | suite | `python -m scripts.tests.run --commit` or `--push`, model-free | about 50 s total |
 | live | `bat/checks/test_live_launchers.bat`, `test_live_backends.bat` | minutes |
@@ -21,9 +21,8 @@ Measured on this machine; only the last two open a model or service. When to run
 
 | Command | Covers |
 | --- | --- |
-| `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, formatting, spelling, advisories, deptry, lock and leftovers. `types`, `inventory` and `dead code` are deferred to push and named in the output |
-| ... `--push` | the same over every unpushed change, including the three deferred sections |
-| ... `--fast` | the same minus types, inventory, advisories and the package summary |
+| `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types`, `inventory`, `dead code` and `advisories` are deferred to push and named in the output |
+| ... `--push` | the same over every unpushed change, including the four deferred sections |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
 | `scripts/review/check_repo.bat` | the full push-stage gate from a normal terminal |
 | `scripts/review/format_py.bat` | applies `ruff format` |
