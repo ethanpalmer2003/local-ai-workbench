@@ -14,7 +14,7 @@
 
 ## When
 
-- A commit checks what it is recording: `--commit` reads the working tree against `HEAD`, so earlier unpushed commits do not run again. The scoped gate and scoped suite follow ruff, codespell and the punctuation pass. About five seconds for a code change, seconds for prose.
+- A commit checks what it is recording: `--commit` reads the working tree against `HEAD`, so earlier unpushed commits do not run again. The scoped gate and scoped suite follow ruff, codespell and the punctuation pass; `types`, `inventory` and `dead code` defer to push, which runs every section anyway. About five seconds for a code change, seconds for prose.
 - Both stages run fast to slow: lint, format, codespell and punctuation, then the gate, then the suite, and pre-commit stops at the first failing hook. Inside the gate the measured-slowest sections start first in parallel, so a green run costs one batch; a cheap failure does not cancel work already running. Medians: `python -m scripts.review.gate_times`.
 - To collect every finding in one run, commit and push: the hooks run the full gate and suite and report every failing section. `python -m scripts.tests.validate --yes` runs the native and live stages through a failure and prints one summary. The hooks stay fail-fast.
 - When the commit is meant to land straight away, `bat/land.bat -m "message"` (or `python -m scripts.tools.land -m "message"`) stages, commits with the commit-level gate and suite deferred, and pushes, so those two run once instead of twice. A registry or suite-file change still selects every class, which is why such a commit is closer to a minute than five seconds.

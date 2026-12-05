@@ -52,12 +52,43 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "_prune_after_run"),
             patch.object(gate, "report_sections", return_value=0),
         ):
-            gate.touched_gate([], ["scripts/gone.py", "scripts/live.py"])
+            # - dead code is a push-stage section, so only a push hands it the change set
+            gate.touched_gate([], ["scripts/gone.py", "scripts/live.py"], pushing=True)
         sections = runner.call_args.args[0]
         dead = next(section for section in sections if section.name == "dead code")
         with patch.object(dead_code, "scoped", return_value=0) as scan:
             dead.run()
         scan.assert_called_once_with(["scripts/gone.py", "scripts/live.py"], data_changed=False)
+
+    def test_a_commit_defers_the_slow_sections_and_says_so(self):
+        from scripts.review import __main__ as gate
+
+        printed = StringIO()
+        with (
+            contextlib.redirect_stdout(printed),
+            patch.object(gate, "run_and_report"),
+            patch.object(gate, "write_timings", return_value=Path("log")),
+            patch.object(gate, "_prune_after_run"),
+            patch.object(gate, "report_sections", return_value=0),
+        ):
+            gate.touched_gate([], ["scripts/a.py"])
+        self.assertIn("[DEFER] to push: dead code, inventory, types", printed.getvalue())
+
+    def test_a_push_runs_the_slow_sections_and_defers_nothing(self):
+        from scripts.review import __main__ as gate
+
+        printed = StringIO()
+        with (
+            contextlib.redirect_stdout(printed),
+            patch.object(gate, "run_and_report") as runner,
+            patch.object(gate, "write_timings", return_value=Path("log")),
+            patch.object(gate, "_prune_after_run"),
+            patch.object(gate, "report_sections", return_value=0),
+        ):
+            gate.touched_gate([], ["scripts/a.py"], pushing=True)
+        self.assertNotIn("[DEFER]", printed.getvalue())
+        names = {section.name for section in runner.call_args.args[0]}
+        self.assertTrue(names >= gate.PUSH_ONLY_SECTIONS)
 
     def test_a_data_edit_runs_the_orphan_half_but_a_code_edit_does_not(self):
         from scripts.review.__main__ import touched_sections
@@ -155,7 +186,7 @@ class GateScopeTests(unittest.TestCase):
             self.assertEqual(gate.main(["--commit"]), 0)
         upstream.assert_not_called()
         working.assert_called_once_with()
-        touched.assert_called_once_with([], ["scripts/shared/consent.py"])
+        touched.assert_called_once_with([], ["scripts/shared/consent.py"], pushing=False)
 
     def test_the_uncommitted_change_set_ignores_unpushed_commits(self):
         from scripts.shared import file_sets
@@ -344,7 +375,7 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "full_gate") as full,
         ):
             self.assertEqual(gate.main(["--push"]), 0)
-        touched.assert_called_once_with([], ["notes/TODO.md"])
+        touched.assert_called_once_with([], ["notes/TODO.md"], pushing=True)
         full.assert_not_called()
 
     def test_a_push_with_python_runs_every_section(self):

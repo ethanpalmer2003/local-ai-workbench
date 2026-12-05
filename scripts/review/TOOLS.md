@@ -21,8 +21,8 @@ Measured on this machine; only the last two open a model or service. When to run
 
 | Command | Covers |
 | --- | --- |
-| `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, types, inventory, formatting, spelling, advisories, deptry, lock and leftovers |
-| ... `--push` | the same over every unpushed change |
+| `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, formatting, spelling, advisories, deptry, lock and leftovers. `types`, `inventory` and `dead code` are deferred to push and named in the output |
+| ... `--push` | the same over every unpushed change, including the three deferred sections |
 | ... `--fast` | the same minus types, inventory, advisories and the package summary |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
 | `scripts/review/check_repo.bat` | the full push-stage gate from a normal terminal |
