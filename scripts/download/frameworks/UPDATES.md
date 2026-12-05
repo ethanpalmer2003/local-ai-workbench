@@ -22,7 +22,7 @@
 - `bat/update_frameworks.bat` no longer builds; it reports the source kind plus `+ build` and points at `bat/build_frameworks.bat`. The build itself belongs to [build_frameworks](build_frameworks.py); [Builds](#builds) owns the commands.
 - A source that must be compiled reports its source kind plus `+ build`, whatever its repository kind; entries: [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md#routes-that-never-update-here).
 
-Per-component install and update specifics are in [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md).
+Per-component specifics are in [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md), including the review tools.
 
 ## Builds
 

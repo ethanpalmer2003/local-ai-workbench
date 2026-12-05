@@ -21,6 +21,24 @@ Per-component install and update specifics; commands, categories and the HRX not
 | Model servers | `frameworks/model_servers/` groups the engines that wrap other engines. KoboldCpp installs from its GitHub release; Lemonade Server is installed with its own launcher and comparison runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row because each ships its own launcher, so [inference_engines.yaml](../../config/shared/inference_engines.yaml) records why the uninstalled two wait |
 | GAIA / gaiacpp | Official `gaiacpp-windows-x64.zip` release asset into `frameworks/gaia/gaiacpp`; the desktop UI installer is not tracked. The agent calls Lemonade Server for the model; [LLM engines](../../benchmarks/inference_engines/LLM-ENGINES.md) |
 
+## Review tools
+
+Two catalog rows are review utilities rather than engines. Both install from a GitHub release into
+`frameworks/benchmarks/<name>` and are checked with the rest of the catalog.
+
+| Entry | Asset | Run it with |
+| --- | --- | --- |
+| `benchmarks/jscpd` | `jscpd-windows-x64-msvc.tar.gz` | `bat/checks/review_jscpd.bat` |
+| `benchmarks/codecharta` | `codecharta-visualization-win32-x64.zip` | `bat/checks/review_codecharta.bat` |
+
+- `jscpd_report` owns the ignore list, the 80-token floor and the report path. It turns jscpd's
+  non-zero exit into a summary, because finding clones is the report rather than a failure.
+- `codecharta --write` emits a CC.json with `rloc` per file, an `imports` edge per tracked import, and
+  `incoming` per module. Load `runs/state/generated/shared/codecharta/cc.json` in the app for the tree
+  and dependency views.
+- An `in_use=False` row is dropped before `--only`, so these two stay active to remain installable.
+- Neither is a gate section: a duplicate block or a hub file is a review question, not a defect.
+
 ## Routes that never update here
 
 Only a compile is left. These entries are `in_use=False`, so no routine run fetches them and a merge lands only when the tree is built; every other catalog entry updates from its own release.
