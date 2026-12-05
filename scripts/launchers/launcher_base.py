@@ -7,6 +7,7 @@ from pathlib import Path
 
 from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
+from scripts.config.audiocpp import server as audio_server_cfg
 from scripts.config.coding_agents.pi import packages as pi_packages
 from scripts.config.shared import contexts
 
@@ -191,13 +192,17 @@ LLAMACPP_INI_DIR = project_cfg.component("llamacpp").config_dir
 # - Flag-only switches are True-valued entries, and build_cli_args emits them bare
 # "--n-cpu-moe": 13
 # CLI flags; request-related flags establish initial server defaults.
+# - a model-specific reasoning effort belongs on the profile, not here: one global value cannot be
+#   right for every chat template, and a template that rejects it fails at startup
 LLAMACPP_SERVER_ARGS = {
     # "--device": "ROCm0",
     "--load-mode": "none",
     "-fa": "on",
     "--reasoning-preserve": True,
-    "--reasoning-effort": "medium",
 }
+
+# - Native server JSON for AudioCpp; model modes are edited directly in that file
+AUDIOCPP_SERVER_ARGS: dict[str, str] = {"config": str(audio_server_cfg.CONFIG_PATH)}
 
 # - llama-server authenticates nothing, but clients that speak the OpenAI API
 #   refuse to send a request without a key; every local client resolves this

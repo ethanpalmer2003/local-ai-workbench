@@ -24,8 +24,11 @@ class FrameworkClients(unittest.TestCase):
                 self.assertFalse(benchmark.grade(TASKS[0], root, log))
             self.assertIn("Verifier exceeded", log.read_text(encoding="utf-8"))
 
-    def test_shared_reasoning_default_and_server_overrides(self):
-        for overrides, expected in (({}, "medium"), ({"reasoning-effort": "low"}, "low")):
+    def test_reasoning_effort_comes_from_the_profile_not_a_global(self):
+        # - no profile is named, so no layer sets an effort and the template's own default applies
+        command = llamacpp.LlamaConfig().build_cmd(Path("reasoning-test.log"))
+        self.assertNotIn("--reasoning-effort", command)
+        for overrides, expected in (({"reasoning-effort": "low"}, "low"), ({"reasoning-effort": "high"}, "high")):
             command = llamacpp.LlamaConfig(ini_overrides=overrides).build_cmd(Path("reasoning-test.log"))
             indices = [index for index, value in enumerate(command) if value == "--reasoning-effort"]
             self.assertEqual(command[indices[-1] + 1], expected)

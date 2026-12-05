@@ -2,6 +2,7 @@
 
 from scripts.launchers.launcher_base import (
     _BUILD_OVERRIDES,
+    AUDIOCPP_SERVER_ARGS,
     DEEPSEEK_CLIENT,
     LAUNCH,
     LITTLECODER_CLIENT,
@@ -49,7 +50,6 @@ from scripts.launchers.launcher_speech import (
     AUDIOCPP_PROXY_ACCEPTED_MODELS,
     AUDIOCPP_PROXY_CLONE_VOICES,
     AUDIOCPP_PROXY_MODEL_PRESETS,
-    AUDIOCPP_SERVER_ARGS,
     AUDIOCPP_SERVICE,
     AUDIOCPP_SPEECH,
     AUDIOCPP_VAD,

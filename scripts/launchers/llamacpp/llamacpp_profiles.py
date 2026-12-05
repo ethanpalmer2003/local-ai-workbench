@@ -83,19 +83,24 @@ SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str
 # - 28.7 GB over 16 GB VRAM: Unsloth's recipe keeps the per-layer token embedding on CPU and mmaps the
 #   weights from SSD (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`), at 1.0/0.95/20/0.0
 # - the GGUF carries blk.40.nextn MTP heads, so the same profile enables draft-mtp and ngram-mod
+# - its chat template rejects the server-wide `reasoning-effort medium`, and rejects thinking on with
+#   effort off, so this profile states both: high effort with thinking enabled, the pair the template
+#   checks against each other
 QWEN4_DEFAULTS = with_flags(
     with_extra(
         model_base(model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS").name, "qwen4.ini"),
         **{
+            # - the global table sets --load-mode none; this model mmaps its 28.7 GB from SSD
             "load-mode": "mmap",
             "lazy-mode": "on",
             "-ot": "per_layer_token_embd=CPU",
             "ctx-size": str(contexts.QUICK),
+            "reasoning-effort": "high",
             **SPECULATION,
         },
     ),
-    # - the GGUF chat template fails jinja parsing, so this profile asks for the non-jinja path
-    "--no-jinja",
+    "--reasoning",
+    "on",
 )
 # - the same recipe at the whole-repo floor; only the context changes
 QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
