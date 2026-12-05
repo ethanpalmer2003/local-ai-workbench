@@ -2,7 +2,7 @@
 
 The standard is the same for every launcher: no tracked file stores a device ordinal, which is only a
 position in one runtime's enumeration order. A launcher asks its own binary for the list, matches the name
-from `config/shared/hardware.json`, and passes the returned id or index. A missing adapter fails the launch;
+from `config/shared/hardware.py`, and passes the returned id or index. A missing adapter fails the launch;
 falling back to index 0 would silently select the integrated GPU.
 """
 

@@ -57,7 +57,13 @@ class GateScopeTests(unittest.TestCase):
         dead = next(section for section in sections if section.name == "dead code")
         with patch.object(dead_code, "scoped", return_value=0) as scan:
             dead.run()
-        scan.assert_called_once_with(["scripts/gone.py", "scripts/live.py"])
+        scan.assert_called_once_with(["scripts/gone.py", "scripts/live.py"], data_changed=False)
+
+    def test_a_data_edit_runs_the_orphan_half_but_a_code_edit_does_not(self):
+        from scripts.review.__main__ import touched_sections
+
+        self.assertIn("dead code", touched_sections(["scripts/config/shared/deferred.yaml"]))
+        self.assertIn("dead code", touched_sections(["scripts/a.py"]))
 
     def test_a_markdown_edit_adds_the_prose_sections_without_code_ones(self):
         from scripts.review.__main__ import touched_sections

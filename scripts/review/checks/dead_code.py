@@ -17,6 +17,10 @@ tree is 182 lines and almost none of them can be deleted:
 A commit is a different question from a push: a definition can only become dead when a reference to
 it disappears, so a change that names the same identifiers as its upstream copy cannot move vulture's
 verdict, and the scan is skipped.
+
+A data file is the same question as a definition: a tracked config under `scripts/config` exists to be
+read, so one whose name appears in no tracked reader is weight too. That half warns instead of failing,
+because a loader that walks a folder reads real files no caller names, and nothing here deletes a file.
 """
 
 import argparse
@@ -29,11 +33,17 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.review import MAX_REPORTED
-from scripts.shared.file_sets import git_text_or_none, maintained_files
+from scripts.shared.file_sets import git_text_or_none, maintained_files, tracked_files
 from scripts.shared.import_graph import ast_parse_text_or_file
 
 MIN_CONFIDENCE = "60"
 ACTIONABLE = re.compile(r": (?:unused (?:function|class)|unreachable code)\b")
+# - data files, not prose: a config under the config tree that a reader would have to name
+DATA_SUFFIXES = frozenset({".json", ".yaml", ".yml"})
+# - a file a loader finds by walking its folder, so no caller ever names it
+WALKED = frozenset({"workflows"})
+# - the text that can name a file: code, batch files and docs, never another data file's contents
+REFERENCES = frozenset({".py", ".bat", ".md", ".toml"})
 
 
 def relative_name(line: str) -> str:
@@ -104,17 +114,69 @@ def verdict_cannot_change(paths: list[str], root: Path | None = None) -> bool:
     return True
 
 
-def scoped(python_files: list[str], root: Path | None = None) -> int:
-    """Scan the tree unless the change cannot move the verdict, which keeps a commit cheap."""
+def data_candidates(paths: list[Path] | None = None) -> list[Path]:
+    """Tracked config files a reader would have to name, minus the folders a loader walks."""
+    considered = tracked_files() if paths is None else paths
+    return [
+        path
+        for path in considered
+        if path.suffix in DATA_SUFFIXES
+        and path.is_relative_to(project_cfg.CONFIG_DIR)
+        and path.parent.name not in WALKED
+    ]
+
+
+def detect_orphans(candidates: list[Path], corpus: list[Path]) -> list[str]:
+    """Which candidate files no corpus file names, as repo-relative paths when they are in the repo."""
+    text = {path: path.read_text(encoding="utf-8", errors="ignore") for path in corpus if path.is_file()}
+    orphans = []
+    for candidate in candidates:
+        pattern = re.compile(rf"\b{re.escape(candidate.name)}\b")
+        if not any(pattern.search(body) for path, body in text.items() if path != candidate):
+            orphans.append(_reported(candidate))
+    return sorted(orphans)
+
+
+def _reported(path: Path) -> str:
+    """A path as a reader recognizes it, falling back to the full one outside the checkout."""
+    try:
+        return path.relative_to(project_cfg.BASE_DIR).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def orphan_data(paths: list[Path] | None = None) -> int:
+    """Warn about config files nothing names; always succeeds, because a kept file is the caller's call."""
+    candidates = data_candidates(paths)
+    if not candidates:
+        print("[OK] Orphan data: no config file to judge")
+        return 0
+    corpus = [path for path in tracked_files() if path not in candidates and path.suffix in REFERENCES]
+    orphans = detect_orphans(candidates, corpus)
+    for orphan in orphans:
+        print(f"[WARN] {orphan} has no reader; delete it or name it where it is used")
+    if not orphans:
+        print(f"[OK] Orphan data: {len(candidates)} config file(s), each named by a reader")
+    return 0
+
+
+def scoped(python_files: list[str], root: Path | None = None, data_changed: bool = False) -> int:
+    """Scan the tree unless the change cannot move the verdict, which keeps a commit cheap.
+
+    The orphan half reads the tracked file list, which starts a git process, so it runs only when a
+    data file changed rather than on every commit that happens to touch code.
+    """
     if verdict_cannot_change(python_files, root):
         print(f"[OK] Dead code: no identifier changed in {len(python_files)} file(s), the verdict cannot move")
-        return 0
+        return orphan_data() if data_changed else 0
     return main([])
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python file)")
+    # - the orphan half needs the tracked list, which starts a git process; it is opt-in for that reason
+    parser.add_argument("--orphans", action="store_true", help="also report data files no reader names")
     args = parser.parse_args(argv)
     paths = [Path(item) for item in args.paths] or [path for path in maintained_files() if path.suffix == ".py"]
     result = subprocess.run(
@@ -133,9 +195,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[FAIL] {line}")
     if not found:
         print(f"[OK] Dead code: {len(paths)} files, nothing unreferenced")
-        return 0
-    print(f"[FAIL] Dead code: {len(found)} finding(s); a definition with no reader is safe to delete")
-    return 1
+    else:
+        print(f"[FAIL] Dead code: {len(found)} finding(s); a definition with no reader is safe to delete")
+    if args.orphans:
+        orphan_data()
+    # - the orphan half warns only; a data file with no reader never fails the section
+    return 1 if found else 0
 
 
 if __name__ == "__main__":

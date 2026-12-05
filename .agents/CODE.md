@@ -7,7 +7,7 @@
 - A name we expect to search for later stays specific: a folder, constant or keyword that a future sweep must find should not be a word the codebase also uses in prose (`media` -> `media_inputs`). `layout.VAGUE_AREAS` refuses the generic versions of these names.
 - Functions stay at McCabe complexity 10 or below; extract by responsibility, and keep unexpected tracebacks.
 - Abnormal state is raised and caught, not flattened into a value: a missing upstream is `NoUpstreamError`, so an empty list means a clean tree; a sentinel stays only where the caller reads it as no evidence.
-- A Python file stays under `MAX_FILE_LINES` (800, `inventory_code`), warns from `WARN_FILE_LINES` (600), and longer ones are listed in `lists/file-length-baseline.json`; signatures stay under the annotation cap.
+- A Python file stays under `MAX_FILE_LINES` (800, `inventory_code`), warns from `WARN_FILE_LINES` (600), and longer ones that are accepted debt are listed in the report from `--accept-files`; signatures stay under the annotation cap.
 - Keep lifecycle (`Startup`, `Request`, `StartupRequest`) and scope (`Generic`, `Shared`) explicit in settings.
 - Preserve external keys, flags and IDs; fix a contract where it is defined.
 - Suppressions live in `pyproject.toml` with a reason; an inline `# noqa` is rejected, so restructure and narrow the glob.
