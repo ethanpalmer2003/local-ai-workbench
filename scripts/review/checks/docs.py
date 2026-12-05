@@ -13,6 +13,7 @@ from urllib.parse import unquote
 from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.review import MAX_REPORTED
+from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 
 # - three caps only; each document role picks one, so a new kind needs no new number
@@ -108,9 +109,14 @@ def policy_number_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
+def cached_text(path: Path) -> str:
+    """A Markdown file's text, BOM stripped, read once per gate run."""
+    return file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
+
+
 def cap_table_issues() -> list[str]:
     """The caps the docs state must match the tiers the gate uses."""
-    rules = (project_cfg.BASE_DIR / ".agents" / "NOTES-CONVENTIONS.md").read_text(encoding="utf-8-sig")
+    rules = cached_text(project_cfg.BASE_DIR / ".agents" / "NOTES-CONVENTIONS.md")
     stated = {tier: int(number) for tier, number in re.findall(r"\|\s*(long|large|medium|small),\s*(\d+)\s*\|", rules)}
     issues = [
         f"NOTES-CONVENTIONS states {tier} {stated[tier]} words but the gate uses {WORD_TIERS[tier]}"
@@ -206,7 +212,7 @@ def word_rows(files: list[Path]) -> list[tuple[int, int, str, bool]]:
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         budget = markdown_budget(relative)
-        words = prose_words(path.read_text(encoding="utf-8-sig"))
+        words = prose_words(cached_text(path))
         rows.append((words, budget or 0, relative, budget is not None and words > budget))
     return sorted(rows, reverse=True)
 
@@ -233,7 +239,7 @@ def pointer_stats(files: list[Path]) -> dict[str, Any]:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        for match in MARKDOWN_LINK.finditer(path.read_text(encoding="utf-8-sig")):
+        for match in MARKDOWN_LINK.finditer(cached_text(path)):
             raw = match.group(1).strip("<>").split(" ")[0]
             target, _, _anchor = unquote(raw).partition("#")
             if not target:
@@ -303,7 +309,7 @@ def print_pointer_counts(files: list[Path]) -> int:
 def markdown_anchors(path: Path) -> set[str]:
     anchors = set()
     fenced = False
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in cached_text(path).splitlines():
         if line.startswith("```"):
             fenced = not fenced
         if not fenced and line.startswith("#"):
@@ -561,7 +567,7 @@ def model_name_issues(files: list[Path]) -> list[str]:
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         if model_names_skipped(relative):
             continue
-        text = path.read_text(encoding="utf-8-sig")
+        text = cached_text(path)
         found = next((term for term in named if term in text), None)
         if found:
             issues.append(f"{relative}: names a catalog model ({found}); name the role and link the catalog")
@@ -581,7 +587,7 @@ def hub_sibling_issues(files: list[Path]) -> list[str]:
             continue
         named: set[Path] = set()
         for hub in hubs:
-            named |= _linked_files(hub, hub.read_text(encoding="utf-8-sig"))
+            named |= _linked_files(hub, cached_text(hub))
         for member in members:
             if member.name in {"README.md", "AGENTS.md"} or member.resolve() in named:
                 continue
@@ -623,7 +629,7 @@ def main(argv: list[str] | None = None) -> int:
     for path in files:
         if path.suffix != ".md":
             continue
-        text = path.read_text(encoding="utf-8-sig")
+        text = cached_text(path)
         issues += markdown_name_issues(path)
         issues += markdown_issues(path, text)
     for issue in issues[:MAX_REPORTED]:

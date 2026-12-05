@@ -521,7 +521,9 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
         ("deptry", "", declaration_check),
     )
     chosen = [Section(name, banner, function) for name, banner, function in table if name in selected]
-    run_and_report(chosen, _flag(argv, "--summary"))
+    # - one walk and one read per file for the whole run: twenty sections call the walkers otherwise
+    with file_sets.cached():
+        run_and_report(chosen, _flag(argv, "--summary"))
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
     print(f"\n[TIME] {write_timings()} (slowest: {summary})")

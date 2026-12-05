@@ -15,6 +15,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review import MAX_REPORTED
 from scripts.review.lists.sources import check_targets
+from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 
 # - the one number this rule owns; ruff's formatter uses the same width
@@ -76,7 +77,7 @@ def audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
     for path in maintained_files() if paths is None else paths:
         if path.suffix != ".py":
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = file_sets.read_text(path, errors="replace")
         lines = text.splitlines()
         # - tokenizing every file is the slow part; only a file with a long line needs the classification
         if all(len(line) <= LIMIT for line in lines):
