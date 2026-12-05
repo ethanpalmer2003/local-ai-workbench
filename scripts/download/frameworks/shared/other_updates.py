@@ -107,7 +107,7 @@ TOOLS = [
         in_use=False,
     ),
     # - Lemonade Server is installed with its own launcher; LocalAI and Text generation WebUI are not.
-    #   All three stay unmanaged: each ships its own launcher, and [deferred.yaml] records why.
+    #   All three stay unmanaged: each ships its own launcher, and [inference_engines.yaml] records why.
     # - The standalone gaiacpp binary is a release zip; the GAIA desktop installer is larger and updates itself.
     ToolSpec(
         name="gaia/gaiacpp",

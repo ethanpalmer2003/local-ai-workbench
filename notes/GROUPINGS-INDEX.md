@@ -19,6 +19,7 @@ A new family adds a row here and a constant beside its owner, and the
 | Catalog role | weight files | What a file is for | [catalog.json](../scripts/config/models/catalog.json) |
 | Deferred | anything parked: a model, a framework, a build, a row, a runtime, a piece of work | What kind of thing it is, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind` and `DeferredCause` in [deferred.py](../scripts/config/shared/deferred.py); the records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
 | Delivery mode | speech clients | How text arrives: incremental, per segment, or once | [speech_delivery.py](../scripts/config/shared/speech_delivery.py) |
+| Engine status | LLM inference engines | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py); the records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
 | Language tier | checkpoints | Which languages a model handles well | [model_languages.json](../scripts/config/models/model_languages.json) |
 | Run outcome | saved run folders | Whether the evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
 | Speech class | TTS weights and profiles | The speech floor a profile needs and a model declares | `SpeechClass` in [catalog.py](../scripts/config/models/catalog.py) |

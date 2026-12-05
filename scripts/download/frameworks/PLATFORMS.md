@@ -4,7 +4,7 @@ What each installed family targets, and what this machine actually ran. This wor
 only, so `Windows` means the installed artifact is a Windows binary; `any` means the package itself is not
 bound to an OS. A row marked `not established` is a claim nobody here tested: read the component guide
 before relying on it. LLM engine status and verdict:
-[LLM-ENGINES.md](../../benchmarks/inference_engines/LLM-ENGINES.md).
+[GENERATED-LLM-ENGINES.md](../../benchmarks/inference_engines/GENERATED-LLM-ENGINES.md).
 
 | Family | Class | GPU / accelerator | Tested here |
 | --- | --- | --- | --- |
