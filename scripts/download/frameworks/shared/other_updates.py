@@ -61,6 +61,28 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             source_path="tools/server/bench/speed-bench",
             group="benchmarks",
         ),
+        # - review tools rather than engines: one row each, checked with the rest, and installable
+        #   alone with `--only benchmarks/jscpd`. Inactive entries are dropped before --only, so a
+        #   parked row could never be installed.
+        ToolSpec(
+            "benchmarks/jscpd",
+            "jscpd.exe",
+            ReleaseType.RELEASE,
+            repo="kucherenko/jscpd",
+            asset_pattern=r"^jscpd-windows-x64-msvc\.tar\.gz$",
+            group="review",
+        ),
+        ToolSpec(
+            "benchmarks/codecharta",
+            "codecharta-visualization.exe",
+            ReleaseType.RELEASE,
+            repo="MaibornWolff/codecharta",
+            asset_pattern=r"^codecharta-visualization-win32-x64\.zip$",
+            # - the Electron bundle's own `version` file is the Electron version, not the app tag,
+            #   so the tag in the release name is the only comparable value here
+            version_regex=r"(\d+\.\d+\.\d+)",
+            group="review",
+        ),
     )
 
 

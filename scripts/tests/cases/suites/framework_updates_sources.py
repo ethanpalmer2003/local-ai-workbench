@@ -413,8 +413,16 @@ class FrameworkUpdateSources(unittest.TestCase):
         tools = cfg.benchmark_tools()
         self.assertEqual(
             {tool.name for tool in tools},
-            {"benchmarks/aider-polyglot", "benchmarks/specspeed", "benchmarks/speed-bench", "benchmarks/club-rdna16"},
+            {
+                "benchmarks/aider-polyglot",
+                "benchmarks/specspeed",
+                "benchmarks/speed-bench",
+                "benchmarks/club-rdna16",
+                "benchmarks/jscpd",
+                "benchmarks/codecharta",
+            },
         )
+        # - a parked row is dropped before --only, so nothing here may be parked or it cannot install
         self.assertEqual({tool.name for tool in tools if not tool.in_use}, set())
 
     def test_aider_polyglot_is_a_snapshot(self):
