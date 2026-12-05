@@ -9,6 +9,8 @@ from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_server_cfg
 from scripts.config.coding_agents.pi import packages as pi_packages
+from scripts.config.models import ModelId
+from scripts.config.models import path as model_path
 from scripts.config.shared import contexts
 
 # - deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
@@ -203,6 +205,39 @@ LLAMACPP_SERVER_ARGS = {
 
 # - Native server JSON for AudioCpp; model modes are edited directly in that file
 AUDIOCPP_SERVER_ARGS: dict[str, str] = {"config": str(audio_server_cfg.CONFIG_PATH)}
+
+
+# - "server" = sd-server.exe only (no wrapping); "proxy" adds the prompt-wrapping proxy
+@dataclass(kw_only=True)
+class SdcppStartupRequestServiceSettings(GenericStartupServiceSettings):
+    """Startup and request model defaults; request labels do not hot-swap the checkpoint."""
+
+    model: str
+    build: str
+
+
+SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
+    mode=ServiceMode.PROXY,
+    enabled=False,
+    listen_ip="0.0.0.0",
+    port=1234,
+    internal_port=1235,
+    model="nova3d-q4",
+    build="vulkan",
+)
+SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
+
+# - Named models -> checkpoint path; the `m` server arg picks which one loads. sd-server.exe loads one
+#   model at a time, so the proxy's model field is API compatibility rather than hot-swapping
+SDCPP_MODELS = {"nova3d-q4": str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K))}
+SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"
+
+# - Raw args passed straight to sd-server.exe on startup: model load and executable options only
+SDCPP_SERVER_ARGS: dict[str, object] = {
+    "m": SDCPP_MODELS[str(SDCPP_SERVICE.model)],
+    "lora-model-dir": str(SDCPP_LORA_DIR),
+    "diffusion-fa": True,
+}
 
 # - llama-server authenticates nothing, but clients that speak the OpenAI API
 #   refuse to send a request without a key; every local client resolves this

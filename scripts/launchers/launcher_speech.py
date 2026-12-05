@@ -9,7 +9,13 @@ from scripts.config import local_overlay
 from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models.catalog import SpeechClass
-from scripts.launchers.launcher_base import LLAMACPP_BUILDS, GenericStartupServiceSettings, ServiceMode, llamacpp_build
+from scripts.launchers.launcher_base import (
+    LLAMACPP_BUILDS,
+    SDCPP_MODELS,
+    GenericStartupServiceSettings,
+    ServiceMode,
+    llamacpp_build,
+)
 
 # - deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
 from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_BENCHMARK_PROFILES as LLAMACPP_BENCHMARK_PROFILES
@@ -598,37 +604,7 @@ SHARED_TTS_TEXT_CLEANUP = SharedTtsTextCleanupSettings()
 # --- core: applies in both "server" and "proxy" mode ---
 
 
-# - "server" = sd-server.exe only (no wrapping)
-# - "proxy"  = sd-server.exe + prompt-wrapping proxy
-@dataclass(kw_only=True)
-class SdcppStartupRequestServiceSettings(GenericStartupServiceSettings):
-    """Startup and request model defaults; request labels do not hot-swap the checkpoint."""
-
-    model: str
-    build: str
-
-
-SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
-    mode=ServiceMode.PROXY,
-    enabled=False,
-    listen_ip="0.0.0.0",
-    port=1234,
-    internal_port=1235,
-    model="nova3d-q4",
-    build="vulkan",
-)
-SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
-
-# - Named models -> checkpoint path; SDCPP_ACTIVE_ARGS["model"] picks which one loads
-# - NOTE: sd-server.exe loads one model at a time via -m (same limitation as
-#   AUDIOCPP_PROXY_MODEL_PRESETS above), so the proxy's model-field handling
-#   below is cosmetic API compatibility, not hot-swapping
-SDCPP_MODELS = {"nova3d-q4": str(model_cfg.path(model_cfg.ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K))}
-# - Only the Q4_K checkpoint is kept: it is the one the service uses, and the
-#   f16 safetensors was never selected by any profile.
-# - The quantized checkpoint is bundled with CLIP/VAE; separate files are optional component overrides.
-
-SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"
+# - sd-server startup settings live beside the llama.cpp ones in launcher_base
 
 # - Optional: when set, every generated image is written here in both proxy
 #   and standalone server mode (server mode runs a pass-through proxy to do it)
@@ -636,13 +612,7 @@ SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"
 SDCPP_SAVE_OUTPUTS = True
 SDCPP_OUTPUT_DIR = project_cfg.OUTPUT_DIR / "images" / "sdcpp"
 
-# - Raw args passed straight to sd-server.exe on startup
-# Model-load and executable options.
-SDCPP_SERVER_ARGS: dict[str, object] = {
-    "m": SDCPP_MODELS[str(SDCPP_SERVICE.model)],
-    "lora-model-dir": str(SDCPP_LORA_DIR),
-    "diffusion-fa": True,
-}
+# - Raw args passed straight to sd-server.exe on startup; the table lives in launcher_base
 
 # - Generation parameters injected by the proxy into the API request
 # - Keys are the exact JSON field names sd-server.exe accepts (verified
