@@ -39,11 +39,24 @@ class GateTimesTests(unittest.TestCase):
             _write(root, "a.json", [("lint", 1.0)], 2.0)
             self.assertEqual(len(gate_times.medians(gate_times.summaries(root))), 3)
 
+    def test_a_section_below_the_run_floor_is_marked_thin(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            _write(root, "a.json", [("lint", 1.0), ("types", 9.0)], 10.0)
+            _write(root, "b.json", [("lint", 3.0)], 12.0)
+            _write(root, "c.json", [("lint", 2.0)], 5.0)
+            rows = {row.section: row for row in gate_times.medians(gate_times.summaries(root))}
+            text = gate_times.report(root)
+        self.assertTrue(rows["types"].thin)
+        self.assertFalse(rows["lint"].thin)
+        self.assertIn("| thin |", text)
+        self.assertIn("rest on fewer than", text)
+
 
 def render_table_header_only() -> str:
     from scripts.shared.tables import render_table
 
-    return render_table([], ["section", "median_s", "runs"])
+    return render_table([], ["section", "median_s", "runs", "note"])
 
 
 if __name__ == "__main__":

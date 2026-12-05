@@ -1,7 +1,9 @@
 """Typical gate section times: medians over the retained run logs, so no doc quotes a guess.
 
-Each gate run writes its per-section seconds beside the report; the count column shows how many
-runs each median rests on, so a section that only runs at push is counted less often.
+Each gate run writes its per-section seconds beside the report. `runs` is how many runs the figure
+rests on, and it is lower for a section the commit stage defers, because only a push runs those;
+`thin` marks a figure from fewer than `ENOUGH_RUNS`, which is one observation rather than a typical
+time and moves with whatever that run happened to do.
 """
 
 import argparse
@@ -15,6 +17,8 @@ from scripts.config import project_config as project_cfg
 from scripts.shared.tables import render_table
 
 LOG_DIR = project_cfg.STATE_DIR / "logs" / "shared" / "review"
+# - below this a median is one or two observations, so the figure is printed but not relied on alone
+ENOUGH_RUNS = 3
 
 
 @dataclass(frozen=True)
@@ -22,6 +26,11 @@ class SectionTime:
     section: str
     median_seconds: float
     runs: int
+
+    @property
+    def thin(self) -> bool:
+        """Whether too few runs sit under this figure for it to read as typical."""
+        return self.runs < ENOUGH_RUNS
 
 
 def summaries(logs_dir: Path | None = None) -> list[dict[str, Any]]:
@@ -54,11 +63,19 @@ def medians(reports: list[dict[str, Any]]) -> list[SectionTime]:
 
 
 def report(logs_dir: Path | None = None) -> str:
-    """The timing table, for the console or an answer."""
-    return render_table(
-        [[row.section, f"{row.median_seconds:.2f}", str(row.runs)] for row in medians(summaries(logs_dir))],
-        ["section", "median_s", "runs"],
+    """The timing table, for the console or an answer; a thin figure is marked, not hidden."""
+    rows = medians(summaries(logs_dir))
+    table = render_table(
+        [[row.section, f"{row.median_seconds:.2f}", str(row.runs), "thin" if row.thin else ""] for row in rows],
+        ["section", "median_s", "runs", "note"],
     )
+    thin = [row.section for row in rows if row.thin and row.section not in ("total_seconds", "work_seconds")]
+    if thin:
+        table += (
+            f"\n{len(thin)} of {len(rows) - 2} sections rest on fewer than {ENOUGH_RUNS} runs, so each figure is one "
+            "observation rather than a typical time. A deferred section stays thin, because only a push runs it."
+        )
+    return table
 
 
 def main(argv: list[str] | None = None) -> int:
