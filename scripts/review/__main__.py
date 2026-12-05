@@ -62,6 +62,8 @@ TIMES: list[dict[str, Any]] = []
 TYPE_THREADS = 6
 # - wall clock from the first section to the last, since concurrent sections sum to more than the wait
 _started_at = 0.0
+# - which stage wrote this run: a section costs more over every unpushed change than over one commit
+_stage = "manual"
 
 
 def _spelling_targets() -> list[str]:
@@ -391,6 +393,7 @@ def write_timings() -> Path:
         json.dumps(
             {
                 "commit": (file_sets.git_text_or_none("rev-parse", "HEAD") or "").strip(),
+                "stage": _stage,
                 "dirty": dirty,
                 "total_seconds": round(time.perf_counter() - _started_at, 2),
                 "work_seconds": round(sum(item["seconds"] for item in TIMES), 2),
@@ -672,11 +675,12 @@ def main(argv: list[str] | None = None) -> int:
     """
     argv = list(sys.argv[1:] if argv is None else argv)
     # - a run's status comes from its own sections, so no earlier run in this process can fail it
-    global _started_at
+    global _started_at, _stage
     TIMES.clear()
     _started_at = time.perf_counter()
     pushing = _flag(argv, "--push")
     committing = _flag(argv, "--commit")
+    _stage = "push" if pushing else ("commit" if committing else "manual")
     argv = [argument for argument in argv if argument not in ("--push", "--commit")]
     baseline = True
     try:

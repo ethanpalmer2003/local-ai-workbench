@@ -44,8 +44,15 @@ def summaries(logs_dir: Path | None = None) -> list[dict[str, Any]]:
     return reports
 
 
-def medians(reports: list[dict[str, Any]]) -> list[SectionTime]:
-    """One row per section plus the wall and work totals, slowest first."""
+def medians(reports: list[dict[str, Any]], stage: str | None = None) -> list[SectionTime]:
+    """One row per section plus the wall and work totals, slowest first.
+
+    A section costs more over every unpushed change than over one commit, so `stage` narrows the
+    reports to one hook stage before the median is taken. A report written before the stage was
+    recorded is not evidence for either, so it stays out of a narrowed read.
+    """
+    if stage is not None:
+        reports = [report for report in reports if report.get("stage") == stage]
     by_section: dict[str, list[float]] = {}
     for report in reports:
         for entry in report.get("sections", []):
@@ -62,28 +69,46 @@ def medians(reports: list[dict[str, Any]]) -> list[SectionTime]:
     return rows
 
 
+def stages(reports: list[dict[str, Any]]) -> list[str]:
+    """The hook stages the retained reports name, push last so the widest scope reads at the bottom."""
+    found = {str(report["stage"]) for report in reports if report.get("stage")}
+    order = {"commit": 0, "manual": 1, "push": 2}
+    return sorted(found, key=lambda name: (order.get(name, 1), name))
+
+
 def report(logs_dir: Path | None = None) -> str:
-    """The timing table, for the console or an answer; a thin figure is marked, not hidden."""
-    rows = medians(summaries(logs_dir))
-    table = render_table(
-        [[row.section, f"{row.median_seconds:.2f}", str(row.runs), "thin" if row.thin else ""] for row in rows],
-        ["section", "median_s", "runs", "note"],
-    )
-    thin = [row.section for row in rows if row.thin and row.section not in ("total_seconds", "work_seconds")]
-    if thin:
-        table += (
-            f"\n{len(thin)} of {len(rows) - 2} sections rest on fewer than {ENOUGH_RUNS} runs, so each figure is one "
-            "observation rather than a typical time. A deferred section stays thin, because only a push runs it."
+    """The timing table per stage, for the console or an answer; a thin figure is marked, not hidden."""
+    reports = summaries(logs_dir)
+    blocks = []
+    for stage in stages(reports) or [None]:
+        rows = medians(reports, stage)
+        heading = f"## {stage}" if stage else "## every retained run"
+        table = render_table(
+            [[row.section, f"{row.median_seconds:.2f}", str(row.runs), "thin" if row.thin else ""] for row in rows],
+            ["section", "median_s", "runs", "note"],
         )
-    return table
+        thin = [row for row in rows if row.thin and row.section not in ("total_seconds", "work_seconds")]
+        footer = (
+            f"{len(thin)} of {len(rows) - 2} sections rest on fewer than {ENOUGH_RUNS} runs, so each figure is one "
+            "observation rather than a typical time. A deferred section stays thin at commit, because only a push "
+            "runs it."
+            if thin
+            else f"every section rests on at least {ENOUGH_RUNS} runs."
+        )
+        blocks.append("\n".join([heading, "", table, "", footer]))
+    missing = f"no retained run records its stage; {len(reports)} report(s) predate that field"
+    if not stages(reports) and reports:
+        blocks.insert(0, missing)
+    return "\n\n".join(blocks)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="print machine-readable rows")
+    parser.add_argument("--stage", choices=("commit", "push", "manual"), help="only runs from one hook stage")
     args = parser.parse_args(argv)
     if args.json:
-        print(json.dumps([row.__dict__ for row in medians(summaries())], indent=2))
+        print(json.dumps([row.__dict__ for row in medians(summaries(), args.stage)], indent=2))
         return 0
     print(report())
     return 0
