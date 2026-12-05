@@ -441,6 +441,10 @@ PYTHON_SECTIONS = frozenset(
 MARKDOWN_SECTIONS = frozenset({"typography", "spelling variants", "spelling"})
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
 DEPENDENCY_FILES = ("pyproject.toml", "uv.lock")
+# - slow and unusual, and a few local commits of delay cannot land them in a push: a type error, a
+#   file over the cap or a dead definition is caught when the branch is pushed. A commit runs the
+#   sections whose findings are cheap to fix where they were made
+PUSH_ONLY_SECTIONS = frozenset({"types", "inventory", "dead code"})
 
 
 def touched_sections(paths: list[str]) -> set[str]:
@@ -477,8 +481,12 @@ def _flag(argv: list[str], name: str) -> bool:
     return name in argv
 
 
-def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None) -> int:
-    """Run only the sections the change reaches, cheapest first."""
+def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None, pushing: bool = False) -> int:
+    """Run only the sections the change reaches, cheapest first.
+
+    At the commit stage the push-only sections are dropped, so a local commit stays cheap; the push
+    stage runs every section and is where a type error, an over-cap file or a dead definition lands.
+    """
     argv = list(sys.argv[1:] if argv is None else argv)
     changed = changed_since_upstream() if changed is None else changed
     # - a rename leaves the old name in the change set, and a deleted file has nothing to read
@@ -487,7 +495,12 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
     # - the orphan half reads the tracked file list, so it is worth running only when data moved
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
     selected = touched_sections(changed)
+    deferred = selected & PUSH_ONLY_SECTIONS
+    if not pushing:
+        selected -= PUSH_ONLY_SECTIONS
     print(f"=== TOUCHED: {', '.join(sorted(selected))} ===", flush=True)
+    if deferred and not pushing:
+        print(f"[DEFER] to push: {', '.join(sorted(deferred))}", flush=True)
     table = (
         ("layout", "=== LAYOUT ===", layout.main),
         ("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: owned_tokens.main([])),
@@ -565,7 +578,9 @@ def full_gate(argv: list[str] | None = None) -> int:
     parser.add_argument("--scrub", action="store_true", help="scan the tree and history for personal terms")
     parser.add_argument(consent.FLAG, action="store_true", help="with --scrub, skip the scan confirmation")
     parser.add_argument(
-        "--fast", action="store_true", help="skip the type check, inventory and advisory feed; about five seconds"
+        "--fast",
+        action="store_true",
+        help="skip types, inventory, advisories and the package summary; about five seconds",
     )
     parser.add_argument(
         "--all",
@@ -706,7 +721,7 @@ def main(argv: list[str] | None = None) -> int:
     if prose_only:
         print("[PUSH] no Python change since upstream; prose sections only", flush=True)
     if prose_only or (not pushing and not forced and changed):
-        return touched_gate(argv, changed)
+        return touched_gate(argv, changed, pushing=pushing)
     return full_gate(argv)
 
 
