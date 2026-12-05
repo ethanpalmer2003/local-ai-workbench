@@ -35,7 +35,7 @@ not import command definitions from test modules.
 No tracked file stores a GPU ordinal. The one owner is
 [runtime/gpu_selection.py](../runtime/gpu_selection.py): it asks the engine's own binary for its device list
 (`--list-devices`), matches the adapter named in
-[config/shared/hardware.json](../../config/shared/hardware.json), and returns the id or index that engine
+[config/shared/hardware.py](../../config/shared/hardware.py), and returns the id or index that engine
 takes. A launch fails when the adapter is missing; an index of 0 is never the fallback, because that position
 may be the integrated adapter. Check an engine before wiring it:
 `python -m scripts.launchers.runtime.gpu_selection frameworks/sdcpp/vulkan/sd-server.exe`.

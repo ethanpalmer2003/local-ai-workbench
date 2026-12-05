@@ -457,6 +457,8 @@ def touched_sections(paths: list[str]) -> set[str]:
         sections |= {"advisories", "lock check", "deptry"}
     if any("config/models" in path or path.endswith("ids.py") for path in paths):
         sections.add("model references")
+    if any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in paths):
+        sections.add("dead code")
     return sections
 
 
@@ -482,6 +484,8 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
     # - a rename leaves the old name in the change set, and a deleted file has nothing to read
     existing = [path for path in changed if (project_cfg.BASE_DIR / path).is_file()]
     python_files = [path for path in existing if path.endswith(".py")]
+    # - the orphan half reads the tracked file list, so it is worth running only when data moved
+    data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
     selected = touched_sections(changed)
     print(f"=== TOUCHED: {', '.join(sorted(selected))} ===", flush=True)
     table = (
@@ -502,7 +506,11 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
         ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
         ("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_files)),
         ("bare any", "\n=== BARE ANY ===", lambda: bare_any.main(python_files)),
-        ("dead code", "\n=== DEAD CODE ===", lambda: dead_code.scoped(dead_code_targets(changed))),
+        (
+            "dead code",
+            "\n=== DEAD CODE ===",
+            lambda: dead_code.scoped(dead_code_targets(changed), data_changed=data_changed),
+        ),
         ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
         ("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main(python_files)),
         ("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_files)),

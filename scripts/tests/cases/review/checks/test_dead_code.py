@@ -1,5 +1,6 @@
 """The dead-code section keeps deletion-shaped findings and drops names something outside reads."""
 
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -65,6 +66,57 @@ class ScopedSkipTests(unittest.TestCase):
         ):
             self.assertEqual(dead_code.scoped(["module.py"]), 0)
         run.assert_not_called()
+
+    def test_a_config_no_reader_names_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            orphan = root / "dead.json"
+            orphan.write_text("{}", encoding="utf-8")
+            reader = root / "server.py"
+            reader.write_text("open('other.json')\n", encoding="utf-8")
+            found = dead_code.detect_orphans([orphan], [reader])
+            self.assertEqual(found, [orphan.as_posix()])
+
+    def test_a_config_a_reader_names_is_clean(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            live = root / "live.json"
+            live.write_text("{}", encoding="utf-8")
+            reader = root / "server.py"
+            reader.write_text("open('live.json')\n", encoding="utf-8")
+            self.assertEqual(dead_code.detect_orphans([live], [reader]), [])
+
+    def test_the_orphan_half_warns_without_failing_or_deleting(self):
+        with tempfile.TemporaryDirectory() as folder:
+            orphan = Path(folder) / "dead.json"
+            orphan.write_text("{}", encoding="utf-8")
+            with (
+                patch.object(dead_code, "data_candidates", return_value=[orphan]),
+                patch.object(dead_code, "tracked_files", return_value=[]),
+            ):
+                self.assertEqual(dead_code.orphan_data(), 0)
+            self.assertTrue(orphan.is_file())
+
+    def test_the_orphan_half_is_skipped_when_no_data_file_changed(self):
+        # - it reads the tracked list, which starts a git process the model-free suite refuses
+        with (
+            patch.object(dead_code, "verdict_cannot_change", return_value=True),
+            patch.object(dead_code, "orphan_data") as run,
+        ):
+            self.assertEqual(dead_code.scoped(["a.py"]), 0)
+        run.assert_not_called()
+
+    def test_the_orphan_half_runs_when_a_data_file_changed(self):
+        with (
+            patch.object(dead_code, "verdict_cannot_change", return_value=True),
+            patch.object(dead_code, "orphan_data", return_value=0) as run,
+        ):
+            self.assertEqual(dead_code.scoped(["a.py"], data_changed=True), 0)
+        run.assert_called_once()
+
+    def test_a_folder_a_loader_walks_is_never_a_candidate(self):
+        walked = Path(dead_code.project_cfg.CONFIG_DIR) / "comfyui" / "workflows" / "any.json"
+        self.assertEqual(dead_code.data_candidates([walked]), [])
 
 
 if __name__ == "__main__":

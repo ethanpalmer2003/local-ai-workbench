@@ -17,4 +17,24 @@ Every default has one owner in the repository; the local overlay overrides only 
 - A flag (`--model`, `--with-image`, `--config`) overrides one launch and never becomes configuration.
 - Native JSON is edited directly; Python selects catalog ids and does not mirror native fields.
 
+## Where a value lives
+
+Three homes, picked by who owns the meaning rather than by file type:
+
+- **Code constant** when the set is fixed and small, or when a second machine-readable copy would drift
+  from the constant that enforces it. Adapter names are `hardware.DISCRETE_GPU`; context sizes are
+  `contexts.py`. Change the constant.
+- **Data file** when rows carry their own per-row values no code can derive, so the file *is* the
+  record: `models/catalog.json`, `shared/inference_engines.yaml`, `shared/deferred.yaml`.
+- **Native config** when another program reads the file and would reject anything else:
+  `audiocpp/server.json`, `strata/inkling.json`, `coding_agents/pi/lens.json`,
+  `comfyui/workflows/*.json`. Never convert these to another format.
+
+YAML over JSON only when a human edits it by hand and a comment earns its place; a large array of
+records stays JSON. One file per concept, not one per row: a new group of records joins the file that
+already owns that concept, and a concept with a different lifecycle or writer gets its own file.
+
+The `orphan data` check warns about a config file no tracked reader names. It never deletes one, because
+a folder a loader walks is legitimately unnamed.
+
 Overlay keys and their guards: [local inputs](INPUTS.md).
