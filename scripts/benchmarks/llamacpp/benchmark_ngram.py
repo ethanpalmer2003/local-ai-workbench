@@ -286,6 +286,8 @@ def main() -> None:
     parser.add_argument("--output-tokens", type=int, default=128)
     parser.add_argument("--candidates", nargs="+", choices=[candidate.name for candidate in CANDIDATES])
     parser.add_argument("--profile", default="inkling", help="llama.cpp profile to run under")
+    # - a profile is a model contract; the build is the engine, so the two are chosen apart
+    parser.add_argument("--build", help="llama.cpp build name, for example rocm-lemonade; default is the rolling one")
     parser.add_argument("--mtp-depths", nargs="+", type=int, help="sweep spec-draft-n-max over these depths")
     parser.add_argument("--mtp-p-mins", nargs="+", type=float, help="sweep spec-draft-p-min over these gates")
     args = parser.parse_args()
@@ -299,7 +301,7 @@ def main() -> None:
     else:
         selected = tuple(c for c in CANDIDATES if not args.candidates or c.name in args.candidates)
     require_free_session()
-    conf = LlamaConfig(profile_name=args.profile, profiles=ALL_LLAMACPP_PROFILES)
+    conf = LlamaConfig(profile_name=args.profile, build_name=args.build, profiles=ALL_LLAMACPP_PROFILES)
     output = BenchmarkPaths(__file__).new_run()
     report: dict[str, Any] = {
         "model": str(conf.model),

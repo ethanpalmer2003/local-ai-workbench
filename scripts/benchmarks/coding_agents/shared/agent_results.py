@@ -187,7 +187,7 @@ def save_results(
         "server_overrides": conf.ini_overrides,
         "reasoning_budget": conf.ini_overrides.get("reasoning-budget", "server default"),
         "reasoning_effort": conf.ini_overrides.get(
-            "reasoning-effort", str(cfg.LLAMACPP_SERVER_ARGS["--reasoning-effort"])
+            "reasoning-effort", str(conf.profile.extra_args.get("reasoning-effort", "template default"))
         ),
         "client_versions": versions,
         "client_configuration": {

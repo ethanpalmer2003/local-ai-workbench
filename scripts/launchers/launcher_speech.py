@@ -8,7 +8,6 @@ from typing import cast
 from scripts.config import local_overlay
 from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.models.catalog import SpeechClass
 from scripts.launchers.launcher_base import LLAMACPP_BUILDS, GenericStartupServiceSettings, ServiceMode, llamacpp_build
 
@@ -515,9 +514,6 @@ AUDIOCPP_SERVICE = AudiocppStartupRequestServiceSettings(
     voice=KOBOLD_CHAT.tts_voice,
     streaming_enabled=True,
 )
-
-# Native server JSON; model modes are edited directly in that file.
-AUDIOCPP_SERVER_ARGS: dict[str, str] = {"config": str(audio_cfg.CONFIG_PATH)}
 
 AUDIOCPP_PROXY_ACCEPTED_MODELS = tuple(model.value for model in AudiocppModel)
 

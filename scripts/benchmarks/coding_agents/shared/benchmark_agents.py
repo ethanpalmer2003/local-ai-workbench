@@ -479,7 +479,11 @@ def main() -> int:
         output,
         "coding_agents/shared/benchmark_agents",
         "coding-agent",
-        reasoning=str(cfg.LLAMACPP_SERVER_ARGS["--reasoning-effort"]) if args.thinking == "default" else args.thinking,
+        reasoning=(
+            str(conf.profile.extra_args.get("reasoning-effort", "template default"))
+            if args.thinking == "default"
+            else args.thinking
+        ),
         settings={
             "execution_context": context,
             "backends": args.backends,
