@@ -43,6 +43,8 @@ CACHE_DIR = STATE_DIR / "cache"
 TEST_CASES_DIR = TESTS_DIR / "cases"
 GENERATED_TESTS_PAGE = TESTS_DIR / "GENERATED-TESTS.md"
 GENERATED_CHECKS_PAGE = SCRIPTS_DIR / "review" / "lists" / "GENERATED-CHECKS.md"
+# - the engine roster is a render of config/shared/inference_engines.yaml, kept beside the runner it documents
+GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
 BENCHMARK_OUTPUT_DIR = RUNS_DIR / "benchmarks"
 # - runtime data and run evidence, not source; the tree tools and the gate subtract these from the

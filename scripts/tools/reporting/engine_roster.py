@@ -9,7 +9,7 @@ import argparse
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import inference_engines as engines
 
-OUTPUT = project_cfg.BASE_DIR / "scripts" / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
+OUTPUT = project_cfg.GENERATED_ENGINES_PAGE
 HEADER = "| Engine | Status | Backend here | Evidence | Cause | Revisit |"
 HEADER_RULE = "| --- | --- | --- | --- | --- | --- |"
 # - Status order is the reading order: what serves, then what was measured behind, then faults and gaps

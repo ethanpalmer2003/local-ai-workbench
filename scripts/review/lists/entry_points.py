@@ -55,6 +55,7 @@ ALL: dict[str, str] = {
     "scripts.review.voice_references": "report",
     "scripts.tools.reporting.capability_matrix": "generate",
     "scripts.tools.maintenance.cleanup": "act",
+    "scripts.tools.reporting.engine_roster": "generate",
     "scripts.tools.reporting.language_matrix": "generate",
     "scripts.tools.diagnostics.local_work": "report",
     "scripts.tools.diagnostics.locate_files": "report",
