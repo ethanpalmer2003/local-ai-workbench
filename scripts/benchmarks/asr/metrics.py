@@ -26,13 +26,7 @@ def words(text: str) -> list[str]:
 
 def word_errors(reference: str, hypothesis: str) -> dict[str, Any]:
     expected, actual = words(reference), words(hypothesis)
-    previous = list(range(len(actual) + 1))
-    for index, left in enumerate(expected, 1):
-        current = [index]
-        for column, right in enumerate(actual, 1):
-            current.append(min(current[-1] + 1, previous[column] + 1, previous[column - 1] + (left != right)))
-        previous = current
-    count = previous[-1]
+    count = distance(expected, actual)
     return {"word_errors": count, "reference_words": len(expected), "wer": count / len(expected) if expected else None}
 
 

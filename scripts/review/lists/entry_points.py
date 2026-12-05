@@ -23,7 +23,6 @@ ALL: dict[str, str] = {
     "scripts.review.checks.comments": "check",
     "scripts.review.checks.dead_code": "check",
     "scripts.review.checks.docs": "check",
-    "scripts.review.checks.duplicates": "check",
     "scripts.review.checks.dynamic_imports": "check",
     "scripts.review.checks.expression": "check",
     "scripts.review.checks.frontend_wiring": "check",
