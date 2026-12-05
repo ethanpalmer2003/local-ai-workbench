@@ -8,7 +8,7 @@ template has its message in that tool.
 | --- | --- | --- | --- |
 | layout | a file in a folder no component owns | `Unregistered component folder: ...` | register the folder, or move the file under its component |
 | owned_tokens | a second module spells a literal one module owns | `... appears in ...; owner is ...` | call the helper that owns it, such as `consent.take(args)` |
-| duplicates | a pasted block in a file pair pylint did not know | `... block(s), baseline ...` | fold the block into one implementation, or review and `--update` |
+| duplicates | a pasted block in a pair the baseline does not hold | jscpd reports `... block(s), baseline ...` | fold the block into one implementation, or review and `--update` |
 | docs | a guide past its word cap | `... words exceeds ...` | move the procedure to its owner and link it |
 | ruff | an unsorted import block | ruff names the rule and the line | `ruff check --fix` |
 | basedpyright | an argument of the wrong type | basedpyright names the argument and its type | fix the annotation or the call |

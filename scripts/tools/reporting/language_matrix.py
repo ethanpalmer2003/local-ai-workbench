@@ -10,6 +10,7 @@ from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import model_languages
 from scripts.launchers import launcher_config as cfg
+from scripts.shared.generated_page import publish
 
 OUTPUT = project_cfg.CONFIG_DIR / "notes" / "GENERATED-LANGUAGE-MATRIX.md"
 HEADER = "| Model | Stage | " + " | ".join(cfg.PRACTICE_LANGUAGES) + " | Declared | Tiers |"
@@ -88,18 +89,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     catalog = model_languages.read_catalog()
     text = render(catalog)
-    if args.check:
-        current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.is_file() else ""
-        if current != text:
-            print(f"[FAIL] {OUTPUT.name} is stale; run scripts.tools.reporting.language_matrix")
-            return 1
-        print(f"[OK] {OUTPUT.name} matches its source")
-        return 0
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(text, encoding="utf-8")
-    print(f"[OK] {OUTPUT.relative_to(project_cfg.BASE_DIR)}")
-    print(f"{len(rows(catalog))} speech checkpoints, {len(model_cfg.models_for('asr'))} ASR weights")
-    return 0
+    status = publish(OUTPUT, text, args.check, "scripts.tools.reporting.language_matrix")
+    if status == 0 and not args.check:
+        print(f"{len(rows(catalog))} speech checkpoints, {len(model_cfg.models_for('asr'))} ASR weights")
+    return status
 
 
 if __name__ == "__main__":

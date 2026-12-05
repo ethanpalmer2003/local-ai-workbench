@@ -577,7 +577,7 @@ def evidence_report(root: Path | None = None) -> list[str]:
             )
         )
     else:
-        lines.append("None recorded; `bat/checks/review_duplicates.bat` writes the list.")
+        lines.append("None recorded; `bat/checks/review_jscpd.bat --update` writes the list.")
     evidence = similarity_evidence(root=root)
     lines.extend(("", "Semantic code pairs from the last `--code` similarity run:", ""))
     if evidence is None:

@@ -37,7 +37,7 @@ from scripts.review.checks import (
     typography,
     walrus,
 )
-from scripts.review.lists import hardcoded_paths, taxonomies
+from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.shared import consent, file_sets
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_head, changed_since_upstream
 from scripts.shared.import_graph import (
@@ -233,7 +233,7 @@ def timed[T](name: str, function: Callable[..., T], *args: object) -> T | int:
 
 
 # - sections that share nothing and mostly wait rather than compute, so they run together and print in order
-CONCURRENT = ("types", "inventory", "dead code", "line length", "single-owner tokens", "docs", "spelling")
+CONCURRENT = ("types", "inventory", "dead code", "duplicates", "line length", "single-owner tokens", "docs", "spelling")
 
 
 class _ThreadStream(io.TextIOBase):
@@ -416,6 +416,8 @@ PYTHON_SECTIONS = frozenset(
         "formatting",
         "comments",
         "dead code",
+        # - jscpd reads scripts/ in about 0.1 s, so a pasted block is caught at commit
+        "duplicates",
         "dynamic imports",
         "walrus",
         "expression",
@@ -513,6 +515,8 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
             "\n=== DEAD CODE ===",
             lambda: dead_code.scoped(dead_code_targets(changed), data_changed=data_changed),
         ),
+        # - the section runs the scan with no argv: the gate's own flags are not jscpd's
+        ("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
         ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
         ("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main(python_files)),
         ("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_files)),
@@ -639,6 +643,7 @@ def full_gate(argv: list[str] | None = None) -> int:
             Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main([])),
             Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main([])),
             Section("dead code", "\n=== DEAD CODE ===", lambda: dead_code.main([])),
+            Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
             Section("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main([])),
             Section("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main([])),
             Section("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main([])),

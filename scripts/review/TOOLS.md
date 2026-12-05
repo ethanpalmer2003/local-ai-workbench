@@ -33,7 +33,7 @@ Measured on this machine; only the last two open a model or service. When to run
 | `pre-commit run --all-files` | ruff lint and format, codespell |
 | `python -m scripts.review --scrub` | tree and history scan for private content, through the overlay; asks first, `--yes` when the user asked for it |
 | the overlay's `tools/private_audit.py [--history]` | the same scan, run directly |
-| `python -m scripts.review.checks.duplicates` | pylint verbatim blocks against the reviewed baseline |
+| `python -m scripts.review.lists.jscpd_report` | jscpd verbatim blocks against the reviewed baseline; needs `frameworks/benchmarks/jscpd` |
 | `python -m scripts.review.checks.similarity --code` | semantic duplicate pairs; needs the model |
 | `python -m scripts.review --scrub` | tree and history scan for personal terms before publishing |
 | `python -m scripts.benchmarks.audit_timing` | benchmark timing-contract inventory (printed, not gated) |

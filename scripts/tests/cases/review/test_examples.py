@@ -15,7 +15,8 @@ CHECKS: dict[str, str | None] = {
     "bare_any": "bare_any",
     "layout": "layout",
     "owned_tokens": "owned_tokens",
-    "duplicates": "duplicates",
+    # - jscpd's message lives in the lists wrapper, not under checks/
+    "duplicates": None,
     "docs": "docs",
     "ruff": None,
     "basedpyright": None,
@@ -33,7 +34,7 @@ CHECKS: dict[str, str | None] = {
 }
 
 # - a row with no module must name where its message comes from, so nobody reads a paraphrase as a quote
-OWNER_WORDS = ("ruff", "basedpyright", "vulture", "deptry", "names the")
+OWNER_WORDS = ("ruff", "basedpyright", "vulture", "deptry", "jscpd", "names the")
 
 
 def rows() -> dict[str, list[str]]:

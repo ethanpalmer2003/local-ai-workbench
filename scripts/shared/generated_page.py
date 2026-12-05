@@ -1,0 +1,28 @@
+"""The one write-or-check step every generated page uses.
+
+Each generator renders a page and this decides what to do with it: with `--check`, compare and report a
+stale page; otherwise write it. The command that regenerates is named in the message, so a reader who
+sees a stale report knows where to run it.
+"""
+
+from pathlib import Path
+
+from scripts.config import project_config as project_cfg
+
+
+def publish(page: Path, text: str, check: bool, command: str) -> int:
+    """Write the page, or with `check` report whether the committed copy still matches.
+
+    Returns 0 when the page is current or written, 1 when a check found it stale.
+    """
+    if check:
+        current = page.read_text(encoding="utf-8") if page.is_file() else ""
+        if current != text:
+            print(f"[FAIL] {page.name} is stale; run {command}")
+            return 1
+        print(f"[OK] {page.name} matches its source")
+        return 0
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(text, encoding="utf-8")
+    print(f"[OK] {page.relative_to(project_cfg.BASE_DIR)}")
+    return 0

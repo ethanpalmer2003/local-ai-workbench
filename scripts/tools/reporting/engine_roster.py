@@ -8,6 +8,7 @@ import argparse
 
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import inference_engines as engines
+from scripts.shared.generated_page import publish
 
 OUTPUT = project_cfg.GENERATED_ENGINES_PAGE
 HEADER = "| Engine | Status | Backend here | Evidence | Cause | Revisit |"
@@ -64,18 +65,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="Report a stale page and exit non-zero")
     args = parser.parse_args(argv)
     text = render(engines.engines())
-    if args.check:
-        current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.is_file() else ""
-        if current != text:
-            print(f"[FAIL] {OUTPUT.name} is stale; run scripts.tools.reporting.engine_roster")
-            return 1
-        print(f"[OK] {OUTPUT.name} matches its source")
-        return 0
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(text, encoding="utf-8")
-    print(f"[OK] {OUTPUT.relative_to(project_cfg.BASE_DIR)}")
-    print(f"{len(rows(engines.engines()))} LLM inference engines")
-    return 0
+    status = publish(OUTPUT, text, args.check, "scripts.tools.reporting.engine_roster")
+    if status == 0 and not args.check:
+        print(f"{len(rows(engines.engines()))} LLM inference engines")
+    return status
 
 
 if __name__ == "__main__":
