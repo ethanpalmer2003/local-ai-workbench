@@ -73,7 +73,8 @@ be dropped", not "undecided".
 
 ## Deferred
 
-One index of everything parked: [deferred.yaml](../scripts/config/shared/deferred.yaml).
+One index of everything parked: [deferred.yaml](../scripts/config/shared/deferred.yaml), and of every LLM
+inference engine: [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml).
 
 ### OS limits
 

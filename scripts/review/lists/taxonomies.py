@@ -17,7 +17,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import catalog, model_languages
 from scripts.config.shared import deferred as parked
-from scripts.config.shared import speech_delivery
+from scripts.config.shared import inference_engines, speech_delivery
 from scripts.launchers import launcher_config as cfg
 from scripts.review.lists import entry_points
 from scripts.tests.cases.suites import live_frameworks, quick_validation
@@ -59,6 +59,12 @@ def build_taxonomies() -> dict[str, Taxonomy]:
         ),
         "Delivery mode": Taxonomy(
             "Delivery mode", "label", "scripts/config/shared/speech_delivery.py", frozenset(speech_delivery.MODES)
+        ),
+        "Engine status": Taxonomy(
+            "Engine status",
+            "label",
+            "scripts/config/shared/inference_engines.py",
+            frozenset(item.value for item in inference_engines.EngineStatus),
         ),
         "Language tier": Taxonomy(
             "Language tier",

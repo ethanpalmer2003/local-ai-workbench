@@ -4,6 +4,7 @@
 # short, `os` when another operating system is needed, `vendor` when the GPU vendor is, `performance`
 # when a measured screen put it behind what is selected, and `unplanned` when no work is scheduled.
 # A capability row names the same thing by its subject, so the matrix reads its reason here.
+# Inference engines are not here: their membership and status are in `inference_engines.yaml`.
 # Table view: python -m scripts.tools.reporting.yaml_table scripts/config/shared/deferred.yaml
 - thing: Fish Audio Drama 3, and every comparison of it
   kind: model
@@ -12,12 +13,6 @@
   reason: the installed 15.9 GiB TTS model ran at best RTF 1.21 here, slower than real time, so this machine cannot carry it
   revisit: a larger-memory target or a smaller conversion exists
   source: scripts/tools/reporting/capability_matrix.py, scripts/benchmarks/audit_timing.py
-- thing: HRX llama.cpp
-  kind: build
-  cause: unplanned
-  reason: HRX work is paused by the user; its runtime stays installed and selectable, and nothing schedules a probe or a paired screen
-  revisit: HRX returns
-  source: notes/UPSTREAM-INDEX.md
 - thing: HRX build capability row
   kind: row
   cause: unplanned
@@ -32,18 +27,6 @@
   reason: its comparison arm is the paused HRX build, so the row cannot be judged while HRX is parked
   revisit: HRX returns
   source: scripts/tools/reporting/capability_matrix.py
-- thing: Avalon
-  kind: framework
-  cause: performance
-  reason: it trails stable llama.cpp and lost the paired screen, so the default build is the only one compared
-  revisit: it earns another look
-  source: scripts/download/frameworks/UPDATES-COMPONENTS.md
-- thing: ExLlama family (hipfire, TabbyAPI)
-  kind: framework
-  cause: os
-  reason: both need a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
-  revisit: a Linux host with ROCm and EXL2/EXL3 exists
-  source: notes/OPEN-QUESTIONS.md
 - thing: Piper TTS
   kind: framework
   cause: unplanned
@@ -56,24 +39,6 @@
   reason: AudioCpp generated Kokoro faster in the brief screen, so the alternative runs only in the resident benchmark
   revisit: the resident benchmark stops comparing TTS runtimes
   source: scripts/launchers/audiocpp/RETAINED-TTS.md
-- thing: LocalAI
-  kind: framework
-  cause: os
-  reason: release 4.12.1 publishes no Windows binary, so there is nothing to install here
-  revisit: a Windows release is published
-  source: scripts/download/frameworks/UPDATES-COMPONENTS.md
-- thing: Text generation WebUI
-  kind: framework
-  cause: unplanned
-  reason: it is not installed; a portable Windows zip exists but nothing schedules installing or running it
-  revisit: a model server is installed and exercised
-  source: scripts/download/frameworks/UPDATES-COMPONENTS.md
-- thing: Lemonade Server
-  kind: framework
-  cause: unplanned
-  reason: it ships its own launcher and update path, so only the framework comparison runs it
-  revisit: a model server is installed and exercised
-  source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - thing: Medium/high-context grids
   kind: work
   cause: unplanned

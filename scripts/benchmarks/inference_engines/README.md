@@ -15,7 +15,8 @@ Both arms serve the same Strata Swift IQ2_XS weights with the `strata_profiles` 
 
 ## Engines here
 
-Installed, working, blocked and uninstalled: [LLM engines](LLM-ENGINES.md).
+Membership, status and evidence for every engine: [the roster](GENERATED-LLM-ENGINES.md). Retest procedure
+and per-engine owners: [LLM engines](LLM-ENGINES.md).
 
 ## Loom probe
 

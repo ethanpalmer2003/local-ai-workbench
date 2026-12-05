@@ -8,7 +8,7 @@ from scripts.config import models
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import catalog
 from scripts.config.shared import deferred as parked
-from scripts.config.shared import speech_delivery
+from scripts.config.shared import inference_engines, speech_delivery
 from scripts.launchers import launcher_config as cfg
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.model_checks import requires_model_check
@@ -131,6 +131,18 @@ class LabelVocabularyTests(unittest.TestCase):
         subjects = {subject for subject, _ in capability_matrix.CAPABILITIES}
         named = {entry.subject for entry in entries if entry.subject}
         self.assertLessEqual(named, subjects)
+
+    def test_engines_use_one_status_vocabulary_and_a_parked_one_states_why(self):
+        entries = inference_engines.engines()
+        self.assertTrue(entries)
+        self.assertLessEqual(
+            {entry.status.value for entry in entries}, {item.value for item in inference_engines.EngineStatus}
+        )
+        self.assertEqual(len({entry.engine for entry in entries}), len(entries), "an engine is listed once")
+        for entry in entries:
+            with self.subTest(engine=entry.engine):
+                if entry.status in {inference_engines.EngineStatus.BROKEN, inference_engines.EngineStatus.BLOCKED}:
+                    self.assertTrue(entry.cause and entry.revisit, entry.engine)
 
 
 def _adapter_only() -> set[str]:

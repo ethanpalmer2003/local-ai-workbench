@@ -56,7 +56,7 @@ TTS_TEXTS = (
 # - "whisper" is the practice stack with its other installed recogniser, kept as a third arm so
 #   the recognition choice stays measured instead of being re-probed by hand
 BACKENDS = ("practice", "whisper", "lemonade")
-# - the Lemonade server is parked (`deferred.yaml`), so a run measures the practice stack and whisper.cpp
+# - the Lemonade server is parked (`inference_engines.yaml`), so a run measures the practice stack and whisper.cpp
 #   unless Lemonade is named; `--backend all` stays the explicit way to include it
 DEFAULT_BACKENDS = ("practice", "whisper")
 LEGS = ("chat", "tts", "asr")
