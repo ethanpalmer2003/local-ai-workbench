@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { scanRefusal, unboundedScan } from './deep_scan.js';
 import { destructiveGitRefusal } from './destructive_git.js';
 import { fullRunRefusal } from './full_runs.js';
+import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { LONG_MS, outsideScript, probeRefusal } from './probe_scripts.js';
@@ -66,6 +67,26 @@ test('full gate and suite commands are refused, single checks are not', () => {
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
   assert.equal(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
   assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+});
+
+test('inline Python carrying a newline is refused, a short one-liner is not', () => {
+  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  assert.notEqual(inlinePythonRefusal(shell('python -c "\nimport ast\nprint(1)\n"')), '');
+  assert.notEqual(inlinePythonRefusal(shell("python -c 'for row in rows:\n    print(row)'")), '');
+  assert.equal(inlinePythonRefusal(shell('python -c "print(1)"')), '');
+  assert.equal(inlinePythonRefusal(shell('python -m scripts.review.checks.layout')), '');
+  assert.equal(inlinePythonRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+});
+
+test('a self-written search over the parsed tree is refused', () => {
+  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  // - the exact shape that cost a long run: ast.parse, ast.walk, and itertools.combinations over the results
+  const search =
+    'python -c "import ast, itertools; tree = ast.parse(text); ' +
+    'for combo in itertools.combinations(kinds, 4): pass"';
+  assert.notEqual(selfWrittenComputeRefusal(shell(search)), '');
+  assert.equal(selfWrittenComputeRefusal(shell('python -c "print(1)"')), '');
+  assert.equal(selfWrittenComputeRefusal({ tool: 'write', input: { path: 'notes/TODO.md' } }), '');
 });
 
 test('a destructive git command is refused, and a read-only one is not', () => {
