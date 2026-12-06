@@ -679,11 +679,6 @@ def write_target_issues() -> list[str]:
     return issues
 
 
-def _constants(node: ast.AST) -> list[str]:
-    """Every string constant inside a node, so a `GENERATED` page path can be recognized."""
-    return [item.value for item in ast.walk(node) if isinstance(item, ast.Constant) and isinstance(item.value, str)]
-
-
 def indexed_files(root: Path | None = None) -> frozenset[str]:
     """Every path the commit would carry, staged additions included."""
     directory = root or project_cfg.BASE_DIR

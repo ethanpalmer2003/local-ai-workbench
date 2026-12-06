@@ -37,13 +37,13 @@ class ScratchPath(type(Path())):
         self._gone()
         return super().read_bytes()
 
-    def is_file(self) -> bool:
+    def is_file(self, *, follow_symlinks: bool = True) -> bool:
         self._gone()
-        return super().is_file()
+        return super().is_file(follow_symlinks=follow_symlinks)
 
-    def is_dir(self) -> bool:
+    def is_dir(self, *, follow_symlinks: bool = True) -> bool:
         self._gone()
-        return super().is_dir()
+        return super().is_dir(follow_symlinks=follow_symlinks)
 
     def stat(self, *args, **kwargs):
         self._gone()
@@ -65,8 +65,22 @@ _RELEASED: set[Path] = set()
 
 
 @contextlib.contextmanager
-def removed_on_exit(folder: Path) -> Iterator[ScratchPath]:
-    """Yield a scratch directory and delete it afterwards, failures included."""
+def removed_on_exit(folder: Path) -> Iterator[str]:
+    """Yield a scratch directory path as text and delete it afterwards, failures included."""
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        yield str(folder)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+@contextlib.contextmanager
+def scratch_path(folder: Path) -> Iterator[ScratchPath]:
+    """A scratch folder whose path names the misplaced-assertion mistake when read after the block.
+
+    `removed_on_exit` yields text, which every existing caller expects. A test that holds the folder
+    as a path -- to assert on a file inside it -- uses this one and gets the guard.
+    """
     folder.mkdir(parents=True, exist_ok=True)
     try:
         yield ScratchPath(folder)
