@@ -111,7 +111,7 @@ def targets(only: list[str] | None = None) -> list[BuildTarget]:
 
 
 def buildable(selected: list[BuildTarget]) -> list[BuildTarget]:
-    """The targets a plain build runs; a deferred one waits until it is named."""
+    """The targets a plain build runs. A deferred one waits until it is named."""
     return [target for target in selected if not target.deferred]
 
 
@@ -150,7 +150,7 @@ def source_commit(target: BuildTarget) -> str | None:
 
 
 def status(target: BuildTarget) -> tuple[str, str | None, str | None]:
-    """build state, source commit and last built time; one word a reader can act on."""
+    """build state, source commit and last built time. One word a reader can act on."""
     commit = source_commit(target)
     if commit is None:
         return "source missing", None, None
@@ -190,7 +190,7 @@ def _record(target: BuildTarget, commit: str, seconds: float) -> None:
 
 
 def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: bool = False) -> int:
-    """Build each target where its source exists; returns how many failed."""
+    """Build each target where its source exists. Returns how many failed."""
     failed = 0
     rows: list[tuple[str, str, str]] = []
     for target in targets:
@@ -258,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.build:
         check(selected)
         return 0
-    # - a plain build leaves the deferred arms alone; naming one with --only runs it
+    # - a plain build leaves the deferred arms alone. Naming one with --only runs it
     to_build = selected if args.only else buildable(selected)
     if len(to_build) != len(selected):
         names = ", ".join(target.name for target in selected if target not in to_build)

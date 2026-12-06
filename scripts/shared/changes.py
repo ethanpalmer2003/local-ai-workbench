@@ -1,6 +1,6 @@
 """The upstream copy of a change set, read in one git call for the whole set.
 
-The change sets themselves live in `shared/file_sets.py` beside the other file sets; this module keeps
+The change sets themselves live in `shared/file_sets.py` beside the other file sets. This module keeps
 the upstream-copy reader the code-change judges ask for. `upstream_texts` answers every path from one
 `git cat-file --batch` call, and `committed_paths` answers what `HEAD` touched for the post-commit
 hook. A git command that fails raises `GitError`, because a broken read is not the same answer as an
@@ -26,7 +26,7 @@ def upstream_texts(paths: list[str], root: Path | None = None) -> dict[str, str]
 
     One process answers the whole change set: a `git show` per path costs about 56 ms on this machine,
     which is 28 s over a 500-path rebase. A path git cannot answer for is absent from the result, so a
-    caller reads a missing key as a real change; the command's own failure raises `GitError` instead, so
+    caller reads a missing key as a real change. The command's own failure raises `GitError` instead, so
     a broken read is not mistaken for five hundred edits.
     """
     if not paths:
@@ -45,7 +45,7 @@ def upstream_texts(paths: list[str], root: Path | None = None) -> dict[str, str]
 def split_batch(payload: bytes, paths: list[str]) -> dict[str, str]:
     """Decode `cat-file --batch` output, one header line per path followed by that many bytes.
 
-    A found object's header is `<oid> <type> <size>`; a path git cannot answer for gets its own spec back
+    A found object's header is `<oid> <type> <size>`. A path git cannot answer for gets its own spec back
     with ` missing` appended, which is how a deleted or untracked path arrives.
     """
     texts: dict[str, str] = {}

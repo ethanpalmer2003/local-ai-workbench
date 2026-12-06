@@ -13,7 +13,7 @@ Approved outside-sandbox execution: AppContainer false, administrator false.
 Tests used isolated ports 19193-19195 and stopped only owned services. No packages
 were installed. Shared lifecycle records separate combined startup/model loading,
 warmup, resident requests and cleanup for AudioCpp, Gemma and VAD. The request
-includes paced playback of the saved input; it is not an ASR speed comparison.
+includes paced playback of the saved input. It is not an ASR speed comparison.
 
 Simulated browser contracts cover 512-sample AudioWorklet framing, automatic turn
 submission, chat/TTS routing, French voice selection and microphone cleanup.
@@ -22,13 +22,13 @@ origin/payload rejection, failure cleanup and both gateway route handlers.
 
 The initial native attempt exposed an empty spoken reply when Gemma spent its
 budget thinking. Practice disables thinking and rejects empty spoken replies.
-Test-only Kobold port-alias/readiness issues were corrected; earlier failed
+Test-only Kobold port-alias/readiness issues were corrected. Earlier failed
 artifacts remain preserved.
 
 Actual microphone permission/device capture, acoustic echo, browser playback,
 multilingual/learner accuracy and interruption latency remain unverified.
 Current UI is sequential: recognition receives silence during tutor generation
 and playback, so it does not implement voice interruption. Auto language detection
-uses the English voice; explicit English/Spanish/French selects matching voices.
+uses the English voice. Explicit English/Spanish/French selects matching voices.
 
 Procedure/settings: [ASR turn guide](../../launchers/audiocpp/ASR-VAD.md).

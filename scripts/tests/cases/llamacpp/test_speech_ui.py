@@ -1,4 +1,4 @@
-"""Native UI routing and injection; no model startup or network access."""
+"""Native UI routing and injection. No model startup or network access."""
 
 import subprocess
 import unittest

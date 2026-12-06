@@ -1,4 +1,4 @@
-"""tts catalog compatibility wrapper; edit catalog.json, not this module."""
+"""tts catalog compatibility wrapper. Edit catalog.json, not this module."""
 
 from .catalog import models_for
 

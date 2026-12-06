@@ -8,5 +8,5 @@ in place with `git bundle verify`.
 
 `manifest.json` records each branch, every local-only commit, the remote head it was compared with,
 and whether `git cherry` shows upstream already carrying an equivalent. The bundles exclude
-`53d443cd0` in llama.cpp, the squashed development history that upstream rewrote; that commit exists
+`53d443cd0` in llama.cpp, the squashed development history that upstream rewrote. That commit exists
 only in the local branch and is named here so it is not mistaken for lost work.

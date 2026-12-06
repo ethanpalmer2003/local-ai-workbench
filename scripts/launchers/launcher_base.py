@@ -79,7 +79,7 @@ class GenericStartupServiceSettings:
 
 @dataclass(frozen=True)
 class WorkbenchStartupSettings:
-    """The local dashboard; loopback only and model-free on startup."""
+    """The local dashboard. Loopback only and model-free on startup."""
 
     host: str = "127.0.0.1"
     port: int = 5099
@@ -100,7 +100,7 @@ class LlamacppStartupBuild:
     unsupported_server_args: tuple[str, ...] = ()
 
 
-# - Named llama.cpp builds; selecting one (--llama-cpp-build or
+# - Named llama.cpp builds. Selecting one (--llama-cpp-build or
 #   ACTIVE_LLAMACPP_BUILD) resolves its dir plus build-specific server args
 #   (e.g. spec-decoding flags only the custom build supports)
 # - A raw --llama-cpp-dir bypasses extra_args unless it matches one of these dirs
@@ -129,7 +129,7 @@ LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
         bin_dir=project_cfg.LLAMACPP_ROCM_LEMONADE_DIR,
         # - The Ryzen iGPU is ROCm1 and reports system RAM as free VRAM. The backend initializes
         #   every visible device, so it faults while the context is built even when --device limits
-        #   tensor placement. Hiding the iGPU at the HIP level is what makes b1375 load; index 0 is
+        #   tensor placement. Hiding the iGPU at the HIP level is what makes b1375 load. Index 0 is
         #   the discrete card in --list-devices order.
         env={"HIP_VISIBLE_DEVICES": "0"},
     ),
@@ -148,7 +148,7 @@ LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
 #   environment override, and ROCm still collapses past a 64K read
 #   ([builds](../config/llamacpp/BUILDS.md)).
 LLAMACPP_DEFAULT_BUILD: str = os.environ.get("LLAMACPP_DEFAULT_BUILD") or "vulkan"
-# - Per-use overrides read from the environment; unset means "follow the llama.cpp default"
+# - Per-use overrides read from the environment. Unset means "follow the llama.cpp default"
 LLAMACPP_CODING_BUILD: str | None = os.environ.get("LLAMACPP_CODING_BUILD") or None
 LLAMACPP_EMBEDDINGS_BUILD: str | None = os.environ.get("LLAMACPP_EMBEDDINGS_BUILD") or None
 
@@ -186,14 +186,14 @@ LLAMACPP_INI_DIR = project_cfg.component("llamacpp").config_dir
 # - Unknown keys pass straight through and llama-server rejects them
 
 # - llama-server log threshold (`-lv N`): 0 generic, 1 error, 2 warning, 3 info,
-#   4 trace, 5 debug; messages above the threshold are dropped
+#   4 trace, 5 debug. Messages above the threshold are dropped
 # - 4 records native fit estimates, GPU offload, and buffer allocations for the
-#   shared memory report; 3 omits these details in the installed build
+#   shared memory report. 3 omits these details in the installed build
 
-# - Fixed server flags (keys carry their dashes; see build_cli_args)
+# - Fixed server flags (keys carry their dashes, see build_cli_args)
 # - Flag-only switches are True-valued entries, and build_cli_args emits them bare
 # "--n-cpu-moe": 13
-# CLI flags; request-related flags establish initial server defaults.
+# CLI flags. Request-related flags establish initial server defaults.
 # - a model-specific reasoning effort belongs on the profile, not here: one global value cannot be
 #   right for every chat template, and a template that rejects it fails at startup
 LLAMACPP_SERVER_ARGS = {
@@ -203,14 +203,14 @@ LLAMACPP_SERVER_ARGS = {
     "--reasoning-preserve": True,
 }
 
-# - Native server JSON for AudioCpp; model modes are edited directly in that file
+# - Native server JSON for AudioCpp. Model modes are edited directly in that file
 AUDIOCPP_SERVER_ARGS: dict[str, str] = {"config": str(audio_server_cfg.CONFIG_PATH)}
 
 
-# - "server" = sd-server.exe only (no wrapping); "proxy" adds the prompt-wrapping proxy
+# - "server" = sd-server.exe only (no wrapping). "proxy" adds the prompt-wrapping proxy
 @dataclass(kw_only=True)
 class SdcppStartupRequestServiceSettings(GenericStartupServiceSettings):
-    """Startup and request model defaults; request labels do not hot-swap the checkpoint."""
+    """Startup and request model defaults. Request labels do not hot-swap the checkpoint."""
 
     model: str
     build: str
@@ -227,7 +227,7 @@ SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
 )
 SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
 
-# - Named models -> checkpoint path; the `m` server arg picks which one loads. sd-server.exe loads one
+# - Named models -> checkpoint path. The `m` server arg picks which one loads. sd-server.exe loads one
 #   model at a time, so the proxy's model field is API compatibility rather than hot-swapping
 SDCPP_MODELS = {"nova3d-q4": str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K))}
 SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"
@@ -240,7 +240,7 @@ SDCPP_SERVER_ARGS: dict[str, object] = {
 }
 
 # - llama-server authenticates nothing, but clients that speak the OpenAI API
-#   refuse to send a request without a key; every local client resolves this
+#   refuse to send a request without a key. Every local client resolves this
 #   same name to this same ignored value
 LLAMACPP_API_KEY_ENV = "LLAMACPP_API_KEY"
 LLAMACPP_API_KEY_NOOP = "noop"
@@ -301,7 +301,7 @@ _STRATA_CONFIG_PATH, _STRATA_MODEL_NAME = _strata_profile()
 @dataclass
 class StrataStartupServiceSettings:
     control_dir: Path = project_cfg.component("strata").framework_dir / "control"
-    # - Profile file is the tracked default; its own model_name decides which saved runtime the launcher targets
+    # - Profile file is the tracked default. Its own model_name decides which saved runtime the launcher targets
     config_path: Path = _STRATA_CONFIG_PATH
     model: str = "inkling-2-mini"
     model_name: str = _STRATA_MODEL_NAME
@@ -361,7 +361,7 @@ class DeepseekStartupRequestClientSettings:
     default_context_window: int = contexts.QUICK
     default_max_tokens: int = 32768
     # - the idle timeout covers the gap before the first token, which is where a
-    #   lazily started server spends its whole load; the adapter's own 5 minute
+    #   lazily started server spends its whole load. The adapter's own 5 minute
     #   default is not enough headroom for a cold 27B
     stream_idle_timeout_ms: int = 600000
 

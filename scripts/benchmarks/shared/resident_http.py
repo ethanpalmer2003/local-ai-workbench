@@ -1,4 +1,4 @@
-"""Task-owned persistent HTTP process; independent of task, model and native engine."""
+"""Task-owned persistent HTTP process. Independent of task, model and native engine."""
 
 import os
 import subprocess

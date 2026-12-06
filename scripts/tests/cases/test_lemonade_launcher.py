@@ -1,4 +1,4 @@
-"""Lemonade Server startup configuration; no process is started and no model is loaded."""
+"""Lemonade Server startup configuration. No process is started and no model is loaded."""
 
 import json
 import unittest

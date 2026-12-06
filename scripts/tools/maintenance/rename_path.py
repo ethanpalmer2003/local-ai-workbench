@@ -125,7 +125,7 @@ def move_paths(moves: dict[str, str], *, dry_run: bool, root: Path = ROOT) -> No
 
 
 def text_files(root: Path) -> Iterable[Path]:
-    """Prune the excluded trees while walking; a workspace walk through 700k files takes minutes."""
+    """Prune the excluded trees while walking. A workspace walk through 700k files takes minutes."""
     for folder, subfolders, files in os.walk(root):
         subfolders[:] = [name for name in subfolders if name not in PRUNE]
         for name in files:
@@ -176,7 +176,7 @@ def rewrite_text(
     """Apply every reference form to one file's text, and count the references that changed.
 
     `local` holds the bare basenames of the moved files, which only mean something in a file that
-    sits in the moved file's own directory; a name like `README.md` matched elsewhere is a different file.
+    sits in the moved file's own directory. A name like `README.md` matched elsewhere is a different file.
     Python takes its imports from `rewrite_imports`, the one owner of that syntax, so a module that moved
     to another package is written with the new package rather than the old one and a new name.
     """
@@ -346,7 +346,7 @@ def collapse(package: str, target: str, *, dry_run: bool, root: Path = ROOT) -> 
 
 def leftovers(moves: dict[str, str], *, root: Path = ROOT) -> list[str]:
     """References that survived the rewrite, which a manual review then has to explain."""
-    # - a path is reported wherever it appears; a dotted name only as a whole name, so a longer module
+    # - a path is reported wherever it appears. A dotted name only as a whole name, so a longer module
     #   that merely contains it is not reported as a leftover
     patterns = [
         (pair[0], False) for move, target in moves.items() for pair in reference_forms(move, target, bare=False)
@@ -368,7 +368,7 @@ def dotted_forms_all(moves: dict[str, str]) -> list[DottedPair]:
 
 
 def parse_collapses(values: list[str]) -> list[tuple[str, str]]:
-    """PACKAGE=MODULE.py pairs; the target names the module the collapsed package becomes."""
+    """PACKAGE=MODULE.py pairs. The target names the module the collapsed package becomes."""
     collapses: list[tuple[str, str]] = []
     for value in values:
         package, separator, target = value.partition("=")

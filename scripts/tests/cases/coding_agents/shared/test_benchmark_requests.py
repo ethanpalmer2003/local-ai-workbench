@@ -1,4 +1,4 @@
-"""Usage accounting and streaming relay regressions; no model or GPU required."""
+"""Usage accounting and streaming relay regressions. No model or GPU required."""
 
 import io
 import json
@@ -210,7 +210,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
         self.assertIn("first_output", timing["marks_seconds"])
 
     def test_a_stream_that_outlives_the_deadline_is_aborted(self):
-        # - a trickling backend resets the socket timeout on every read; the deadline still ends it
+        # - a trickling backend resets the socket timeout on every read. The deadline still ends it
         handler = object.__new__(benchmark_requests._BenchmarkRelayHandler)
         handler.wfile = io.BytesIO()
         started = time.perf_counter()

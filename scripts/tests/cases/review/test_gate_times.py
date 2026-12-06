@@ -1,4 +1,4 @@
-"""Gate timings are medians over retained logs; a corrupt file is skipped, not fatal."""
+"""Gate timings are medians over retained logs. A corrupt file is skipped, not fatal."""
 
 import json
 import unittest

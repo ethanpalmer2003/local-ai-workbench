@@ -75,8 +75,8 @@ def render(catalog) -> str:
         lines.append(f"| {row['name']} | {row['stage']} | {cells} | {row['declared']} | {row['tiers']} |")
     lines += [
         "",
-        f"{len(rendered)} speech checkpoints; practice languages are " + ", ".join(cfg.PRACTICE_LANGUAGES) + ".",
-        "`Declared` counts listed languages; `Tiers` names coverage tiers where a checkpoint publishes them.",
+        f"{len(rendered)} speech checkpoints. Practice languages are " + ", ".join(cfg.PRACTICE_LANGUAGES) + ".",
+        "`Declared` counts listed languages. `Tiers` names coverage tiers where a checkpoint publishes them.",
         "Unknown: " + (", ".join(missing) if missing else "none") + ".",
         "",
     ]

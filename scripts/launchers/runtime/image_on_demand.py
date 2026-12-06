@@ -1,4 +1,4 @@
-"""Existing proxies share one residency coordinator; native servers stay running."""
+"""Existing proxies share one residency coordinator. Native servers stay running."""
 
 import subprocess
 import time
@@ -43,7 +43,7 @@ TEXT_REQUESTS = frozenset({"/api/v1/generate", "/api/extra/generate/stream", "/v
 
 
 class ResidencyCoordinator:
-    """FIFO mode changes; same-mode generations may run concurrently."""
+    """FIFO mode changes. Same-mode generations may run concurrently."""
 
     def __init__(self, change: Callable[[str], None], timeout: float):
         self.change, self.timeout = change, timeout

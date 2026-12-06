@@ -24,7 +24,7 @@ def monitor_process(
     phase: Callable[[], str] = lambda: "resident",
     worker_module: str | None = None,
 ):
-    """Reuse CPU/RSS and GPU samplers for one owned process; absent counters stay unknown."""
+    """Reuse CPU/RSS and GPU samplers for one owned process. Absent counters stay unknown."""
 
     launcher_pid = process.pid
     if worker_module:

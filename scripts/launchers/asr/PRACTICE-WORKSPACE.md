@@ -1,14 +1,14 @@
 # Speech workspace
 
-`/practice` shows model and language selectors, conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` shows all settings and diagnostics. Both routes share one [HTML](../../tests/ui/speech.html) document and chat controller; hiding controls does not change model lifecycle or measurements.
+`/practice` shows model and language selectors, conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` shows all settings and diagnostics. Both routes share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
 
-Use [one test launcher](../../../bat/browser/launch_test.bat) for `/test/`; it opens with every stage toggled off, so enable the ones the test needs. This workspace is the only server that serves the page; the AudioCpp proxy is the TTS service it relays speech to, and every stage can be loaded from the page. Practice hides diagnostics.
+Use [one test launcher](../../../bat/browser/launch_test.bat) for `/test/`. It opens with every stage toggled off, so enable the ones the test needs. This workspace is the only server that serves the page. The AudioCpp proxy is the TTS service it relays speech to, and every stage can be loaded from the page. Practice hides diagnostics.
 
 Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MODELS.md).
 
 ## Conversation
 
-- Choose language, CEFR level and brief corrections; type or toggle the microphone
+- Choose language, CEFR level and brief corrections. Type or toggle the microphone
   beside Send/Cancel. Disable auto-send to review recognized text first.
 - Cancel aborts browser requests/playback. Clear also stops capture. Enabled models
   stay loaded until unchecked or unloaded together. Save downloads conversation JSON.
@@ -18,11 +18,11 @@ Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MOD
 
 ## Measurements
 
-- Collapsed initially, newest first. Each row captures the actual model identity;
+- Collapsed initially, newest first. Each row captures the actual model identity
   switching models never relabels history. Unknown older identities say Not recorded.
 - Server rows separate startup/readiness, explicit AudioCpp loading, requests and
-  unload. Inseparable startup/loading is labeled combined; unknown splits stay null.
-  Browser wall times include transfer/cold startup; live-turn time includes capture/VAD.
+  unload. Inseparable startup/loading is labeled combined. Unknown splits stay null.
+  Browser wall times include transfer/cold startup. Live-turn time includes capture/VAD.
 - Dated JSONL evidence in `runs/state/logs/asr/shared/practice-lifecycle-*.jsonl`
   includes model, PID, ownership and execution context. These diagnostics do not
   replace [resident benchmarks](../../benchmarks/README.md).

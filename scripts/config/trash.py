@@ -9,12 +9,12 @@ from scripts.config import project_config as project_cfg
 
 
 def trash_root() -> Path:
-    """The folder holding every dated trash folder; computing it creates nothing."""
+    """The folder holding every dated trash folder. Computing it creates nothing."""
     return project_cfg.BASE_DIR / "trash"
 
 
 def trash_dir(stamp: str | None = None) -> Path:
-    """Today's folder under 	rash_root(); computing it creates nothing."""
+    """Today's folder under 	rash_root(). Computing it creates nothing."""
     return (trash_root() / (stamp or datetime.now().strftime("%Y-%m-%d"))).resolve()
 
 
@@ -28,7 +28,7 @@ def trash_path(name: str) -> Path:
 def archive_path(path: Path, root: Path) -> Path | None:
     """Archive one path under `root` into today's trash folder, refusing anything outside that root.
 
-    Returns where it put the path, for a caller that may have to move it back; None when there was
+    Returns where it put the path, for a caller that may have to move it back. None when there was
     nothing to keep, because the path was absent or empty and is gone.
     """
     path = path.resolve()

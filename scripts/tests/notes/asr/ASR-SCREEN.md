@@ -3,14 +3,14 @@
 Reviewed 2026-10-28. [Capabilities](../../../launchers/asr/CAPABILITIES.md) group all
 21 tracked options by streaming/VAD and installed-model scope. Sixteen have configured
 resident profiles and all sixteen have saved brief checks. Cohere and Granite were checked
-on two synthetic English clips with three repeats each; they are not in the timing table below.
+on two synthetic English clips with three repeats each. They are not in the timing table below.
 [Additional profile setup/checks](ASR-EXTRA-PROFILES.md).
 
 ## Saved warmed screen
 
 One identical 5.3-second synthetic English clip, one measured request after
 warmup per profile. Startup/loading excluded. Approved execution recorded
-AppContainer false, administrator false. HTTP parsing/transfer included;
+AppContainer false, administrator false. HTTP parsing/transfer included
 Sherpa uses in-process C API. Runs were sequential subsets, not randomized pairs.
 
 | Profile | Request ms |
@@ -29,7 +29,7 @@ Sherpa uses in-process C API. Runs were sequential subsets, not randomized pairs
 
 These are unpaced completed-file requests, not streaming first-partial or
 end-of-speech latency. Different conversions/defaults prevent attributing every
-gap to framework efficiency. Transcripts largely agree; practice/practice spelling
+gap to framework efficiency. Transcripts largely agree. Practice/practice spelling
 contributes to the uniform error score. This clip cannot rank recognition quality.
 
 Evidence: NeMo/speech/Parakeet (../../output/asr/shared/resident_compare/unreviewed/1793214073218879900/artifacts/report.json),

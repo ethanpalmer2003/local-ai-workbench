@@ -4,7 +4,7 @@ Screen, not a ranking. Evidence from 2026-11-09 on this machine.
 
 ## What ran
 
-`scripts.benchmarks.media_inputs.comfyui.comfyui_video` ran the saved LTX 2.5 i2v workflow at square-equivalent 640, 24 fps, dynamic VRAM on, sage attention on, with the Q2_K and Q4_K_M Gemma 4 12B encoders paired against the same `LTX25-distilled-DiT-Q3_K_M` UNet. Nine attempts were launched; four produced results rows.
+`scripts.benchmarks.media_inputs.comfyui.comfyui_video` ran the saved LTX 2.5 i2v workflow at square-equivalent 640, 24 fps, dynamic VRAM on, sage attention on, with the Q2_K and Q4_K_M Gemma 4 12B encoders paired against the same `LTX25-distilled-DiT-Q3_K_M` UNet. Nine attempts were launched. Four produced results rows.
 
 | case | encoder | wall | sampler | VAEDecode | process peak | total peak |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -25,6 +25,6 @@ Peaks are sampled lower bounds, not exact maxima. The first 5 s pair (155.9 and 
 
 ## If this holds
 
-640 at 5 s would be the default this machine runs with headroom; 10 s would stay an opt-in for longer clips, and pinned memory would stay off. No default changed.
+640 at 5 s would be the default this machine runs with headroom. 10 s would stay an opt-in for longer clips, and pinned memory would stay off. No default changed.
 
 Evidence: `runs/benchmarks/personal/comfyui/comfyui_video/unreviewed/1794268833104865200` (baseline), `1794269103117986800` (pinned-on), `1794269678150814900` (10 s).

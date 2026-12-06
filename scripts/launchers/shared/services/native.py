@@ -21,7 +21,7 @@ def service_url(port: int) -> str:
 
 
 def service_ready(port: int, path: str = "/health", *, strict: bool = False) -> bool:
-    """Whether the service on this port answers its health path; one owner for the probe."""
+    """Whether the service on this port answers its health path. One owner for the probe."""
     return http_ready(service_url(port) + path, strict=strict)
 
 

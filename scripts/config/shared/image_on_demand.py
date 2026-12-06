@@ -1,4 +1,4 @@
-"""Image-session settings; native APIs own model-management schemas."""
+"""Image-session settings. Native APIs own model-management schemas."""
 
 from dataclasses import dataclass
 

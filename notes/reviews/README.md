@@ -8,7 +8,7 @@ This is a scoped checkpoint, not an exhaustive codebase audit.
 | Area | Current status |
 | --- | --- |
 | [Structure](STRUCTURE-REVIEW.md) | Canonical paths and concise-doc guards active |
-| [Benchmarks](BENCHMARK-MIGRATION.md) | Shared lifecycle active; coverage and comparable quality/resource measurements remain incomplete |
+| [Benchmarks](BENCHMARK-MIGRATION.md) | Shared lifecycle active. Coverage and comparable quality/resource measurements remain incomplete |
 | [Runtime](RUNTIME-CONSOLIDATION.md) | Shared lifecycle, audio, uploads and native binding owners established |
 | [Regressions](REGRESSION-FIXTURE-CONSOLIDATION.md) | Shared fixtures/contracts and explicit non-live/live boundary active |
 
@@ -22,6 +22,6 @@ Dated records, newest first: [Qwen4 PLE modes](QWEN4-PLE-2026-12-04.md), [Loom d
 [upstream Kokoro](UPSTREAM-KOKORO-2026-11-08.md).
 
 Validation evidence belongs in [test status](../../scripts/tests/notes/STATUS-INDEX.md).
-[TODO](../TODO.md) owns pending work. Procedures stay beside code; the
+[TODO](../TODO.md) owns pending work. Procedures stay beside code. The
 [review practice](../../.agents/CHECKS.md#review) owns review practice.
-Keep these pages current-state only; do not append migration narratives or old checks.
+Keep these pages current-state only. Do not append migration narratives or old checks.

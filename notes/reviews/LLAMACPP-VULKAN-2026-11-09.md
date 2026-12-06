@@ -4,7 +4,7 @@ Draft report, not posted. Evidence from 2026-11-09 on this machine.
 
 ## Symptom
 
-The Vulkan build of llama.cpp serves three 256-token generations and then stops answering. The request never returns and the server keeps its port; the last server line is a `sched_graph_realloc` message. Nothing in the response stream arrives, so the benchmark's request timeout is what ends the call.
+The Vulkan build of llama.cpp serves three 256-token generations and then stops answering. The request never returns and the server keeps its port. The last server line is a `sched_graph_realloc` message. Nothing in the response stream arrives, so the benchmark's request timeout is what ends the call.
 
 ## Reproduced with
 

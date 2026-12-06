@@ -1,4 +1,4 @@
-"""Resolve `{AI_ROOT}` in tracked native configs; engines need real absolute paths."""
+"""Resolve `{AI_ROOT}` in tracked native configs. Engines need real absolute paths."""
 
 import json
 from pathlib import Path
@@ -18,7 +18,7 @@ def load_text(path: Path) -> str:
 
 
 def load_json(path: Path) -> dict[str, Any]:
-    """Read a JSON object; every configuration file here is an object.
+    """Read a JSON object. Every configuration file here is an object.
 
     A wrong top-level type is a broken config, so it is raised here where the file is named rather than
     surfacing later as an attribute error in whichever caller read a list.
@@ -30,7 +30,7 @@ def load_json(path: Path) -> dict[str, Any]:
 
 
 def materialize(source: Path, folder: str = "configs") -> Path:
-    """Write a resolved copy under `GENERATED_DIR`; native programs cannot read a placeholder.
+    """Write a resolved copy under `GENERATED_DIR`. Native programs cannot read a placeholder.
 
     A file with nothing to resolve is handed over as it is: copying it would add a second copy of the
     same bytes that can only drift from the tracked one.

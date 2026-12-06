@@ -4,43 +4,43 @@
 - Read [README.md](README.md), [scripts/README.md](scripts/README.md), and the relevant guide.
 
 ## Concise output
-- No greetings or compliments; start with the answer.
-- Number user-facing lists (1, 2, 3); bullets are for notes inside a document, never for a reply.
-- Short lines; state each essential detail once. Explain only non-obvious behavior or required action. Lead with the answer, in the fewest words that carry it; add a table only when comparing, never restate what the reader asked for.
+- No greetings or compliments. Start with the answer.
+- Number user-facing lists (1, 2, 3). Bullets are for notes inside a document, never for a reply.
+- Short lines. State each essential detail once. Explain only non-obvious behavior or required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing, never restate what the reader asked for.
 - Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list each option, and mark the one you recommend. Keep undone work out of the body and summary. A failure names its cause.
 - Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, and what to do next.
 - Caveats are one bulleted `#### Caveats` block after the summary, never prose in the body. Questions and caveats each end with a pointer `-> [#n]` to the body line that carries the detail, and that line ends with the same tag. Tags number from 1 per reply, in body order. A pointer that resolves to no tag is a defect.
-- Use text-safe `[OK]`, `[WARN]`, `[FAIL]`, `->`; bound searches and report truncation.
+- Use text-safe `[OK]`, `[WARN]`, `[FAIL]`, `->`. Bound searches and report truncation.
 
 ## Clarify before acting
-- Ask at once when a request is ambiguous or assumes an invented detail; never guess intent.
+- Ask at once when a request is ambiguous or assumes an invented detail. Never guess intent.
 - Prefer the plain form: write the simplest code that solves the problem. Immutability, generics, protocols or helpers nothing exercises are complexity, not quality.
-- Prefer a maintained dependency over a local substitute; check the installed dependency and the standard library before hand-writing a traversal, and say why if you keep one.
+- Prefer a maintained dependency over a local substitute. Check the installed dependency and the standard library before hand-writing a traversal, and say why if you keep one.
 - When a problem needs the user's judgment, put it in [TODO](notes/TODO.md) with the options and start the next item.
 
 ## Work and permissions
 - Routine reads, Git status/diff/log, static checks and task-owned runs under five minutes are allowed.
-- Get approval for framework installs, model downloads, deletion, persistent services and runs over five minutes; long runners take `--yes` when you asked; prior approval covers the agreed task and retries. Dev-group tools and dependency-group additions need none. Pushing this repository's own branches is routine once a part is finished.
+- Get approval for framework installs, model downloads, deletion, persistent services and runs over five minutes. Long runners take `--yes` when you asked. Prior approval covers the agreed task and retries. Dev-group tools and dependency-group additions need none. Pushing this repository's own branches is routine once a part is finished.
 - Never create or edit issues, pull requests or discussions outside this account.
-- Respect explicit test deferrals; a TODO or saved result never authorizes a live test.
+- Respect explicit test deferrals. A TODO or saved result never authorizes a live test.
 - Fix a defect in code already being touched, then and there. Record a larger unrelated fix as a TODO entry.
-- A failed step names its root cause and the guard that stops it repeating; process failures: [failure modes](.agents/FAILURES.md).
+- A failed step names its root cause and the guard that stops it repeating. Process failures: [failure modes](.agents/FAILURES.md).
 - A broken or blocked claim names the date and the version or commit it was measured on, so a reader can tell a live fault from a stale one.
-- Each invocation uses its current tool policy; earlier approval does not change later defaults.
+- Each invocation uses its current tool policy. Earlier approval does not change later defaults.
 - Before native/GPU work or servers, state execution context via `scripts.launchers.runtime.execution_context` and record it beside the evidence.
 - Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only processes a run started and never stop an unrelated session. Port policy: [shared launcher helpers](scripts/launchers/shared/README.md).
 
 ## Structure and safety
-- Reuse one canonical component key wherever that component owns files, so identity stays consistent across config, catalogs, tests and batches; paths come from `project_config.component()`.
+- Reuse one canonical component key wherever that component owns files, so identity stays consistent across config, catalogs, tests and batches. Paths come from `project_config.component()`.
 - Change, move or remove a model through `python -m scripts.tools.maintenance.model_admin` (`where`, `replace`, `remove`): it edits the owning catalog, regenerates `ids.py`, rewrites references and trashes the weights. [Tools](scripts/tools/README.md).
 - [Folder rules](.agents/FOLDERS.md) own typed bindings, naming and the move checklist. Preserve model identity and shared assets through a move.
-- Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](scripts/tools/maintenance/state_cleanup.py) are the only deletion exception; empty files and directories may be deleted.
-- Preserve the evidence a tracked decision cites and the newest run per capability case; an older run nobody references may move to trash.
-- Use uv; the interpreter and its checks are in [checks](.agents/CHECKS.md). Secrets are in `scripts/.env`, Hugging Face data in `data/huggingface/`.
-- Codex under [.agents/CODEX-HARNESS.md](.agents/CODEX-HARNESS.md): a command refusal is a hard stop; report what must be allowed.
+- Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](scripts/tools/maintenance/state_cleanup.py) are the only deletion exception. Empty files and directories may be deleted.
+- Preserve the evidence a tracked decision cites and the newest run per capability case. An older run nobody references may move to trash.
+- Use uv. The interpreter and its checks are in [checks](.agents/CHECKS.md). Secrets are in `scripts/.env`, Hugging Face data in `data/huggingface/`.
+- Codex under [.agents/CODEX-HARNESS.md](.agents/CODEX-HARNESS.md): a command refusal is a hard stop. Report what must be allowed.
 - Harness permissions and denials: [.agents/DEEPSEEK-HARNESS.md](.agents/DEEPSEEK-HARNESS.md) covers its sandbox, a refused call and the settled workarounds.
 
 ## Guides and checks
-- One owner per procedure, implementation or document; every other mention links to it with an example. Budgets and the review list: [notes conventions](.agents/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](notes/GROUPINGS-INDEX.md), which links the owning constant.
-- Run the structure and docs checks plus allowed import/type checks after structural edits; commands and levels are in [checks](.agents/CHECKS.md). Live, slow or paid checks are opt-in; model-free checks are the default.
-- Detailed rules: [code](.agents/CODE.md), [checks](.agents/CHECKS.md), [review](.agents/REVIEW.md), [skills](.agents/SKILLS.md); agent limits: [restrictions](.agents/RESTRICTIONS.md).
+- One owner per procedure, implementation or document. Every other mention links to it with an example. Budgets and the review list: [notes conventions](.agents/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](notes/GROUPINGS-INDEX.md), which links the owning constant.
+- Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](.agents/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.
+- Detailed rules: [code](.agents/CODE.md), [checks](.agents/CHECKS.md), [review](.agents/REVIEW.md), [skills](.agents/SKILLS.md). Agent limits: [restrictions](.agents/RESTRICTIONS.md).

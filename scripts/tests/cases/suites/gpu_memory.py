@@ -1,4 +1,4 @@
-"""Read-only shared GPU monitor validation; never starts a model server."""
+"""Read-only shared GPU monitor validation. Never starts a model server."""
 
 import argparse
 import json

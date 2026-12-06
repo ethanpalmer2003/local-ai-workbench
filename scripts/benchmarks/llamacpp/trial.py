@@ -1,7 +1,7 @@
 """Shared llama.cpp benchmark trial: free-session guard, speculative config and server lifetime.
 
 - The speculation runners (benchmark_ngram, benchmark_speedbench, benchmark_specspeed) and the profile
-  benchmark repeat this block verbatim; keeping it here is the single owner.
+  benchmark repeat this block verbatim. Keeping it here is the single owner.
 """
 
 import copy
@@ -40,7 +40,7 @@ def post_json(url: str, payload: Mapping[str, object], timeout: float) -> dict[s
 
 
 def await_http(base_url: str, process: subprocess.Popen[bytes], timeout: float) -> None:
-    """llama.cpp answers /health once it can serve; this run's process ends the wait if it dies."""
+    """llama.cpp answers /health once it can serve. This run's process ends the wait if it dies."""
 
     wait_ready(
         lambda: http_ready(base_url + "/health", timeout=2),
@@ -87,9 +87,9 @@ def running_server(
 ) -> Iterator[RunningServer]:
     """Launch one llama.cpp server, wait for readiness, and always tear it down.
 
-    Yields (base_url, command, process). `guard` refuses an occupied test session; `alias`
-    rewrites the --alias argument; `wait=False` hands the server over before it is ready, for a
-    caller that samples the process while it starts; the tree is killed even on failure.
+    Yields (base_url, command, process). `guard` refuses an occupied test session. `alias`
+    rewrites the --alias argument. `wait=False` hands the server over before it is ready, for a
+    caller that samples the process while it starts. The tree is killed even on failure.
     """
     require_native_execution("llama.cpp benchmark")
     command = trial.build_cmd(log)

@@ -1,7 +1,7 @@
 """Bounded microphone sessions shared by both practice gateways.
 
 PCM uploads and polling serialize access to Turns. Stop, idle expiry and gateway
-shutdown own cleanup; no helper starts until the user starts listening.
+shutdown own cleanup. No helper starts until the user starts listening.
 """
 
 import json
@@ -23,7 +23,7 @@ from scripts.launchers.proxy_util import read_request_body, same_workspace_origi
 
 
 def vad_settings(silence_ms: int | None = None):
-    """The VAD settings for one session; a client may shorten or lengthen the silence that ends a turn."""
+    """The VAD settings for one session. A client may shorten or lengthen the silence that ends a turn."""
     if silence_ms is None:
         return cfg.AUDIOCPP_VAD
     if not isinstance(silence_ms, int) or not 200 <= silence_ms <= 1500:
@@ -153,7 +153,7 @@ class Sessions:
                 handler, 400, "This recognizer does not have automatic turns; POST is required", "invalid_request_error"
             )
             return True
-        # Browsers must use this gateway's origin; never let another website start a native helper.
+        # Browsers must use this gateway's origin. Never let another website start a native helper.
         if not same_workspace_origin(handler.headers.get("Origin"), handler.headers.get("Host")):
             send_json_error(handler, 403, "Use the practice page on this server", "invalid_request_error")
             return True

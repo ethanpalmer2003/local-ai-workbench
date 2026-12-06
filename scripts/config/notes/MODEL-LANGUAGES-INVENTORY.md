@@ -24,9 +24,9 @@ No universal `--languages` flag exists. Verified installed commands:
 
 - AudioCpp: `audiocpp_cli.exe --model PATH --inspect` prints `languages=...`.
 - speech.cpp: `speech.exe info PATH --json` includes `languages` without loading weights.
-- NeMo: `nemo-speech.exe model info PATH`; Parakeet: `parakeet-cli.exe info PATH`. Their metadata is not guaranteed to enumerate languages.
-- Whisper's `--language CODE` selects recognition language; it does not list per-checkpoint coverage.
-- Piper voice `.onnx.json` supplies its locale; Sherpa coverage depends on the selected checkpoint/frontend.
+- NeMo: `nemo-speech.exe model info PATH`. Parakeet: `parakeet-cli.exe info PATH`. Their metadata is not guaranteed to enumerate languages.
+- Whisper's `--language CODE` selects recognition language. It does not list per-checkpoint coverage.
+- Piper voice `.onnx.json` supplies its locale. Sherpa coverage depends on the selected checkpoint/frontend.
 
 When adding/updating speech checkpoints, review this catalog against primary cards,
 tokenizer maps and installed metadata. HF language tags alone can be incomplete.

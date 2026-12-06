@@ -1,4 +1,4 @@
-"""A short run never asks; a run expected to pass five minutes asks, and refuses when nobody can answer."""
+"""A short run never asks. A run expected to pass five minutes asks, and refuses when nobody can answer."""
 
 import argparse
 import contextlib

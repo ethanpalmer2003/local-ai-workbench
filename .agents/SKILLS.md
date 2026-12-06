@@ -5,12 +5,12 @@
 - Not loaded by harnesses without a skill loader. Codex is not installed here and shows no loader.
 - This file sits beside `skills/` rather than inside it, so the skills root holds only skill folders.
 - Put outcomes in the skill, not restated documentation: a trigger, a decision order, and a link to the one owner doc.
-- Always-true rules stay in `AGENTS.md`; reference material stays in `.agents/*.md`.
+- Always-true rules stay in `AGENTS.md`. Reference material stays in `.agents/*.md`.
 
 | Skill | Trigger |
 | --- | --- |
 | [code-review](skills/code-review/SKILL.md) | a heavier model reviews finished work before it is presented or merged |
 | [deepseek-harness](skills/deepseek-harness/SKILL.md) | tool call denied, path write/delete fails, piped child fails, shell edit corrupted a file |
-| [docs-writing](skills/docs-writing/SKILL.md) | create, edit or delete Markdown; a fact seems to need a new doc; structure flags links or budgets |
+| [docs-writing](skills/docs-writing/SKILL.md) | create, edit or delete Markdown. A fact seems to need a new doc. Structure flags links or budgets |
 | [publish-repo](skills/publish-repo/SKILL.md) | make the repo public, rewrite history, move local inputs out |
 | [strata-tuning](skills/strata-tuning/SKILL.md) | make Strata faster, choose a profile, compare decode/prefill |

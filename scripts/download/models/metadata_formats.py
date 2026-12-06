@@ -1,4 +1,4 @@
-"""Bounded format/sidecar inspection; no tensor payloads, pickle execution or inference."""
+"""Bounded format/sidecar inspection. No tensor payloads, pickle execution or inference."""
 
 import json
 import math
@@ -14,7 +14,7 @@ JSON_LIMIT = 8 * 1024 * 1024
 
 
 class Inspection(TypedDict):
-    """What a format's own header says; fields a format does not have are absent."""
+    """What a format's own header says. Fields a format does not have are absent."""
 
     format: str
     metadata: dict[str, Any]
@@ -25,7 +25,7 @@ class Inspection(TypedDict):
 
 
 class Sidecar(TypedDict):
-    """A config file found beside a model; a parse failure keeps its path and error."""
+    """A config file found beside a model. A parse failure keeps its path and error."""
 
     path: str
     scope: NotRequired[str]

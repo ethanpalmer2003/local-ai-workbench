@@ -5,7 +5,7 @@
 - engine: llama.cpp
   status: working
   backends: Vulkan (default), ROCm (Lemonade build)
-  evidence: both serve; ROCm needs the Ryzen iGPU hidden and loses prefill above 64K
+  evidence: both serve. ROCm needs the Ryzen iGPU hidden and loses prefill above 64K
   source: scripts/config/llamacpp/BUILDS.md
 - engine: KoboldCpp
   status: working
@@ -15,16 +15,16 @@
 - engine: Lemonade Server
   status: working
   backends: wraps llama.cpp
-  evidence: passed the recorded practice comparison; the row is stale, so re-run it before quoting
+  evidence: passed the recorded practice comparison. The row is stale, so re-run it before quoting
   revisit: a re-run of the practice comparison
 - engine: Strata
   status: working
   backends: ROCm app
-  evidence: serves the 27B arm; slower than llama.cpp on coding
+  evidence: serves the 27B arm. Slower than llama.cpp on coding
 - engine: Avalon
   status: parked
   backends: ROCm/HIP (local build), CUDA upstream
-  evidence: paired screen at 27.6-34.1 tok/s decode, 61-65 prefill; fallback for Flash Next only
+  evidence: paired screen at 27.6-34.1 tok/s decode, 61-65 prefill. Fallback for Flash Next only
   cause: trails stable llama.cpp and lost the paired screen
   revisit: it earns another look
   source: scripts/download/frameworks/shared/other_updates.py
@@ -33,8 +33,8 @@
   backends: RDNA 3 on Windows
   as_of: 2026-12-03, 0.3.0
   evidence: >-
-    loom-run --list_devices=amdgpu lists no device, so loom-serve exits with NOT_FOUND;
-    amdf-info --device=rdna://1 --activate returns Activation: OK but publishes no queue families; the
+    loom-run --list_devices=amdgpu lists no device, so loom-serve exits with NOT_FOUND.
+    amdf-info --device=rdna://1 --activate returns Activation: OK but publishes no queue families. The
     cached Qwen2.5 0.5B port fails lowering on Vulkan and task in 0.3 s
   cause: the AMDF queue discovery is new and still moving
   revisit: file the zero-queue evidence upstream and retest after an update
@@ -44,7 +44,7 @@
   as_of: 2026-12-03, source bef40395
   evidence: >-
     hrx-info reports amdgpu 0 devices with either ROCr DLL and any ROCR_VISIBLE_DEVICES, while HIP
-    hipInfo lists the RX 7800 XT; the three registered fixes drift against that head
+    hipInfo lists the RX 7800 XT. The three registered fixes drift against that head
   cause: HRX's Windows runtime path is the gap
   revisit: build upstream alone first
   source: scripts/config/llamacpp/HRX.md
@@ -52,18 +52,18 @@
   status: parked
   backends: source build
   evidence: >-
-    HRX work is paused by the user; its runtime stays installed and selectable, and nothing schedules a
+    HRX work is paused by the user. Its runtime stays installed and selectable, and nothing schedules a
     probe or a paired screen
   cause: unplanned
   revisit: HRX returns
 - engine: Basalt
   status: blocked
-  evidence: NVIDIA Blackwell (sm_120), CUDA 13; the RX 7800 XT is RDNA3
+  evidence: NVIDIA Blackwell (sm_120), CUDA 13. The RX 7800 XT is RDNA3
   cause: GPU vendor
   revisit: an NVIDIA Blackwell card on this host
 - engine: TensorRT-LLM
   status: blocked
-  evidence: NVIDIA GPU and TensorRT; no AMD backend
+  evidence: NVIDIA GPU and TensorRT. No AMD backend
   cause: GPU vendor
   revisit: an NVIDIA card on this host
 - engine: LocalAI
@@ -82,23 +82,23 @@
   status: trial
   backends: Vulkan
   evidence: >-
-    not installed; a Rust engine on Vulkan that needs a Vulkan 1.3 driver with subgroup size 32, or fixed
+    not installed. A Rust engine on Vulkan that needs a Vulkan 1.3 driver with subgroup size 32, or fixed
     64, and reports device-coherent memory, cooperative matrix and conditional rendering
   note: >-
     known AMD faults are slow decode with CPU-resident experts, a GPU reset during long prefill, and rare
-    NaN logits; a trial starts by proving it starts and serves one installed GGUF
+    NaN logits. A trial starts by proving it starts and serves one installed GGUF
   source: https://github.com/RustingStudio/RustingStrata/blob/main/docs/AMD.md
 - engine: LexiEngine
   status: trial
   backends: Vulkan, CUDA, CPU
   evidence: >-
-    not installed; publishes RX 7900 XTX speeds on Ubuntu and ships as a USB image or a Linux/WSL
+    not installed. Publishes RX 7900 XTX speeds on Ubuntu and ships as a USB image or a Linux/WSL
     install, so a Windows comparison needs WSL2 with GPU passthrough
   note: proprietary source, free for personal and educational use and licensed per instance otherwise
   source: https://github.com/W61k3r/LexiSuite-Releases
 - engine: Text generation WebUI
   status: blocked
-  evidence: not installed; a portable Windows zip exists but nothing schedules installing or running it
+  evidence: not installed. A portable Windows zip exists but nothing schedules installing or running it
   cause: unplanned
   revisit: a model server is installed and exercised
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md

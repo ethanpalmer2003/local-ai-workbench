@@ -3,7 +3,7 @@
 `a or (b and (c or (d and e)))` reads as one sentence with a hinge a reader has to hold in working
 memory, and the fix is the same every time: extract `blocked = b and c` and the condition becomes a
 short list of named facts. A chain inside one operator node (`a or b or c`) stays allowed, because it
-is read in one pass; what the check counts is how deep operator nodes nest. A call or comprehension is
+is read in one pass. What the check counts is how deep operator nodes nest. A call or comprehension is
 one fact whatever it contains, so its inside is not counted.
 """
 
@@ -16,7 +16,7 @@ from scripts.review.lists.sources import check_targets
 # - the first nesting depth the rule refuses: root plus two inside it is the allowance
 MAX_DEPTH = 3
 CONDITIONS = ast.If | ast.While | ast.IfExp
-# - a call or comprehension is one fact whatever it does inside; the rule is about the condition's own hooks
+# - a call or comprehension is one fact whatever it does inside. The rule is about the condition's own hooks
 OPAQUE = ast.Call | ast.Lambda | ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
 
 
@@ -52,7 +52,7 @@ def overlong_conditions(path) -> list[tuple[str, int, int, str]]:
 
 
 def main(paths: list[str] | None = None) -> int:
-    """Report every condition above the nesting limit; exit 1 when one is found."""
+    """Report every condition above the nesting limit. Exit 1 when one is found."""
     targets = check_targets(paths, (".py",)) if paths else check_targets(None, (".py",))
     findings = [item for path in targets for item in overlong_conditions(path)]
     for relative, line, depth, source in findings[:MAX_REPORTED]:

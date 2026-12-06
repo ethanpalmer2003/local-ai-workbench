@@ -1,4 +1,4 @@
-"""Low integrity label check and repair; the ACL calls are mocked, nothing is changed."""
+"""Low integrity label check and repair. The ACL calls are mocked, nothing is changed."""
 
 import tempfile
 import unittest

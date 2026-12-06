@@ -1,4 +1,4 @@
-"""Benchmark uploads use the production serializer; correctness fixtures stay independent."""
+"""Benchmark uploads use the production serializer. Correctness fixtures stay independent."""
 
 from scripts.launchers.shared.transport.multipart import audio_upload
 

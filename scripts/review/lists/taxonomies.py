@@ -174,7 +174,7 @@ def index_drift(taxonomies: dict[str, Taxonomy], path: Path = GROUPINGS_INDEX) -
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Diff every taxonomy pair and the index; a new shared member or a drifted family fails."""
+    """Diff every taxonomy pair and the index. A new shared member or a drifted family fails."""
     _ = argv
     known = build_taxonomies()
     status = 0

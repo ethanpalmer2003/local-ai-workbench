@@ -1,4 +1,4 @@
-"""Canned HTTP responses for requests/urllib callers; never perform network I/O."""
+"""Canned HTTP responses for requests/urllib callers. Never perform network I/O."""
 
 import json
 from collections.abc import Mapping, Sequence

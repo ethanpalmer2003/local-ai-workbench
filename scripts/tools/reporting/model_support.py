@@ -39,7 +39,7 @@ def catalog_rows(term: str, models: Iterable[ModelDownload]) -> Iterator[tuple[s
 
 
 def profile_rows(term: str, installed: dict[str, Path] | None = None) -> Iterator[tuple[str, str, str, str]]:
-    """llama.cpp profiles whose model file names the model; the file is a name, so the catalog resolves it."""
+    """llama.cpp profiles whose model file names the model. The file is a name, so the catalog resolves it."""
     installed = installed or {model.path.name: model.path for model in catalog.load_catalog()}
     for name, profile in sorted(ALL_LLAMACPP_PROFILES.items()):
         if mentions(term, profile.model):

@@ -96,7 +96,7 @@ def _expert_bytes(tensors: list[tuple[int, str]], total: int) -> list[int]:
 
 
 def weight_estimates() -> dict[str, Any]:
-    # - Tensor offsets include alignment padding; do not read tensor payloads.
+    # - Tensor offsets include alignment padding. Do not read tensor payloads.
     with MODEL.open("rb") as stream:
         count, alignment, original_names = _gguf_header(stream)
         tensors = _gguf_tensors(stream, count, original_names)

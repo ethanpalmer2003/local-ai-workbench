@@ -16,7 +16,7 @@ from scripts.launchers import launcher_config as cfg
 
 
 def path_size(path: Path) -> int:
-    """Bytes a file or a folder tree holds, from one scandir pass; an unreadable entry counts as zero."""
+    """Bytes a file or a folder tree holds, from one scandir pass. An unreadable entry counts as zero."""
     try:
         if path.is_file():
             return path.stat().st_size
@@ -41,7 +41,7 @@ def path_size(path: Path) -> int:
 
 
 def _remove(path: Path) -> bool:
-    """Remove one artifact; a locked or vanished entry never counts as freed space."""
+    """Remove one artifact. A locked or vanished entry never counts as freed space."""
     try:
         if path.is_dir():
             shutil.rmtree(path)
@@ -50,7 +50,7 @@ def _remove(path: Path) -> bool:
     except FileNotFoundError:
         return True
     except OSError as error:
-        # - a running service can keep its log open; leave it for the next prune and say why
+        # - a running service can keep its log open. Leave it for the next prune and say why
         print(f"[WARN] Could not remove {path}: {error}")
         return False
     return True
@@ -62,7 +62,7 @@ KEEP_UPDATES = 2
 KEEP_REVIEW_LOGS = 2
 # - every other log area keeps the latest entry and the one before it
 KEEP_LOG_ENTRIES = 2
-# - a PyInstaller extraction lasts one launch, so the count bound matters more than its age; a young one is
+# - a PyInstaller extraction lasts one launch, so the count bound matters more than its age. A young one is
 #   never touched because a running child may still own it. Each copy is ~200 MiB here, so twenty was four GiB.
 KEEP_EXTRACTIONS = 2
 MIN_EXTRACTION_AGE_HOURS = 24
@@ -153,7 +153,7 @@ def prune_review_reports(dry_run: bool) -> tuple[int, int]:
 
 
 def prune_launch_cache(cutoff: float, dry_run: bool) -> tuple[int, int]:
-    """Drop launch scratch entries past the age floor; the directory refills on demand."""
+    """Drop launch scratch entries past the age floor. The directory refills on demand."""
     root = cfg.LAUNCH.temp_dir
     if not root.is_dir():
         return 0, 0
@@ -223,7 +223,7 @@ def prune_cache_root(cutoff: float, dry_run: bool) -> tuple[int, int]:
 
 
 def prune_review_logs(dry_run: bool) -> tuple[int, int]:
-    """Keep the latest gate runs and the one before them; older timings are history nobody reads."""
+    """Keep the latest gate runs and the one before them. Older timings are history nobody reads."""
     root = project_cfg.LOGS_DIR / "shared" / "review"
     if not root.is_dir():
         return 0, 0
@@ -290,12 +290,12 @@ def run_folders(root: Path) -> list[Path]:
 
 
 def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
-    """Suite runs land under `STATE_DIR/test/runs`; keep the newest few per case, because a test that builds
+    """Suite runs land under `STATE_DIR/test/runs`. Keep the newest few per case, because a test that builds
     paths writes a run folder of its own and an age window alone let 62,000 of them accumulate."""
     run_root = project_cfg.STATE_DIR / "temp" / "runs"
     cases: dict[Path, list[Path]] = {}
     for run in run_folders(run_root):
-        # - a run sits under its case's outcome and a date; grouping by the outcome bounds it across days
+        # - a run sits under its case's outcome and a date. Grouping by the outcome bounds it across days
         cases.setdefault(run.parent.parent, []).append(run)
     count = freed = 0
     for runs in cases.values():
@@ -352,7 +352,7 @@ def prune_generated(
         ("aborted download blobs", prune("*.incomplete", downloads, cutoff, dry_run)),
         ("stale download locks", prune("*.lock", downloads, cutoff, dry_run)),
         # - the framework fills this model cache on demand, so its hashed folders are the unit and a
-        #   re-download is the cost; the longer window keeps a repeated comparison warm
+        #   re-download is the cost. The longer window keeps a repeated comparison warm
         ("old suite run folders", _prune_suite_runs(dry_run)),
         ("stray scratch files", prune_scratch_files(cutoff, dry_run)),
         ("old area logs", prune_log_areas(dry_run)),
@@ -370,7 +370,7 @@ def prune_generated(
 
 
 def _extraction_limits(clear_extractions: bool) -> dict[str, int]:
-    """The count and age bound for launch extractions; an explicit clear takes both away."""
+    """The count and age bound for launch extractions. An explicit clear takes both away."""
     if clear_extractions:
         return {"keep": 0, "min_age_hours": 0}
     return {"keep": KEEP_EXTRACTIONS, "min_age_hours": MIN_EXTRACTION_AGE_HOURS}

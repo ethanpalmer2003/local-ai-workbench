@@ -1,6 +1,6 @@
 """How many model requests each live target makes in one suite run, so its cost is a declared number.
 
-One repeat is what `quick_validation.PROBES` asks for; a benchmark run defaults to two. A target whose
+One repeat is what `quick_validation.PROBES` asks for. A benchmark run defaults to two. A target whose
 request count is not a fixed number is listed in `STREAMED` with the reason, because a streamed scenario
 cannot be counted without instrumenting it.
 """

@@ -88,7 +88,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
 
 TOOLS = [
     # - Avalon is an unmodified llama.cpp fork cloned and compiled by hand with cmake.
-    #   The catalog records the upstream so the install is covered; a newer commit is
+    #   The catalog records the upstream so the install is covered. A newer commit is
     #   fast-forwarded, then reported as still needing a build, never as merged patches.
     #   Deferred: the fork trails stable llama.cpp and lost the paired screen, so it is
     #   not checked until it earns another look.
@@ -106,7 +106,7 @@ TOOLS = [
     *benchmark_tools(),
     *pi_tools(),
     # - These four harnesses were retired after the coding benchmark compared them with Pi, which is
-    #   the only client this host launches. Their launchers stay live so any of them starts by hand;
+    #   the only client this host launches. Their launchers stay live so any of them starts by hand
     #   only the update rows and benchmark arms are parked, and `in_use=True` restores the updates.
     ToolSpec("coding_agents/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
     ToolSpec("coding_agents/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
@@ -128,9 +128,9 @@ TOOLS = [
         channel="nightly",
         in_use=False,
     ),
-    # - Lemonade Server is installed with its own launcher; LocalAI and Text generation WebUI are not.
+    # - Lemonade Server is installed with its own launcher. LocalAI and Text generation WebUI are not.
     #   All three stay unmanaged: each ships its own launcher, and [inference_engines.yaml] records why.
-    # - The standalone gaiacpp binary is a release zip; the GAIA desktop installer is larger and updates itself.
+    # - The standalone gaiacpp binary is a release zip. The GAIA desktop installer is larger and updates itself.
     ToolSpec(
         name="gaia/gaiacpp",
         exe="gaiacpp.exe",
@@ -227,9 +227,9 @@ def _checkout_drift(checkout: Path, managed: set[str]) -> tuple[str, str, str, b
 
 
 def checkout_drift(folder: Path, managed: set[str]) -> list[tuple[str, str, str, bool]]:
-    """Checkouts whose HEAD is behind their GitHub origin; the flag marks vendor-managed ones.
+    """Checkouts whose HEAD is behind their GitHub origin. The flag marks vendor-managed ones.
 
-    Each checkout costs one git read and one API call, so a few run at once; the result keeps the
+    Each checkout costs one git read and one API call, so a few run at once. The result keeps the
     sorted folder order so the report does not depend on which reply arrived first.
     """
     if not folder.is_dir():
@@ -242,7 +242,7 @@ def checkout_drift(folder: Path, managed: set[str]) -> list[tuple[str, str, str,
 
 
 def pull_checkout(checkout: Path) -> str:
-    """Fast-forward a single checkout; raises when upstream and local have diverged."""
+    """Fast-forward a single checkout. Raises when upstream and local have diverged."""
     command = ["git", "-c", f"safe.directory={checkout.as_posix()}", "-C", str(checkout)]
     branch = subprocess.run(
         [*command, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, check=False
@@ -269,7 +269,7 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
     """Run the vendor updater attached, under the name that suppresses its self-relaunch.
 
     When the vendor script itself changed, it copies the new one to `_updater_relaunch.bat`, starts it
-    in a second console and exits; that window does the work outside this run's output and stops at
+    in a second console and exits. That window does the work outside this run's output and stops at
     `pause`, so a captured run waits forever. Running our copy under that same name takes the branch
     away: the update runs in this process, robocopy still installs the new script from the clone, and
     stdin is closed so the trailing `pause` cannot wait for a keypress nobody will press.
@@ -281,7 +281,7 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
         shutil.copyfile(exe, guard)
     print("Status: UPDATING IN THIS RUN; vendor output goes to the log")
     try:
-        # - a hidden console keeps the vendor's title and banner out of this run; its output
+        # - a hidden console keeps the vendor's title and banner out of this run. Its output
         #   goes to the captured log, and only a failure tail reaches the terminal
         completed = subprocess.run(
             ["cmd.exe", "/c", str(guard)],
@@ -350,7 +350,7 @@ def process_bat(
         raise shared.UpdateError(f"Updater not found: {exe}")
     code = _run_updater(exe, dest_dir)
     if summary is not None:
-        # - the check recorded an available update; its outcome replaces that line
+        # - the check recorded an available update. Its outcome replaces that line
         summary.discard(tool)
         if code == 0:
             summary.record(tool, "current", "updater finished")

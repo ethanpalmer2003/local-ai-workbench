@@ -85,14 +85,14 @@ def static_get(
 
 
 def workspace_defaults(model: str | None = None) -> dict[str, object]:
-    """Expose selected weights and the common delivery policy; a named model answers with its own."""
+    """Expose selected weights and the common delivery policy. A named model answers with its own."""
 
     plan = tts_plan()
     spec = practice_models.tts_spec()
     voice = cfg.TTS_FAMILY_DEFAULT_VOICE.get(str(spec["family"]), cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     selected = model or spec["id"]
     service = replace(cfg.AUDIOCPP_SERVICE, model=selected, voice=voice)
-    # - the practice model answers with its own configured spec; another model answers with its config entry
+    # - the practice model answers with its own configured spec. Another model answers with its config entry
     result = (
         audiocpp_catalog.runtime_defaults(service, specs=[spec])
         if selected == spec["id"]

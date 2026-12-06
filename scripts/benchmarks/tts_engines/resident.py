@@ -1,4 +1,4 @@
-"""Resident same-voice Piper/Sherpa benchmark; no packages are installed or changed."""
+"""Resident same-voice Piper/Sherpa benchmark. No packages are installed or changed."""
 
 import argparse
 import ctypes as c
@@ -55,7 +55,7 @@ class SherpaVoice:
             config.model.kokoro.lexicon = str(lexicon).encode()
             config.model.kokoro.voices = str(model_cfg.path("tts/sherpa-onnx/kokoro-v1.0-int8/voices")).encode()
             config.model.kokoro.length_scale = 1
-            self.sid = 3  # af_heart in pinned v1.0 table; verify against ONNX metadata before a new revision.
+            self.sid = 3  # af_heart in pinned v1.0 table. Verify against ONNX metadata before a new revision.
         else:
             config.model.vits.model = str(model).encode()
             config.model.vits.tokens = str(tokens).encode()
@@ -213,7 +213,7 @@ def main():
     report_path = run.artifacts / "report.json"
     if report_path.is_file():
         payload = json.loads(report_path.read_text(encoding="utf-8"))
-        # - the outcome folder says unreviewed; the matrix judges the recorded status instead
+        # - the outcome folder says unreviewed. The matrix judges the recorded status instead
         payload["status"] = "failed" if failures else "completed"
         payload["provenance"] = provenance.block(
             subject=str(payload.get("name", "tts_engines/resident")),

@@ -1,8 +1,8 @@
 """Keep Strata's profile folders as junctions into the workspace state tree.
 
 A full installer run can replace the junctions with real folders in the profile. The default
-mode reports the three possible states; `--fix` moves a real folder back into state and recreates
-the junction. Stop the app first; the script refuses to move files while it runs.
+mode reports the three possible states. `--fix` moves a real folder back into state and recreates
+the junction. Stop the app first. The script refuses to move files while it runs.
 """
 
 import argparse

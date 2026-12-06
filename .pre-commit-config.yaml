@@ -31,7 +31,7 @@ repos:
         pass_filenames: true
         types: [text]
         exclude: ^(data|frameworks|trash|state|runs/tests|runs/benchmarks)/
-      # - the commit level checks what the change reaches; the push level checks everything
+      # - the commit level checks what the change reaches. The push level checks everything
       - id: gate-scoped
         name: review gate (scoped)
         entry: .venv/Scripts/python.exe -m scripts.review --commit

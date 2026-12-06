@@ -93,7 +93,7 @@ def default_voice_for(model: str) -> str:
 
 
 def configured_voices() -> list[dict[str, object]]:
-    """One walk of the voice tree for every configured voice; each row names its built clips.
+    """One walk of the voice tree for every configured voice. Each row names its built clips.
 
     `variants` is every reference built for that voice and `default_variant` is the one a clone
     actually uses, so a comparison can show the default rather than guess it.
@@ -193,7 +193,7 @@ def runtime_defaults(
         **voices,
         "proxy_defaults": proxy,
         "inherited_tone": inherited_tone,
-        # - the page's practice view starts on the language-practice voice; the test view starts on this
+        # - the page's practice view starts on the language-practice voice. The test view starts on this
         #   proxy's own service model, so Breeze stays one route away
         "practice_model": cfg.LANGUAGE_PRACTICE.tts_model,
         "model_preset_defaults": preset.request_options if preset else {},
@@ -243,7 +243,7 @@ def resolve_voice_ref(voice_name: str, variant: str | None = None) -> tuple[str,
       tree (e.g. <category>/<voice>/generated/), plus its matching .txt transcript
     - The search starts at the voice's own directory: the input tree also holds every model's
       assets, so walking all of it costs a directory scan per request
-    - `variant` names one built reference (max30, min30, ...); omitted keeps the configured pick
+    - `variant` names one built reference (max30, min30, ...). Omitted keeps the configured pick
     """
     root = Path(cfg.AUDIOCPP_INPUT_DIR)
     folders = [d for d in (*root.glob("*"), *root.glob("*/*")) if d.is_dir() and d.name.lower() == voice_name]
@@ -272,10 +272,10 @@ def configured_models() -> list[dict[str, object]]:
             {
                 "id": spec["id"],
                 "installed": path.is_file(),
-                # - a reference-driven checkpoint clones; the light Ming checkpoint also speaks named voices,
+                # - a reference-driven checkpoint clones. The light Ming checkpoint also speaks named voices,
                 #   which `voice_data` reports as both, so the two capabilities are recorded separately
                 "clone": spec["id"] != cfg.AudiocppModel.BREEZE_DESIGN.value and _accepts_reference(path),
-                # - a checkpoint with a small context refuses a long reference; the launcher states its cap
+                # - a checkpoint with a small context refuses a long reference. The launcher states its cap
                 "reference_seconds_limit": cfg.AUDIOCPP_MODEL_REFERENCE_LIMITS.get(spec["id"]),
             }
         )
@@ -304,7 +304,7 @@ def packaged_spec(path: Path) -> dict[str, Any]:
 
 
 def request_option_names(model: str) -> frozenset[str]:
-    """The request options the installed model declares; empty when its spec names none."""
+    """The request options the installed model declares. Empty when its spec names none."""
     try:
         path = model_cfg.path(model)
     except KeyError:
@@ -316,7 +316,7 @@ def request_option_names(model: str) -> frozenset[str]:
 
 
 def accepted_request_options(model: str) -> frozenset[str]:
-    """Declared options plus the spellings audio.cpp accepts for them; empty when the spec names none."""
+    """Declared options plus the spellings audio.cpp accepts for them. Empty when the spec names none."""
     declared = request_option_names(model)
     return declared | {alias for alias, canonical in REQUEST_OPTION_ALIASES.items() if canonical in declared}
 
@@ -377,7 +377,7 @@ def _voice_option(path: Path) -> dict[str, Any]:
 
 
 def _declares_voice_presets(spec: dict[str, Any]) -> bool:
-    """Whether the model speaks its own named voices; a clone-only checkpoint declares none here."""
+    """Whether the model speaks its own named voices. A clone-only checkpoint declares none here."""
     return spec.get("family") in cfg.TTS_FAMILY_DEFAULT_VOICE
 
 

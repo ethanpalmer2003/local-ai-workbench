@@ -31,7 +31,7 @@ def file_digest(path: Path) -> str:
 def verify(path: Path, model: ModelDownload, expected: int | None = None) -> None:
     """A staged file must match its size and its recorded digest before it can replace anything.
 
-    The catalog's `sha256` is the only proof that a transfer completed as published; the Hub client does
+    The catalog's `sha256` is the only proof that a transfer completed as published. The Hub client does
     not check it for us, so a truncated or corrupted download would otherwise be moved into place as if
     complete. An entry without a recorded digest keeps the size check alone.
     """

@@ -1,4 +1,4 @@
-"""One vocabulary for the text files the review checks read; a new suffix is added here."""
+"""One vocabulary for the text files the review checks read. A new suffix is added here."""
 
 import argparse
 import re
@@ -24,7 +24,7 @@ def text_check_targets(
     """The repository root and the files to scan: the paths given, or every tracked text file.
 
     The two text checks read the same arguments and the same default set, so their entry point is owned
-    once; a file a check must not scan itself is dropped whether it was named or discovered.
+    once. A file a check must not scan itself is dropped whether it was named or discovered.
     """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("paths", nargs="*", help="files to check (default: every tracked text file)")

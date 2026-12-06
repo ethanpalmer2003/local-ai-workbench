@@ -198,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("No matching models; saved inventory was not changed")
     rows = {}
     for index, (key, row) in enumerate(sorted(selected.items()), 1):
-        # Relocated catalog files keep source/evidence identity; old snapshots remain in trash.
+        # Relocated catalog files keep source/evidence identity. Old snapshots remain in trash.
         if key not in saved and Path(key).is_file():
             urls = {item["url"] for item in row["registry"] if item["url"]}
             relocated = [

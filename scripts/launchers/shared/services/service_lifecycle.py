@@ -1,4 +1,4 @@
-"""On-demand service ownership, model residency and phase timing; no framework policy."""
+"""On-demand service ownership, model residency and phase timing. No framework policy."""
 
 import threading
 import time

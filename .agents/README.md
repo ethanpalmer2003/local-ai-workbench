@@ -23,4 +23,4 @@ links here rather than restating a rule.
 - A refused call names its guide instead of leaving a dead end: the deep-scan guard prints this index and
   [code search](CODE-SEARCH.md), so a scan into `data/`, `frameworks/`, `trash/` or `state/` reaches the
   bounded alternative rather than a retry.
-- Skills sit under [skills](skills/), one `SKILL.md` each; [SKILLS.md](SKILLS.md) is their catalog.
+- Skills sit under [skills](skills/), one `SKILL.md` each. [SKILLS.md](SKILLS.md) is their catalog.

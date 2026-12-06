@@ -2,7 +2,7 @@
 
 Documents mode embeds every bullet or sentence and reports section pairs that share at least
 two units (or one long unit). Code mode embeds one function per chunk and reports the pairs
-above a higher threshold. A finding is a pair to review; it never edits a file and does not
+above a higher threshold. A finding is a pair to review. It never edits a file and does not
 gate. Run it as `python -m scripts.review.checks.similarity [--code]`, not in the gate.
 """
 
@@ -158,7 +158,7 @@ def neighbors(vectors: np.ndarray, threshold: float, top: int = NEIGHBORS) -> li
 def findings(
     pairs: list[tuple[float, int, int]], units_: list[dict[str, Any]], require_two: bool = True
 ) -> list[dict[str, Any]]:
-    """Group unit pairs into section pairs; one lucky sentence is not a finding."""
+    """Group unit pairs into section pairs. One lucky sentence is not a finding."""
     grouped: dict[tuple[str, str], list[tuple[float, int, int]]] = defaultdict(list)
     for score, left, right in pairs:
         first, second = units_[left], units_[right]

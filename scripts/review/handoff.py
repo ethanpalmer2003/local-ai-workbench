@@ -3,7 +3,7 @@
 The gate already settles what a light model can fix itself: formatting, lint, spelling, duplicate blocks and
 folder caps all fail there, so this bundle carries only what needs judgment: the shape of the tree, the
 rules that decide quality, and the exact places where no check looks. A reader starts at `HANDOFF.md`, opens
-the ranked files in full, and answers the questions the bundle names; nothing else in the repository is
+the ranked files in full, and answers the questions the bundle names. Nothing else in the repository is
 needed to judge those files.
 
 The measurements here are prompts, never findings: a silent `except` may be deliberate, and a long function
@@ -38,7 +38,7 @@ BUNDLE_NAME = "HANDOFF.md"
 REQUEST_NAME = "REVIEW-REQUEST.md"
 # - a screen older than this, or one that predates this many changed files, no longer describes the tree
 STALE_DAYS = 7
-# - the current bundle and the one it replaced; anything older describes a tree nobody reads
+# - the current bundle and the one it replaced. Anything older describes a tree nobody reads
 HANDOFF_KEEP = 2
 STALE_CHANGES = 25
 DUPLICATE_BASELINE = project_cfg.SCRIPTS_DIR / "review" / "lists" / "duplicate-baseline.json"
@@ -263,7 +263,7 @@ def similarity_evidence(limit: int = 10, root: Path | None = None) -> Similarity
 
     The check needs the embedding model, so this reads whatever the last opt-in run wrote and starts
     nothing itself. The newest run is the answer even when it found no pair, because that is what a clean
-    screen reports; a pair whose file or symbol the tree no longer has is dropped rather than shown, since a
+    screen reports. A pair whose file or symbol the tree no longer has is dropped rather than shown, since a
     reader would otherwise hunt for a function renamed in the commit after the run.
     """
     directory = root or project_cfg.BASE_DIR
@@ -410,7 +410,7 @@ def review_request(records: list[FileRecord], ranked: int = 12) -> list[str]:
 def last_full_run(directory: Path | None = None) -> FullRun | None:
     """The newest recorded validation run, or None when none left a summary behind.
 
-    The logs hold each child's output but not its verdict, so the runner writes one summary beside them;
+    The logs hold each child's output but not its verdict, so the runner writes one summary beside them
     this reads that instead of guessing from a log tail.
     """
     folder = directory or stage_runner.runs_dir(VALIDATION_TITLE)
@@ -620,7 +620,7 @@ def carry_reviews(stale: list[Path], destination: Path) -> list[Path]:
     """Copy a bundle's saved reviews into the current bundle before the old folder moves to trash.
 
     A reviewer's findings are the one file in a bundle this builder did not write, so they outlive the
-    folder they were saved in; the name keeps the bundle they came from, since two reviews can share a name.
+    folder they were saved in. The name keeps the bundle they came from, since two reviews can share a name.
     """
     carried: list[Path] = []
     for folder in stale:
@@ -638,7 +638,7 @@ def carry_reviews(stale: list[Path], destination: Path) -> list[Path]:
 def prune_superseded(destination: Path) -> list[Path]:
     """Move every bundle but the newest two to trash: a handoff is superseded by the next one.
 
-    The folder grows once a day at most, so two cover the current review and the one it replaced; anything
+    The folder grows once a day at most, so two cover the current review and the one it replaced. Anything
     older describes a tree nobody is reading. A saved review inside a stale bundle is copied into the
     current one first, so the reviewer's findings survive the rotation.
     """

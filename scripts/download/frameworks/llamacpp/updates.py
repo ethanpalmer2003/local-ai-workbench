@@ -94,7 +94,7 @@ def rdna_tools() -> tuple[ToolSpec, ...]:
             rebuild_required=True,
             in_use=False,
         ),
-        # - the patch set tracks its own releases; the RDNA build that consumes it is hand-run and parked
+        # - the patch set tracks its own releases. The RDNA build that consumes it is hand-run and parked
         rdna_release.TOOL,
     )
 

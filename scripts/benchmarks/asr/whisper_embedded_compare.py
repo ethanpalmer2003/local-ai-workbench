@@ -166,7 +166,7 @@ def run_block(
 
 
 def _summary_cell(cell: dict[str, Any]) -> str:
-    """One table cell; an engine that produced no sample for a clip is named, not formatted."""
+    """One table cell. An engine that produced no sample for a clip is named, not formatted."""
     seconds, wer = cell["median_seconds"], cell["wer"]
     if seconds is None or wer is None:
         return "unavailable"

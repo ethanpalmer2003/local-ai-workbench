@@ -1,4 +1,4 @@
-"""Language comparison request shaping, corpus hand-off and report math; no server is started."""
+"""Language comparison request shaping, corpus hand-off and report math. No server is started."""
 
 import tempfile
 import unittest

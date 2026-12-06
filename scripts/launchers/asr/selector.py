@@ -27,7 +27,7 @@ class TranscriptionBackend(Protocol):
 
 
 def external(engine: cfg.AsrStartupEngine | None) -> bool:
-    """Whether a separate process transcribes; None means the stack has none, and embedded is Kobold's own."""
+    """Whether a separate process transcribes. None means the stack has none, and embedded is Kobold's own."""
     return engine is not None and engine != cfg.AsrStartupEngine.EMBEDDED
 
 

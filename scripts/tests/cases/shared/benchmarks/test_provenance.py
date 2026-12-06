@@ -19,7 +19,7 @@ COMMIT = "a" * 40
 
 
 def fake_git(command, **_kwargs):
-    """Answer a git call the way a clean checkout would; keep the command for assertions."""
+    """Answer a git call the way a clean checkout would. Keep the command for assertions."""
     if "--show-toplevel" in command:
         return subprocess.CompletedProcess(command, 0, stdout=f"{command[2]}\n")
     output = f"{COMMIT}\n" if "rev-parse" in command else ""

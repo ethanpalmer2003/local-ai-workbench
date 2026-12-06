@@ -1,4 +1,4 @@
-"""Independent PCM fixtures; deliberately do not use production audio encoders."""
+"""Independent PCM fixtures. Deliberately do not use production audio encoders."""
 
 import base64
 import io

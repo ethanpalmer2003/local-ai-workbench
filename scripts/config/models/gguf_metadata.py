@@ -1,4 +1,4 @@
-"""Read scalar/string GGUF metadata without loading model tensors; arrays are skipped."""
+"""Read scalar/string GGUF metadata without loading model tensors. Arrays are skipped."""
 
 import math
 import struct
@@ -100,7 +100,7 @@ def inspect_metadata(
     tensor_index: bool = False,
     full_array_keys: frozenset[str] = frozenset(),
 ) -> GgufInspection:
-    """All header keys and tensor statistics; seek over payloads, never instantiate weights."""
+    """All header keys and tensor statistics. Seek over payloads, never instantiate weights."""
     metadata, tensors, dtypes = {}, [], Counter()
     elements = 0
     with path.open("rb") as stream:

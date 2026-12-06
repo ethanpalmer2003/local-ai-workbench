@@ -4,11 +4,11 @@
 - `remove LABEL --to NEW` is the default replacement: rewrites active references,
   removes the old catalog entry, and moves the old weights to trash. `replace OLD NEW`
   is the same operation under its older name. Strata native configs are a boundary.
-- `remove LABEL --delete-only` removes without a replacement; `--strip-references`
+- `remove LABEL --delete-only` removes without a replacement. `--strip-references`
   deletes standalone label/path lines, while anything left blocks `--apply` unless
   `--force` is given. `--apply` edits catalog.json and regenerates ids.py.
 - `digests --apply` records a missing sha256 from the Hub's LFS oid, but only where
-  the installed file hashes to it; a mismatch is reported and nothing is written.
+  the installed file hashes to it. A mismatch is reported and nothing is written.
 """
 
 import argparse
@@ -134,7 +134,7 @@ def installed_files(model: model_cfg.ModelDownload) -> list[Path]:
     found = [path for path in expected if path.is_file()]
     if found:
         return found
-    # - First shard may already be gone; still collect any surviving shards.
+    # - First shard may already be gone. Still collect any surviving shards.
     return sorted(target.parent.glob(f"{prefix}-*-of-*.gguf")) if target.parent.is_dir() else []
 
 
@@ -512,7 +512,7 @@ def _apply_digests(recorded: dict[str, str]) -> None:
 def command_digests(apply: bool) -> int:
     """Record a missing sha256 from the Hub's LFS oid, after the installed file proves equal.
 
-    The Hub publishes the digest at the pinned revision; the installed copy is hashed first, so a file
+    The Hub publishes the digest at the pinned revision. The installed copy is hashed first, so a file
     that drifted is reported instead of being given a digest it does not have.
     """
     api = huggingface_hub.HfApi(token=project_cfg.HF_TOKEN)

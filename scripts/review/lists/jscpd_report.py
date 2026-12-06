@@ -6,10 +6,10 @@ makes a real check possible instead of an opt-in one.
 
 The floor is deliberately loose: 40 tokens over 3 lines reports a copied helper rather than only a
 copied class. Test files are ignored, because a fixture repeating a setup shape is scaffolding rather
-than a block worth extracting; that one decision removes 121 of 193 findings.
+than a block worth extracting. That one decision removes 121 of 193 findings.
 
 A finding is a file pair plus how many blocks that pair shares, so a new block in a known pair still
-fails. `--update` accepts today's list into the baseline; review it before doing that.
+fails. `--update` accepts today's list into the baseline. Review it before doing that.
 """
 
 import argparse
@@ -75,7 +75,7 @@ def findings(counts: Counter[str]) -> list[str]:
 
 
 def scan() -> int:
-    """Run jscpd, then fail on a new pair; jscpd's own exit code is only about its threshold."""
+    """Run jscpd, then fail on a new pair. Jscpd's own exit code is only about its threshold."""
     if not EXE.is_file():
         print(f"[FAIL] {EXE.relative_to(project_cfg.BASE_DIR).as_posix()} is not installed; run update_frameworks")
         return 1

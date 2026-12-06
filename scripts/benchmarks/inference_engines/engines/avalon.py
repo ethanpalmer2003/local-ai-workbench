@@ -35,11 +35,11 @@ IDENTIFIER = f"avalon/{ALIAS}"
 MODEL_DIR = project_cfg.STRATA_MODELS_DIR / "models" / "swift-IQ2_XS"
 MODEL_FILE = "Swift-Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf"
 
-# - the cache's default expert-size floor is 1 MiB on this GPU; these experts are ~512 KiB
+# - the cache's default expert-size floor is 1 MiB on this GPU. These experts are ~512 KiB
 ENV = {"GGML_CUDA_MOE_CACHE_MIN_EXPERT_KB": "1"}
 
 # - --cache-ram defaults to 0 when the model exceeds RAM, so prompt caching is off
-#   unless it is passed; 1024 MiB covers the ~3025-token prompts plus decoded tails
+#   unless it is passed. 1024 MiB covers the ~3025-token prompts plus decoded tails
 CACHE_RAM_MIB = "1024"
 
 

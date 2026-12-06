@@ -1,4 +1,4 @@
-"""Persistent local WebSocket bridge; normalize NeMo events for shared ASR turns."""
+"""Persistent local WebSocket bridge. Normalize NeMo events for shared ASR turns."""
 
 import base64
 import json

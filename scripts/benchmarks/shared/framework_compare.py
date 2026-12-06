@@ -45,7 +45,7 @@ PROMPTS = (
     "Describe a quiet scouting mission near an enemy facility with a teammate.",
     "Explain why a small local model can still be useful for practicing a language.",
 )
-# - One sentence per language the practice profile speaks. Lemonade asks for its own Kokoro voice;
+# - One sentence per language the practice profile speaks. Lemonade asks for its own Kokoro voice
 #   the practice arm uses the preset of whichever TTS model it serves.
 TTS_TEXTS = (
     ("en", "en-us", "af_heart", "Good morning. I would like a ticket to the city center, please."),
@@ -57,12 +57,12 @@ TTS_TEXTS = (
 #   the recognition choice stays measured instead of being re-probed by hand
 BACKENDS = ("practice", "whisper", "lemonade")
 # - the Lemonade server is parked (`inference_engines.yaml`), so a run measures the practice stack and whisper.cpp
-#   unless Lemonade is named; `--backend all` stays the explicit way to include it
+#   unless Lemonade is named. `--backend all` stays the explicit way to include it
 DEFAULT_BACKENDS = ("practice", "whisper")
 LEGS = ("chat", "tts", "asr")
 # - Ports are taken from the OS per run: a stack left in TIME_WAIT must not fail the next run
 DEFAULT_WEIGHTS = model_cfg.path(cfg.LANGUAGE_PRACTICE.llm_model)
-# - A sentence spoken far too fast or far too slowly is broken speech, not a speed result;
+# - A sentence spoken far too fast or far too slowly is broken speech, not a speed result
 #   the corpus manifest owns the bands, so a new corpus can state its own speaking rate
 CJK_LANGUAGES = frozenset({"ja", "zh", "yue", "ko"})
 SILENCE_RMS = 0.005
@@ -86,7 +86,7 @@ def _sse_json(line: bytes) -> dict[str, Any] | None:
 
 
 def _delta_parts(line: bytes) -> tuple[str | None, str | None]:
-    """Content and reasoning a delta carries; a thinking model streams the latter first."""
+    """Content and reasoning a delta carries. A thinking model streams the latter first."""
     value = _sse_json(line)
     if value is None:
         return None, None
@@ -111,7 +111,7 @@ def _error_text(line: bytes) -> str | None:
 
 
 def stream_chat(served: Served, prompt: str, tokens: int) -> dict[str, Any]:
-    """One streaming completion; the first content delta is the time to first token."""
+    """One streaming completion. The first content delta is the time to first token."""
     payload = {
         "model": served.chat_model,
         "messages": [{"role": "user", "content": prompt}],
@@ -119,7 +119,7 @@ def stream_chat(served: Served, prompt: str, tokens: int) -> dict[str, Any]:
         "temperature": 0,
         "seed": 42,
         "stream": True,
-        # - Both stacks must run with thinking off, as the character and language profiles configure it;
+        # - Both stacks must run with thinking off, as the character and language profiles configure it
         #   without this the wrapped llama.cpp defaults leave a model thinking until the budget ends
         "reasoning_effort": "none",
         "chat_template_kwargs": {"enable_thinking": False},
@@ -222,7 +222,7 @@ def _speech_issues(
 
 
 def _practice_voice(fallback: str) -> str:
-    """The preset voice the practice stack serves; a family without one keeps the caller's id."""
+    """The preset voice the practice stack serves. A family without one keeps the caller's id."""
 
     spec = practice_models.tts_spec()
     return str(cfg.TTS_FAMILY_DEFAULT_VOICE.get(spec["family"], fallback))
@@ -323,7 +323,7 @@ def _pooled(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _asr_leg(served: Served, clips: list[dict[str, Any]]) -> dict[str, Any]:
-    # - Japanese is expected to fail on the practice Nemotron backend (see notes/TODO.md); the row
+    # - Japanese is expected to fail on the practice Nemotron backend (see notes/TODO.md). The row
     #   keeps the upstream reason so the gap stays visible instead of turning into a missing line
     rows = [_asr_row(served, clip) for clip in clips]
     measured = [row for row in rows if row["status"] == "measured"]
@@ -375,7 +375,7 @@ def _chat_summary(results: list[dict[str, Any]]) -> list[str]:
             continue
         rows = [row for row in leg["requests"] if row["chunks"]]
         if not rows:
-            # - A thinking model spends the measured budget before it speaks; that is the answer,
+            # - A thinking model spends the measured budget before it speaks. That is the answer,
             #   not a missing measurement
             note = "thinking only" if any(row.get("reasoning_chunks") for row in leg["requests"]) else "no content"
             lines.append(
@@ -392,7 +392,7 @@ def _chat_summary(results: list[dict[str, Any]]) -> list[str]:
 
 
 def _number(value: float | None, places: int = 2) -> str:
-    """A measurement or a dash; an empty waveform has no rate to divide by."""
+    """A measurement or a dash. An empty waveform has no rate to divide by."""
     return "-" if value is None else f"{value:.{places}f}"
 
 
@@ -445,7 +445,7 @@ def _leg_notes(backend: str, name: str, leg: dict[str, Any]) -> list[str]:
 
 
 def _unavailable(results: list[dict[str, Any]]) -> list[str]:
-    """Why work could not be measured; a capability gap is evidence, not a silent omission."""
+    """Why work could not be measured. A capability gap is evidence, not a silent omission."""
     notes = []
     for result in results:
         if not result["legs"]:
@@ -472,7 +472,7 @@ def _chunk_note(results: list[dict[str, Any]]) -> list[str]:
 
 
 def _script_notes(results: list[dict[str, Any]]) -> list[str]:
-    """Word error rate needs word boundaries; scripts without them are read by character."""
+    """Word error rate needs word boundaries. Scripts without them are read by character."""
     languages = {
         row["language"] for result in results for row in (result["legs"].get("asr") or {}).get("languages") or []
     }

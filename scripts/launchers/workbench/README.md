@@ -30,7 +30,7 @@ loads no model and starts no service.
 
 Start and stop follow ownership. The workbench starts a service as its child through
 `launch_all.service_launches()`, waits for readiness, and stops it with `stop_owned`. A service already
-listening from a batch or another launcher is never adopted or stopped; start refuses it and stop reports
+listening from a batch or another launcher is never adopted or stopped. Start refuses it and stop reports
 that it is not owned.
 
 Load and unload go to the service that owns the model:
@@ -39,7 +39,7 @@ Load and unload go to the service that owns the model:
 | --- | --- | --- |
 | `audiocpp` | `POST /v1/models/load` on the internal port | `POST /v1/models/unload` |
 | `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
-| `llamacpp` | not exposed; the raw server owns its model | stop the service |
+| `llamacpp` | not exposed. The raw server owns its model | stop the service |
 
 KoboldCpp, Strata and the speech practice page are not managed here. A configured service that is disabled
 for the all-stack launch still appears here so it can be started on demand. Only one action runs at a time,
@@ -49,8 +49,8 @@ and a second request is refused.
 
 - The UI reads existing owners: `model_cfg`, `launcher_config`, `launch_util`, `gpu_memory`, `cleanup`
   and the log/generated roots.
-- No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots; the action
+- No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
-- `/test/` stays the owner of speech controls and measurements; the Speech tab embeds it.
+- `/test/` stays the owner of speech controls and measurements. The Speech tab embeds it.
 - The front end is static ES modules, so it needs no Node build or package manager.

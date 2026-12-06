@@ -2,11 +2,11 @@
 
 - Both arms use the `strata_profiles` request contract: 100-function Python
   prefix, 128 output tokens, temperature 0, seed 42, reasoning off
-- Strata keeps its configured features (MTP spec 4, expert cache, int8 KV);
+- Strata keeps its configured features (MTP spec 4, expert cache, int8 KV)
   Avalon runs its own shared MTP head (`draft-mtp`) and expert cache, with
   q8_0 KV to match int8
 - Native timings only (`timings.predicted_per_second` from each server), so
-  the two decode numbers share one scope; feature differences stay explicit
+  the two decode numbers share one scope. Feature differences stay explicit
 - The first measured-prompt sample per arm is discarded: it pays the cold
   expert pages and is not comparable to the rest
 """
@@ -74,7 +74,7 @@ TURNS = [
     "Give a one-paragraph review of the conventions used here.",
 ]
 # - a fixed stand-in for the model's earlier answers, so each turn's prompt is a
-#   byte-exact prefix of the next; the content only has to be stable, not real
+#   byte-exact prefix of the next. The content only has to be stable, not real
 REPLY = "Noted: they all filter with `value % k` and rebuild the list each call."
 
 

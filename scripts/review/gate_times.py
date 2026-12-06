@@ -1,7 +1,7 @@
 """Typical gate section times: medians over the retained run logs, so no doc quotes a guess.
 
 Each gate run writes its per-section seconds beside the report. `runs` is how many runs the figure
-rests on, and it is lower for a section the commit stage defers, because only a push runs those;
+rests on, and it is lower for a section the commit stage defers, because only a push runs those
 `thin` marks a figure from fewer than `ENOUGH_RUNS`, which is one observation rather than a typical
 time and moves with whatever that run happened to do.
 """
@@ -34,7 +34,7 @@ class SectionTime:
 
 
 def summaries(logs_dir: Path | None = None) -> list[dict[str, Any]]:
-    """Every retained gate report that still parses; a partial write is skipped, not failed."""
+    """Every retained gate report that still parses. A partial write is skipped, not failed."""
     reports = []
     for path in sorted((logs_dir or LOG_DIR).glob("*.json")):
         try:
@@ -77,7 +77,7 @@ def stages(reports: list[dict[str, Any]]) -> list[str]:
 
 
 def report(logs_dir: Path | None = None) -> str:
-    """The timing table per stage, for the console or an answer; a thin figure is marked, not hidden."""
+    """The timing table per stage, for the console or an answer. A thin figure is marked, not hidden."""
     reports = summaries(logs_dir)
     blocks = []
     for stage in stages(reports) or [None]:

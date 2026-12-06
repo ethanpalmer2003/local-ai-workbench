@@ -25,18 +25,18 @@ Two lists. The first is answered by a command: if the section fails, the change 
 
 | Question | Move |
 | --- | --- |
-| Standardized: one way per job, no second helper doing the same thing? | Search for the implementation before writing one; [code](CODE.md) names the generic homes |
-| Redundant: the same job, constant, list or paragraph twice? | Compare the literal or the body, not the name; keep one and link the other |
-| Reinventing a library? | Check the pinned dependency, then the stdlib; add the dependency and say what it was |
+| Standardized: one way per job, no second helper doing the same thing? | Search for the implementation before writing one. [code](CODE.md) names the generic homes |
+| Redundant: the same job, constant, list or paragraph twice? | Compare the literal or the body, not the name. Keep one and link the other |
+| Reinventing a library? | Check the pinned dependency, then the stdlib. Add the dependency and say what it was |
 | Owned: one owner per procedure, choice and fact? | A second copy of a rule is a bug even when both copies agree |
-| Grouped: does every value sit in one family with its owner? | [groupings](../notes/GROUPINGS-INDEX.md) indexes the families; a second place for a value is a defect |
-| Bounded and visible: does every long operation have a budget and a heartbeat? | A wait takes a timeout and prints progress; a silent minute is a defect |
-| Selected rather than hardcoded: ports, models, budgets, paths? | A literal in a branch is a defect; configuration owns the value |
-| Applied to every instance: does an existing case still contradict the rule this change introduces? | Bring every existing instance into line in the same change, or do not adopt the rule; a future-only rule leaves two conventions, and the size of the fix is not an argument |
-| Is the evidence still true? | Rerun the command you cite; a number without its context is not evidence |
+| Grouped: does every value sit in one family with its owner? | [groupings](../notes/GROUPINGS-INDEX.md) indexes the families. A second place for a value is a defect |
+| Bounded and visible: does every long operation have a budget and a heartbeat? | A wait takes a timeout and prints progress. A silent minute is a defect |
+| Selected rather than hardcoded: ports, models, budgets, paths? | A literal in a branch is a defect. Configuration owns the value |
+| Applied to every instance: does an existing case still contradict the rule this change introduces? | Bring every existing instance into line in the same change, or do not adopt the rule. A future-only rule leaves two conventions, and the size of the fix is not an argument |
+| Is the evidence still true? | Rerun the command you cite. A number without its context is not evidence |
 
 ## When a question keeps needing a reader
 
-A question that returns in review after review becomes a check, and leaves the second table. Dead code was one: the search took minutes and found eleven definitions, so the dead-code section answers it in under a second. Detection moved to vulture once a measurement showed this repository's own mention count missing the two real findings among 463 files; [dead_code.py](../scripts/review/checks/dead_code.py) keeps the policy that decides which of vulture's findings are actionable.
+A question that returns in review after review becomes a check, and leaves the second table. Dead code was one: the search took minutes and found eleven definitions, so the dead-code section answers it in under a second. Detection moved to vulture once a measurement showed this repository's own mention count missing the two real findings among 463 files. [dead_code.py](../scripts/review/checks/dead_code.py) keeps the policy that decides which of vulture's findings are actionable.
 
 Report a finding with the file, the line and the move that fixes it.

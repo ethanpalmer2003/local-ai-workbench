@@ -4,11 +4,11 @@ Both indexes are snapshots taken by a command: the desktop profile installs no f
 symbol added after the last run reads as missing and an answer about moved code is confidently
 wrong. The call graph is cheap, so it is rebuilt before the commit returns. The architecture graph
 costs about 25 s whatever changed, so it is started detached with a lock and finishes after the
-prompt is back; a docs-only commit skips it. A commit is never failed by an indexer: a missing
+prompt is back. A docs-only commit skips it. A commit is never failed by an indexer: a missing
 binary prints `[SKIP]` and a crash writes its exit code to the run log.
 
 `--labels` names the graph's communities from the folder taxonomy instead of an LLM, which is the
-only route when no model backend is reachable; it rewrites the labels sidecar and regenerates the
+only route when no model backend is reachable. It rewrites the labels sidecar and regenerates the
 report and wiki without touching the graph's code content.
 
 The procedure and its measured cost are in [CODE-SEARCH](../../.agents/CODE-SEARCH.md).
@@ -31,7 +31,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.launch_util import describe_exit
 from scripts.shared import changes, file_sets
 
-# - one display name per role folder; FOLDERS.md owns the roles themselves
+# - one display name per role folder. FOLDERS.md owns the roles themselves
 ROLE_NAMES: dict[str, str] = {
     "bat": "Batch entry",
     "harness": "Harness overlay",
@@ -49,7 +49,7 @@ ROLE_NAMES: dict[str, str] = {
     "": "Repository root",
 }
 
-# - a file directly in a role folder is plumbing, not the role's whole area; these name that root group
+# - a file directly in a role folder is plumbing, not the role's whole area. These name that root group
 ROOT_NAMES: dict[str, str] = {
     "scripts/launchers": "Launcher plumbing",
     "scripts/benchmarks": "Benchmark tooling",
@@ -84,10 +84,10 @@ DISPLAY_NAMES: dict[str, str] = {
     "nanocoder": "NanoCoder",
 }
 
-# - a community this dominant in one name takes that name alone; otherwise the second name joins it
+# - a community this dominant in one name takes that name alone. Otherwise the second name joins it
 DOMINANT_SHARE = 0.6
 
-# - what graphify extracts; a Markdown or YAML commit leaves its graph identical
+# - what graphify extracts. A Markdown or YAML commit leaves its graph identical
 GRAPHIFY_SUFFIXES = frozenset({".py", ".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx"})
 
 # - the shims the two installers write, before PATH is consulted
@@ -128,7 +128,7 @@ def binary(name: str) -> str:
 
 
 def needs_graphify(paths: Sequence[str]) -> bool:
-    """Whether the commit changed a file graphify extracts; an unknown change set counts as yes."""
+    """Whether the commit changed a file graphify extracts. An unknown change set counts as yes."""
     return not paths or any(Path(path).suffix.lower() in GRAPHIFY_SUFFIXES for path in paths)
 
 
@@ -136,7 +136,7 @@ def graphify_commands(tool: str, root: Path) -> tuple[tuple[str, ...], ...]:
     """What graphify needs: extract, then re-cluster so hubs and communities stay current, then
     re-export the wiki so the policy's broad-navigation entry point matches the new graph.
 
-    The export is last because it reads the graph the first two passes just wrote; it costs about
+    The export is last because it reads the graph the first two passes just wrote. It costs about
     a second for ~350 articles.
     """
     graph = project_cfg.GRAPHIFY_OUT_DIR / "graph.json"
@@ -168,8 +168,8 @@ def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binar
 
 
 def _run_commands(commands: Sequence[Sequence[str]], cwd: str | None) -> tuple[int, str]:
-    """Run commands in order, stopping at the first failure; the exit code and its last output line."""
-    # - graphify copies a curated graph into a dated folder before each overwrite; that is 11 MB a day
+    """Run commands in order, stopping at the first failure. The exit code and its last output line."""
+    # - graphify copies a curated graph into a dated folder before each overwrite. That is 11 MB a day
     #   of duplicate graph, and the git baseline plus the graph itself already cover a bad write
     environment = {**os.environ, "GRAPHIFY_NO_BACKUP": "1"}
     code, tail = 0, ""
@@ -208,7 +208,7 @@ def log_path(root: Path) -> Path:
 
 
 def acquire(lock: Path) -> bool:
-    """Whether this process owns the lock; a lock older than the bound was abandoned by a killed run."""
+    """Whether this process owns the lock. A lock older than the bound was abandoned by a killed run."""
     lock.parent.mkdir(parents=True, exist_ok=True)
     for _ in range(2):
         try:
@@ -227,7 +227,7 @@ def acquire(lock: Path) -> bool:
 
 
 def start_graphify(root: Path, lock: Path) -> str:
-    """Start the architecture rebuild detached, so the commit returns first; returns the run log path."""
+    """Start the architecture rebuild detached, so the commit returns first. Returns the run log path."""
     log = log_path(root)
     log.parent.mkdir(parents=True, exist_ok=True)
     command = [sys.executable, "-m", "scripts.tools.refresh_index", "--graphify-only", "--lock", str(lock)]
@@ -272,7 +272,7 @@ def run_graphify(commands: Sequence[Sequence[str]], root: Path, lock: Path | Non
 def default_paths(root: Path) -> list[str]:
     """What to judge with no change set given: the last commit plus anything uncommitted.
 
-    A branch with no upstream has nothing to compare against, so its last commit is the whole answer there;
+    A branch with no upstream has nothing to compare against, so its last commit is the whole answer there
     an indexer must not fail a commit just because the branch is new.
     """
     uncommitted: list[str] = []
@@ -318,7 +318,7 @@ def name_for_path(source: str) -> str:
     for depth in range(min(len(parts), 3), 0, -1):
         role = "/".join(parts[:depth])
         if role in ROLE_NAMES:
-            # - two folder levels after the role keep sibling engines apart; structural buckets are skipped
+            # - two folder levels after the role keep sibling engines apart. Structural buckets are skipped
             rest = [part for part in parts[depth:] if part not in ("cases", "shared")][:2]
             detail = " ".join(display(part) for part in rest)
             if detail:
@@ -361,7 +361,7 @@ def label_graph(root: Path) -> int:
     labels = community_names(json.loads(graph_path.read_text(encoding="utf-8")).get("nodes", []))
     body = json.dumps({str(k): v for k, v in sorted(labels.items())}, indent=2, ensure_ascii=False)
     labels_path.write_text(body + "\n", encoding="utf-8")
-    # - the membership signature describes the previous labels; cluster-only would call them stale
+    # - the membership signature describes the previous labels. Cluster-only would call them stale
     labels_path.with_name(labels_path.name + ".sig").unlink(missing_ok=True)
     tool = binary("graphify")
     if not tool:

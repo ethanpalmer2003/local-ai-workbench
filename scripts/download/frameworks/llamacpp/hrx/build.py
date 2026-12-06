@@ -57,7 +57,7 @@ def run_step(name: str, command: list[str], paths: RunPaths, env: dict[str, str]
 
 
 def stale_cache_message(directory: Path) -> str | None:
-    """A cache recorded under another path makes CMake refuse to configure; name the fix."""
+    """A cache recorded under another path makes CMake refuse to configure. Name the fix."""
     cache = directory / "CMakeCache.txt"
     if not cache.is_file():
         return None
@@ -74,7 +74,7 @@ MIN_CMAKE = (4, 2)
 
 
 def cmake_path() -> str:
-    """The installed CMake; a Windows HRX build needs 4.2 or newer for short object names."""
+    """The installed CMake. A Windows HRX build needs 4.2 or newer for short object names."""
     executable = shutil.which("cmake")
     if executable is None:
         raise RuntimeError("CMake is not on PATH; install 4.2 or newer before building HRX")
@@ -214,7 +214,7 @@ def stage_candidate(paths: RunPaths) -> Path:
     candidate = paths.temp / "bin"
     probe_source = Path(hrx_tensor_probe.__file__).with_suffix(".cpp")
     if not probe_source.is_file():
-        # - the probe source is not tracked; reuse the built one rather than break the candidate
+        # - the probe source is not tracked. Reuse the built one rather than break the candidate
         built = HRX_ROOT / "runtime/hrx-tensor-probe.exe"
         if not built.is_file():
             raise RuntimeError(f"Tensor probe source and installed probe are both missing: {probe_source}")

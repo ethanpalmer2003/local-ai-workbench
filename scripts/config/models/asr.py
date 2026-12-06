@@ -1,4 +1,4 @@
-"""asr catalog compatibility wrapper; edit catalog.json, not this module."""
+"""asr catalog compatibility wrapper. Edit catalog.json, not this module."""
 
 from .catalog import models_for
 

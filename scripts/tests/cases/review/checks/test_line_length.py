@@ -1,4 +1,4 @@
-"""Line length accepts string content and flags code; the limits page shows every rule and its edge."""
+"""Line length accepts string content and flags code. The limits page shows every rule and its edge."""
 
 import tempfile
 import unittest

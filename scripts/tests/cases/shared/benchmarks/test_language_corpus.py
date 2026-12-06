@@ -1,4 +1,4 @@
-"""Pinned corpus manifest, extraction and identity; no network and no native work."""
+"""Pinned corpus manifest, extraction and identity. No network and no native work."""
 
 import hashlib
 import io

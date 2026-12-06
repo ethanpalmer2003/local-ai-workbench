@@ -173,7 +173,7 @@ class CollapseTests(unittest.TestCase):
             (root / "scripts" / "caller.py").write_text(
                 "from scripts.use import impl\nfrom scripts.use.impl import VALUE\n", encoding="utf-8"
             )
-            # - the model-free suite forbids a real process; git is never asked here
+            # - the model-free suite forbids a real process. Git is never asked here
             with patch.object(
                 rename_path.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, stdout="", stderr="")
             ):

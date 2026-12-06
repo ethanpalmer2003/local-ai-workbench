@@ -42,7 +42,7 @@ def configuration(path: Path | None = None) -> Configuration:
 
 
 def inline(paths: list[Path] | None = None) -> list[str]:
-    """Files that carry an inline `noqa`; every suppression belongs in pyproject instead."""
+    """Files that carry an inline `noqa`. Every suppression belongs in pyproject instead."""
     found: list[str] = []
     for path in sorted((project_cfg.BASE_DIR / "scripts").rglob("*.py")) if paths is None else paths:
         if "state" in path.parts or "retired" in path.parts:

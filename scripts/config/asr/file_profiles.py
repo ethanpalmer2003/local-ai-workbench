@@ -1,4 +1,4 @@
-"""File/live ASR CLI profiles; model identities and install paths have one owner."""
+"""File/live ASR CLI profiles. Model identities and install paths have one owner."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -168,7 +168,7 @@ ASR_FILE_PROFILES["audiocpp-ming-audio-tiny"] = FileAsrProfile(
     request_options=MING_REQUEST,
 )
 
-# AudioCpp's fastest Qwen session settings; the spec's cuda_perf preset is CUDA-gated, so the
+# AudioCpp's fastest Qwen session settings. The spec's cuda_perf preset is CUDA-gated, so the
 # equivalent Vulkan options are selected explicitly. Faster on both corpus clips with unchanged text.
 QWEN3_SESSION: dict[str, object] = {
     "attention": "flash",
@@ -202,7 +202,7 @@ ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
     server_executable=binary("audiocpp", "vulkan/audiocpp_server.exe"),
     audio_family="qwen3_asr",
     session_options=QWEN3_SESSION,
-    # - 3 s streaming windows are the first that keep a clause boundary intact; 2 s fragments sentences
+    # - 3 s streaming windows are the first that keep a clause boundary intact. 2 s fragments sentences
     streaming_request_options={"audio_chunk_duration_sec": 3},
 )
 

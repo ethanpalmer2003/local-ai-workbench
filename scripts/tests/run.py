@@ -35,7 +35,7 @@ if __name__ == "__main__":
         if pushing and not python_changed:
             print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
             raise SystemExit(0)
-        # - the scope follows the change; --all and --push run every class, and run.py keeps it exhaustive
+        # - the scope follows the change. --all and --push run every class, and run.py keeps it exhaustive
         try:
             change_set = changed_since_head() if committing else None
         except GitError as error:
@@ -46,7 +46,7 @@ if __name__ == "__main__":
         )
         print(f"[SCOPE] {len(selection.kept)} of {len(TEST_CLASSES)} test classes ({selection.reason})", flush=True)
         if not selection.kept:
-            # - a change set with no Python module runs nothing; pytest with no node ids would collect all
+            # - a change set with no Python module runs nothing. Pytest with no node ids would collect all
             print("[SCOPE] nothing to run; pass --all for every class", flush=True)
             raise SystemExit(0)
         raise SystemExit(frameworks_smoke.main(extra_classes=selection.kept, reason=selection.reason))

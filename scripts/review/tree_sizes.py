@@ -41,7 +41,7 @@ def measure(root: Path) -> tuple[int, int]:
 
 
 def main(arguments: list[str] | None = None) -> int:
-    """Print one row per tree: whether git ignores it always, sizes when asked; exit 1 on a large unignored tree."""
+    """Print one row per tree: whether git ignores it always, sizes when asked. Exit 1 on a large unignored tree."""
     parser = argparse.ArgumentParser(description="List local trees and check their exclusions.")
     parser.add_argument("--measure", action="store_true", help="add sizes and file counts, which takes a pass")
     options = parser.parse_args(arguments)

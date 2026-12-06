@@ -1,4 +1,4 @@
-"""The one bounded wait and the one readiness probe; callers supply the condition and the budget."""
+"""The one bounded wait and the one readiness probe. Callers supply the condition and the budget."""
 
 import subprocess
 import time
@@ -15,12 +15,12 @@ UNAVAILABLE_STATUSES = (502, 503, 504)
 
 
 def backend_unavailable(status: int) -> bool:
-    """Only these answers mean "down or still starting"; every other status is a real defect."""
+    """Only these answers mean "down or still starting". Every other status is a real defect."""
     return status in UNAVAILABLE_STATUSES
 
 
 def http_ready(url: str, *, timeout: float = 1, strict: bool = False) -> bool:
-    """Readiness probe; the two callers differ only in what an unexpected answer means.
+    """Readiness probe. The two callers differ only in what an unexpected answer means.
 
     - default, for polling: a connection problem or any error status is "not ready yet"
     - strict, for a reuse decision: only a gateway saying its backend is unavailable reads as not
@@ -48,9 +48,9 @@ def wait_ready(
     heartbeat_seconds: float = 10,
     fail: Callable[[], str | None] | None = None,
 ) -> None:
-    """Wait until ready; raise TimeoutError at the budget, RuntimeError when the wait is doomed.
+    """Wait until ready. Raise TimeoutError at the budget, RuntimeError when the wait is doomed.
 
-    - process: the owner started by this run; its exit ends the wait immediately.
+    - process: the owner started by this run. Its exit ends the wait immediately.
     - fail: a caller-side abort such as an error collected on another thread.
     - The heartbeat answers what a person watching a slow load actually asks: still progressing?
     """

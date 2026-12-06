@@ -55,7 +55,7 @@ def model_free_boundary() -> Iterator[None]:
 def fixture_processes() -> Iterator[None]:
     """Explicit integration tests only: Python/Node/Git fixtures, never model engines.
 
-    This declaration is reviewed with the test; it is not a child-process sandbox.
+    This declaration is reviewed with the test. It is not a child-process sandbox.
     """
     token = _fixture_processes.set(True)
     try:

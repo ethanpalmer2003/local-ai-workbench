@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from unittest.mock import MagicMock
 
 _POPEN_SPEC = subprocess.Popen
-# Add reusable lifecycle behavior here; individual tests retain scenario assertions.
+# Add reusable lifecycle behavior here. Individual tests retain scenario assertions.
 
 
 def fake_process(*, pid: int = 12345, running: bool = True, exit_code: int = 0, wait_timeouts: int = 0) -> MagicMock:
@@ -46,7 +46,7 @@ def exited_process(*, pid: int = 12345, exit_code: int = 0) -> MagicMock:
 def inspected_process(
     *, pid: int, parent: int = 0, command: Sequence[str] = (), children: Sequence[MagicMock] = ()
 ) -> MagicMock:
-    """Explicit psutil inspection fixture; distinct from Popen lifecycle behavior."""
+    """Explicit psutil inspection fixture. Distinct from Popen lifecycle behavior."""
     import psutil
 
     process = MagicMock(spec=psutil.Process)

@@ -1,6 +1,6 @@
 """Report both code index sizes from their live stores, so no document has to quote them.
 
-Codebase Memory counts come from its sqlite database, Graphify counts from graph.json; either
+Codebase Memory counts come from its sqlite database, Graphify counts from graph.json. Either
 row reports itself missing instead of failing when its store is absent.
 """
 

@@ -47,7 +47,7 @@ def _busy(ports: tuple[int, ...]) -> list[int]:
 
 
 def check(spec: RunSpec) -> list[str]:
-    """Problems that would waste a long run; an empty list means the dry run passes."""
+    """Problems that would waste a long run. An empty list means the dry run passes."""
     problems = [f"missing input: {path}" for path in _missing(spec.requires)]
     problems.extend(f"port {port} is already in use" for port in _busy(spec.ports))
     try:

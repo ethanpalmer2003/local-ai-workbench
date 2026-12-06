@@ -4,7 +4,7 @@ First timing pair for the practice TTS model and the Kokoro baseline it replaced
 Vulkan build, three measured requests after one warmup, WAV output.
 
 Run: `python -m scripts.tests.cases.audiocpp.audiocpp_backend_compare --case supertonic --backend vulkan --repeats 3`
-for the practice model; the Kokoro row below is the retained baseline from the run before that case was parked.
+for the practice model. The Kokoro row below is the retained baseline from the run before that case was parked.
 
 ## Setup
 
@@ -25,7 +25,7 @@ Both models stream after the first request. Supertonic produced 44,100 Hz audio,
 
 ## Limits
 
-- Startup time comes from the health endpoint, which answers before lazy loading; the warmup column
+- Startup time comes from the health endpoint, which answers before lazy loading. The warmup column
   carries the real model load.
 - One English sentence, three samples. Audio duration differs because the two models read at different
   rates, so RTF is the comparable figure.

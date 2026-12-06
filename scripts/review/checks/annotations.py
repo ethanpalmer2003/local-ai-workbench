@@ -1,13 +1,13 @@
 """Signature shape: a nested tuple hides the record it means, and a computed default hides what it holds.
 
 `dict[int, list[tuple[int, str, bool, set[tuple[str, int]], bool]]]` says five things at once and names
-none of them; a dataclass or `NamedTuple` says the same and reads. No maintained tool checks that -
+none of them. A dataclass or `NamedTuple` says the same and reads. No maintained tool checks that -
 ruff, basedpyright, pylint and vulture all stop at whether a type exists, not at whether it is legible -
 so the score is spelled out here: one point per atom, two per level of nesting, two per union member.
-Between `WARN_SCORE` and `MAX_SCORE` the finding is a prompt; above `MAX_SCORE` it fails the gate.
+Between `WARN_SCORE` and `MAX_SCORE` the finding is a prompt. Above `MAX_SCORE` it fails the gate.
 
 The second rule is about the default beside the annotation. A default may be a literal, a tuple of
-literals, `None`, or an empty `frozenset`; it may not be a mutable container, a call, or a read of a
+literals, `None`, or an empty `frozenset`. It may not be a mutable container, a call, or a read of a
 settings object, because every one of those is evaluated once when the module is imported. Pass `None`
 and resolve it in the body instead, where a test can replace it.
 
@@ -175,7 +175,7 @@ def findings(paths: list[Path] | None = None) -> list[Annotation]:
 
 
 def future_imports(paths: list[Path] | None = None) -> list[Path]:
-    """Files that switch annotations to strings; the interpreters here already defer them.
+    """Files that switch annotations to strings. The interpreters here already defer them.
 
     The statement is read as syntax, not as text, so this module and its test can name it.
     """
@@ -198,7 +198,7 @@ def future_imports(paths: list[Path] | None = None) -> list[Path]:
 
 
 def _config_read(node: ast.expr) -> str | None:
-    """A bare `cfg.VALUE` is frozen at import; `cfg.Kind.MEMBER` names a class constant and is fine."""
+    """A bare `cfg.VALUE` is frozen at import. `cfg.Kind.MEMBER` names a class constant and is fine."""
     depth = 0
     root = node
     while isinstance(root, ast.Attribute):
@@ -234,7 +234,7 @@ def _default_problem(node: ast.expr) -> str | None:
 
 
 def _parameters(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[tuple[ast.arg, ast.expr]]:
-    """Every parameter that carries a default, with that default; positional-only ones count too."""
+    """Every parameter that carries a default, with that default. Positional-only ones count too."""
     args = node.args
     positional_args = [*args.posonlyargs, *args.args]
     positional = positional_args[len(positional_args) - len(args.defaults) :] if args.defaults else []
@@ -259,7 +259,7 @@ def _compares_none(node: ast.FunctionDef | ast.AsyncFunctionDef, name: str) -> b
 
 
 def _call_kind(node: ast.Call) -> str:
-    """A no-argument immutable constructor is a constant; a mutable constructor is shared state."""
+    """A no-argument immutable constructor is a constant. A mutable constructor is shared state."""
     if isinstance(node.func, ast.Name):
         if node.func.id in IMMUTABLE_CALLS and not node.args:
             return "immutable"
@@ -329,7 +329,7 @@ def default_census(paths: list[Path] | None = None) -> Counter[str]:
 def unannotated_defaults(paths: list[Path] | None = None) -> list[tuple[str, int, str, str]]:
     """Path, line, function and parameter for every default beside a parameter that states no type.
 
-    A default implies the parameter is optional, so the annotation has to say so as well; this lists the
+    A default implies the parameter is optional, so the annotation has to say so as well. This lists the
     signatures where only the default states it.
     """
     rows = []

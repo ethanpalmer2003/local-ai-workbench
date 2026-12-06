@@ -32,7 +32,7 @@ MAX_LOG_DEPTH = 4
 
 @dataclass(frozen=True)
 class ServiceEndpoint:
-    """One configured service endpoint; the single place its port and role live."""
+    """One configured service endpoint. The single place its port and role live."""
 
     label: str
     role: str

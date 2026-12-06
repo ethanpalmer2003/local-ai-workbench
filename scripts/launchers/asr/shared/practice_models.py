@@ -1,4 +1,4 @@
-"""Practice model catalog and native TTS configuration; paths remain catalog-owned."""
+"""Practice model catalog and native TTS configuration. Paths remain catalog-owned."""
 
 from dataclasses import replace
 from pathlib import Path
@@ -104,7 +104,7 @@ def tts_spec(key: str | None = None) -> dict[str, Any]:
 
 
 def ordered_languages(codes: list[str]) -> list[str]:
-    """Target languages first, then the order the model declares; the sort is stable."""
+    """Target languages first, then the order the model declares. The sort is stable."""
     targets = cfg.PRACTICE_LANGUAGES
     return sorted(codes, key=lambda code: targets.index(code) if code in targets else len(targets))
 
@@ -142,7 +142,7 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
         return payload
 
     if spec["family"] == "supertonic":
-        # - Preset voices live in request options; the language comes from the text, so no locale field.
+        # - Preset voices live in request options. The language comes from the text, so no locale field.
         payload.pop("voice", None)
         options = payload.setdefault("options", {})
         if not isinstance(options, dict):

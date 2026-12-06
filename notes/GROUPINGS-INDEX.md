@@ -4,7 +4,7 @@ Index only: it names the four kinds of grouping and the owner of each, and the v
 
 Four kinds of grouping answer four questions. **What is this?** is a label family, indexed below. **Where may it
 live?** is placement, **when does it run and what may it start?** is the check/run taxonomy, and **how does a
-session run?** is selection; each has one owner and is listed at the end rather than duplicated here.
+session run?** is selection. Each has one owner and is listed at the end rather than duplicated here.
 
 A label is a closed set of values that a second file reads, so the two must agree. It does not matter whether it
 crosses folders: `run outcome` stays inside one benchmark helper that every writer calls, and `catalog role` never
@@ -15,11 +15,11 @@ A new family adds a row here and a constant beside its owner, and the
 
 | Family | Applies to | Decides | Owner |
 | --- | --- | --- | --- |
-| Catalog category | catalog entries | Which model family an entry belongs to, and so which lookup and download scope reads it | `CATEGORIES` in [catalog.py](../scripts/config/models/catalog.py); the values are in [catalog.json](../scripts/config/models/catalog.json) |
+| Catalog category | catalog entries | Which model family an entry belongs to, and so which lookup and download scope reads it | `CATEGORIES` in [catalog.py](../scripts/config/models/catalog.py). The values are in [catalog.json](../scripts/config/models/catalog.json) |
 | Catalog role | weight files | What a file is for | [catalog.json](../scripts/config/models/catalog.json) |
-| Deferred | anything parked: a model, a framework, a build, a row, a runtime, a piece of work | What kind of thing it is, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind` and `DeferredCause` in [deferred.py](../scripts/config/shared/deferred.py); the records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
+| Deferred | anything parked: a model, a framework, a build, a row, a runtime, a piece of work | What kind of thing it is, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind` and `DeferredCause` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
 | Delivery mode | speech clients | How text arrives: incremental, per segment, or once | [speech_delivery.py](../scripts/config/shared/speech_delivery.py) |
-| Engine status | LLM inference engines | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py); the records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
+| Engine status | LLM inference engines | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
 | Language tier | checkpoints | Which languages a model handles well | [model_languages.json](../scripts/config/models/model_languages.json) |
 | Run outcome | saved run folders | Whether the evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
 | Speech class | TTS weights and profiles | The speech floor a profile needs and a model declares | `SpeechClass` in [catalog.py](../scripts/config/models/catalog.py) |
@@ -42,10 +42,10 @@ A new family adds a row here and a constant beside its owner, and the
 
 ## Not a vocabulary
 
-- **Row fields.** A capability row's deferral reason is a field of one owner's table; only the deferral concept is a
+- **Row fields.** A capability row's deferral reason is a field of one owner's table. Only the deferral concept is a
   family, because the parked-work page lists the same things.
 - **Run status** (`completed`, `failed`, `passed`). Each writer sets its own today, so there is no agreed vocabulary
-  to point at; outcome is the label that carries meaning.
+  to point at. Outcome is the label that carries meaning.
 
 ## Principles
 
@@ -58,5 +58,5 @@ A new family adds a row here and a constant beside its owner, and the
 - Values stay in their owner: a constant when the set is fixed, a data file when the rows carry the value themselves
   (deferred records, catalog roles, language tiers), and this page only indexes which is which. A second
   machine-readable copy would drift from the constant that enforces it, and the owners are already importable.
-- A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited; a
+- A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited. A
   page that merely explains the values is prose over the data, not a copy of it.

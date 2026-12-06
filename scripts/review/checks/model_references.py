@@ -11,7 +11,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audiocpp_server
 from scripts.launchers import launcher_config as cfg
 
-# - code that consumes a model asks the catalog; a literal file link here would be a second owner
+# - code that consumes a model asks the catalog. A literal file link here would be a second owner
 LINK_ROOTS = ("launchers", "benchmarks", "tools")
 MODEL_FILE_URL = re.compile(r"https://huggingface\.co/[\w.\-]+/[\w.\-]+/(?:resolve|blob)/")
 
@@ -96,7 +96,7 @@ def provenance_issues(models_in_catalog: dict[str, Any]) -> list[str]:
 
 
 def link_issues() -> list[str]:
-    """A model file link belongs to the catalog or the local overlay; consumer code asks the catalog.
+    """A model file link belongs to the catalog or the local overlay. Consumer code asks the catalog.
 
     Docs and evidence may quote a link, and the download package builds URLs from parsed ones, so only
     the code that resolves and serves models is scanned here.

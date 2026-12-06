@@ -1,4 +1,4 @@
-"""Persistent Windows PDH dedicated-memory counter; avoids per-sample PowerShell startup."""
+"""Persistent Windows PDH dedicated-memory counter. Avoids per-sample PowerShell startup."""
 
 import ctypes
 from ctypes import wintypes

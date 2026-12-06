@@ -99,7 +99,7 @@ def _apply_result(
     key = lookup.get(identity.replace("\\", "/").casefold())
     if key is None:
         return
-    # Raw evidence retains its own scope/status; cold/failed data never becomes resident speed.
+    # Raw evidence retains its own scope/status. Cold/failed data never becomes resident speed.
     entry = _evidence_entry(path, report, result, index, report.get("execution_context"))
     target = records[key].setdefault("measured_metadata", [])
     target[:] = [old for old in target if (old["source"], old["result_index"]) != (entry["source"], index)]
@@ -119,7 +119,7 @@ def _merge_report(
 
 
 def measurements(records: dict[str, dict[str, Any]], paths: Iterable[Path]) -> list[MeasurementError]:
-    """Only explicit checkpoint identities and recorded context; never infer missing memory."""
+    """Only explicit checkpoint identities and recorded context. Never infer missing memory."""
     lookup = _identity_lookup(records)
     errors: list[MeasurementError] = []
     for path in sorted(_evidence_files(paths)):

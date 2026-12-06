@@ -29,7 +29,7 @@ class Candidate:
     lookup: int = 24
     minimum: int = 24
     maximum: int = 64
-    # - the confidence gate: drafting stops once the head is this unsure; 0 means ungated
+    # - the confidence gate: drafting stops once the head is this unsure. 0 means ungated
     p_min: float = 0.0
 
     def options(self) -> dict[str, str]:
@@ -286,7 +286,7 @@ def main() -> None:
     parser.add_argument("--output-tokens", type=int, default=128)
     parser.add_argument("--candidates", nargs="+", choices=[candidate.name for candidate in CANDIDATES])
     parser.add_argument("--profile", default="inkling", help="llama.cpp profile to run under")
-    # - a profile is a model contract; the build is the engine, so the two are chosen apart
+    # - a profile is a model contract. The build is the engine, so the two are chosen apart
     parser.add_argument("--build", help="llama.cpp build name, for example rocm-lemonade; default is the rolling one")
     parser.add_argument("--mtp-depths", nargs="+", type=int, help="sweep spec-draft-n-max over these depths")
     parser.add_argument("--mtp-p-mins", nargs="+", type=float, help="sweep spec-draft-p-min over these gates")

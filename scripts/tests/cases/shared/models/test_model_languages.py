@@ -1,4 +1,4 @@
-"""Speech-language counts, registry coverage and unknown-language semantics; no models loaded."""
+"""Speech-language counts, registry coverage and unknown-language semantics. No models loaded."""
 
 import io
 import json

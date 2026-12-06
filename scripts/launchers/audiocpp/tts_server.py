@@ -13,7 +13,7 @@ from scripts.launchers.runtime import gpu_selection
 def audio_command(
     port: int, spec: dict[str, Any], config_path: Path | None = None, *, backend: str = "cpu"
 ) -> list[str]:
-    """Start AudioCpp for one TTS model; the caller owns which model that is."""
+    """Start AudioCpp for one TTS model. The caller owns which model that is."""
     path = config_path or project_cfg.component("audiocpp").generated_dir / (
         f"tts-{port}.json" if backend == "cpu" else f"tts-{backend}-{port}.json"
     )

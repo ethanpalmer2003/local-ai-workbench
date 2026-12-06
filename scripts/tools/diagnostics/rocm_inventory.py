@@ -197,7 +197,7 @@ def _print(rows: list[Install]) -> None:
     total = sum(row.size_bytes for row in rows)
     referenced = [row for row in rows if row.used_by]
     unreferenced = [row for row in rows if not row.used_by]
-    # - only a full SDK needs installing; a backend folder ships its own ROCm runtime and does not
+    # - only a full SDK needs installing. A backend folder ships its own ROCm runtime and does not
     sdks = [row for row in rows if row.kind == "sdk install"]
     bundled = [row for row in rows if row.kind != "sdk install"]
     print(

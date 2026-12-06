@@ -1,4 +1,4 @@
-"""Explicitly loaded CPU C API; every stream owns and frees its native session."""
+"""Explicitly loaded CPU C API. Every stream owns and frees its native session."""
 
 import ctypes as c
 import re
@@ -11,7 +11,7 @@ from scripts.launchers.shared.native_abi.native_library import NativeLibrary
 
 
 def clean_transcript(text: str) -> str:
-    # This conversion emits its final language token as text; preserve raw output separately.
+    # This conversion emits its final language token as text. Preserve raw output separately.
     return re.sub(r"\s*<[a-z]{2,3}(?:-[A-Za-z0-9]+)*>\s*$", "", text).strip()
 
 

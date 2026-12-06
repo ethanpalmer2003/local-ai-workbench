@@ -1,4 +1,4 @@
-"""Labeled model sources and exact destinations; inactive candidates remain discoverable."""
+"""Labeled model sources and exact destinations. Inactive candidates remain discoverable."""
 
 import argparse
 from pathlib import Path
@@ -36,7 +36,7 @@ def _verify(models: list[ModelDownload]) -> int:
 
     A transfer is checked when it lands, so this is the one question a new transfer cannot answer:
     whether a file installed before that check still matches the digest the catalog records. Nothing
-    is downloaded or moved here; a mismatch is a person's decision, not a rewrite.
+    is downloaded or moved here. A mismatch is a person's decision, not a rewrite.
     """
     rows = []
     for model in models:
@@ -97,7 +97,7 @@ def _matches(model: ModelDownload, args: argparse.Namespace) -> bool:
 
 
 def _installed_text(path: Path) -> str:
-    """An installed file's size in the unit that keeps it readable; a voice tensor is not 0 MiB."""
+    """An installed file's size in the unit that keeps it readable. A voice tensor is not 0 MiB."""
     size = path.stat().st_size
     return f"yes, {size / 2**20:.0f} MiB" if size >= 2**20 else f"yes, {size / 1024:.0f} KiB"
 

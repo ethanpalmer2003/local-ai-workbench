@@ -1,4 +1,4 @@
-"""Only the overlay module resolves local input paths; a direct read anywhere else fails the gate."""
+"""Only the overlay module resolves local input paths. A direct read anywhere else fails the gate."""
 
 import argparse
 from pathlib import Path

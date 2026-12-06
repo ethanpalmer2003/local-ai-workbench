@@ -215,7 +215,7 @@ class TestBoundaries(unittest.TestCase):
         )
 
     def test_a_case_module_names_its_subject_once(self):
-        """The file is `test_<subject>.py`; a subject that starts with "test" would read as test_test_."""
+        """The file is `test_<subject>.py`. A subject that starts with "test" would read as test_test_."""
         doubled = [
             path.relative_to(project_cfg.TEST_CASES_DIR).as_posix()
             for path in project_cfg.TEST_CASES_DIR.rglob("test_test_*.py")

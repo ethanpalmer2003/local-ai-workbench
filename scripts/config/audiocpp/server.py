@@ -1,4 +1,4 @@
-"""Read AudioCpp's editable native JSON base; launch overrides stay in the launcher."""
+"""Read AudioCpp's editable native JSON base. Launch overrides stay in the launcher."""
 
 from pathlib import Path
 from typing import Any

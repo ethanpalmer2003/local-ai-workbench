@@ -2,7 +2,7 @@
 
 The standard is the same for every launcher: no tracked file stores a device ordinal, which is only a
 position in one runtime's enumeration order. A launcher asks its own binary for the list, matches the name
-from `config/shared/hardware.py`, and passes the returned id or index. A missing adapter fails the launch;
+from `config/shared/hardware.py`, and passes the returned id or index. A missing adapter fails the launch
 falling back to index 0 would silently select the integrated GPU.
 """
 
@@ -54,7 +54,7 @@ def devices(text: str) -> list[Device]:
 
 
 def discrete_from_listing(text: str) -> Device:
-    """The listed device whose name is the tracked discrete adapter; a missing one is an error."""
+    """The listed device whose name is the tracked discrete adapter. A missing one is an error."""
     wanted = hardware.discrete_gpu().lower()
     listed = devices(text)
     for device in listed:
@@ -98,7 +98,7 @@ def _llamacpp_peer(build: str) -> Path:
     """A llama.cpp binary that can list devices, for engines that cannot list their own.
 
     Every ggml binary on this machine reads the same Vulkan loader and ICD, so they enumerate the
-    adapters in one order; a startup log from whisper or parakeet confirms the same first device.
+    adapters in one order. A startup log from whisper or parakeet confirms the same first device.
     """
 
     return cfg.LLAMACPP_BUILDS[build].bin_dir / "llama-server.exe"
@@ -130,7 +130,7 @@ def resolve_env(env: Mapping[str, str | None]) -> dict[str, str]:
 
 
 def main(arguments: list[str] | None = None) -> int:
-    """Print the resolved device per engine binary; exit 1 when one cannot find the discrete adapter."""
+    """Print the resolved device per engine binary. Exit 1 when one cannot find the discrete adapter."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binaries", nargs="+", help="engine executables that support --list-devices")
     options = parser.parse_args(arguments)

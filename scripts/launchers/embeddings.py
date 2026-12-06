@@ -1,6 +1,6 @@
 """Embedding server lifecycle: llama.cpp serving the cataloged embedding model.
 
-One server serves the documentation duplicate check; the model and port come from
+One server serves the documentation duplicate check. The model and port come from
 `launcher_config.EMBEDDINGS_SERVER`, and an existing matching server is reused.
 """
 

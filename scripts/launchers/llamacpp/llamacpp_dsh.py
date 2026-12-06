@@ -10,7 +10,7 @@
   `llamacpp` route (line-surgical: comments, `!!js` expressions and every
   other entries keep their content). An unwritable patch is a warning:
   the entry is printed so it can be pasted in by hand
-- Desktop startup is manual; this wrapper only prepares the server and state
+- Desktop startup is manual. This wrapper only prepares the server and state
 - Stdlib only: the harness patch layer carries `!!js` tags that a plain YAML
   round trip would either refuse or rewrite
 """
@@ -52,7 +52,7 @@ def prepare_dsh_env(profile: str | None = None) -> dict[str, str]:
     home = cfg.DEEPSEEK_CLIENT.home
     home.mkdir(parents=True, exist_ok=True)
     if previous_home.resolve() != home.resolve() and previous_home.is_dir():
-        # - seed state once; preserve local updates and leave the original intact
+        # - seed state once. Preserve local updates and leave the original intact
         for source in previous_home.iterdir():
             target = home / source.name
             if target.exists():
@@ -79,7 +79,7 @@ def prepare_dsh_env(profile: str | None = None) -> dict[str, str]:
 
 
 def discover_models(port: int, timeout: float = 5.0) -> list[str]:
-    """Loaded model ids advertised by llama-server; raises RuntimeError on failure"""
+    """Loaded model ids advertised by llama-server. Raises RuntimeError on failure"""
     url = f"{cfg.llama_base_url(port)}/models"
 
     try:

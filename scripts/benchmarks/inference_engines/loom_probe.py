@@ -23,7 +23,7 @@ POLL_SECONDS = 0.5
 
 
 def serve_exe() -> Path:
-    """The wheel's server links the C++ importer; the standalone archive answers `input format 'cxx'`."""
+    """The wheel's server links the C++ importer. The standalone archive answers `input format 'cxx'`."""
     candidates = (
         project_cfg.FRAMEWORKS_DIR / "loom" / "sdk" / "bin" / "loom-serve.exe",
         project_cfg.FRAMEWORKS_DIR / "loom" / "serve" / "loom-serve.exe",
@@ -74,7 +74,7 @@ def await_registration(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> list[Registration]:
-    """Poll the status document until it settles or the budget ends; a failure returns at once."""
+    """Poll the status document until it settles or the budget ends. A failure returns at once."""
     deadline = clock() + seconds
     while True:
         rows = registration(read() or {})
@@ -84,7 +84,7 @@ def await_registration(
 
 
 def reader(port: int, timeout: float = 5.0) -> Callable[[], object]:
-    """A status read for one server port; an unreachable server is not yet an answer."""
+    """A status read for one server port. An unreachable server is not yet an answer."""
 
     def read() -> object:
         try:

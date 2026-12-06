@@ -82,7 +82,7 @@ def git_text(*args: str, root: Path | None = None) -> str:
 
 
 def git_text_or_none(*args: str, root: Path | None = None) -> str | None:
-    """The command's stdout, or None when git fails; callers read that as no evidence."""
+    """The command's stdout, or None when git fails. Callers read that as no evidence."""
     try:
         return git_text(*args, root=root)
     except GitError:
@@ -90,9 +90,9 @@ def git_text_or_none(*args: str, root: Path | None = None) -> str | None:
 
 
 def git_ls_files(root: Path | None = None) -> list[str]:
-    """Every path git lists under `root`, whatever its type; the one listing every set reads.
+    """Every path git lists under `root`, whatever its type. The one listing every set reads.
 
-    Raises `GitError` when git fails, because a broken read is not the same answer as an empty one;
+    Raises `GitError` when git fails, because a broken read is not the same answer as an empty one
     `tracked_files` reads that failure as an empty list.
     """
     base = project_cfg.BASE_DIR if root is None else root
@@ -103,7 +103,7 @@ def git_ls_files(root: Path | None = None) -> list[str]:
     return [name for name in result.stdout.decode("utf-8", errors="replace").split("\0") if name]
 
 
-# - one gate run calls a walker about twenty times; a run holds the listing and each file's text so the
+# - one gate run calls a walker about twenty times. A run holds the listing and each file's text so the
 #   tree is walked and read once instead of per section. Cache is opt-in: a caller that writes then
 #   re-reads (a test, a tool) sees the new tree, because nothing caches outside `cached()`
 _CACHE: dict[str, object] = {}
@@ -112,7 +112,7 @@ _CACHE: dict[str, object] = {}
 def cached() -> contextlib.AbstractContextManager[None]:
     """Hold the listing and file text for one run, then drop them.
 
-    The single-owner callers are the gate and a tool that walks the tree once; a long-lived process
+    The single-owner callers are the gate and a tool that walks the tree once. A long-lived process
     that expects fresh reads must not be inside this block when it writes.
     """
     return _Held()
@@ -144,7 +144,7 @@ def read_text(path: Path, encoding: str = "utf-8", errors: str = "replace") -> s
 
 
 def tracked_files() -> list[Path]:
-    """Every file Git tracks, whatever its type; placement rules read this list."""
+    """Every file Git tracks, whatever its type. Placement rules read this list."""
     held = _CACHE.get("tracked")
     if isinstance(held, list):
         return list(held)
@@ -186,13 +186,13 @@ def maintained_files() -> list[Path]:
 
 
 def is_text(path: str) -> bool:
-    """Whether this path is text we write; generated evidence is ignored by git, not by suffix."""
+    """Whether this path is text we write. Generated evidence is ignored by git, not by suffix."""
     return Path(path).suffix.lower() in TEXT_SUFFIXES
 
 
 def tracked_text_files(root: Path, skip: set[str] | frozenset[str] = frozenset()) -> list[str]:
     """Every tracked file whose content is text we write, minus the check's own fixtures."""
-    # - a deletion is still in the index until it is committed; skip files the tree no longer has
+    # - a deletion is still in the index until it is committed. Skip files the tree no longer has
     return [path for path in git_ls_files(root) if is_text(path) and path not in skip and (root / path).is_file()]
 
 
@@ -202,7 +202,7 @@ def upstream_known(root: Path | None = None) -> bool:
 
 
 def changed_since_head(root: Path | None = None) -> list[str]:
-    """Every path the working tree or the index has changed against `HEAD`; a rename gives both sides."""
+    """Every path the working tree or the index has changed against `HEAD`. A rename gives both sides."""
     paths: list[str] = []
     for line in git_text("status", "--porcelain", root=root).splitlines():
         body = line[3:].strip().strip('"')

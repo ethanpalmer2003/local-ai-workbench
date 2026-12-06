@@ -211,7 +211,7 @@ def ensure_sources(config: CharacterConfig, workspace: CharacterWorkspace) -> Pa
     with zipfile.ZipFile(workspace.archive) as z:
         z.extractall(target)
     record_source(config, workspace)
-    # - the unpacked tree is the source; source.json pins the archive bytes, so the download is not kept
+    # - the unpacked tree is the source. Source.json pins the archive bytes, so the download is not kept
     workspace.archive.unlink(missing_ok=True)
     return directory
 
@@ -275,7 +275,7 @@ def prepare_sources(
     files = voice_files(roots_, excluded, workspace.generated)
     durations = load_durations(durations_path)
 
-    # - only longestAudio actually ranks by duration; precompute durations just for it
+    # - only longestAudio actually ranks by duration. Precompute durations just for it
     #   (longestText ranks by transcript length)
     if "longestAudio" in (preferred, fallback):
         print("Computing durations for duration-based selection...")
@@ -471,7 +471,7 @@ def transcribe_top(files, mapping, cache, durations, excluded, n, empty_path):
 
 
 def source_files(char: str):
-    """(workspace, config, files) for a character without downloading anything; files is None if no audio."""
+    """(workspace, config, files) for a character without downloading anything. Files is None if no audio."""
     config = CHARACTER_CONFIGS[char]
     workspace = CharacterWorkspace(DATA, char, config.category)
     return workspace, config, _source_files(workspace, set(config.exclude))
@@ -639,7 +639,7 @@ def _duplicate_detail(files, directory) -> list[tuple[str, list[str]]]:
 
 
 def _transcript_map(raw, files) -> dict[str, str]:
-    """Cached transcripts win over the sidecar text; both are keyed by normalized audio id."""
+    """Cached transcripts win over the sidecar text. Both are keyed by normalized audio id."""
     mapping = {}
     for k, v in raw.items():
         key = norm_key(k)

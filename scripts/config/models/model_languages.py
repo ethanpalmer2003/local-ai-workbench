@@ -1,4 +1,4 @@
-"""Offline language inventory for registered speech checkpoints; never loads a model.
+"""Offline language inventory for registered speech checkpoints. Never loads a model.
 
 The JSON beside this file is the declaration: what each registry publishes, plus the judgment no
 model reports (tiers, limits, sources). A packaged AudioCpp spec is authoritative for the weight it
@@ -25,7 +25,7 @@ def normalized(code: str) -> str:
 
 
 def packaged_locales(model_id: str) -> list[str] | None:
-    """Locales a packaged AudioCpp spec declares; None when that weight is absent or carries no spec."""
+    """Locales a packaged AudioCpp spec declares. None when that weight is absent or carries no spec."""
 
     model = next((item for item in model_cfg.MODELS if item.label == model_id), None)
     if model is None or not model.path.is_file():

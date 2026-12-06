@@ -11,7 +11,7 @@ It does not silently start a second ASR/TTS server or rebuild AudioCpp.
 **300 ms**, server port **8894**, 16 kHz mono PCM16/512-sample frames and a
 30-second turn limit. Native Silero's default negative-threshold hysteresis applies.
 Streaming thresholds/silence are **session options**, not request options in this
-release. Pre-roll is buffered by the controller; native speech padding is zero.
+release. Pre-roll is buffered by the controller. Native speech padding is zero.
 
 The pinned, SHA-256-verified Silero VAD asset is the AudioCpp VAD entry in the catalog. Other frameworks' Silero GGUFs are not interchangeable.
 

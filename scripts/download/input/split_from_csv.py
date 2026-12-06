@@ -14,7 +14,7 @@ Split a full-length mp3 into per-line clips using a Start,Duration,Text CSV.
     use actual detected silence to decide where a merged "sentence" ends
 - MAX_MERGED_DUR is a hard cap so a spot with no detected silence at all
   can't turn into one giant clip
-- Usage: `python -m scripts.download.input.split_from_csv --voice <id>`; the source recording,
+- Usage: `python -m scripts.download.input.split_from_csv --voice <id>`. The source recording,
   CSV and outputs live under `<input>/audio/<id>/source`
 """
 

@@ -26,7 +26,7 @@ from scripts.launchers.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.llamacpp import llamacpp_profiles as profiles
 from scripts.launchers.runtime import gpu_selection
 
-# - what --dry-run prints for --log-file; a real launch picks a timestamped path
+# - what --dry-run prints for --log-file. A real launch picks a timestamped path
 #   under the same tree. Never a temporary directory: these launchers also run
 #   from the harness terminal, whose sandbox only permits writes in the project
 DRY_RUN_LOG_FILE = project_cfg.component("llamacpp").logs_dir / "llama_server.log"
@@ -72,7 +72,7 @@ class LlamaConfig:
         self.build_env = dict(build.env)
         self.unsupported_server_args = build.unsupported_server_args
         # - a profile names its weights by filename, and every llama.cpp coding model is owned by the catalog's
-        #   coding_models folder; a profile for another storage group would name a path here that does not exist
+        #   coding_models folder. A profile for another storage group would name a path here that does not exist
         self.model: Path = project_cfg.LLMS_CODING_MODELS_DIR / self.profile.model
         self.exe: Path = self.build_dir / "llama-server.exe"
         self.ini_path: Path = cfg.LLAMACPP_INI_DIR / self.profile.ini
@@ -107,7 +107,7 @@ class LlamaConfig:
             return {}
 
         parser = configparser.ConfigParser(interpolation=None, inline_comment_prefixes=("#", ";"))
-        # - the shared INI holds every flag each model would otherwise repeat; a profile INI carries only its
+        # - the shared INI holds every flag each model would otherwise repeat. A profile INI carries only its
         #   own overrides, and llama.cpp's own defaults cover the rest
         parser.read([str(cfg.LLAMACPP_INI_DIR / "defaults.ini"), str(self.ini_path)])
         return {**dict(parser.defaults()), **self.ini_overrides}
@@ -179,7 +179,7 @@ def add_config_args(parser: argparse.ArgumentParser) -> None:
 
 def config_from_args(args: argparse.Namespace, port: int | None = None) -> LlamaConfig:
     """The server configuration an add_config_args CLI describes"""
-    # - a named build that is not on disk is the only selection this refuses; everything else fails where
+    # - a named build that is not on disk is the only selection this refuses. Everything else fails where
     #   llama-server rejects it, so a parked build stays selectable until its directory is gone
     named = cfg.LLAMACPP_BUILDS.get(args.llama_cpp_build) if args.llama_cpp_build else None
     if named is not None and not Path(named.bin_dir).is_dir():
@@ -322,7 +322,7 @@ def launch(
         print(f"[llm] profile args: {profile_extra}")
 
     cmd = [*conf.build_cmd(monitor.log_file), *(extra_args or [])]
-    # - a Vulkan build would otherwise see the integrated adapter too; naming the discrete one is the
+    # - a Vulkan build would otherwise see the integrated adapter too. Naming the discrete one is the
     #   blocker that keeps an accidental iGPU run from passing as a GPU benchmark. Resolved here, not in
     #   build_cmd, so describing a command stays side-effect free
     if (conf.build_dir / "ggml-vulkan.dll").is_file():

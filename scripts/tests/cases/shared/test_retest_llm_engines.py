@@ -1,4 +1,4 @@
-"""The retest sets separate working engines from broken ones; broken is the default."""
+"""The retest sets separate working engines from broken ones. Broken is the default."""
 
 import sys
 import unittest

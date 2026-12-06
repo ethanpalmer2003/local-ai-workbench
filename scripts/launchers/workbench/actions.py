@@ -15,7 +15,7 @@ from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.workbench import api
 from scripts.shared.wait import http_ready, wait_ready
 
-# - Only processes this workbench started are stopped here; one started by a batch or another
+# - Only processes this workbench started are stopped here. One started by a batch or another
 #   launcher is external and stays untouched.
 _owned: dict[str, Popen[Any]] = {}
 _state_lock = threading.RLock()
@@ -174,7 +174,7 @@ def unload(service_id: str) -> dict[str, Any]:
 
 
 def perform(service_id: str, action: str) -> dict[str, Any]:
-    """Run one allowlisted action; a second action while one runs is refused."""
+    """Run one allowlisted action. A second action while one runs is refused."""
     runners: dict[str, Callable[[str], dict[str, Any]]] = {"start": start, "stop": stop, "load": load, "unload": unload}
     if action not in runners:
         raise ValueError(f"Unknown action: {action}")

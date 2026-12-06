@@ -48,7 +48,7 @@ def install_wheel(asset: shared.Asset, destination: Path, temporary: Path, exe_n
 
 
 TOOLS = [
-    # - both stay installed as comparison alternatives; AudioCpp is the selected runtime,
+    # - both stay installed as comparison alternatives. AudioCpp is the selected runtime,
     #   so nothing updates them until that changes
     ToolSpec(
         "tts/sherpa-onnx",

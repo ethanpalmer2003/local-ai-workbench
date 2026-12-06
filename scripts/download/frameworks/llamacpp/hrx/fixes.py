@@ -86,7 +86,7 @@ def apply(fix: Fix) -> None:
 
 
 def ensure() -> int:
-    """Apply every fix that is still needed; return the count that could not be applied."""
+    """Apply every fix that is still needed. Return the count that could not be applied."""
     failures = 0
     for fix in records():
         current = state(fix)

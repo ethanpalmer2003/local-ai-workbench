@@ -16,7 +16,7 @@ from scripts.launchers.proxy_util import send_bytes
 STREAM_PATH = "/api/extra/generate/stream"
 GENERATE_PATHS = (STREAM_PATH, "/api/v1/generate")
 
-# - Kobold field -> OpenAI completion field; unknown keys stay out of the upstream request
+# - Kobold field -> OpenAI completion field. Unknown keys stay out of the upstream request
 PASSTHROUGH = {
     "temperature": "temperature",
     "top_p": "top_p",
@@ -30,7 +30,7 @@ PASSTHROUGH = {
 def chat_request(payload: dict[str, Any], stream: bool) -> dict[str, Any]:
     """Kobold prompt to one OpenAI chat request, so the model's own template applies.
 
-    Lite posts a single Kobold-protocol `prompt`; sending it to `/completions` skips the chat template,
+    Lite posts a single Kobold-protocol `prompt`. Sending it to `/completions` skips the chat template,
     and a templated model answers that raw text with free-running garbage. The memory text becomes the
     system message and the prompt the user turn.
     """
@@ -75,7 +75,7 @@ def streamed_token(line: bytes) -> str:
         return ""
     if not choices:
         return ""
-    # - a chat stream carries deltas; a completion stream carries text
+    # - a chat stream carries deltas. A completion stream carries text
     delta = choices[0].get("delta") or {}
     return str(delta.get("content") or choices[0].get("text") or "")
 

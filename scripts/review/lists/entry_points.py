@@ -14,7 +14,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.tables import render_table
 
-# - dotted module to kind; the scanner in test_entry_points derives the same keys from source
+# - dotted module to kind. The scanner in test_entry_points derives the same keys from source
 ALL: dict[str, str] = {
     "scripts.review": "check",
     "scripts.review.audit.package_audit": "check",
@@ -34,6 +34,7 @@ ALL: dict[str, str] = {
     "scripts.review.checks.network_timeouts": "check",
     "scripts.review.checks.overlay_access": "check",
     "scripts.review.checks.owned_tokens": "check",
+    "scripts.review.checks.semicolons": "check",
     "scripts.review.checks.similarity": "check",
     "scripts.review.checks.spellings": "check",
     "scripts.review.lists.taxonomies": "check",
@@ -120,7 +121,7 @@ def discovered() -> list[str]:
 
 
 def _source(module: str) -> Path | None:
-    """The file behind a dotted name; scripts.review runs as its __main__ module."""
+    """The file behind a dotted name. Scripts.review runs as its __main__ module."""
     if module == "scripts.review":
         module = "scripts.review.__main__"
     path = project_cfg.BASE_DIR / Path(*module.split(".")).with_suffix(".py")
@@ -128,7 +129,7 @@ def _source(module: str) -> Path | None:
 
 
 def _summary(module: str) -> str:
-    """The module docstring's first line; empty when the module has none."""
+    """The module docstring's first line. Empty when the module has none."""
     path = _source(module)
     if path is None:
         return ""
@@ -168,7 +169,7 @@ def reporters_page() -> str:
 
 
 def counts() -> dict[str, int]:
-    """How many entry points of each kind; the answer to how many doc functions we have."""
+    """How many entry points of each kind. The answer to how many doc functions we have."""
     return {kind: sum(1 for entry_kind in ALL.values() if entry_kind == kind) for kind in KINDS}
 
 

@@ -29,7 +29,7 @@ SINGLE_FILE_LAYOUTS = (".agents/skills/",)
 # - a Python file is validated at both ends too: past the warning it wants splitting, past the cap it fails
 WARN_FILE_LINES = 600
 MAX_FILE_LINES = 800
-# - the files already over the cap when the rule landed, with the length that allowed them; growth fails
+# - the files already over the cap when the rule landed, with the length that allowed them. Growth fails
 FILE_BASELINE = project_cfg.SCRIPTS_DIR / "review" / "lists" / "file-length-baseline.json"
 
 
@@ -47,7 +47,7 @@ def save_file_baseline(rows: list[BaselineRow]) -> None:
     FILE_BASELINE.write_text(json.dumps({"files": dict(sorted(accepted.items()))}, indent=2) + "\n", encoding="utf-8")
 
 
-# - function size is reported for context; the one gate is ruff's McCabe complexity
+# - function size is reported for context. The one gate is ruff's McCabe complexity
 LARGEST_FUNCTIONS = 20
 DEBT_DOC = project_cfg.SCRIPTS_DIR / "review" / "lists" / "GENERATED-COMPLEXITY-DEBT.md"
 DEBT_PREAMBLE = (
@@ -291,7 +291,7 @@ def workspace_totals(root: Path) -> list[TreeTotal]:
     """Every top-level tree and loose root file, with the evidence trees reported on their own.
 
     Run evidence lives outside `scripts` now, so a tree that is itself evidence is reported once, by the
-    evidence row; evidence nested inside another tree is subtracted from that tree's row.
+    evidence row. Evidence nested inside another tree is subtracted from that tree's row.
     """
     evidence = [
         TreeTotal(name, "run evidence", *tree_totals(root / name)) for name in EVIDENCE_TREES if (root / name).is_dir()
@@ -672,7 +672,7 @@ def complexity_debt(root: Path) -> int:
 
 
 def python_sources(root: Path):
-    """Every maintained Python file, tests included; generated evidence and vendors excluded."""
+    """Every maintained Python file, tests included. Generated evidence and vendors excluded."""
     for directory, folders, names in os.walk(root):
         parent = Path(directory)
         folders[:] = sorted(name for name in folders if not _excluded(name))
@@ -682,7 +682,7 @@ def python_sources(root: Path):
 
 
 def _comment_lines(source: str):
-    """(line number, comment text) for real comments; docstrings and string literals are prose, not suppressions."""
+    """(line number, comment text) for real comments. Docstrings and string literals are prose, not suppressions."""
     try:
         for token in tokenize.generate_tokens(io.StringIO(source).readline):
             if token.type == tokenize.COMMENT:
@@ -715,7 +715,7 @@ def main(dependencies: dict[str, int] | None = None, paths: list[Path] | None = 
         print(f"Complexity debt rows: {complexity_debt(project_cfg.BASE_DIR)} -> {DEBT_DOC.name}")
         return 0
     root = project_cfg.SCRIPTS_DIR
-    # - the folder rows and the length rules need the tree; a scoped run reads only the change's files
+    # - the folder rows and the length rules need the tree. A scoped run reads only the change's files
     files = list(maintained_python(root)) if paths is None else [path for path in paths if path.is_file()]
     results = [
         result

@@ -1,4 +1,4 @@
-"""Matched SSE/raw-PCM measurements; starts only missing audio services when requested."""
+"""Matched SSE/raw-PCM measurements. Starts only missing audio services when requested."""
 
 import argparse
 import base64

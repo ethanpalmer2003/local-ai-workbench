@@ -24,7 +24,7 @@ def build_server_command(engine: str, port: int) -> list[str]:
 
 
 def audio_config(engine: str, mode: str = "offline") -> dict[str, Any]:
-    """ASR-only generated config; never mutate the user's TTS server selection."""
+    """ASR-only generated config. Never mutate the user's TTS server selection."""
     profile = ASR_FILE_PROFILES[engine]
     if not profile.audio_family:
         raise ValueError(f"Not an AudioCpp ASR profile: {engine}")

@@ -28,12 +28,12 @@ make them comparable:
 Frameworks are measured alone and in combined workflows that replicate real use: a language model with
 speech and recognition behind one gateway, or a quantized model with a tuned inference engine and an
 agent harness. A workflow states what a stack must provide, and a stack that cannot meet it is refused at
-launch. Similar functions are compared across engines; the comparable set, its weights and its workflows
+launch. Similar functions are compared across engines. The comparable set, its weights and its workflows
 are the ones configured in the repository, for example the [model catalog](scripts/config/models/catalog.json).
 
 Tuning keeps the workload fixed and changes one variable for this machine: the GPU runtime and build
 variant, context and offload settings, quantization and batch size. The engines, runtimes and builds
-tuned here are the configured ones, for example the [component configuration](scripts/config/project_config.py);
+tuned here are the configured ones, for example the [component configuration](scripts/config/project_config.py)
 a component's own guide carries its settings. Both jobs follow the same evidence rule.
 
 ## Evidence
@@ -52,8 +52,8 @@ not yet made.
 
 ## Layout
 
-Launchers are in [bat/](bat); code, configuration and setup in [scripts/](scripts/README.md); notes in
-[notes/](notes/); working rules in [AGENTS.md](AGENTS.md), indexed by the [working rules index](.agents/README.md);
+Launchers are in [bat/](bat). Code, configuration and setup in [scripts/](scripts/README.md). Notes in
+[notes/](notes/). Working rules in [AGENTS.md](AGENTS.md), indexed by the [working rules index](.agents/README.md)
 host configuration overlays and tool policies in [harness/](harness/README.md). The `data/`,
-`frameworks/` and `trash/` folders are not tracked by Git; see [onboarding](notes/ONBOARDING.md) to
+`frameworks/` and `trash/` folders are not tracked by Git. See [onboarding](notes/ONBOARDING.md) to
 recreate the installations.

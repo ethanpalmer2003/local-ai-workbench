@@ -54,7 +54,7 @@ def _import_names(tree: ast.Module) -> set[str]:
 
 
 def _python_files(root: Path) -> Iterator[Path]:
-    """Project sources only; a pruned walk keeps the huge generated folders from being descended."""
+    """Project sources only. A pruned walk keeps the huge generated folders from being descended."""
     for folder, subfolders, files in os.walk(root):
         subfolders[:] = [name for name in subfolders if name not in SKIP_DIRS]
         yield from (Path(folder) / name for name in files if name.endswith(".py"))
@@ -122,7 +122,7 @@ def required_names() -> set[str]:
 
 
 def declared() -> set[str]:
-    """Distribution names pyproject declares; deptry owns whether each one is used."""
+    """Distribution names pyproject declares. Deptry owns whether each one is used."""
     payload = tomllib.loads((project_cfg.BASE_DIR / "pyproject.toml").read_text(encoding="utf-8"))
     groups = [payload.get("project", {}).get("dependencies", [])]
     groups.extend(payload.get("dependency-groups", {}).values())
@@ -162,7 +162,7 @@ def locked() -> dict[str, str]:
 
 
 def lock_issues() -> list[str]:
-    """uv.lock must exist and agree with pyproject; uv is the only supported installer."""
+    """uv.lock must exist and agree with pyproject. Uv is the only supported installer."""
     uv = shutil.which("uv")
     if uv is None:
         return ["uv is not on PATH; the lockfile cannot be verified"]
@@ -185,7 +185,7 @@ def summary() -> dict[str, int]:
 
 
 def uninstall(names: list[str]) -> int:
-    """Remove the packages with uv; the project venv is the only thing touched."""
+    """Remove the packages with uv. The project venv is the only thing touched."""
     uv = shutil.which("uv")
     if uv is None:
         print("[FAIL] uv is not on PATH; run the printed uninstall command yourself")

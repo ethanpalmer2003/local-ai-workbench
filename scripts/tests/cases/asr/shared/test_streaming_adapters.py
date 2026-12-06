@@ -1,4 +1,4 @@
-"""Native and WebSocket ownership/framing contracts; no native libraries loaded."""
+"""Native and WebSocket ownership/framing contracts. No native libraries loaded."""
 
 import ctypes
 import io

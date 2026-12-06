@@ -1,4 +1,4 @@
-"""Shared download, startup, and memory contracts; no downloads or model launches."""
+"""Shared download, startup, and memory contracts. No downloads or model launches."""
 
 import hashlib
 import json
@@ -243,7 +243,7 @@ class SharedContracts(unittest.TestCase):
             server.return_value.__exit__.assert_called_once()
 
     def test_the_gateway_accepts_either_loopback_name_on_its_own_port(self):
-        # - the page can be opened on localhost or 127.0.0.1; both are this listener
+        # - the page can be opened on localhost or 127.0.0.1. Both are this listener
         self.assertTrue(proxy_util.same_workspace_origin("http://localhost:8895", "127.0.0.1:8895"))
         self.assertTrue(proxy_util.same_workspace_origin("http://127.0.0.1:8895", "localhost:8895"))
         self.assertTrue(proxy_util.same_workspace_origin(None, "127.0.0.1:8895"))

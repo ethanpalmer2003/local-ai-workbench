@@ -1,4 +1,4 @@
-"""Shared speech-workspace entry flow; backend adapters supply the chat starter."""
+"""Shared speech-workspace entry flow. Backend adapters supply the chat starter."""
 
 import argparse
 import json

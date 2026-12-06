@@ -1,8 +1,8 @@
 """Clean the local trees: run evidence, the state logs the runner writes, and the trash itself.
 
-`python -m scripts.tools.maintenance.cleanup --dry-run` says what would move; `--apply` moves it. Run evidence keeps the
+`python -m scripts.tools.maintenance.cleanup --dry-run` says what would move. `--apply` moves it. Run evidence keeps the
 newest run per case and outcome and anything a tracked file cites, so a superseded run leaves while the
-evidence behind a written decision stays. Output and state move under `trash_root()`; `empty_trash` here is the
+evidence behind a written decision stays. Output and state move under `trash_root()`. `empty_trash` here is the
 one owner of deleting what the trash holds, and the gate calls it with `TRASH_DAYS`.
 """
 
@@ -126,7 +126,7 @@ def _expensive(run: Path) -> bool:
 
 
 def _age_days(path: Path) -> int:
-    """Whole days since the run directory last changed; a vanished run counts as stale."""
+    """Whole days since the run directory last changed. A vanished run counts as stale."""
     try:
         changed = path.stat().st_mtime
     except OSError:
@@ -135,7 +135,7 @@ def _age_days(path: Path) -> int:
 
 
 def move_to_trash(paths: list[Path], stamp: str, dry_run: bool) -> int:
-    """Move each path under its `trash_dir()` folder, keeping its relative place; return how many moved."""
+    """Move each path under its `trash_dir()` folder, keeping its relative place. Return how many moved."""
     moved = 0
     for path in paths:
         target = trash.trash_dir(stamp) / "cleanup" / path.relative_to(project_cfg.BASE_DIR)
@@ -175,7 +175,7 @@ def remove_readonly(function, path: str, _error) -> None:
 
 
 def expired_days(older_than: int) -> list[tuple[Path, int]]:
-    """Dated folders old enough to delete; `empty_trash` and its dry run share the one age rule."""
+    """Dated folders old enough to delete. `empty_trash` and its dry run share the one age rule."""
     today = date.today()
     expired: list[tuple[Path, int]] = []
     for folder, size in trash_days():
@@ -189,7 +189,7 @@ def expired_days(older_than: int) -> list[tuple[Path, int]]:
 
 
 def empty_trash(older_than: int) -> int:
-    """Delete dated trash folders older than `older_than` days; this is the only deletion in the tool."""
+    """Delete dated trash folders older than `older_than` days. This is the only deletion in the tool."""
     removed = 0
     for folder, _ in expired_days(older_than):
         shutil.rmtree(folder, onexc=remove_readonly)
@@ -198,12 +198,12 @@ def empty_trash(older_than: int) -> int:
 
 
 def prune_trash() -> int:
-    """Delete the dated trash folders past `TRASH_DAYS`; the gate calls this, so trash cannot pile up."""
+    """Delete the dated trash folders past `TRASH_DAYS`. The gate calls this, so trash cannot pile up."""
     return empty_trash(TRASH_DAYS)
 
 
 def prune_outputs(dry_run: bool, *, keep: int | None = None, older_days: int | None = None) -> tuple[int, float]:
-    """Move superseded run evidence to trash; returns the count and the bytes it covers."""
+    """Move superseded run evidence to trash. Returns the count and the bytes it covers."""
     runs = [run for root in OUTPUT_ROOTS if root.is_dir() for run in run_directories(root)]
     if not runs:
         return 0, 0.0
@@ -264,7 +264,7 @@ def _validate_options(parser: argparse.ArgumentParser, options: argparse.Namespa
 
 
 def main(arguments: list[str] | None = None) -> int:
-    """Report or perform the cleanup; without a selector it reports every tree and changes nothing."""
+    """Report or perform the cleanup. Without a selector it reports every tree and changes nothing."""
     parser = argparse.ArgumentParser(description="Prune superseded run evidence, state logs and the trash.")
     parser.add_argument("--outputs", action="store_true", help="move superseded runs out of the evidence roots")
     parser.add_argument("--state", action="store_true", help="prune old state logs through state_cleanup")

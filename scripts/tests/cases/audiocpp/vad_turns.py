@@ -1,4 +1,4 @@
-"""Brief automatic Silero/Nemotron turns with one speech/ASR server; no microphone."""
+"""Brief automatic Silero/Nemotron turns with one speech/ASR server. No microphone."""
 
 import argparse
 import json

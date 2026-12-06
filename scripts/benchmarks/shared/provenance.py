@@ -45,7 +45,7 @@ class FrameworkState(GitState):
 
 
 class ModelIdentity(TypedDict):
-    """Weight identity; `bytes` and `modified` are absent when the file is not there."""
+    """Weight identity. `bytes` and `modified` are absent when the file is not there."""
 
     label: str
     path: str
@@ -55,7 +55,7 @@ class ModelIdentity(TypedDict):
 
 
 class ProvenanceBlock(TypedDict):
-    """The block a long run records; keys stay stable so a later run can compare."""
+    """The block a long run records. Keys stay stable so a later run can compare."""
 
     subject: str
     recorded_at: str
@@ -68,7 +68,7 @@ class ProvenanceBlock(TypedDict):
     corpus: dict[str, Any] | None
 
 
-# - The executable each engine actually runs; a release zip replaces these first
+# - The executable each engine actually runs. A release zip replaces these first
 ENGINE_BINARIES = ("llama-server.exe", "llama-bench.exe", "audiocpp_server.exe", "sd-server.exe")
 
 
@@ -141,7 +141,7 @@ def file_identity(label: str, path: Path) -> ModelIdentity:
     try:
         stat = path.stat()
     except OSError:
-        # - absent, or removed between the caller naming it and this read; either way there is no weight
+        # - absent, or removed between the caller naming it and this read. Either way there is no weight
         return {"label": label, "path": str(path), "present": False}
     if not path.is_file():
         return {"label": label, "path": str(path), "present": False}
@@ -204,7 +204,7 @@ def block(
     models: list[ModelIdentity],
     corpus: dict[str, Any] | None = None,
 ) -> ProvenanceBlock:
-    """The provenance every long run writes; keys stay stable so a later run can be compared."""
+    """The provenance every long run writes. Keys stay stable so a later run can be compared."""
     return {
         "subject": subject,
         "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),

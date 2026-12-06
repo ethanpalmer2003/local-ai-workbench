@@ -2,7 +2,7 @@
 
 Shared by the full validation runner and by any job that wants visible progress instead of a silent
 wait: each stage is a module command with an expected duration, the bar is sized by those durations,
-and a stage that ends above its high mark is reported as slow. Child output goes to a per-stage log;
+and a stage that ends above its high mark is reported as slow. Child output goes to a per-stage log
 tagged lines (`[OK]`, `[FAIL]`, `[SKIP]`, `[TIME]`, ...) are shown as they happen.
 """
 
@@ -48,7 +48,7 @@ class Stage:
     arguments: tuple[str, ...] = ()
     stream: bool = False
     limit: float | None = None
-    # - digest of what the stage reads; with it, a stage whose inputs are unchanged is skipped
+    # - digest of what the stage reads. With it, a stage whose inputs are unchanged is skipped
     fingerprint: str = ""
 
 
@@ -97,7 +97,7 @@ def skipped(line: str) -> str | None:
 
 
 def echoed(line: str) -> bool:
-    """Stream mode shows every child line; blank separators count, progress lines do not."""
+    """Stream mode shows every child line. Blank separators count, progress lines do not."""
     return not PROGRESS_RE.match(line)
 
 
@@ -151,7 +151,7 @@ def _tail(path: Path, count: int = 12) -> list[str]:
 
 
 def _overdue(process: subprocess.Popen[Any], stage: Stage, started: float, bar: tqdm[Any]) -> bool:
-    """Stop a child that outlived its cap; True once the tree has been asked to die."""
+    """Stop a child that outlived its cap. True once the tree has been asked to die."""
     limit = limit_for(stage)
     if time.perf_counter() - started <= limit:
         return False
@@ -198,7 +198,7 @@ class _Pump:
             self.killed = self.killed or _overdue(self.process, self.stage, self.started, self.bar)
             if self.process.poll() is None:
                 return False
-            # - a surviving grandchild can hold the pipe open; stop once the output is drained
+            # - a surviving grandchild can hold the pipe open. Stop once the output is drained
             self.drained = self.drained or time.perf_counter() + 2.0
             return time.perf_counter() > self.drained
         if not isinstance(line, str):

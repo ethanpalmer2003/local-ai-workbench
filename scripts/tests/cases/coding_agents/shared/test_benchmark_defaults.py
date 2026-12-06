@@ -1,4 +1,4 @@
-"""Parked clients and stacks stay out of every default arm; only a named request runs them."""
+"""Parked clients and stacks stay out of every default arm. Only a named request runs them."""
 
 import unittest
 

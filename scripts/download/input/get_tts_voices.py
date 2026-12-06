@@ -112,7 +112,7 @@ def _planned(a, targets) -> list[Any]:
 
 
 def _read_only_actions(a) -> bool:
-    """Run --cleanup/--validate/--dry-run; True when nothing else should run."""
+    """Run --cleanup/--validate/--dry-run. True when nothing else should run."""
     if a.drop_orphans:
         a.cleanup = True  # --drop-orphans on its own used to be silently ignored
     if a.cleanup:

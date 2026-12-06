@@ -1,1 +1,1 @@
-"""ASR shared suite; new test work and execution remain deferred."""
+"""ASR shared suite. New test work and execution remain deferred."""

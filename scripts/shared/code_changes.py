@@ -16,7 +16,7 @@ from scripts.shared.import_graph import ast_parse_text_or_file
 
 
 def python_code_changed(paths: list[str], root: Path | None = None) -> bool:
-    """Whether any changed Python file carries a code change; a document or config path never counts.
+    """Whether any changed Python file carries a code change. A document or config path never counts.
 
     The pre-push stage asks this, so a push that only edits Markdown, a batch file or configuration runs
     nothing, as it always did, and a `.py` edit that only touches prose stays cheap as well.
@@ -26,7 +26,7 @@ def python_code_changed(paths: list[str], root: Path | None = None) -> bool:
 
 
 def paths_with_code_changes(paths: list[str], root: Path | None = None) -> list[str]:
-    """The changed paths that carry a code change; a Python prose-only edit is left out.
+    """The changed paths that carry a code change. A Python prose-only edit is left out.
 
     The pre-push stage asks this same question, so a push that only edits comments or docstrings stays
     fast instead of running the full suite for a file whose behavior did not change.
@@ -44,7 +44,7 @@ def paths_with_code_changes(paths: list[str], root: Path | None = None) -> list[
         previous = upstream_texts(readable, root)
     except GitError:
         previous = {}
-    # One comparison per path; `previous.get(path)` is None for a path git had nothing to show for.
+    # One comparison per path. `previous.get(path)` is None for a path git had nothing to show for.
     return [path for path in paths if _code_changed_since_upstream(path, previous.get(path), root)]
 
 
@@ -56,10 +56,10 @@ def _code_changed_since_upstream(path: str, previous_source: str | None, root: P
     Python source answers True, and so does a file whose upstream copy is missing or empty: those count as
     real changes rather than invisible ones.
     """
-    # Only Python source can be compared as a tree; every other file is a real change by default.
+    # Only Python source can be compared as a tree. Every other file is a real change by default.
     if not path.endswith(".py"):
         return True
-    # `root` exists so a test can point this at a temporary repository; production passes nothing.
+    # `root` exists so a test can point this at a temporary repository. Production passes nothing.
     current = (root or project_cfg.BASE_DIR) / path
     # A path that is no longer on disk cannot be compared, so it counts as a real change.
     if not current.is_file():

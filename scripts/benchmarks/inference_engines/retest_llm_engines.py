@@ -64,7 +64,7 @@ RETESTS = (
 
 
 def selected(kind: str) -> list[Retest]:
-    """The retests a set names; `all` keeps the order in RETESTS."""
+    """The retests a set names. `all` keeps the order in RETESTS."""
     if kind not in ("working", "broken", "all"):
         raise ValueError(f"Unknown retest set: {kind}")
     return [retest for retest in RETESTS if kind in ("all", retest.status)]
@@ -127,7 +127,7 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
         if process.poll() is None and model_probed:
             registrations = loom_probe.await_registration(read)
         output = _collect(process, timeout=20)
-        # - the server exits when the AMD device cannot open; staying up is the fix
+        # - the server exits when the AMD device cannot open. Staying up is the fix
         code = process.returncode or 1
     except subprocess.TimeoutExpired:
         process.terminate()
@@ -168,7 +168,7 @@ def run(kind: str) -> int:
     for retest in retests:
         print(f"\n=== {retest.label} ===", flush=True)
         result = _run_loom(retest, run_dir) if retest.probe == "loom" else _run_command(retest, run_dir)
-        # - a verdict without its date reads as current later; the doc row quotes this one
+        # - a verdict without its date reads as current later. The doc row quotes this one
         result["recorded"] = recorded
         results.append(result)
         print(f"[{str(result['status']).upper()}] {retest.label}: {result['seconds']} s as of {recorded}", flush=True)

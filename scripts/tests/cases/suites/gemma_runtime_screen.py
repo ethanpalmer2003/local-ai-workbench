@@ -1,4 +1,4 @@
-"""Brief non-thinking Gemma E4B conversation screen; shared resident timing."""
+"""Brief non-thinking Gemma E4B conversation screen. Shared resident timing."""
 
 import hashlib
 import json

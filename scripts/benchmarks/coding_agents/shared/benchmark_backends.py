@@ -168,7 +168,7 @@ def strata_endpoint(
     source = max(connections, key=lambda item: item.config_path.stat().st_mtime_ns)
     source.api_key = secrets.token_hex(32)
     connection = strata_config(source, output, conf)
-    # Runtime paths are scoped to this run; normal Pi/Strata launcher state is not rewritten.
+    # Runtime paths are scoped to this run. Normal Pi/Strata launcher state is not rewritten.
     control = cfg.STRATA_SERVICE.control_dir
     command = [
         str(control / "python" / "python.exe"),

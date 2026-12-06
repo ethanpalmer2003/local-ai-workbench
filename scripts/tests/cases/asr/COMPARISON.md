@@ -7,13 +7,13 @@ with the resident runner. All five candidates remain visible, including missing
 assets/runtime failures. Isolated resources do not establish LLM/TTS coexistence
 capacity. Publisher RTFx remains separate from local speed.
 
-- [Streaming/VAD groups](../../../launchers/asr/CAPABILITIES.md); [evaluation](../../notes/asr/ASR-SCREEN.md).
-- ASR coexistence tests use the practice TTS or another lightweight multilingual voice, not Breeze/heavier speech models. [One-server evidence](../../notes/audiocpp/AUDIOCPP-SINGLE-SERVER.md); isolated ASR measurements remain labeled separately.
+- [Streaming/VAD groups](../../../launchers/asr/CAPABILITIES.md). [evaluation](../../notes/asr/ASR-SCREEN.md).
+- ASR coexistence tests use the practice TTS or another lightweight multilingual voice, not Breeze/heavier speech models. [One-server evidence](../../notes/audiocpp/AUDIOCPP-SINGLE-SERVER.md). Isolated ASR measurements remain labeled separately.
 
 The [resident runner](../../../benchmarks/asr/asr_resident_compare.py) uses the domain-neutral
 [benchmark lifecycle](../../../benchmarks/README.md). Startup/loading, first inference,
 warmup and cleanup are separate from measured requests. Unknown phase splits stay
-unknown; no estimated loading cost is subtracted.
+unknown. No estimated loading cost is subtracted.
 
 ```powershell
 <repo>/bat/benchmarks/benchmark_asr_compare.bat
@@ -21,18 +21,18 @@ unknown; no estimated loading cost is subtracted.
 python -m scripts.benchmarks.asr.coverage
 ```
 
-Preview does not start native code. Default is every configured resident profile: AudioCpp Cohere, NeMo, Ming and Qwen3-ASR;
-speech.cpp; Parakeet CPU/Vulkan, v3 and Nemotron streaming; Whisper Vulkan and embedded Kobold Whisper;
-llama.cpp Qwen, Gemma and Granite. Qwen3-ASR is measured once per framework; [the pair](../../notes/asr/QWEN3-FRAMEWORK-PAIR.md)
+Preview does not start native code. Default is every configured resident profile: AudioCpp Cohere, NeMo, Ming and Qwen3-ASR
+speech.cpp. Parakeet CPU/Vulkan, v3 and Nemotron streaming. Whisper Vulkan and embedded Kobold Whisper
+llama.cpp Qwen, Gemma and Granite. Qwen3-ASR is measured once per framework. [the pair](../../notes/asr/QWEN3-FRAMEWORK-PAIR.md)
 keeps llama.cpp serving it. Cohere and Granite have brief saved checks
-on two synthetic English clips, three repeats each; this does not establish multilingual/noisy quality.
+on two synthetic English clips, three repeats each. This does not establish multilingual/noisy quality.
 The original Parakeet CPU/Vulkan profiles use English 110M.
-`--engines` selects a subset; `--budget` bounds the whole inference sequence.
+`--engines` selects a subset `--budget` bounds the whole inference sequence.
 The default corpus is saved synthetic English Kokoro audio from the retained comparison runs the Kokoro TTS arm produced before it was parked. `--corpus` accepts the
-shared JSON manifest. Inputs are prepared before timing; response transfer and JSON
+shared JSON manifest. Inputs are prepared before timing. Response transfer and JSON
 parsing are included. Reports retain commands, model SHA256, corpus references,
 actual execution context, Unicode WER/CER, failures, lifecycle phases and request
-summaries. Missing assets/failures remain visible; servers are task-owned and
+summaries. Missing assets/failures remain visible. Servers are task-owned and
 occupied ports are refused.
 
 The [coverage ledger](../../../benchmarks/asr/coverage.py) explicitly lists every current ASR option,
@@ -54,4 +54,4 @@ not resident latency. Existing resource/smoke probes remain useful functional ch
 Initial resident validation: all eleven adapters passed one clip and one measured
 request on 2026-10-28, in bounded subsets. This verifies persistent operation, not quality or reliable comparative speed. Evidence (../../output/asr/shared/resident_compare/unreviewed/1793214073218879900/artifacts/report.json).
 
-[Additional three-profile checks](../../notes/asr/ASR-EXTRA-PROFILES.md) pass. All resident comparisons use complete clips; Nemotron's CPU streaming-file check is separate from its Vulkan offline HTTP timing.
+[Additional three-profile checks](../../notes/asr/ASR-EXTRA-PROFILES.md) pass. All resident comparisons use complete clips. Nemotron's CPU streaming-file check is separate from its Vulkan offline HTTP timing.

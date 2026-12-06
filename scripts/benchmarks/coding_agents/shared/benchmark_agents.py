@@ -139,7 +139,7 @@ def grade(task: CodingTask, workspace: Path, output: Path) -> bool:
 
 
 def _detail_line(usage: dict[str, Any]) -> str:
-    """Append whatever native timing the backend reported; never fake a zero."""
+    """Append whatever native timing the backend reported. Never fake a zero."""
     parts = []
     if usage["ttft_seconds"] is not None:
         parts.append(f"ttft {usage['ttft_seconds']:.1f}s")

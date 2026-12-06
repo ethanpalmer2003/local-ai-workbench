@@ -24,7 +24,7 @@ def _transform(payload: Payload) -> Payload | None:
     if is_streaming_request(payload):
         _apply_streaming_options(payload)
     model = _apply_model_fallback(payload)
-    # - a both-mode model clones only when the client names a clone voice; a preset speaker stays a preset
+    # - a both-mode model clones only when the client names a clone voice. A preset speaker stays a preset
     clone_requested = str(payload.get("voice", "")).strip() in cfg.AUDIOCPP_PROXY_CLONE_VOICES
     if audiocpp_catalog.supports_clone(model) and (
         clone_requested or not audiocpp_catalog.declares_voice_presets(model)
@@ -54,7 +54,7 @@ def _apply_stream_defaults(payload: Payload) -> None:
     - With native streaming enabled, requests use the configured PCM transport unless the client
       explicitly sent stream:false
     - A streamed request always carries response_format=pcm, since audio.cpp accepts no other
-      format for streaming; a client-supplied value can never leave it inconsistent
+      format for streaming. A client-supplied value can never leave it inconsistent
     """
     selected = str(payload.get("model") or cfg.AUDIOCPP_SERVICE.model)
     preset = _preset_for(selected) if selected in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS else None
@@ -74,7 +74,7 @@ def _apply_stream_defaults(payload: Payload) -> None:
 
 def _apply_streaming_options(payload: Payload) -> None:
     """
-    - Configured streaming tuning values; None means "use the server default"
+    - Configured streaming tuning values. None means "use the server default"
     - Client-sent options win
     """
     options = payload.setdefault("options", {})
@@ -151,7 +151,7 @@ def _apply_request_options(payload: Payload, preset: cfg.AudiocppProxyRequestMod
         options.setdefault(key, value)
     for k, v in (preset.request_options if preset else {}).items():
         options.setdefault(k, v)
-    # - a model with named voices speaks its own default; only a reference-driven model takes `voice`
+    # - a model with named voices speaks its own default. Only a reference-driven model takes `voice`
     if audiocpp_catalog.declares_voice_presets(model):
         default_voice = audiocpp_catalog.default_voice_for(model)
         if default_voice:

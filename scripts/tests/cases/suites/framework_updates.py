@@ -23,7 +23,7 @@ class FrameworkUpdates(unittest.TestCase):
     pi_tool = next(tool for tool in cfg.TOOLS if tool.package == "@earendil-works/pi-coding-agent")
 
     def setUp(self):
-        # - Toolchain checks run real executables; the model-free suite forbids starting processes.
+        # - Toolchain checks run real executables. The model-free suite forbids starting processes.
         check = patch.object(entry.toolchains, "check", return_value=[])
         check.start()
         self.addCleanup(check.stop)
@@ -152,7 +152,7 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_official_audiocpp_rocm_asset_selection_and_install_path(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/rocm")
-        # - the release zip is the ROCm arm this host updates; the self-built HIP package is the parked one
+        # - the release zip is the ROCm arm this host updates. The self-built HIP package is the parked one
         self.assertTrue(tool.in_use)
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         self.assertEqual(project_cfg.framework_install_dir(tool.name), project_cfg.AUDIOCPP_FRAMEWORK_DIR / "rocm")
@@ -244,7 +244,7 @@ class FrameworkUpdates(unittest.TestCase):
             other_updates.process_bat(tool, Path(folder), Path(folder) / tool.exe, False, summary)
         self.assertIn("UP TO DATE", output.getvalue())
         self.assertEqual(summary.current, [tool.name])
-        # - one call: the commit comparison; the updater never runs when the commits match
+        # - one call: the commit comparison. The updater never runs when the commits match
         self.assertEqual(run.call_count, 1)
 
     def test_comfyui_newer_commit_runs_the_external_updater_and_records_success(self):

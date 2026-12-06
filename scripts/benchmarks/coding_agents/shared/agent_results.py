@@ -138,7 +138,7 @@ def client_sources() -> dict[str, cfg.SharedStartupRequestCodingClientSettings]:
 
 
 def result_row(result: Result) -> ResultRow:
-    """The compact row a reader compares; only the values quoted as medians are rounded."""
+    """The compact row a reader compares. Only the values quoted as medians are rounded."""
     return {
         "client": result.client,
         "backend": result.backend,

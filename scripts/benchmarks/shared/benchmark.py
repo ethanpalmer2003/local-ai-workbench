@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, TypedDict, TypeVar
 
 T = TypeVar("T")
-# One timing owner for every domain; adapters must not estimate/subtract hidden loading costs.
+# One timing owner for every domain. Adapters must not estimate/subtract hidden loading costs.
 
 
 class PhaseRecord(TypedDict):
@@ -34,7 +34,7 @@ RequestRow = RequestRecord | dict[str, Any]
 
 
 class RequestSummary(TypedDict):
-    """Pooled statistics over completed resident requests; percentiles need a sample floor."""
+    """Pooled statistics over completed resident requests. Percentiles need a sample floor."""
 
     timing_scope: str
     samples: int
@@ -128,7 +128,7 @@ class RequestTiming:
 
 
 class BenchmarkLifecycle:
-    """Adapters own model/process details; the lifecycle owns timing and eligibility."""
+    """Adapters own model/process details. The lifecycle owns timing and eligibility."""
 
     def __init__(
         self,
@@ -298,7 +298,7 @@ class BenchmarkLifecycle:
 
 
 def summarize_requests(rows: Sequence[RequestRow]) -> RequestSummary:
-    """Pool completed resident requests; rows may come from a report, so each is checked, not trusted."""
+    """Pool completed resident requests. Rows may come from a report, so each is checked, not trusted."""
     eligible: list[float] = []
     for row in rows:
         seconds = row.get("request_seconds")
@@ -320,7 +320,7 @@ def summarize_requests(rows: Sequence[RequestRow]) -> RequestSummary:
 
 
 def summarize_report(value: object) -> RequestSummary:
-    """Collect lifecycle records once; never promote arbitrary elapsed-time fields."""
+    """Collect lifecycle records once. Never promote arbitrary elapsed-time fields."""
     # - rows come from a report on disk, so the record shape is trusted, not validated
     rows: list[RequestRecord | dict[str, Any]] = []
 

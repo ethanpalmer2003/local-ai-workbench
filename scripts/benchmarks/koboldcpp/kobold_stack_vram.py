@@ -98,7 +98,7 @@ class PerformedRequest(NamedTuple):
 
 
 def _perform_request(kind: str, port: int, route: str, payload: dict[str, object], text: str) -> PerformedRequest:
-    """Speech goes through the streaming client; everything else is one JSON POST."""
+    """Speech goes through the streaming client. Everything else is one JSON POST."""
     if kind != "audio":
         status, body, content_type = request(f"http://127.0.0.1:{port}{route}", payload, timeout=90)
         return PerformedRequest(None, status, body, content_type)
@@ -171,7 +171,7 @@ def _describe_result(
 def generate(
     kind: str, paths: RunPaths, label: str, text: str = SPEECH_TEXT, text_port: int | None = None
 ) -> str | None:
-    """Run one generation; return the reply text, or None for audio and image kinds."""
+    """Run one generation. Return the reply text, or None for audio and image kinds."""
     started = time.monotonic()
     payload, port, route = _request_spec(kind, text, text_port)
     (paths.artifacts / f"{label}-{kind}-request.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
