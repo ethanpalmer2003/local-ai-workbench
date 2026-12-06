@@ -2,6 +2,7 @@
 
 import ast
 import unittest
+from typing import Any
 
 from scripts.review.lists import codecharta
 
@@ -29,28 +30,49 @@ def two(rows: list[int]) -> int:
 
 
 class MetricTests(unittest.TestCase):
-    def metrics(self) -> dict[str, int]:
+    def metrics(self) -> dict[str, Any]:
         return codecharta.complexity_metrics(SOURCE, ast.parse(SOURCE))
 
-    def test_every_metric_the_view_needs_is_present(self):
-        self.assertEqual(set(self.metrics()), {"mcc", "functions", "comment_lines", "complexity", "sonar_complexity"})
+    def test_every_metric_the_parser_defines_is_present(self):
+        self.assertEqual(
+            set(self.metrics()),
+            {
+                "loc",
+                "rloc",
+                "complexity",
+                "logic_complexity",
+                "comment_lines",
+                "number_of_functions",
+                "long_method",
+                "long_parameter_list",
+                "excessive_comments",
+                "comment_ratio",
+            },
+        )
 
-    def test_a_decision_raises_the_cyclomatic_count(self):
-        # - four decisions plus the base one: if, for, if, for
-        self.assertEqual(self.metrics()["mcc"], 5)
+    def test_complexity_counts_paths_and_definitions(self):
+        # - four decisions, plus one path per definition (two functions)
+        self.assertEqual(self.metrics()["complexity"], 6)
 
-    def test_every_def_and_async_def_is_counted(self):
-        self.assertEqual(self.metrics()["functions"], 2)
+    def test_logic_complexity_leaves_the_definitions_out(self):
+        self.assertEqual(self.metrics()["logic_complexity"], 4)
 
-    def test_a_comment_and_two_docstrings_are_counted(self):
-        # - the module docstring, the function docstring and one comment line
+    def test_real_lines_exclude_comments_and_docstrings(self):
+        # - 20 lines: 3 comment or docstring lines, 5 blank, so 12 hold code
+        self.assertEqual(self.metrics()["loc"], 20)
+        self.assertEqual(self.metrics()["rloc"], 12)
+
+    def test_every_def_is_counted_as_a_function(self):
+        self.assertEqual(self.metrics()["number_of_functions"], 2)
+
+    def test_a_comment_and_the_two_docstrings_are_counted(self):
         self.assertEqual(self.metrics()["comment_lines"], 3)
 
-    def test_the_scaled_bands_stay_inside_their_range(self):
-        for name in ("complexity", "sonar_complexity"):
-            self.assertGreaterEqual(self.metrics()[name], 0)
-            self.assertLessEqual(self.metrics()[name], 100)
+    def test_the_smell_metrics_use_the_parser_thresholds(self):
+        metrics = self.metrics()
+        self.assertEqual(metrics["long_method"], 0)
+        self.assertEqual(metrics["long_parameter_list"], 0)
+        self.assertEqual(metrics["excessive_comments"], 0)
 
-    def test_a_file_that_does_not_parse_is_left_to_the_caller(self):
-        # - build() skips the metrics when parsing fails, so this helper only ever sees a tree
-        self.assertTrue(callable(codecharta.complexity_metrics))
+    def test_comment_ratio_is_comments_over_real_lines(self):
+        self.assertAlmostEqual(self.metrics()["comment_ratio"], 0.25, places=2)
