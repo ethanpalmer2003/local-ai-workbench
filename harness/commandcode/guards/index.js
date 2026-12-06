@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { heavyLists, scanRefusal } from '../../policies/deep_scan.js';
+import { destructiveGitRefusal } from '../../policies/destructive_git.js';
 import { fullRunRefusal } from '../../policies/full_runs.js';
 import { launcherRefusal } from '../../policies/launcher_scripts.js';
 import { outputPipeRefusal } from '../../policies/output_pipes.js';
@@ -45,7 +46,8 @@ export function refusal(toolName, input) {
     launcherRefusal(call, WORKSPACE) ||
     outputPipeRefusal(call) ||
     probeRefusal(call, WORKSPACE) ||
-    fullRunRefusal(call)
+    fullRunRefusal(call) ||
+    destructiveGitRefusal(call)
   );
 }
 

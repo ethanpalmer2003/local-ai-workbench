@@ -16,7 +16,7 @@ from scripts.review import MAX_REPORTED
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 
-# - three caps only; each document role picks one, so a new kind needs no new number
+# - three caps only. Each document role picks one, so a new kind needs no new number
 WORD_TIERS = {"long": 1400, "large": 1000, "medium": 700}
 # - a list grows between decisions rather than stating one, so its length is not a finding: every
 #   running list is uncapped by role, and these two agent documents are tables of entries rather than prose
@@ -30,9 +30,9 @@ ROLE_TIERS = {
     "review record": "medium",
     "component guide": "medium",
 }
-# - names tooling requires keep their spelling; every other Markdown basename is uppercase
+# - names tooling requires keep their spelling. Every other Markdown basename is uppercase
 MARKDOWN_NAME_ALLOWED = frozenset({"README.md", "AGENTS.md", "SKILL.md"})
-# - only these sit at the workspace root; every other document lives under notes/
+# - only these sit at the workspace root. Every other document lives under notes/
 ROOT_MARKDOWN_ALLOWED = frozenset({"README.md", "AGENTS.md"})
 # - the catalog documents itself, dated evidence keeps its instances, and native layouts name vendor files
 MODEL_NAME_ALLOWED = (
@@ -72,7 +72,7 @@ UNTRACKED_PARTS = frozenset({"output", "old", "retired", "trash"})
 RUNNING_LISTS = frozenset(
     {"TODO.md", "OPEN-QUESTIONS.md", "OPEN-QUESTIONS-RESOLVED.md", "UPSTREAM-INDEX.md", "GROUPINGS-INDEX.md"}
 )
-# - indexes that grow with every decision are lists and take no cap; they are read for one row, not one rule
+# - indexes that grow with every decision are lists and take no cap. They are read for one row, not one rule
 RUNNING_LIST_PATHS = (
     r"notes/(?:TODO|OPEN-QUESTIONS|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX|GROUPINGS-INDEX|NATIVE-VALIDATION)\.md",
     r"scripts/tests/notes/(?:STATUS-INDEX|STATUS-EVIDENCE-INDEX|OUTCOMES|ESTIMATES)\.md",
@@ -89,7 +89,7 @@ ROLE_RULES = (
     ("note", r"notes/.*\.md"),
     ("component guide", r"scripts/(?:[^/]+/)+[A-Z][A-Z0-9-]*\.md"),
 )
-# - a policy number is stated once; every other document links to its owner instead of repeating it
+# - a policy number is stated once. Every other document links to its owner instead of repeating it
 POLICY_NUMBERS = (
     (
         r"\b(?:700|1000|1400)\s+words\b|\b(?:large|medium|long),\s*(?:700|1000|1400)\b",
@@ -101,7 +101,7 @@ POLICY_NUMBERS = (
 
 
 def policy_number_issues(relative: str, text: str) -> list[str]:
-    """A policy number lives in one owning document; anything else states it again."""
+    """A policy number lives in one owning document. Anything else states it again."""
     issues = []
     for pattern, name, owner in POLICY_NUMBERS:
         if relative != owner and re.search(pattern, text):
@@ -124,6 +124,33 @@ def cap_table_issues() -> list[str]:
         if tier in stated and stated[tier] != WORD_TIERS[tier]
     ]
     issues.extend(f"NOTES-CONVENTIONS does not state the {tier} cap" for tier in WORD_TIERS if tier not in stated)
+    return issues
+
+
+def table_issues(relative: str, text: str) -> list[str]:
+    """A Markdown table row has as many cells as its header, so a merged row cannot hide an entry.
+
+    Two rows written on one line render as one unreadable row and the second entry disappears from the
+    count a reader scans by. A row holding `||` or a stray pipe is the same defect.
+    """
+    issues: list[str] = []
+    expected: int | None = None
+    fence = False
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+            continue
+        if fence or not line.lstrip().startswith("|"):
+            expected = None
+            continue
+        cells = line.strip().strip("|").count("|") + 1
+        if expected is None:
+            expected = cells
+            continue
+        if set(line.strip()) <= {"|", "-", " ", ":"}:
+            continue
+        if cells != expected:
+            issues.append(f"{relative}:{number}: table row has {cells} cells, header has {expected}")
     return issues
 
 
@@ -150,7 +177,7 @@ def markdown_name_issues(path: Path) -> list[str]:
 
 
 def root_document_issues() -> list[str]:
-    """The root is navigation only; guides and running lists belong under notes/."""
+    """The root is navigation only. Guides and running lists belong under notes/."""
     return [
         f"{path.name}: move root documents to notes/; only README.md and AGENTS.md stay here"
         for path in sorted(project_cfg.BASE_DIR.glob("*.md"))
@@ -404,7 +431,7 @@ def _module_reference_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-# - inline code may point at a file instead of restating what it says; the path has to exist, which is the
+# - inline code may point at a file instead of restating what it says. The path has to exist, which is the
 #   only way a document can cite an owner and stay current as that owner changes
 CODE_SPAN = re.compile(r"`([^`\n]+)`")
 REPO_PATH = re.compile(r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+$")
@@ -428,7 +455,7 @@ PATH_SUFFIXES = (
     ".sh",
     ".txt",
 )
-# - only tracked trees are validated; run output, weights and installs are cited as plain paths and may be pruned
+# - only tracked trees are validated. Run output, weights and installs are cited as plain paths and may be pruned
 UNTRACKED_ROOTS = frozenset({"data", "frameworks", "trash", "runs", "state", ".venv"})
 
 
@@ -441,19 +468,51 @@ def path_span_issues(relative: str, text: str) -> list[str]:
         token = span.strip()
         if not token.lower().endswith(PATH_SUFFIXES) or not REPO_PATH.match(token):
             continue
-        # - examples name placeholders or a pattern, not one file; a drive and a URL are not repo paths
+        # - examples name placeholders or a pattern, not one file. A drive and a URL are not repo paths
         first = token.split("/", 1)[0]
         if any(char in token for char in "<>*{}|") or token.startswith(("~", ".", "-")):
             continue
         if first in UNTRACKED_ROOTS:
             continue
-        # - a document may write a path from the repository root or from its own folder; both owners are checked
+        # - a document may write a path from the repository root or from its own folder. Both owners are checked
         for root in roots:
             if (root / token).exists():
                 break
             if (root / first).is_dir():
                 issues.append(f"{relative}: inline code names a missing path {token}")
                 break
+    return issues
+
+
+FAILURE_REGISTER = ".agents/FAILURES.md"
+# - a guarded row proves its guard by linking the file that holds it, so the link itself is the evidence
+INTERNAL_LINK = re.compile(r"\]\(([^)#]+)\)")
+
+
+def guard_reference_issues() -> list[str]:
+    """Every `Guarded` row must link the file holding its guard, and that file must exist.
+
+    The section exists so the unguarded rows can be worked down. A row that moves up names a guard a
+    reader can open, so an internal link is required and is checked here rather than trusted.
+    """
+    path = project_cfg.BASE_DIR / FAILURE_REGISTER
+    if not path.is_file():
+        return [f"{FAILURE_REGISTER}: missing"]
+    guarded = False
+    issues: list[str] = []
+    for line in path.read_text(encoding="utf-8").split("\n"):
+        if line.startswith("## "):
+            guarded = line[3:].strip() == "Guarded"
+            continue
+        if not guarded or not line.startswith("|") or set(line.strip()) <= {"|", "-", " "}:
+            continue
+        if line.strip().strip("|").split("|")[0].strip() == "Symptom":
+            continue
+        target = INTERNAL_LINK.search(line)
+        if target is None:
+            issues.append(f"{FAILURE_REGISTER}: a guarded row links no guard file: {line[2:60].strip()}")
+        elif not (path.parent / target.group(1)).resolve().is_file():
+            issues.append(f"{FAILURE_REGISTER}: links {target.group(1)}, which does not exist")
     return issues
 
 
@@ -471,6 +530,7 @@ def markdown_issues(path: Path, text: str) -> list[str]:
     issues.extend(path_span_issues(relative, text))
     issues.extend(policy_number_issues(relative, text))
     issues.extend(generated_page_issues(relative, text))
+    issues.extend(table_issues(relative, text))
     if document_role(relative) == "running list":
         issues.extend(running_list_issues(relative, text))
     return issues
@@ -478,7 +538,7 @@ def markdown_issues(path: Path, text: str) -> list[str]:
 
 HEADING_LINE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 ENTRY_LINE = re.compile(r"^\s*(?:- \[[ xX]\]|[-*+] |\d+\. |\|)")
-# - notes/TODO.md groups work under `##` sections only; a deeper heading there is a merge artifact
+# - notes/TODO.md groups work under `##` sections only. A deeper heading there is a merge artifact
 MAX_RUNNING_LIST_DEPTH = {"notes/TODO.md": 2}
 # - the categories are deliberate: a new one edits this list, and a stray heading never lands silently
 TODO_SECTIONS = frozenset(
@@ -543,7 +603,7 @@ def generated_page_issues(relative: str, text: str) -> list[str]:
 
 
 def _importable(module: str) -> bool:
-    """Whether the command a generated page names exists; a missing parent package raises, not returns."""
+    """Whether the command a generated page names exists. A missing parent package raises, not returns."""
     try:
         return importlib.util.find_spec(module) is not None
     except (ImportError, AttributeError, ValueError):
@@ -556,7 +616,7 @@ def model_names_skipped(relative: str) -> bool:
 
 
 def model_name_issues(files: list[Path]) -> list[str]:
-    """Model ids and weight filenames live in the catalog; a document names the role instead."""
+    """Model ids and weight filenames live in the catalog. A document names the role instead."""
     terms = [model.label for model in model_cfg.MODELS]
     terms.extend(Path(model.filename).name for model in model_cfg.MODELS if model.filename)
     named = sorted((term for term in terms if len(term) >= 6), key=len, reverse=True)
@@ -624,6 +684,7 @@ def main(argv: list[str] | None = None) -> int:
         + role_issues(files)
         + model_name_issues(files)
         + cap_table_issues()
+        + guard_reference_issues()
         + hub_sibling_issues(files)
     )
     for path in files:

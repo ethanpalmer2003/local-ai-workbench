@@ -1,7 +1,7 @@
 # What each check catches
 
 One mistake per check, the message template it prints, and the fix. Templates come from the checker's own
-format string; the runner prefixes each line with `[FAIL]`. A row that names a tool instead of quoting a
+format string. The runner prefixes each line with `[FAIL]`. A row that names a tool instead of quoting a
 template has its message in that tool.
 
 | Check | Mistake | Prints | Fix |
@@ -16,9 +16,10 @@ template has its message in that tool.
 | frontend_wiring | a DOM id a script reads but the page never defines | `... unknown element id ...` | add the element or correct the id |
 | annotations | a five-part tuple spelled inline in a signature | `... atoms, depth ... union members` | name the record in a NamedTuple or dataclass |
 | bare_any | a parameter or return annotated exactly `Any` | `: Any` | name the real type, or `object` for an opaque value |
-| line_length | a wrappable line over 120 characters | `characters (` | wrap prose and code; templates and long tokens are exempt |
+| line_length | a wrappable line over 120 characters | `characters (` | wrap prose and code. Templates and long tokens are exempt |
 | inventory_code | an inline `# noqa`, or a folder over 20 direct files | `Inline suppression: ...` | move the suppression into `pyproject.toml`, or split the folder by purpose |
 | typography | an em dash or curly quote in shipped text | `em-dash` | use a comma or a plain hyphen |
+| semicolons | a semicolon in prose or a docstring | `prose semicolon line(s), baseline` | split it into two sentences |
 | comments | a TODO marker or commented-out code | `... marker comment (...)` | delete it and explain the work in the commit |
 | spellings | a British spelling | `... -> ...` | use the American form |
 | dead_code | a function nothing references | vulture names the definition, its line and the confidence | delete it |
@@ -27,6 +28,6 @@ template has its message in that tool.
 | overlay_access | a module resolves the overlay path itself | `... call local_overlay instead` | call `local_overlay` |
 | similarity | a renamed copy of a function | names the pair, the score and the function names | fold both into one owner |
 
-Each check runs alone, for example `python -m scripts.review.checks.layout`; the gate runs every one. A new check
+Each check runs alone, for example `python -m scripts.review.checks.layout`. The gate runs every one. A new check
 adds a row here, and the case module checks that the row exists and that its template still exists in the
 checker.

@@ -138,9 +138,9 @@ ROOT_BATCHES = frozenset(
         "launch_strata_pi_agent.bat",
     }
 )
-# - root folders that hold runtime data or tool state rather than tracked files; tool caches live under
+# - root folders that hold runtime data or tool state rather than tracked files. Tool caches live under
 #   runs/state/cache instead, so a .pytest_cache or .ruff_cache here is a finding. graphify-out is the
-#   junction the graph plugin's MCP server needs at its canonical path; the files are in the cache tree
+#   junction the graph plugin's MCP server needs at its canonical path. The files are in the cache tree
 RUNTIME_ROOTS = {
     "data",
     "frameworks",
@@ -184,7 +184,7 @@ def _exempt_area(path: Path) -> bool:
         return True
     if path.is_relative_to(project_cfg.CONFIG_DIR / "notes"):
         return True
-    # - the review tree groups its checks by scope; the module is the owner, not a component
+    # - the review tree groups its checks by scope. The module is the owner, not a component
     if path.is_relative_to(project_cfg.SCRIPTS_DIR / "review"):
         return True
     launcher_root = project_cfg.SCRIPTS_DIR / "launchers"
@@ -397,7 +397,7 @@ def empty_shell_issues() -> list[str]:
     return issues
 
 
-# - every batch lives in the entry-point tree; these two wrappers sit beside the review guide that owns them
+# - every batch lives in the entry-point tree. These two wrappers sit beside the review guide that owns them
 BATCH_WRAPPERS = ("scripts/review/check_repo.bat", "scripts/review/format_py.bat")
 
 
@@ -429,7 +429,7 @@ BATCH_RUNS_ALONE = frozenset(
 RUNNER_CALL = re.compile(r'call\s+"%~dp0[^"]*_run\.bat"', re.IGNORECASE)
 VENV_PYTHON = re.compile(r"\.venv[\\/]Scripts[\\/]python\.exe", re.IGNORECASE)
 COMMENT_LINE = re.compile(r"^\s*(?:rem\b|::)", re.IGNORECASE)
-# - every batch resolves its root through one check; the runner and the ComfyUI bootstrap already call
+# - every batch resolves its root through one check. The runner and the ComfyUI bootstrap already call
 #   it, so a batch only needs to name the check when it skips both
 ROOT_CHECK_OWNER = "bat/_root.bat"
 ROOT_CHECK_CALL = re.compile(r"_root\.bat", re.IGNORECASE)
@@ -441,7 +441,7 @@ def _executed_lines(text: str) -> str:
 
 
 def batch_runner_issues() -> list[str]:
-    """A batch sets RUN_MODULE and calls the runner; it never repeats what the runner owns."""
+    """A batch sets RUN_MODULE and calls the runner. It never repeats what the runner owns."""
     issues = []
     for path in tracked_files():
         if path.suffix != ".bat" or not path.is_relative_to(project_cfg.BAT_DIR):
@@ -474,7 +474,7 @@ def _root_check_issue(relative: str, text: str) -> list[str]:
 
 
 def state_issues() -> list[str]:
-    """Runtime state keeps folders; a loose script or output dump belongs in a run folder or trash."""
+    """Runtime state keeps folders. A loose script or output dump belongs in a run folder or trash."""
     issues: list[str] = []
     for root in (project_cfg.STATE_DIR, project_cfg.STATE_DIR / "cache"):
         if not root.is_dir():
@@ -505,6 +505,21 @@ def placement_issues() -> list[str]:
     return issues
 
 
+def symlink_issues() -> list[str]:
+    """No tracked path may be a symlink: a shortcut carries a machine path and a clone cannot follow it.
+
+    Git stores a symlink as its target text, so a link to `C:/...` commits the path itself. The blob is
+    small, which is why the large-file rule never sees it. A directory junction is worse: git records it
+    as a plain folder and copies whatever it pointed at.
+    """
+    issues: list[str] = []
+    for path in tracked_files():
+        if path.is_symlink():
+            target = path.readlink() if hasattr(path, "readlink") else ""
+            issues.append(f"Tracked symlink: {_folder_label(path)} points at {str(target)[:120]}")
+    return issues
+
+
 def large_file_issues(limit_mib: int | None = None) -> list[str]:
     """A tracked file past the host's per-file cap is refused at push, after the work is committed.
 
@@ -529,7 +544,7 @@ TRASH_OWNER = "scripts/config/trash.py"
 def trash_path_issues() -> list[str]:
     """The trash folder's path is built in one place, so its retention rule has one owner too.
 
-    A second module that joins a `trash` segment can delete or prune what the owner decides to keep; both
+    A second module that joins a `trash` segment can delete or prune what the owner decides to keep. Both
     owners then need the same edit, and the one nobody remembers is the one that loses data.
     """
     issues: list[str] = []
@@ -551,6 +566,122 @@ def trash_path_issues() -> list[str]:
             if isinstance(side, ast.Constant) and side.value == "trash":
                 issues.append(f"{relative}:{node.lineno}: joins a 'trash' path; import {TRASH_OWNER}")
     return issues
+
+
+WRITE_METHODS = frozenset({"write_text", "write_bytes", "touch", "replace", "rename", "copy", "copyfile"})
+WRITE_MODES = frozenset({"w", "a", "x", "+"})
+
+
+def _names_from_file(tree: ast.AST) -> set[str]:
+    """Module-level names bound to a path assembled statically from this file's own location.
+
+    A runtime folder such as `BenchmarkPaths(__file__).new_run()` names the benchmark and lives under
+    `runs/`, so it is not tainted. Only `NAME = <module path> / "literal"` is, which is a path that
+    places output in the source tree beside the module.
+    """
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign | ast.AnnAssign) or node.value is None:
+            continue
+        if not _static_from_file(node.value, names):
+            continue
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        names.update(target.id for target in targets if isinstance(target, ast.Name))
+    return names
+
+
+def _contains_file(node: ast.AST) -> bool:
+    """Whether this expression reads `__file__`, following calls and attributes structurally."""
+    if isinstance(node, ast.Name):
+        return node.id == "__file__"
+    if isinstance(node, ast.BinOp):
+        return _contains_file(node.left) or _contains_file(node.right)
+    if isinstance(node, ast.Call):
+        return _contains_file(node.func) or any(_contains_file(arg) for arg in node.args)
+    if isinstance(node, ast.Attribute):
+        return _contains_file(node.value)
+    return False
+
+
+def _static_from_file(node: ast.AST, names: set[str]) -> bool:
+    """Whether this is a static path: a literal segment joined onto the module location."""
+    if isinstance(node, ast.Name):
+        return node.id in names
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        literal = isinstance(node.right, ast.Constant) and isinstance(node.right.value, str)
+        return literal and (_contains_file(node.left) or _static_from_file(node.left, names))
+    return False
+
+
+def _is_write(node: ast.Call) -> bool:
+    """Whether this call writes, rather than reads, the path it is given."""
+    function = node.func
+    if not isinstance(function, ast.Attribute):
+        return False
+    if function.attr in WRITE_METHODS - {"replace", "rename"}:
+        return True
+    if function.attr in {"replace", "rename"}:
+        return bool(node.args)
+    if function.attr != "open":
+        return False
+    modes = [arg.value for arg in node.args[0:1] if isinstance(arg, ast.Constant)]
+    modes += [item.value.value for item in node.keywords if item.arg == "mode" and isinstance(item.value, ast.Constant)]
+    return any(isinstance(mode, str) and any(flag in mode for flag in WRITE_MODES) for mode in modes)
+
+
+def _write_target(node: ast.Call) -> ast.AST | None:
+    """The expression naming what this call writes to, or None when it is not a write."""
+    if not _is_write(node):
+        return None
+    function = node.func
+    if isinstance(function, ast.Attribute) and function.attr == "open":
+        return function.value
+    if isinstance(function, ast.Attribute) and function.attr in {"replace", "rename"}:
+        return node.args[0] if node.args else None
+    return function.value if isinstance(function, ast.Attribute) else None
+
+
+def _derived_from_file(target: ast.AST, names: set[str]) -> bool:
+    """Whether this write target is a static path built from this module's own location."""
+    if isinstance(target, ast.Name):
+        return target.id in names
+    return _static_from_file(target, names) or (
+        _contains_file(target) and any(_static_from_file(item, names) for item in ast.walk(target))
+    )
+
+
+def write_target_issues() -> list[str]:
+    """A write target is a `project_config` constant, never built from this file's own location.
+
+    `Path(__file__).parent / "tests/notes/page.md"` is relative to the module, so the write lands in the
+    module's own folder while the tracked copy is never updated. The write still succeeds, so no error
+    follows. A page is the usual victim and any output shares the fault, so the rule reads write targets:
+    `write_text`, `write_bytes`, `touch`, `open(..., "w")` and the `replace`/`rename` destination.
+    """
+    issues: list[str] = []
+    for path in maintained_files():
+        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
+        if path.suffix != ".py" or relative.startswith("scripts/tests/"):
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        names = _names_from_file(tree)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            target = _write_target(node)
+            if target is not None and _derived_from_file(target, names):
+                issues.append(
+                    f"{relative}:{node.lineno}: writes to a path built from __file__; use a project_config constant"
+                )
+    return issues
+
+
+def _constants(node: ast.AST) -> list[str]:
+    """Every string constant inside a node, so a `GENERATED` page path can be recognized."""
+    return [item.value for item in ast.walk(node) if isinstance(item, ast.Constant) and isinstance(item.value, str)]
 
 
 def indexed_files(root: Path | None = None) -> frozenset[str]:
@@ -603,7 +734,7 @@ def index_issues(root: Path | None = None) -> list[str]:
     """The index carries every `scripts.*` import it names, and no file an ignore rule covers.
 
     A file that exists here but not in the commit can satisfy an import while proving nothing about a
-    clone; a file forced in under an ignored path is app-written state every later run has to fight.
+    clone. A file forced in under an ignored path is app-written state every later run has to fight.
     """
     directory = root or project_cfg.BASE_DIR
     indexed = indexed_files(directory)
@@ -637,6 +768,8 @@ def main() -> int:
         + root_folder_issues()
         + large_file_issues()
         + trash_path_issues()
+        + write_target_issues()
+        + symlink_issues()
         + index_issues()
     )
     for path in files:

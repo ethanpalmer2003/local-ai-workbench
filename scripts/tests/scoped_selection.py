@@ -7,10 +7,10 @@ touches no Python module. The pre-push stage asks the same question through `pyt
 `shared/code_changes.py`, so a push that only edits comments or docstrings runs nothing either.
 
 The walk starts at one hop (`REACH_DEPTH`) and keeps adding hops while the classes in reach stay under
-`HOP_CLASS_CAP`, so a dependent a few imports away is included while it is cheap; a widely imported hub
+`HOP_CLASS_CAP`, so a dependent a few imports away is included while it is cheap. A widely imported hub
 stops at one hop and waits for the full pre-push run.
 
-Edges come from parsing source with `ast`; nothing is imported. The graph only knows modules, so a
+Edges come from parsing source with `ast`. Nothing is imported. The graph only knows modules, so a
 `.json`, template or config change selects nothing on its own, and dynamic imports and files reached
 through `subprocess`, `runpy` or `open` are not tracked. The full pre-push run covers all of these.
 """
@@ -66,33 +66,33 @@ def select_test_classes(
 ) -> Selection:
     """Partition `test_classes` into kept and dropped test classes for the current change set."""
     if full:
-        return Selection(test_classes, (), "--all")
+        return Selection(test_classes, (), "--all given, every class ran")
     if change_set is None:
         # The push-stage baseline: the working tree against `HEAD`, plus the commits the upstream lacks.
         try:
             changed = changed_since_upstream(root)
         except NoUpstreamError:
             # No baseline to compare against, so every class runs.
-            return Selection(test_classes, (), "no upstream ref")
+            return Selection(test_classes, (), "no upstream ref, every class ran")
     else:
         changed = change_set
-    # Empty list means a clean tree; a missing upstream was handled above.
+    # Empty list means a clean tree. A missing upstream was handled above.
     if not changed:
-        return Selection((), test_classes, "nothing changed")
+        return Selection((), test_classes, "no paths changed, nothing ran")
     # Drop Python files whose AST is unchanged (comments, docstrings or formatting only).
     code_changes = paths_with_code_changes(changed, root)
     if not code_changes:
-        return Selection((), test_classes, "no code change")
+        return Selection((), test_classes, "Python prose change only, nothing ran")
 
     # Checked after `paths_with_code_changes`, so a comment edit inside `run.py` still runs nothing.
     triggers = FULL_TRIGGERS.intersection(code_changes)
     if triggers:
         first = min(triggers)
-        return Selection(test_classes, (), f"manifest changed: {first}")
+        return Selection(test_classes, (), f"manifest change: {first}, every class ran")
 
     # A deleted file is absent from the graph, so nothing links its importers to it and they would be missed.
     if _module_deleted(code_changes, root):
-        return Selection(test_classes, (), "Python file deleted")
+        return Selection(test_classes, (), "Python file deleted, every class ran")
 
     # Non-Python files (docs, configs, batches) and `.py` files outside `scripts/` do not map to modules.
     changed_modules = module_names(code_changes)
@@ -101,7 +101,7 @@ def select_test_classes(
     if batches:
         changed_modules.add(BATCH_LAUNCHER_TEST)
     if not changed_modules:
-        return Selection((), test_classes, "no Python change")
+        return Selection((), test_classes, "non-module change only, nothing ran")
 
     # One pass over the tree: every module name mapped to the modules it imports, parsed from source.
     edges = import_graph(root)
@@ -149,10 +149,10 @@ def _reach_reason(
     depth: int = REACH_DEPTH,
 ) -> str:
     """Format the selection summary, noting any changed paths that do not map to a module or batch test."""
-    # Subtract module paths and handled `.bat` paths; the remainder had no representation in the selection.
+    # Subtract module paths and handled `.bat` paths. The remainder had no representation in the selection.
     handled = len(module_names(paths)) + len(set(batches or ()))
     ignored = len(set(paths)) - handled
     detail = f" ({ignored} path(s) outside the module graph ignored)" if ignored else ""
     note = "; batch edit runs the launcher test" if batches else ""
     hops = f"; {depth} hops" if depth != REACH_DEPTH else ""
-    return f"{len(reachable)} of {len(edges)} modules reachable{detail}{note}{hops}"
+    return f"Python module change. {len(reachable)} of {len(edges)} modules reachable{detail}{note}{hops}"

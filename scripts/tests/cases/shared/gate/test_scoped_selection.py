@@ -20,7 +20,7 @@ def _graph(edges: dict[str, tuple[str, ...]]) -> graph_api.ImportGraph:
 
 class TestSelection(unittest.TestCase):
     def setUp(self) -> None:
-        # - the selector reads upstream copies in one batch; these tests judge the walk, not git
+        # - the selector reads upstream copies in one batch. These tests judge the walk, not git
         patcher = patch.object(code_changes, "upstream_texts", return_value={})
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -199,7 +199,7 @@ class TestSelection(unittest.TestCase):
                 chosen = scoped_selection.select_test_classes(groups, change_set=paths)
                 self.assertEqual(chosen.kept, ())
                 self.assertEqual(chosen.dropped, groups)
-                self.assertEqual(chosen.reason, "no Python change")
+                self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
     def test_the_manifests_keep_every_class(self):
         groups = (TestSelection,)
@@ -207,7 +207,7 @@ class TestSelection(unittest.TestCase):
             with self.subTest(path=path), patch.object(code_changes, "_code_changed_since_upstream", return_value=True):
                 chosen = scoped_selection.select_test_classes(groups, change_set=[path])
                 self.assertEqual(chosen.kept, groups)
-                self.assertIn("manifest changed", chosen.reason)
+                self.assertIn("manifest change", chosen.reason)
 
     def test_a_lock_config_or_package_init_runs_no_class(self):
         for path in ("pyproject.toml", "uv.lock", "scripts/__init__.py"):
@@ -215,7 +215,7 @@ class TestSelection(unittest.TestCase):
             with self.subTest(path=path), patch.object(code_changes, "_code_changed_since_upstream", return_value=True):
                 chosen = scoped_selection.select_test_classes((TestSelection,), change_set=[path])
                 self.assertEqual(chosen.kept, ())
-                self.assertEqual(chosen.reason, "no Python change")
+                self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
     def test_a_comment_edit_to_a_trigger_runs_nothing(self):
         with patch.object(code_changes, "_code_changed_since_upstream", return_value=False):
@@ -223,13 +223,13 @@ class TestSelection(unittest.TestCase):
                 (TestSelection,), change_set=["scripts/tests/scoped_selection.py"]
             )
         self.assertEqual(chosen.kept, ())
-        self.assertEqual(chosen.reason, "no code change")
+        self.assertEqual(chosen.reason, "Python prose change only, nothing ran")
 
     def test_a_comment_edit_to_an_ordinary_module_runs_nothing(self):
         with patch.object(code_changes, "_code_changed_since_upstream", return_value=False):
             chosen = scoped_selection.select_test_classes((TestSelection,), change_set=["scripts/shared/consent.py"])
         self.assertEqual(chosen.kept, ())
-        self.assertEqual(chosen.reason, "no code change")
+        self.assertEqual(chosen.reason, "Python prose change only, nothing ran")
 
     def test_a_module_with_unchanged_code_beside_a_document_runs_nothing(self):
         with patch.object(
@@ -239,7 +239,7 @@ class TestSelection(unittest.TestCase):
                 (TestSelection,), change_set=["scripts/shared/consent.py", "notes/TODO.md"]
             )
         self.assertEqual(chosen.kept, ())
-        self.assertEqual(chosen.reason, "no Python change")
+        self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
     def test_a_docstring_only_trigger_beside_code_still_scopes(self):
         from scripts.tests.cases.review.checks.test_docs import PointerTests
@@ -262,12 +262,12 @@ class TestSelection(unittest.TestCase):
                 (PointerTests,), change_set=["scripts/tests/run.py", "scripts/review/checks/docs.py"]
             )
         self.assertEqual(chosen.kept, (PointerTests,))
-        self.assertEqual(chosen.reason, "2 of 2 modules reachable")
+        self.assertEqual(chosen.reason, "Python module change. 2 of 2 modules reachable")
 
     def test_a_deleted_module_keeps_every_class(self):
         chosen = scoped_selection.select_test_classes((TestSelection,), change_set=["scripts/tools/removed.py"])
         self.assertEqual(chosen.kept, (TestSelection,))
-        self.assertEqual(chosen.reason, "Python file deleted")
+        self.assertEqual(chosen.reason, "Python file deleted, every class ran")
 
     def test_every_trigger_path_exists(self):
         for path in scoped_selection.FULL_TRIGGERS:
@@ -333,7 +333,7 @@ class TestSelection(unittest.TestCase):
     def test_an_empty_change_set_runs_no_class(self):
         chosen = scoped_selection.select_test_classes((TestSelection,), change_set=[])
         self.assertEqual(chosen.kept, ())
-        self.assertEqual(chosen.reason, "nothing changed")
+        self.assertEqual(chosen.reason, "no paths changed, nothing ran")
 
     def test_a_branch_without_an_upstream_runs_every_class(self):
         from scripts.shared.file_sets import NoUpstreamError
@@ -341,13 +341,15 @@ class TestSelection(unittest.TestCase):
         with patch.object(scoped_selection, "changed_since_upstream", side_effect=NoUpstreamError):
             chosen = scoped_selection.select_test_classes((TestSelection,))
         self.assertEqual(chosen.kept, (TestSelection,))
-        self.assertEqual(chosen.reason, "no upstream ref")
+        self.assertEqual(chosen.reason, "no upstream ref, every class ran")
 
     def test_all_keeps_every_class_and_never_asks_git(self):
         groups = (TestSelection,)
         with patch.object(scoped_selection, "changed_since_upstream", side_effect=AssertionError("git was asked")):
             self.assertEqual(scoped_selection.select_test_classes(groups, full=True).kept, groups)
-            self.assertEqual(scoped_selection.select_test_classes(groups, full=True).reason, "--all")
+            self.assertEqual(
+                scoped_selection.select_test_classes(groups, full=True).reason, "--all given, every class ran"
+            )
 
     def test_every_class_is_kept_or_dropped_exactly_once(self):
         from scripts.tests.cases.koboldcpp.test_kobold_options import KoboldOptionTests
@@ -429,12 +431,14 @@ class TestSelection(unittest.TestCase):
         ):
             chosen = scoped_selection.select_test_classes((target,), change_set=["bat/checks/test_all.bat"])
         self.assertEqual(chosen.kept, (target,))
-        self.assertEqual(chosen.reason, "1 of 1 modules reachable; batch edit runs the launcher test")
+        self.assertEqual(
+            chosen.reason, "Python module change. 1 of 1 modules reachable; batch edit runs the launcher test"
+        )
 
     def test_a_document_edit_still_selects_nothing(self):
         chosen = scoped_selection.select_test_classes((TestSelection,), change_set=["notes/TODO.md"])
         self.assertEqual(chosen.kept, ())
-        self.assertEqual(chosen.reason, "no Python change")
+        self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
 
 if __name__ == "__main__":

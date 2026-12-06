@@ -26,7 +26,7 @@ class SpeechClass(str, Enum):
     VOICE_DESIGN = "voice-design"
 
 
-# - The declared values a catalog entry may carry; the profile check compares against the same enum.
+# - The declared values a catalog entry may carry. The profile check compares against the same enum.
 SPEECH_CLASSES = tuple(item.value for item in SpeechClass)
 CATALOG_PATH = project_cfg.CONFIG_DIR / "models" / "catalog.json"
 IDS_PATH = project_cfg.CONFIG_DIR / "models" / "ids.py"
@@ -151,7 +151,7 @@ def _load(path: str, overlay: bool) -> tuple[ModelDownload, ...]:
 
 
 def load_catalog(path: Path | None = None, overlay: bool = True) -> tuple[ModelDownload, ...]:
-    """MODELS includes the local overlay; the tracked ids.py is generated with overlay=False."""
+    """MODELS includes the local overlay. The tracked ids.py is generated with overlay=False."""
     return _load(str((path or CATALOG_PATH).resolve()), overlay)
 
 
@@ -221,7 +221,7 @@ def entry_dict(model: ModelDownload) -> dict[str, Any]:
 
 
 def _read(path: Path) -> dict[str, Any]:
-    """The tracked catalog is JSON; a hand-authored overlay file is YAML."""
+    """The tracked catalog is JSON. A hand-authored overlay file is YAML."""
     text = path.read_text(encoding="utf-8")
     payload = yaml.safe_load(text) if path.suffix in (".yaml", ".yml") else json.loads(text)
     return payload if isinstance(payload, dict) else {}
@@ -233,7 +233,7 @@ def load_entries(path: Path | None = None) -> list[dict[str, Any]]:
 
 
 def overlay_path() -> Path:
-    """The local overlay that carries local entries; absent when no overlay checkout exists."""
+    """The local overlay that carries local entries. Absent when no overlay checkout exists."""
     return local_overlay.model_overlay_path()
 
 
@@ -260,7 +260,7 @@ def upsert_entry(entry: dict[str, Any], path: Path | None = None) -> Path:
 
 
 def remove_entry(label: str) -> Path | None:
-    """Drop one entry from its owning file; None when no file lists it."""
+    """Drop one entry from its owning file. None when no file lists it."""
     home = entry_home(label)
     if not home.is_file():
         return None
@@ -297,8 +297,20 @@ def _constant_name(label: str) -> str:
     return name
 
 
+def assert_tracked_only(models: tuple[ModelDownload, ...]) -> None:
+    """Refuse a model set that carries a label only the local overlay lists.
+
+    The tracked catalog is public, so an overlay label reaching it is a personal entry in a shared tree.
+    Called by the writer rather than left to each caller's care.
+    """
+    tracked = {model.label for model in load_catalog(overlay=False)}
+    overlay = {model.label for model in models} - tracked
+    if overlay:
+        raise ValueError(f"refusing to write overlay entries into a tracked file: {', '.join(sorted(overlay)[:3])}")
+
+
 def render_ids(models: tuple[ModelDownload, ...] | None = None) -> str:
-    # - ids.py is tracked, so it is rendered from the tracked catalog; the local overlay never reaches it
+    # - ids.py is tracked, so it is rendered from the tracked catalog. The local overlay never reaches it
     models = load_catalog(overlay=False) if models is None else models
     used: set[str] = set()
     lines = []
@@ -321,8 +333,14 @@ def render_ids(models: tuple[ModelDownload, ...] | None = None) -> str:
 
 
 def write_ids(models: tuple[ModelDownload, ...] | None = None, path: Path | None = None) -> None:
-    # - ids.py is tracked, so it must never carry overlay entries
+    """Render the tracked `ids.py`, which never carries an overlay entry.
+
+    A caller that passes `models` is checked, not trusted: a tuple loaded with the overlay would copy
+    personal labels into the tracked file, and the write itself would still succeed. `models` exists so
+    `model_admin` can render from a catalog it just edited, not to choose which catalog.
+    """
     models = models if models is not None else load_catalog(overlay=False)
+    assert_tracked_only(models)
 
     target = path or IDS_PATH
     temporary = target.with_name(target.name + ".tmp")
@@ -331,7 +349,7 @@ def write_ids(models: tuple[ModelDownload, ...] | None = None, path: Path | None
 
 
 def ids_match(models: tuple[ModelDownload, ...] | None = None, path: Path | None = None) -> bool:
-    # - ids.py reflects the tracked catalog; overlay entries are deliberately absent
+    # - ids.py reflects the tracked catalog. Overlay entries are deliberately absent
     target = path or IDS_PATH
     models = models if models is not None else load_catalog(overlay=False)
     return target.is_file() and target.read_text(encoding="utf-8") == render_ids(models)

@@ -1,4 +1,4 @@
-"""Capability matrix rows, freshness marks and headline extraction; no run evidence is created."""
+"""Capability matrix rows, freshness marks and headline extraction. No run evidence is created."""
 
 import contextlib
 import io
@@ -14,7 +14,7 @@ from scripts.tools.reporting import capability_matrix as matrix
 
 
 def fake_git(command, **_kwargs):
-    """A clean checkout at a fixed commit; git itself never starts in the model-free suite."""
+    """A clean checkout at a fixed commit. Git itself never starts in the model-free suite."""
     if "--show-toplevel" in command:
         return subprocess.CompletedProcess(command, 0, stdout=f"{command[2]}\n")
     output = f"{'a' * 40}\n" if "rev-parse" in command else ""
@@ -114,7 +114,7 @@ class HeadlineTests(unittest.TestCase):
                 },
             ]
         }
-        self.assertEqual(matrix._headline(report), "practice TTFT 1.00 s; lemonade TTFT 0.50 s")
+        self.assertEqual(matrix._headline(report), "practice TTFT 1.00 s, lemonade TTFT 0.50 s")
 
     def test_a_recognition_report_shows_its_pooled_wer(self):
         self.assertEqual(matrix._headline({"summary": {"pooled_wer": 0.125}}), "WER 12.5%")
@@ -150,6 +150,36 @@ class RenderTests(unittest.TestCase):
         with patch.object(matrix, "rows", return_value=[row]), contextlib.redirect_stdout(printed):
             self.assertEqual(matrix.main(["--check"]), 0)
         self.assertIn("1 capabilities, 0 needing a rerun, 1 deferred", printed.getvalue())
+
+    def test_the_page_it_writes_is_the_tracked_one(self):
+        # - the output path was hand-built from __file__ and landed in the script's own folder
+        expected = matrix.project_cfg.TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
+        self.assertEqual(matrix.OUTPUT, expected)
+        self.assertEqual(matrix.OUTPUT, matrix.project_cfg.GENERATED_CAPABILITY_PAGE)
+
+    def test_a_write_goes_through_the_shared_publish_step(self):
+        row = matrix.Row("Work", "subject", None, None)
+        with (
+            patch.object(matrix, "rows", return_value=[row]),
+            patch.object(matrix, "publish", return_value=0) as publish,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(matrix.main([]), 0)
+        publish.assert_called_once_with(
+            matrix.OUTPUT, matrix.render([row]), False, "scripts.tools.reporting.capability_matrix"
+        )
+
+    def test_verify_compares_the_committed_page_to_its_render(self):
+        row = matrix.Row("Work", "subject", None, None)
+        with (
+            patch.object(matrix, "rows", return_value=[row]),
+            patch.object(matrix, "publish", return_value=1) as publish,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(matrix.main(["--verify"]), 1)
+        publish.assert_called_once_with(
+            matrix.OUTPUT, matrix.render([row]), True, "scripts.tools.reporting.capability_matrix"
+        )
 
 
 if __name__ == "__main__":
