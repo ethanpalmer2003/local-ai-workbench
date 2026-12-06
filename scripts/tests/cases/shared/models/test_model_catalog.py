@@ -1,4 +1,4 @@
-"""Model restore destinations and explicit selection; no network access."""
+"""Model restore destinations and explicit selection. No network access."""
 
 import contextlib
 import hashlib
@@ -231,6 +231,9 @@ class ModelCatalogTests(unittest.TestCase):
                     self.assertIn("llamacpp/overlay-fixture", {model.label for model in catalog.load_catalog()})
                     self.assertNotIn("overlay-fixture", catalog.render_ids())
                     self.assertNotIn("overlay-fixture", catalog.render_ids(catalog.load_catalog(overlay=False)))
+                    # - a caller that passes models must not smuggle an overlay label into the tracked file
+                    with self.assertRaisesRegex(ValueError, "overlay"):
+                        catalog.write_ids(catalog.load_catalog())
             finally:
                 catalog.clear_cache()
 

@@ -10,13 +10,68 @@ from pathlib import Path
 from scripts.benchmarks.shared.paths import Outcome, RunPaths, dated_run, grouped
 from scripts.config import project_config as project_cfg
 
+# - a path whose folder is already gone. Reading it after a `with` block is the mistake this names
+GONE_REASON = "read a temporary path after its block exited, so cleanup had already removed it"
+
+
+class ScratchPath(type(Path())):
+    """A path that fails loudly when it is read after its temporary folder was removed.
+
+    A test that asserts after the `with` block gets an empty or missing file, which reads as a broken
+    feature rather than a misplaced assertion. Naming the reason at the read turns that into the actual
+    mistake. Writes and existence checks are untouched, so a test can create the file it will read.
+    """
+
+    def _gone(self) -> None:
+        if self.exists():
+            return
+        lineage = {self, *self.parents}
+        if any(path in _RELEASED for path in lineage):
+            raise AssertionError(GONE_REASON)
+
+    def read_text(self, *args, **kwargs):
+        self._gone()
+        return super().read_text(*args, **kwargs)
+
+    def read_bytes(self) -> bytes:
+        self._gone()
+        return super().read_bytes()
+
+    def is_file(self) -> bool:
+        self._gone()
+        return super().is_file()
+
+    def is_dir(self) -> bool:
+        self._gone()
+        return super().is_dir()
+
+    def stat(self, *args, **kwargs):
+        self._gone()
+        return super().stat(*args, **kwargs)
+
+    def iterdir(self):
+        self._gone()
+        return super().iterdir()
+
+    def open(self, *args, **kwargs):
+        # - a write is how a test creates the file it will read, so only a read mode is judged
+        if args and isinstance(args[0], str) and not any(flag in args[0] for flag in "wax+"):
+            self._gone()
+        return super().open(*args, **kwargs)
+
+
+# - folders whose block has exited. A child path is a separate object, so the flag lives beside the path
+_RELEASED: set[Path] = set()
+
 
 @contextlib.contextmanager
-def removed_on_exit(folder: Path) -> Iterator[str]:
+def removed_on_exit(folder: Path) -> Iterator[ScratchPath]:
     """Yield a scratch directory and delete it afterwards, failures included."""
+    folder.mkdir(parents=True, exist_ok=True)
     try:
-        yield str(folder)
+        yield ScratchPath(folder)
     finally:
+        _RELEASED.add(Path(folder))
         shutil.rmtree(folder, ignore_errors=True)
 
 

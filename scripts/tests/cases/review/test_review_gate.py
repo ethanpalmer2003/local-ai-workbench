@@ -102,7 +102,7 @@ class GateScopeTests(unittest.TestCase):
             gate.touched_gate([], ["scripts/a.py"], pushing=True)
         self.assertNotIn("[DEFER]", printed.getvalue())
         names = {section.name for section in runner.call_args.args[0]}
-        # - a code change selects three of the four; advisories selects only on a dependency change
+        # - a code change selects three of the four. Advisories selects only on a dependency change
         self.assertEqual(names & gate.PUSH_ONLY_SECTIONS, {"dead code", "inventory", "types"})
 
     def test_a_data_edit_runs_the_orphan_half_but_a_code_edit_does_not(self):
@@ -379,6 +379,7 @@ class GateScopeTests(unittest.TestCase):
         ):
             run.return_value.returncode = 0
             self.assertEqual(private_scan.run_private_audit(["--history"]), 0)
+        # - the scan owns its ref scope (`--branches --tags`), so this side adds no flag of its own
         self.assertEqual(run.call_args.args[0][-1], "--history")
 
     def test_a_prose_only_push_runs_the_touched_sections(self):

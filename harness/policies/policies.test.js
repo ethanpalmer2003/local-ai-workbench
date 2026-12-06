@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { scanRefusal, unboundedScan } from './deep_scan.js';
+import { destructiveGitRefusal } from './destructive_git.js';
 import { fullRunRefusal } from './full_runs.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { outputPipeRefusal } from './output_pipes.js';
@@ -65,6 +66,18 @@ test('full gate and suite commands are refused, single checks are not', () => {
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
   assert.equal(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
   assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+});
+
+test('a destructive git command is refused, and a read-only one is not', () => {
+  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  assert.notEqual(destructiveGitRefusal(shell('git checkout -- notes/TODO.md')), '');
+  assert.notEqual(destructiveGitRefusal(shell('git restore src/a.py')), '');
+  assert.notEqual(destructiveGitRefusal(shell('git reset --hard HEAD~1')), '');
+  assert.notEqual(destructiveGitRefusal(shell('git clean -fd')), '');
+  assert.equal(destructiveGitRefusal(shell('git checkout -b feature')), '');
+  assert.equal(destructiveGitRefusal(shell('git status --short')), '');
+  assert.equal(destructiveGitRefusal(shell('git log --oneline -1')), '');
+  assert.equal(destructiveGitRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
 });
 
 test('a probe script outside the repository is refused, one inside is allowed', () => {

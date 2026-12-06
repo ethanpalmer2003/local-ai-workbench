@@ -20,7 +20,7 @@ DATA_DIR = BASE_DIR / "data"
 FRAMEWORKS_DIR = BASE_DIR / "frameworks"
 BENCHMARK_TOOLS_DIR = FRAMEWORKS_DIR / "benchmarks"
 SCRIPTS_DIR = BASE_DIR / "scripts"
-# - the one environment every command runs from; uv's default location, so no env var is needed
+# - the one environment every command runs from. Uv's default location, so no env var is needed
 VENV_DIR = BASE_DIR / ".venv"
 BAT_DIR = BASE_DIR / "bat"
 ENV_FILE = SCRIPTS_DIR / ".env"
@@ -33,7 +33,7 @@ CONFIG_DIR = SCRIPTS_DIR / "config"
 # - run evidence and runtime state live under one root, apart from source and from the weight/install
 #   `data/` tree: browsable, unbounded, and `scripts/` stays source-sized
 RUNS_DIR = BASE_DIR / "runs"
-# - the graph plugin needs this name at its canonical path; it is untracked runtime output
+# - the graph plugin needs this name at its canonical path. It is untracked runtime output
 GRAPHIFY_OUT_DIR = BASE_DIR / "graphify-out"
 GRAPHIFY_GRAPH = GRAPHIFY_OUT_DIR / "graph.json"
 STATE_DIR = RUNS_DIR / "state"
@@ -45,9 +45,11 @@ GENERATED_TESTS_PAGE = TESTS_DIR / "GENERATED-TESTS.md"
 GENERATED_CHECKS_PAGE = SCRIPTS_DIR / "review" / "lists" / "GENERATED-CHECKS.md"
 # - the engine roster is a render of config/shared/inference_engines.yaml, kept beside the runner it documents
 GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
+# - the capability matrix reads run evidence, so its page lives with the test notes it summarizes
+GENERATED_CAPABILITY_PAGE = TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
 BENCHMARK_OUTPUT_DIR = RUNS_DIR / "benchmarks"
-# - runtime data and run evidence, not source; the tree tools and the gate subtract these from the
+# - runtime data and run evidence, not source. The tree tools and the gate subtract these from the
 #   source total, so each caller reads this instead of spelling the paths out
 EVIDENCE_DIRS = (STATE_DIR, TEST_OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)
 EVIDENCE_TREES = tuple(path.relative_to(BASE_DIR).as_posix() for path in EVIDENCE_DIRS)
@@ -68,7 +70,7 @@ HF_HOME_DIR = DATA_DIR / "huggingface"  # HF cache root (HF_HUB_DIR env var)
 HF_MODELS_DIR = HF_HOME_DIR / "models"  # Downloaded model files root
 
 # - Set HF env vars BEFORE any huggingface_hub imports
-# - HF_HOME is the permanent Windows env var; HF_HUB_DIR is set here for runtime
+# - HF_HOME is the permanent Windows env var. HF_HUB_DIR is set here for runtime
 os.environ["HF_HOME"] = str(HF_HOME_DIR)
 os.environ["HF_HUB_DIR"] = str(HF_HOME_DIR)
 # - The hub cache must stay out of HF_MODELS_DIR: component model folders are the only
@@ -228,7 +230,7 @@ AUDIOCPP_VULKAN_BIN_DIR = AUDIOCPP_VULKAN_DIR
 AUDIOCPP_BIN_DIR = AUDIOCPP_VULKAN_BIN_DIR
 AUDIOCPP_SERVER_EXE = AUDIOCPP_BIN_DIR / "audiocpp_server.exe"
 
-# --- avalon (llama.cpp fork for Qwen3.8-Flash-Next; benchmark engine) ---
+# --- avalon (llama.cpp fork for Qwen3.8-Flash-Next, benchmark engine) ---
 AVALON_FRAMEWORK_DIR = component("avalon").framework_dir
 AVALON_BIN_DIR = AVALON_FRAMEWORK_DIR / "build" / "bin"
 AVALON_SERVER_EXE = AVALON_BIN_DIR / "llama-server.exe"
@@ -238,7 +240,7 @@ AVALON_MTP_GGUF = AVALON_MODELS_DIR / "mtp" / "mtp-Qwen3.8-Flash-Next-shared-IQ3
 # --- strata (app-managed GGUF weights, served by the Strata engine or Avalon) ---
 STRATA_MODELS_DIR = component("strata").models_dir
 
-# --- koboldcpp (GGUF storage only; no install dir/exe tracked here) ---
+# --- koboldcpp (GGUF storage only, no install dir/exe tracked here) ---
 KOBOLDCPP_FRAMEWORK_DIR = component("koboldcpp").framework_dir
 
 # --- llamacpp (LLM inference) ---
