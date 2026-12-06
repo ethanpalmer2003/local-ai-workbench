@@ -1,16 +1,19 @@
-"""Write a CodeCharta `cc.json` of this repository's source tree, for the dependency and tree views.
+"""Write a CodeCharta `cc.json` of this repository's source tree, for the tree and dependency views.
 
-CodeCharta reads one JSON file: a hierarchy of folders and files, each with metrics. Two metrics are
-enough to be useful. `rloc` is a file's line count, which drives the tree-map area. `incoming` is how
-many tracked modules import it, which drives the edge arrows in the dependency view, so a hub reads at
-a glance. Import edges come from the same scan the type check uses.
+CodeCharta reads one JSON file: a hierarchy of folders and files, each with metrics. `rloc` is a file's
+line count, which drives the tree-map area. `incoming` is how many tracked modules import it, which
+drives the edge arrows in the dependency view. The suspicious-metrics view also wants the complexity set
+below, so a Python file carries `mcc`, `functions`, `comment_lines`, `complexity` and `sonar_complexity`
+as well. Import edges come from the same scan the type check uses.
 
 Usage: `python -m scripts.review.lists.codecharta --write`, then load the reported path in the app.
 """
 
 import argparse
 import ast
+import io
 import json
+import tokenize
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +24,32 @@ OUTPUT = project_cfg.STATE_DIR / "generated" / "shared" / "codecharta" / "cc.jso
 SUFFIXES = frozenset({".py", ".md", ".bat"})
 # - evidence, vendors and caches are not source anyone reviews, so they stay out of the map
 SKIP_ROOTS = frozenset({"runs", "data", "frameworks", "trash", "state", "graphify-out", ".venv", ".git"})
+# - what a decision costs, which is the cyclomatic count every tool agrees on
+DECISIONS = (ast.If, ast.IfExp, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.Assert)
+FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+SCOPES = (*FUNCTIONS, ast.ClassDef, ast.Module)
+# - every node metric is an absolute count, so CodeCharta never divides one by another
+NODE_TYPES = {
+    "nodes": {
+        "rloc": "absolute",
+        "incoming": "absolute",
+        "mcc": "absolute",
+        "functions": "absolute",
+        "comment_lines": "absolute",
+        "complexity": "absolute",
+        "sonar_complexity": "absolute",
+    }
+}
+DESCRIPTORS = {
+    "rloc": {"title": "Lines", "description": "File length in lines"},
+    "incoming": {"title": "Importers", "description": "Tracked modules that import this one"},
+    "imports": {"title": "Imports", "description": "One tracked module importing another"},
+    "mcc": {"title": "Cyclomatic", "description": "Decisions plus one, the repo-wide total"},
+    "functions": {"title": "Functions", "description": "Every def and async def in the file"},
+    "comment_lines": {"title": "Comments", "description": "Comment and docstring lines"},
+    "complexity": {"title": "Complexity", "description": "Decisions scaled against file length, 0 to 100"},
+    "sonar_complexity": {"title": "Sonar complexity", "description": "Decisions times three, capped at 100"},
+}
 
 
 def module_name(path: Path) -> str:
@@ -45,6 +74,41 @@ def imports_of(path: Path) -> set[str]:
         elif isinstance(node, ast.ImportFrom) and node.module:
             found.add(node.module)
     return found
+
+
+def complexity_metrics(source: str, tree: ast.Module) -> dict[str, int]:
+    """The complexity set CodeCharta's suspicious-metrics view reads.
+
+    `mcc` is the repo-wide cyclomatic total, `functions` how many `def`s the file holds, `comment_lines`
+    the comment and docstring lines. `complexity` and `sonar_complexity` scale the same count to a
+    0-100 band so a tree map colors by cost rather than by raw size.
+    """
+    decisions = 1 + sum(1 for node in ast.walk(tree) if isinstance(node, DECISIONS))
+    decisions += sum(len(node.handlers) for node in ast.walk(tree) if isinstance(node, ast.Try))
+    decisions += sum(len(node.cases) - 1 for node in ast.walk(tree) if isinstance(node, ast.Match))
+    functions = sum(1 for node in ast.walk(tree) if isinstance(node, FUNCTIONS))
+    lines = len(source.splitlines()) or 1
+    comments = 0
+    try:
+        comments = sum(
+            1 for token in tokenize.generate_tokens(io.StringIO(source).readline) if token.type == tokenize.COMMENT
+        )
+    except (tokenize.TokenError, IndentationError):
+        comments = 0
+    for node in ast.walk(tree):
+        if not isinstance(node, SCOPES) or not node.body:
+            continue
+        first = node.body[0]
+        if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+            comments += (first.end_lineno or first.lineno) - first.lineno + 1
+    return {
+        "mcc": decisions,
+        "functions": functions,
+        "comment_lines": comments,
+        # - the Sonar band: a file at 25 decisions is not twice as costly as one at 12, it is worse
+        "complexity": min(100, round(100 * decisions / (decisions + lines))),
+        "sonar_complexity": min(100, decisions * 3),
+    }
 
 
 def build() -> dict[str, Any]:
@@ -83,21 +147,24 @@ def build() -> dict[str, Any]:
     root: dict[str, Any] = {"name": "root", "type": "Folder", "children": []}
     for path in files:
         relative = path.relative_to(project_cfg.BASE_DIR)
-        metrics: dict[str, int] = {"rloc": len(path.read_text(encoding="utf-8", errors="replace").splitlines())}
+        source = path.read_text(encoding="utf-8", errors="replace")
+        metrics: dict[str, int] = {"rloc": len(source.splitlines())}
         if path.suffix == ".py":
             metrics["incoming"] = incoming.get(module_name(path), 0)
+            try:
+                tree = ast.parse(source)
+            except (SyntaxError, ValueError):
+                tree = None
+            if tree is not None:
+                metrics.update(complexity_metrics(source, tree))
         _attach(root, relative.parts, {"name": path.name, "type": "File", "metrics": metrics})
     return {
         "projectName": project_cfg.BASE_DIR.name,
         "apiVersion": "1.3",
         "nodes": [root],
         "edges": edges,
-        "attributeTypes": {"nodes": {"rloc": "absolute", "incoming": "absolute"}, "edges": {"imports": "absolute"}},
-        "attributeDescriptors": {
-            "rloc": {"title": "Lines", "description": "File length in lines"},
-            "incoming": {"title": "Importers", "description": "Tracked modules that import this one"},
-            "imports": {"title": "Imports", "description": "One tracked module importing another"},
-        },
+        "attributeTypes": NODE_TYPES | {"edges": {"imports": "absolute"}},
+        "attributeDescriptors": DESCRIPTORS,
     }
 
 
