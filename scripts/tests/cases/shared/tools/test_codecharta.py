@@ -46,6 +46,8 @@ class MetricTests(unittest.TestCase):
                 "long_method",
                 "long_parameter_list",
                 "excessive_comments",
+                "sonar_code_smells",
+                "max_complexity_per_function",
                 "comment_ratio",
             },
         )
@@ -76,3 +78,14 @@ class MetricTests(unittest.TestCase):
 
     def test_comment_ratio_is_comments_over_real_lines(self):
         self.assertAlmostEqual(self.metrics()["comment_ratio"], 0.25, places=2)
+
+    def test_code_smells_sum_the_three_smell_counts(self):
+        metrics = self.metrics()
+        self.assertEqual(
+            metrics["sonar_code_smells"],
+            metrics["long_method"] + metrics["long_parameter_list"] + metrics["excessive_comments"],
+        )
+
+    def test_max_complexity_per_function_reads_one_body(self):
+        # - `one` holds two decisions, `two` holds two, so the max is 2
+        self.assertEqual(self.metrics()["max_complexity_per_function"], 2)
