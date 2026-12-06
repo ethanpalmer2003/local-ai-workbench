@@ -42,7 +42,7 @@ class UsageWindow(TypedDict):
 
 
 class UsageDistribution(TypedDict):
-    """Sampled spread for one counter; nulls mean no sample carried the value."""
+    """Sampled spread for one counter. Nulls mean no sample carried the value."""
 
     minimum_used_mb: float | None
     median_used_mb: float | None
@@ -301,7 +301,7 @@ def _get_windows_processes(pid: int) -> tuple[set[int], dict[int, WindowsProcess
     """The target's process tree with each process's name and command line, from psutil.
 
     A PowerShell WMI query per poll costs hundreds of milliseconds and adds a process to the machine being
-    measured; psutil reads the same table in-process. An unreadable process is left out rather than guessed.
+    measured. Psutil reads the same table in-process. An unreadable process is left out rather than guessed.
     """
     details: dict[int, WindowsProcess] = {}
     try:
@@ -410,7 +410,7 @@ def _attribute_usage(
 
 
 def _selected_adapter(adapter_mb: dict[str, float], target_usage: dict[str, float]) -> str:
-    """Prefer the adapter our own pids touch; fall back to the busiest one."""
+    """Prefer the adapter our own pids touch. Fall back to the busiest one."""
     selection = target_usage if max(target_usage.values(), default=0.0) else adapter_mb
     return max(selection, key=lambda adapter: selection[adapter])
 

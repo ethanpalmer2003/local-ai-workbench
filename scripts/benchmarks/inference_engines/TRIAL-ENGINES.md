@@ -2,7 +2,7 @@
 
 The queued engines are the `trial` rows of the [roster](GENERATED-LLM-ENGINES.md), with membership and
 status owned by [inference_engines.yaml](../../config/shared/inference_engines.yaml). Neither is
-installed, so both stay out of every run until one is; both speak an OpenAI-compatible API, so the
+installed, so both stay out of every run until one is. Both speak an OpenAI-compatible API, so the
 `--engine endpoint` arm of [the coding-engine runner](README.md) is what reaches them. Their rows belong
 beside the Avalon arm once one loads a local model here.
 

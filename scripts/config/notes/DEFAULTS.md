@@ -1,6 +1,6 @@
 # Defaults
 
-Every default has one owner in the repository; the local overlay overrides only local values. Paths, environment names and the overlay layout live in [inputs](INPUTS.md); the overlay is never tracked.
+Every default has one owner in the repository. The local overlay overrides only local values. Paths, environment names and the overlay layout live in [inputs](INPUTS.md). The overlay is never tracked.
 
 | Default | Repository owner | Overlay override |
 | --- | --- | --- |
@@ -13,16 +13,16 @@ Every default has one owner in the repository; the local overlay overrides only 
 | ComfyUI paths and workflows | [comfyui/](../comfyui/README.md) | `video.prompt`, `video.negative` |
 | Roots, component keys | [project_config.py](../project_config.py) | none |
 
-- A personal value goes in the overlay's `defaults.yaml`; absence means the tracked default applies, so the same file works on any machine.
+- A personal value goes in the overlay's `defaults.yaml`. Absence means the tracked default applies, so the same file works on any machine.
 - A flag (`--model`, `--with-image`, `--config`) overrides one launch and never becomes configuration.
-- Native JSON is edited directly; Python selects catalog ids and does not mirror native fields.
+- Native JSON is edited directly. Python selects catalog ids and does not mirror native fields.
 
 ## Where a value lives
 
 Three homes, picked by who owns the meaning rather than by file type:
 
 - **Code constant** when the set is fixed and small, or when a second machine-readable copy would drift
-  from the constant that enforces it. Adapter names are `hardware.DISCRETE_GPU`; context sizes are
+  from the constant that enforces it. Adapter names are `hardware.DISCRETE_GPU`. Context sizes are
   `contexts.py`. Change the constant.
 - **Data file** when rows carry their own per-row values no code can derive, so the file *is* the
   record: `models/catalog.json`, `shared/inference_engines.yaml`, `shared/deferred.yaml`.
@@ -30,7 +30,7 @@ Three homes, picked by who owns the meaning rather than by file type:
   `audiocpp/server.json`, `strata/inkling.json`, `coding_agents/pi/lens.json`,
   `comfyui/workflows/*.json`. Never convert these to another format.
 
-YAML over JSON only when a human edits it by hand and a comment earns its place; a large array of
+YAML over JSON only when a human edits it by hand and a comment earns its place. A large array of
 records stays JSON. One file per concept, not one per row: a new group of records joins the file that
 already owns that concept, and a concept with a different lifecycle or writer gets its own file.
 

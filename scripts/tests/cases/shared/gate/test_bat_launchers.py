@@ -37,7 +37,7 @@ def batch_modules(path) -> set[str]:
             continue
         lines.append(line)
     text = "\n".join(lines)
-    # - simple batches set RUN_MODULE for the shared runner; special ones call python -m directly
+    # - simple batches set RUN_MODULE for the shared runner. Special ones call python -m directly
     return set(MODULE.findall(text)) | set(RUN_MODULE.findall(text))
 
 

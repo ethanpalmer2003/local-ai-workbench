@@ -11,7 +11,7 @@ loom-run --list_devices=rdna      no devices
 loom-run --list_devices=vulkan    vulkan://GPU-000000000300..., vulkan://GPU-000000001100...
 ```
 
-Every short device form fails the same way; only the exact identity URI reaches a different message:
+Every short device form fails the same way. Only the exact identity URI reaches a different message:
 
 ```
 loom-serve --device=amdgpu       NOT_FOUND; no AMD endpoint matches the selected family and path
@@ -30,7 +30,7 @@ loom-serve --device=amdgpu://id/0000000000013aac5019af7f00000000
 - `amdf-info --device=rdna://0 --activate` returns `Activation: OK` on the integrated adapter.
 - `amdf-info --format=json --details`, with and without `--activate`, reports `queue_families: []` and
   `queue_placements: []` for both adapters.
-- HIP's `hipInfo` lists the RX 7800 XT as `gfx1101` and the iGPU as `gfx1036`; libamdf calls the same card
+- HIP's `hipInfo` lists the RX 7800 XT as `gfx1101` and the iGPU as `gfx1036`. Libamdf calls the same card
   `gfx1102`.
 
 ## Model side
@@ -59,7 +59,7 @@ desktop on the same GPU resets the driver.
 
 Device access is not the fault. libamdf activates the card but publishes no queue families, and the HAL
 refuses the endpoint by name (`not available in scheme`) rather than failing to find it. With no queues to
-serve with, admission has nothing to grant. That is one fault in the libamdf-backed AMD HAL on Windows; the
+serve with, admission has nothing to grant. That is one fault in the libamdf-backed AMD HAL on Windows. The
 model-side errors are separate and expected for AMDGPU-only ports.
 
 ## Reproduce
@@ -76,4 +76,4 @@ The probe returns on `registration: failed`, so a broken port costs about a seco
 
 - Broken retest report: `runs/benchmarks/inference_engines/retest/broken/2026-12-03/1796334948168588000/report.json`.
 - `amdf-info` capture: `amdf-info --device=rdna://1 --activate --details --format=json`.
-- Probe and server logs are in the run state temp folder and are pruned; the commands above recreate them.
+- Probe and server logs are in the run state temp folder and are pruned. The commands above recreate them.

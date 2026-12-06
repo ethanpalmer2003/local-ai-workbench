@@ -48,7 +48,7 @@ BASE: dict[str, str] = {"ctx-size": ContextSize.K96}
 # - MTP draft depth plus the n-gram drafter, shared by every profile that turns speculation on.
 #   `spec-draft-n-max` is the MTP depth and the only MTP knob: the head count comes from the GGUF's
 #   nextn layers. The three `spec-ngram-mod-*` values are the engine's own defaults, pinned here so an
-#   upstream default change cannot move them silently; only `spec-type` is what turns the drafter on.
+#   upstream default change cannot move them silently. Only `spec-type` is what turns the drafter on.
 SPECULATION: dict[str, str] = {
     "spec-type": "draft-mtp,ngram-mod",
     "spec-draft-n-max": "2",
@@ -67,7 +67,7 @@ INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
 
 
 # --- Swift-tuned Inkling 2 candidates ---------------------------------
-# - both are Swift Inkling 2 Mini; the upstream card recommends temperature 1.0, top-k 20, top-p 0.95,
+# - both are Swift Inkling 2 Mini. The upstream card recommends temperature 1.0, top-k 20, top-p 0.95,
 #   min-p 0.0 with thinking on at maximum effort, which `swift-inkling.ini` carries
 def swift_inkling(model: str) -> LLMProfile:
     """One sampling/reasoning recipe for each Swift weight file."""
@@ -90,7 +90,7 @@ QWEN4_DEFAULTS = with_flags(
     with_extra(
         model_base(model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS").name, "qwen4.ini"),
         **{
-            # - the global table sets --load-mode none; this model mmaps its 28.7 GB from SSD
+            # - the global table sets --load-mode none. This model mmaps its 28.7 GB from SSD
             "load-mode": "mmap",
             "lazy-mode": "on",
             "-ot": "per_layer_token_embd=CPU",
@@ -102,7 +102,7 @@ QWEN4_DEFAULTS = with_flags(
     "--reasoning",
     "on",
 )
-# - the same recipe at the whole-repo floor; only the context changes
+# - the same recipe at the whole-repo floor. Only the context changes
 QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
 

@@ -1,4 +1,4 @@
-"""Configured llama.cpp audio-chat ASR; reuse Gemma transport and native lifecycle."""
+"""Configured llama.cpp audio-chat ASR. Reuse Gemma transport and native lifecycle."""
 
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.llamacpp import gemma_audio

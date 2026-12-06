@@ -246,7 +246,7 @@ def _measure_profile(context: _SweepContext, case: _ProfileCase) -> dict[str, An
 
 
 def _run_text(context: _SweepContext, text_case: str, text: str, names: list[str], repeat: int) -> tuple[bool, bool]:
-    """Measure one text with every remaining profile; returns (timed_out, transport_failed)."""
+    """Measure one text with every remaining profile. Returns (timed_out, transport_failed)."""
     for name in names:
         if name in context.unsupported:
             continue

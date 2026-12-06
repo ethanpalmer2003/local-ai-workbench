@@ -1,1 +1,1 @@
-"""ASR llamacpp suite; new test work and execution remain deferred."""
+"""ASR llamacpp suite. New test work and execution remain deferred."""

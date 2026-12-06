@@ -240,7 +240,7 @@ def roots(downloaded):
 
 
 def get_files(roots):
-    # - a manual voice often arrives as mp3; ffmpeg converts it like the other containers
+    # - a manual voice often arrives as mp3. Ffmpeg converts it like the other containers
     for ext in ("*.ogg", "*.wav", "*.mp3"):
         files = [f for r in roots for f in r.rglob(ext)]
         if files:

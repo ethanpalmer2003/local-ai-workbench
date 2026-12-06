@@ -1,7 +1,7 @@
 """Bounded completed-turn transport for the shared Silero controller.
 
 Offline recognizers keep their models resident. Only decoding waits for speech
-end; buffering and endpointing use the same controller as incremental Nemotron.
+end. Buffering and endpointing use the same controller as incremental Nemotron.
 """
 
 import io

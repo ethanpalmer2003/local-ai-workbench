@@ -19,7 +19,7 @@ HEALTH_ROUTE = "/api/v0/health"
 LOAD_ROUTE = "/api/v1/load"
 LOG_DIR = project_cfg.component("lemonade_server").logs_dir
 # - Lemonade waits up to 600 s for the llama.cpp server it wraps, and a first request is what
-#   usually triggers that load; loading explicitly keeps the wait short and visible
+#   usually triggers that load. Loading explicitly keeps the wait short and visible
 LOAD_TIMEOUT_S = 180.0
 
 
@@ -78,7 +78,7 @@ def new_log_path() -> Path:
 
 
 def start(models_dir: Path, port: int | None = None, owned: bool = False) -> tuple[subprocess.Popen[Any], Path]:
-    """Start the server on this run's weights; the caller stops it.
+    """Start the server on this run's weights. The caller stops it.
 
     owned: a benchmark owns this server, so it joins the launcher's kill-on-close job and
     cannot outlive the run that started it.

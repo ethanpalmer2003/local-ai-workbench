@@ -2,7 +2,7 @@
 
 `python -m scripts.review.checks.restrictions` numbers every row of the enforced-limit table in
 [.agents/RESTRICTIONS.md]. `--all` adds the process-failure rows from [.agents/FAILURES.md] and the
-harness rules from [.agents/DEEPSEEK-HARNESS.md]. The prose stays in those files; this command only
+harness rules from [.agents/DEEPSEEK-HARNESS.md]. The prose stays in those files. This command only
 renders it, so it reads and never judges, and always exits 0.
 """
 
@@ -61,7 +61,7 @@ def resolve(text: str, folder: Path) -> str:
 
 
 def print_tables(path: Path, start: int = 1) -> int:
-    """Number every row from `start`, labeling the remaining columns by their header; returns the count."""
+    """Number every row from `start`, labeling the remaining columns by their header. Returns the count."""
     print(f"\n### {path.stem.replace('-', ' ').title()} ({path.as_posix()})")
     printed = start - 1
     for table in tables(project_cfg.BASE_DIR / path):

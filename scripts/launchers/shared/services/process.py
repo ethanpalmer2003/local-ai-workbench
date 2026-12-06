@@ -1,4 +1,4 @@
-"""Shared cleanup and ownership primitives; callers retain ownership/reuse policy."""
+"""Shared cleanup and ownership primitives. Callers retain ownership/reuse policy."""
 
 import subprocess
 from types import SimpleNamespace
@@ -8,7 +8,7 @@ import psutil
 
 from scripts.launchers import launch_util
 
-# Reuse these primitives; reuse/isolation policy belongs to the calling adapter.
+# Reuse these primitives. Reuse/isolation policy belongs to the calling adapter.
 # Readiness lives in scripts.shared.wait, where every role can reach it.
 
 
@@ -41,5 +41,5 @@ def stop_owned(
     graceful: bool = False,
     kill_timeout: float = 5,
 ) -> None:
-    """Only call with a process started/owned by the current operation; the exit status is printed."""
+    """Only call with a process started/owned by the current operation. The exit status is printed."""
     launch_util.stop_process(process, title, timeout=timeout, graceful=graceful, kill_timeout=kill_timeout)

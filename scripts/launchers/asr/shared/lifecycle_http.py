@@ -1,4 +1,4 @@
-"""Allowlisted workspace lifecycle routes; no arbitrary commands, hosts or paths."""
+"""Allowlisted workspace lifecycle routes. No arbitrary commands, hosts or paths."""
 
 import json
 

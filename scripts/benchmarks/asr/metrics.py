@@ -41,7 +41,7 @@ def distance(expected: list[str], actual: list[str]) -> int:
 
 
 def unicode_errors(reference: str, hypothesis: str) -> dict[str, Any]:
-    """Accent-sensitive WER/CER; CER is preferable for scripts without word spaces."""
+    """Accent-sensitive WER/CER. CER is preferable for scripts without word spaces."""
     texts = [unicodedata.normalize("NFKC", text).casefold().replace("\u2019", "'") for text in (reference, hypothesis)]
     expected, actual = [re.findall(r"[^\W_]+(?:'[^\W_]+)*", text) for text in texts]
     ref_chars, hyp_chars = [[char for char in text if char.isalnum()] for text in texts]

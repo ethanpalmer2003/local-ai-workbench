@@ -17,7 +17,7 @@ pair needs two matching units or one unit of 25+ words.
 | 0.88 | 116 | 56 | 22 |
 | 0.85 | 420 | 163 | 85 |
 
-Both models surface the same structural noise first; the filters removed it. Agreement on the rest is
+Both models surface the same structural noise first. The filters removed it. Agreement on the rest is
 low (Jaccard about 0.16 at every threshold), so the model choice changes what is found.
 
 ## Reading
@@ -47,4 +47,4 @@ mapping over every GGUF loader. The other two are distinct owners: two launcher 
 context-manager factory with its inner function.
 
 Evidence: `runs/state/generated/shared/similarity/` (each run) and `data/embeddings/` (vectors, model
-digest, pairs). No default changed; nothing gates.
+digest, pairs). No default changed. Nothing gates.

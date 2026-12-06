@@ -1,7 +1,7 @@
 """Reject British spellings in text that ships, so one spelling reaches every reader.
 
 - The repository writes American English: `quantization`, `behavior`, `catalog`, `analyze`
-- Both spellings are correct English, so this is a convention check rather than a typo check;
+- Both spellings are correct English, so this is a convention check rather than a typo check
   the point is that one spelling is used everywhere instead of drifting by author or by file
 - A word in the pinned corpus is third-party text and stays as written
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 from scripts.review.lists import text_files
 from scripts.shared import file_sets
 
-# - British form -> American form; each entry is matched as a whole word, case preserved
+# - British form -> American form. Each entry is matched as a whole word, case preserved
 VARIANTS: dict[str, str] = {
     "analyse": "analyze",
     "analysed": "analyzed",

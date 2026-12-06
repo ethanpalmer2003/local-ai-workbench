@@ -3,7 +3,7 @@
 Each row is a literal that describes one rule, plus the files allowed to name it. Copying the
 literal into a second module is how a rule drifts: the consent flag was spelled by three callers
 before `consent.take` owned it, and every copy had to be kept in step by hand. The table is the
-place to record a token when a rule becomes single-owner; a new copy then fails the gate instead of
+place to record a token when a rule becomes single-owner. A new copy then fails the gate instead of
 passing review unnoticed.
 """
 
@@ -81,7 +81,7 @@ def findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) -
             continue
         relative = _relative(path)
         if relative.startswith("scripts/tests/cases/"):
-            # - a test spells the token to assert what the owner does; that is not a second copy
+            # - a test spells the token to assert what the owner does. That is not a second copy
             continue
         literals = _python_strings(path) if path.suffix.lower() == ".py" else _text_lines(path)
         for rule in rules:

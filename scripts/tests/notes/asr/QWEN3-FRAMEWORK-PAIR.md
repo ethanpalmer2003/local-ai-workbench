@@ -7,7 +7,7 @@ one paced screen. Run the resident run with
 
 ## Setup
 
-- `win32`, not elevated, no app container; Vulkan on device 0.
+- `win32`, not elevated, no app container. Vulkan on device 0.
 - Corpus: two saved synthetic English Kokoro clips (5.3 s and 11.45 s), two measured requests each
   after one warmup, load excluded.
 - AudioCpp `0.9.4`: one 2.47 GB file carrying config and processor metadata. llama.cpp: 2.17 GB weights
@@ -35,7 +35,7 @@ Evidence (../../output/asr/asr_resident_compare/unreviewed/1794453879199198100/a
 Paced numbers and the realtime-endpoint behavior live in [paced ASR latency](ASR-LATENCY.md), the owner
 of every streaming measurement. Two consequences belong here:
 
-- Language practice runs `audiocpp-qwen3` because it is the only measured streaming option here;
+- Language practice runs `audiocpp-qwen3` because it is the only measured streaming option here
   Nemotron is faster but misheard English and could not transcribe Japanese, and NeMo exits at startup.
 - Fixed windows rewrite punctuation at each boundary: the gateway smoke reads "help you. Practice a
   natural conversation". One-shot files keep llama.cpp's unbroken sentence.
@@ -44,12 +44,12 @@ of every streaming measurement. Two consequences belong here:
 
 - Both Qwen paths returned the same text: CER 0 and 0.007, the second from the corpus reference
   spelling `cafe` without the accent.
-- AudioCpp is 1.8x slower per request, so one-shot transcription stays on llama.cpp; it is the only one
+- AudioCpp is 1.8x slower per request, so one-shot transcription stays on llama.cpp. It is the only one
   of the two that streams.
 - Session tuning paid: 0.345 s untuned against 0.333 s tuned, faster on both clips.
-- AudioCpp's TTS advantage does not carry into ASR; that pair is a different code path.
+- AudioCpp's TTS advantage does not carry into ASR. That pair is a different code path.
 
 ## Limits
 
-- Two synthetic English clips; no noisy, accented or long-form audio, and no microphone.
+- Two synthetic English clips. No noisy, accented or long-form audio, and no microphone.
 - Separate but comparably sized conversions, one build each, one adapter.

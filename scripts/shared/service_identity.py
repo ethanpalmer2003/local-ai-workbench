@@ -21,7 +21,7 @@ def audio_model_token(config: dict[str, Any]) -> str:
 
 
 def _process_identities(pids: Iterable[int]) -> list[tuple[int, float]]:
-    """Each listening pid with its start time; one that exits mid-check is left out, not guessed."""
+    """Each listening pid with its start time. One that exits mid-check is left out, not guessed."""
     pairs: list[tuple[int, float]] = []
     for pid in sorted(pids):
         try:

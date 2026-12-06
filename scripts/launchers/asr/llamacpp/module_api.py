@@ -1,7 +1,7 @@
 """The five functions every llama.cpp ASR module exposes, bound to that module's backend.
 
 Two backends share this surface: a caller reaches `command()`, `start()` and the rest by module name,
-so both modules had a copy of the same five wrappers. The factory is the one owner of those wrappers;
+so both modules had a copy of the same five wrappers. The factory is the one owner of those wrappers
 each module binds it to its own `BACKEND`, which keeps the module API and the copy out of the tree.
 """
 

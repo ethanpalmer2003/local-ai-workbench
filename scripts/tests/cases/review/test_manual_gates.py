@@ -1,4 +1,4 @@
-"""The hook-stage inventory finds every live use; the report is computed, never written down."""
+"""The hook-stage inventory finds every live use. The report is computed, never written down."""
 
 import unittest
 

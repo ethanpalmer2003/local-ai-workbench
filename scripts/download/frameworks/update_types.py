@@ -1,4 +1,4 @@
-"""Shared catalog types; no installation side effects."""
+"""Shared catalog types. No installation side effects."""
 
 from dataclasses import dataclass
 from enum import Enum
@@ -22,7 +22,7 @@ class ReleaseType(str, Enum):
     PYPI = "pypi"
 
 
-# - how an update replaces files on disk; the summary nests status under these, in this order
+# - how an update replaces files on disk. The summary nests status under these, in this order
 UPDATE_KINDS = (
     "git fast-forward",
     "github release",
@@ -55,7 +55,7 @@ UNCLASSIFIED_KIND = "unclassified"
 
 
 def update_kind(tool: "ToolSpec") -> str:
-    """The kind that updates this entry; a source that also needs a compile says so."""
+    """The kind that updates this entry. A source that also needs a compile says so."""
     if tool.rebuild_required and tool.release_type in (ReleaseType.SOURCE, ReleaseType.SNAPSHOT):
         return "git snapshot + build" if tool.release_type is ReleaseType.SNAPSHOT else "git fast-forward + build"
     return KIND_OF_RELEASE.get(tool.release_type, UNCLASSIFIED_KIND)
@@ -71,7 +71,7 @@ class ToolSpec:
     # - per-tool local-version regex, applied to the exe's --version output
     version_regex: str | None = None
     version_prefix: str = ""
-    # - update coverage only; does not disable manual launchers
+    # - update coverage only. Does not disable manual launchers
     in_use: bool = True
     # - why a parked entry is parked: a deferred entry is skipped like an unused one, but says so
     deferred_reason: str | None = None
@@ -82,7 +82,7 @@ class ToolSpec:
     rebuild_required: bool = False
     # - one local patch commit is replayed with `pull --rebase` instead of blocking the update
     rebase_local: bool = False
-    # - Electron "generic" feed; `channel` names <channel>.yml under it
+    # - Electron "generic" feed. `channel` names <channel>.yml under it
     feed: str = ""
     channel: str = "latest"
     # - argv recompiled by hand in the install directory after a source update
@@ -91,7 +91,7 @@ class ToolSpec:
     source_checkout: str = ""
     gpu_targets: str = ""
     category: str = "other"
-    # - summary line this entry is reported under; empty means its own name
+    # - summary line this entry is reported under. Empty means its own name
     group: str = ""
     # - folder whose direct child git checkouts are compared with their own origin
     tracked_checkouts: str = ""

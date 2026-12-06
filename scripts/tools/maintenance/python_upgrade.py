@@ -5,7 +5,7 @@ that excludes the candidate. It does not prove wheels exist for that interpreter
 builds a throwaway environment and installs into it, which is the only answer that covers compiled
 dependencies such as torch and onnxruntime.
 
-Run from the repository root; nothing here edits the project environment.
+Run from the repository root. Nothing here edits the project environment.
 """
 
 import argparse

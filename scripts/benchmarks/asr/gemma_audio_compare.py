@@ -34,7 +34,7 @@ from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
 from scripts.shared.resources import summarize_resources, watch_resources
 
-# - the two runtimes that can serve the same Gemma audio weights; a check measures one arm, a comparison both
+# - the two runtimes that can serve the same Gemma audio weights. A check measures one arm, a comparison both
 ENGINES = ("llamacpp", "koboldcpp")
 
 
@@ -190,7 +190,7 @@ def main() -> None:
     for path in (cfg.GEMMA_AUDIO_ASR.model, cfg.GEMMA_AUDIO_ASR.mmproj):
         with path.open("rb") as source:
             integrity[str(path)] = hashlib.file_digest(source, "sha256").hexdigest()
-    # - the catalog owns the recorded identity; a hardcoded digest goes stale when upstream rebuilds
+    # - the catalog owns the recorded identity. A hardcoded digest goes stale when upstream rebuilds
     projector = integrity[str(cfg.GEMMA_AUDIO_ASR.mmproj)]
     expected = next((row.sha256 for row in models.MODELS if row.path == cfg.GEMMA_AUDIO_ASR.mmproj), None)
     if expected and projector != expected:
@@ -226,7 +226,7 @@ def main() -> None:
 
 
 def summarize_results(result: dict[str, Any]) -> dict[str, Any]:
-    """Medians and WER over the clips that produced text; a failed clip is named, not folded in."""
+    """Medians and WER over the clips that produced text. A failed clip is named, not folded in."""
     rows = [row for row in result["samples"] if row.get("status") != "failed"]
     short = [row["seconds"] for row in rows if row["duration_seconds"] < 12]
     long = [row["seconds"] for row in rows if row["duration_seconds"] == 30]

@@ -10,12 +10,12 @@ from scripts.config import project_config as project_cfg
 
 
 def overlay_dir() -> Path:
-    """Root of the local overlay; AI_LOCAL_OVERLAY_DIR lets another checkout supply the same tree."""
+    """Root of the local overlay. AI_LOCAL_OVERLAY_DIR lets another checkout supply the same tree."""
     return Path(os.environ.get("AI_LOCAL_OVERLAY_DIR") or project_cfg.LOCAL_OVERLAY_DIR)
 
 
 def voices_dir() -> Path:
-    """Downloaded clip libraries; assets like model weights, not authored overlay config."""
+    """Downloaded clip libraries. Assets like model weights, not authored overlay config."""
     return Path(os.environ.get("AI_VOICES_DIR") or project_cfg.VOICES_DIR)
 
 
@@ -28,7 +28,7 @@ def prompts_dir() -> Path:
 
 
 def voice_sources_path() -> Path:
-    """Manifest of downloadable voice sources; absent means no voice pipeline entries."""
+    """Manifest of downloadable voice sources. Absent means no voice pipeline entries."""
     return overlay_dir() / "voice_sources.yaml"
 
 
@@ -38,12 +38,12 @@ def model_overlay_path() -> Path:
 
 
 def private_audit_script() -> Path:
-    """The overlay's own scan of the public tree; absent means no private audit on this machine."""
+    """The overlay's own scan of the public tree. Absent means no private audit on this machine."""
     return overlay_dir() / "tools" / "private_audit.py"
 
 
 def _manifest(path: Path) -> dict[str, Any]:
-    """One hand-authored overlay manifest; YAML so the file can carry comments.
+    """One hand-authored overlay manifest. YAML so the file can carry comments.
 
     A malformed or unreadable overlay reads as empty, the same rule `overrides` keeps: the overlay may
     change what a launcher does, never whether it starts.
@@ -106,7 +106,7 @@ def voice_dir(voice_id: str) -> Path:
 
 
 def character_cards() -> dict[str, Path]:
-    """Saved character/scenario files; the caller decides what to do with them."""
+    """Saved character/scenario files. The caller decides what to do with them."""
     folder = kobold_dir()
     if not folder.is_dir():
         return {}

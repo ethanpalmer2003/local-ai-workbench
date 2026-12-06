@@ -70,7 +70,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         # - drain the body before any check: a kept-alive socket with unread data
         #   aborts the connection and the caller never reads the refusal
         raw = self.rfile.read(length)
-        # - a browser sends Origin on a cross-site POST; refuse anything that is not this page
+        # - a browser sends Origin on a cross-site POST. Refuse anything that is not this page
         origin = self.headers.get("Origin")
         if origin and urlsplit(origin).netloc != self.headers.get("Host"):
             raise PermissionError("Cross-origin actions are refused")

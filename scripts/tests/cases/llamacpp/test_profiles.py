@@ -27,7 +27,7 @@ class Qwen4ProfileTests(unittest.TestCase):
             self.assertEqual(profile.extra_args["spec-ngram-mod-n-match"], "24")
 
     def test_ngram_values_are_the_engine_defaults_not_a_fitted_sweep(self):
-        # - the profile pins these so an upstream default change cannot move them silently; that only
+        # - the profile pins these so an upstream default change cannot move them silently. That only
         #   holds while they still equal the engine's documented defaults
         ngram_defaults = {"spec-ngram-mod-n-min": "48", "spec-ngram-mod-n-max": "64", "spec-ngram-mod-n-match": "24"}
         for profile in (profiles.QWEN4_DEFAULTS, profiles.QWEN4_REPO):

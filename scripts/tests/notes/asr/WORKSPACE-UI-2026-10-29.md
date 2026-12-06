@@ -2,14 +2,14 @@
 
 Status: verified functional smoke, not a performance ranking.
 
-- Approved outside-sandbox execution; actual Windows token: AppContainer false,
+- Approved outside-sandbox execution. Actual Windows token: AppContainer false,
   administrator elevation false. Context is also recorded with lifecycle events.
 - Cold HTTP chat -> Gemma E4B -> Kokoro WAV passed. Reply: "I am fine, thank you
-  for asking." WAV: 112,844 bytes. Native LLM startup/model readiness: 6.367 s;
-  request: 0.178 s. AudioCpp startup: 1.854 s; Kokoro explicit load: 5.601 s;
+  for asking." WAV: 112,844 bytes. Native LLM startup/model readiness: 6.367 s
+  request: 0.178 s. AudioCpp startup: 1.854 s. Kokoro explicit load: 5.601 s
   speech request: 0.354 s. One request, no warmup/ranking claim.
 - Generated English WAV -> Nemotron transcription passed: "Hello, how are you
-  today". ASR/TTS shared one owned AudioCpp process; LLM stayed unloaded.
+  today". ASR/TTS shared one owned AudioCpp process. LLM stayed unloaded.
 - Both live checks ended with all model stages unloaded.
 - Evidence: `runs/state/logs/asr/shared/practice-lifecycle-1793300817654949200.jsonl`.
 - 33 focused regressions pass, including the actual HTTP entry point, shared
@@ -20,7 +20,7 @@ Status: verified functional smoke, not a performance ranking.
   great. What is your name?" Reply history and replayable audio appeared, controls
   returned to Ready, and ASR remained unloaded for typed input.
 - A real microphone was not captured. Continuous capture/permission races use
-  simulated browser/audio fixtures; listening quality is not scored here.
+  simulated browser/audio fixtures. Listening quality is not scored here.
 
 The HTTP smoke found and fixed a handler-name collision that bypassed automatic
 service startup. Browser inspection found and fixed a lifecycle-script syntax error.

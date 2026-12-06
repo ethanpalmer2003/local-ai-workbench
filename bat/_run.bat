@@ -1,5 +1,5 @@
 @echo off
-rem Shared batch runner. Callers set RUN_TITLE and RUN_MODULE before calling it; the call path is
+rem Shared batch runner. Callers set RUN_TITLE and RUN_MODULE before calling it. The call path is
 rem the current folder from the bat root and the parent folder from a subfolder.
 rem It owns the venv path, working directory, title, pause and exit code.
 setlocal

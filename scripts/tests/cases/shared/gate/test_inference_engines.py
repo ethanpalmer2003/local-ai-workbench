@@ -1,4 +1,4 @@
-"""Avalon adapter contract and normalized result semantics; no model or GPU required."""
+"""Avalon adapter contract and normalized result semantics. No model or GPU required."""
 
 import unittest
 from pathlib import Path

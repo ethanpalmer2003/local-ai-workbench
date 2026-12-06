@@ -1,7 +1,7 @@
 """Check or repair the Low integrity label that DSH workspace-write leaves on the workspace.
 
 The label lives on disk and survives the session, so a normal launch of an `.exe` inside the
-workspace runs Low and cannot write Medium locations. Default is a read-only check; `--fix`
+workspace runs Low and cannot write Medium locations. Default is a read-only check. `--fix`
 restores Medium on the root and the executable-bearing subtrees.
 """
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 
-# - data/ holds model weights and needs no launch; the rest can carry executables
+# - data/ holds model weights and needs no launch. The rest can carry executables
 SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")
 
 

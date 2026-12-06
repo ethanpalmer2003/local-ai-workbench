@@ -188,7 +188,7 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
         for mode in MODES:
             memory.stage = f"breeze-{mode}"
             chunks = split_text(generated["text"], mode)
-            # The completed chat model response is reused; these requests never overlap LLM generation.
+            # The completed chat model response is reused. These requests never overlap LLM generation.
             pcm = bytearray()
             requests = []
             underruns = 0

@@ -420,7 +420,7 @@ def _collect_backend(
     profile: TtsProfile,
     args: argparse.Namespace,
 ) -> bool:
-    """Run one build; returns True when the remaining builds should be skipped."""
+    """Run one build. Returns True when the remaining builds should be skipped."""
     try:
         result["results"][backend] = _backend_summary(
             run_backend(backend, run.root, profile, args.repeats, args.text, args.timeout)
@@ -466,7 +466,7 @@ def _write_samples_csv(run: RunPaths, result: dict[str, Any]) -> None:
         "request",
     )
     # - Samples carry lifecycle fields (status, request_seconds, marks, error)
-    #   from BenchmarkLifecycle; keep them instead of failing the CSV write.
+    #   from BenchmarkLifecycle. Keep them instead of failing the CSV write.
     sample_columns = (
         *sample_columns,
         *sorted(

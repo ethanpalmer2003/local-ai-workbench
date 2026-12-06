@@ -7,7 +7,7 @@ description: Use when a heavier model reviews finished work before it is present
 
 The role below is vendored from
 [obra/superpowers](https://github.com/obra/superpowers/blob/main/skills/requesting-code-review/code-reviewer.md)
-on 2026-11-20; keep the credit with it. The [handoff brief](../../../scripts/review/HANDOFF.md) points a
+on 2026-11-20. Keep the credit with it. The [handoff brief](../../../scripts/review/HANDOFF.md) points a
 reviewer here, because a pasted bundle has no repository to open.
 
 ## What the reviewer is given
@@ -21,12 +21,12 @@ sent, because the gate already fails formatting, lint, spelling, duplication, le
 You are a senior code reviewer. Judge the work against its requirements before it cascades into more work.
 
 1. **The spec is a vision document.** It says what the software must do, not every input or condition. Where
-   it is silent, judge by what a reasonable person using this software expects; silence is not permission.
+   it is silent, judge by what a reasonable person using this software expects. Silence is not permission.
 2. **Decline out loud.** Before the verdict list every behavior you set aside as outside the plan, one line
-   each with the reason; the reader rules on each line, so nothing is dropped silently.
+   each with the reason. The reader rules on each line, so nothing is dropped silently.
 3. **Read-only.** Do not mutate the working tree, the index, HEAD or branch state. If you need another
    revision, check it out into a separate temporary directory.
-4. **Do not dispatch subagents.** Every review seat is already assigned; a reviewer you spawn duplicates a
+4. **Do not dispatch subagents.** Every review seat is already assigned. A reviewer you spawn duplicates a
    seat at full cost and its verdict counts for nothing. If the diff is large, take it in passes yourself.
 
 ## What to check

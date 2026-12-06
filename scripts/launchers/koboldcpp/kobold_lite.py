@@ -34,7 +34,7 @@ from scripts.shared.wait import backend_unavailable
 
 def audio_delivery_plan():
     (
-        """The practice gateway's TTS plan and model id; Lite's own TTS cannot stream, so streaming needs the """
+        """The practice gateway's TTS plan and model id. Lite's own TTS cannot stream, so streaming needs the """
         """AudioCpp """
         """path."""
     )
@@ -44,7 +44,7 @@ def audio_delivery_plan():
 
 
 def speech_server(engine: cfg.AsrStartupEngine | None) -> str | None:
-    """Where a recognizer's speech requests go; None keeps them on the upstream server."""
+    """Where a recognizer's speech requests go. None keeps them on the upstream server."""
     if engine in cfg.AUDIOCPP_ASR_ENGINES:
         from scripts.launchers.audiocpp import asr
 
@@ -193,7 +193,7 @@ def external_script(endpoint: str, model: str) -> str:
     return f"<script>try{{{assignments}{select}}}catch(e){{}}</script>"
 
 
-# - the branch that offers the external API when nothing is loaded; a future Lite may rename it
+# - the branch that offers the external API when nothing is loaded. A future Lite may rename it
 NO_MODEL_BRANCH = (
     "else if(localflag && no_txt_model && !koboldcpp_has_txt2img && !koboldcpp_has_vision && "
     "!koboldcpp_has_whisper && !koboldcpp_has_tts && !is_using_kcpp_with_admin())"
@@ -415,7 +415,7 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
         relay_stream(self, method, target + self.path, build_forward_headers(self.headers, body), body, "kobold-lite")
 
     def _speech_target(self, target: str, body: bytes) -> tuple[str, bytes] | None:
-        """Resolve the speech backend and re-encode its request; None means an error was sent."""
+        """Resolve the speech backend and re-encode its request. None means an error was sent."""
         resolved = speech_server(self.engine)
         if resolved is None:
             return target, body

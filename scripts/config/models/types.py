@@ -1,4 +1,4 @@
-"""Shared model registry contract; storage ownership is separate from runtime capabilities."""
+"""Shared model registry contract. Storage ownership is separate from runtime capabilities."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +16,7 @@ class ModelDownload:
     notes: str = ""
     sha256: str | None = None
     roles: tuple[str, ...] = ()
-    source_page: str | None = None  # Provenance page; may not be a direct downloadable file.
+    source_page: str | None = None  # Provenance page. May not be a direct downloadable file.
     filename: str | None = None  # Destination relative to the component's models_dir.
     category: str = ""  # Catalog module key: llms/asr/tts/images.
     speech_class: str | None = None  # Declared TTS capability: none, fast-multilingual or voice-design.

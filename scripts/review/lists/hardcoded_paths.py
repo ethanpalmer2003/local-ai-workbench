@@ -110,13 +110,13 @@ def findings(paths: list[Path] | None = None) -> list[Finding]:
         if path.suffix.lower() not in {".py", ".toml", ".yml", ".yaml", ".bat", ".json", *CODE_SUFFIXES}:
             continue
         relative = _relative(path)
-        # - a guard's own test spells the hostile path it proves is refused; that is the subject, not a copy
+        # - a guard's own test spells the hostile path it proves is refused. That is the subject, not a copy
         if relative in OWNERS or relative in ALLOWED or relative.endswith(".test.js"):
             continue
         if path.name in {"project_config.py", "hardcoded_paths.py"}:
             continue
         if relative.startswith("scripts/tests/cases/"):
-            # - a test spells the path to assert what the owner returns; that is not a second copy
+            # - a test spells the path to assert what the owner returns. That is not a second copy
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="replace")

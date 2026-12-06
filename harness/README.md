@@ -23,7 +23,7 @@ a reason string or a boolean, so an adapter only translates that answer into its
 The profile links each bundle by path, so this folder is a live dependency: `%USERPROFILE%\.dsh\profiles\desktop\package.json`
 carries `"@local/guard-deep-scan": "link:<repo>/harness/guard-deep-scan"`, with `<repo>` the checkpoint's own
 absolute path, and the same form for the other two. `pnpm install` in that profile recreates the links. A harness
-start imports it; an edit reaches the next start, not the running one.
+start imports it. An edit reaches the next start, not the running one.
 
 ## OpenCode adapter
 
@@ -35,7 +35,7 @@ server, so the one adapter covers both clients. Load it by path in `opencode.jso
 { "plugins": ["<repo>/harness/opencode/guards"] }
 ```
 
-The hook shapes follow the V2 plugin docs; the loaded plugin refuses a live scan and a live script write. The retrieval
+The hook shapes follow the V2 plugin docs. The loaded plugin refuses a live scan and a live script write. The retrieval
 gate needs an index tool: the graphify MCP server serves the same `graphify-out/graph.json` the dsh plugin uses,
 namespaced as `tools.graphify.*`. Code Mode reaches it through one `execute` call, so the adapter allows `execute` and
 checks each nested call, which still fires the hook. The machine's `opencode.json(c)` carries both entries:
@@ -60,7 +60,7 @@ The server reads the graph file as it stands, so a rebuild stays a separate step
 folder taxonomy instead of a model: `python -m scripts.tools.refresh_index --labels` rewrites them from the
 role folders and regenerates the report and wiki without an LLM.
 
-Web search comes from the Exa MCP server at `https://mcp.exa.ai/mcp`, which needs no credential; OpenCode's built-in
+Web search comes from the Exa MCP server at `https://mcp.exa.ai/mcp`, which needs no credential. OpenCode's built-in
 `websearch` has no provider configured here and cancels, so an agent should use `web_search_exa` and `web_fetch_exa`.
 
 ## Command Code adapter
@@ -82,8 +82,8 @@ The retrieval gate needs a visible index tool. The same graphify server is regis
 ## Checks
 
 `node --test harness/policies/policies.test.js harness/policies/adapters.test.js` runs the model-free policy and
-adapter checks; it starts no harness, model or service.
+adapter checks. It starts no harness, model or service.
 
 Machine-specific routes, ports and account settings stay in the profile's own `cordis.patch.yml`, not here. That
-profile is versioned separately in `overlay/`, a private repository this one ignores; its README carries the two
+profile is versioned separately in `overlay/`, a private repository this one ignores. Its README carries the two
 copy commands that apply a change and capture a live one.

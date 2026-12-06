@@ -6,14 +6,14 @@
   the real prefill measurement), then once unmeasured to warm the prefix and the
   draft model, then `--repeats` times warm (cache reuse)
 - Decode and TTFT report the median of the per-task medians with the observed
-  range; pooling the raw samples mixed the ramp into the rate, which is what made
+  range. Pooling the raw samples mixed the ramp into the rate, which is what made
   one task read 31 and 67 tok/s in the same run
 - Prefill, decode and TTFT come from the server's own `timings` block through
   the shared `stream_metrics`, so no wall-clock proxy is mixed in
-- Engines: `--engine llamacpp` starts a configured profile and build locally;
+- Engines: `--engine llamacpp` starts a configured profile and build locally
   `--engine endpoint` dials any OpenAI-compatible server (Strata, Avalon,
   Lemonade, KoboldCpp, vLLM) that is already running
-- A run stops only the server it started; an endpoint run starts nothing
+- A run stops only the server it started. An endpoint run starts nothing
 """
 
 import argparse
@@ -137,7 +137,7 @@ def conversation(task: str, context: str, *, suffix: str = "") -> list[dict[str,
 def request_body(
     model: str, messages: list[dict[str, str]], tokens: int, *, temperature: float | None = None, seed: int = 42
 ) -> dict[str, Any]:
-    """One request body; sampling comes from the profile unless the run names a temperature.
+    """One request body. Sampling comes from the profile unless the run names a temperature.
 
     A profile's `.ini` is the model's declared preset, so it is the default here: forcing greedy decoding
     silently measured every model at someone else's setting.
@@ -183,7 +183,7 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
         )
         cold_rate = (cold[label].get("native_timings") or {}).get("prompt_per_second")
         print(f"  {label}: cold prefill {cold_rate} tok/s", flush=True)
-        # - one unmeasured request warms the shared prefix and the draft model; without it the
+        # - one unmeasured request warms the shared prefix and the draft model. Without it the
         #   first measured sample carries the ramp and pulls the reported rate down
         stream_chat(
             session.connection,
@@ -211,7 +211,7 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
 
 
 def sample_spread(samples: list[dict[str, Any]]) -> dict[str, Any]:
-    """Median and range of one task's samples; pooling the totals hides how far apart they are."""
+    """Median and range of one task's samples. Pooling the totals hides how far apart they are."""
     rates = [stream_metrics([row]) for row in samples]
     decode = [rate["decode_tokens_per_second"] for rate in rates if rate["decode_tokens_per_second"] is not None]
     ttft = [rate["ttft_seconds"] for rate in rates if rate["ttft_seconds"] is not None]
@@ -232,7 +232,7 @@ def summarize(rows: dict[str, Any]) -> dict[str, Any]:
     medians = [task["decode_median"] for task in per_task.values() if task["decode_median"] is not None]
     ttfts = [task["ttft_median"] for task in per_task.values() if task["ttft_median"] is not None]
     return {
-        # - only the cold request fills the whole prompt; a warm sample prefills the cache miss
+        # - only the cold request fills the whole prompt. A warm sample prefills the cache miss
         #   alone, so a warm prefill rate would report a four-token latency as throughput
         "cold_prefill_tokens_per_second": cold["prefill_tokens_per_second"],
         "cold_prefill_seconds": cold["prefill_seconds"],
@@ -257,7 +257,7 @@ def summarize(rows: dict[str, Any]) -> dict[str, Any]:
 
 
 def request_record(row: dict[str, Any]) -> dict[str, Any]:
-    """The fields a reader needs; a raw stream record is much larger."""
+    """The fields a reader needs. A raw stream record is much larger."""
     timings = row.get("native_timings") or {}
     return {
         "seconds": row.get("seconds"),

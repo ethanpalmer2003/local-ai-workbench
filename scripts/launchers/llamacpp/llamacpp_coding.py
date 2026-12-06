@@ -23,7 +23,7 @@ def _previous_agent_dir(
 
 
 def _seed_state(previous_dir: Path, agent_dir: Path) -> None:
-    # - seed persistent state once; never overwrite newer local state
+    # - seed persistent state once. Never overwrite newer local state
     for name in (
         "settings.json",
         "auth.json",
@@ -168,7 +168,7 @@ def main(default_client: str = "pi"):
         env = prepare_pi_env(client) if args.client != "none" else None
 
     if cfg.LLAMACPP_SERVICE.mode == cfg.ServiceMode.PROXY:
-        # - the proxy owns the model, so this only has to make sure it is up;
+        # - the proxy owns the model, so this only has to make sure it is up
         #   the client's first request pulls the model in
         if llamacpp_proxy.running():
             print(f"{tag} llama.cpp proxy already up")

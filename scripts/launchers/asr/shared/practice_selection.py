@@ -1,4 +1,4 @@
-"""Validated speech-setup switching; the launcher owns process changes after gateway shutdown."""
+"""Validated speech-setup switching. The launcher owns process changes after gateway shutdown."""
 
 import threading
 from contextlib import contextmanager
@@ -26,7 +26,7 @@ class Selection:
             "tts": practice_models.tts_models(),
             "llm": chat_models.catalog(),
             "selected": {"asr": self.engine.value, "tts": self.tts, "llm": self.llm},
-            # - the test view starts on the AudioCpp proxy model; practice starts on the chosen model
+            # - the test view starts on the AudioCpp proxy model. Practice starts on the chosen model
             "test_tts": cfg.AUDIOCPP_SERVICE.model,
             "error": self.error,
         }

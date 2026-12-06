@@ -57,7 +57,7 @@ SAMPLER_FLAGS = {
 
 
 def sampler_defaults() -> list[str]:
-    """Server-side sampler defaults for the served model; an explicit request value still wins."""
+    """Server-side sampler defaults for the served model. An explicit request value still wins."""
     flags: list[str] = []
     for key, value in cfg.MODEL_SAMPLER_DEFAULTS.get(cfg.KOBOLDCPP_SERVICE.model, {}).items():
         if key not in SAMPLER_FLAGS:
@@ -69,7 +69,7 @@ def sampler_defaults() -> list[str]:
 def reasoning_defaults() -> list[str]:
     """Match the native arm's reasoning setting, so a no-model launch thinks no more than a loaded one.
 
-    The Kobold config keeps reasoning off; llama-server needs both switches to honor it, the same pair
+    The Kobold config keeps reasoning off. Llama-server needs both switches to honor it, the same pair
     the practice arm sends. A request that asks for reasoning still gets it.
     """
     effort = str(cfg.KOBOLDCPP_KCPPS_ARGS.get("reasoningeffort") or "").strip().lower()
@@ -103,7 +103,7 @@ def command(build: str | None = None) -> list[str]:
         "--jinja",
         "--parallel",
         "1",
-        # - Character turns rewrite early context; checkpoint reuse keeps most of the prefix
+        # - Character turns rewrite early context. Checkpoint reuse keeps most of the prefix
         "--cache-reuse",
         "256",
         "--host",

@@ -37,7 +37,7 @@ class FrameworkUpdateSources(unittest.TestCase):
     )
 
     def setUp(self):
-        # - Toolchain checks run real executables; the model-free suite forbids starting processes.
+        # - Toolchain checks run real executables. The model-free suite forbids starting processes.
         check = patch.object(entry.toolchains, "check", return_value=[])
         check.start()
         self.addCleanup(check.stop)
@@ -496,7 +496,7 @@ class FrameworkUpdateSources(unittest.TestCase):
             self.assertEqual((cache / "data").read_bytes(), b"keep")
 
     def test_merge_and_build_only_sources_are_reported_separately(self):
-        # - rdna carries local patches, so upstream changes need a merge; the rest only have to
+        # - rdna carries local patches, so upstream changes need a merge. The rest only have to
         #   be recompiled after an update, which is why they report the source kind plus build.
         self.assertEqual([tool.name for tool in cfg.TOOLS if tool.manual_merge], ["llamacpp/rdna"])
         self.assertEqual(

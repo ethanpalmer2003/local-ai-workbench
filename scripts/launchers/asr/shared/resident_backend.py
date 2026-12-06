@@ -62,7 +62,7 @@ class ResidentBackend:
         fields = {"response_format": "json"}
         if ASR_FILE_PROFILES[self.settings.profile].audio_family:
             fields["model"] = "benchmark-asr"
-        # Parakeet v3 auto-detects; its server does not implement language forcing.
+        # Parakeet v3 auto-detects. Its server does not implement language forcing.
         if self.settings.profile != "parakeetcpp-v3":
             fields["language"] = request.language
         body, content_type = audio_upload(request.audio, fields)

@@ -33,7 +33,7 @@ BREEZE_TONES = BreezeToneSettings()
 
 class ToneState:
     """
-    - Most recent [Tone: ...] instruction; chunks without a tag inherit it
+    - Most recent [Tone: ...] instruction. Chunks without a tag inherit it
     """
 
     def __init__(self):
@@ -123,7 +123,7 @@ def filter_breeze_vocal_events(text: str) -> str:
     """
     - A known event is sent as the vendor's tag: "(giggle)" and "(giggles)" both become "(giggles)"
     - trim_vocal_events: an event plus extra words or a plural is reduced to that tag
-      ("(giggle softly)" -> "(giggles)"); applies in all parentheticals modes
+      ("(giggle softly)" -> "(giggles)"). Applies in all parentheticals modes
     - Other parentheticals follow BREEZE_VOCAL_EVENTS.parentheticals:
       stripped entirely, unwrapped (parens removed, text kept), or left untouched
     """

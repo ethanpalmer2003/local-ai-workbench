@@ -8,7 +8,7 @@ The repository asks that question in three shapes, and each shape has one owner:
 3. How old a piece of evidence is: the age rule beside that evidence, because age is not content. The handoff
    brief owns it for the similarity screen.
 
-A stamp is always a digest recorded next to the run it describes; `matched` is the one comparison, so a
+A stamp is always a digest recorded next to the run it describes. `matched` is the one comparison, so a
 caller never compares a timestamp to a digest and calls the result staleness.
 """
 

@@ -18,7 +18,7 @@ class Row(TypedDict):
 
 
 def problems(transcript: str) -> list[str]:
-    """Why a reference transcript is unfit to clone from; empty when it reads as plain speech."""
+    """Why a reference transcript is unfit to clone from. Empty when it reads as plain speech."""
     found: list[str] = []
     lowered = transcript.lower()
     sounds = [token for token in SOUND_TOKENS if token in lowered]
@@ -45,7 +45,7 @@ def report() -> list[Row]:
 
 
 def main() -> int:
-    """Print every reference that needs regenerating; the local overlay owns the audio itself."""
+    """Print every reference that needs regenerating. The local overlay owns the audio itself."""
     rows = report()
     flagged = [row for row in rows if row["problems"]]
     for row in flagged:

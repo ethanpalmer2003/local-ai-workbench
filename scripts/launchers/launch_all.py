@@ -15,11 +15,11 @@ from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 
 def service_launches(*, include_disabled: bool = False) -> dict[str, tuple[str, Callable[[], Any]]]:
     """
-    - service id -> (title, launch) for the current config; the one owner of module choice
+    - service id -> (title, launch) for the current config. The one owner of module choice
     - Services with enabled=False stay out of the all-stack launch unless include_disabled names them
       for an on-demand action
     - In PROXY mode the proxy module owns the raw server (it spawns it
-      internally); SERVER mode launches the raw binary directly
+      internally). SERVER mode launches the raw binary directly
     """
     services: dict[str, tuple[str, Callable[[], Any]]] = {}
 

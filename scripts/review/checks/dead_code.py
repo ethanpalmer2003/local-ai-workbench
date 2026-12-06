@@ -146,7 +146,7 @@ def _reported(path: Path) -> str:
 
 
 def orphan_data(paths: list[Path] | None = None) -> int:
-    """Warn about config files nothing names; always succeeds, because a kept file is the caller's call."""
+    """Warn about config files nothing names. Always succeeds, because a kept file is the caller's call."""
     candidates = data_candidates(paths)
     if not candidates:
         print("[OK] Orphan data: no config file to judge")
@@ -175,7 +175,7 @@ def scoped(python_files: list[str], root: Path | None = None, data_changed: bool
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python file)")
-    # - the orphan half needs the tracked list, which starts a git process; it is opt-in for that reason
+    # - the orphan half needs the tracked list, which starts a git process. It is opt-in for that reason
     parser.add_argument("--orphans", action="store_true", help="also report data files no reader names")
     args = parser.parse_args(argv)
     paths = [Path(item) for item in args.paths] or [path for path in maintained_files() if path.suffix == ".py"]
@@ -199,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[FAIL] Dead code: {len(found)} finding(s); a definition with no reader is safe to delete")
     if args.orphans:
         orphan_data()
-    # - the orphan half warns only; a data file with no reader never fails the section
+    # - the orphan half warns only. A data file with no reader never fails the section
     return 1 if found else 0
 
 

@@ -1,4 +1,4 @@
-"""Documentation duplicate check: chunking, filtering and finding shape; no model is started."""
+"""Documentation duplicate check: chunking, filtering and finding shape. No model is started."""
 
 import tempfile
 import unittest
@@ -149,7 +149,7 @@ class SimilaritySourceTests(unittest.TestCase):
         from scripts.launchers import launcher_config as cfg
 
         settings = cfg.EMBEDDINGS_SERVER
-        # - one llama.cpp default across uses; an embedding override is the only way to diverge
+        # - one llama.cpp default across uses. An embedding override is the only way to diverge
         self.assertEqual(settings.build, cfg.llamacpp_build("embeddings"))
         self.assertEqual(settings.exe.parts[-2:], (cfg.llamacpp_build("embeddings"), "llama-server.exe"))
         self.assertEqual(settings.env, dict(cfg.LLAMACPP_BUILDS[cfg.llamacpp_build("embeddings")].env))

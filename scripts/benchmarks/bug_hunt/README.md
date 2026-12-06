@@ -10,7 +10,7 @@ result with a check the model never sees. Deleting the copy is the revert.
 <repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --base-url http://127.0.0.1:8091/v1 --model qwen4-35b-a3b --yes
 ```
 
-`--base-url` names an already running OpenAI-compatible server; the runner does not start or stop a model. Pass
+`--base-url` names an already running OpenAI-compatible server. The runner does not start or stop a model. Pass
 `--api-key` when the server requires one. `--timeout` is the agent budget in seconds (900 by default), and a run
 over five minutes needs `--yes` when the user asked for it. `--prepare-only` builds and reproduces without an
 endpoint and keeps the copy for inspection. `--keep-sandbox` keeps the copy after grading.
@@ -18,7 +18,7 @@ endpoint and keeps the copy for inspection. `--keep-sandbox` keeps the copy afte
 Bug hunt is whole-repo work, not a toy-file check. `--context-window` defaults to `contexts.REPO_WORK` (65536) in
 [contexts](../../config/shared/contexts.py) and refuses a lower value. The runner asks `/v1/models` what the
 endpoint serves, stops when a reported context is below 65536, and warns when the answer is unknown. Pass a larger
-`--context-window` when the server serves more; the effective value is the smaller of the two. On llama.cpp,
+`--context-window` when the server serves more. The effective value is the smaller of the two. On llama.cpp,
 `qwen4-repo` is the matching profile: the Qwen4 defaults with only `ctx-size` raised to `REPO_WORK`
 ([tuning](../../config/llamacpp/TUNING.md)).
 
@@ -40,19 +40,19 @@ checkout.
 `bugs.py` owns one `Bug` record per task:
 
 - `path`: the file to edit.
-- `old` and `new`: the exact anchor and its replacement; the runner refuses anything but one match.
+- `old` and `new`: the exact anchor and its replacement. The runner refuses anything but one match.
 - `repro`: a short Python script that must fail in the copy.
 - `check`: a short Python script that must pass after a correct repair.
 - `summary`: one line for `--list`.
 
 Two demos cover the same behavior. `staleness-size` hashes file size instead of file bytes, so every same-length
 edit is invisible. `staleness-large` reads files under 4 KiB but hashes only the size of larger ones, so the
-small-file tests still pass and only a large same-length edit fails; it is the default. The existing suite
+small-file tests still pass and only a large same-length edit fails. It is the default. The existing suite
 passes on both, the repro fails with `AssertionError`, and both are pure Python, fast and unrelated to the
 coding-LLM stack, so the heavy model keeps the machine.
 
 To add a bug, choose a model-free behavior with a natural failure, write the repro and the check, and prove both
-directions before adding it: the repro fails with `old` and passes with `new`; the check passes with `new` and
+directions before adding it: the repro fails with `old` and passes with `new`. The check passes with `new` and
 fails with `old`. Keep the check broader than the repro so a narrow patch cannot game it.
 
 ## Evidence
@@ -63,4 +63,4 @@ endpoint, model, timeout, elapsed time and whether the check passed. A timed-out
 so an unfinished repair is a failure rather than a missing row.
 
 The real checkout is checked for a clean tree before a prepared run. `--allow-dirty` exists only for developing a
-bug spec; a published result should name a commit and use a clean tree.
+bug spec. A published result should name a commit and use a clean tree.

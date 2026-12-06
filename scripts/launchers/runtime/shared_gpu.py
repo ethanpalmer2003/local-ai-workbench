@@ -1,4 +1,4 @@
-"""Explicit co-resident GPU policy; standalone launches do not select it."""
+"""Explicit co-resident GPU policy. Standalone launches do not select it."""
 
 import json
 from pathlib import Path
@@ -16,7 +16,7 @@ AUDIO_SESSION_OPTIONS = {
 
 
 def server_exe(build: str | None = None) -> Path:
-    """The sd.cpp server for the selected build; the launcher and the evidence recorders share it."""
+    """The sd.cpp server for the selected build. The launcher and the evidence recorders share it."""
 
     return cfg.SDCPP_BUILDS[cfg.SDCPP_SERVICE.build if build is None else build] / "sd-server.exe"
 
@@ -30,7 +30,7 @@ def image_args(binary: Path | None = None) -> tuple[str, ...]:
 def audio_config(source: Path, port: int) -> Path:
     """Derive a native server config because its CLI has no session-option override."""
     config = audio_cfg.read(source)
-    # - the native JSON names a default index; the tracked adapter decides the one this launch uses
+    # - the native JSON names a default index. The tracked adapter decides the one this launch uses
     config["device"] = gpu_selection.discrete_index(project_cfg.AUDIOCPP_SERVER_EXE)
     for model in config["models"]:
         options = AUDIO_SESSION_OPTIONS.get(model.get("family"))

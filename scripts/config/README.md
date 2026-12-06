@@ -12,25 +12,25 @@
 | ComfyUI paths/workflows/node | [comfyui/](comfyui/README.md) |
 | Device tuning decisions | `TUNING.md` per component: [comfyui](comfyui/TUNING.md), [sdcpp](sdcpp/TUNING.md), [llamacpp](llamacpp/TUNING.md), [strata](strata/TUNING.md) |
 
-- One editable owner per setting. Native config is read directly when supported; Python selects catalog IDs and runtime overrides.
-- Paths use `project_cfg.component(key)`; `_DIR` values are `Path`, converted at CLI/JSON boundaries. Component prefix first; service/client bindings use `_SERVICE`/`_CLIENT`.
-- Source edits require restarting affected consumers; preserve existing sessions until authorized to restart.
+- One editable owner per setting. Native config is read directly when supported. Python selects catalog IDs and runtime overrides.
+- Paths use `project_cfg.component(key)` `_DIR` values are `Path`, converted at CLI/JSON boundaries. Component prefix first. Service/client bindings use `_SERVICE`/`_CLIENT`.
+- Source edits require restarting affected consumers. Preserve existing sessions until authorized to restart.
 
 ```powershell
 python -m scripts.config.sync_configs
 python -m scripts.config.sync_configs --only comfyui --apply
 ```
 
-- Preview is read-only. Apply manages owned ComfyUI copies, preserving replaced files in trash; it does not install packages or restart servers.
+- Preview is read-only. Apply manages owned ComfyUI copies, preserving replaced files in trash. It does not install packages or restart servers.
 - Pi package/extension synchronization is separate and may install/remove packages.
 - Personal inputs are not in the repo: [local inputs](notes/INPUTS.md). Every default's owner and override: [defaults map](notes/DEFAULTS.md).
 - [Generated files](notes/DERIVED-OUTPUTS.md) records startup derivations and required native copies.
 - Historical configs/results are evidence, never editable defaults. Credentials stay out of Git/reports.
 - Layout/docs guards, the full review and their commands: [checks](../../.agents/CHECKS.md).
 
-- Model registry: edit [models/catalog.json](models/catalog.json); the [models package](models/README.md) owns identity and layout. Import the package API. `models/ids.py` is generated; category modules are compatibility wrappers. Storage group, task roles and runtime candidates are separate. Runtime candidates do not prove tested compatibility.
+- Model registry: edit [models/catalog.json](models/catalog.json). The [models package](models/README.md) owns identity and layout. Import the package API. `models/ids.py` is generated. Category modules are compatibility wrappers. Storage group, task roles and runtime candidates are separate. Runtime candidates do not prove tested compatibility.
 - Memory terms shared by engines (PLE, n-gram speculation and Engram): [model memory terms](notes/MODEL-MEMORY.md).
-- Inspect, add or retire a model: `python -m scripts.tools.maintenance.model_admin where|add|remove ...`; `remove --to NEW` replaces references and is the default, while `remove --delete-only --strip-references` removes standalone entries. `--apply` edits `catalog.json`, regenerates `ids.py`, rewrites active references and moves weights to trash. Strata native configs remain a manual boundary; Strata packs use `strata_pack_admin`.
+- Inspect, add or retire a model: `python -m scripts.tools.maintenance.model_admin where|add|remove ...` `remove --to NEW` replaces references and is the default, while `remove --delete-only --strip-references` removes standalone entries. `--apply` edits `catalog.json`, regenerates `ids.py`, rewrites active references and moves weights to trash. Strata native configs remain a manual boundary. Strata packs use `strata_pack_admin`.
 
 ## Notes
 
@@ -42,7 +42,7 @@ python -m scripts.config.sync_configs --only comfyui --apply
 
 ## Workflow defaults
 
-- Each workflow's default speech stack is one named profile in [launcher_config.py](../launchers/launcher_config.py): `KOBOLD_CHAT` (KoboldCpp; Gemma E4B chat from the tracked catalog, or the heavier weights the overlay's `chat.llm` names, with Breeze TTS using the overlay voice when one is configured, and no external ASR) and `LANGUAGE_PRACTICE` (Gemma chat, Supertonic TTS without cloning, AudioCpp ASR). Service settings and the `chat_models`/`practice_models` defaults read these profiles; do not inline the values or derive one default from another.
-- Model ids live in separate namespaces: registry catalog labels (`models.MODELS[].label`, the canonical download/selection id), AudioCpp native ids (`audiocpp/server.json`, the request `model`), and KoboldCpp keys (`KOBOLDCPP_MODELS`). A profile field holds the id its workflow's layer uses; `framework` names the namespace. Prefer one shared canonical id where the same model appears on several surfaces.
+- Each workflow's default speech stack is one named profile in [launcher_config.py](../launchers/launcher_config.py): `KOBOLD_CHAT` (KoboldCpp, Gemma E4B chat from the tracked catalog, or the heavier weights the overlay's `chat.llm` names, with Breeze TTS using the overlay voice when one is configured, and no external ASR) and `LANGUAGE_PRACTICE` (Gemma chat, Supertonic TTS without cloning, AudioCpp ASR). Service settings and the `chat_models`/`practice_models` defaults read these profiles. Do not inline the values or derive one default from another.
+- Model ids live in separate namespaces: registry catalog labels (`models.MODELS[].label`, the canonical download/selection id), AudioCpp native ids (`audiocpp/server.json`, the request `model`), and KoboldCpp keys (`KOBOLDCPP_MODELS`). A profile field holds the id its workflow's layer uses `framework` names the namespace. Prefer one shared canonical id where the same model appears on several surfaces.
 - Delivery default for every surface is streaming then chunked then whole, each surface passing only the modes its framework supports, with per-model overrides in `runs/state/shared/speech_delivery.json`.
-- Local service credentials live in `scripts/.env`; the KoboldCpp admin password reaches the launcher from there as `--adminpassword`, and the tracked config keeps the field empty.
+- Local service credentials live in `scripts/.env`. The KoboldCpp admin password reaches the launcher from there as `--adminpassword`, and the tracked config keeps the field empty.

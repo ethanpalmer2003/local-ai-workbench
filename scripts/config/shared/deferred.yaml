@@ -1,5 +1,5 @@
 # What is parked, why this machine parks it, and what would unpark it. Parking stops the default tests
-# and updates; it never removes a selection, because another host may carry what this one cannot.
+# and updates. It never removes a selection, because another host may carry what this one cannot.
 # `cause` is the one question a reader asks first: `capacity` when this machine's raw numbers are
 # short, `os` when another operating system is needed, `vendor` when the GPU vendor is, `performance`
 # when a measured screen put it behind what is selected, and `unplanned` when no work is scheduled.
@@ -63,7 +63,7 @@
   reason: neither model has a Qwen4 build from Unsloth yet
   revisit: a Qwen4 build of either model exists
   source: notes/TODO.md
-- thing: Kokoro live coverage; the multilingual package stays selectable and untested
+- thing: Kokoro live coverage. The multilingual package stays selectable and untested
   kind: model
   cause: performance
   reason: Supertonic measured faster in the TTS screen (RTF 0.027 against 0.033), so no live arm speaks with it

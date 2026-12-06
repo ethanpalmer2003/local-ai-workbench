@@ -1,4 +1,4 @@
-"""Probe worker arguments and existing-service safety; no model launch."""
+"""Probe worker arguments and existing-service safety. No model launch."""
 
 import base64
 import json

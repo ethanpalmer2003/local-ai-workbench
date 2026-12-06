@@ -1,4 +1,4 @@
-"""Overlay paths resolve in one module; a direct read anywhere else is a finding."""
+"""Overlay paths resolve in one module. A direct read anywhere else is a finding."""
 
 import unittest
 from pathlib import Path

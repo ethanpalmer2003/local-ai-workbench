@@ -1,4 +1,4 @@
-"""Strata profile junction checks and the merge helper; nothing touches the real profile."""
+"""Strata profile junction checks and the merge helper. Nothing touches the real profile."""
 
 import tempfile
 import unittest

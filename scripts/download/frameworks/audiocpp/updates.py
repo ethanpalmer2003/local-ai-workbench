@@ -41,7 +41,7 @@ TOOLS = [
         "audiocpp_server.exe",
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
-        # - the rocblas variant bundles the rocBLAS kernels this GPU needs; the plain -test zip omits them
+        # - the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them
         asset_pattern=r"^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$",
     ),
     ToolSpec(
@@ -49,7 +49,7 @@ TOOLS = [
         "eSpeak NG/libespeak-ng.dll",
         ReleaseType.DATE,
         repo="espeak-ng/espeak-ng",
-        # - the project publishes one Windows package; msiexec unpacks it without installing anything
+        # - the project publishes one Windows package. Msiexec unpacks it without installing anything
         asset_pattern=r"^espeak-ng\.msi$",
     ),
     ToolSpec("audiocpp/additions/mecab", "libmecab.dll", ReleaseType.PYPI, package="mecab-python3"),
@@ -294,7 +294,7 @@ def _require_clean_source(source_dir: Path) -> None:
 
 
 def _local_commit(source_dir: Path) -> str:
-    """The commit already checked out; a build never moves the source."""
+    """The commit already checked out. A build never moves the source."""
     if not source_dir.is_dir():
         raise shared.UpdateError(
             f"AudioCpp source checkout is missing; update audiocpp/additions/source first: {source_dir}"
@@ -326,7 +326,7 @@ def _resolve_commit(
 def process_audiocpp_hip(
     tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool, *, update_source: bool = True
 ) -> bool:
-    """Compile the HIP package from `source_checkout`; `update_source` off builds the current commit.
+    """Compile the HIP package from `source_checkout`. `update_source` off builds the current commit.
 
     The updater refreshes the checkout first. A standalone build leaves it alone, so the recorded
     commit is the one the binary came from.

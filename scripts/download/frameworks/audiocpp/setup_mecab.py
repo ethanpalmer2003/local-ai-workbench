@@ -1,4 +1,4 @@
-"""Provision the portable MeCab DLL from the newest Windows wheel; no pip install."""
+"""Provision the portable MeCab DLL from the newest Windows wheel. No pip install."""
 
 import hashlib
 import io
@@ -30,7 +30,7 @@ def latest_wheel(package: str) -> tuple[str, str]:
 
 
 def installed_version(root: Path) -> str | None:
-    """The version recorded beside the extracted DLL; the field has carried both forms."""
+    """The version recorded beside the extracted DLL. The field has carried both forms."""
     record = root / "INSTALL.json"
     if not record.is_file():
         return None

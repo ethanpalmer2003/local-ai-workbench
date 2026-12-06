@@ -103,7 +103,7 @@ def context_from_models(payload: dict[str, Any], model: str) -> int | None:
 
 
 def served_context(base_url: str, model: str, api_key: str) -> int | None:
-    """Ask the endpoint what context it serves; None when it does not say."""
+    """Ask the endpoint what context it serves. None when it does not say."""
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     try:
         response = requests.get(f"{base_url.rstrip('/')}/models", headers=headers, timeout=10)
@@ -115,7 +115,7 @@ def served_context(base_url: str, model: str, api_key: str) -> int | None:
 
 
 def run_agent(sandbox: Sandbox, args: argparse.Namespace, output: RunPaths) -> dict[str, Any]:
-    """Run Pi until it stops or the clock expires; the copy is the only writable checkout."""
+    """Run Pi until it stops or the clock expires. The copy is the only writable checkout."""
     state_dir = sandbox.home / "agent-state"
     served = served_context(args.base_url, args.model, args.api_key)
     if served is not None and served < contexts.REPO_WORK:
@@ -137,7 +137,7 @@ def run_agent(sandbox: Sandbox, args: argparse.Namespace, output: RunPaths) -> d
     log_path = output.logs / "agent.log"
 
     def run_agent() -> tuple[int, bool]:
-        """Start Pi, wait for it, and stop its tree; this is the one measured interval."""
+        """Start Pi, wait for it, and stop its tree. This is the one measured interval."""
         timed_out = False
         with log_path.open("wb") as log:
             process = subprocess.Popen(
@@ -161,7 +161,7 @@ def run_agent(sandbox: Sandbox, args: argparse.Namespace, output: RunPaths) -> d
         return code, timed_out
 
     # - the agent is a whole process with no observable startup/load/inference boundary, which is the
-    #   case the shared cold-process contract exists for; it keeps one timing owner and still reports
+    #   case the shared cold-process contract exists for. It keeps one timing owner and still reports
     #   elapsed seconds per case
     (returncode, timed_out), timing = measure_cold_process(run_agent)
     return {

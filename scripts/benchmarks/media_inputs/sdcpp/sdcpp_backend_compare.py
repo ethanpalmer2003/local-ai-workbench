@@ -103,7 +103,7 @@ def _launch_context(build: str, extra_args: tuple[str, ...]) -> tuple[Path, list
 
 
 def _await_ready(process: subprocess.Popen[bytes], deadline: float) -> None:
-    """Wait for the server to answer readiness; raise on early exit or startup timeout."""
+    """Wait for the server to answer readiness. Raise on early exit or startup timeout."""
 
     wait_ready(
         lambda: http_ready(ready_url("sdcpp", PORT)),

@@ -34,6 +34,7 @@ from scripts.review.checks import (
     network_timeouts,
     overlay_access,
     owned_tokens,
+    semicolons,
     spellings,
     typography,
     walrus,
@@ -68,7 +69,7 @@ _stage = "manual"
 
 
 def _spelling_targets() -> list[str]:
-    """Tracked Python and Markdown only; generated evidence and vendors stay out of the dictionary."""
+    """Tracked Python and Markdown only. Generated evidence and vendors stay out of the dictionary."""
     listed = subprocess.run(
         ["git", "-C", str(project_cfg.BASE_DIR), "ls-files", "*.py", "*.md"],
         capture_output=True,
@@ -99,7 +100,7 @@ def privacy_check(paths: list[str]) -> int:
 
 
 def security_audit() -> tuple[int, str]:
-    """Advisory count for the installed environment; an unreachable feed is a warning, not a defect."""
+    """Advisory count for the installed environment. An unreachable feed is a warning, not a defect."""
     checker = project_cfg.VENV_DIR / "Scripts" / "pip-audit.exe"
     result = subprocess.run(
         [str(checker), "--local", "--progress-spinner", "off", "--format", "json"],
@@ -165,7 +166,7 @@ def format_check(paths: list[str] | None = None) -> int:
 
 
 def type_check() -> int:
-    """basedpyright over the whole project; the slowest section, so it runs at push only."""
+    """basedpyright over the whole project. The slowest section, so it runs at push only."""
     print("\n=== TYPE CHECK ===", flush=True)
     checker = project_cfg.VENV_DIR / "Scripts" / "basedpyright.exe"
     try:
@@ -214,13 +215,13 @@ def scoped_type_check(paths: list[str]) -> int:
 
 
 def inventory_check(counts: dict[str, int], paths: list[str] | None = None) -> int:
-    """Folder and function inventory; it writes a report, so it runs at push only."""
+    """Folder and function inventory. It writes a report, so it runs at push only."""
     print("\n=== REPOSITORY INVENTORY ===", flush=True)
     return inventory_code.main(counts, None if paths is None else [project_cfg.BASE_DIR / path for path in paths])
 
 
 def advisory_check() -> int:
-    """Installed-package advisories; the only section that needs the network, so it runs at push only."""
+    """Installed-package advisories. The only section that needs the network, so it runs at push only."""
     print("\n=== DEPENDENCY ADVISORIES ===", flush=True)
     status, note = security_audit()
     print(note)
@@ -391,7 +392,7 @@ def run_and_report(sections: list[Section], summary: bool) -> dict[str, str]:
 
 
 def write_timings() -> Path:
-    """One file per gate run under the prunable logs folder; a run's own sections sit inside it."""
+    """One file per gate run under the prunable logs folder. A run's own sections sit inside it."""
     folder = project_cfg.STATE_DIR / "logs" / "shared" / "review"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{time.time_ns()}.json"
@@ -431,6 +432,7 @@ PYTHON_SECTIONS = frozenset(
         "duplicates",
         "dynamic imports",
         "walrus",
+        "semicolons",
         "expression",
         "output",
         "hardcoded paths",
@@ -441,7 +443,7 @@ PYTHON_SECTIONS = frozenset(
         "timing contract",
     }
 )
-MARKDOWN_SECTIONS = frozenset({"typography", "spelling variants", "spelling"})
+MARKDOWN_SECTIONS = frozenset({"typography", "semicolons", "spelling variants", "spelling"})
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
 DEPENDENCY_FILES = ("pyproject.toml", "uv.lock")
 # - slow or network-bound, and a few local commits of delay cannot land them in a push: a type error,
@@ -487,7 +489,7 @@ def _flag(argv: list[str], name: str) -> bool:
 def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None, pushing: bool = False) -> int:
     """Run only the sections the change reaches, cheapest first.
 
-    At the commit stage the push-only sections are dropped, so a local commit stays cheap; the push
+    At the commit stage the push-only sections are dropped, so a local commit stays cheap. The push
     stage runs every section and is where a type error, an over-cap file or a dead definition lands.
     """
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -518,6 +520,7 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
         ("formatting", "\n=== PYTHON FORMATTING ===", lambda: format_check(python_files)),
         ("inventory", "", lambda: inventory_check({}, python_files)),
         ("typography", "\n=== TYPOGRAPHIC PUNCTUATION ===", lambda: typography.main(existing)),
+        ("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main(existing)),
         ("comments", "\n=== COMMENTS ===", lambda: comments.main(python_files)),
         ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
         ("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_files)),
@@ -529,7 +532,7 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
         ),
         # - the section runs the scan with no argv: the gate's own flags are not jscpd's
         ("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
-        # - a benchmark that measures time without the shared contract must say why in one place; this
+        # - a benchmark that measures time without the shared contract must say why in one place. This
         #   runs in the gate so a new one cannot land unreviewed and surface on an unrelated push
         ("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", timing_contract_check),
         ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
@@ -575,7 +578,7 @@ def _package_summary() -> dict[str, int] | None:
 
 
 def full_gate(argv: list[str] | None = None) -> int:
-    """Run every section; --all and an empty change set both land here."""
+    """Run every section. --all and an empty change set both land here."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
     parser.add_argument("--summary", action="store_true", help="one line per section instead of the transcript")
@@ -653,6 +656,7 @@ def full_gate(argv: list[str] | None = None) -> int:
     sections.extend(
         [
             Section("typography", "\n=== TYPOGRAPHIC PUNCTUATION ===", lambda: typography.main([])),
+            Section("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main([])),
             Section("comments", "\n=== COMMENTS ===", lambda: comments.main([])),
             Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main([])),
             Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main([])),
@@ -687,7 +691,7 @@ def full_gate(argv: list[str] | None = None) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Scope the gate to the change by default; `--all`, `--prune`, `--scrub` or a clean tree run every section.
+    """Scope the gate to the change by default. `--all`, `--prune`, `--scrub` or a clean tree run every section.
 
     `--commit` is the pre-commit stage, which judges what it is about to record: the working tree against
     `HEAD`, not the commits already made. `--push` is the pre-push stage: every section when the unpushed
@@ -710,7 +714,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[FAIL] git could not report the change: {error}")
         return 1
     except NoUpstreamError:
-        # Nothing to compare against, so no section can be narrowed on evidence; every one runs.
+        # Nothing to compare against, so no section can be narrowed on evidence. Every one runs.
         baseline = False
         changed = []
         print("[GATE] this branch has no upstream ref; every section runs", flush=True)

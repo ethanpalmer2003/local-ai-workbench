@@ -3,32 +3,32 @@
 AudioCpp Vulkan remains the default Nemotron option. Two alternatives use the same shared Silero
 controller: threshold 0.5, 700 ms silence, 300 ms pre-roll and 16 kHz mono PCM16.
 All pair with Gemma E4B in llama.cpp or Kobold and Vulkan Kokoro. Each runtime
-uses its compatible Nemotron 3.5 Q8 conversion; GGUF files are not interchangeable
+uses its compatible Nemotron 3.5 Q8 conversion. GGUF files are not interchangeable
 by assumption. No streaming option silently falls back to offline decoding.
 
 | Engine option | Settings | Transport |
 | --- | --- | --- |
-| `audiocpp-nemotron` | `AUDIOCPP_VAD`, port 8894 | Chunked PCM/SSE; one ASR/Kokoro server |
-| `nemo-nemotron` | `NEMO_SPEECHCPP_ASR`, port 8899 | Realtime WebSocket; separate Kokoro server |
-| `parakeetcpp-nemotron-cpu` | `PARAKEETCPP_STREAM_ASR`, port 8900 | CPU C API behind owned chunked PCM/SSE server; separate Kokoro |
+| `audiocpp-nemotron` | `AUDIOCPP_VAD`, port 8894 | Chunked PCM/SSE. One ASR/Kokoro server |
+| `nemo-nemotron` | `NEMO_SPEECHCPP_ASR`, port 8899 | Realtime WebSocket. Separate Kokoro server |
+| `parakeetcpp-nemotron-cpu` | `PARAKEETCPP_STREAM_ASR`, port 8900 | CPU C API behind owned chunked PCM/SSE server. Separate Kokoro |
 
 Launch a language-practice browser launcher (`bat/browser/launch_language.bat`
 or `bat/browser/launch_language_kobold.bat`) with `--transcription-engine`
 (`nemo-nemotron` or `parakeetcpp-nemotron-cpu`). Press **Start listening**.
 
-NeMo uses an owned Node helper with built-in WebSocket support; no npm packages.
+NeMo uses an owned Node helper with built-in WebSocket support. No npm packages.
 The helper starts with microphone setup, before turn timing. Native endpointing
-is set to 10 seconds; the shared Silero event sends the actual commit. Model
+is set to 10 seconds. The shared Silero event sends the actual commit. Model
 sessions are independent per turn and capped at two. Stop/idle/shutdown clean up.
 
 ## Parakeet CPU library
 
 The release's `parakeet-v*-lib-win-cpu-x64.zip` asset carries the streaming DLL, so
 the update installs it into `frameworks/asr/parakeetcpp/cpu-stream/` and official
-`cpu/` and `vulkan/` stay intact. One active native stream is allowed; overlap
+`cpu/` and `vulkan/` stay intact. One active native stream is allowed. Overlap
 returns 429.
 The updater lists it as optional/manual, excluded from routine rebuilds.
-Vulkan Nemotron streaming remains disabled after the recorded access violation;
+Vulkan Nemotron streaming remains disabled after the recorded access violation
 no newer stable release fixing it was found. Retry after a relevant fix.
 
 [Brief comparison and limits](../../tests/notes/asr/NEMOTRON-STREAMING.md).

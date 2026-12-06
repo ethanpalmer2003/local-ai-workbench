@@ -25,7 +25,7 @@ def prepare_model() -> None:
 
 
 def install_app() -> None:
-    """Run the portable setup only when the app is missing; preserve an installed copy."""
+    """Run the portable setup only when the app is missing. Preserve an installed copy."""
     app = project_cfg.HANDY_APP_DIR
     if not app_missing():
         print("[OK] Existing Handy app preserved")

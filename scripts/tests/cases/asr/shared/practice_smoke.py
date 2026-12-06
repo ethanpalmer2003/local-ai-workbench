@@ -1,4 +1,4 @@
-"""Opt-in saved-PCM practice gateway smoke; no microphone hardware or browser access."""
+"""Opt-in saved-PCM practice gateway smoke. No microphone hardware or browser access."""
 
 import argparse
 import base64
@@ -33,7 +33,7 @@ from scripts.shared.wait import http_ready
 from scripts.tests.shared.native_suites import refuse_existing_sessions
 from scripts.tests.shared.paths import CasePaths
 
-# - The installed component that owns each startup engine's files; the launcher catalog stays the path owner
+# - The installed component that owns each startup engine's files. The launcher catalog stays the path owner
 ENGINE_COMPONENTS = {
     cfg.AsrStartupEngine.AUDIOCPP: "audiocpp",
     cfg.AsrStartupEngine.QWEN3_AUDIOCPP: "audiocpp",
@@ -78,7 +78,7 @@ def final_after_speech_end(decode_seconds: float, silence_ms: int = WHOLE_TURN_S
 
 
 def engine_model(engine: cfg.AsrStartupEngine) -> Path:
-    """The weights a startup engine loads; Kobold's built-in Whisper has no selector entry of its own."""
+    """The weights a startup engine loads. Kobold's built-in Whisper has no selector entry of its own."""
     if engine is cfg.AsrStartupEngine.EMBEDDED:
         return Path(str(cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"]))
     return selector.model(engine)
@@ -110,7 +110,7 @@ def _gateway_thread(runtime, engine, proxy_port, chat_port, on_server, errors) -
 
 def _start_chat(runtime, chat_port):
     if runtime == "llamacpp":
-        launch_util.llama_server_running()  # Required existing-session discovery; never stop it.
+        launch_util.llama_server_running()  # Required existing-session discovery. Never stop it.
         command = chat_command()
         files = (cfg.GEMMA_AUDIO_ASR.exe, cfg.GEMMA_AUDIO_ASR.model)
     else:
@@ -204,7 +204,7 @@ class SavedPcmPass:
 
 
 def _saved_pcm_pass(base: str, token: str | None, pcm: bytes, timer: BenchmarkLifecycle) -> SavedPcmPass:
-    """One saved-PCM pass: stream, transcribe, answer and speak; returns what the report records."""
+    """One saved-PCM pass: stream, transcribe, answer and speak. Returns what the report records."""
     with timer.request() as timing:
         started = time.perf_counter()
         events = _stream_pcm(base, token, pcm)
@@ -481,7 +481,7 @@ def main():
                 lambda: post(
                     speech_url,
                     "/v1/audio/speech",
-                    # - The gateway normalizes voice fields per TTS family; the smoke uses the same call
+                    # - The gateway normalizes voice fields per TTS family. The smoke uses the same call
                     practice_models.speech_body(
                         {"model": cfg.LANGUAGE_PRACTICE.tts_model, "input": "Hello.", "response_format": "wav"}
                     ),

@@ -1,9 +1,9 @@
 """Reject typographic substitutes in text that ships, so every pushed file stays plain ASCII punctuation.
 
 - Dashes, curly quotes, the ellipsis and no-break spaces are what editors and chat interfaces
-  insert by default; they read as prose flourishes and survive copy-paste into code
+  insert by default. They read as prose flourishes and survive copy-paste into code
 - The same flourish in ASCII is a spaced dash between two words, so a Python docstring or comment
-  is refused for it as well; a list bullet and the `# -` comment marker put the dash at the start
+  is refused for it as well. A list bullet and the `# -` comment marker put the dash at the start
 - A control character is an escape a shell expanded on the way in: BEL stands where an `a` was, VT
   where a `v` was, a tab where a `t` was. The line endings and an indent tab stay legal, and a
   patch keeps whatever the upstream file already contained
@@ -20,7 +20,7 @@ from pathlib import Path
 from scripts.review.lists import text_files
 from scripts.shared import file_sets
 
-# - character -> readable kind; every one has a plain ASCII replacement
+# - character -> readable kind. Every one has a plain ASCII replacement
 BANNED = {
     "\u2014": "em-dash",
     "\u2013": "en-dash",
@@ -35,7 +35,7 @@ BANNED = {
     "\u202f": "narrow-no-break-space",
     "\u00ad": "soft-hyphen",
 }
-# - every control character except tab, line feed and carriage return; a generic escape corrupts a word
+# - every control character except tab, line feed and carriage return. A generic escape corrupts a word
 CONTROL = {
     **{chr(code): f"control-character U+{code:04X}" for code in range(0x00, 0x09)},
     "\u000b": "control-character U+000B",

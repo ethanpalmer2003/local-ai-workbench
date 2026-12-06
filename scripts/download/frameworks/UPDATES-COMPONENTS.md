@@ -1,25 +1,25 @@
 # Component maintenance
 
-Per-component install and update specifics; commands, categories and the HRX note stay in [UPDATES.md](UPDATES.md), applied under the shared check/apply, verification and logging rules described there. What each family targets, and what this machine ran, is the [platform matrix](PLATFORMS.md).
+Per-component install and update specifics. Commands, categories and the HRX note stay in [UPDATES.md](UPDATES.md), applied under the shared check/apply, verification and logging rules described there. What each family targets, and what this machine ran, is the [platform matrix](PLATFORMS.md).
 
 | Component | Maintenance |
 | --- | --- |
-| Parakeet CPU/Vulkan | Official Windows releases; `--only asr/parakeetcpp`. The streaming library is the release's `lib-win-cpu` asset installed into `cpu-stream/`, so no local build is pinned; [models/commands](../../launchers/asr/PARAKEET.md) |
-| Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`; source build with the normal check/apply plan, and `bat/build_frameworks.bat --only whisper` recompiles the newest checkout without checking upstream; legacy prebuilt disabled |
-| Handy | `--only asr/handy` downloads the installer and installs the portable app when missing; the app then uses its built-in updater; [portable setup](../../launchers/asr/HANDY.md) |
-| llama.cpp Vulkan | Official assets; ASR and coding share one install. Build ids `vulkan`, `rocm-lemonade` and `rocm-rdna` update from their releases, while `vulkan-1.1.0` is a deliberate pin that no update replaces |
-| rdna-boosts | The patch set comes from `patches.tar.gz` on the newest release of `stew675/llama-cpp-rdna-boosts`, tag recorded in its `release.json`, so [the build](../../download/frameworks/llamacpp/rdna_build.py) applies a named patch set instead of whatever `origin/main` held; it checks out that release's `base` commit first, so a new patch release names its own llama.cpp commit |
+| Parakeet CPU/Vulkan | Official Windows releases `--only asr/parakeetcpp`. The streaming library is the release's `lib-win-cpu` asset installed into `cpu-stream/`, so no local build is pinned. [models/commands](../../launchers/asr/PARAKEET.md) |
+| Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`. Source build with the normal check/apply plan, and `bat/build_frameworks.bat --only whisper` recompiles the newest checkout without checking upstream. Legacy prebuilt disabled |
+| Handy | `--only asr/handy` downloads the installer and installs the portable app when missing. The app then uses its built-in updater. [portable setup](../../launchers/asr/HANDY.md) |
+| llama.cpp Vulkan | Official assets. ASR and coding share one install. Build ids `vulkan`, `rocm-lemonade` and `rocm-rdna` update from their releases, while `vulkan-1.1.0` is a deliberate pin that no update replaces |
+| rdna-boosts | The patch set comes from `patches.tar.gz` on the newest release of `stew675/llama-cpp-rdna-boosts`, tag recorded in its `release.json`, so [the build](../../download/frameworks/llamacpp/rdna_build.py) applies a named patch set instead of whatever `origin/main` held. It checks out that release's `base` commit first, so a new patch release names its own llama.cpp commit |
 | Loom | `ROCm/hrx-system` releases: the release-profile `hrx-loom` wheel into `frameworks/loom/sdk` (instrumented `+debug`/`+tracy`/`+asan` wheels are not selected), plus the standalone `loom-serve` and `amdf-info` executables |
-| AudioCpp | Vulkan and the official ROCm release zip active (`--only audiocpp/rocm`); the self-built HIP arm is deferred (`bat/build_frameworks.bat --only audiocpp`). eSpeak/MeCab under `audiocpp/additions/` update from their own sources: the eSpeak NG MSI is unpacked with `msiexec /a` for its DLL and data, and the MeCab DLL comes from the newest `mecab-python3` Windows wheel on PyPI; [Kokoro setup](../../launchers/audiocpp/README.md) |
-| Sherpa/Piper | Official Windows CPU packages; `--only tts`; [launchers/models](../../launchers/audiocpp/RETAINED-TTS.md). Piper wheel and dependencies stay inside its framework directory |
-| sd.cpp | ROCm/Vulkan updated; service selection remains in configuration |
-| Pi | Single package manifest; applying may install/remove enabled packages/extensions |
+| AudioCpp | Vulkan and the official ROCm release zip active (`--only audiocpp/rocm`). The self-built HIP arm is deferred (`bat/build_frameworks.bat --only audiocpp`). eSpeak/MeCab under `audiocpp/additions/` update from their own sources: the eSpeak NG MSI is unpacked with `msiexec /a` for its DLL and data, and the MeCab DLL comes from the newest `mecab-python3` Windows wheel on PyPI. [Kokoro setup](../../launchers/audiocpp/README.md) |
+| Sherpa/Piper | Official Windows CPU packages `--only tts`. [launchers/models](../../launchers/audiocpp/RETAINED-TTS.md). Piper wheel and dependencies stay inside its framework directory |
+| sd.cpp | ROCm/Vulkan updated. Service selection remains in configuration |
+| Pi | Single package manifest. Applying may install/remove enabled packages/extensions |
 | Strata | Not checked here at all: the app updates its own engine, control and desktop bundle. Update it inside Strata |
-| Avalon | Deferred, not merely unused: llama.cpp fork (`freriadoc/Avalon`) cloned and compiled by hand with cmake, and its `deferred_reason` explains why the screen was dropped. One local commit carries the MSVC fix for `close()` in `ggml/src/ggml-cuda/moe-cache.cu`; `pull --rebase --autostash` replays it, so the update is never blocked and the change stays single. A dirty tree still reports a merge. A pulled commit is reported as still needing a build, which `bat/update_frameworks.bat` runs |
-| DeepSeek Harness | Electron app tracking its nightly feed (`download.deepseek.com/dsh-desk`); compared by the executable's own version and installed silently when the app is closed |
-| ComfyUI | Delegated updater, run attached so its exit code becomes this run's result; owned config sync is separate |
-| Model servers | `frameworks/model_servers/` groups the engines that wrap other engines. KoboldCpp installs from its GitHub release; Lemonade Server is installed with its own launcher and comparison runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row because each ships its own launcher, so [inference_engines.yaml](../../config/shared/inference_engines.yaml) records why the uninstalled two wait |
-| GAIA / gaiacpp | Official `gaiacpp-windows-x64.zip` release asset into `frameworks/gaia/gaiacpp`; the desktop UI installer is not tracked. The agent calls Lemonade Server for the model; [LLM engines](../../benchmarks/inference_engines/LLM-ENGINES.md) |
+| Avalon | Deferred, not merely unused: llama.cpp fork (`freriadoc/Avalon`) cloned and compiled by hand with cmake, and its `deferred_reason` explains why the screen was dropped. One local commit carries the MSVC fix for `close()` in `ggml/src/ggml-cuda/moe-cache.cu` `pull --rebase --autostash` replays it, so the update is never blocked and the change stays single. A dirty tree still reports a merge. A pulled commit is reported as still needing a build, which `bat/update_frameworks.bat` runs |
+| DeepSeek Harness | Electron app tracking its nightly feed (`download.deepseek.com/dsh-desk`). Compared by the executable's own version and installed silently when the app is closed |
+| ComfyUI | Delegated updater, run attached so its exit code becomes this run's result. Owned config sync is separate |
+| Model servers | `frameworks/model_servers/` groups the engines that wrap other engines. KoboldCpp installs from its GitHub release. Lemonade Server is installed with its own launcher and comparison runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row because each ships its own launcher, so [inference_engines.yaml](../../config/shared/inference_engines.yaml) records why the uninstalled two wait |
+| GAIA / gaiacpp | Official `gaiacpp-windows-x64.zip` release asset into `frameworks/gaia/gaiacpp`. The desktop UI installer is not tracked. The agent calls Lemonade Server for the model. [LLM engines](../../benchmarks/inference_engines/LLM-ENGINES.md) |
 
 ## Review tools
 
@@ -41,7 +41,7 @@ Two catalog rows are review utilities rather than engines. Both install from a G
 
 ## Routes that never update here
 
-Only a compile is left. These entries are `in_use=False`, so no routine run fetches them and a merge lands only when the tree is built; every other catalog entry updates from its own release.
+Only a compile is left. These entries are `in_use=False`, so no routine run fetches them and a merge lands only when the tree is built. Every other catalog entry updates from its own release.
 
 | Cause | Entries |
 | --- | --- |

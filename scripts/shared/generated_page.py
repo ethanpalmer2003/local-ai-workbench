@@ -1,7 +1,7 @@
 """The one write-or-check step every generated page uses.
 
 Each generator renders a page and this decides what to do with it: with `--check`, compare and report a
-stale page; otherwise write it. The command that regenerates is named in the message, so a reader who
+stale page. Otherwise write it. The command that regenerates is named in the message, so a reader who
 sees a stale report knows where to run it.
 """
 

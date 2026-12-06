@@ -7,14 +7,14 @@ from scripts.launchers import launch_util
 
 
 def require_paths(entries: Mapping[str, Path | str]) -> None:
-    """Named inputs must exist; a missing file fails now, not after a model load."""
+    """Named inputs must exist. A missing file fails now, not after a model load."""
     missing = [f"{name}: {path}" for name, path in entries.items() if not Path(path).is_file()]
     if missing:
         raise FileNotFoundError("Missing benchmark inputs: " + "; ".join(missing))
 
 
 def require_free_ports(ports: Mapping[str, int]) -> None:
-    """Ports a run will own must be idle; the caller never waits on someone else's session."""
+    """Ports a run will own must be idle. The caller never waits on someone else's session."""
     busy = [f"{name}: {port}" for name, port in ports.items() if launch_util.port_listening(port)]
     if busy:
         raise RuntimeError("Ports already in use: " + "; ".join(busy))

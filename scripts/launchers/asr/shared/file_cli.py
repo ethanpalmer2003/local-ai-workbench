@@ -1,4 +1,4 @@
-"""Run a configured ASR file CLI; no automatic model downloads or server startup."""
+"""Run a configured ASR file CLI. No automatic model downloads or server startup."""
 
 import argparse
 import json

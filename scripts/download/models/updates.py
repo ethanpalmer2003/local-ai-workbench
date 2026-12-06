@@ -109,7 +109,7 @@ def _pinned(api: Hub, model: ModelDownload) -> tuple[Any, Any] | None:
 
 
 def lfs_digest(sibling: object) -> str | None:
-    """The sha256 of an LFS object; the Hub client names it `sha256`, older releases `oid`."""
+    """The sha256 of an LFS object. The Hub client names it `sha256`, older releases `oid`."""
     lfs = getattr(sibling, "lfs", None)
     if lfs is None:
         return None

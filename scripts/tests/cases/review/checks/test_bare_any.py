@@ -1,4 +1,4 @@
-"""A bare Any in a maintained signature fails; the JSON container form and the tests tree are allowed."""
+"""A bare Any in a maintained signature fails. The JSON container form and the tests tree are allowed."""
 
 import tempfile
 import unittest

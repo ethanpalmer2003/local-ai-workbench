@@ -1,7 +1,7 @@
 # Vulkan memory trade-offs
 
-- Historical full-precision Nova3D SDXL screen, commit `e41fbcf`, RX 7800 XT, 1024x1024, 25 Euler A steps, CFG 4, seed 42; not the current Q4 model.
-- Fresh server/full warmup/two measured prompts per case; direct convolution fixed on, no LoRAs. Times exclude startup/warmup; memory peaks are sampled.
+- Historical full-precision Nova3D SDXL screen, commit `e41fbcf`, RX 7800 XT, 1024x1024, 25 Euler A steps, CFG 4, seed 42. Not the current Q4 model.
+- Fresh server/full warmup/two measured prompts per case. Direct convolution fixed on, no LoRAs. Times exclude startup/warmup. Memory peaks are sampled.
 
 | Setting | Seconds/image | Median / peak VRAM GiB |
 | --- | ---: | ---: |
@@ -11,6 +11,6 @@
 | VAE tiles 256 | 29.50 | 8.79 / 8.85 |
 | CPU weights / 8 GiB managed budget | 27.71 | 7.01 / 7.01 |
 
-- What these screens led to is owned by [TUNING](TUNING.md); current quantized model findings: [Q4 memory](Q4-MEMORY.md).
+- What these screens led to is owned by [TUNING](TUNING.md). Current quantized model findings: [Q4 memory](Q4-MEMORY.md).
 - Rerun through `scripts.benchmarks.media_inputs.sdcpp.sdcpp_memory_compare` only when requested, matching model/hashes/context and recording execution token.
-- Historical complete outputs remain under `runs/tests/probes/sdcpp_memory_compare/`; source reorganization does not rewrite them.
+- Historical complete outputs remain under `runs/tests/probes/sdcpp_memory_compare/`. Source reorganization does not rewrite them.

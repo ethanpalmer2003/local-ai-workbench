@@ -1,6 +1,6 @@
 """Skip a live suite when the code it covers has not changed since its last pass.
 
-The stamp is a content hash of the launcher, config, test and benchmark sources; documentation and
+The stamp is a content hash of the launcher, config, test and benchmark sources. Documentation and
 evidence changes do not invalidate it. Set `AI_LIVE_FORCE=1` to run anyway.
 """
 

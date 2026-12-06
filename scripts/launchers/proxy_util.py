@@ -28,7 +28,7 @@ from scripts.launchers.proxy_restart import ProxyRestartController
 
 RequestScope = Callable[[str, str], AbstractContextManager[object]]
 
-# - A streaming reply binds each read; a long generation keeps the socket busy, so the bound is idle time
+# - A streaming reply binds each read. A long generation keeps the socket busy, so the bound is idle time
 STREAM_TIMEOUT = 300
 RELAY_TIMEOUT = 120
 
@@ -52,7 +52,7 @@ def same_workspace_origin(origin: str | None, host_header: str | None) -> bool:
     """Whether a browser Origin is this gateway's own page: loopback, on the host header's port.
 
     Comparing the full netloc would refuse `http://localhost:PORT` when the page was opened on
-    `127.0.0.1:PORT`, which is the same server; the port is what identifies the listener here, and a
+    `127.0.0.1:PORT`, which is the same server. The port is what identifies the listener here, and a
     page from any other host cannot claim a loopback origin.
     """
     if not origin:
@@ -316,7 +316,7 @@ def relay_stream(
 
 class ProxyHandlerMixin(BaseHTTPRequestHandler):
     """
-    - Shared do_POST/do_GET/do_OPTIONS wiring; subclasses define `_forward`
+    - Shared do_POST/do_GET/do_OPTIONS wiring. Subclasses define `_forward`
     """
 
     def _forward(self, method: str) -> None:
@@ -364,7 +364,7 @@ class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
     - Refuses to share its port
     - Windows SO_REUSEADDR lets a second server bind a port that is already
       listening, which stacks two servers and sends every request to whichever
-      bound first; every proxy here owns its port, so a taken port has to fail
+      bound first. Every proxy here owns its port, so a taken port has to fail
       the bind loudly instead
     """
 
@@ -424,7 +424,7 @@ class _JsonProxyHandler(ProxyHandlerMixin):
         return self.transform_paths is None or urlsplit(self.path).path in self.transform_paths
 
     def _prepare(self, method: str) -> PreparedRequest | None:
-        """Read and optionally transform the request; None means a response was already sent."""
+        """Read and optionally transform the request. None means a response was already sent."""
         body = read_request_body(self)
         if not (self._applies() and body and (self.transform or self.on_response) and "json" in self._content_type()):
             return PreparedRequest(body, None)

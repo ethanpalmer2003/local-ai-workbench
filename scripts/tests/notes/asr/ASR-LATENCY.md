@@ -1,7 +1,7 @@
 # Paced ASR latency
 
 One paced English replay after warmup per configuration: a 5.3 s saved Kokoro utterance sent in 160 ms
-chunks at wall-clock speed. The lifecycle excludes server/model loading and Node transport startup;
+chunks at wall-clock speed. The lifecycle excludes server/model loading and Node transport startup
 requests include per-utterance setup and loopback transport, and no microphone, browser, LLM or TTS load
 runs beside them. Execution context: neither AppContainer nor administrator.
 
@@ -13,7 +13,7 @@ runs beside them. Execution context: neither AppContainer nor administrator.
 | NeMo Vulkan / Nemotron | 1.00 s | 124 ms |
 | speech.cpp Vulkan / Qwen 0.6B | 1.36 s | 62 ms |
 
-AudioCpp finishes its chunked PCM upload; NeMo/Qwen receive an explicit commit. No silence timer is in
+AudioCpp finishes its chunked PCM upload. NeMo/Qwen receive an explicit commit. No silence timer is in
 this column, NeMo endpointing sits at 10 s to prevent automatic commits, and differing lookahead
 defaults mean no universal ranking.
 
@@ -26,7 +26,7 @@ manual, 5.312 s automatic for 5.300 s of input.
 
 ## 2026-11-11: Qwen3-ASR on two frameworks
 
-Same 5.3 s clip and pacing, one warmup excluded. AudioCpp decodes fixed windows; llama.cpp would need
+Same 5.3 s clip and pacing, one warmup excluded. AudioCpp decodes fixed windows. Llama.cpp would need
 its realtime socket.
 
 | Engine | First text | Final after last clip samples |

@@ -34,7 +34,7 @@ def _transform(payload: dict[str, object]) -> dict[str, object]:
         if key not in payload or payload[key] is None:
             payload[key] = value
 
-    # OpenAI image requests only accept size; sampling controls use the native extension.
+    # OpenAI image requests only accept size. Sampling controls use the native extension.
     if not payload.get("size"):
         payload["size"] = f"{payload['width']}x{payload['height']}"
     if "<sd_cpp_extra_args>" not in str(payload["prompt"]):

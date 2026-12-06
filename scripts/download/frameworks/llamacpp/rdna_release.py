@@ -2,7 +2,7 @@
 
 The repo publishes the patch tree as `patches.tar.gz` beside `release.json` and a combined patch, and tags
 every drop (`v17-4f9dfa0e3-r321`), so a build records the patch set it used. `release.json`'s `release` field
-is the tag and its `base` is the llama.cpp commit to check out; it is a separate asset, because the tarball
+is the tag and its `base` is the llama.cpp commit to check out. It is a separate asset, because the tarball
 holds only `patches/`.
 """
 

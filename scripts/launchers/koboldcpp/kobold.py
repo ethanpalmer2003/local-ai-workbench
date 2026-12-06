@@ -48,7 +48,7 @@ def _service_config() -> dict[str, Any]:
 def _server_options(usage_profile: str, embedded_whisper: bool = False) -> dict[str, Any]:
     options = {**cfg.KOBOLDCPP_KCPPS_ARGS, **model_overrides(usage_profile)}
     if not embedded_whisper and cfg.KOBOLDCPP_SERVICE.transcription_engine != cfg.AsrStartupEngine.EMBEDDED:
-        # - Only the embedded engine loads Kobold's own Whisper model; every other setting either owns
+        # - Only the embedded engine loads Kobold's own Whisper model. Every other setting either owns
         #   its own process or turns transcription off, so the flag is dropped and the config's empty
         #   whispermodel keeps the weight unloaded.
         options["whispermodel"] = None
@@ -63,7 +63,7 @@ def _server_options(usage_profile: str, embedded_whisper: bool = False) -> dict[
 
 def _model_config(options: dict[str, Any], no_model: bool) -> Path:
     if no_model:
-        # - the UI runs without weights; llama.cpp serves the model
+        # - the UI runs without weights. Llama.cpp serves the model
         options.pop("model", None)
         return external_llm.no_model_config()
     options["model"] = str(cfg.kobold_chat_model_path())
@@ -86,7 +86,7 @@ def _override_arguments(options: dict[str, Any]) -> list[str]:
 def server_command(
     usage_profile: str = "standalone", no_model: bool = False, embedded_whisper: bool = False
 ) -> list[str]:
-    """The Kobold command line; `embedded_whisper` loads Kobold's own Whisper model beside a separate engine."""
+    """The Kobold command line. `embedded_whisper` loads Kobold's own Whisper model beside a separate engine."""
     _ = _service_config()
     options = _server_options(usage_profile, embedded_whisper)
     alias_port = options.pop("port_param", options.get("port"))
@@ -163,7 +163,7 @@ def print_summary(log_path: Path, usage_profile: str = "standalone") -> None:
 
 
 def open_streaming_ui() -> None:
-    # - Keep the original browser-storage origin; wait for the proxied page,
+    # - Keep the original browser-storage origin. Wait for the proxied page,
     #   since the proxy health endpoint can answer before Kobold has loaded.
     url = f"http://localhost:{cfg.KOBOLDCPP_SERVICE.streaming_ui_port}{cfg.KOBOLDCPP_SERVICE.streaming_ui_path}"
     backend_url = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
@@ -216,7 +216,7 @@ def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usa
         if service.enabled and service.mode == cfg.ServiceMode.PROXY:
             print(f"Starting {name} proxy...")
             # - DEPENDENT: kobold is a supervisor, so its exit (any reason)
-            #   tears the children down via the job object; no manual kill
+            #   tears the children down via the job object. No manual kill
             #   loop needed
             processes.append(
                 (
@@ -263,7 +263,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def apply_practice_ui(args: argparse.Namespace) -> None:
-    """The practice page implies the practice stack; a named model or engine still wins."""
+    """The practice page implies the practice stack. A named model or engine still wins."""
     cfg.KOBOLDCPP_SERVICE.streaming_ui_path = "/practice"
     if not args.model:
         cfg.KOBOLDCPP_SERVICE.model = cfg.LANGUAGE_PRACTICE.llm_model
@@ -343,7 +343,7 @@ def start_stack(external: bool, usage_profile: str) -> tuple[list[Running], Path
 
 
 def supervise(processes: list[tuple[str, subprocess.Popen[Any]]]) -> None:
-    """Block while the stack runs; a stopped dependency ends the session."""
+    """Block while the stack runs. A stopped dependency ends the session."""
     while processes:
         time.sleep(2)
         for name, process in processes[:]:

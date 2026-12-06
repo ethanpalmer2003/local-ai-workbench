@@ -14,7 +14,7 @@ from scripts.config.models.catalog import SpeechClass
 
 class KoboldcppSpeechStartupEngine(str, Enum):
     CONFIGURED = "configured"
-    # - Any AudioCpp model, including Supertonic; the old name stays for saved commands.
+    # - Any AudioCpp model, including Supertonic. The old name stays for saved commands.
     AUDIOCPP = "audiocpp"
 
 
@@ -64,10 +64,10 @@ USAGE_PROFILES = ("standalone", "shared")
 
 
 # - Speech output each framework can actually provide. Lemonade pins its own kokoro-v1 in the
-#   comparison; its catalog also lists MOSS TTS, including a voice-design variant, which no
+#   comparison. Its catalog also lists MOSS TTS, including a voice-design variant, which no
 #   workflow here has exercised yet.
 def tts_class_for(model: str) -> SpeechClass:
-    """The speech class a TTS model declares in its catalog entry; assets and unknown labels claim none."""
+    """The speech class a TTS model declares in its catalog entry. Assets and unknown labels claim none."""
     try:
         declared = model_cfg.get(model).speech_class
     except KeyError:
@@ -76,7 +76,7 @@ def tts_class_for(model: str) -> SpeechClass:
 
 
 def model_fits_profile(profile: str, tts_model: str) -> bool:
-    """True when the TTS model meets the profile's speech requirement; the vocabulary test is the caller."""
+    """True when the TTS model meets the profile's speech requirement. The vocabulary test is the caller."""
     required = PROFILE_REQUIREMENTS[profile].tts
     return required is SpeechClass.NONE or tts_class_for(tts_model) is required
 
@@ -101,11 +101,11 @@ class SpeechWorkflowDefaults:
 
 # - Supertonic 3: one self-contained GGUF, 31 languages, preset voices M1-M5/F1-F5, no cloning.
 SUPERTONIC_MODEL = model_cfg.ModelId.AUDIOCPP_SUPERTONIC_3_Q8_0.value
-# - Kokoro's multilingual package stays selectable but is not probed or benchmarked any more; the
+# - Kokoro's multilingual package stays selectable but is not probed or benchmarked any more. The
 #   compact and Q4 conversions and the PyTorch checkpoint are gone.
 KOKORO_MODEL = model_cfg.ModelId.AUDIOCPP_KOKORO_AUDIOCPP_MULTILINGUAL_Q8_0.value
 
-# - The languages this workspace targets. The pinned corpus covers en/es/fr/ja; German was added from
+# - The languages this workspace targets. The pinned corpus covers en/es/fr/ja. German was added from
 #   live synthesis only. Speech lists put these first and keep the model's own order after them.
 PRACTICE_LANGUAGES = ("en", "es", "fr", "ja", "de")
 
@@ -114,10 +114,10 @@ PRACTICE_LANGUAGES = ("en", "es", "fr", "ja", "de")
 #   clone with no overlay resolves a model it can download.
 DEFAULT_CHAT_MODEL = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_Q4_0.value
 
-# - KOBOLD_CHAT: Gemma E4B chat on the tracked catalog; the overlay's `chat.llm` names the heavier
+# - KOBOLD_CHAT: Gemma E4B chat on the tracked catalog. The overlay's `chat.llm` names the heavier
 #   personal weights. Breeze voice-design TTS goes through the AudioCpp proxy, and there is no
 #   external ASR. Design needs no reference clip, so the default voice comes from the tone instruction.
-# - A voice id from the overlay's defaults.yaml enables cloning; without one, Breeze uses its own default.
+# - A voice id from the overlay's defaults.yaml enables cloning. Without one, Breeze uses its own default.
 # - `chat.image` in that file attaches image generation to this stack without editing code.
 IMAGE_MODES = ("off", "with", "on-demand")
 _CHAT_TTS_VOICE: str = local_overlay.default_voice()
@@ -133,7 +133,7 @@ KOBOLD_CHAT = SpeechWorkflowDefaults(
 )
 # - Language practice: Gemma chat, Supertonic TTS without cloning, and Qwen3-ASR served by AudioCpp.
 #   The practice page needs automatic microphone turns and interim captions, which only a streaming
-#   engine provides; AudioCpp's Qwen3 emits its first partial 3.2 s into speech and its final 0.10 s
+#   engine provides. AudioCpp's Qwen3 emits its first partial 3.2 s into speech and its final 0.10 s
 #   after the end. llama.cpp keeps the same model for one-shot transcription.
 LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
     profile="language",

@@ -32,7 +32,7 @@ class ArchiveRows(NamedTuple):
 
 
 def git(root: Path, *args: str) -> str:
-    """A git read from one checkout; a checkout that is missing or refuses answers nothing."""
+    """A git read from one checkout. A checkout that is missing or refuses answers nothing."""
     result = subprocess.run(
         ["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
     )

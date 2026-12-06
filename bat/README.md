@@ -5,7 +5,7 @@ returns the exit code, through [_run.bat](_run.bat). An agent, a pre-commit hook
 the module directly instead, because a pause would hang it and the title is noise in a log.
 
 Every batch that only runs a module delegates to [_run.bat](_run.bat), which owns the venv path, working
-directory, title, pause and exit code; the layout check fails a batch that repeats that work. Placement
+directory, title, pause and exit code. The layout check fails a batch that repeats that work. Placement
 and naming: [folder rules](../.agents/FOLDERS.md).
 
 [_root.bat](_root.bat) owns the one other shared step: it resolves the checkout from its own folder, stops

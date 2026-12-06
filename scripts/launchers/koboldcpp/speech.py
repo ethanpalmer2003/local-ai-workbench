@@ -39,7 +39,7 @@ def speech_body(body: bytes) -> bytes:
         payload.pop(key, None)
     options = payload.setdefault("options", {})
     if family() == "supertonic":
-        # - Supertonic takes a preset voice id and reads the language from the text; the proxy
+        # - Supertonic takes a preset voice id and reads the language from the text. The proxy
         #   strips a top-level voice for non-clone models, so the request option carries it.
         payload.pop("voice", None)
         if isinstance(options, dict):

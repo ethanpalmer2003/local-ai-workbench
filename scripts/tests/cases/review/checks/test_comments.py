@@ -1,4 +1,4 @@
-"""Comment policy: markers, banner rules and commented-out code are rejected; prose is not."""
+"""Comment policy: markers, banner rules and commented-out code are rejected. Prose is not."""
 
 import tempfile
 import unittest

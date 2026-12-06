@@ -35,9 +35,9 @@ CATEGORY_HEADINGS = (
     ("loom", "LOOM"),
     ("other", "OTHER"),
 )
-# - these name the exact entry; collapsing them would hide which one broke
+# - these name the exact entry. Collapsing them would hide which one broke
 EXPANDED_STATUSES = ("CHECK FAILED", "SKIPPED BY OPTION")
-# - the status column tells the reader what to do; the group title is the long internal name
+# - the status column tells the reader what to do. The group title is the long internal name
 STATUS_LABELS = {
     "CHECK FAILED": "check failed",
     "UPDATE AVAILABLE": "update available",
@@ -95,7 +95,7 @@ class UpdateSummary:
         self.timings.setdefault(tool_label(tool), {})[phase] = time.perf_counter() - started
 
     def print_timings(self) -> None:
-        """Per-tool check and update seconds; a phase that never ran shows a dash."""
+        """Per-tool check and update seconds. A phase that never ran shows a dash."""
         if not self.timings:
             return
         rows = []
@@ -243,10 +243,10 @@ MANAGED_HANDLERS: dict[cfg.ReleaseType, ManagedHandler] = {}
 RELEASE_INSTALLERS: dict[cfg.ReleaseType, ReleaseInstaller] = {}
 # - a release whose unpacking is specific to one entry, keyed by catalog name
 INSTALLERS: dict[str, ReleaseInstaller] = {}
-# - per-tool post-install steps; they also run on apply when the download is already current.
+# - per-tool post-install steps. They also run on apply when the download is already current.
 POST_INSTALLERS: dict[str, Callable[[cfg.ToolSpec], None]] = {}
 # - a post-install step also runs on apply when its tool has no update, but only while
-#   this predicate says the step still has work; otherwise a no-update run stays silent.
+#   this predicate says the step still has work. Otherwise a no-update run stays silent.
 POST_INSTALL_PENDING: dict[str, Callable[[cfg.ToolSpec], bool]] = {}
 
 
@@ -274,7 +274,7 @@ def report_source_build(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> No
 
 
 def report_local_changes(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> None:
-    """Local edits would abort the pull; report them instead of raising."""
+    """Local edits would abort the pull. Report them instead of raising."""
     report_rebuild(tool, summary)
     print("Status: LOCAL CHANGES NEED MERGING (not pulled over)")
 
@@ -434,7 +434,7 @@ def replace_installation(staged: Path, dest_dir: Path) -> None:
         # - new files inherit installation permissions instead of cache integrity labels
         shutil.copytree(staged, dest_dir)
     except OSError:
-        # - the previous install is in trash; put it back rather than leave a half-copied one
+        # - the previous install is in trash. Put it back rather than leave a half-copied one
         shutil.rmtree(dest_dir, ignore_errors=True)
         if archived is not None:
             shutil.move(str(archived), str(dest_dir))
@@ -608,7 +608,7 @@ def source_ahead(command: list[str], branch: str) -> bool:
 
 
 def source_tree_dirty(command: list[str]) -> bool:
-    """Tracked local edits block a fast-forward; untracked build output does not."""
+    """Tracked local edits block a fast-forward. Untracked build output does not."""
     status = subprocess.run(
         [*command, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, check=False
     )
@@ -666,7 +666,7 @@ def _pull(command: list[str], branch: str, options: tuple[str, ...] = ()) -> Non
         raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
 
 
-# - an upstream .gitmodules can list a submodule twice; git warns about their checkout on every pull
+# - an upstream .gitmodules can list a submodule twice. Git warns about their checkout on every pull
 SUBMODULE_NOISE = "multiple configurations found for 'submodule."
 
 
@@ -850,7 +850,7 @@ def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: U
         print(f"Status: FAILED; {error}")
         return False
     except subprocess.SubprocessError as error:
-        # - expected per-tool failures may continue; keep the captured reason visible
+        # - expected per-tool failures may continue. Keep the captured reason visible
         print(f"Status: FAILED; {error}")
         return False
     except (requests.RequestException, OSError):
@@ -859,7 +859,7 @@ def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: U
 
 
 def print_progress(label: str, index: int, total: int, name: str) -> None:
-    """One rewritten line in a terminal, one line per item when piped; never a line per file."""
+    """One rewritten line in a terminal, one line per item when piped. Never a line per file."""
     filled = 20 * index // total
     bar = f"[{'#' * filled}{'-' * (20 - filled)}]"
     if sys.stdout.isatty():

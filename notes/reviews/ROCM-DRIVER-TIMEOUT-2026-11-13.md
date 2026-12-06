@@ -13,7 +13,7 @@ E   current device: -1, in function ggml_cuda_set_device (ggml-cuda.cu:130)
 E   hipGetDevice(&current_device)
 ```
 
-The process exits `0xC0000409`. b1373 and b1375 both do this; b1372 loads and ran the coding arm at 119.8 tok/s on 2026-11-11.
+The process exits `0xC0000409`. b1373 and b1375 both do this. B1372 loads and ran the coding arm at 119.8 tok/s on 2026-11-11.
 
 ## On the desktop
 
@@ -30,7 +30,7 @@ The second ROCm device is the Ryzen iGPU, and it reports system RAM as free VRAM
 | Attempt | Result |
 | --- | --- |
 | b1375, both devices visible | dies at context build, `current device: -1` |
-| b1375, `--device ROCm0` | still dies; the log shows the card selected, so placement is not the fault |
+| b1375, `--device ROCm0` | still dies. The log shows the card selected, so placement is not the fault |
 | b1375, `HIP_VISIBLE_DEVICES=0` | loads and decodes at 51-56 tok/s on the discrete card |
 | b1372, both devices visible | loaded, so the tolerance for the second device is what changed after b1372 |
 

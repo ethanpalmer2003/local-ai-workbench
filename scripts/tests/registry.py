@@ -2,7 +2,7 @@
 
 A `test_*.py` file is discovered by parsing it for a top-level class whose base names `TestCase`, then
 importing that module under the name its own path gives. Importing by a name built from a file path is
-what `unittest` discovery does, and this repository bans that shape because the scope graph cannot see it;
+what `unittest` discovery does, and this repository bans that shape because the scope graph cannot see it
 the difference here is that the path is the input, so every discovered module is still a file the graph
 knows.
 
@@ -40,7 +40,7 @@ def test_module_name(path: Path) -> str:
 
 
 def test_class_names(path: Path) -> list[str]:
-    """Top-level classes in one test file whose base names a `TestCase`; parsed, never imported."""
+    """Top-level classes in one test file whose base names a `TestCase`. Parsed, never imported."""
     tree = ast.parse(path.read_text(encoding="utf-8-sig"))
     return [
         node.name

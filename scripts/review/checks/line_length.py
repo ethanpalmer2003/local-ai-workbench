@@ -1,4 +1,4 @@
-"""No source line over 120 characters; template content and token-like literals are the only exemptions.
+"""No source line over 120 characters. Template content and token-like literals are the only exemptions.
 
 Ruff's formatter wraps code but cannot split a literal. The rule therefore flags a line in three cases -
 code that could be wrapped, a prose sentence written as one literal, and a long token that is not prose -
@@ -18,7 +18,7 @@ from scripts.review.lists.sources import check_targets
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 
-# - the one number this rule owns; ruff's formatter uses the same width
+# - the one number this rule owns. Ruff's formatter uses the same width
 LIMIT = 120
 # - a literal with this many words is a sentence: it can be wrapped without changing a byte
 PROSE_WORDS = 8
@@ -30,7 +30,7 @@ def string_spans(text: str) -> list[tuple[int, int, str]]:
     """(first line, last line, literal text) for every string token, including multi-line templates.
 
     Python 3.12 and later tokenize an f-string as FSTRING_START, FSTRING_MIDDLE and FSTRING_END, so the
-    three are stitched back into one span; the middle parts are the literal text a rule can read.
+    three are stitched back into one span. The middle parts are the literal text a rule can read.
     """
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
@@ -79,7 +79,7 @@ def audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
             continue
         text = file_sets.read_text(path, errors="replace")
         lines = text.splitlines()
-        # - tokenizing every file is the slow part; only a file with a long line needs the classification
+        # - tokenizing every file is the slow part. Only a file with a long line needs the classification
         if all(len(line) <= LIMIT for line in lines):
             continue
         spans = string_spans(text)

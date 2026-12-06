@@ -33,7 +33,7 @@ from scripts.shared.wait import backend_unavailable, http_ready, wait_ready
 #   outright, where our own Python cleanup code never gets a chance to run
 # - SPLIT_INDEPENDENT launches skip the job entirely: the process outlives the
 #   launcher and every other terminal by design
-# - Assigning a process to the job is enough; the OS itself enforces the kill,
+# - Assigning a process to the job is enough. The OS itself enforces the kill,
 #   no cooperation from us required once assigned
 # - Child processes spawned by an assigned process (e.g. koboldcpp.exe spawned
 #   by the PowerShell tee wrapper) automatically join the same job
@@ -117,7 +117,7 @@ def assign_process_to_job(pid: int) -> None:
     """
     - Attach pid to the launcher's kill-on-close job object
     - No-op on non-Windows
-    - Skip exited PIDs; surface permission and job-assignment failures
+    - Skip exited PIDs. Surface permission and job-assignment failures
     """
     if sys.platform != "win32":
         return
@@ -143,7 +143,7 @@ def set_console_title(title: str) -> None:
 def assign_current_process_to_job() -> bool:
     """Best-effort: put the test runner itself in the kill-on-close job.
 
-    A nested/foreign job can reject this; children are still assigned
+    A nested/foreign job can reject this. Children are still assigned
     individually, so a failed call only loses the race-window protection.
     """
     if sys.platform != "win32":
@@ -179,7 +179,7 @@ def prepare_service_port(port: int, title: str) -> None:
 
 
 def backend_for_port(port: int) -> str:
-    """Which backend answers on this port; KoboldCpp serves no /health, so a wrong guess reads as down."""
+    """Which backend answers on this port. KoboldCpp serves no /health, so a wrong guess reads as down."""
     if port in (cfg.SDCPP_SERVICE.port, cfg.SDCPP_SERVICE.internal_port):
         return "sdcpp"
     if port in (cfg.KOBOLDCPP_SERVICE.streaming_ui_port, cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["port"])):
@@ -200,7 +200,7 @@ def backend_running(port: int, timeout: float = 2.0, *, backend: str | None = No
 
 
 def llama_server_running(timeout: float = 2.0) -> bool:
-    """backend_running(cfg.LLAMACPP_SERVICE.port); kept as the named session-locality check"""
+    """backend_running(cfg.LLAMACPP_SERVICE.port). Kept as the named session-locality check"""
     return backend_running(cfg.LLAMACPP_SERVICE.port, timeout=timeout)
 
 
@@ -239,7 +239,7 @@ def process_start_time(pid: int) -> float | None:
         return None
 
 
-# - Windows status codes a server actually returns; anything else prints as its hex value.
+# - Windows status codes a server actually returns. Anything else prints as its hex value.
 EXIT_HINTS = {
     0xC0000005: "access violation",
     0xC000001D: "illegal instruction",
@@ -261,7 +261,7 @@ def describe_exit(code: int | None) -> str:
     if code is None:
         return "still running"
     if not isinstance(code, int):
-        # - a stub process in a test reports a mock here; a diagnostic never raises on that
+        # - a stub process in a test reports a mock here. A diagnostic never raises on that
         return "unknown"
     if 0 <= code < 0x80000000:
         return str(code)
@@ -318,7 +318,7 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
     """Kill listeners on `ports` that started at or after `since`.
 
     - A descendant launched with CREATE_NEW_CONSOLE escapes `taskkill /T`, so the
-      tree kill cannot reach it; the port it holds is the only reliable handle
+      tree kill cannot reach it. The port it holds is the only reliable handle
     - `since` is the create time of the process we just killed: anything older
       predates this run and is left alone, so a user's own server is never taken
     """
@@ -335,7 +335,7 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
             killed.append(pid)
     for pid in killed:
         # - A descendant the tree kill could not reach in time is the normal case for a
-        #   console wrapper; only a pid outside the tree is an actual escape
+        #   console wrapper. Only a pid outside the tree is an actual escape
         kind = "stopped remaining child" if known and pid in known else "swept escaped child"
         print(f"[launcher] {kind} pid {pid} still holding a service port", flush=True)
     return killed
@@ -348,7 +348,7 @@ def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
     - The Job Object above is the backstop for cases where this code never
       runs at all
     - taskkill reports access denied on stderr while still exiting, so the
-      pid is re-read afterwards; a refused kill falls back to a direct
+      pid is re-read afterwards. A refused kill falls back to a direct
       TerminateProcess instead of leaving an orphan holding the port and VRAM
     - ports: also sweep these service ports for descendants that escaped the
       tree (a CREATE_NEW_CONSOLE child cannot be reached by taskkill /T)
@@ -409,7 +409,7 @@ def prune_stale_temp(max_age_hours: float = 24) -> int:
 
     One-file executables extract to `_MEI*` under TEMP and only remove it on a clean exit, so a taskkill
     leaves the whole tree behind. This is the launch-time safety gate, and its age floor is what keeps a
-    running child safe; keeping the newest few by count is
+    running child safe. Keeping the newest few by count is
     [state_cleanup.prune_extractions](../tools/state_cleanup.py), which the gate runs.
     """
     root = cfg.LAUNCH.temp_dir
@@ -464,7 +464,7 @@ def _powershell_launch_cmd(cmd: list[str], title: str, log_file: str | None) -> 
 
 
 def _merge_streams(mode: ConsoleTerminalLaunchMode, capture: TextIO | None) -> tuple[TextIO | None, TextIO | None]:
-    """MERGE runs headless; an opened log_file replaces the inherited console."""
+    """MERGE runs headless. An opened log_file replaces the inherited console."""
     if mode != ConsoleTerminalLaunchMode.MERGE:
         return None, None
     if capture is None:
@@ -476,7 +476,7 @@ def _bind_job(proc: subprocess.Popen[Any], mode: ConsoleTerminalLaunchMode, bind
     """Join the launcher's kill-on-close job, unless this launch is meant to outlive it.
 
     - SPLIT_INDEPENDENT: no job object, so the process outlives this launcher and every other terminal by
-      design; an owned launch passes `bind_job=True` and joins it anyway
+      design. An owned launch passes `bind_job=True` and joins it anyway
     """
     if mode == ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT and not bind_job:
         return
@@ -503,13 +503,13 @@ def launch_process(
     """
     - kill_ports: service ports are prepared according to the configured
       existing-service policy before the new process starts
-    - log_file: capture stdout+stderr directly in MERGE mode; other Windows
+    - log_file: capture stdout+stderr directly in MERGE mode. Other Windows
       modes mirror them through PowerShell Tee-Object in their own window
     - the child's TEMP/TMP/TMPDIR point inside the project, so a sandboxed
       shell that denies the system temp directory cannot abort the child
     - bind_job: an owned launch joins the launcher's kill-on-close job even in
       SPLIT_INDEPENDENT, so a descendant spawned after the kill snapshot cannot
-      escape; leave it off for services the user starts and expects to outlive
+      escape. Leave it off for services the user starts and expects to outlive
       the launcher
     """
     resolved = _launch_mode(mode)
@@ -606,7 +606,7 @@ def describe_process(pid: int) -> str:
 
 
 def kill_owned_processes_on_ports(ports: int | list[int], owned_pids: set[int] | list[int]) -> None:
-    """Stop listeners only when this run spawned them; refuse unowned ones.
+    """Stop listeners only when this run spawned them. Refuse unowned ones.
 
     Tests must never taskkill a server the user started (for example a Pi or
     Strata session). Unknown listeners are left running and reported.

@@ -1,4 +1,4 @@
-"""User-run ComfyUI setting screens; original VAE and current saved defaults stay intact."""
+"""User-run ComfyUI setting screens. Original VAE and current saved defaults stay intact."""
 
 import argparse
 import json

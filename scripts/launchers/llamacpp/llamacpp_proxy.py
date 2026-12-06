@@ -79,7 +79,7 @@ class Backend:
             self._last_used = time.monotonic()
 
     def _start(self) -> None:
-        """Caller holds the lock; MERGE keeps the server windowless and lets the
+        """Caller holds the lock. MERGE keeps the server windowless and lets the
         job object take it down with this proxy"""
         print(f"[{TAG}] loading profile '{self.conf.name}' on port {self.port}")
         self._proc = llamacpp.launch(conf=self.conf, mode=cfg.ConsoleTerminalLaunchMode.MERGE)
@@ -92,7 +92,7 @@ class Backend:
 
         if proc.poll() is None:
             # - taskkill clears the tree, but the harness terminal's sandbox
-            #   denies it; the direct handle is the fallback that still works
+            #   denies it. The direct handle is the fallback that still works
             kill_process_tree(proc.pid)
 
         if proc.poll() is None:
@@ -125,9 +125,9 @@ class Backend:
 
 
 class Handler(ProxyHandlerMixin):
-    # - re-chunked replies need HTTP/1.1; the buffering proxies stay on 1.0
+    # - re-chunked replies need HTTP/1.1. The buffering proxies stay on 1.0
     protocol_version = "HTTP/1.1"
-    # - the mixin prints `[tag]`; this module's tag names the backend in the log
+    # - the mixin prints `[tag]`. This module's tag names the backend in the log
     tag = TAG
 
     backend: ClassVar[Backend]
@@ -155,7 +155,7 @@ class Handler(ProxyHandlerMixin):
                 TAG,
             )
         except (BrokenPipeError, ConnectionResetError):
-            # - the caller hung up mid-stream (a canceled request); there is
+            # - the caller hung up mid-stream (a canceled request). There is
             #   nothing to report and this connection cannot be reused
             self.close_connection = True
         finally:

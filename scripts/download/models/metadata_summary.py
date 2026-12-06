@@ -1,4 +1,4 @@
-"""Conservative summaries with independent source claims; absence never proves non-support."""
+"""Conservative summaries with independent source claims. Absence never proves non-support."""
 
 import json
 import re
@@ -22,12 +22,12 @@ class Claim(TypedDict):
     coverage_tiers: NotRequired[dict[str, list[str]] | None]
 
 
-# - where a config came from, then the config itself; each source keeps its own scope
+# - where a config came from, then the config itself. Each source keeps its own scope
 ScopedConfig = tuple[str, dict[str, Any]]
 
 
 class ModelSummary(TypedDict):
-    """The summary written into a model record; missing fields mean unknown, not unsupported."""
+    """The summary written into a model record. Missing fields mean unknown, not unsupported."""
 
     tasks: list[str] | None
     fields: dict[str, Any]
@@ -119,7 +119,7 @@ def _curated_claims(record: dict[str, Any], language_catalog: dict[str, Any]) ->
 
 
 def _artifact_claims(record: dict[str, Any]) -> tuple[list[Claim], list[ScopedConfig]]:
-    """Claims and configs from sidecars and hub cards; each keeps its own scope."""
+    """Claims and configs from sidecars and hub cards. Each keeps its own scope."""
     claims: list[Claim] = []
     configs: list[ScopedConfig] = []
     for item in record.get("sidecars", []):

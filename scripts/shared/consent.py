@@ -6,7 +6,7 @@ Shorter runs never ask, because a scoped gate and the suite finish in seconds an
 trains the reader to answer without looking.
 
 Two kinds of entry point stay out of the duration rule. A launcher starts a service the person then
-uses, so a prompt would land in a double-clicked window that nobody watches; and a tool that only
+uses, so a prompt would land in a double-clicked window that nobody watches. And a tool that only
 reads or reports has nothing to agree to. Destructive tools carry their own `--apply` or `--dry-run`
 default instead, which is a better question than a duration, and an irreversible stop uses
 `confirm`, which asks every time.
@@ -24,9 +24,9 @@ from pathlib import Path
 LONG_RUN_SECONDS = 300
 # - the one spelling of the flag a caller passes instead of answering the prompt
 FLAG = "--yes"
-# - hook stage flags: pre-commit runs with --commit, pre-push with --push; anything else is by hand
+# - hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
 HOOK_STAGES = ("--commit", "--push")
-# - entry points where --yes is deliberately not a bypass yet; delete a name to let --yes unlock it
+# - entry points where --yes is deliberately not a bypass yet. Delete a name to let --yes unlock it
 YES_BLOCKED = frozenset({"scripts.review", "scripts.tests.run"})
 
 
@@ -90,7 +90,7 @@ def forward(given: bool, arguments: list[str]) -> list[str]:
 
 
 def require(expected_seconds: float, what: str = "") -> None:
-    """Ask before a hardcoded entry point starts; `--yes` anywhere in argv already answers.
+    """Ask before a hardcoded entry point starts. `--yes` anywhere in argv already answers.
 
     `--help` passes through untouched, because printing usage starts no work.
     """

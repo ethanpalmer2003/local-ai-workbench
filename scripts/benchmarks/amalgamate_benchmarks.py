@@ -7,7 +7,7 @@
              (no "Builds:" line)
     - new:  header `build/profile  prompt  tokens  ctx_depth  avg_s  tok/s`
              (has a "Builds:" line)
-- Uses recorded CSV metadata when available; legacy unknown metadata stays blank
+- Uses recorded CSV metadata when available. Legacy unknown metadata stays blank
 - Writes one combined CSV plus a human-readable table, so you can review
   which build/profile performs best at a glance
 
@@ -104,7 +104,7 @@ def parse_summary(path: Path) -> list[Row]:
 
 
 def _split_run_label(run_label: str) -> tuple[str, str]:
-    """Split `build/profile` into (build, profile); old format has no slash."""
+    """Split `build/profile` into (build, profile). Old format has no slash."""
     if "/" in run_label:
         build, profile = run_label.split("/", 1)
         return build, profile

@@ -1,4 +1,4 @@
-"""Single browser-open boundary; live suites suppress UI windows with AI_NO_BROWSER."""
+"""Single browser-open boundary. Live suites suppress UI windows with AI_NO_BROWSER."""
 
 import os
 import webbrowser

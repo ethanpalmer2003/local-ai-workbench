@@ -186,7 +186,7 @@ def checkout_head(source: Path) -> str:
 
 
 def build_checkout(tool: ToolSpec, destination: Path, temporary: Path) -> None:
-    """Compile the newest checkout as it stands; no network call and no source move."""
+    """Compile the newest checkout as it stands. No network call and no source move."""
     source = newest_checkout(tool)
     if source is None:
         raise UpdateError(

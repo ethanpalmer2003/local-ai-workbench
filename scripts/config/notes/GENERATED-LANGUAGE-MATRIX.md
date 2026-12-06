@@ -27,6 +27,6 @@ open question, and no per-language measurement exists.
 | Cohere Transcribe 03-2026 | asr | yes | yes | yes | yes | yes | 14 | declared |
 | Granite Speech 5.0 2B | asr | yes | yes | yes | yes | yes | 6 | declared |
 
-19 speech checkpoints; practice languages are en, es, fr, ja, de.
-`Declared` counts listed languages; `Tiers` names coverage tiers where a checkpoint publishes them.
+19 speech checkpoints. Practice languages are en, es, fr, ja, de.
+`Declared` counts listed languages. `Tiers` names coverage tiers where a checkpoint publishes them.
 Unknown: Gemma 4 E4B audio.

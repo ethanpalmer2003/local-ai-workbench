@@ -1,5 +1,5 @@
 @echo off
-rem Format the Python this change touched; --all formats the whole repository.
+rem Format the Python this change touched. --all formats the whole repository.
 setlocal
 title Python Format
 call "%~dp0..\..\bat\_root.bat" "%~dp0..\.." %~nx0

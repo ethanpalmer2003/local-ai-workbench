@@ -2,7 +2,7 @@
 
 A scan that would walk a local ignored tree is refused before it runs, because those trees hold hundreds of
 thousands of files and the scan runs for minutes. The policy is
-[harness/policies/deep_scan.js](../harness/policies/deep_scan.js); [guard-deep-scan](../harness/guard-deep-scan/index.js)
+[harness/policies/deep_scan.js](../harness/policies/deep_scan.js). [guard-deep-scan](../harness/guard-deep-scan/index.js)
 is the dsh adapter and [opencode/guards](../harness/opencode/guards/index.js) the OpenCode one, so an edit reaches
 the next harness start, not the running one.
 

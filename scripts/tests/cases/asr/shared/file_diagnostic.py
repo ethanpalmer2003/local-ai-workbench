@@ -1,4 +1,4 @@
-"""Functional CLI transcript probe; no loading-inclusive speed leaderboard."""
+"""Functional CLI transcript probe. No loading-inclusive speed leaderboard."""
 
 import subprocess
 from pathlib import Path

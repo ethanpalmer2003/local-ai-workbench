@@ -1,4 +1,4 @@
-"""Update framework categories; check every selected tool before applying changes."""
+"""Update framework categories. Check every selected tool before applying changes."""
 
 import argparse
 import time

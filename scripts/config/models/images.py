@@ -1,4 +1,4 @@
-"""images catalog compatibility wrapper; edit catalog.json, not this module."""
+"""images catalog compatibility wrapper. Edit catalog.json, not this module."""
 
 from .catalog import models_for
 

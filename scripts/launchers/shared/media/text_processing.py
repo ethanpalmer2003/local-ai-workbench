@@ -1,4 +1,4 @@
-"""Shared speech-text cleanup for character and practice; model-specific controls stay in adapters."""
+"""Shared speech-text cleanup for character and practice. Model-specific controls stay in adapters."""
 
 import re
 
@@ -22,7 +22,7 @@ def strip_emoji(text: str) -> str:
 
 
 def filter_scripts(text: str, language: str | None) -> str:
-    """Speech-only script compatibility; never claim language detection/transliteration."""
+    """Speech-only script compatibility. Never claim language detection/transliteration."""
 
     code = (language or "").lower().replace("_", "-").split("-")[0]
     scripts = {

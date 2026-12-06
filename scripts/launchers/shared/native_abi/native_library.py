@@ -1,4 +1,4 @@
-"""Owned native-library search paths and typed symbol binding; loading is explicit."""
+"""Owned native-library search paths and typed symbol binding. Loading is explicit."""
 
 import ctypes
 import os

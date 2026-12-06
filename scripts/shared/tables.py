@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 
 def render_fields(fields: Sequence[tuple[str, str]]) -> str:
-    """Aligned `label: value` lines for a status block; a table would be a header for two rows."""
+    """Aligned `label: value` lines for a status block. A table would be a header for two rows."""
     width = max((len(label) for label, _value in fields), default=0)
     return "\n".join(f"{label.ljust(width)}: {value}" for label, value in fields)
 

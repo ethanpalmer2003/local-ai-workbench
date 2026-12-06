@@ -1,6 +1,6 @@
 """Run the full validation stack in one progress bar, after bringing frameworks up to date.
 
-Frameworks update first so the checks and live stages describe the state the machine is actually in;
+Frameworks update first so the checks and live stages describe the state the machine is actually in
 `--models` adds a read-only source check for the catalog. The model-free gate and suite follow, then
 both live suites, which skip themselves when their sources and installations are unchanged. Expected
 ranges live in `scripts/config/shared/stage_times.py`.
@@ -60,7 +60,7 @@ def stage_fingerprints() -> dict[str, str]:
 def _stage(key: str, fingerprints: dict[str, str]) -> stage_runner.Stage:
     module, arguments = MODULES[key]
     _, typical, high = stage_times.RANGES[key]
-    # - update stages keep every line; the checks and live suites keep their tagged summaries
+    # - update stages keep every line. The checks and live suites keep their tagged summaries
     return stage_runner.Stage(
         key=key,
         module=module,
@@ -87,7 +87,7 @@ def _build_stage(build: str) -> stage_runner.Stage:
 def plan(
     only: list[str] | None = None, models: bool = False, build: str | None = None
 ) -> tuple[stage_runner.Stage, ...]:
-    """The stages for this run, in execution order; `only` narrows, `models` adds the source check.
+    """The stages for this run, in execution order. `only` narrows, `models` adds the source check.
 
     `build` adds a separate build stage after the framework preflight, so the updater never builds.
     """
@@ -124,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         os.environ["AI_LIVE_FORCE"] = "1"
     selected = list(args.only) if args.only else None
     if args.no_update:
-        # - an explicit `--only frameworks` with `--no-update` names nothing to run; say that instead of
+        # - an explicit `--only frameworks` with `--no-update` names nothing to run. Say that instead of
         #   falling back to the default plan, which would quietly run every other stage
         wanted = selected if selected is not None else list(ALL_KEYS)
         selected = [key for key in wanted if key != "frameworks"]

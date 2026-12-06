@@ -1,4 +1,4 @@
-"""Owned chunked POST with incremental SSE reads; no model or turn policy."""
+"""Owned chunked POST with incremental SSE reads. No model or turn policy."""
 
 import contextlib
 import http.client

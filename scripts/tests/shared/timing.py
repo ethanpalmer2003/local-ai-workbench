@@ -1,4 +1,4 @@
-"""Per-test seconds for the suite report; `timed` lives in scripts.shared.timing."""
+"""Per-test seconds for the suite report. `timed` lives in scripts.shared.timing."""
 
 import time
 import unittest

@@ -1,7 +1,7 @@
 """Check the installed ComfyUI node loads and keeps the contract its workflow relies on.
 
 ComfyUI's interpreter owns the node's runtime dependencies, so the startup batch runs this
-check instead of the scripts suite; the scripts suite still checks the contract offline.
+check instead of the scripts suite. The scripts suite still checks the contract offline.
 """
 
 import argparse
@@ -23,7 +23,7 @@ METHODS = ("IS_CHANGED", "check_lazy_status", "encode")
 RUNTIME_MODULES = ("folder_paths", "torch")
 # - <installation>/custom_nodes/<node>/__init__.py
 INSTALLATION_LEVEL = 2
-# - node types the tracked workflows queue, and the custom-node folder that must register them; a
+# - node types the tracked workflows queue, and the custom-node folder that must register them. A
 #   type is matched where it is spelled as a NODE_CLASS_MAPPINGS key, since importing the other
 #   providers needs ComfyUI's own runtime
 REQUIRED_PROVIDERS = {
@@ -60,7 +60,7 @@ def _class_issues(node: dict[str, Any]) -> list[str]:
 
 
 def _input_issues(node: object) -> list[str]:
-    # - the node is an arbitrary ComfyUI class object; its handler is looked up by name
+    # - the node is an arbitrary ComfyUI class object. Its handler is looked up by name
     inputs = getattr(node, "INPUT_TYPES")()
     if not isinstance(inputs, dict):
         return [f"{NODE_CLASS}.INPUT_TYPES did not return a mapping"]

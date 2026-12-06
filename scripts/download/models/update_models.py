@@ -1,6 +1,6 @@
 """Bring catalog models up to date: newer releases are swapped in, drifted files are refreshed.
 
-`download_models` only fills gaps; this checks every active source, upgrades versioned families whose
+`download_models` only fills gaps. This checks every active source, upgrades versioned families whose
 newer file can be named unambiguously, and refreshes files whose size no longer matches the Hub. A
 refresh is still a model download: the version and file name did not change, so the pinned file is
 fetched again. Both paths use `scripts.download.models.transfer`, so an interrupted transfer resumes.

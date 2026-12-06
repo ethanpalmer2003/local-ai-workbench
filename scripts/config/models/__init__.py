@@ -1,4 +1,4 @@
-"""Canonical model registry API; consumers import this package, not category catalogs."""
+"""Canonical model registry API. Consumers import this package, not category catalogs."""
 
 from .catalog import CATALOG_PATH as CATALOG_PATH
 from .catalog import IDS_PATH as IDS_PATH

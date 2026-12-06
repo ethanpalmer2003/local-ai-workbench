@@ -1,6 +1,6 @@
 """Comment policy: no TODO markers, no banner rules, no commented-out code.
 
-Comments that explain why stay welcome; this check only rejects the three shapes that turn
+Comments that explain why stay welcome. This check only rejects the three shapes that turn
 comments into clutter: markers nobody owns, separator-only banners, and code kept alive only
 in a comment.
 """
@@ -36,7 +36,7 @@ CODE_NODES = (
 
 
 def _marker(body: str) -> bool:
-    """A marker comment; a reference to the TODO document is not one."""
+    """A marker comment. A reference to the TODO document is not one."""
     return bool(MARKER.search(body)) and "TODO.md" not in body and "notes/TODO" not in body
 
 

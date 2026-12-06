@@ -1,4 +1,4 @@
-"""A condition that nests operators too deeply is reported; a call counts as one fact."""
+"""A condition that nests operators too deeply is reported. A call counts as one fact."""
 
 import ast
 import unittest

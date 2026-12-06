@@ -1,4 +1,4 @@
-"""Residency ordering, native passthrough and owned lifecycle; no GPU inference."""
+"""Residency ordering, native passthrough and owned lifecycle. No GPU inference."""
 
 import threading
 import unittest

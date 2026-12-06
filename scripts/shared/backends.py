@@ -1,4 +1,4 @@
-"""Shared benchmark backend ownership; healthy instances are reused and never stopped here."""
+"""Shared benchmark backend ownership. Healthy instances are reused and never stopped here."""
 
 import argparse
 import os
@@ -150,7 +150,7 @@ def owned_backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missi
                 missing.append(backend)
         if missing and not start_missing:
             raise RuntimeError(f"Missing/unhealthy backends: {missing}; automatic startup is disabled")
-        # - Refuse occupied unhealthy services before starting anything; never clear user ports.
+        # - Refuse occupied unhealthy services before starting anything. Never clear user ports.
         for backend in missing:
             require_free(backend)
         if "kobold" in missing and launch_util.llama_server_running():

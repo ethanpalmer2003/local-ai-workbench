@@ -66,7 +66,7 @@ OVERTHINK_PROMPTS: dict[str, str] = {
 }
 
 # - Filler for --ctx-fill: prepended to every prompt so decode is measured at a
-#   given context depth. ~4 chars/token is a rough English approximation; the
+#   given context depth. ~4 chars/token is a rough English approximation. The
 #   server reports the exact depth as prompt_n, which the summary prints.
 FILLER_SENTENCE = (
     "The quick brown fox jumps over the lazy dog while the benchmark measures decode throughput at depth. "
@@ -100,7 +100,7 @@ def completion_request(base_url: str, prompt: str, n_predict: int, timeout: floa
     - timed from `timings.prompt_ms` and `timings.predicted_ms`, so network
       latency and server startup never leak into either number
     - cache_prompt=False forces a fresh prompt processing, which is the prefill
-      measurement; cache_prompt=True reports `cache_n` for the reused prefix
+      measurement. Cache_prompt=True reports `cache_n` for the reused prefix
     """
     payload = {
         "prompt": prompt,
@@ -249,13 +249,13 @@ def overthink_profile(
     request_timeout: float,
     build_name: str | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """One chat request per prompt; reports how much of the generation went
+    """One chat request per prompt. Reports how much of the generation went
     to thinking vs the visible answer.
 
     - Uses /v1/chat/completions so the template actually renders (reasoning
       effort / thinking defaults apply)
     - reasoning-format=auto (set in the ini) splits thoughts into
-      message.reasoning_content; char counts stand in for token counts
+      message.reasoning_content. Char counts stand in for token counts
     - No max_tokens cap, so runaways get unlimited room
     - Single request, no repeats, no ignore_eos: this is a behavior probe,
       not a speed benchmark

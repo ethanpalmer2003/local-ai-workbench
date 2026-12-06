@@ -8,13 +8,13 @@ attention, and the remaining questions need judgment rather than a diff.
 
 The bundle is only written after the full validation has recorded a clean run, and the brief opens with that
 run. `python -m scripts.tests.validate` (or [test_full.bat](../../bat/checks/test_full.bat)) updates the
-frameworks, runs the gate and the model-free suite, then both live suites; about eleven minutes with live work
+frameworks, runs the gate and the model-free suite, then both live suites. About eleven minutes with live work
 and two when they skip, with the per-stage ranges in [stage times](../config/shared/stage_times.py). The stage runner
 writes `summary.json` beside the run's logs, and the handoff refuses to build when no run left one, when a
 stage failed, or when the tree moved after the run.
 
 The reviewer role and answer shape start from the [code-review skill](../../.agents/skills/code-review/SKILL.md), which
-vendors obra/superpowers' prompt unedited; the request borrows the essentials for a bundle with no repository to open.
+vendors obra/superpowers' prompt unedited. The request borrows the essentials for a bundle with no repository to open.
 Two files:
 
 - `HANDOFF.md` carries the rules that decide quality, the shape of the repository, where the weight sits per
@@ -38,7 +38,7 @@ The measurements are prompts, never findings: a silent `except` may be deliberat
 one switch. How to answer them is in `REVIEW-REQUEST.md`.
 
 Ranking is `3 x silent handlers + broad handlers + 2 x long functions`, plus one for a module past twelve
-public functions; `--ranked` sets how many files the brief names, and `--out` writes elsewhere. The
+public functions `--ranked` sets how many files the brief names, and `--out` writes elsewhere. The
 thresholds are `LONG_FUNCTION = 60` lines and `WIDE_SURFACE = 12` functions.
 
 It does not run the similarity or duplicate checks, both opt-in and slower than a brief, nor restate a rule

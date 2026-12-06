@@ -28,7 +28,7 @@ def locate(suffixes: Sequence[str], roots: Iterable[Path] = KNOWN_ROOTS, depth: 
 
 
 def _walk(root: Path, suffixes: tuple[str, ...], depth: int) -> list[Path]:
-    """Collect matching files below `root`; a directory at the depth limit is not entered."""
+    """Collect matching files below `root`. A directory at the depth limit is not entered."""
     if depth <= 0:
         return []
     found: list[Path] = []
@@ -43,7 +43,7 @@ def _walk(root: Path, suffixes: tuple[str, ...], depth: int) -> list[Path]:
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    """Print one matching path per line; exit 1 when nothing matches."""
+    """Print one matching path per line. Exit 1 when nothing matches."""
     parser = argparse.ArgumentParser(description="List files by suffix under the known roots.")
     parser.add_argument("suffixes", nargs="+", help="file suffixes such as .gguf or .safetensors")
     parser.add_argument("--depth", type=int, default=DEFAULT_DEPTH, help=f"levels to descend, default {DEFAULT_DEPTH}")

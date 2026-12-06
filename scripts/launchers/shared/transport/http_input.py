@@ -1,4 +1,4 @@
-"""Bounded exact reads for local chunked PCM uploads; no model-specific framing."""
+"""Bounded exact reads for local chunked PCM uploads. No model-specific framing."""
 
 
 def chunks(handler, *, limit: int = 16000 * 2 * 32):

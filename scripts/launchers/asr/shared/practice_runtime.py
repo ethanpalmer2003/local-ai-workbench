@@ -21,7 +21,7 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
 # - The workspace relays every speech request to the AudioCpp proxy, which owns the engine, the tone
-#   and voice transforms, and the per-model defaults; nothing else serves TTS.
+#   and voice transforms, and the per-model defaults. Nothing else serves TTS.
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
 
 

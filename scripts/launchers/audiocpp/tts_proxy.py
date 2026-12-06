@@ -36,7 +36,7 @@ from scripts.shared.http_server import QuietLog
 
 Payload = dict[str, object]
 
-# - Synthesis of a long reply can outlast a normal request; the bound is an idle wait, not total time
+# - Synthesis of a long reply can outlast a normal request. The bound is an idle wait, not total time
 UPSTREAM_TIMEOUT = 300
 
 
@@ -157,7 +157,7 @@ def _log_tts_error(tag: str, rid: str, raw_input: str | None, error: Exception) 
 
 def _log_stream_stats(tag: str, rid: str, stats: dict[str, float], model: str | None = None) -> None:
     """
-    - rtf = generation time after first audio / audio duration; under 1.0 means
+    - rtf = generation time after first audio / audio duration. Under 1.0 means
       faster than real time
     - dur assumes 16-bit mono PCM at the configured rate
     """
@@ -192,14 +192,14 @@ class _Prepared:
 
 
 def _wav_duration(data: bytes) -> float:
-    """Seconds of audio in a WAV body, or zero when the body is not one; this is telemetry, not the reply."""
+    """Seconds of audio in a WAV body, or zero when the body is not one. This is telemetry, not the reply."""
     if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         return 0.0
     try:
         with wave.open(BytesIO(data), "rb") as audio:
             return audio.getnframes() / audio.getframerate()
     except (wave.Error, EOFError, OSError):
-        # - a truncated or mislabelled body still goes to the client; only the duration is unknown
+        # - a truncated or mislabelled body still goes to the client. Only the duration is unknown
         return 0.0
 
 
@@ -284,7 +284,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
                 send_json_error(self, 500, "proxy error", "proxy_error")
 
     def _forward_stream(self, method: str) -> None:
-        """Relay a request that is not speech; an upstream failure is JSON only before headers go out."""
+        """Relay a request that is not speech. An upstream failure is JSON only before headers go out."""
         body = read_request_body(self)
         try:
             relay_stream(
@@ -395,7 +395,7 @@ def run_tts_json_proxy(
     request_scope: RequestScope | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
 ):
-    """Relay TTS requests; serialize stateful text preparation, leaving playback to clients."""
+    """Relay TTS requests. Serialize stateful text preparation, leaving playback to clients."""
     audio_service = service if isinstance(service, cfg.AudiocppStartupRequestServiceSettings) else None
     attributes: dict[str, object] = {
         "upstream_url": upstream_url,

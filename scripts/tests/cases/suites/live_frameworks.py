@@ -40,9 +40,9 @@ from scripts.tests.shared.timing import TimedTextTestResult
 
 live_timeout = 300.0
 # - One target per user-facing launch entry. Backend probes cover engines/models
-#   that launchers do not exercise; the two sets must stay disjoint.
+#   that launchers do not exercise. The two sets must stay disjoint.
 LAUNCHER_TARGETS: tuple[str, ...] = ("sdcpp", "audiocpp", "llamacpp", "kobold", "practice")
-# - the processes a launcher target may need in its own console; `dsh` is the desktop client the
+# - the processes a launcher target may need in its own console. `dsh` is the desktop client the
 #   headless target drives, and `practice` runs in this process instead of spawning a worker
 WORKER_TARGETS: tuple[str, ...] = ("sdcpp", "audiocpp", "llamacpp", "kobold")
 # - the installed tree each target launches from, so a moved build marks the row stale
@@ -61,7 +61,7 @@ def audiocpp_payload() -> dict[str, object]:
         "voice": cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
         "model": cfg.AUDIOCPP_SERVICE.model,
         "response_format": "wav",
-        # - The proxy defaults to streaming when stream is absent; RIFF requires false.
+        # - The proxy defaults to streaming when stream is absent. RIFF requires false.
         "stream": False,
     }
 
@@ -105,7 +105,7 @@ class LiveFrameworks(unittest.TestCase):
         status, body, _ = request(cfg.llama_base_url() + "/models", timeout=10)
         self.assertEqual(status, 200, body[:1000])
         self.assertIn(llamacpp.LlamaConfig().alias, [entry["id"] for entry in json.loads(body)["data"]])
-        # - Pi is the coding client this repository starts, tests and updates; the rest are parked
+        # - Pi is the coding client this repository starts, tests and updates. The rest are parked
         env = llamacpp_coding.prepare_pi_env(cfg.PI_CLIENT)
         self.check_coding_client(cfg.PI_CLIENT, llamacpp_coding.pi_command(llamacpp.LlamaConfig()), env)
 
@@ -173,7 +173,7 @@ class LiveFrameworks(unittest.TestCase):
         self.assertIn("window.koboldAudioStream", served, "the Lite proxy served an unpatched page")
 
     def test_combined_proxies(self):
-        # - Readiness only; standalone AudioCpp/sd.cpp targets own generation.
+        # - Readiness only. Standalone AudioCpp/sd.cpp targets own generation.
         targets = []
         for service, path in ((cfg.AUDIOCPP_SERVICE, "/health"), (cfg.SDCPP_SERVICE, "/v1/models")):
             if service.enabled and service.mode == cfg.ServiceMode.PROXY:
@@ -258,7 +258,7 @@ def worker_main(framework: str, ini_set: list[str] | None = None) -> int:
     kobold.launch_process = observed_launch
 
     launch_worker(framework, ini_set)
-    # - --client none returns with llama-server running; retain the worker's job handle
+    # - --client none returns with llama-server running. Retain the worker's job handle
     if framework == "llamacpp":
         threading.Event().wait()
     return 1

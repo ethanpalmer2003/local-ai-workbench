@@ -58,7 +58,7 @@ class Options:
 
 
 def _free_port() -> int:
-    """A port the OS just confirmed is free; exclusive binds refuse a recycled one."""
+    """A port the OS just confirmed is free. Exclusive binds refuse a recycled one."""
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
@@ -88,7 +88,7 @@ def _chat_command(weights: Path, port: int) -> list[str]:
 def _gateway_thread(
     port: int, engine: cfg.AsrStartupEngine, errors: list[str], box: dict[str, Any]
 ) -> threading.Thread:
-    """Run the practice gateway in-process; it fronts AudioCpp speech and the profile's recogniser."""
+    """Run the practice gateway in-process. It fronts AudioCpp speech and the profile's recogniser."""
 
     def run_gateway() -> None:
         try:
@@ -142,7 +142,7 @@ def _serve_practice(
                 component_key="llamacpp",
             )
             speech = audiocpp_asr.start(speech_port)
-            # - The profile's recogniser is its own backend; AudioCpp still provides the speech leg
+            # - The profile's recogniser is its own backend. AudioCpp still provides the speech leg
             if engine is not cfg.AsrStartupEngine.AUDIOCPP:
                 recogniser = selector.backend(engine).start()
             base = f"http://127.0.0.1:{gateway_port}"
@@ -207,7 +207,7 @@ def _lemonade_catalog(base: str) -> dict[str, Any]:
 
 
 def _lemonade_chat_model(catalog: dict[str, Any], weights: Path) -> str:
-    """Lemonade's id for this run's weights; a folder name is not a model."""
+    """Lemonade's id for this run's weights. A folder name is not a model."""
     for name, row in catalog.items():
         if name == weights.stem or str(row.get("path", "")).endswith(weights.name):
             return name
@@ -217,7 +217,7 @@ def _lemonade_chat_model(catalog: dict[str, Any], weights: Path) -> str:
 
 @contextmanager
 def _serve_lemonade(weights: Path, run: RunPaths) -> Iterator[Served]:
-    """Lemonade's own server on this run's weights; it answers chat, speech and recognition."""
+    """Lemonade's own server on this run's weights. It answers chat, speech and recognition."""
     models_dir = weights.parent
     port = _free_port()
     with lemonade.run_config(models_dir, port):

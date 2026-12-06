@@ -1,4 +1,4 @@
-"""Default model-free regressions; `--suite` selects native launcher or backend checks."""
+"""Default model-free regressions. `--suite` selects native launcher or backend checks."""
 
 import argparse
 import contextlib
@@ -74,7 +74,7 @@ class DefaultPaths(unittest.TestCase):
         models = [model for model in config["models"] if model["id"] == cfg.AUDIOCPP_SERVICE.model]
         self.assertEqual(len(models), 1, "default audio model must exist in server.json")
         self.assertTrue(Path(models[0]["path"]).is_file(), models[0]["path"])
-        # - a configured default voice must resolve to a clip reference; with none, cloning stays off
+        # - a configured default voice must resolve to a clip reference. With none, cloning stays off
         reference = audiocpp_catalog.resolve_voice_ref(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
         if cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value:
             self.assertIsNotNone(reference, "configured default voice has no reference clip")
@@ -409,7 +409,7 @@ class LaunchCommands(unittest.TestCase):
                 psutil.Process(child_pid).wait(timeout=5)
             self.assertFalse(psutil.pid_exists(child_pid), "worker job left its child process running")
         finally:
-            # - harmless fixture processes only; no production ports are touched
+            # - harmless fixture processes only. No production ports are touched
             if worker.poll() is None:
                 worker.kill()
                 worker.wait(timeout=5)
@@ -607,7 +607,7 @@ def main(extra_classes: tuple[type[unittest.TestCase], ...] = (), reason: str = 
     native_suite = args.suite or ("launchers" if args.live else None)
     if native_suite and not args.with_regressions:
         return _run_native_suite(native_suite, args.live, args.only, args.yes)
-    # - the caller's classes are the whole run when it has some; a direct call keeps the default block
+    # - the caller's classes are the whole run when it has some. A direct call keeps the default block
     classes = extra_classes or DEFAULT_CLASSES
     # - guard the tests themselves against accidental process/port side effects
     output = CasePaths(__file__).new_run()

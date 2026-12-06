@@ -11,5 +11,5 @@ def read() -> dict[str, str]:
 
 
 def discrete_gpu() -> str:
-    """The adapter name every engine should select; the integrated one is never a substitute."""
+    """The adapter name every engine should select. The integrated one is never a substitute."""
     return DISCRETE_GPU

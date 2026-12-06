@@ -1,4 +1,4 @@
-"""Reusable adapter setup; assertions and expected policies stay in each test."""
+"""Reusable adapter setup. Assertions and expected policies stay in each test."""
 
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
@@ -14,7 +14,7 @@ from scripts.launchers.shared.services import native
 from scripts.shared.wait import wait_ready as real_wait_ready
 from scripts.tests.shared.process_fixtures import running_process
 
-# - A fixture fake never becomes healthy; truncating the wait turns an unpatched probe into a fast
+# - A fixture fake never becomes healthy. Truncating the wait turns an unpatched probe into a fast
 #   TimeoutError instead of a real two-minute startup wait
 FIXTURE_READY_TIMEOUT = 0.05
 

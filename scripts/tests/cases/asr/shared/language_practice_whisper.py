@@ -111,7 +111,7 @@ def _transcribe(lite: str, clips: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _transcribe_embedded(native: str, clips: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Kobold's own Whisper on the same corpus, graded the same way; its server already runs."""
+    """Kobold's own Whisper on the same corpus, graded the same way. Its server already runs."""
     transcripts: list[dict[str, Any]] = []
     for clip in clips[:2]:
         body = json.dumps(

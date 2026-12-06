@@ -1,4 +1,4 @@
-"""Allowlisted local chat GGUF choices; never accept a browser-supplied file path."""
+"""Allowlisted local chat GGUF choices. Never accept a browser-supplied file path."""
 
 from pathlib import Path
 

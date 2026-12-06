@@ -2,7 +2,7 @@
 
 `print("a\\nb")` makes the number of console lines a property of prose rather than data, and the
 reader cannot tell how long a run will be. Reports belong in `scripts/shared/tables.render_table`,
-which builds every row from the data; a leading blank line before a heading stays allowed, because it
+which builds every row from the data. A leading blank line before a heading stays allowed, because it
 is a separator rather than a second line of output.
 
 `--census` counts every print by the number of content lines it can emit, which is how a decision to
@@ -20,7 +20,7 @@ from scripts.shared.paths import display_path
 
 
 def _literal_lines(values: list[str]) -> int:
-    """Content lines the joined literals emit; a leading or trailing blank line is a separator."""
+    """Content lines the joined literals emit. A leading or trailing blank line is a separator."""
     text = "".join(values)
     lines = text.split("\n")
     while lines and not lines[0].strip():

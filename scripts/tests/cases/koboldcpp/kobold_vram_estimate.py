@@ -5,7 +5,7 @@
   lengths) at the launcher's context size
   - SWA models (gemma family): sliding-window layers only cache the window
     (5 SWA : 1 full layer pattern)
-  - quantkv q8_0 (kobold) -> ~1 byte per element; f16 -> 2
+  - quantkv q8_0 (kobold) -> ~1 byte per element. F16 -> 2
 - Compute buffer: rough flat allowance (batch-size dependent)
 - These are CALCULATIONS from file size + header metadata, except the compute
   allowance which is an ESTIMATE
@@ -24,9 +24,9 @@ from scripts.config.models.gguf_metadata import read_metadata
 from scripts.launchers import launcher_config as cfg
 from scripts.shared.timing import timed
 
-# - audio.cpp has no LLM-style ctx; breeze's model_spec (read from the GGUF)
+# - audio.cpp has no LLM-style ctx. Breeze's model_spec (read from the GGUF)
 #   defines session memory as graph_arena_mb=1024 MiB default + reference
-#   cache; generation is capped by max_tokens=1500 acoustic frames, not a
+#   cache. Generation is capped by max_tokens=1500 acoustic frames, not a
 #   KV window
 AUDIOCPP_CTX_PLACEHOLDER = 0
 AUDIOCPP_COMPUTE_MIB = 1024.0  # graph_arena_mb default from model_spec
@@ -36,14 +36,14 @@ COMPUTE_ALLOWANCE_MIB = 400.0
 def kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float:
     arch = str(meta.get("general.architecture", "llama"))
     layers = int(meta.get(f"{arch}.block_count", 0))
-    # - GQA models expose head_count_kv; MHA models only have head_count
+    # - GQA models expose head_count_kv. MHA models only have head_count
     kv_heads = int(meta.get(f"{arch}.attention.head_count_kv", meta.get(f"{arch}.attention.head_count", 0)) or 0)
     key_len = int(meta.get(f"{arch}.attention.key_length", 0))
     value_len = int(meta.get(f"{arch}.attention.value_length", 0))
     if not (layers and kv_heads and key_len and value_len):
         return 0.0
 
-    # - SWA models (gemma family): most layers only cache the sliding window;
+    # - SWA models (gemma family): most layers only cache the sliding window
     #   gemma pattern is 5 SWA layers : 1 full-attention layer
     swa = int(meta.get(f"{arch}.attention.sliding_window", 0) or 0)
     if swa and swa < ctx:

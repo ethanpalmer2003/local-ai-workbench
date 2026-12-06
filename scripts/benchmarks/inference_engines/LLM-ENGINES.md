@@ -1,7 +1,7 @@
 # LLM inference engines
 
 [Roster](GENERATED-LLM-ENGINES.md) is the list: every engine, its status here, and the evidence for it.
-`inference_engines.yaml` owns those facts; this page owns only what a table cannot say.
+`inference_engines.yaml` owns those facts. This page owns only what a table cannot say.
 
 Statuses are `working` (serves here), `parked` (measured behind what is selected), `broken` (a fault in a
 moving engine or its device layer), `blocked` (the GPU vendor or the OS excludes it) and `trial` (queued,
@@ -14,11 +14,11 @@ The [broken retest](../../../bat/benchmarks/retest_broken_llm_engines.bat) is th
 only. The [working retest](../../../bat/benchmarks/retest_working_llm_engines.bat) re-runs a short arm for
 each working engine. Both record a report under `runs/benchmarks/inference_engines/retest/` and leave the
 engine's own evidence to its arm. A retest uses the same prompt contract and weights as the row it checks.
-Loom passes when the AMD device opens, the server stays up and the cached model registers; serving a
+Loom passes when the AMD device opens, the server stays up and the cached model registers. Serving a
 request is the next check. HRX passes when discovery sees a device.
 
 Updating each engine is in [UPDATES.md](../../download/frameworks/UPDATES.md) for catalog rows and in the
-[row itself](../../config/shared/inference_engines.yaml) for the rest; Strata updates inside its app.
+[row itself](../../config/shared/inference_engines.yaml) for the rest. Strata updates inside its app.
 
 ## Owners
 

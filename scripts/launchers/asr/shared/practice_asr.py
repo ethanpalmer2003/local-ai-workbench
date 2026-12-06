@@ -1,4 +1,4 @@
-"""Selectable ASR profiles; separate from TTS configuration to keep adapters acyclic."""
+"""Selectable ASR profiles. Separate from TTS configuration to keep adapters acyclic."""
 
 from pathlib import Path
 from typing import Any

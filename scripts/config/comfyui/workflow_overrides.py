@@ -1,4 +1,4 @@
-"""Typed overrides for the project's saved LTX 2.5 workflows; no server or filesystem side effects."""
+"""Typed overrides for the project's saved LTX 2.5 workflows. No server or filesystem side effects."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -66,7 +66,7 @@ def _apply_control(graph: dict[str, Any], controls: dict[str, int], name: str, v
 
 
 def _written(current: str, replace_text: str | None, append_text: str | None) -> str | None:
-    """A replacement wins; an append is joined onto whatever the workflow already carries."""
+    """A replacement wins. An append is joined onto whatever the workflow already carries."""
     if replace_text is not None:
         return replace_text
     if append_text:

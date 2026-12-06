@@ -41,7 +41,7 @@ def start_chat(model_id: str | None = None) -> subprocess.Popen[Any] | None:
 
 
 def start_tts():
-    """Legacy opt-in smoke entry; production stages use the lifecycle manager."""
+    """Legacy opt-in smoke entry. Production stages use the lifecycle manager."""
 
     return model_management.start(
         {"backend": "vulkan", "threads": cfg.AUDIOCPP_SPEECH.threads, "models": [practice_models.tts_spec()]},

@@ -1,7 +1,7 @@
 """Download the pinned corpus clips that the language comparison speaks and hears.
 
 The tracked manifest (`scripts/config/benchmarks/language_corpus.json`) records the corpus
-revision, the split, each selected clip member and its reference text; this module fetches the
+revision, the split, each selected clip member and its reference text. This module fetches the
 pinned archives and extracts only those clips, so a run never depends on a moving corpus.
 """
 
@@ -24,7 +24,7 @@ CORPUS_SECONDS = 600
 
 
 class ClipLocation(TypedDict):
-    """Where one clip lives upstream; resolving its local path needs no more than this."""
+    """Where one clip lives upstream. Resolving its local path needs no more than this."""
 
     config: str
     member: str
@@ -39,7 +39,7 @@ class ManifestClip(ClipLocation):
 
 
 class Manifest(TypedDict):
-    """The tracked corpus revision; this file's own contract, so `spec()` validates the keys it needs."""
+    """The tracked corpus revision. This file's own contract, so `spec()` validates the keys it needs."""
 
     corpus: str
     revision: str
@@ -95,7 +95,7 @@ def manifest_sha256() -> str:
 
 
 def corpus_root(manifest: Manifest | None = None) -> Path:
-    """Where this corpus revision's audio lives; the revision keeps old runs reproducible."""
+    """Where this corpus revision's audio lives. The revision keeps old runs reproducible."""
     value = manifest or spec()
     name = str(value.get("corpus_name") or value["corpus"]).lower()
     return project_cfg.component("benchmarks").models_dir / "corpora" / name / str(value["revision"])

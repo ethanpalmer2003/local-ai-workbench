@@ -14,7 +14,7 @@ from scripts.launchers.runtime import gpu_selection
 from scripts.tests.shared.backend_fixtures import startup_fixture
 from scripts.tests.shared.paths import CasePaths
 
-# Extend this matrix for reusable servers; keep isolated/in-process policies separate.
+# Extend this matrix for reusable servers. Keep isolated/in-process policies separate.
 ADAPTERS = ((whisper, "WHISPERCPP_ASR"), (qwen3_asr, "QWEN3_ASR"), (gemma_audio, "GEMMA_AUDIO_ASR"))
 
 

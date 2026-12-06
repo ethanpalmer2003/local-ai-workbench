@@ -112,7 +112,7 @@ def run_trial(
 
 
 def summarize_evidence(evidence: dict[str, Any]) -> dict[str, Any]:
-    """Medians per build; a build whose trials all failed is reported as unmeasured rather than dropped."""
+    """Medians per build. A build whose trials all failed is reported as unmeasured rather than dropped."""
     summary = {}
     for build in ("rocm-lemonade", "hrx"):
         rows = [r for t in evidence["trials"] if t["build"] == build for r in t["requests"]]
