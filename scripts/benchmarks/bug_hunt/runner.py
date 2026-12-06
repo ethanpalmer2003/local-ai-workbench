@@ -5,7 +5,6 @@ import json
 import os
 import shutil
 import subprocess
-import time
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +14,7 @@ from scripts.benchmarks.bug_hunt.bugs import BUGS
 from scripts.benchmarks.bug_hunt.sandbox import Sandbox, changed_paths, prepare_sandbox, run_python, tree_manifest
 from scripts.benchmarks.coding_agents.shared.benchmark_agents import client_command
 from scripts.benchmarks.coding_agents.shared.benchmark_backends import BenchmarkEndpoint
+from scripts.benchmarks.shared.benchmark import measure_cold_process
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.config.shared import contexts
@@ -135,29 +135,38 @@ def run_agent(sandbox: Sandbox, args: argparse.Namespace, output: RunPaths) -> d
     cmd.extend(["--extension", str(write_guard(sandbox.home))])
     cmd.append(sandbox.prompt())
     log_path = output.logs / "agent.log"
-    started = time.perf_counter()
-    timed_out = False
-    with log_path.open("wb") as log:
-        process = subprocess.Popen(
-            cmd,
-            cwd=sandbox.root,
-            env=agent_environment(sandbox, env),
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        )
-        try:
-            returncode = process.wait(timeout=args.timeout)
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            launch_util.kill_process_tree(process.pid)
-            returncode = process.wait(timeout=10)
-        finally:
-            if process.poll() is None:
+
+    def run_agent() -> tuple[int, bool]:
+        """Start Pi, wait for it, and stop its tree; this is the one measured interval."""
+        timed_out = False
+        with log_path.open("wb") as log:
+            process = subprocess.Popen(
+                cmd,
+                cwd=sandbox.root,
+                env=agent_environment(sandbox, env),
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+            )
+            try:
+                code = process.wait(timeout=args.timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
                 launch_util.kill_process_tree(process.pid)
-                process.wait(timeout=10)
+                code = process.wait(timeout=10)
+            finally:
+                if process.poll() is None:
+                    launch_util.kill_process_tree(process.pid)
+                    process.wait(timeout=10)
+        return code, timed_out
+
+    # - the agent is a whole process with no observable startup/load/inference boundary, which is the
+    #   case the shared cold-process contract exists for; it keeps one timing owner and still reports
+    #   elapsed seconds per case
+    (returncode, timed_out), timing = measure_cold_process(run_agent)
     return {
-        "seconds": round(time.perf_counter() - started, 1),
+        "seconds": round(float(timing["process_seconds"]), 1),
+        "timing_scope": timing["timing_scope"],
         "returncode": returncode,
         "timed_out": timed_out,
         "context_window": context_window,

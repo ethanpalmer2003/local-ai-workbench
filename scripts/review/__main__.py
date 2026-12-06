@@ -12,6 +12,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple, TextIO
 
+from scripts.benchmarks import audit_timing
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import output_lines
@@ -130,6 +131,16 @@ def lock_check() -> int:
         print(f"[FAIL] {issue}")
     print("[OK] uv.lock matches pyproject" if not issues else f"[FAIL] {len(issues)} lock issue(s)")
     return int(bool(issues))
+
+
+def timing_contract_check() -> int:
+    """Every benchmark that measures time uses the shared contract or names why it does not."""
+    unreviewed = [row for row in audit_timing.inventory() if row["scope"] == "UNREVIEWED"]
+    for row in unreviewed:
+        print(f"[FAIL] {row['source']}: measures time without BenchmarkLifecycle; classify it in audit_timing")
+    if not unreviewed:
+        print(f"[OK] Timing contract: {len(audit_timing.inventory())} module(s), every one classified")
+    return 1 if unreviewed else 0
 
 
 def lint_check() -> int:
@@ -427,6 +438,7 @@ PYTHON_SECTIONS = frozenset(
         "overlay access",
         "taxonomy",
         "inventory",
+        "timing contract",
     }
 )
 MARKDOWN_SECTIONS = frozenset({"typography", "spelling variants", "spelling"})
@@ -517,6 +529,9 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
         ),
         # - the section runs the scan with no argv: the gate's own flags are not jscpd's
         ("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
+        # - a benchmark that measures time without the shared contract must say why in one place; this
+        #   runs in the gate so a new one cannot land unreviewed and surface on an unrelated push
+        ("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", timing_contract_check),
         ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
         ("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main(python_files)),
         ("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_files)),
@@ -644,6 +659,7 @@ def full_gate(argv: list[str] | None = None) -> int:
             Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main([])),
             Section("dead code", "\n=== DEAD CODE ===", lambda: dead_code.main([])),
             Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
+            Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", timing_contract_check),
             Section("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main([])),
             Section("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main([])),
             Section("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main([])),
