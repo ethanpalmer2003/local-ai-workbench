@@ -17,6 +17,7 @@ Usage: `python -m scripts.review.lists.codecharta --write`, then load the report
 import argparse
 import ast
 import contextlib
+import hashlib
 import io
 import json
 import tokenize
@@ -51,19 +52,19 @@ LONG_METHOD_RLOC = 10
 LONG_PARAMETER_LIST = 4
 EXCESSIVE_COMMENTS = 10
 NODE_TYPES = {
-    "nodes": {
-        "rloc": "absolute",
-        "loc": "absolute",
-        "incoming": "absolute",
-        "complexity": "absolute",
-        "logic_complexity": "absolute",
-        "comment_lines": "absolute",
-        "number_of_functions": "absolute",
-        "long_method": "absolute",
-        "long_parameter_list": "absolute",
-        "excessive_comments": "absolute",
-        "comment_ratio": "relative",
-    }
+    "rloc": "absolute",
+    "loc": "absolute",
+    "incoming": "absolute",
+    "complexity": "absolute",
+    "logic_complexity": "absolute",
+    "comment_lines": "absolute",
+    "number_of_functions": "absolute",
+    "long_method": "absolute",
+    "long_parameter_list": "absolute",
+    "excessive_comments": "absolute",
+    "sonar_code_smells": "absolute",
+    "max_complexity_per_function": "absolute",
+    "comment_ratio": "relative",
 }
 DESCRIPTORS = {
     "rloc": {"title": "Real lines", "description": "Lines holding code, comments and blanks aside"},
@@ -77,6 +78,14 @@ DESCRIPTORS = {
     "long_method": {"title": "Long methods", "description": "Functions over 10 real lines"},
     "long_parameter_list": {"title": "Long parameter lists", "description": "Functions over 4 parameters"},
     "excessive_comments": {"title": "Excessive comments", "description": "1 when the file has over 10 comment lines"},
+    "sonar_code_smells": {
+        "title": "Code smells",
+        "description": "Long methods, long parameter lists and excessive comments together",
+    },
+    "max_complexity_per_function": {
+        "title": "Max complexity per function",
+        "description": "The most paths through any one function body",
+    },
     "comment_ratio": {"title": "Comment ratio", "description": "Comment lines over real lines"},
 }
 
@@ -160,6 +169,7 @@ def complexity_metrics(source: str, tree: ast.Module) -> dict[str, Any]:
     )
     long_method = 0
     long_parameters = 0
+    max_function_complexity = 0
     for node in _function_spans(tree):
         body_lines = set(range(node.lineno, (node.end_lineno or node.lineno) + 1))
         nested = {inner.lineno for inner in ast.walk(node) if isinstance(inner, FUNCTIONS) and inner is not node} | {
@@ -176,6 +186,10 @@ def complexity_metrics(source: str, tree: ast.Module) -> dict[str, Any]:
         count += int(arguments.vararg is not None) + int(arguments.kwarg is not None)
         if count > LONG_PARAMETER_LIST:
             long_parameters += 1
+        # - the parser reports the paths inside one function body, so the definition itself is not one
+        inside = sum(1 for child in ast.walk(node) if isinstance(child, DECISIONS) and child is not node)
+        max_function_complexity = max(max_function_complexity, inside)
+    excessive = int(len(comments) > EXCESSIVE_COMMENTS)
     return {
         "loc": loc,
         "rloc": rloc,
@@ -185,13 +199,28 @@ def complexity_metrics(source: str, tree: ast.Module) -> dict[str, Any]:
         "number_of_functions": functions,
         "long_method": long_method,
         "long_parameter_list": long_parameters,
-        "excessive_comments": int(len(comments) > EXCESSIVE_COMMENTS),
+        "excessive_comments": excessive,
         "comment_ratio": round(len(comments) / rloc, 2) if rloc else 0.0,
+        # - the app's Code Smells scenario reads one count, so the three smells above are summed here
+        "sonar_code_smells": long_method + long_parameters + excessive,
+        "max_complexity_per_function": max_function_complexity,
     }
 
 
+API_VERSION = "2.0"
+
+
+def node_id(relative: str) -> str:
+    """A stable id per path, which is how the 2.0 format keys every node's metrics."""
+    return hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
+
+
 def build() -> dict[str, Any]:
-    """The tree, with a line count per file, an incoming count per module, and the import edges."""
+    """The tree, the metric lens, the incoming count per module, and the import edges.
+
+    The app speaks `apiVersion 2.0`: `meta`, `files` with ids, and `lenses.metrics.attributes` keyed by
+    that id. A 1.3 map loads its tree and drops every metric, so the version and the keying both matter.
+    """
     files = [
         path
         for path in tracked_files()
@@ -200,6 +229,7 @@ def build() -> dict[str, Any]:
         and path.relative_to(project_cfg.BASE_DIR).parts[0] not in SKIP_ROOTS
     ]
     by_module = {module_name(path): path for path in files if path.suffix == ".py"}
+    identifiers = {path: node_id(path.relative_to(project_cfg.BASE_DIR).as_posix()) for path in files}
     incoming: dict[str, int] = dict.fromkeys(by_module, 0)
     edges: list[dict[str, Any]] = []
     for module_by_name, path in by_module.items():
@@ -215,15 +245,15 @@ def build() -> dict[str, Any]:
             if target is None:
                 continue
             incoming[target] += 1
-            # - an edge names the two files by the path the viewer builds, so it resolves in the map
             edges.append(
                 {
-                    "fromNodeName": f"/root/{by_module[module_by_name].relative_to(project_cfg.BASE_DIR).as_posix()}",
-                    "toNodeName": f"/root/{by_module[target].relative_to(project_cfg.BASE_DIR).as_posix()}",
+                    "fromId": identifiers[by_module[module_by_name]],
+                    "toId": identifiers[by_module[target]],
                     "attributes": {"imports": 1},
                 }
             )
-    root: dict[str, Any] = {"name": "root", "type": "Folder", "children": []}
+    root: dict[str, Any] = {"id": node_id("root"), "name": "root", "type": "Folder", "children": []}
+    attributes: dict[str, dict[str, Any]] = {}
     for path in files:
         relative = path.relative_to(project_cfg.BASE_DIR)
         source = path.read_text(encoding="utf-8", errors="replace")
@@ -240,29 +270,60 @@ def build() -> dict[str, Any]:
         else:
             # - a document or a batch file no parser reads has only the line counts, so the tree map keeps it
             metrics["rloc"] = sum(1 for line in source.splitlines() if line.strip())
-        _attach(root, relative.parts, {"name": path.name, "type": "File", "metrics": metrics})
+        identifier = identifiers[path]
+        attributes[identifier] = metrics
+        _attach(root, relative.parts, {"id": identifier, "name": path.name, "type": "File"})
+    # - a folder's numbers are the sum of what it holds, which is what sizes a collapsed tree map
+    _roll_up(root, attributes)
     return {
-        "projectName": project_cfg.BASE_DIR.name,
-        "apiVersion": "1.3",
-        "nodes": [root],
-        "edges": edges,
-        "attributeTypes": NODE_TYPES | {"edges": {"imports": "absolute"}},
-        "attributeDescriptors": DESCRIPTORS,
+        "meta": {"projectName": project_cfg.BASE_DIR.name, "apiVersion": API_VERSION},
+        "files": [root],
+        "lenses": {
+            "metrics": {"attributeTypes": NODE_TYPES, "attributeDescriptors": DESCRIPTORS, "attributes": attributes},
+            "dependency": {
+                "edges": edges,
+                "attributeTypes": {"imports": "absolute"},
+                "attributeDescriptors": {"imports": DESCRIPTORS["imports"]},
+            },
+        },
     }
 
 
-def _attach(folder: dict[str, Any], parts: tuple[str, ...], node: dict[str, Any]) -> None:
-    """Add a file under its folder path, creating any folder that is not there yet."""
+def _attach(folder: dict[str, Any], parts: tuple[str, ...], node: dict[str, Any], prefix: str = "") -> None:
+    """Add a file under its folder path, creating any folder that is not there yet.
+
+    A folder id is its full path, so two folders with one name stay distinct and the id is stable.
+    """
     if not parts:
         folder["children"].append(node)
         return
     head, rest = parts[0], parts[1:]
+    path = f"{prefix}/{head}" if prefix else head
     children = folder["children"]
     child = next((c for c in children if c["name"] == head and c["type"] == "Folder"), None)
     if child is None:
-        child = {"name": head, "type": "Folder", "children": []}
+        child = {"id": node_id(f"folder:{path}"), "name": head, "type": "Folder", "children": []}
         children.append(child)
-    _attach(child, rest, node)
+    _attach(child, rest, node, path)
+
+
+def _sum_into(total: dict[str, Any], values: dict[str, Any]) -> None:
+    """Add one node's metrics into its folder's, so a collapsed folder keeps its readable size."""
+    for name, value in values.items():
+        if isinstance(value, int | float):
+            total[name] = total.get(name, 0) + value
+
+
+def _roll_up(folder: dict[str, Any], attributes: dict[str, dict[str, Any]]) -> None:
+    """Every folder gets the sum of what it holds, because the app reads metrics per node, not per leaf."""
+    total: dict[str, Any] = {}
+    for child in folder.get("children") or []:
+        if child["type"] == "Folder":
+            _roll_up(child, attributes)
+        held = attributes.get(child["id"]) or {}
+        _sum_into(total, held)
+    # - a folder's own entry is the sum, added after its children so nothing is counted twice
+    attributes[folder["id"]] = total
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -270,7 +331,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--write", action="store_true", help="write cc.json; without it, print the summary")
     args = parser.parse_args(argv)
     payload = build()
-    files = sum(1 for node in _walk(payload["nodes"][0]) if node["type"] == "File")
+    files = sum(1 for node in _walk(payload["files"][0]) if node["type"] == "File")
     if args.write:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         OUTPUT.write_text(json.dumps(payload, indent=1), encoding="utf-8")
