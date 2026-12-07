@@ -211,6 +211,17 @@ def changed_since_head(root: Path | None = None) -> list[str]:
     return sorted(set(paths))
 
 
+def staged_since_head(root: Path | None = None) -> list[str]:
+    """Every path the index holds differently from `HEAD`: exactly what the next commit records.
+
+    Read from the index rather than the working tree, so an edit that was never staged cannot widen the
+    set. `--no-renames` reports a rename as an addition plus a deletion, and the deletion is what tells
+    the caller to run everything.
+    """
+    listed = git_text("diff", "--cached", "--name-only", "--no-renames", root=root)
+    return sorted({line.strip() for line in listed.splitlines() if line.strip()})
+
+
 def changed_since_upstream(root: Path | None = None) -> list[str]:
     """Every unreviewed path: the working tree against `HEAD`, plus commits the upstream lacks.
 

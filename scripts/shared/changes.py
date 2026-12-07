@@ -1,11 +1,13 @@
-"""The upstream copy of a change set, read in one git call for the whole set.
+"""One revision's copy of a change set, read in one git call for the whole set.
 
 The change sets themselves live in `shared/file_sets.py` beside the other file sets. This module keeps
-the upstream-copy reader the code-change judges ask for. `upstream_texts` answers every path from one
-`git cat-file --batch` call, and `committed_paths` answers what `HEAD` touched for the post-commit
-hook. A git command that fails raises `GitError`, because a broken read is not the same answer as an
-empty one. The callers that deliberately read failure as no evidence use `git_text_or_none`, which
-answers None.
+the copy readers the code-change judges ask for. `upstream_texts` answers every path from the upstream
+branch and `index_texts` answers what is staged, each from one `git cat-file --batch` call. They are the
+two baselines the stages compare against: a commit judges the index against `HEAD`, a push judges the
+working tree against the upstream branch. `committed_paths` answers what `HEAD` touched for the
+post-commit hook. A git command that fails raises `GitError`, because a broken read is not the same
+answer as an empty one. The callers that deliberately read failure as no evidence use
+`git_text_or_none`, which answers None.
 """
 
 import subprocess
@@ -22,7 +24,22 @@ def committed_paths(root: Path | None = None) -> list[str]:
 
 
 def upstream_texts(paths: list[str], root: Path | None = None) -> dict[str, str]:
-    """The upstream copy of each path's text, from one `git cat-file --batch` call.
+    """The upstream copy of each path's text, which the push stage compares the working tree against."""
+    return _revision_texts("@{upstream}:", paths, root)
+
+
+def head_texts(paths: list[str], root: Path | None = None) -> dict[str, str]:
+    """The `HEAD` copy of each path's text, which the commit stage compares the index against."""
+    return _revision_texts("HEAD:", paths, root)
+
+
+def index_texts(paths: list[str], root: Path | None = None) -> dict[str, str]:
+    """The staged copy of each path's text, which is what the next commit records."""
+    return _revision_texts(":", paths, root)
+
+
+def _revision_texts(prefix: str, paths: list[str], root: Path | None = None) -> dict[str, str]:
+    """The `prefix` copy of each path's text, from one `git cat-file --batch` call.
 
     One process answers the whole change set: a `git show` per path costs about 56 ms on this machine,
     which is 28 s over a 500-path rebase. A path git cannot answer for is absent from the result, so a
@@ -32,7 +49,7 @@ def upstream_texts(paths: list[str], root: Path | None = None) -> dict[str, str]
     if not paths:
         return {}
     base = project_cfg.BASE_DIR if root is None else root
-    request = "".join(f"@{{upstream}}:{path}\n" for path in paths).encode()
+    request = "".join(f"{prefix}{path}\n" for path in paths).encode()
     result = subprocess.run(
         ["git", "-C", str(base), "cat-file", "--batch"], input=request, capture_output=True, check=False
     )

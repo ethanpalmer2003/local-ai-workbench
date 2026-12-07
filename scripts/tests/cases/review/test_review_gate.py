@@ -189,19 +189,33 @@ class GateScopeTests(unittest.TestCase):
         touched.assert_called_once()
         full.assert_not_called()
 
-    def test_a_commit_reads_the_working_tree_only(self):
+    def test_a_commit_reads_the_index_only(self):
         from scripts.review import __main__ as gate
 
         with (
-            patch.object(gate, "changed_since_head", return_value=["scripts/shared/consent.py"]) as working,
+            patch.object(gate, "staged_since_head", return_value=["scripts/shared/consent.py"]) as staged,
             patch.object(gate, "changed_since_upstream") as upstream,
             patch.object(gate, "touched_gate", return_value=0) as touched,
             patch.object(gate, "full_gate"),
         ):
             self.assertEqual(gate.main(["--commit"]), 0)
         upstream.assert_not_called()
-        working.assert_called_once_with()
+        staged.assert_called_once_with()
         touched.assert_called_once_with([], ["scripts/shared/consent.py"], pushing=False)
+
+    def test_the_staged_change_set_reads_the_index_not_the_working_tree(self):
+        from scripts.shared import file_sets
+
+        calls: list[tuple[str, ...]] = []
+
+        def git_text(*args: str, **_: object) -> str:
+            calls.append(args)
+            return "scripts/live.py\nscripts/added.py\nscripts/gone.py\n"
+
+        with patch.object(file_sets, "git_text", side_effect=git_text):
+            self.assertEqual(file_sets.staged_since_head(), ["scripts/added.py", "scripts/gone.py", "scripts/live.py"])
+        # - the index against `HEAD`, with renames split so a deletion is still visible
+        self.assertEqual(calls, [("diff", "--cached", "--name-only", "--no-renames")])
 
     def test_the_uncommitted_change_set_ignores_unpushed_commits(self):
         from scripts.shared import file_sets

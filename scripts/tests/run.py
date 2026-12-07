@@ -4,7 +4,7 @@ import sys
 
 from scripts.shared import consent
 from scripts.shared.code_changes import python_code_changed
-from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_head, changed_since_upstream
+from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.timing import timed
 from scripts.tests.cases.suites import frameworks_smoke
 from scripts.tests.registry import TEST_CLASSES
@@ -37,12 +37,13 @@ if __name__ == "__main__":
             raise SystemExit(0)
         # - the scope follows the change. --all and --push run every class, and run.py keeps it exhaustive
         try:
-            change_set = changed_since_head() if committing else None
+            # The commit stage judges the index against `HEAD`, which is exactly what it will record.
+            change_set = staged_since_head() if committing else None
         except GitError as error:
             print(f"[FAIL] git could not report the change: {error}", flush=True)
             raise SystemExit(1) from None
         selection = select_test_classes(
-            TEST_CLASSES, full="--all" in arguments or "--push" in arguments, change_set=change_set
+            TEST_CLASSES, full="--all" in arguments or "--push" in arguments, change_set=change_set, staged=committing
         )
         print(f"[SCOPE] {len(selection.kept)} of {len(TEST_CLASSES)} test classes ({selection.reason})", flush=True)
         if not selection.kept:

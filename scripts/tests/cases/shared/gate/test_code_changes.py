@@ -71,6 +71,47 @@ class CodeChangeStageTests(unittest.TestCase):
             with patch.object(code_changes, "upstream_texts", side_effect=code_changes.GitError("no git")):
                 self.assertEqual(code_changes.paths_with_code_changes(["scripts/run.py"], root), ["scripts/run.py"])
 
+    def test_the_staged_verdict_reads_head_and_the_index_not_the_working_copy(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            # - the working copy holds a code edit, but the commit records the docstring-only change
+            root = self._tree(folder, "VALUE = 99\n")
+            with (
+                patch.object(code_changes, "head_texts", return_value={"scripts/run.py": '"""Old."""\nVALUE = 1\n'}),
+                patch.object(code_changes, "index_texts", return_value={"scripts/run.py": '"""New."""\nVALUE = 1\n'}),
+            ):
+                self.assertEqual(code_changes.paths_with_code_changes(["scripts/run.py"], root, staged=True), [])
+
+    def test_a_staged_code_edit_is_a_change_however_the_working_copy_reads(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            # - the working copy has the old code back, but the index is what will be recorded
+            root = self._tree(folder, "VALUE = 1\n")
+            with (
+                patch.object(code_changes, "head_texts", return_value={"scripts/run.py": "VALUE = 1\n"}),
+                patch.object(code_changes, "index_texts", return_value={"scripts/run.py": "VALUE = 2\n"}),
+            ):
+                self.assertEqual(
+                    code_changes.paths_with_code_changes(["scripts/run.py"], root, staged=True), ["scripts/run.py"]
+                )
+
+    def test_a_staged_deletion_is_a_change_even_with_the_file_on_disk(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = self._tree(folder, "VALUE = 1\n")
+            with (
+                patch.object(code_changes, "head_texts", return_value={"scripts/run.py": "VALUE = 1\n"}),
+                patch.object(code_changes, "index_texts", return_value={}),
+            ):
+                self.assertEqual(
+                    code_changes.paths_with_code_changes(["scripts/run.py"], root, staged=True), ["scripts/run.py"]
+                )
+
+    def test_a_git_failure_at_commit_reads_every_path_as_a_change(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = self._tree(folder, "VALUE = 1\n")
+            with patch.object(code_changes, "head_texts", side_effect=code_changes.GitError("no git")):
+                self.assertEqual(
+                    code_changes.paths_with_code_changes(["scripts/run.py"], root, staged=True), ["scripts/run.py"]
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

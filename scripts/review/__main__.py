@@ -41,7 +41,7 @@ from scripts.review.checks import (
 )
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.shared import consent, file_sets
-from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_head, changed_since_upstream
+from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import (
     REACH_DEPTH,
     find_affected_modules,
@@ -693,10 +693,10 @@ def full_gate(argv: list[str] | None = None) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Scope the gate to the change by default. `--all`, `--prune`, `--scrub` or a clean tree run every section.
 
-    `--commit` is the pre-commit stage, which judges what it is about to record: the working tree against
-    `HEAD`, not the commits already made. `--push` is the pre-push stage: every section when the unpushed
-    commits touch Python, and only the prose sections when they do not, since no Python behavior changed
-    and the last push was green.
+    `--commit` is the pre-commit stage, which judges what it is about to record: the index against `HEAD`,
+    so an unstaged edit cannot widen the set and earlier unpushed commits do not run again. `--push` is the
+    pre-push stage: every section when the unpushed commits touch Python, and only the prose sections when
+    they do not, since no Python behavior changed and the last push was green.
     """
     argv = list(sys.argv[1:] if argv is None else argv)
     # - a run's status comes from its own sections, so no earlier run in this process can fail it
@@ -709,7 +709,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = [argument for argument in argv if argument not in ("--push", "--commit")]
     baseline = True
     try:
-        changed = changed_since_head() if committing else changed_since_upstream()
+        changed = staged_since_head() if committing else changed_since_upstream()
     except GitError as error:
         print(f"[FAIL] git could not report the change: {error}")
         return 1

@@ -6,6 +6,10 @@ No classes run for a clean tree, an edit to comments, docstrings or layout only,
 touches no Python module. The pre-push stage asks the same question through `python_code_changed` in
 `shared/code_changes.py`, so a push that only edits comments or docstrings runs nothing either.
 
+The baseline is the stage's, not this file's. A commit passes `staged=True` with `staged_since_head()`,
+so it judges the index against `HEAD`: exactly what the commit records, and an unstaged edit to the same
+file cannot widen it. A manual or push run compares the working tree against the upstream branch.
+
 The walk starts at one hop (`REACH_DEPTH`) and keeps adding hops while the classes in reach stay under
 `HOP_CLASS_CAP`, so a dependent a few imports away is included while it is cheap. A widely imported hub
 stops at one hop and waits for the full pre-push run.
@@ -63,12 +67,13 @@ def select_test_classes(
     full: bool = False,
     change_set: list[str] | None = None,
     root: Path | None = None,
+    staged: bool = False,
 ) -> Selection:
     """Partition `test_classes` into kept and dropped test classes for the current change set."""
     if full:
         return Selection(test_classes, (), "--all given, every class ran")
     if change_set is None:
-        # The push-stage baseline: the working tree against `HEAD`, plus the commits the upstream lacks.
+        # The manual and push-stage baseline: the working tree against `HEAD`, plus commits upstream lacks.
         try:
             changed = changed_since_upstream(root)
         except NoUpstreamError:
@@ -79,8 +84,9 @@ def select_test_classes(
     # Empty list means a clean tree. A missing upstream was handled above.
     if not changed:
         return Selection((), test_classes, "no paths changed, nothing ran")
-    # Drop Python files whose AST is unchanged (comments, docstrings or formatting only).
-    code_changes = paths_with_code_changes(changed, root)
+    # Drop Python files whose tree is unchanged (comments, docstrings or formatting only). A commit
+    # compares `HEAD` against the index, so an unstaged edit to the same file cannot change the verdict.
+    code_changes = paths_with_code_changes(changed, root, staged=staged)
     if not code_changes:
         return Selection((), test_classes, "Python prose change only, nothing ran")
 
