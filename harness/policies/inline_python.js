@@ -12,7 +12,7 @@ const AST_WALK = /\bast\.walk\b|\bast\.parse\b/;
 export const INLINE_REASON =
   'Inline Python through a shell refused: a program carrying a newline, a quote, a brace or a loop cannot ' +
   'survive the shell, so it fails as a quoting bug or runs something other than what was written. Write it ' +
-  'to a file under `runs/state/temp/` and run that file, or use `python -m scripts.<owner>` for work the ' +
+  'to a file under the state temp folder and run that file, or use `python -m scripts.<owner>` for work the ' +
   'repository already owns.';
 
 export const COMPUTE_REASON =
