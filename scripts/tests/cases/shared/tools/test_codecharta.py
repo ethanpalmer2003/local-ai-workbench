@@ -28,10 +28,41 @@ def two(rows: list[int]) -> int:
     return total
 '''
 
+GATE_SOURCE = '''"""Module docstring."""
+
+
+def ignored(value, items, path):
+    checked = value if value else 0
+    pairs = [item for item in items]
+    assert path
+    with open(path, encoding="utf-8") as handle:
+        return handle.read() + str(checked + len(pairs))
+
+
+def counted(rows):
+    total = 0
+    for row in rows:
+        try:
+            if row:
+                total += row
+        except ValueError:
+            pass
+    return total
+
+
+def outer(flag):
+    def inner():
+        if flag:
+            return 1
+        return 0
+
+    return inner()
+'''
+
 
 class MetricTests(unittest.TestCase):
     def metrics(self) -> dict[str, Any]:
-        return codecharta.complexity_metrics(SOURCE, ast.parse(SOURCE))
+        return codecharta.complexity_metrics(SOURCE, ast.parse(SOURCE), 3)
 
     def test_every_metric_the_parser_defines_is_present(self):
         self.assertEqual(
@@ -86,6 +117,16 @@ class MetricTests(unittest.TestCase):
             metrics["long_method"] + metrics["long_parameter_list"] + metrics["excessive_comments"],
         )
 
-    def test_max_complexity_per_function_reads_one_body(self):
-        # - `one` holds two decisions, `two` holds two, so the max is 2
-        self.assertEqual(self.metrics()["max_complexity_per_function"], 2)
+    def test_max_complexity_per_function_carries_the_owners_count(self):
+        # - ruff owns the number for the map, and `one` scores 3 there (entry, if, for)
+        self.assertEqual(self.metrics()["max_complexity_per_function"], 3)
+
+    def test_local_max_counts_only_the_gates_nodes(self):
+        # - IfExp, the comprehension, Assert and With add nothing, and the nested def counts into its parent
+        self.assertEqual(codecharta.local_max_complexity(ast.parse(GATE_SOURCE)), 4)
+
+    def test_local_complexity_follows_the_gate_after_a_change(self):
+        # - for, if and except in `counted`, then the if inside `outer`'s nested def
+        metrics = codecharta.complexity_metrics(GATE_SOURCE, ast.parse(GATE_SOURCE), 4)
+        self.assertEqual(metrics["logic_complexity"], 4)
+        self.assertEqual(metrics["complexity"], 8)

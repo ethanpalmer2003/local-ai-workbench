@@ -4,12 +4,14 @@ CodeCharta reads one JSON file: a hierarchy of folders and files, each with metr
 real line count, which drives the tree-map area. `incoming` is how many tracked modules import it, which
 drives the edge arrows in the dependency view.
 
-The per-file metrics follow CodeCharta's own Unified Parser definitions, so its analysis views compare
-this map to their own thresholds without a translation: `complexity`, `logic_complexity`,
-`comment_lines`, `number_of_functions`, `long_method`, `long_parameter_list`, `excessive_comments` and
-`comment_ratio`. The count of what makes a decision follows the parser's Python list: `if` and `elif`,
-loops, `conditional_expression`, comprehensions, boolean operators, `case` patterns and `except`, plus
-one per function definition. Import edges come from the same scan the type check uses.
+The map is display only. The one complexity number anyone judges by is per function, and ruff owns it:
+`max_complexity_per_function` is read from `ruff check --select C901`, so the map cannot disagree with
+the gate. The file-level `complexity` and `logic_complexity` have no ruff aggregate, so they count the
+gate's own nodes locally and rank files by heat. `--local-complexity` keeps the map's own per-function
+walk as the alternative. The smell metrics (`long_method`, `long_parameter_list`,
+`excessive_comments`), `comment_lines`, `number_of_functions` and `comment_ratio` are display too.
+
+Import edges come from the same scan the type check uses.
 
 Usage: `python -m scripts.review.lists.codecharta --write`, then load the reported path in the app.
 """
@@ -20,6 +22,8 @@ import contextlib
 import hashlib
 import io
 import json
+import re
+import subprocess
 import tokenize
 from pathlib import Path
 from typing import Any
@@ -31,21 +35,12 @@ OUTPUT = project_cfg.STATE_DIR / "generated" / "shared" / "codecharta" / "cc.jso
 SUFFIXES = frozenset({".py", ".md", ".bat"})
 # - evidence, vendors and caches are not source anyone reviews, so they stay out of the map
 SKIP_ROOTS = frozenset({"runs", "data", "frameworks", "trash", "state", "graphify-out", ".venv", ".git"})
-# - the parser's Python control-flow list. `elif` needs no node of its own: it is `If` inside `orelse`
-DECISIONS = (
-    ast.If,
-    ast.IfExp,
-    ast.For,
-    ast.AsyncFor,
-    ast.While,
-    ast.ExceptHandler,
-    ast.Match,
-    ast.ListComp,
-    ast.SetComp,
-    ast.DictComp,
-    ast.GeneratorExp,
-)
+# - the nodes ruff's McCabe rule counts, so the file total and the gate agree on what a decision is.
+# - `elif` needs no node of its own: it is `If` inside `orelse`. ruff ignores `IfExp`, comprehensions,
+# - `BoolOp`, `Assert` and `With`, so the map does too.
+DECISIONS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.Match)
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+TRIES = (ast.Try, ast.TryStar)
 SCOPES = (*FUNCTIONS, ast.ClassDef, ast.Module)
 # - the parser's own smell thresholds, so a file this marks smells the same way in the app
 LONG_METHOD_RLOC = 10
@@ -144,19 +139,79 @@ def comment_line_numbers(source: str, tree: ast.Module) -> set[int]:
     return lines
 
 
+def ruff_max_complexity() -> dict[Path, int]:
+    """The gate's own peak per file, read from ruff so the map cannot drift from it.
+
+    `max-complexity=0` makes ruff report every function, not just the ones over the limit. Exit 1 then
+    means findings, not failure.
+    """
+    result = subprocess.run(
+        [
+            str(project_cfg.VENV_DIR / "Scripts" / "ruff.exe"),
+            "check",
+            "--select",
+            "C901",
+            "--config",
+            "lint.mccabe.max-complexity=0",
+            "--output-format",
+            "json",
+            ".",
+        ],
+        cwd=project_cfg.BASE_DIR,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode not in (0, 1):
+        raise RuntimeError(f"ruff C901 failed ({result.returncode}): {result.stderr.strip()[:300]}")
+    peaks: dict[Path, int] = {}
+    for item in json.loads(result.stdout or "[]"):
+        match = re.search(r"\((\d+) >", str(item.get("message", "")))
+        if not match:
+            continue
+        path = Path(str(item.get("filename", "")))
+        key = (path if path.is_absolute() else project_cfg.BASE_DIR / path).resolve()
+        peaks[key] = max(peaks.get(key, 0), int(match.group(1)))
+    return peaks
+
+
+def decisions_in(root: ast.AST) -> int:
+    """The paths ruff's McCabe rule counts under one root.
+
+    A `try` adds one only for its `else`: the handler is an `ExceptHandler` node, and `finally` adds
+    nothing. A nested definition is counted by the caller, not here.
+    """
+    total = sum(1 for node in ast.walk(root) if isinstance(node, DECISIONS))
+    total += sum(1 for node in ast.walk(root) if isinstance(node, TRIES) and node.orelse)
+    return total
+
+
+def local_max_complexity(tree: ast.Module) -> int:
+    """The map's own peak per function, following the gate's node set.
+
+    `--local-complexity` uses this instead of ruff. A nested definition counts into its parent, as ruff
+    counts it, so the two report the same number for the same source.
+    """
+    peak = 0
+    for node in _function_spans(tree):
+        nested = sum(1 for child in ast.walk(node) if isinstance(child, FUNCTIONS) and child is not node)
+        peak = max(peak, 1 + decisions_in(node) + nested)
+    return peak
+
+
 def _function_spans(tree: ast.Module) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
     return [node for node in ast.walk(tree) if isinstance(node, FUNCTIONS)]
 
 
-def complexity_metrics(source: str, tree: ast.Module) -> dict[str, Any]:
-    """The per-file metrics CodeCharta's Unified Parser defines, so its views need no translation.
+def complexity_metrics(source: str, tree: ast.Module, max_function_complexity: int) -> dict[str, Any]:
+    """The per-file metrics the map carries, with the per-function peak supplied by its owner.
 
     `complexity` counts every path through the file, a function definition included. `logic_complexity`
-    is the same count with the definitions left out. The three smell metrics use the parser's own
-    thresholds, so a file this marks smells the same way in the app.
+    is the same count with the definitions left out. The three smell metrics use CodeCharta's thresholds,
+    so a file this marks smells the same way in the app. Nothing reads them as a judgment.
     """
     # - a definition is one more path into the file, so it lifts `complexity` and not `logic_complexity`
-    decisions = sum(1 for node in ast.walk(tree) if isinstance(node, DECISIONS))
+    decisions = decisions_in(tree)
     definitions = len(_function_spans(tree))
     comments = comment_line_numbers(source, tree)
     rloc = real_lines(source, comments)
@@ -169,7 +224,6 @@ def complexity_metrics(source: str, tree: ast.Module) -> dict[str, Any]:
     )
     long_method = 0
     long_parameters = 0
-    max_function_complexity = 0
     for node in _function_spans(tree):
         body_lines = set(range(node.lineno, (node.end_lineno or node.lineno) + 1))
         nested = {inner.lineno for inner in ast.walk(node) if isinstance(inner, FUNCTIONS) and inner is not node} | {
@@ -186,9 +240,6 @@ def complexity_metrics(source: str, tree: ast.Module) -> dict[str, Any]:
         count += int(arguments.vararg is not None) + int(arguments.kwarg is not None)
         if count > LONG_PARAMETER_LIST:
             long_parameters += 1
-        # - the parser reports the paths inside one function body, so the definition itself is not one
-        inside = sum(1 for child in ast.walk(node) if isinstance(child, DECISIONS) and child is not node)
-        max_function_complexity = max(max_function_complexity, inside)
     excessive = int(len(comments) > EXCESSIVE_COMMENTS)
     return {
         "loc": loc,
@@ -215,12 +266,13 @@ def node_id(relative: str) -> str:
     return hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
 
 
-def build() -> dict[str, Any]:
+def build(*, local_complexity: bool = False) -> dict[str, Any]:
     """The tree, the metric lens, the incoming count per module, and the import edges.
 
     The app speaks `apiVersion 2.0`: `meta`, `files` with ids, and `lenses.metrics.attributes` keyed by
     that id. A 1.3 map loads its tree and drops every metric, so the version and the keying both matter.
     """
+    peaks = {} if local_complexity else ruff_max_complexity()
     files = [
         path
         for path in tracked_files()
@@ -265,7 +317,8 @@ def build() -> dict[str, Any]:
                 tree = None
             if tree is not None:
                 # - the parser's metrics carry `loc` and `rloc` too, so a Python file has one definition
-                metrics.update(complexity_metrics(source, tree))
+                peak = local_max_complexity(tree) if local_complexity else peaks.get(path.resolve(), 0)
+                metrics.update(complexity_metrics(source, tree, peak))
                 metrics["incoming"] = incoming.get(module_name(path), 0)
         else:
             # - a document or a batch file no parser reads has only the line counts, so the tree map keeps it
@@ -329,8 +382,13 @@ def _roll_up(folder: dict[str, Any], attributes: dict[str, dict[str, Any]]) -> N
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="write cc.json; without it, print the summary")
+    parser.add_argument(
+        "--local-complexity",
+        action="store_true",
+        help="count per-function complexity locally instead of reading ruff, so the map's own number shows",
+    )
     args = parser.parse_args(argv)
-    payload = build()
+    payload = build(local_complexity=args.local_complexity)
     files = sum(1 for node in _walk(payload["files"][0]) if node["type"] == "File")
     if args.write:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
