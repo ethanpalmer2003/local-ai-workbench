@@ -46,6 +46,8 @@ Code work that runs here without a live model.
 
 - [ ] Review the four `__init__.py` files that carry code, then empty them so every init is docstring-only: `scripts/config/models/__init__.py` re-exports 11 names for 19 importers, `scripts/review/__init__.py` holds `MAX_REPORTED`, `scripts/benchmarks/shared/__init__.py` holds `BENCHMARK_SECONDS`, and `scripts/download/models/__init__.py` holds `DOWNLOAD_SECONDS`. Decide per file whether the name belongs at package level or in a named module, move it, rewrite the importers, and keep the file as a package marker so [the import graph](../scripts/shared/import_graph.py) still adds the parent-package edges. Decide whether the models package needs a public re-export module or direct catalog imports. Add a deterministic review check that parses every `__init__.py` and fails on any node after its module docstring, with a test and the usual section registration, so the convention cannot drift. ~2-3 h
 
+- [ ] Separate the prose filter's two questions: the predicate returns True for every non-Python path, so `code_changes` holds paths that were never judged and exit 4 ("no code change") fires only for a pure-Python prose set. Decide whether to rename the list, filter to `.py` before that exit, or return a tri-state, and keep the live `.bat` route to `test_bat_launchers` working. The module check stays the owner of "names a module". [Selector](../scripts/tests/scoped_selection.py), [prose filter](../scripts/shared/code_changes.py). ~1 h
+
 ## Nice to have, deferred
 Quality comparisons and swaps that wait on time, a release or an install. Not failures.
 
