@@ -39,7 +39,7 @@ No check reads these yet. A row moves to `Guarded` when a guard lands, linked to
 | --- | --- | --- |
 | A list keeps an entry that was meant to be removed | A line filter that silently matches nothing | Grep the text after the removal, and make the filter assert the count it expects before it writes |
 | A commit that a hook refused still reads as a success, and the new commit is missing | `git commit ...; git log` reports the exit code of the last command in the chain | Run the commit alone, or chain with `&&`, then confirm `git log --oneline -1` names the new commit |
-| Every `pwsh` call costs 20-40 s | An unbounded glob or listing over the whole tree | `Select-Object -First N`, `-Name`, or scope the path to one folder |
+| A `pwsh` call that lists the whole tree costs 20-40 s | An unbounded glob or listing over the whole tree | `Select-Object -First N`, `-Name`, or scope the path to one folder |
 | The same command re-run three times with the same failure | No root cause was named before the retry | Stop, read the message once, name the cause, then change the command |
 | Re-ran an 80 s suite to read a number that scrolled past | stdout treated as the record instead of the artifact | Read `artifacts/summary.json` and the closing `[SUITE]`/`[OUTPUT]` lines |
 | A new test fails on first run against the author's own helper | Asserted an imagined outcome instead of tracing the logic | Hand-trace the kept and removed sets, then assert the exact list |
@@ -54,4 +54,4 @@ No check reads these yet. A row moves to `Guarded` when a guard lands, linked to
 | A rewrite replaced nothing, and its exit code still said success | The generated rule file was written in text mode, so every line carried a CR and no pattern matched | Compare an object id before and after, never the exit code alone |
 
 - A failing call is not a repository defect: look for its class above before retrying, and add a row when none fits. A retry of the same command is not a fix.
-- Harness-specific symptoms - sandbox denials, low-integrity labels, the 60 s foreground cap, heredocs, `python -c` quoting and a long silent run - stay in [the harness page](DEEPSEEK-HARNESS.md), which owns how this host behaves rather than how a step went wrong.
+- Harness-specific symptoms - sandbox denials, low-integrity labels, the 60 s foreground cap, heredocs, `python -c` quoting and a long silent run - stay in [the harness page](HARNESS.md), which owns how this host behaves rather than how a step went wrong. The vendor mechanics stay in [DeepSeek Harness](DEEPSEEK-HARNESS.md) and [Codex](CODEX-HARNESS.md).

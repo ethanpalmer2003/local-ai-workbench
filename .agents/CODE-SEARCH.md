@@ -40,6 +40,11 @@ post-commit` writes the hook into a fresh clone.
    `~/.local/bin` shim points at, `graphify` updates as a uv tool, and the two DSH bundles through
    [plugin_manager](../.agents/DEEPSEEK-HARNESS.md).
 
+The dsh Graphify bundle needs the plugin cloned (`QuantumKuba/dsh-graphify-plugin`) and then
+`npm install --omit=dev`: a tarball or link install cannot import `@deepseek-ai/schemastery`. Its graph sits in
+`graphify-out/` at the root, the canonical path its MCP server requires and `.gitignore` keeps untracked. A
+code-only rebuild needs no model.
+
 Semantic ranking exists but is unused. `CBM_SEMANTIC_ENABLED` gates a pass that `index_repository --mode
 full|moderate` runs and `fast` skips. It saves per-token vectors weighted by IDF and scores per keyword with a
 minimum cosine, no model file and no server. The `cbm_*` tools never send `semantic_query`, and on `http_ready`

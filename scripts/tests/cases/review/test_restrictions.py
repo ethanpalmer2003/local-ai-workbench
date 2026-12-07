@@ -60,6 +60,7 @@ class RestrictionCommandTests(unittest.TestCase):
         printed = out.getvalue()
         self.assertEqual(status, 0)
         self.assertIn(f"### Failures ({restrictions.FAILURES.as_posix()})", printed)
-        self.assertIn(f"### Harness rules ({restrictions.HARNESS.as_posix()})", printed)
-        # - the numbering continues across the three owners rather than restarting
-        self.assertNotIn("\n 1. Every `pwsh` call", printed)
+        for page in restrictions.HARNESS_PAGES:
+            self.assertIn(f"({page.as_posix()})", printed)
+        # - the numbering continues across the pages rather than restarting
+        self.assertNotIn("\n 1. A denial is a policy", printed)

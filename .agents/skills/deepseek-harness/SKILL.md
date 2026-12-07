@@ -5,14 +5,14 @@ description: Use when a DeepSeek Harness tool call is denied, a Windows path fai
 
 # DeepSeek Harness on Windows
 
-Load the full note before diagnosing: [DEEPSEEK-HARNESS.md](../../DEEPSEEK-HARNESS.md).
+Load both notes before diagnosing: [HARNESS.md](../../HARNESS.md) owns the generic facts (denials, `0700` temp directories, Low labels, shell quoting), and [DEEPSEEK-HARNESS.md](../../DEEPSEEK-HARNESS.md) owns the dsh preset, the 60 s cap and the search billing.
 
 ## Decision order
 
-1. Is the denial a **path ACL** or a **permission preset**? A folder that writes fine elsewhere but not here usually has a `Mandatory Label\Low`, not an ACL deny. Check with `icacls <path>`. Repair with [fix_low_integrity.ps1](../../../scripts/tools/diagnostics/fix_low_integrity.ps1).
-2. Is it a **piped child process**? Confined runs deny the pipe `platform.win32_ver` and numpy imports use, so the model-free suite drops from full count to a lower number without any real failure.
-3. Is it a **temp directory**? `tempfile.mkdtemp` creates mode 0700, whose DACL excludes a restricted token. Use `CasePaths.temporary_directory` instead.
-4. Is it the **tool call itself**? No multi-line Python through `pwsh -Command` and no `@(@('a','b'))` pair arrays. Run a scratch script or use the file-edit tool.
+1. A path that writes elsewhere but not here is usually `Mandatory Label\Low`, not an ACL deny: [low integrity](../../ELECTRON-LOW-INTEGRITY-CRASH.md).
+2. A confined run that drops piped child processes is the `workspace-write` difference: [DeepSeek Harness](../../DEEPSEEK-HARNESS.md).
+3. A scratch directory a confined run cannot write is the `0700` DACL: [harness](../../HARNESS.md).
+4. A tool call that mangles its quoting is the shell rule: [harness](../../HARNESS.md).
 
 ## Reporting
 

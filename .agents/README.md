@@ -14,7 +14,8 @@ links here rather than restating a rule.
 | Picking a skill | [SKILLS.md](SKILLS.md) |
 | Reading an agent's hard limits | [RESTRICTIONS.md](RESTRICTIONS.md) |
 | A step failed and would repeat | [FAILURES.md](FAILURES.md) |
-| A harness tool call was denied | [DEEPSEEK-HARNESS.md](DEEPSEEK-HARNESS.md) |
+| A harness tool call was denied, or the sandbox behaved oddly | [HARNESS.md](HARNESS.md) |
+| Running under DeepSeek dsh | [DEEPSEEK-HARNESS.md](DEEPSEEK-HARNESS.md) |
 | A scan was refused before it ran | [DEEP-SCAN-GUARD.md](DEEP-SCAN-GUARD.md) |
 | Forcing index-first retrieval | [AUTO-RAG.md](AUTO-RAG.md) |
 | Running under Codex | [CODEX-HARNESS.md](CODEX-HARNESS.md) |

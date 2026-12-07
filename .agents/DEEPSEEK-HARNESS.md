@@ -1,19 +1,10 @@
 # DeepSeek Harness on Windows
 
-- Permission is two knobs only: sandbox mode and approval policy, bundled into presets. There is no command allow-list and no "allow always" grant. An approval covers one operation. Switch with `/permission`, set a durable default in Settings → Permissions, or `defaultPreset` in `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` under `@deepseek-ai/dsh-permission-presets`.
-- A denial that looks like a permanent folder ACL is usually a Low mandatory integrity label, which blocks writes and deletes even at full access. Check the object with `icacls <path>`: a `Mandatory Label\Low` line is the cause. Repair with [fix_low_integrity.ps1](../scripts/tools/diagnostics/fix_low_integrity.ps1). Background in [ELECTRON-LOW-INTEGRITY-CRASH.md](ELECTRON-LOW-INTEGRITY-CRASH.md).
-- `tempfile.mkdtemp` and `TemporaryDirectory` create mode 0700. On Windows that DACL excludes a restricted sandbox token, so a confined run cannot create or delete inside the directory it just made. Create scratch directories with `Path.mkdir()`: `CasePaths.temporary_directory`, the pi write-probe and the framework staging directories do.
+Generic shell and sandbox behavior: [harness](HARNESS.md). This page keeps what is specific to dsh.
+
+- Permission is two knobs only: sandbox mode and approval policy, bundled into presets. There is no command allow-list and no "allow always" grant. An approval covers one operation. Switch with `/permission`, set a durable default in Settings -> Permissions, or `defaultPreset` in `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` under `@deepseek-ai/dsh-permission-presets`.
+- A foreground `pwsh` command is capped at 60 s, then promoted to a background job: stop it with `job_kill` rather than reading it, and start anything known to run minutes with `run_in_background`.
 - The model-free suite passes at full access. Under `workspace-write` some tests fail, because the sandbox denies the piped child process that `platform.win32_ver` and scipy's numpy import use.
-- Withdraw a launcher by moving it into `<repo>/trash` `bat/` blocks that only while its integrity label is wrong.
-- Files written by an earlier low-integrity run can stay unreadable (`.pytest_cache`, `tmp*` run directories, which then break the structure review). Repair the label, then remove them.
-- No multi-line Python through `pwsh -Command`, and no `python -c` one-liner carrying quotes, braces or newlines: heredocs break, PowerShell rewrites the quoting, and a bad edit corrupts files. Use a scratch script or the file-edit tool.
-- Staging is the other silent one: stage explicit paths, never `git add -A`. Guards: [failure modes](FAILURES.md).
-- PowerShell flattens `@(@('a','b'))` to two strings, so the loop indexes characters. Use Python for pair lists.
-- PowerShell has no `tail`, `grep`, `head` or `cut`: page with `Select-Object -First/-Last N` and search with `Select-String`.
-- A denial is a policy decision, not a retry prompt: escalate that exact operation once, then report the outcome.
-- Repo search layers: the `dsh-graphify` plugin (clone `QuantumKuba/dsh-graphify-plugin`, then
-  `npm install --omit=dev`. A tarball or link install cannot import `@deepseek-ai/schemastery`) serves the graph
-  built by `graphifyy 0.9.112`. It sits in `graphify-out/` at the root, the canonical path its MCP server requires and `.gitignore` keeps untracked. A code-only rebuild needs no model.
-- A foreground `pwsh` command is capped at 60 s, then promoted to a background job: stop it with `job_kill` rather than reading it, and start anything known to run minutes with `run_in_background`. The time budget for failing and slow calls alike: [failure modes](FAILURES.md).
-- Repo search tooling, its install steps and its measured behavior: [code search](CODE-SEARCH.md).
+- Withdraw a launcher by moving it into `<repo>/trash`: `bat/` blocks that only while its integrity label is wrong, so repair it first ([low integrity](ELECTRON-LOW-INTEGRITY-CRASH.md)).
 - The built-in `web_search` bills a DeepSeek account and answers `402 Insufficient Balance` when that account is empty, whatever model route the conversation uses. An OpenCode subscription cannot pay for it, and neither can `OPENCODE_ENABLE_EXA` or `opencode.json`, which configure the OpenCode CLI rather than this harness. Searching goes through the Exa MCP instead: the profile bundle `%USERPROFILE%\.dsh\bundles\exa-mcp` mounts `https://mcp.exa.ai/mcp` and exposes `mcp__exa__web_search_exa` and `mcp__exa__web_fetch_exa` with no credential. When those tools are absent, `web_fetch` still reaches a Bing query with `format=rss` or the GitHub search API, while DuckDuckGo and Mojeek return captchas. Say a general search is unavailable rather than guessing.
+- Repo search tooling, its install steps and its measured behavior: [code search](CODE-SEARCH.md).

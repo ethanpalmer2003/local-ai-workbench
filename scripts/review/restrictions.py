@@ -1,9 +1,10 @@
 """Print the agent restrictions, read from their owners instead of restated here.
 
-`python -m scripts.review.checks.restrictions` numbers every row of the enforced-limit table in
+`python -m scripts.review.restrictions` numbers every row of the enforced-limit table in
 [.agents/RESTRICTIONS.md]. `--all` adds the process-failure rows from [.agents/FAILURES.md] and the
-harness rules from [.agents/DEEPSEEK-HARNESS.md]. The prose stays in those files. This command only
-renders it, so it reads and never judges, and always exits 0.
+harness rules from [.agents/HARNESS.md], [.agents/DEEPSEEK-HARNESS.md] and [.agents/CODEX-HARNESS.md].
+The prose stays in those files. This command only renders it, so it reads and never judges, and always
+exits 0.
 """
 
 import argparse
@@ -16,7 +17,7 @@ from scripts.config import project_config as project_cfg
 
 RESTRICTIONS = Path(".agents/RESTRICTIONS.md")
 FAILURES = Path(".agents/FAILURES.md")
-HARNESS = Path(".agents/DEEPSEEK-HARNESS.md")
+HARNESS_PAGES = (Path(".agents/HARNESS.md"), Path(".agents/DEEPSEEK-HARNESS.md"), Path(".agents/CODEX-HARNESS.md"))
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 DASHES = re.compile(r":?-+:?")
 
@@ -75,16 +76,19 @@ def print_tables(path: Path, start: int = 1) -> int:
 
 
 def print_harness(start: int = 1) -> int:
-    """The harness page's rule bullets as they are written, since its prose is already the owner."""
-    print(f"\n### Harness rules ({HARNESS.as_posix()})")
-    rules = [
-        line.removeprefix("- ")
-        for line in (project_cfg.BASE_DIR / HARNESS).read_text(encoding="utf-8-sig").splitlines()
-        if line.startswith("- ")
-    ]
-    for offset, rule in enumerate(rules):
-        print(f"{start + offset:2}. {rule}")
-    return len(rules)
+    """The harness pages' rule bullets as they are written, since their prose is already the owner."""
+    printed = start - 1
+    for page in HARNESS_PAGES:
+        print(f"\n### {page.stem.replace('-', ' ').title()} ({page.as_posix()})")
+        rules = [
+            line.removeprefix("- ")
+            for line in (project_cfg.BASE_DIR / page).read_text(encoding="utf-8-sig").splitlines()
+            if line.startswith("- ")
+        ]
+        for rule in rules:
+            printed += 1
+            print(f"{printed:2}. {rule}")
+    return printed - start + 1
 
 
 def main(argv: list[str] | None = None) -> int:
