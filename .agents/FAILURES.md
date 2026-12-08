@@ -2,6 +2,7 @@
 
 - Two kinds of blocker. A content failure (written code, a document, a generated file) is caught by the suite and the gate, so it blocks a commit or a push. A process failure (how a step is run, read or moved around the repo with) has no natural check, so it is recorded here with the symptom and its replacement.
 - When a step fails, name its root cause before continuing, and add a deterministic guard when one exists. A rule alone is the fallback, never the first answer.
+- A routine operation that needs hand edits across more than one layer is a process failure even when it finishes. The tooling gap is the root cause, so it gets a row here and a TODO for the guard. A model swap, rename or move that should be one command is the common case.
 - Rows live under one of two sections. **Guarded** means a check, policy, gate section or shared helper refuses the mistake without anyone remembering the rule. **Unguarded** means the replacement is a rule a reader follows, so it can still be repeated. A row moves up the day a guard lands, and links the file that holds it.
 
 ## Guarded
@@ -52,6 +53,7 @@ No check reads these yet. A row moves to `Guarded` when a guard lands, linked to
 | A rule was adopted for future cases while existing cases kept the old form | The change treated the new rule as advice, and effort decided the split | [review](REVIEW.md) asks the reader question, and the same change must convert every existing instance |
 | A pending choice or demo sat in the body, and the user had to ask where it was | The reply read as a report, so the closing section was never added | [AGENTS.md](../AGENTS.md) owns the closing-section rule |
 | A rewrite replaced nothing, and its exit code still said success | The generated rule file was written in text mode, so every line carried a CR and no pattern matched | Compare an object id before and after, never the exit code alone |
+| A routine model swap took hand edits in the launcher, a report tool, tests and docs | `model_admin` rewrites label strings, but a llama.cpp profile stores a basename and assumes `coding_models`, so a cross-owner move cannot resolve its weights | [TODO](../notes/TODO.md): store the catalog label in `LLMProfile` and resolve it with `model_cfg.path`. Until that guard lands, record a cross-owner swap here before the manual edits |
 
 - A failing call is not a repository defect: look for its class above before retrying, and add a row when none fits. A retry of the same command is not a fix.
 - Harness-specific symptoms - sandbox denials, low-integrity labels, the 60 s foreground cap, heredocs, `python -c` quoting and a long silent run - stay in [the harness page](HARNESS.md), which owns how this host behaves rather than how a step went wrong. The vendor mechanics stay in [DeepSeek Harness](DEEPSEEK-HARNESS.md) and [Codex](CODEX-HARNESS.md).

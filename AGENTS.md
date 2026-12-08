@@ -24,7 +24,7 @@
 - Never create or edit issues, pull requests or discussions outside this account.
 - Respect explicit test deferrals. A TODO or saved result never authorizes a live test.
 - Fix a defect in code already being touched, then and there. Record a larger unrelated fix as a TODO entry.
-- A failed step names its root cause and the guard that stops it repeating. Process failures: [failure modes](.agents/FAILURES.md).
+- A failed step names its root cause and the guard that stops it repeating. A routine operation that needs hand edits across layers is a failure, not a long task. Process failures: [failure modes](.agents/FAILURES.md).
 - A broken or blocked claim names the date and the version or commit it was measured on, so a reader can tell a live fault from a stale one.
 - Each invocation uses its current tool policy. Earlier approval does not change later defaults.
 - Before native/GPU work or servers, state execution context via `scripts.launchers.runtime.execution_context` and record it beside the evidence.
