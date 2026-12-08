@@ -5,8 +5,10 @@ the harness discards and the scan guard refuses to walk.
 
 ## Shared policies
 
-[policies/](policies) holds the harness-agnostic decisions: [deep_scan.js](policies/deep_scan.js),
-[full_runs.js](policies/full_runs.js), [launcher_scripts.js](policies/launcher_scripts.js),
+[policies/](policies) holds the harness-agnostic decisions: [commit_chain.js](policies/commit_chain.js),
+[deep_scan.js](policies/deep_scan.js), [destructive_git.js](policies/destructive_git.js),
+[full_runs.js](policies/full_runs.js), [inline_python.js](policies/inline_python.js),
+[job_wait.js](policies/job_wait.js), [launcher_scripts.js](policies/launcher_scripts.js),
 [output_pipes.js](policies/output_pipes.js), [probe_scripts.js](policies/probe_scripts.js) and
 [retrieval_gate.js](policies/retrieval_gate.js). Each takes tool name and input, reads no harness API, and returns
 a reason string or a boolean, so an adapter only translates that answer into its host's denial. Behavior:
@@ -27,7 +29,7 @@ start imports it. An edit reaches the next start, not the running one.
 
 ## OpenCode adapter
 
-[opencode/guards](opencode/guards/index.js) registers all six policies through the OpenCode V2 hooks
+[opencode/guards](opencode/guards/index.js) registers every shared policy through the OpenCode V2 hooks
 (`session.prompt`, `tool.execute.before`, `tool.execute.after`, `session.context`). OpenChamber runs the OpenCode
 server, so the one adapter covers both clients. Load it by path in `opencode.json(c)`:
 
@@ -66,7 +68,7 @@ Web search comes from the Exa MCP server at `https://mcp.exa.ai/mcp`, which need
 ## Command Code adapter
 
 [commandcode/guards](commandcode/guards/index.js) is a mod for the Command Code desktop app and CLI. It registers the
-same four policies through `transformInput`, `beforeToolCall`, `afterToolCall`, `onSessionStart` and `onStop`, and
+same policies through `transformInput`, `beforeToolCall`, `afterToolCall`, `onSessionStart` and `onStop`, and
 renames Command Code's tools (`powershell`, `shell_command`, `write_file`, `edit_file`, `glob`, `grep`) into the
 vocabulary the policies read. The registry only loads it when a settings file names it, so the machine's local
 `.commandcode/settings.local.json` carries the path:

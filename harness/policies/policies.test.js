@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { scanRefusal, unboundedScan } from './deep_scan.js';
+import { commitChainRefusal } from './commit_chain.js';
 import { destructiveGitRefusal } from './destructive_git.js';
 import { fullRunRefusal } from './full_runs.js';
 import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.js';
+import { jobWaitRefusal } from './job_wait.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { LONG_MS, outsideScript, probeRefusal } from './probe_scripts.js';
@@ -99,6 +101,26 @@ test('a destructive git command is refused, and a read-only one is not', () => {
   assert.equal(destructiveGitRefusal(shell('git status --short')), '');
   assert.equal(destructiveGitRefusal(shell('git log --oneline -1')), '');
   assert.equal(destructiveGitRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+});
+
+test('a commit chained with a separator that hides its exit is refused', () => {
+  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  assert.notEqual(commitChainRefusal(shell('git commit -m msg; git log -1')), '');
+  assert.notEqual(commitChainRefusal(shell('git commit -m msg | Tee-Object log')), '');
+  assert.notEqual(commitChainRefusal(shell('git commit -m msg || true')), '');
+  assert.equal(commitChainRefusal(shell("git commit -m 'fix; thing'")), '');
+  assert.equal(commitChainRefusal(shell('git commit -m msg && git log -1')), '');
+  assert.equal(commitChainRefusal(shell('git log -1; git commit -m msg')), '');
+  assert.equal(commitChainRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+});
+
+test('a blocking job wait is refused, reading a finished job is not', () => {
+  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  assert.notEqual(jobWaitRefusal(shell('Wait-Job -Id $job')), '');
+  assert.notEqual(jobWaitRefusal(shell('Receive-Job -Id $job -Wait -AutoRemoveJob')), '');
+  assert.equal(jobWaitRefusal(shell('Receive-Job -Id $job')), '');
+  assert.equal(jobWaitRefusal(shell('Get-Job')), '');
+  assert.equal(jobWaitRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
 });
 
 test('a probe script outside the repository is refused, one inside is allowed', () => {
