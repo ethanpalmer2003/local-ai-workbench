@@ -1,14 +1,32 @@
 """Run the test classes the change reaches, or every class with `--all` and at the push stage."""
 
 import sys
+import unittest
+from collections.abc import Sequence
 
 from scripts.shared import consent
 from scripts.shared.code_changes import python_code_changed
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.timing import timed
 from scripts.tests.cases.suites import frameworks_smoke
-from scripts.tests.registry import TEST_CLASSES
-from scripts.tests.scoped_selection import select_test_classes
+
+
+class _Roster(Sequence[type[unittest.TestCase]]):
+    """The test classes, imported only when the selection actually needs them.
+
+    A prose-only change exits before the roster is read, so the 250-odd test modules stay unimported.
+    """
+
+    def __getitem__(self, index: int) -> type[unittest.TestCase]:
+        from scripts.tests.registry import TEST_CLASSES
+
+        return TEST_CLASSES[index]
+
+    def __len__(self) -> int:
+        from scripts.tests.registry import TEST_CLASSES
+
+        return len(TEST_CLASSES)
+
 
 if __name__ == "__main__":
     if consent.full_run_refused("scripts.tests.run", sys.argv[1:]):
@@ -42,12 +60,16 @@ if __name__ == "__main__":
         except GitError as error:
             print(f"[FAIL] git could not report the change: {error}", flush=True)
             raise SystemExit(1) from None
+        from scripts.tests.scoped_selection import select_test_classes
+
         selection = select_test_classes(
-            TEST_CLASSES, full="--all" in arguments or "--push" in arguments, change_set=change_set, staged=committing
+            _Roster(), full="--all" in arguments or "--push" in arguments, change_set=change_set, staged=committing
         )
-        print(f"[SCOPE] {len(selection.kept)} of {len(TEST_CLASSES)} test classes ({selection.reason})", flush=True)
         if not selection.kept:
             # - a change set with no Python module runs nothing. Pytest with no node ids would collect all
-            print("[SCOPE] nothing to run; pass --all for every class", flush=True)
+            print(f"[SCOPE] nothing to run: {selection.reason}; pass --all for every class", flush=True)
             raise SystemExit(0)
-        raise SystemExit(frameworks_smoke.main(extra_classes=selection.kept, reason=selection.reason))
+        kept = tuple(selection.kept)
+        total = len(kept) + len(selection.dropped)
+        print(f"[SCOPE] {len(kept)} of {total} test classes ({selection.reason})", flush=True)
+        raise SystemExit(frameworks_smoke.main(extra_classes=kept, reason=selection.reason))

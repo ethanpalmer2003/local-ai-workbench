@@ -20,6 +20,7 @@ through `subprocess`, `runpy` or `open` are not tracked. The full pre-push run c
 """
 
 import unittest
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -56,13 +57,13 @@ TestClass = type[unittest.TestCase]
 class Selection:
     """The classes to run, the ones skipped, and the reason for the selection."""
 
-    kept: tuple[TestClass, ...]
-    dropped: tuple[TestClass, ...]
+    kept: Sequence[TestClass]
+    dropped: Sequence[TestClass]
     reason: str
 
 
 def select_test_classes(
-    test_classes: tuple[TestClass, ...],
+    test_classes: Sequence[TestClass],
     *,
     full: bool = False,
     change_set: list[str] | None = None,
@@ -133,7 +134,7 @@ def _depth_and_reach(
         depth, reachable = depth + 1, deeper
 
 
-def _build_selection(test_classes: tuple[TestClass, ...], reachable: set[str], reason: str) -> Selection:
+def _build_selection(test_classes: Sequence[TestClass], reachable: set[str], reason: str) -> Selection:
     """Split `test_classes` into kept and dropped sets by checking whether each class's module was reached."""
     # Match each test class by the module it is defined in.
     kept = tuple(test_class for test_class in test_classes if test_class.__module__ in reachable)
