@@ -166,6 +166,16 @@ class ModelAdminTests(unittest.TestCase):
         self.assertIn(f"{old.path.name} -> {new.path.name}", text)
         self.assertIn("[Dry run]", text)
 
+    def test_model_sync_warnings_do_not_fail_a_completed_change(self):
+        result = model_admin.subprocess.CompletedProcess([], 1, "[WARN] Unreferenced: private.bin\n", "")
+        with patch.object(model_admin.subprocess, "run", return_value=result):
+            self.assertEqual(model_admin.run_model_sync(), 0)
+
+    def test_model_sync_failure_still_fails(self):
+        result = model_admin.subprocess.CompletedProcess([], 1, "[FAIL] catalog mismatch\n", "")
+        with patch.object(model_admin.subprocess, "run", return_value=result):
+            self.assertEqual(model_admin.run_model_sync(), 1)
+
 
 class DigestRecordingTests(unittest.TestCase):
     def _model(self, root: Path, label: str, content: bytes) -> ModelDownload:

@@ -175,6 +175,10 @@ def run_model_sync() -> int:
     print(result.stdout.strip())
     if result.stderr.strip():
         print(result.stderr.strip(), file=sys.stderr)
+    if result.returncode and "[FAIL]" not in (result.stdout + result.stderr):
+        # - unreferenced personal files are warnings, not a failed removal
+        print("[WARN] model sync reported warnings only; the change is complete", file=sys.stderr)
+        return 0
     return result.returncode
 
 

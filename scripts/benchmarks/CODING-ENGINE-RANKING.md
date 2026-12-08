@@ -36,6 +36,10 @@ the pair runs again.
 
 Mainline b12602 loaded the `Mainline_Support` copy and answered nothing. B12651 runs it, so its row is new.
 
+The Swift-tuned Inkling 2 Mini pair was retired on 2026-12-08. Its profiles and INI are in
+`../../launchers/llamacpp/retired/profiles.py` and `../../config/llamacpp/retired/swift-inkling.ini`, and
+the weights are in `trash/`.
+
 ## What to run
 
 1. Default coding engine: llama.cpp `vulkan`, the rolling build. It wins the 27B median and supports the widest set
