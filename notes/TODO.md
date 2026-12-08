@@ -50,6 +50,8 @@ Code work that runs here without a live model.
 
 - [ ] Separate the prose filter's two questions: the predicate returns True for every non-Python path, so `code_changes` holds paths that were never judged and exit 4 ("no code change") fires only for a pure-Python prose set. Decide whether to rename the list, filter to `.py` before that exit, or return a tri-state, and keep the live `.bat` route to `test_bat_launchers` working. The module check stays the owner of "names a module". [Selector](../scripts/tests/scoped_selection.py), [prose filter](../scripts/shared/code_changes.py). ~1 h
 
+- [ ] Stop repeating the commit gate at push and take the index rebuild off the prompt: a docs-only push runs the same prose sections the scoped gate just passed on that commit, and the post-commit codebase-memory rebuild adds 4.6 s to every commit. Reuse a green commit-stage gate log for sections whose inputs are unchanged and run only the deferred types, inventory, dead code and advisories, falling back to every section when the log is absent, the tree is dirty or a fingerprint differs. For the index, skip codebase-memory when the commit changes no file it indexes, or detach it with a lock like graphify. The suite already exits when no Python changed. [Checks](../.agents/CHECKS.md), [refresh](../scripts/tools/refresh_index.py), [staleness](../scripts/shared/staleness.py). ~1-2 h
+
 ## Nice to have, deferred
 Quality comparisons and swaps that wait on time, a release or an install. Not failures.
 

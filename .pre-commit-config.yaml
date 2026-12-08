@@ -38,6 +38,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        verbose: true
         stages: [pre-commit]
       - id: suite-scoped
         name: model-free suite (scoped)
@@ -45,6 +46,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        verbose: true
         stages: [pre-commit]
       # - the push level: every section and every class when Python changed, prose only when it did not
       - id: gate-full
@@ -53,6 +55,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        verbose: true
         stages: [pre-push]
       - id: suite-full
         name: model-free suite (push)
@@ -60,6 +63,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        verbose: true
         stages: [pre-push]
       # Both code indexes are snapshots and nothing watches the tree, so the commit that moves code
       # is what refreshes them. A docs-only commit rebuilds the call graph and skips graphify.
