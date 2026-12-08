@@ -1,10 +1,13 @@
 """Run the test classes the change reaches, or every class with `--all` and at the push stage."""
 
+import json
 import sys
 import unittest
 from collections.abc import Sequence
+from pathlib import Path
 from typing import overload
 
+from scripts.config import project_config as project_cfg
 from scripts.shared import consent
 from scripts.shared.code_changes import python_code_changed
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
@@ -34,6 +37,46 @@ class _Roster(Sequence[type[unittest.TestCase]]):
         return len(TEST_CLASSES)
 
 
+def _class_name(test_class: type[unittest.TestCase]) -> str:
+    return f"{test_class.__module__}.{test_class.__qualname__}"
+
+
+def _stamp_path() -> Path:
+    return project_cfg.STATE_DIR / "cache" / "shared" / "suite-stamp.json"
+
+
+def write_suite_stamp(classes: Sequence[type[unittest.TestCase]], changed: list[str]) -> None:
+    """Record the commit-stage classes that passed, for the push stage to skip on the same tree."""
+    from scripts.shared import file_sets
+
+    tree = (file_sets.git_text_or_none("write-tree") or "").strip()
+    if not tree:
+        return
+    payload = {"tree": tree, "changed": sorted(set(changed)), "classes": sorted(_class_name(item) for item in classes)}
+    path = _stamp_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def committed_classes(changed: list[str]) -> set[str]:
+    """The classes a green commit-stage run covered for this exact tree and path set."""
+    from scripts.shared import file_sets
+
+    try:
+        if file_sets.changed_since_head():
+            return set()
+    except file_sets.GitError:
+        return set()
+    tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
+    try:
+        payload = json.loads(_stamp_path().read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    if payload.get("tree") != tree or sorted(payload.get("changed") or []) != sorted(set(changed)):
+        return set()
+    return {str(name) for name in payload.get("classes") or []}
+
+
 if __name__ == "__main__":
     if consent.full_run_refused("scripts.tests.run", sys.argv[1:]):
         print(
@@ -52,9 +95,11 @@ if __name__ == "__main__":
         # - --push is the pre-push stage: every class when a code change is unpushed, none when only
         #   comments, docstrings or prose are, through the same filter the commit stage applies
         try:
-            python_changed = python_code_changed(changed_since_upstream())
+            upstream_changed = changed_since_upstream()
+            python_changed = python_code_changed(upstream_changed)
         except (GitError, NoUpstreamError):
             # No baseline is no evidence, so the push stage runs every class rather than none
+            upstream_changed = []
             python_changed = True
         if pushing and not python_changed:
             print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
@@ -77,7 +122,19 @@ if __name__ == "__main__":
             raise SystemExit(0)
         kept = tuple(selection.kept)
         total = len(kept) + len(selection.dropped)
+        if pushing:
+            reused = committed_classes(upstream_changed)
+            if reused:
+                before = len(kept)
+                kept = tuple(item for item in kept if _class_name(item) not in reused)
+                print(f"[SUITE] reusing {before - len(kept)} class(es) green at commit", flush=True)
+                if not kept:
+                    print("[SUITE] every class was green at commit; nothing to rerun", flush=True)
+                    raise SystemExit(0)
         print(f"[SCOPE] {len(kept)} of {total} test classes ({selection.reason})", flush=True)
         from scripts.tests.cases.suites import frameworks_smoke
 
-        raise SystemExit(frameworks_smoke.main(extra_classes=kept, reason=selection.reason))
+        status = frameworks_smoke.main(extra_classes=kept, reason=selection.reason)
+        if status == 0 and committing:
+            write_suite_stamp(kept, change_set or [])
+        raise SystemExit(status)

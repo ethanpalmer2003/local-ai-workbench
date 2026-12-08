@@ -629,7 +629,17 @@ def _package_summary() -> dict[str, int] | None:
     return counts
 
 
-def full_gate(argv: list[str] | None = None) -> int:
+def _without_reused(sections: list[Section], reuse: set[str] | None) -> list[Section]:
+    """Drop the sections a green commit-stage run already covered, naming them once."""
+    if not reuse:
+        return sections
+    skipped = sorted(section.name for section in sections if section.name in reuse)
+    if skipped:
+        print(f"[GATE] reusing {len(skipped)} section(s) green at commit: {', '.join(skipped)}", flush=True)
+    return [section for section in sections if section.name not in reuse]
+
+
+def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> int:
     """Run every section. --all and an empty change set both land here."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
@@ -734,7 +744,7 @@ def full_gate(argv: list[str] | None = None) -> int:
             Section("deptry", "", declaration_check, report_declaration),
         ]
     )
-    run_and_report(sections, args.summary)
+    run_and_report(_without_reused(sections, reuse), args.summary)
 
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
@@ -781,9 +791,10 @@ def main(argv: list[str] | None = None) -> int:
     prose_only = pushing and not any(path.endswith(".py") for path in changed)
     if prose_only:
         print("[PUSH] no Python change since upstream; prose sections only", flush=True)
+    reuse = committed_sections(changed) if pushing else None
     if prose_only or (not pushing and not forced and changed):
-        return touched_gate(argv, changed, pushing=pushing, reuse=committed_sections(changed) if pushing else None)
-    return full_gate(argv)
+        return touched_gate(argv, changed, pushing=pushing, reuse=reuse)
+    return full_gate(argv, reuse=reuse)
 
 
 if __name__ == "__main__":

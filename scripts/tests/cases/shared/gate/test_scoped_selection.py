@@ -441,5 +441,53 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
 
+class SuiteStampTests(unittest.TestCase):
+    class One(unittest.TestCase):
+        pass
+
+    class Two(unittest.TestCase):
+        pass
+
+    def _run(self, stamp: Path, tree: str, changed: list[str], uncommitted: list[str]) -> set[str]:
+        from scripts.shared import file_sets
+        from scripts.tests import run
+
+        with (
+            patch.object(run, "_stamp_path", return_value=stamp),
+            patch.object(file_sets, "git_text_or_none", return_value=tree),
+            patch.object(file_sets, "changed_since_head", return_value=uncommitted),
+        ):
+            return run.committed_classes(changed)
+
+    def test_a_green_commit_stamp_is_reused_for_the_same_tree_and_paths(self):
+        from scripts.shared import file_sets
+        from scripts.tests import run
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            stamp = Path(folder) / "suite-stamp.json"
+            with (
+                patch.object(run, "_stamp_path", return_value=stamp),
+                patch.object(file_sets, "git_text_or_none", return_value="abc"),
+            ):
+                run.write_suite_stamp([self.One], ["notes/TODO.md"])
+            reused = self._run(stamp, "abc", ["notes/TODO.md"], [])
+        self.assertEqual(reused, {f"{self.One.__module__}.{self.One.__qualname__}"})
+
+    def test_a_different_tree_or_path_set_is_not_reused(self):
+        from scripts.shared import file_sets
+        from scripts.tests import run
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            stamp = Path(folder) / "suite-stamp.json"
+            with (
+                patch.object(run, "_stamp_path", return_value=stamp),
+                patch.object(file_sets, "git_text_or_none", return_value="abc"),
+            ):
+                run.write_suite_stamp([self.One, self.Two], ["notes/TODO.md"])
+            self.assertEqual(self._run(stamp, "def", ["notes/TODO.md"], []), set())
+            self.assertEqual(self._run(stamp, "abc", ["notes/OTHER.md"], []), set())
+            self.assertEqual(self._run(stamp, "abc", ["notes/TODO.md"], ["notes/OTHER.md"]), set())
+
+
 if __name__ == "__main__":
     unittest.main()

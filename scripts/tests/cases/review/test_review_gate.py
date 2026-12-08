@@ -470,11 +470,12 @@ class GateScopeTests(unittest.TestCase):
 
         with (
             patch.object(gate, "changed_since_upstream", return_value=["scripts/shared/consent.py"]),
+            patch.object(gate, "committed_sections", return_value=set()),
             patch.object(gate, "touched_gate") as touched,
             patch.object(gate, "full_gate", return_value=0) as full,
         ):
             self.assertEqual(gate.main(["--push"]), 0)
-        full.assert_called_once_with([])
+        full.assert_called_once_with([], reuse=set())
         touched.assert_not_called()
 
     def test_formatting_targets_the_change_and_drops_a_deleted_file(self):
