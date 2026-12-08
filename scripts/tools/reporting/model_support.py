@@ -12,11 +12,13 @@ import subprocess
 import urllib.error
 import urllib.request
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import catalog
+from scripts.config.models.gguf_metadata import inspect_metadata
 from scripts.config.models.types import ModelDownload
 from scripts.launchers import launcher_config as launcher_cfg
 from scripts.launchers.llamacpp.llamacpp_profiles import ALL_LLAMACPP_PROFILES
@@ -169,13 +171,98 @@ def architecture_report(path: Path, commit: str | None = None) -> tuple[str, str
     return architecture, commit, architecture in fetch_architectures(commit)
 
 
+@dataclass(frozen=True)
+class FitRow:
+    n_cpu_moe: int
+    gpu_bytes: int
+
+
+@dataclass(frozen=True)
+class FitReport:
+    blocks: int
+    total_bytes: int
+    budget_bytes: int
+    rows: list[FitRow]
+
+
+def fit_report(tensors: Iterable[tuple[str, int]], total_bytes: int, vram_gb: float, headroom_gb: float) -> FitReport:
+    """Per-block expert split for `--n-cpu-moe`, from a GGUF tensor index.
+
+    `tensors` pairs each tensor name with its byte offset. The next offset ends the tensor, so alignment
+    padding is counted and the total is a slight over-estimate, which is safe for a fit check. A shard
+    with no `blk.N` tensor is refused: that is the PLE-only shard, and its weights are already on the CPU.
+    """
+    items = list(tensors)
+    sized = [
+        (name, max(0, (items[index + 1][1] if index + 1 < len(items) else total_bytes) - offset))
+        for index, (name, offset) in enumerate(items)
+    ]
+    layers: dict[int, int] = {}
+    other = 0
+    for name, size in sized:
+        match = re.match(r"blk\.(\d+)\.", name)
+        if match is None:
+            other += size
+            continue
+        layer = int(match.group(1))
+        if "_exps." in name:
+            layers[layer] = layers.get(layer, 0) + size
+        else:
+            other += size
+    if not layers:
+        raise ValueError("no blk.N tensors: point at the main shard, not the PLE-only shard")
+    blocks = max(layers) + 1
+    total = other + sum(layers.values())
+    budget = max(0, int((vram_gb - headroom_gb) * 1_000_000_000))
+    rows = []
+    cpu = 0
+    for n_cpu_moe in range(blocks + 1):
+        rows.append(FitRow(n_cpu_moe, total - cpu))
+        cpu += layers.get(n_cpu_moe, 0)
+    return FitReport(blocks, total, budget, rows)
+
+
+def print_fit(path: Path, report: FitReport, vram_gb: float, headroom_gb: float) -> None:
+    """The rows around the first split that fits, so a safety margin is a visible choice."""
+    print(f"{path.name}: {report.blocks} blocks, {report.total_bytes / 1e9:.2f} GB of weights")
+    print(f"budget: {vram_gb:g} GB - {headroom_gb:g} GB headroom = {report.budget_bytes / 1e9:.2f} GB")
+    first = next((row for row in report.rows if row.gpu_bytes <= report.budget_bytes), None)
+    if first is None:
+        print("No n-cpu-moe value fits; move more experts to the CPU or lower the context.")
+        return
+    start = max(0, first.n_cpu_moe - 2)
+    end = min(len(report.rows), first.n_cpu_moe + 4)
+    table = [
+        (str(row.n_cpu_moe), f"{row.gpu_bytes / 1e9:.2f}", "yes" if row.gpu_bytes <= report.budget_bytes else "no")
+        for row in report.rows[start:end]
+    ]
+    print(render_table(table, ("n-cpu-moe", "GPU GB", "fits")))
+    print(f"first fit: {first.n_cpu_moe}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("name", nargs="?", help="model name or fragment, for example qwen4 or inkling")
     parser.add_argument("--gguf", type=Path, help="read a GGUF header and check it against the installed build")
     parser.add_argument("--commit", help="llama.cpp commit to read instead of the installed build's")
     parser.add_argument("--list", action="store_true", help="print every architecture the build lists")
+    parser.add_argument("--fit", type=Path, help="read a MoE GGUF tensor index and report the n-cpu-moe split")
+    parser.add_argument("--vram-gb", type=float, default=16.0, help="VRAM budget for --fit (default 16)")
+    parser.add_argument("--headroom-gb", type=float, default=1.0, help="VRAM held back for KV and compute (default 1)")
     args = parser.parse_args(argv)
+    chosen = [name for name, value in (("--fit", args.fit), ("--gguf", args.gguf), ("--list", args.list)) if value]
+    if len(chosen) > 1:
+        parser.error(f"choose one of {', '.join(chosen)}")
+    if args.fit:
+        try:
+            inspection = inspect_metadata(args.fit, tensor_index=True)
+            tensors = [(str(item["name"]), int(item["offset"])) for item in inspection["tensor_index"] or []]
+            report = fit_report(tensors, args.fit.stat().st_size, args.vram_gb, args.headroom_gb)
+        except (OSError, ValueError) as error:
+            print(f"[FAIL] {error}")
+            return 1
+        print_fit(args.fit, report, args.vram_gb, args.headroom_gb)
+        return 0
     if args.list or args.gguf:
         try:
             if args.list:

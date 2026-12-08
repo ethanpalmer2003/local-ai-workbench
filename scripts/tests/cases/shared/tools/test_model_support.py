@@ -47,6 +47,31 @@ class ModelSupportTests(unittest.TestCase):
             self.assertEqual(rows[0][2], "Qwen/Qwen4-35B-A3B")
 
 
+class FitReportTests(unittest.TestCase):
+    TENSORS = [
+        ("token_embd.weight", 0),
+        ("blk.0.attn_q.weight", 100_000_000),
+        ("blk.0.ffn_gate_exps.weight", 200_000_000),
+        ("blk.1.attn_q.weight", 1_200_000_000),
+        ("blk.1.ffn_gate_exps.weight", 1_300_000_000),
+        ("output.weight", 2_300_000_000),
+    ]
+
+    def test_experts_leave_the_gpu_by_block(self):
+        report = model_support.fit_report(self.TENSORS, 2_400_000_000, 2.0, 0.0)
+        self.assertEqual(report.blocks, 2)
+        self.assertEqual([row.gpu_bytes for row in report.rows], [2_400_000_000, 1_400_000_000, 400_000_000])
+
+    def test_the_budget_finds_the_first_fitting_split(self):
+        report = model_support.fit_report(self.TENSORS, 2_400_000_000, 1.5, 0.0)
+        first = next(row for row in report.rows if row.gpu_bytes <= report.budget_bytes)
+        self.assertEqual(first.n_cpu_moe, 1)
+
+    def test_a_ple_only_shard_is_refused(self):
+        with self.assertRaises(ValueError):
+            model_support.fit_report([("per_layer_token_embd.weight", 0)], 100, 16.0, 1.0)
+
+
 def _u32(value: int) -> bytes:
     return value.to_bytes(4, "little")
 
