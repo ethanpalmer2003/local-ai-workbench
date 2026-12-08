@@ -393,7 +393,7 @@ def main() -> int:
         help="Remove every launch extraction now, including one a young child may still own; stop the services first.",
     )
     parser.add_argument("--dry-run", action="store_true", help="Report what would be removed.")
-    parser.add_argument("--scratch", action="store_true", help="Only prune loose files in state/temp.")
+    parser.add_argument("--scratch", action="store_true", help="Only prune loose scratch files.")
     args = parser.parse_args()
     if args.scratch:
         count, freed = prune_scratch_files(time.time() - args.days * 86400, args.dry_run)
