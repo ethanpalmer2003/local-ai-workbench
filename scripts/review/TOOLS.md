@@ -15,7 +15,6 @@ Measured on this machine. Only the last two open a model or service. When to run
 | suite | `python -m scripts.tests.run --commit` or `--push`, model-free | about 50 s total |
 | live | `bat/checks/test_live_launchers.bat`, `test_live_backends.bat` | minutes |
 | measure | a benchmark runner | minutes to hours |
-| publish | the overlay's own audit, `--history` and `--scrub` | seconds to a minute |
 
 ## Entry points
 
@@ -31,11 +30,9 @@ Measured on this machine. Only the last two open a model or service. When to run
 | `python -m scripts.tools.stage_runner MODULE [ARGS...]` | wraps one long command in the same bar `--stage-known KEY` takes the range from `stage_times` |
 | ... with `AI_MODEL_CHECKS=1` | adds asset/model checks kept out of regressions |
 | `pre-commit run --all-files` | ruff lint and format, codespell |
-| `python -m scripts.review --scrub` | tree and history scan for private content, through the overlay. Asks first, `--yes` when the user asked for it |
-| the overlay's `tools/private_audit.py [--history]` | the same scan, run directly |
+| the overlay's `tools/private_audit.py` | the tree screen the gate runs, run directly |
 | `python -m scripts.review.lists.jscpd_report` | jscpd verbatim blocks against the reviewed baseline. Needs `frameworks/benchmarks/jscpd` |
 | `python -m scripts.review.checks.similarity --code` | semantic duplicate pairs. Needs the model |
-| `python -m scripts.review --scrub` | tree and history scan for personal terms before publishing |
 | `python -m scripts.benchmarks.audit_timing` | benchmark timing-contract inventory (printed, not gated) |
 | `python -m coverage run -m scripts.tests.run --commit` | line coverage on the commit scope, then `coverage report` |
 

@@ -608,8 +608,6 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> i
     parser.add_argument("--summary", action="store_true", help="one line per section instead of the transcript")
     parser.add_argument("--prune", action="store_true", help="list installed packages nothing imports or declares")
     parser.add_argument("--remove", action="store_true", help="with --prune: uninstall those leftovers")
-    parser.add_argument("--scrub", action="store_true", help="scan the tree and history for personal terms")
-    parser.add_argument(consent.FLAG, action="store_true", help="with --scrub, skip the scan confirmation")
     parser.add_argument(
         "--all",
         action="store_true",
@@ -618,8 +616,6 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> i
     args = parser.parse_args(argv)
     if args.prune:
         return package_audit.main(remove=args.remove)
-    if args.scrub:
-        return run_private_audit(["--scrub", *([consent.FLAG] if args.yes else [])])
 
     counts = _package_summary()
     sections = [
@@ -715,7 +711,7 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> i
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Scope the gate to the change by default. `--all`, `--prune`, `--scrub` or a clean tree run every section.
+    """Scope the gate to the change by default. `--all`, `--prune` or a clean tree run every section.
 
     `--commit` is the pre-commit stage, which judges what it is about to record: the index against `HEAD`,
     so an unstaged edit cannot widen the set and earlier unpushed commits do not run again. `--push` is the
@@ -744,7 +740,7 @@ def main(argv: list[str] | None = None) -> int:
         print("[GATE] this branch has no upstream ref; every section runs", flush=True)
     # - a clean tree is evidence that nothing needs checking, unless a flag asked for the whole gate
     _checked = sorted(set(changed))
-    forced = _flag(argv, "--all") or _flag(argv, "--prune") or _flag(argv, "--scrub")
+    forced = _flag(argv, "--all") or _flag(argv, "--prune")
     if not changed and not forced:
         if baseline:
             print("[GATE] nothing is uncommitted or unpushed; nothing to check, and --all runs every section")

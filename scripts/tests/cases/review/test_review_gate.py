@@ -396,7 +396,7 @@ class GateScopeTests(unittest.TestCase):
             patch.object(private_scan.subprocess, "run") as run,
             redirect_stdout(StringIO()) as output,
         ):
-            self.assertEqual(private_scan.run_private_audit(["--scrub"]), 0)
+            self.assertEqual(private_scan.run_private_audit([]), 0)
         run.assert_not_called()
         self.assertIn("[SKIP]", output.getvalue())
 
@@ -414,31 +414,6 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(command[-1], "notes/TODO.md")
         self.assertEqual(run.call_args.kwargs["cwd"], private_scan.project_cfg.BASE_DIR)
         self.assertIn(str(private_scan.project_cfg.BASE_DIR), run.call_args.kwargs["env"]["PYTHONPATH"])
-
-    def test_a_history_scan_asks_before_reading_every_commit(self):
-        from scripts.review.audit import private_scan
-
-        with (
-            patch.object(private_scan.local_overlay, "private_audit_script", return_value=Path(private_scan.__file__)),
-            patch.object(private_scan.consent, "confirm", return_value=False) as confirm,
-            patch.object(private_scan.subprocess, "run") as run,
-        ):
-            self.assertEqual(private_scan.run_private_audit(["--history"]), 1)
-        confirm.assert_called_once()
-        run.assert_not_called()
-
-    def test_a_history_scan_runs_after_confirmation(self):
-        from scripts.review.audit import private_scan
-
-        with (
-            patch.object(private_scan.local_overlay, "private_audit_script", return_value=Path(private_scan.__file__)),
-            patch.object(private_scan.consent, "confirm", return_value=True),
-            patch.object(private_scan.subprocess, "run") as run,
-        ):
-            run.return_value.returncode = 0
-            self.assertEqual(private_scan.run_private_audit(["--history"]), 0)
-        # - the scan owns its ref scope (`--branches --tags`), so this side adds no flag of its own
-        self.assertEqual(run.call_args.args[0][-1], "--history")
 
     def test_a_prose_only_push_runs_the_touched_sections(self):
         from scripts.review import __main__ as gate
