@@ -59,6 +59,8 @@ Code work that runs here without a live model.
 ## Nice to have, deferred
 Quality comparisons and swaps that wait on time, a release or an install. Not failures.
 
+- [ ] Add a `--fit` report to `model_support` for MoE GGUFs: read the tensor index, sum each block's expert bytes, and print the `n-cpu-moe` range that leaves a VRAM budget. It replaces the inline offset arithmetic used for the Qwen4 swap and makes the next MoE fit one command. [model_support](../scripts/tools/reporting/model_support.py). ~2 h
+
 - [ ] Judge Inkling 2 Mini on harder tasks against the 27B. On 2026-11-23 at 32K, Pi, one repeat, all three local coding tasks passed on both builds: mainline `vulkan` b12651 (f5e6915c2) ran the `Mainline_Support` copy at 32.1, 26.5 and 30.3 s (median 30.3) with 43.0 tok/s decode and 607 prefill, while `unsloth` b12649-mix c7059d6 ran the root copy with DSpark at 28.3, 55.7 and 40.8 s (median 40.8) with 54.1 decode at 80% acceptance and 195 prefill. The 27B's two-task median is 35.2. Hard-task quality is still unmeasured, and mainline still rejects the DSpark drafter on a vocab mismatch. [Ranking](../scripts/benchmarks/CODING-ENGINE-RANKING.md). ~1 h
 
 
