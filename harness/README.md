@@ -6,7 +6,8 @@ the harness discards and the scan guard refuses to walk.
 ## Active harness
 
 This host runs OpenChamber through the OpenCode adapter, and the blockers are built for it. Command Code, dsh
-and Codex are not the current target. [COVERAGE.md](COVERAGE.md) lists what each adapter imports, and
+and Codex are kept but deferred: no adapter of theirs is updated here. [COVERAGE.md](COVERAGE.md) lists what each
+adapter imports, [deferred.yaml](../scripts/config/shared/deferred.yaml) records why, and
 `python -m scripts.tools.reporting.harness_coverage` regenerates it.
 
 ## Shared policies
@@ -22,6 +23,8 @@ a reason string or a boolean, so an adapter only translates that answer into its
 [launcher script](guard-launcher-scripts/DETAIL.md).
 
 ## dsh adapters
+
+dsh is deferred, so these bundles and the [overlay](overlay) copy are kept as they are and not updated.
 
 1. [guard-deep-scan](guard-deep-scan/index.js) refuses a recursive shell scan, `glob` or `grep` over an ignored tree.
 2. [auto-rag](auto-rag/index.js) requires one code-index lookup before ordinary tools, then steers a direct answer

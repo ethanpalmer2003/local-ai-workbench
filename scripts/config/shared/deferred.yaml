@@ -81,12 +81,18 @@
   reason: both lost to the plain Vulkan default on the 27B pair, and their checkouts and builds are archived to trash
   revisit: a patch set rebased on the current llama.cpp wins a paired screen
   source: scripts/config/llamacpp/BUILDS.md
-- thing: Coding harnesses other than Pi (little-coder, ohmypi, nanocoder, DeepSeek Harness)
+- thing: Coding harnesses other than Pi (little-coder, ohmypi, nanocoder)
   kind: work
   cause: unplanned
-  reason: Pi is the client this host uses, so the other launchers and their benchmark arms run only when asked
+  reason: Pi is the local client and Strata's harness runs Pi against its own API, so the other launchers and their benchmark arms are kept and not updated
   revisit: another harness becomes the client again
-  source: notes/TODO.md
+  source: scripts/launchers/llamacpp/README.md
+- thing: Agent harness adapters other than OpenChamber (Command Code, dsh bundles, Codex)
+  kind: work
+  cause: unplanned
+  reason: OpenChamber through the OpenCode adapter is this host's harness, so the other policy adapters, the dsh overlay copy and their notes stay in place without updates
+  revisit: another agent harness becomes the daily one
+  source: harness/README.md
 - thing: ASR test execution, Handy and Kobold coverage
   kind: work
   cause: unplanned
