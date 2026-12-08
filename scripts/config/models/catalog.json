@@ -687,7 +687,7 @@
       "filename": "models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
       "in_use": true,
-      "notes": "Unsloth dynamic Q4_K_XL of Qwen4-35B-A3B, 36.2 GB over two shards. The 10.99 GiB second shard is the per-layer token embedding and is the same bytes as the IQ3_XXS pack's. Strata installed this copy under its models tree. llama.cpp runs it with --n-cpu-moe 20 so the remaining expert weights fit the 16 GB card.",
+      "notes": "Unsloth dynamic Q4_K_XL of Qwen4-35B-A3B, 36.2 GB over two shards. The second shard is the per-layer token embedding, replaced with the 21.76 GB Q8_0 table from Unsloth's UD-Q8_K_XL pack so both engines read one Q8 table, and it is no longer the IQ3_XXS bytes. Strata installed this copy under its models tree. llama.cpp runs it with --n-cpu-moe 20 so the remaining expert weights fit the 16 GB card.",
       "sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
       "roles": [],
       "source_page": null

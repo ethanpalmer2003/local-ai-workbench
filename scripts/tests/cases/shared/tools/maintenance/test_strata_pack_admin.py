@@ -72,5 +72,81 @@ class StrataPackAdminTests(unittest.TestCase):
             strata_pack_admin.pack_dir("../outside")
 
 
+class StrataMtpTests(unittest.TestCase):
+    _FACTS = {
+        "revision": "a" * 40,
+        "repo": "Qwen/Qwen4-35B-A3B",
+        "chain": ["tools/mtp_fetch.py", "tools/mtp_pack.py", "tools/mtp_rt.py"],
+        "workdir": "mtp-bf16",
+        "packed": "mtp-q8_0.gguf",
+        "runtime": "mtp-rt",
+    }
+
+    def _folder(self, root: Path) -> Path:
+        folder = root / "models" / "qwen4"
+        (folder / "mtp-bf16").mkdir(parents=True)
+        (folder / "mtp-bf16" / "mtp-manifest.json").write_text(
+            json.dumps([{"name": "mtp.a", "shard": "model-00001-of-00002.safetensors"}]), encoding="utf-8"
+        )
+        rt = folder / "mtp-rt"
+        rt.mkdir()
+        (rt / "dense.bin").write_bytes(b"dense")
+        (rt / "experts.bin").write_bytes(b"experts")
+        return folder
+
+    def test_the_recorded_shards_come_from_the_fetch_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = self._folder(Path(temp))
+            self.assertEqual(
+                strata_pack_admin.mtp_source_shards(folder / "mtp-bf16"), ("model-00001-of-00002.safetensors",)
+            )
+
+    def test_equal_pins_report_no_changed_shards_without_a_request(self):
+        self.assertEqual(strata_pack_admin.changed_shards(("x",), "repo", "a" * 40, "a" * 40), ())
+
+    def test_check_warns_when_the_pinned_source_shards_moved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = self._folder(Path(temp))
+            with (
+                patch.object(strata_pack_admin, "app_mtp", return_value=dict(self._FACTS)),
+                patch.object(strata_pack_admin, "model_folder", return_value=folder),
+                patch.object(strata_pack_admin, "hub_revision", return_value="b" * 40),
+                patch.object(strata_pack_admin, "changed_shards", return_value=("model-00001-of-00002.safetensors",)),
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(strata_pack_admin.command_mtp_check("pack"), 1)
+            self.assertIn("refresh pack --revision latest", output.getvalue())
+
+    def test_check_reads_the_revision_recorded_by_a_refresh(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = self._folder(Path(temp))
+            (folder / "mtp-bf16" / "mtp-manifest.json").unlink()
+            (folder / "mtp-rt" / "source.json").write_text(
+                json.dumps({"revision": "b" * 40, "shards": ["x"]}), encoding="utf-8"
+            )
+            with (
+                patch.object(strata_pack_admin, "app_mtp", return_value=dict(self._FACTS)),
+                patch.object(strata_pack_admin, "model_folder", return_value=folder),
+                patch.object(strata_pack_admin, "hub_revision", return_value="b" * 40),
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(strata_pack_admin.command_mtp_check("pack"), 0)
+            self.assertIn("built from the latest revision", output.getvalue())
+
+    def test_refresh_is_a_dry_run_unless_applied(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = self._folder(Path(temp))
+            service = type("Service", (), {"control_dir": Path(temp) / "control", "port": 1})()
+            with (
+                patch.object(strata_pack_admin, "app_mtp", return_value=dict(self._FACTS)),
+                patch.object(strata_pack_admin, "model_folder", return_value=folder),
+                patch.object(strata_pack_admin.launcher_cfg, "STRATA_SERVICE", service),
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(strata_pack_admin.command_refresh("pack", "pinned", False), 0)
+            self.assertIn("[Dry run]", output.getvalue())
+            self.assertTrue((folder / "mtp-rt" / "dense.bin").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

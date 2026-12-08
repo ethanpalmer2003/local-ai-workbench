@@ -1,12 +1,22 @@
-"""Inspect and retire a Strata pack with the model shards it was converted from."""
+"""Inspect and retire a Strata pack, and rebuild its MTP drafter from a source revision."""
 
 import argparse
+import hashlib
 import json
+import shutil
+import subprocess
+import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
+from scripts.launchers import launch_util
+from scripts.launchers import launcher_config as launcher_cfg
 from scripts.shared.tables import render_table
+
+HUB_API = "https://huggingface.co/api/models"
 
 STRATA_MODELS = project_cfg.component("strata").models_dir
 PACKS = STRATA_MODELS / "packs"
@@ -52,6 +62,212 @@ def references(name: str) -> tuple[Path, ...]:
         for path in sorted(project_cfg.CONFIG_DIR.rglob("*.json"))
         if needle in path.read_text(encoding="utf-8", errors="replace")
     )
+
+
+def app_mtp(control: Path | None = None) -> dict[str, Any]:
+    """The app's own MTP constants, read from its module so an app update moves them with it."""
+    control = control or launcher_cfg.STRATA_SERVICE.control_dir
+    python = control / "python" / "python.exe"
+    if not python.is_file():
+        raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
+    snippet = (
+        "import json, sys; sys.path.insert(0, sys.argv[1]); "
+        "from strata_control import qwen4_family as f; "
+        "print(json.dumps({'revision': f.HF_REVISION, 'repo': f.MTP_REPO, "
+        "'chain': list(f.GGUF_MTP_CHAIN), 'workdir': f.GGUF_MTP_WORKDIR, "
+        "'packed': f.GGUF_MTP_PACKED, 'runtime': f.GGUF_MTP_RT}))"
+    )
+    done = subprocess.run([str(python), "-c", snippet, str(control)], capture_output=True, text=True, check=True)
+    return json.loads(done.stdout)
+
+
+def model_folder(name: str) -> Path | None:
+    folders = model_dirs(name)
+    return folders[0] if folders else None
+
+
+def runtime_state(folder: Path, runtime: str) -> dict[str, Any]:
+    rt = folder / runtime
+    source = rt / "source.json"
+    built_from = json.loads(source.read_text(encoding="utf-8")) if source.is_file() else None
+    return {
+        "path": rt,
+        "exists": (rt / "dense.bin").is_file(),
+        "bytes": sum(path.stat().st_size for path in rt.glob("*.bin") if path.is_file()) if rt.is_dir() else 0,
+        "built_from": built_from,
+    }
+
+
+def hub_revision(repo: str) -> str:
+    with urllib.request.urlopen(f"{HUB_API}/{repo}", timeout=30) as response:
+        payload: dict[str, object] = json.load(response)
+    return str(payload["sha"])
+
+
+def hub_tree(repo: str, revision: str) -> dict[str, str]:
+    """Each file at a revision, by its content id, so a moved pin and a changed file are different answers."""
+    with urllib.request.urlopen(f"{HUB_API}/{repo}/tree/{revision}", timeout=60) as response:
+        payload = json.load(response)
+    return {str(item["path"]): str((item.get("lfs") or {}).get("oid") or item.get("oid") or "") for item in payload}
+
+
+def mtp_source_shards(work: Path) -> tuple[str, ...]:
+    """The source shards the recorded MTP download names."""
+    manifest = work / "mtp-manifest.json"
+    if not manifest.is_file():
+        return ()
+    try:
+        items = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ()
+    return tuple(sorted({str(item["shard"]) for item in items if item.get("shard")}))
+
+
+def changed_shards(shards: tuple[str, ...], repo: str, pinned: str, latest: str) -> tuple[str, ...]:
+    if not shards or pinned == latest:
+        return ()
+    old = hub_tree(repo, pinned)
+    new = hub_tree(repo, latest)
+    return tuple(name for name in shards if old.get(name) != new.get(name))
+
+
+def command_mtp_check(name: str) -> int:
+    pack = pack_dir(name)
+    folder = model_folder(name)
+    if folder is None:
+        print(f"[FAIL] No model folder holds the source shards of {name}; nothing to check.")
+        return 1
+    facts = app_mtp()
+    state = runtime_state(folder, facts["runtime"])
+    recorded_from = state["built_from"] or {}
+    shards = mtp_source_shards(folder / facts["workdir"]) or tuple(recorded_from.get("shards") or ())
+    pinned = str(facts["revision"])
+    baseline = str(recorded_from.get("revision") or pinned)
+    try:
+        latest = hub_revision(str(facts["repo"]))
+        changed = changed_shards(shards, str(facts["repo"]), baseline, latest)
+    except OSError as error:
+        latest, changed = None, ()
+        print(f"[WARN] The Hub did not answer ({error}); showing the local and pinned state only.")
+    recorded = recorded_from.get("revision") or "not recorded"
+    rows = [
+        ["pack", str(pack), "yes" if pack.is_dir() else "no"],
+        ["model folder", str(folder), "yes"],
+        ["drafter", str(state["path"]), f"{state['bytes']} bytes" if state["exists"] else "missing"],
+        ["drafter built from", str(recorded), "recorded by refresh" if state["built_from"] else "unknown"],
+        ["app pins", pinned, "the revision setup would build from"],
+        ["latest revision", str(latest or "unknown"), "the Hub's head" if latest else "unreachable"],
+        ["source shards", str(len(shards)), ", ".join(shards) or "-"],
+        ["changed since the build", str(len(changed)), ", ".join(changed) or "-"],
+    ]
+    print(render_table(rows, ("item", "value", "state")))
+    if latest is None or not state["exists"] or changed:
+        print(f"\n[WARN] The drafter can be rebuilt: strata_pack_admin refresh {name} --revision latest --apply")
+        return 1
+    if state["built_from"]:
+        print("\n[OK] The drafter was built from the latest revision of its source shards.")
+        return 0
+    if latest != pinned:
+        print("\n[OK] The repository moved but the MTP source shards are unchanged.")
+        return 0
+    print("\n[OK] The app's pinned revision is the Hub's latest and the drafter matches it.")
+    return 0
+
+
+def page_hub(repo: str, revision: str) -> str:
+    """The file address the app builds for the MTP chain."""
+    return f"https://huggingface.co/{repo}/resolve/{revision}/"
+
+
+def refresh_steps(
+    control: Path, facts: dict[str, Any], work: Path, staging: Path, repo_url: str
+) -> list[tuple[str, list[str]]]:
+    python = str(control / "python" / "python.exe")
+    fetch, pack, make = (str(control / name) for name in facts["chain"])
+    packed = str(work / facts["packed"])
+    return [
+        ("fetching the MTP tensors", [python, "-I", "-B", fetch, "fetch", "--out", str(work), "--repo", repo_url]),
+        ("packing the MTP GGUF", [python, "-I", "-B", pack, "--src", str(work), "--experts", "q8_0", "--out", packed]),
+        ("making the runtime", [python, "-I", "-B", make, "--gguf", packed, "--out", str(staging)]),
+    ]
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build_runtime(steps: list[tuple[str, list[str]]], staging: Path) -> int:
+    for what, command in steps:
+        print(f"  {what} ...")
+        done = subprocess.run(command, check=False)
+        if done.returncode != 0:
+            print(f"\n[FAIL] {what} exited {done.returncode}; the installed drafter was not touched.")
+            shutil.rmtree(staging, ignore_errors=True)
+            return 1
+    if not (staging / "dense.bin").is_file() or not (staging / "experts.bin").is_file():
+        print("\n[FAIL] The build wrote no dense.bin or experts.bin; the installed drafter was not touched.")
+        shutil.rmtree(staging, ignore_errors=True)
+        return 1
+    return 0
+
+
+def command_refresh(name: str, revision: str, apply: bool) -> int:
+    folder = model_folder(name)
+    if folder is None:
+        print(f"[FAIL] No model folder holds the source shards of {name}; nothing to refresh.")
+        return 1
+    facts = app_mtp()
+    control = launcher_cfg.STRATA_SERVICE.control_dir
+    runtime = str(facts["runtime"])
+    target = str(facts["revision"]) if revision == "pinned" else revision
+    if target == "latest":
+        target = hub_revision(str(facts["repo"]))
+    if len(target) != 40 or any(char not in "0123456789abcdef" for char in target):
+        print(f"[FAIL] {revision!r} is not a revision sha, 'latest' or 'pinned'.")
+        return 1
+    old = runtime_state(folder, runtime)
+    work = folder / str(facts["workdir"])
+    staging = folder / f"{runtime}.new"
+    steps = refresh_steps(control, facts, work, staging, page_hub(str(facts["repo"]), target))
+    rows = [
+        ["model folder", str(folder), "yes"],
+        ["drafter", str(old["path"]), f"{old['bytes']} bytes" if old["exists"] else "missing"],
+        ["installed from", str((old["built_from"] or {}).get("revision") or "not recorded"), "-"],
+        ["target revision", target, "fetch, pack, build"],
+        *[["step", what, "run"] for what, _ in steps],
+    ]
+    print(render_table(rows, ("item", "value", "state")))
+    if not apply:
+        print(f"\n[Dry run] Re-run with --apply to rebuild {old['path']} and move the current one to trash.")
+        return 0
+    if launch_util.backend_running(launcher_cfg.STRATA_SERVICE.port):
+        print("\n[FAIL] A Strata backend is running; stop it before replacing its drafter.")
+        return 1
+    print()
+    shutil.rmtree(staging, ignore_errors=True)
+    if build_runtime(steps, staging) != 0:
+        return 1
+    hashes = {part: sha256_of(staging / part) for part in ("dense.bin", "experts.bin")}
+    source = {
+        "repo": facts["repo"],
+        "revision": target,
+        "shards": list(mtp_source_shards(work)),
+        "built": datetime.now(UTC).isoformat(timespec="seconds"),
+        "sha256": hashes,
+    }
+    (staging / "source.json").write_text(json.dumps(source, indent=1) + "\n", encoding="utf-8")
+    if old["path"].is_dir():
+        destination = trash.archive_path(old["path"], project_cfg.BASE_DIR)
+        print(f"[OK] old drafter -> {destination}")
+    staging.rename(old["path"])
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"[OK] {old['path']} rebuilt from {target}")
+    print(render_table([[part, digest] for part, digest in hashes.items()], ("file", "sha256")))
+    return 0
 
 
 def command_where(name: str) -> int:
@@ -106,9 +322,19 @@ def main(argv: list[str] | None = None) -> int:
     remove.add_argument("--apply", action="store_true", help="Move the paths to trash")
     remove.add_argument("--force", action="store_true", help="Move even when a config still names the pack")
     remove.add_argument("--include", action="append", type=Path, default=[], help="Extra file or folder to move")
+    check = sub.add_parser("mtp-check", help="Compare the built drafter with the app's pin and the Hub's latest")
+    check.add_argument("name")
+    refresh = sub.add_parser("refresh", help="Rebuild the MTP drafter from a source revision; a dry run by default")
+    refresh.add_argument("name")
+    refresh.add_argument("--revision", default="latest", help="A revision sha, 'latest' (default) or 'pinned'")
+    refresh.add_argument("--apply", action="store_true", help="Build the runtime and swap it in")
     args = parser.parse_args(argv)
     if args.command == "where":
         return command_where(args.name)
+    if args.command == "mtp-check":
+        return command_mtp_check(args.name)
+    if args.command == "refresh":
+        return command_refresh(args.name, args.revision, args.apply)
     return command_remove(args.name, args.apply, args.force, args.include)
 
 
