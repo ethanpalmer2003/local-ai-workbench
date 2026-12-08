@@ -72,19 +72,11 @@ PROFILES = {
     ),
 }
 PORTS = {"vulkan": 18881, "hip": 18882, "hip-7.1-old": 18883, "rocm-release": 18884}
-ROCM_RUNTIME_DIRS = {"hip": project_cfg.AUDIOCPP_ROCM_BUILD_DIR, "rocm-release": project_cfg.ROCM_SDK_BIN_DIR}
+ROCM_RUNTIME_DIRS = {"hip": project_cfg.ROCM_SDK_BIN_DIR, "rocm-release": project_cfg.ROCM_SDK_BIN_DIR}
 BUILDS = {
     "vulkan": project_cfg.AUDIOCPP_VULKAN_BIN_DIR / "audiocpp_server.exe",
     "rocm-release": project_cfg.AUDIOCPP_ROCM_BIN_DIR / "audiocpp_server.exe",
-    "hip": (
-        project_cfg.FRAMEWORKS_DIR
-        / "audiocpp"
-        / "additions/rocm"
-        / "0.9.2-drama3-base-small-therock-10.2-hip-7.17-gfx1101"
-        / "build"
-        / "bin"
-        / "audiocpp_server.exe"
-    ),
+    "hip": project_cfg.AUDIOCPP_ROCM_BUILD_DIR / "audiocpp_server.exe",
     "hip-7.1-old": project_cfg.AUDIOCPP_ROCM_LEGACY_DIR / "audiocpp_server.exe",
 }
 SERVER_BACKENDS = {"vulkan": "vulkan", "hip": "hip", "hip-7.1-old": "hip", "rocm-release": "hip"}

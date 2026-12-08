@@ -1,7 +1,6 @@
 """AudioCpp releases and HIP build handlers."""
 
 import argparse
-import fnmatch
 import json
 import os
 import re
@@ -182,15 +181,6 @@ def ensure_audiocpp_not_running(dest_dir: Path) -> None:
 
 
 HIP_EXECUTABLES = ("audiocpp_server.exe", "audiocpp_cli.exe")
-HIP_DLL_PATTERNS = (
-    "amdhip64*.dll",
-    "amd_comgr*.dll",
-    "hipblas.dll",
-    "libhipblas.dll",
-    "hipblaslt.dll",
-    "libhipblaslt.dll",
-    "rocblas.dll",
-)
 HIP_DLL_GROUPS = (
     ("amdhip64",),
     ("amd_comgr",),
@@ -198,7 +188,6 @@ HIP_DLL_GROUPS = (
     ("hipblaslt.dll", "libhipblaslt.dll"),
     ("rocblas.dll",),
 )
-HIP_KERNEL_FOLDERS = ("rocblas", "hipblaslt")
 
 
 def _copy_executables(build_bin: Path, staged: Path) -> None:
@@ -209,20 +198,6 @@ def _copy_executables(build_bin: Path, staged: Path) -> None:
         shutil.copy2(source_exe, staged / exe)
 
 
-def _copy_runtime_dlls(runtime_bin: Path, staged: Path) -> set[str]:
-
-    copied: set[str] = set()
-    for pattern in HIP_DLL_PATTERNS:
-        matches = sorted(
-            (path for path in runtime_bin.rglob("*.dll") if fnmatch.fnmatch(path.name.lower(), pattern.lower())),
-            key=lambda path: (len(path.parts), str(path).lower()),
-        )
-        if matches and matches[0].name.lower() not in copied:
-            shutil.copy2(matches[0], staged / matches[0].name)
-            copied.add(matches[0].name.lower())
-    return copied
-
-
 def _require_runtime_dlls(copied: set[str]) -> None:
     for group in HIP_DLL_GROUPS:
         if not any(
@@ -231,14 +206,6 @@ def _require_runtime_dlls(copied: set[str]) -> None:
             for name in group
         ):
             raise shared.UpdateError(f"ROCm package is missing a required runtime DLL: {' or '.join(group)}")
-
-
-def _copy_kernel_folders(runtime_bin: Path, staged: Path) -> None:
-    for folder in HIP_KERNEL_FOLDERS:
-        source_folder = runtime_bin / folder
-        if not source_folder.is_dir():
-            raise shared.UpdateError(f"ROCm package is missing its {folder} kernel directory")
-        shutil.copytree(source_folder, staged / folder)
 
 
 def _copy_crt_libraries(staged: Path) -> None:
@@ -255,8 +222,7 @@ def package_audiocpp_hip(source_dir: Path, rocm_path: Path, staged: Path, manife
     build_bin = source_dir / "build/audiocpp-rocm-therock-10.2-hip-7.17-gfx1101/bin"
     runtime_bin = rocm_path / "bin"
     _copy_executables(build_bin, staged)
-    _require_runtime_dlls(_copy_runtime_dlls(runtime_bin, staged))
-    _copy_kernel_folders(runtime_bin, staged)
+    _require_runtime_dlls({path.name.lower() for path in runtime_bin.glob("*.dll")})
     _copy_crt_libraries(staged)
     (staged / "README-HIP.txt").write_text(
         f"audio.cpp Windows HIP build\nUpstream commit: {manifest['source_commit']}\nROCm: {manifest['rocm_version']}\nGPU targets: {manifest['gpu_targets']}\n",
