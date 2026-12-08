@@ -340,6 +340,31 @@ def _vendor_batch_state(
     return False
 
 
+SDCPP_ROCM_RUNTIME_FILES = (
+    "hipblas.dll",
+    "libhipblaslt.dll",
+    "rocblas.dll",
+    "rocsolver.dll",
+    "libtensilelite-host.dll",
+    "origami.dll",
+)
+SDCPP_ROCM_RUNTIME_DIRS = ("rocblas", "hipblaslt")
+
+
+def install_sdcpp_rocm_runtime(tool: ToolSpec) -> None:
+    """Post-install hook: the sd.cpp ROCm zip omits the HIP maths libraries and kernels it links."""
+    source = project_cfg.ROCM_SDK_BIN_DIR
+    missing = [name for name in SDCPP_ROCM_RUNTIME_FILES if not (source / name).is_file()]
+    missing += [name for name in SDCPP_ROCM_RUNTIME_DIRS if not (source / name).is_dir()]
+    if missing:
+        raise shared.UpdateError(f"the shared ROCm runtime is missing: {', '.join(missing)}")
+    destination = project_cfg.SDCPP_ROCM_DIR
+    for name in SDCPP_ROCM_RUNTIME_FILES:
+        shutil.copy2(source / name, destination / name)
+    for name in SDCPP_ROCM_RUNTIME_DIRS:
+        shutil.copytree(source / name, destination / name, dirs_exist_ok=True)
+
+
 def process_bat(
     tool: ToolSpec, dest_dir: Path, exe: Path, check_only: bool, summary: shared.UpdateSummary | None
 ) -> None:

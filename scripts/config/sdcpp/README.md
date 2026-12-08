@@ -2,7 +2,7 @@
 
 - `SDCPP_SERVICE` selects build and model. The current pairing and its evidence are in `TUNING.md`. One-launch overrides: `--build rocm|vulkan`, `--model-profile nova3d-q4`.
 - Canonical installs: `frameworks/sdcpp/{rocm,vulkan}`. DLLs stay with the selected build. Do not inject the unrelated SDK directory.
-- Both variants remain updated: `bat/update_frameworks.bat --only sdcpp`. ROCm runtime use is deferred, not removed.
+- Both variants remain updated: `bat/update_frameworks.bat --only sdcpp`. The Windows ROCm zip omits the HIP maths libraries and kernels sd.cpp links, so the update's post-install copies `hipblas`, `libhipblaslt`, `rocblas`, `rocsolver`, `libtensilelite-host` and `origami` plus the `rocblas/` and `hipblaslt/` kernel folders from the shared runtime at `ROCM_SDK_BIN_DIR`. Check `sd-server.exe --version` after a reinstall.
 - Launch: `bat/browser/launch_sdcpp.bat`. It opens sd.cpp's built-in web UI at `/`. Server/proxy code lives in `launchers/sdcpp/`.
 - Readiness owner: [backend_readiness.py](../../launchers/runtime/backend_readiness.py). Current native route `/v1/models` rather than `/health`.
 - Native models, LoRAs, generation defaults and proxy behavior remain in `launcher_config.py`. Paths are `Path` internally and serialized at native boundaries.

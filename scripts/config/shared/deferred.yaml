@@ -22,12 +22,6 @@
   source: scripts/tools/reporting/capability_matrix.py
   revisit: Vulkan long generations work
   source: notes/TODO.md, notes/reviews/LLAMACPP-VULKAN-2026-11-09.md
-- thing: sdcpp ROCm runtime
-  kind: runtime
-  cause: unplanned
-  reason: the ROCm package omits hipblas.dll and libhipblaslt.dll that stable-diffusion.dll imports, so sd-server.exe exits 0xC0000135 and only the Vulkan build runs
-  revisit: the ROCm package starts from its own directory
-  source: scripts/config/sdcpp/README.md
 - thing: ComfyUI autotune, quality and scaling
   kind: work
   cause: unplanned

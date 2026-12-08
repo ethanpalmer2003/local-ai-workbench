@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import update_shared
 from scripts.download.frameworks.asr import updates as asr_updates
 from scripts.download.frameworks.audiocpp import updates as audiocpp_updates
@@ -38,6 +39,9 @@ update_shared.MANAGED_HANDLERS.update(
 )
 update_shared.POST_INSTALLERS["asr/handy/installer"] = asr_updates.install_handy
 update_shared.POST_INSTALL_PENDING["asr/handy/installer"] = asr_updates.install_handy_pending
+update_shared.POST_INSTALLERS[project_cfg.SDCPP_ROCM_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix()] = (
+    other_updates.install_sdcpp_rocm_runtime
+)
 update_shared.MANAGED_HANDLERS[ReleaseType.NATIVE_BUILD] = asr_updates.process_whisper
 update_shared.MANAGED_HANDLERS[ReleaseType.PYPI] = audiocpp_updates.process_pypi
 update_shared.INSTALLERS["audiocpp/additions/espeak-ng"] = audiocpp_updates.extract_espeak
