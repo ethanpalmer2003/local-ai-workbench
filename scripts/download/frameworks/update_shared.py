@@ -291,14 +291,17 @@ def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
         ]
         if not releases:
             raise UpdateError("No prerelease found")
-        release = releases[0]
     else:
-        release = cast(Release, github.get_json(f"{github.API}/repos/{tool.repo}/releases/latest"))
+        releases = [cast(Release, github.get_json(f"{github.API}/repos/{tool.repo}/releases/latest"))]
 
-    asset = next((asset for asset in release["assets"] if re.search(tool.asset_pattern, asset["name"])), None)
-    if not asset:
-        raise UpdateError(f"Asset not found. Pattern: {tool.asset_pattern}")
-    return release, asset
+    # - a release is visible before all its assets finish uploading, so the newest one can lack this build
+    for release in releases:
+        asset = next((asset for asset in release["assets"] if re.search(tool.asset_pattern, asset["name"])), None)
+        if asset:
+            if release is not releases[0]:
+                print(f"Status: {releases[0]['tag_name']} has no matching asset; using {release['tag_name']}")
+            return release, asset
+    raise UpdateError(f"Asset not found. Pattern: {tool.asset_pattern}")
 
 
 def _version_cache() -> dict[str, dict[str, object]]:
@@ -780,7 +783,7 @@ def process_managed_tool(
 
 def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: Path, exe: Path) -> bool:
     remote_stamp = release["published_at"]
-    if tool.release_type in (cfg.ReleaseType.DATE, cfg.ReleaseType.WHEEL, cfg.ReleaseType.SDK):
+    if tool.marker_version or tool.release_type in (cfg.ReleaseType.DATE, cfg.ReleaseType.WHEEL, cfg.ReleaseType.SDK):
         # Compare against the release timestamp recorded at install time,
         # not the exe's mtime (zip extraction can preserve old file dates).
         marker = dest_dir / MARKER_NAME
@@ -805,7 +808,7 @@ def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: 
     print("Status: UPDATING")
     installer = INSTALLERS.get(tool.name) or RELEASE_INSTALLERS.get(tool.release_type, update_tool)
     installer(asset, dest_dir, tmp_dir, tool.exe)
-    if tool.release_type in (cfg.ReleaseType.DATE, cfg.ReleaseType.WHEEL, cfg.ReleaseType.SDK):
+    if tool.marker_version or tool.release_type in (cfg.ReleaseType.DATE, cfg.ReleaseType.WHEEL, cfg.ReleaseType.SDK):
         (dest_dir / MARKER_NAME).write_text(release["published_at"])
         (dest_dir / ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
     print("Status: UPDATED")

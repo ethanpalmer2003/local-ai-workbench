@@ -380,6 +380,43 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertTrue(all(tool.deferred_reason for tool in tools))
         self.assertTrue(all(tool.rebuild_required for tool in tools))
 
+    def test_an_incomplete_release_falls_back_to_the_last_one_with_the_asset(self):
+        # - a release is visible before all its assets upload, which is how the Vulkan check once failed
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/vulkan")
+        releases = [
+            {"tag_name": "b2", "prerelease": True, "assets": []},
+            {"tag_name": "b1", "prerelease": True, "assets": [{"name": "llama-b1-bin-win-vulkan-x64.zip"}]},
+        ]
+        with patch.object(updater.github, "get_json", return_value=releases):
+            release, asset = updater.get_release(tool)
+        self.assertEqual(release["tag_name"], "b1")
+        self.assertEqual(asset["name"], "llama-b1-bin-win-vulkan-x64.zip")
+
+    def test_a_gui_app_compares_the_release_recorded_at_install(self):
+        # - CodeCharta is an Electron app: running it for --version opens a window and times out
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/codecharta")
+        self.assertTrue(tool.marker_version)
+        with CasePaths(__file__).temporary_directory() as folder:
+            dest = Path(folder)
+            exe = dest / tool.exe
+            exe.write_bytes(b"exe")
+            release: updater.Release = {
+                "tag_name": "vis-2.11.0",
+                "published_at": "2026-11-10T15:24:28Z",
+                "prerelease": False,
+                "assets": [],
+            }
+            asset: updater.Asset = {
+                "name": "codecharta-visualization-win32-x64.zip",
+                "browser_download_url": "https://example.test/codecharta.zip",
+            }
+            with patch.object(updater.subprocess, "run") as run:
+                self.assertTrue(updater._needs_update(tool, release, asset, dest, exe))
+                run.assert_not_called()
+                (dest / updater.MARKER_NAME).write_text(release["published_at"], encoding="utf-8")
+                (dest / updater.ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
+                self.assertFalse(updater._needs_update(tool, release, asset, dest, exe))
+
     def test_the_gaia_catalog_tracks_the_standalone_windows_zip(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "gaia/gaiacpp")
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)

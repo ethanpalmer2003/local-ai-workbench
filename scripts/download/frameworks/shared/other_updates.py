@@ -78,9 +78,9 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             ReleaseType.RELEASE,
             repo="MaibornWolff/codecharta",
             asset_pattern=r"^codecharta-visualization-win32-x64\.zip$",
-            # - the Electron bundle's own `version` file is the Electron version, not the app tag,
-            #   so the tag in the release name is the only comparable value here
-            version_regex=r"(\d+\.\d+\.\d+)",
+            # - the Electron bundle opens a window instead of answering --version, and its own `version`
+            #   file is the Electron version, so the release recorded at install is the comparable value
+            marker_version=True,
             group="review",
         ),
     )

@@ -75,6 +75,8 @@ class ToolSpec:
     in_use: bool = True
     # - why a parked entry is parked: a deferred entry is skipped like an unused one, but says so
     deferred_reason: str | None = None
+    # - a GUI app that opens a window instead of answering --version: trust the release recorded at install
+    marker_version: bool = False
     package: str | None = None
     branch: str = "main"
     install_subdir: str = ""
