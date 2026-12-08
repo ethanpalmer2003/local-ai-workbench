@@ -35,7 +35,7 @@ from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_BENCHMARK_PROFILES, LLAMACPP_PROFILES
+from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
@@ -85,7 +85,7 @@ class EngineSession:
 
 
 def llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSession:
-    profiles = {**LLAMACPP_PROFILES, **LLAMACPP_BENCHMARK_PROFILES}
+    profiles = dict(LLAMACPP_PROFILES)
     if args.profile not in profiles:
         raise ValueError(f"Unknown profile {args.profile}; choose from {', '.join(sorted(profiles))}")
     config = LlamaConfig(

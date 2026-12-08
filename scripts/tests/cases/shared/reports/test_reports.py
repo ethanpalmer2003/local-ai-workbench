@@ -23,9 +23,8 @@ class ReportOutputs(unittest.TestCase):
                 patch.object(trial, "stop_server"),
                 patch.object(benchmark, "post_json", return_value={"choices": [{"message": {"content": "answer"}}]}),
             ):
-                for profile in ("inkling", "inkling-swift-iq3xxs"):
-                    benchmark.overthink_profile(profile, {"code": "prompt"}, 1, 1)
-            self.assertEqual(len(list((output.artifacts / "overthink").glob("*.json"))), 2)
+                benchmark.overthink_profile("inkling", {"code": "prompt"}, 1, 1)
+            self.assertEqual(len(list((output.artifacts / "overthink").glob("*.json"))), 1)
 
     def test_decode_measurement_requires_native_timings(self):
         with patch.object(benchmark, "post_json", return_value={"timings": {"predicted_n": 20, "predicted_ms": 500}}):
@@ -88,7 +87,7 @@ class ReportOutputs(unittest.TestCase):
                 benchmark.main()
             profiles = benchmark.ALL_LLAMACPP_PROFILES
             self.assertTrue(all(call.args[0] in profiles for call in run.call_args_list))
-            self.assertEqual([call.args[0] for call in run.call_args_list], ["inkling", "inkling-swift-iq3xxs"])
+            self.assertEqual([call.args[0] for call in run.call_args_list], ["inkling"])
             self.assertEqual(len(list(output.artifacts.glob("*.csv"))), 1)
             self.assertEqual(len(list(output.artifacts.glob("llama-benchmark-summary-*.txt"))), 1)
 

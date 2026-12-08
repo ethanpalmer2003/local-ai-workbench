@@ -14,7 +14,6 @@ from scripts.config.models import path as model_path
 from scripts.config.shared import contexts
 
 # - deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
-from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_BENCHMARK_PROFILES as LLAMACPP_BENCHMARK_PROFILES
 from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
 
 # --- GENERIC PATHS AND LAUNCH SETTINGS ---

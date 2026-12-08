@@ -501,8 +501,8 @@ def main() -> None:
         "--profiles",
         nargs="+",
         choices=sorted(ALL_LLAMACPP_PROFILES),
-        default=["inkling", "inkling-swift-iq3xxs"],
-        help="Profiles to benchmark (default: Inkling IQ3_XXS and the Swift IQ3_XXS template A/B pair).",
+        default=["inkling"],
+        help="Profiles to benchmark (default: Inkling IQ3_XXS).",
     )
     parser.add_argument(
         "--builds",

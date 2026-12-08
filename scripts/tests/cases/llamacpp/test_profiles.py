@@ -63,13 +63,6 @@ class Qwen4ProfileTests(unittest.TestCase):
             project_cfg.LLMS_CODING_MODELS_DIR / "Inkling-2-Mini-UD-IQ3_XXS.gguf",
         )
 
-    def test_swift_arms_share_settings_and_differ_by_weights(self):
-        ista = profiles.SWIFT_INKLING_IQ3_S
-        swift = profiles.SWIFT_INKLING_IQ3_XXS
-        self.assertEqual(ista.ini, swift.ini)
-        self.assertEqual(ista.extra_args, swift.extra_args)
-        self.assertNotEqual(ista.model, swift.model)
-
 
 if __name__ == "__main__":
     unittest.main()

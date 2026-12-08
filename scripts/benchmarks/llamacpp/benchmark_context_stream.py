@@ -23,14 +23,14 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_BENCHMARK_PROFILES, LLAMACPP_PROFILES
+from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared import consent
 
 # - benchmark profiles live beside the launcher ones, so a comparison such as swift15-nospec is reachable
-ALL_PROFILES = {**LLAMACPP_PROFILES, **LLAMACPP_BENCHMARK_PROFILES}
+ALL_PROFILES = dict(LLAMACPP_PROFILES)
 
 
 def source_corpus() -> tuple[str, list[str]]:

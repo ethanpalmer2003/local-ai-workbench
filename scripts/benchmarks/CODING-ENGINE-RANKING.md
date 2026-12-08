@@ -36,25 +36,6 @@ the pair runs again.
 
 Mainline b12602 loaded the `Mainline_Support` copy and answered nothing. B12651 runs it, so its row is new.
 
-## Swift-tuned Inkling 2 Mini (2026-12-03)
-
-`ista_Swift-Inkling-2-Mini-IQ3_S` keeps ISTA's per-tensor allocation with the 97 Swift tensors swapped in
-`Swift-Inkling-2-Mini-IQ3_XXS` is a plain llama.cpp quant of the Swift weights. The baseline is `inkling`.
-
-Speed on `vulkan` 12969 at 32K, one repeat, each arm on its own profile preset (baseline and Swift arms all
-temperature 1.0. The Swift arms also top-p 0.95, top-k 20 and `reasoning_effort=max`):
-
-| Arm | Weights | Startup | Cold prefill | Decode | TTFT |
-| --- | --- | ---: | ---: | ---: | ---: |
-| `inkling` | Unsloth IQ3_XXS, 11.66 GB | 7.1 s | 906 tok/s | 50.0 tok/s | 0.135 s |
-| `inkling-swift-ista-iq3s` | ISTA IQ3_S, 11.43 GB | 7.1 s | 937 tok/s | **54.1 tok/s** | 0.142 s |
-| `inkling-swift-iq3xxs` | IQ3_XXS, 13.31 GB | 7.6 s | **958 tok/s** | 53.0 tok/s | **0.131 s** |
-
-Under 5 percent apart, so the `chunk(text, limit)` answer decides it. The baseline answered in JavaScript
-but split an over-long word. The ISTA arm answered in Python yet left the word oversized. The IQ3_XXS arm
-answered in Python and raised instead of exceeding the limit. The Swift arms also answered slower: 23.3 s
-and 25.7 s against 12.8 s.
-
 ## What to run
 
 1. Default coding engine: llama.cpp `vulkan`, the rolling build. It wins the 27B median and supports the widest set

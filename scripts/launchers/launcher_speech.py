@@ -26,7 +26,6 @@ from scripts.launchers.launcher_profiles import (
 )
 
 # - deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
-from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_BENCHMARK_PROFILES as LLAMACPP_BENCHMARK_PROFILES
 from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
 
 # --- SHARED TTS REQUEST SETTINGS (AUDIOCPP, KOBOLD LITE, TEST UI) ---

@@ -67,19 +67,6 @@ INKLING_BASE = model_base("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS", "inkling
 INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
 
 
-# --- Swift-tuned Inkling 2 candidates ---------------------------------
-# - both are Swift Inkling 2 Mini. The upstream card recommends temperature 1.0, top-k 20, top-p 0.95,
-#   min-p 0.0 with thinking on at maximum effort, which `swift-inkling.ini` carries
-def swift_inkling(model: str) -> LLMProfile:
-    """One sampling/reasoning recipe for each Swift weight file."""
-    return with_extra(model_base(model, "swift-inkling.ini"), **{"reasoning-effort": "max"})
-
-
-SWIFT_INKLING_IQ3_S = swift_inkling("llamacpp/ista_Swift-Inkling-2-Mini-IQ3_S")
-SWIFT_INKLING_IQ3_S_32K = with_extra(SWIFT_INKLING_IQ3_S, **{"ctx-size": str(contexts.QUICK)})
-SWIFT_INKLING_IQ3_XXS = swift_inkling("llamacpp/Swift-Inkling-2-Mini-IQ3_XXS")
-SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str(contexts.QUICK)})
-
 # --- Qwen4 35B-A3B ------------------------------------------------------
 # - 36.2 GB over 16 GB VRAM: the profile loads the same Unsloth UD-Q4_K_XL pack Strata runs, keeps the
 #   per-layer token embedding on CPU and mmaps the weights from SSD (`--load-mode mmap --lazy-mode on
@@ -117,9 +104,5 @@ QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
 LLAMACPP_PROFILES: dict[str, LLMProfile] = {"inkling": INKLING_32K, "qwen4": QWEN4_DEFAULTS, "qwen4-repo": QWEN4_REPO}
 
-LLAMACPP_BENCHMARK_PROFILES: dict[str, LLMProfile] = {
-    "inkling-swift-ista-iq3s": SWIFT_INKLING_IQ3_S_32K,
-    "inkling-swift-iq3xxs": SWIFT_INKLING_IQ3_XXS_32K,
-}
-# - one merge of the launcher's profiles and the benchmark-only ones: a benchmark addresses both by name
-ALL_LLAMACPP_PROFILES: dict[str, LLMProfile] = {**LLAMACPP_PROFILES, **LLAMACPP_BENCHMARK_PROFILES}
+# - benchmarks and the reporting tools read one map, whether or not a profile is on the launcher menu
+ALL_LLAMACPP_PROFILES: dict[str, LLMProfile] = dict(LLAMACPP_PROFILES)
