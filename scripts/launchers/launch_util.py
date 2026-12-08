@@ -204,17 +204,20 @@ def llama_server_running(timeout: float = 2.0) -> bool:
     return backend_running(cfg.LLAMACPP_SERVICE.port, timeout=timeout)
 
 
-def wait_for_backend(port: int, timeout_s: float, interval_s: float = 1.0) -> bool:
-    """Bool form of wait_ready: the yes/no an adapter asks about a backend this run did not start."""
+def wait_for_backend(
+    port: int, timeout_s: float, interval_s: float = 1.0, process: subprocess.Popen[Any] | None = None
+) -> bool:
+    """Bool form of wait_ready: the yes/no an adapter asks about a backend. A dead process ends the wait at once."""
     try:
         wait_ready(
             lambda: backend_running(port),
             max(timeout_s, 0),
             label=f"{backend_for_port(port)} on port {port}",
             interval=interval_s,
+            process=process,
         )
         return True
-    except TimeoutError:
+    except (TimeoutError, RuntimeError):
         return False
 
 

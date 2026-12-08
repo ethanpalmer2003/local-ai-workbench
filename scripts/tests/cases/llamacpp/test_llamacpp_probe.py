@@ -1,11 +1,16 @@
 """A llama.cpp probe starts through the launcher, reports one request, and stops its own server."""
 
 import io
+import subprocess
+import time
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import patch
 
+from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 
@@ -45,6 +50,30 @@ class LlamaProbeTests(unittest.TestCase):
         ):
             self.assertEqual(llamacpp.probe(self._conf()), 1)
         self.assertIn("[FAIL] qwen4 did not start", output.getvalue())
+
+    def test_an_exited_server_names_its_code_not_a_timeout(self):
+        with (
+            patch.object(llamacpp, "launch", side_effect=RuntimeError("llama-server exited with code 1")),
+            redirect_stdout(io.StringIO()) as output,
+        ):
+            self.assertEqual(llamacpp.probe(self._conf()), 1)
+        self.assertIn("exited with code 1", output.getvalue())
+
+
+class ReadinessTests(unittest.TestCase):
+    def test_a_dead_process_ends_the_wait_at_once(self):
+        process = cast("subprocess.Popen[Any]", cast(object, SimpleNamespace(poll=lambda: 1, returncode=1)))
+        with patch.object(launch_util, "backend_running", return_value=False):
+            started = time.monotonic()
+            self.assertFalse(launch_util.wait_for_backend(18599, 30, interval_s=0.2, process=process))
+            self.assertLess(time.monotonic() - started, 2)
+
+    def test_the_monitor_hands_the_process_to_the_wait(self):
+        monitor = llamacpp.LlamaMonitor(Path("probe.log"))
+        process = cast("subprocess.Popen[Any]", cast(object, SimpleNamespace(poll=lambda: None, returncode=None)))
+        with patch.object(llamacpp, "wait_for_backend", return_value=True) as waited, redirect_stdout(io.StringIO()):
+            self.assertTrue(monitor.wait_ready(18599, process))
+        self.assertIsNotNone(waited.call_args.kwargs["process"])
 
 
 if __name__ == "__main__":

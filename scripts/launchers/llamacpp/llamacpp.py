@@ -5,10 +5,12 @@
 import argparse
 import configparser
 import re
+import subprocess
 import sys
 import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Any
 
 import requests
 
@@ -257,13 +259,14 @@ class LlamaMonitor:
     def __init__(self, log_file: Path) -> None:
         self.log_file: Path = log_file
 
-    def wait_ready(self, port: int) -> bool:
+    def wait_ready(self, port: int, process: subprocess.Popen[Any] | None = None) -> bool:
         print("[llm] waiting for llama-server...")
 
         # - readiness comes from /health, never from the log: "all slots are
         #   idle" is trace level, so any lowered --verbosity would hide it and
         #   this would report a timeout against a server that was serving
-        return wait_for_backend(port, cfg.LLAMACPP_SERVICE.ready_timeout_s)
+        # - the process we started ends the wait the moment it exits
+        return wait_for_backend(port, cfg.LLAMACPP_SERVICE.ready_timeout_s, process=process)
 
     def allocation_report(self) -> LlamaAllocationReport:
         report = LlamaAllocationReport()
@@ -370,12 +373,19 @@ def launch(
     )
 
     try:
-        if not monitor.wait_ready(port):
-            print("\n[llm] server timed out waiting for ready.")
+        if not monitor.wait_ready(port, proc):
+            code = proc.poll()
+            print(
+                "\n[llm] server exited before it was ready."
+                if code is not None
+                else "\n[llm] server timed out waiting for ready."
+            )
 
             if monitor.log_file.is_file():
                 print("\n".join(monitor.log_file.read_text(encoding="utf-8", errors="replace").splitlines()[-30:]))
 
+            if code is not None:
+                raise RuntimeError(f"llama-server exited with code {code}; see {monitor.log_file}")
             raise TimeoutError(f"llama-server did not become ready on port {port}; see {monitor.log_file}")
 
         warmup(conf)
@@ -393,7 +403,7 @@ def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea
     """Start the profile's server, send one request, report the reply and timings, then stop it."""
     try:
         process = launch(conf=conf, clear_port=False)
-    except (OSError, TimeoutError) as error:
+    except (OSError, TimeoutError, RuntimeError) as error:
         print(f"[FAIL] {conf.name} did not start: {error}")
         return 1
     try:

@@ -41,12 +41,12 @@ def running() -> bool:
     return backend_running(int(cfg.LLAMACPP_SERVICE.port))
 
 
-def start(args: argparse.Namespace, port: int | None = None) -> None:
+def start(args: argparse.Namespace, port: int | None = None) -> subprocess.Popen[Any]:
     """Run this proxy with another launcher's server-config flags"""
     extra_args = llamacpp.config_argv(args)
     if port is not None:
         extra_args.extend(["--port", str(port)])
-    _ = launch_module(MODULE, TITLE, extra_args=extra_args)
+    return launch_module(MODULE, TITLE, extra_args=extra_args)
 
 
 class Backend:

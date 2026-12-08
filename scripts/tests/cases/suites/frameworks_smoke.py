@@ -119,6 +119,7 @@ class LaunchCommands(unittest.TestCase):
         ):
             monitor.return_value.log_file = CasePaths(__file__).new_run().temp / "warmup-regression-unused.log"
             monitor.return_value.wait_ready.return_value = True
+            spawn.return_value.poll.return_value = None
             llamacpp.launch(conf=conf)
             cmd = spawn.call_args.args[0]
             self.assertIn("scripts.launchers.llamacpp.llamacpp_terminal", cmd)

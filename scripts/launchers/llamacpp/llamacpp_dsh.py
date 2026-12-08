@@ -247,8 +247,8 @@ def _start_proxy(args: argparse.Namespace) -> int | None:
         print(f"[dsh] would start the llama.cpp proxy on 127.0.0.1:{args.port} (model loads on first request)")
         return None
     print(f"[dsh] no server on 127.0.0.1:{args.port} - starting the llama.cpp proxy")
-    llamacpp_proxy.start(args, port=args.port)
-    if not wait_for_backend(args.port, PROXY_READY_TIMEOUT_S):
+    process = llamacpp_proxy.start(args, port=args.port)
+    if not wait_for_backend(args.port, PROXY_READY_TIMEOUT_S, process=process):
         print(f"[FAIL] proxy did not answer 127.0.0.1:{args.port} in {PROXY_READY_TIMEOUT_S}s", file=sys.stderr)
         return 1
     return None

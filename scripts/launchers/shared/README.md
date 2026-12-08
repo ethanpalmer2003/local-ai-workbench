@@ -8,6 +8,8 @@ This package contains cross-backend helpers grouped by job:
   `native.py` applies that policy before health-checked startup. `service_lifecycle.py`
   owns on-demand service/model residency and separates preparation from request
   timing. Browser workspace lifecycle UI does not start models on page load.
+  A readiness wait takes the process the run started: its exit ends the wait at
+  once, and a timeout is reported only while that process is still alive.
 - `transport/`: HTTP input, multipart uploads, streaming HTTP and the WebSocket
   worker. Keep correctness fixtures independent so shared implementation bugs
   remain detectable.
