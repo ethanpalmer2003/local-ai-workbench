@@ -3,6 +3,12 @@
 Policies this workstation adds to an agent harness, kept beside the code they guard rather than in `state/`, which
 the harness discards and the scan guard refuses to walk.
 
+## Active harness
+
+This host runs OpenChamber through the OpenCode adapter, and the blockers are built for it. Command Code, dsh
+and Codex are not the current target. [COVERAGE.md](COVERAGE.md) lists what each adapter imports, and
+`python -m scripts.tools.reporting.harness_coverage` regenerates it.
+
 ## Shared policies
 
 [policies/](policies) holds the harness-agnostic decisions: [commit_chain.js](policies/commit_chain.js),
