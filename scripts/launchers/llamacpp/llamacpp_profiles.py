@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
-from scripts.config import models as model_cfg
 from scripts.config.shared import contexts
 
 
@@ -22,6 +21,8 @@ class ContextSize(StrEnum):
 
 @dataclass
 class LLMProfile:
+    # - a catalog label. `LlamaConfig` resolves it to the installed file, so a model moved to another
+    #   owner group is one label rewrite for `model_admin`
     model: str
     ini: str
     extra_args: dict[str, str] = field(default_factory=dict)
@@ -62,7 +63,7 @@ NGRAM_BASE = {**BASE, **SPECULATION}
 # --- Inkling 2 Mini ----------------------------------------------------
 # - looped MoE: no MTP or ngram speculation, and Unsloth's guide asks for temperature 1.0, top-p 1.0,
 #   top-k 0 and min-p 0.0, which the INI carries as the server default
-INKLING_BASE = model_base(model_cfg.path("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS").name, "inkling-q3.ini")
+INKLING_BASE = model_base("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS", "inkling-q3.ini")
 INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
 
 
@@ -74,9 +75,9 @@ def swift_inkling(model: str) -> LLMProfile:
     return with_extra(model_base(model, "swift-inkling.ini"), **{"reasoning-effort": "max"})
 
 
-SWIFT_INKLING_IQ3_S = swift_inkling(model_cfg.path("llamacpp/ista_Swift-Inkling-2-Mini-IQ3_S").name)
+SWIFT_INKLING_IQ3_S = swift_inkling("llamacpp/ista_Swift-Inkling-2-Mini-IQ3_S")
 SWIFT_INKLING_IQ3_S_32K = with_extra(SWIFT_INKLING_IQ3_S, **{"ctx-size": str(contexts.QUICK)})
-SWIFT_INKLING_IQ3_XXS = swift_inkling(model_cfg.path("llamacpp/Swift-Inkling-2-Mini-IQ3_XXS").name)
+SWIFT_INKLING_IQ3_XXS = swift_inkling("llamacpp/Swift-Inkling-2-Mini-IQ3_XXS")
 SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str(contexts.QUICK)})
 
 # --- Qwen4 35B-A3B ------------------------------------------------------
@@ -92,7 +93,7 @@ SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str
 #   checks against each other
 QWEN4_DEFAULTS = with_flags(
     with_extra(
-        model_base(str(model_cfg.path("strata/Qwen4-35B-A3B-UD-Q4_K_XL")), "qwen4.ini"),
+        model_base("strata/Qwen4-35B-A3B-UD-Q4_K_XL", "qwen4.ini"),
         **{
             # - the global table sets --load-mode none. This model mmaps its 36.2 GB from SSD
             "load-mode": "mmap",

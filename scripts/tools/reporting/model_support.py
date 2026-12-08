@@ -14,6 +14,7 @@ import urllib.request
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import catalog
 from scripts.config.models.types import ModelDownload
@@ -38,14 +39,12 @@ def catalog_rows(term: str, models: Iterable[ModelDownload]) -> Iterator[tuple[s
             yield "llama.cpp catalog", model.label, model.path.name, installed
 
 
-def profile_rows(term: str, installed: dict[str, Path] | None = None) -> Iterator[tuple[str, str, str, str]]:
-    """llama.cpp profiles whose model file names the model. A bare name resolves through its catalog."""
-    installed = installed or {model.path.name: model.path for model in catalog.load_catalog()}
+def profile_rows(term: str) -> Iterator[tuple[str, str, str, str]]:
+    """llama.cpp profiles whose catalog model names the model."""
     for name, profile in sorted(ALL_LLAMACPP_PROFILES.items()):
         if mentions(term, profile.model):
-            candidate = Path(profile.model)
-            path = candidate if candidate.is_absolute() else installed.get(profile.model)
-            yield "llama.cpp profile", name, profile.model, "yes" if path and path.is_file() else "no"
+            path = model_cfg.path(profile.model)
+            yield "llama.cpp profile", name, profile.model, "yes" if path.is_file() else "no"
 
 
 def strata_rows(term: str, config_paths: Iterable[Path]) -> Iterator[tuple[str, str, str, str]]:

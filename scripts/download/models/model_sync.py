@@ -95,7 +95,7 @@ def runtime_references() -> list[ModelReference]:
     ]
     references += [ModelReference(Path(path), f"SDCPP_MODELS[{name}]") for name, path in cfg.SDCPP_MODELS.items()]
     references += [
-        ModelReference(project_cfg.LLMS_CODING_MODELS_DIR / profile.model, f"LLAMACPP_PROFILES[{name}]")
+        ModelReference(model_cfg.path(profile.model), f"LLAMACPP_PROFILES[{name}]")
         for name, profile in cfg.LLAMACPP_PROFILES.items()
     ]
     source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])

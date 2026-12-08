@@ -1,7 +1,6 @@
 """Qwen4 repo work reuses the default recipe and changes only the context."""
 
 import unittest
-from pathlib import Path
 
 from scripts.config import models as model_cfg
 from scripts.config.shared import contexts
@@ -9,10 +8,16 @@ from scripts.launchers.llamacpp import llamacpp_profiles as profiles
 
 
 class Qwen4ProfileTests(unittest.TestCase):
-    def test_qwen4_loads_the_strata_q4_pack(self):
-        expected = model_cfg.path("strata/Qwen4-35B-A3B-UD-Q4_K_XL")
-        self.assertEqual(Path(profiles.QWEN4_DEFAULTS.model), expected)
-        self.assertTrue(expected.is_file())
+    def test_qwen4_names_the_strata_q4_catalog_entry(self):
+        label = "strata/Qwen4-35B-A3B-UD-Q4_K_XL"
+        self.assertEqual(profiles.QWEN4_DEFAULTS.model, label)
+        self.assertTrue(model_cfg.path(label).is_file())
+
+    def test_every_profile_names_a_catalog_entry(self):
+        # - a label, not a basename: a profile follows its model to another owner group
+        for name, profile in profiles.ALL_LLAMACPP_PROFILES.items():
+            with self.subTest(name=name):
+                self.assertTrue(model_cfg.path(profile.model).name.endswith(".gguf"))
 
     def test_qwen4_keeps_a_fit_share_of_experts_on_the_cpu(self):
         # - 41 layers: 20 layers' experts on the CPU leaves about 15.3 GB of weights on the 16 GB card
@@ -44,6 +49,19 @@ class Qwen4ProfileTests(unittest.TestCase):
         for profile in (profiles.QWEN4_DEFAULTS, profiles.QWEN4_REPO):
             for name, value in ngram_defaults.items():
                 self.assertEqual(profile.extra_args[name], value, name)
+
+    def test_model_path_accepts_a_label_a_basename_and_an_absolute_path(self):
+        from scripts.config import project_config as project_cfg
+        from scripts.launchers.llamacpp.llamacpp import _model_path
+
+        label = "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"
+        absolute = model_cfg.path(label)
+        self.assertEqual(_model_path(label), absolute)
+        self.assertEqual(_model_path(str(absolute)), absolute)
+        self.assertEqual(
+            _model_path("Inkling-2-Mini-UD-IQ3_XXS.gguf"),
+            project_cfg.LLMS_CODING_MODELS_DIR / "Inkling-2-Mini-UD-IQ3_XXS.gguf",
+        )
 
     def test_swift_arms_share_settings_and_differ_by_weights(self):
         ista = profiles.SWIFT_INKLING_IQ3_S

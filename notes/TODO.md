@@ -32,8 +32,6 @@ Questions that need a comparison or a reading pass before any code is written.
 
 - [ ] Evaluate a per-class input cache for the suite: hash each test class's source and the modules it imports, keep the last green hash, and rerun only classes whose inputs changed, with every class on a manifest change. That makes a full-suite run proportional to the delta, but dynamic imports, file reads, ports and environment stay invisible to the graph, so a missed class is the risk. Compare it with the scoped selector and decide whether the cache is worth building. [Selector](../scripts/tests/scoped_selection.py), [staleness](../scripts/shared/staleness.py). ~1 h to design, ~4-6 h to build
 
-- [ ] Resolve llama.cpp profile models by catalog label, not basename, so `model_admin remove --to` can move a profile to another owner group in one step. Today the launcher joins a basename to `coding_models`, and `model_support` resolves the same way. A profile moved to the `strata` tree needs an absolute path and two code edits. Store the label in `LLMProfile` and resolve it with `model_cfg.path`, letting a profile name any catalog entry. The tuning flags (`--n-cpu-moe`) and the why stay manual. [Profiles](../scripts/launchers/llamacpp/llamacpp_profiles.py), [admin](../scripts/tools/maintenance/model_admin.py). ~1 h
-
 ## Testing (needs model runs)
 Capability or quality checks that need the model stack. Not failures.
 

@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.launch_util import (
@@ -42,6 +43,21 @@ def _merge_profile(profile: profiles.LLMProfile, overrides: dict[str, str] | Non
     return replace(profile, **(overrides or {}))
 
 
+def _model_path(name: str) -> Path:
+    """Resolve a profile's catalog label, or a path from a CLI override.
+
+    A label carries its owner group and a slash, so it goes through the catalog and follows a model
+    moved to another group. A bare filename keeps the old coding_models default, and an absolute path
+    is used as given.
+    """
+    path = Path(name)
+    if path.is_absolute():
+        return path
+    if "/" in name:
+        return model_cfg.path(name)
+    return project_cfg.LLMS_CODING_MODELS_DIR / path
+
+
 class LlamaConfig:
     def __init__(
         self,
@@ -71,12 +87,8 @@ class LlamaConfig:
         self.build_dir, self.build_extra = Path(build.bin_dir), dict(build.extra_args)
         self.build_env = dict(build.env)
         self.unsupported_server_args = build.unsupported_server_args
-        # - a profile names its weights by filename or by an absolute catalog path. The filename form is
-        #   owned by the catalog's coding_models folder. Another storage group (Strata's Qwen4) passes the
-        #   absolute path so llama.cpp can share the installed pack without a second copy
-        self.model: Path = Path(self.profile.model)
-        if not self.model.is_absolute():
-            self.model = project_cfg.LLMS_CODING_MODELS_DIR / self.model
+        # - the profile names a catalog label. A CLI override may still pass a basename or a raw path
+        self.model: Path = _model_path(self.profile.model)
         self.exe: Path = self.build_dir / "llama-server.exe"
         self.ini_path: Path = cfg.LLAMACPP_INI_DIR / self.profile.ini
         self.skip_ini: bool = skip_ini
@@ -103,7 +115,7 @@ class LlamaConfig:
     @property
     def alias(self) -> str:
         """The model id llama-server reports and every client must request"""
-        return Path(self.profile.model).stem
+        return self.model.stem
 
     def get_ini(self) -> dict[str, str]:
         if self.skip_ini:
@@ -176,7 +188,7 @@ def add_config_args(parser: argparse.ArgumentParser) -> None:
         action="append",
         default=[],
         metavar="KEY=VALUE",
-        help="Override profile identity fields (e.g. ini=other.ini, model=other.gguf).",
+        help="Override profile identity fields (e.g. ini=other.ini, model=catalog/label).",
     )
 
 
@@ -365,7 +377,7 @@ def launch(
             raise TimeoutError(f"llama-server did not become ready on port {port}; see {monitor.log_file}")
 
         warmup(conf)
-        print_ready("llm", port=port, args=cmd, profile=conf.name, model=conf.profile.model)
+        print_ready("llm", port=port, args=cmd, profile=conf.name, model=conf.model.name)
         startup_marker.touch()
     except BaseException:
         report_exit(proc, "llama.cpp server")
