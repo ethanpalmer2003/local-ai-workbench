@@ -67,10 +67,6 @@ A replacement is measured and clearly ahead while the older option still works a
 entry leaves when that option is retired or the evidence stops holding, so a row here means "waiting to
 be dropped", not "undecided".
 
-- **Piper and Sherpa TTS.** Retained alternatives with further work not planned
-  ([note](../scripts/launchers/audiocpp/RETAINED-TTS.md)). They survive only for the resident
-  benchmark.
-
 ## Deferred
 
 One index of everything parked: [deferred.yaml](../scripts/config/shared/deferred.yaml), and of every LLM

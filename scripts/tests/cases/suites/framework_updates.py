@@ -13,7 +13,6 @@ from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks import update_types
 from scripts.download.frameworks.asr import whispercpp
 from scripts.download.frameworks.shared import other_updates
-from scripts.download.frameworks.tts import updates as tts_updates
 from scripts.shared.timing import timed
 from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
@@ -61,18 +60,6 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertIn("=== TTS / ASR ===", output.getvalue())
         self.assertNotIn("=== LLAMA.CPP ===", output.getvalue())
 
-    def test_sherpa_asset_contains_tts_and_is_cpu_windows_x64(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "tts/sherpa-onnx")
-        wanted = {"name": "sherpa-onnx-v2.0.1-win-x64-shared-MD-Release.tar.bz2"}
-        response = Mock()
-        response.json.return_value = {
-            "assets": [{"name": "sherpa-onnx-v2.0.1-win-x64-shared-MD-Release-no-tts.tar.bz2"}, wanted]
-        }
-        with patch.object(updater.requests, "get", return_value=response):
-            _, asset = updater.get_release(tool)
-        self.assertEqual(asset, wanted)
-        self.assertEqual(tool.exe, "bin/sherpa-onnx-offline-tts.exe")
-
     def test_tar_release_keeps_sibling_native_libraries(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
@@ -100,55 +87,6 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertTrue((destination / "bin/tts.exe").is_file())
             self.assertTrue((destination / "lib/onnxruntime.dll").is_file())
             self.assertTrue((destination / "share/espeak/data").is_file())
-
-    def test_incomplete_piper_target_never_replaces_an_installation(self):
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            wheel = root / "piper.whl"
-            wheel.write_bytes(b"wheel fixture")
-
-            def install(command, **kwargs):
-                target = Path(command[command.index("--target") + 1])
-                self.assertTrue(target.is_relative_to(root))
-                self.assertIn("--only-binary", command)
-                (target / "piper").mkdir()
-                (target / "piper/__main__.py").write_text("pass")
-
-            with (
-                patch.object(tts_updates.shutil, "which", return_value="uv"),
-                patch.object(updater, "download_asset", return_value=wheel),
-                patch.object(tts_updates.subprocess, "run", side_effect=install),
-                patch.object(updater, "replace_installation") as replace,
-                self.assertRaisesRegex(updater.UpdateError, "dependencies are missing"),
-            ):
-                tts_updates.install_wheel(
-                    {"name": "piper.whl", "browser_download_url": "unused"},
-                    root / "installed",
-                    root,
-                    "piper/__main__.py",
-                )
-            replace.assert_not_called()
-
-    def test_piper_check_only_reads_markers_without_running_python_sources(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "tts/piper")
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(project_cfg, "FRAMEWORKS_DIR", Path(folder)),
-        ):
-            destination = project_cfg.framework_install_dir(tool.name)
-            (destination / "piper").mkdir(parents=True)
-            (destination / tool.exe).write_text("pass")
-            (destination / updater.MARKER_NAME).write_text("published")
-            asset = {"name": "piper_tts-1.8.0-cp39-abi3-win_amd64.whl"}
-            (destination / updater.ASSET_MARKER_NAME).write_text(asset["name"])
-            with (
-                patch.object(
-                    updater, "get_release", return_value=({"tag_name": "v1.8.0", "published_at": "published"}, asset)
-                ),
-                patch.object(updater.subprocess, "run") as run,
-            ):
-                self.assertTrue(updater.process_tool(tool, Path(folder), True))
-            run.assert_not_called()
 
     def test_official_audiocpp_rocm_asset_selection_and_install_path(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/rocm")

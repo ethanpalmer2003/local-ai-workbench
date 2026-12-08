@@ -18,8 +18,6 @@ open question, and no per-language measurement exists.
 | Gemma 4 E4B audio | asr |  |  |  |  |  | unknown | declared |
 | Ming 3.0 Audio Tiny | asr+tts | yes |  |  |  |  | 2 | declared |
 | Kokoro v1.0 / 82M | tts | yes | yes | yes | yes |  | 8 | declared |
-| Piper Lessac medium | tts | yes |  |  |  |  | 1 | declared |
-| Piper Lessac high | tts | yes |  |  |  |  | 1 | declared |
 | Breeze TTS 2 clone/design | tts | yes |  |  |  |  | 2 | declared |
 | Ming 3.0 TTS 0.5B | tts | yes | yes | yes | yes | yes | 7 | declared |
 | Fish Audio Drama 3 | tts | yes | yes | yes | yes | yes | 83 | declared |
@@ -27,6 +25,6 @@ open question, and no per-language measurement exists.
 | Cohere Transcribe 03-2026 | asr | yes | yes | yes | yes | yes | 14 | declared |
 | Granite Speech 5.0 2B | asr | yes | yes | yes | yes | yes | 6 | declared |
 
-19 speech checkpoints. Practice languages are en, es, fr, ja, de.
+17 speech checkpoints. Practice languages are en, es, fr, ja, de.
 `Declared` counts listed languages. `Tiers` names coverage tiers where a checkpoint publishes them.
 Unknown: Gemma 4 E4B audio.

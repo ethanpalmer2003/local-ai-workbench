@@ -13,43 +13,20 @@
   reason: the installed 15.9 GiB TTS model ran at best RTF 1.21 here, slower than real time, so this machine cannot carry it
   revisit: a larger-memory target or a smaller conversion exists
   source: scripts/tools/reporting/capability_matrix.py, scripts/benchmarks/audit_timing.py
-- thing: HRX build capability row
+- thing: HRX build and its backend benchmark
   kind: row
   cause: unplanned
   subject: probes/hrx_updates
-  reason: HRX work is paused by the user, so its update probe stays out of the rerun set
+  reason: HRX work is paused by the user, so its build and the benchmark comparing it with the ROCm Lemonade build stay out of the rerun set
   revisit: HRX returns
   source: scripts/tools/reporting/capability_matrix.py
-- thing: llama.cpp backend benchmark
-  kind: row
-  cause: unplanned
-  subject: llamacpp/benchmark_backends
-  reason: its comparison arm is the paused HRX build, so the row cannot be judged while HRX is parked
-  revisit: HRX returns
-  source: scripts/tools/reporting/capability_matrix.py
-- thing: Piper TTS
-  kind: framework
-  cause: unplanned
-  reason: AudioCpp is the selected TTS runtime and the Lessac route was deprioritized, so only the resident benchmark loads it
-  revisit: the resident benchmark stops comparing TTS runtimes
-  source: scripts/launchers/audiocpp/RETAINED-TTS.md
-- thing: Sherpa-onnx TTS
-  kind: framework
-  cause: performance
-  reason: AudioCpp generated Kokoro faster in the brief screen, so the alternative runs only in the resident benchmark
-  revisit: the resident benchmark stops comparing TTS runtimes
-  source: scripts/launchers/audiocpp/RETAINED-TTS.md
-- thing: Medium/high-context grids
-  kind: work
-  cause: unplanned
-  reason: Vulkan long generations stop past 64K, so the grids cannot complete until that engine fault clears
   revisit: Vulkan long generations work
   source: notes/TODO.md, notes/reviews/LLAMACPP-VULKAN-2026-11-09.md
 - thing: sdcpp ROCm runtime
   kind: runtime
   cause: unplanned
-  reason: it is installed but never validated, so the Vulkan build is the only one exercised
-  revisit: the ROCm runtime is validated
+  reason: the ROCm package omits hipblas.dll and libhipblaslt.dll that stable-diffusion.dll imports, so sd-server.exe exits 0xC0000135 and only the Vulkan build runs
+  revisit: the ROCm package starts from its own directory
   source: scripts/config/sdcpp/README.md
 - thing: ComfyUI autotune, quality and scaling
   kind: work
@@ -57,18 +34,6 @@
   reason: tuning runs were never started because no measured reason for them has appeared
   revisit: a measured reason appears
   source: scripts/benchmarks/media_inputs/comfyui/README.md
-- thing: Unsloth quants for the two large coding models
-  kind: model
-  cause: unplanned
-  reason: neither model has a Qwen4 build from Unsloth yet
-  revisit: a Qwen4 build of either model exists
-  source: notes/TODO.md
-- thing: Kokoro live coverage. The multilingual package stays selectable and untested
-  kind: model
-  cause: performance
-  reason: Supertonic measured faster in the TTS screen (RTF 0.027 against 0.033), so no live arm speaks with it
-  revisit: a probe or benchmark arm speaks with it again
-  source: scripts/launchers/launcher_speech.py
 - thing: AudioCpp build against the installed ROCm 10.2
   kind: build
   cause: unplanned

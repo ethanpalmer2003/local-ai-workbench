@@ -31,7 +31,6 @@ Is an alternative better than the default?
 
 | Work | Category | Last run | Status | Result | Freshness | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| Resident speech comparison | probe | 2026-11-12 | completed | - | [OK] | report (../../../runs/benchmarks/tts_engines/resident/unreviewed/1794450046473369400/artifacts/report.json) |
 | AudioCpp backend comparison | probe | 2026-11-12 | completed | 21 s | [OK] | report (../../../runs/tests/audiocpp/audiocpp_backend_compare/inconclusive/1794448807011598500/artifacts/report.json) |
 | Ming page smoke | smoke | 2026-11-12 | completed | 8 s | [OK] | report (../../../runs/tests/audiocpp/ming_page_smoke/unreviewed/1794449521522386700/artifacts/report.json) |
 | Resident ASR comparison | probe | 2026-11-12 | - | - | [WARN] stale: llamacpp-qwen-1.7b changed | report (../../../runs/benchmarks/asr/asr_resident_compare/unreviewed/1794453879199198100/artifacts/report.json) |
@@ -41,9 +40,8 @@ Is an alternative better than the default?
 | Parakeet Vulkan smoke | smoke | 2026-11-12 | completed | 26 s | [OK] | report (../../../runs/tests/asr/parakeetcpp/smoke/unreviewed/1794448527478985500/artifacts/report.json) |
 | Kobold embedded image comparison | probe | 2026-11-12 | completed | 52 s | [OK] | report (../../../runs/tests/koboldcpp/kobold_embedded_compare/unreviewed/1794448754179222500/artifacts/report.json) |
 | Speed benchmark | benchmark | 2026-11-12 | completed | 505 s | [WARN] stale: chat missing | report (../../../runs/benchmarks/llamacpp/benchmark_speedbench/unreviewed/1794447475746582600/artifacts/report.json) |
-| llama.cpp backend benchmark | probe | 2026-11-12 | unreviewed | - | [defer] | report (../../../runs/benchmarks/llamacpp/benchmark_backends/unreviewed/1794442694238268800/artifacts/report.json) |
-| HRX build | probe | - | passed | - | [defer] | report (../../../runs/tests/probes/hrx_updates/verified/20261015-rebuild/artifacts/report.json) |
+| HRX build and benchmark | probe | - | passed | - | [defer] | report (../../../runs/tests/probes/hrx_updates/verified/20261015-rebuild/artifacts/report.json) |
 | Drama offload screen | benchmark | 2026-10-28 | completed | 107 s | [defer] | report (../../../runs/tests/shared/drama3_offload/unreviewed/1793151003911821700/artifacts/report.json) |
 | Language practice versus Lemonade | benchmark | 2026-11-12 | passed | practice TTFT 0.07 s, lemonade TTFT 0.08 s, kobold TTFT 0.39 s | [WARN] stale: practice asr changed, kobold tts missing, kobold server changed | report (../../../runs/benchmarks/shared/framework_compare/unreviewed/1794449538297774600/artifacts/report.json) |
 
-Deferred, no rerun planned: llama.cpp backend benchmark (its comparison arm is the paused HRX build, so the row cannot be judged while HRX is parked), HRX build (HRX work is paused by the user, so its update probe stays out of the rerun set), Drama offload screen (the installed 15.9 GiB TTS model ran at best RTF 1.21 here, slower than real time, so this machine cannot carry it).
+Deferred, no rerun planned: HRX build and benchmark (HRX work is paused by the user, so its build and the benchmark comparing it with the ROCm Lemonade build stay out of the rerun set), Drama offload screen (the installed 15.9 GiB TTS model ran at best RTF 1.21 here, slower than real time, so this machine cannot carry it).

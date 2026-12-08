@@ -4,7 +4,7 @@ Target: Gemma E4B chat in llama.cpp or Kobold, selected ASR, AudioCpp TTS.
 Preferred architecture: one AudioCpp server for Nemotron ASR + the practice TTS.
 [Alternating/concurrent/paced checks pass](../../tests/notes/audiocpp/AUDIOCPP-SINGLE-SERVER.md)
 Practice gateways integrate Gemma. Acoustic interruption remains pending.
-Speech uses the selected AudioCpp framework ([why](../audiocpp/RETAINED-TTS.md)). Framework comparisons are
+Speech uses AudioCpp, the selected TTS framework. Framework comparisons are
 closed. A loaded model
 consumes memory even when idle. Loaded together, serving together and computing
 in parallel are different capabilities.

@@ -3,10 +3,9 @@
 [Model languages and offline query](../../config/notes/MODEL-LANGUAGES.md).
 
 - [Silero automatic ASR turns](ASR-VAD.md): Nemotron/TTS server plus a tiny CPU VAD helper. Saved-file launcher and streaming integration API. The browser loop and gateway session: [streaming integration](ASR-VAD-STREAMING-INTEGRATION.md).
-- [Retained TTS runtimes](RETAINED-TTS.md): Sherpa ONNX and Piper installs, updates and the resident comparison, kept as alternatives.
 
 AudioCpp is the default practice TTS runtime. Prioritize natural multilingual
-speech and latency. Piper/Sherpa remain alternatives. Listening checks are separate.
+speech and latency. Listening checks are separate.
 The practice model is Supertonic 3: one self-contained GGUF with 31 listed languages
 and preset voices `M1`-`M5`/`F1`-`F5`, named by `LANGUAGE_PRACTICE.tts_model` and
 configured in `config/audiocpp/server.json`. Kokoro is parked: its packages stay installed but

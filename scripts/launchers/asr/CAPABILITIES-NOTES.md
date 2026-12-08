@@ -13,5 +13,5 @@ Neither implies streaming recognition. Any offline ASR can receive speech segmen
 from a shared external VAD. That integration is not automatically present.
 
 [Paced English checks](../../tests/notes/asr/ASR-LATENCY.md) cover AudioCpp/NeMo/Qwen
-Parakeet CPU Nemotron now has a paced practice adapter. Sherpa pacing and physical microphone latency remain unverified. Upstream features may exceed
+Parakeet CPU Nemotron now has a paced practice adapter. Physical microphone latency remains unverified. Upstream features may exceed
 installed releases. Optional features require version/asset checks before use.

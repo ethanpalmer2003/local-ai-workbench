@@ -16,7 +16,6 @@ before relying on it. LLM engine status and verdict:
 | AudioCpp Vulkan | Windows, any GPU | Vulkan 1.3 | Active speech runtime |
 | AudioCpp ROCm | Windows, AMD | AMD `gfx1101` | Active speech runtime |
 | eSpeak NG, MeCab | any, CPU | none | Text processing for speech |
-| Sherpa ONNX, Piper | Windows, CPU | none | Parked comparison alternatives |
 | Handy | Windows, CPU | Microphone input | Manual dictation validation pending |
 | Parakeet CPU | Windows, CPU | none | Streaming passes |
 | Parakeet Vulkan | Windows, any GPU | Vulkan | Streaming Vulkan crashes upstream |

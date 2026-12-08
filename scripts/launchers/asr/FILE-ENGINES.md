@@ -23,7 +23,7 @@ python -m scripts.launchers.asr.shared.file_cli --engine audiocpp-vulkan --input
 
 Use mono 16 kHz PCM16 WAV for common file comparisons. The Python entry also accepts `--engine audiocpp-rocm`. `--print-command` previews arguments without loading weights. `--output transcript.txt` is available for NeMo and AudioCpp. Other CLIs write text to stdout. Existing output files are refused.
 
-`--mode live` explicitly activates microphone capture for NeMo or speech.cpp. speech.cpp's VAD-driven utterance recognition differs from Nemotron's stateful streaming. Sherpa's ASR profile was retired on 2026-11-08. The Sherpa framework stays installed for TTS.
+`--mode live` explicitly activates microphone capture for NeMo or speech.cpp. speech.cpp's VAD-driven utterance recognition differs from Nemotron's stateful streaming. Sherpa's ASR profile was retired on 2026-11-08 with its framework and weights.
 
 Model restore: `download_models.bat --active --group asr --download`. AudioCpp reads its speech model from the catalog. Native auto-fetch caches stay inside canonical model roots. [Downloads/evidence](../../../notes/asr/ASR-DOWNLOADS.md), [comparison](../../tests/cases/asr/COMPARISON.md).
 

@@ -141,9 +141,6 @@ COMPONENTS = {
         "audiocpp/additions/espeak-ng",
         "audiocpp/additions/mecab",
         "avalon",
-        "tts/piper",
-        "tts/sherpa-onnx",
-        "tts/shared",
         "llamacpp",
         "loom",
         "koboldcpp",
@@ -180,7 +177,6 @@ COMPONENTS.update(
         "asr/llamacpp": ComponentPaths("asr/llamacpp", framework_override="llamacpp"),
         "asr/koboldcpp": ComponentPaths("asr/koboldcpp", framework_override="model_servers/koboldcpp"),
         "asr/audiocpp": ComponentPaths("asr/audiocpp", framework_override="audiocpp"),
-        "asr/sherpa-onnx": ComponentPaths("asr/sherpa-onnx", framework_override="tts/sherpa-onnx"),
         "comfyui": ComponentPaths("comfyui", models_override="videogen"),
         # - embedding weights serve the duplicate check, not a chat runtime
         "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embeddings"),

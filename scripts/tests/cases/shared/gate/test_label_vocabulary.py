@@ -66,7 +66,6 @@ class LabelVocabularyTests(unittest.TestCase):
                     self.assertIsNone(model.speech_class)
         self.assertEqual(cfg.tts_class_for("audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN)
         self.assertEqual(cfg.tts_class_for("audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL)
-        self.assertEqual(cfg.tts_class_for("tts/piper/lessac-medium/model"), catalog.SpeechClass.NONE)
         self.assertEqual(cfg.tts_class_for("unknown/model"), catalog.SpeechClass.NONE)
 
     @requires_model_check

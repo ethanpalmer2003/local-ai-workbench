@@ -887,8 +887,7 @@
         "tts"
       ],
       "model_ids": [
-        "audiocpp/kokoro-audiocpp-multilingual-q8_0",
-        "tts/sherpa-onnx/kokoro-v1.0-int8/model"
+        "audiocpp/kokoro-audiocpp-multilingual-q8_0"
       ],
       "languages": [
         "en",
@@ -912,60 +911,12 @@
         "zh"
       ],
       "dialects": [],
-      "notes": "Eight languages, nine locale settings. Practice derives shared ASR/TTS choices and matching voices from selected models. Match voice/frontend; local pronunciation quality requires validation. Sherpa has only the English lexicon installed; Kobold conversion multilingual support unverified.",
+      "notes": "Eight languages, nine locale settings. Practice derives shared ASR/TTS choices and matching voices from selected models. Match voice/frontend; local pronunciation quality requires validation. Kobold conversion multilingual support unverified.",
       "sources": [
         {
           "url": "https://huggingface.co/hexgrad/Kokoro-82M",
           "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
           "kind": "card; VOICES.md lists the voices and languages, and the card's en tag is incomplete"
-        }
-      ]
-    },
-    {
-      "distribution": "piper-lessac-medium",
-      "name": "Piper Lessac medium",
-      "tasks": [
-        "tts"
-      ],
-      "model_ids": [
-        "tts/piper/lessac-medium/model"
-      ],
-      "languages": [
-        "en"
-      ],
-      "locales": [
-        "en-US"
-      ],
-      "dialects": [],
-      "notes": "One English US voice; shared by Piper/Sherpa. Other languages require other voices.",
-      "sources": [
-        {
-          "url": "https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium",
-          "revision": null
-        }
-      ]
-    },
-    {
-      "distribution": "piper-lessac-high",
-      "name": "Piper Lessac high",
-      "tasks": [
-        "tts"
-      ],
-      "model_ids": [
-        "tts/piper/lessac-high/model"
-      ],
-      "languages": [
-        "en"
-      ],
-      "locales": [
-        "en-US"
-      ],
-      "dialects": [],
-      "notes": "One English US voice; shared by Piper/Sherpa. Other languages require other voices.",
-      "sources": [
-        {
-          "url": "https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/high",
-          "revision": null
         }
       ]
     },

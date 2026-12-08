@@ -43,4 +43,4 @@ Evidence: [streaming runtimes](../../scripts/tests/notes/asr/NEMOTRON-STREAMING.
 Cohere/Granite brief checks (../../runs/tests/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/report.json),
 [capabilities](../../scripts/launchers/asr/CAPABILITIES.md),
 [language coverage](../../scripts/config/notes/MODEL-LANGUAGES.md).
-TTS framework selection is separate: [AudioCpp choice](../../scripts/launchers/audiocpp/RETAINED-TTS.md).
+TTS framework selection is separate: AudioCpp is the choice ([overview](../../scripts/launchers/audiocpp/README.md)).

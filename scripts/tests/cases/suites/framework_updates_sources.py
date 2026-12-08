@@ -228,8 +228,6 @@ class FrameworkUpdateSources(unittest.TestCase):
             {tool.name for tool in cfg.TOOLS if not tool.in_use},
             {
                 "avalon",
-                "tts/sherpa-onnx",
-                "tts/piper",
                 "audiocpp/additions/rocm/7.1-old",
                 "audiocpp/additions/rocm/therock-10.2-hip-7.17-gfx1101",
                 "asr/whispercpp/vulkan",

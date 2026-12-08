@@ -30,6 +30,6 @@ instead of copying counts into Markdown:
 Practice defaults to Supertonic 3, which lists 31 languages and ten preset voices. The
 language follows the request text, so no per-language frontend assets are installed.
 Kokoro remains a comparison option: practice exposes only its English/Spanish/French
-voices, Sherpa Kokoro has only the English lexicon installed, and Kobold's conversion
+voices, and Kobold's conversion
 is verified only for English. Upstream Kokoro coverage does not prove every installed
 frontend supports it.

@@ -25,7 +25,6 @@ LOADERS = frozenset(
 # - repo-relative path to the reason importing it would not say the same thing
 ALLOWED = {
     "scripts/benchmarks/llamacpp/benchmark_speedbench.py": "an external speed-bench script, loaded by path",
-    "scripts/benchmarks/tts_engines/resident.py": "piper runs from a framework directory placed on sys.path at launch",
     "scripts/config/comfyui/verify_node.py": "the installed node is loaded by path, the way ComfyUI loads it",
     "scripts/tests/cases/shared/gate/test_bat_launchers.py": "the check imports every module a batch file names",
     "scripts/tests/cases/shared/gate/test_manual_entry.py": (
