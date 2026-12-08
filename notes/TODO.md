@@ -37,6 +37,8 @@ Capability or quality checks that need the model stack. Not failures.
 
 - [ ] Measure the combined `draft-mtp,ngram-mod` drafter now enabled on `qwen4` on ngram-heavy code and at 64K: the 32K fresh-prose pair picked llama.cpp (45.4 against Strata's 40.7 warm decode), but ngram made no drafts there and the 64K arms are unmeasured. [Model memory](../scripts/config/notes/MODEL-MEMORY.md), [coding agents](../scripts/benchmarks/coding_agents/README.md). ~30 min
 
+- [ ] Add Cohere Transcribe 2.0 and its Nano sibling to the ASR roster once a runtime carries them: both are Apache 2.0, 14-language Conformer encoder-decoders with word timestamps, language detection, and verbatim or clean output, and the 2B release is reported first among open ASR models. The catalog's Cohere entry is still the 03-2026 Q8_0 AudioCpp GGUF, and the AudioCpp conversion repo has no 2.0 file as of 2026-12-08, so first check for a conversion, otherwise decide on a `transformers` main server arm (Python 3.11+). Then add the catalog entry, the file profile and the leaderboard row, and screen the English, noisy and multilingual clips against 03-2026. [Leaderboard](../scripts/config/asr/leaderboard_group.json), [profiles](../scripts/config/asr/file_profiles.py), [evaluation](asr/ASR-EVALUATION.md). ~1-2 h plus the download
+
 ## Unattended
 Code work that runs here without a live model.
 
