@@ -6,7 +6,7 @@
 ```
 
 - Client variants: Pi, LittleCoder, Oh My Pi and NanoCoder. DSH has its own desktop integration. `--client none` starts without a coding client.
-- Backend-only module: `scripts.launchers.llamacpp.llamacpp`.
+- Backend-only module: `scripts.launchers.llamacpp.llamacpp`. `--probe` starts the chosen profile, sends one request, reports the reply and timings, and stops the server.
 - Selection: `LLAMACPP_DEFAULT_BUILD`, `LLAMACPP_ACTIVE_CODING_AGENT_PROFILE`, `LLAMACPP_SERVICE` and `LLAMACPP_BUILDS`.
 - One llama.cpp default serves every use: `LLAMACPP_DEFAULT_BUILD` (`vulkan`, the rolling build) is what coding, the embedding server and the Kobold no-model arm resolve through `llamacpp_build()`. `LLAMACPP_CODING_BUILD` and `LLAMACPP_EMBEDDINGS_BUILD` override it per use when one needs another build. `vulkan-1.1.0` stays installed as the fallback `rocm-lemonade` and `hrx` stay selectable by name.
 - Build IDs: `vulkan`, `vulkan-1.1.0`, `rocm-lemonade`, `rocm-rdna`, `rdna-vulkan` and `hrx`. A name whose directory is missing refuses with a repair hint ([builds](../../config/llamacpp/BUILDS.md)). Unsloth's fork is retired: it existed for the repository-root Inkling layout and its DSpark drafter, and mainline now runs the `Mainline_Support` copy. Native paths come from the component map. Old selectors in historical results are not current aliases.

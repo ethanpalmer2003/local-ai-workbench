@@ -10,6 +10,8 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+import requests
+
 from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
@@ -387,7 +389,54 @@ def launch(
     return proc
 
 
+def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea.", max_tokens: int = 48) -> int:
+    """Start the profile's server, send one request, report the reply and timings, then stop it."""
+    try:
+        process = launch(conf=conf, clear_port=False)
+    except (OSError, TimeoutError) as error:
+        print(f"[FAIL] {conf.name} did not start: {error}")
+        return 1
+    try:
+        response = requests.post(
+            f"{cfg.llama_base_url(conf.port)}/chat/completions",
+            json={
+                "model": conf.alias,
+                "messages": [{"role": "user", "content": prompt}],
+                "max_tokens": max_tokens,
+                "temperature": 0,
+            },
+            timeout=600,
+        )
+        if response.status_code != 200:
+            print(f"[FAIL] {conf.name}: {response.status_code} {response.text[:300]}")
+            return 1
+        body = response.json()
+        message = (body.get("choices") or [{}])[0].get("message") or {}
+        usage = body.get("usage") or {}
+        timings = body.get("timings") or {}
+        print(
+            f"[OK] {conf.name}: {usage.get('completion_tokens', 0)} tokens, {timings.get('predicted_per_second', 0):.1f} tok/s"
+        )
+        if timings.get("draft_n"):
+            print(f"  draft {timings.get('draft_n')} tokens, {timings.get('draft_n_accepted')} accepted")
+        print(f"  reply: {str(message.get('content') or '').strip()[:300]}")
+        return 0
+    finally:
+        kill_process_tree(process.pid, ports=conf.port)
+
+
+def probe_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="llamacpp --probe", description=probe.__doc__)
+    parser.add_argument("--probe", action="store_true", help="Run the profile once and exit")
+    parser.add_argument("--ini-profile", default=None, help="Profile to probe (default: the configured active profile)")
+    parser.add_argument("--port", type=int, default=None, help="Port for the probe (default: the service port)")
+    args = parser.parse_args(argv)
+    return probe(LlamaConfig(args.ini_profile, port=args.port))
+
+
 def main() -> None:
+    if "--probe" in sys.argv[1:]:
+        raise SystemExit(probe_main(sys.argv[1:]))
     run_console_launcher(launch)
 
 
