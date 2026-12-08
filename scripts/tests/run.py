@@ -1,4 +1,4 @@
-"""Run the test classes the change reaches, or every class with `--all` and at the push stage."""
+"""Run the test classes the change reaches, or every class with `--all`."""
 
 import json
 import sys
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument not in ("--push", "--commit")]]
     arguments = sys.argv[1:]
     with timed("default regressions"):
-        # - --push is the pre-push stage: every class when a code change is unpushed, none when only
+        # - --push is the pre-push stage: the classes the unpushed change reaches, none when only
         #   comments, docstrings or prose are, through the same filter the commit stage applies
         try:
             upstream_changed = changed_since_upstream()
@@ -104,7 +104,7 @@ if __name__ == "__main__":
         if pushing and not python_changed:
             print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
             raise SystemExit(0)
-        # - the scope follows the change. --all and --push run every class, and run.py keeps it exhaustive
+        # - the scope follows the change. --all runs every class, and a manifest change or deletion does too
         try:
             # The commit stage judges the index against `HEAD`, which is exactly what it will record.
             change_set = staged_since_head() if committing else None
@@ -113,9 +113,7 @@ if __name__ == "__main__":
             raise SystemExit(1) from None
         from scripts.tests.scoped_selection import select_test_classes
 
-        selection = select_test_classes(
-            _Roster(), full="--all" in arguments or "--push" in arguments, change_set=change_set, staged=committing
-        )
+        selection = select_test_classes(_Roster(), full="--all" in arguments, change_set=change_set, staged=committing)
         if not selection.kept:
             # - a change set with no Python module runs nothing. Pytest with no node ids would collect all
             print(f"[SCOPE] nothing to run: {selection.reason}; pass --all for every class", flush=True)

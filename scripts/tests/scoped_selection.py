@@ -3,8 +3,8 @@
 A class is kept when its module changed or imports a changed module within the walk. The full suite runs
 for `--all`, a code change to a `FULL_TRIGGERS` file, a deleted Python file, or a branch with no upstream.
 No classes run for a clean tree, an edit to comments, docstrings or layout only, or a change that
-touches no Python module. The pre-push stage asks the same question through `python_code_changed` in
-`shared/code_changes.py`, so a push that only edits comments or docstrings runs nothing either.
+touches no Python module. The pre-push stage runs this selector over the unpushed range, after
+`python_code_changed` in `shared/code_changes.py` skips a push that only edits comments or docstrings.
 
 The baseline is the stage's, not this file's. A commit passes `staged=True` with `staged_since_head()`,
 so it judges the index against `HEAD`: exactly what the commit records, and an unstaged edit to the same
@@ -12,11 +12,12 @@ file cannot widen it. A manual or push run compares the working tree against the
 
 The walk starts at one hop (`REACH_DEPTH`) and keeps adding hops while the classes in reach stay under
 `HOP_CLASS_CAP`, so a dependent a few imports away is included while it is cheap. A widely imported hub
-stops at one hop and waits for the full pre-push run.
+stops at one hop and waits for an `--all` run or a manifest change.
 
 Edges come from parsing source with `ast`. Nothing is imported. The graph only knows modules, so a
 `.json`, template or config change selects nothing on its own, and dynamic imports and files reached
-through `subprocess`, `runpy` or `open` are not tracked. The full pre-push run covers all of these.
+through `subprocess`, `runpy` or `open` are not tracked. An `--all` run covers all of these, and a
+manifest change or a deleted Python file runs every class in either stage.
 """
 
 import unittest
