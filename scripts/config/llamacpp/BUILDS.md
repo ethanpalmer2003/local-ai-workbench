@@ -15,8 +15,8 @@ about the commit. Tuning lives in [TUNING.md](TUNING.md). Symptoms: [upstream](.
 
 Selection: the rolling `vulkan` build is the default `LLAMACPP_CODING_BUILD` and `LLAMACPP_EMBEDDINGS_BUILD`
 override it per use. The version banner is not the selector: the rolling build and the `vulkan-1.1.0` pin both
-print `1.1.0-dev`, so name a build by its build number and commit (rolling build 12973, commit `59b716523` on
-2026-12-03. Pin build 12774, commit `171527522`).
+print the same 1.1.x banner, so name a build by its build number and commit (rolling build 13081, commit
+`553923ee5` on 2026-12-08. Pin build 12774, commit `171527522`).
 
 Fallback: exactly one, the screened `vulkan-1.1.0`. `$env:LLAMACPP_DEFAULT_BUILD = 'vulkan-1.1.0'` pins it for
 one session. The older `vulkan-1.0.0` bracket was removed on 2026-12-03 once the 1.1.0 pin became the fallback
