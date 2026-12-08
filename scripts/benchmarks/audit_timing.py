@@ -1,5 +1,6 @@
 """Check that performance runners use the shared timing contract or are classified."""
 
+import argparse
 import json
 
 from scripts.config import project_config as cfg
@@ -89,4 +90,5 @@ def main():
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     main()

@@ -1,5 +1,6 @@
 """AudioCpp TTS proxy: model/voice fallbacks, streaming defaults and Breeze text rules in one transform."""
 
+import argparse
 import importlib
 import sys
 from collections.abc import Callable
@@ -236,8 +237,10 @@ def launch_proxy(extra_args: list[str] | None = None) -> None:
     run_tts_json_proxy(service, upstream, transform=_transform, tag="audiocpp-proxy", restart_controller=controller)
 
 
-def main() -> None:
-    launch_proxy(extra_args=sys.argv[1:])
+def main(argv: list[str] | None = None) -> None:
+    # - options this wrapper does not own still belong to the AudioCpp server, so forward them
+    _, forwarded = argparse.ArgumentParser(description=__doc__).parse_known_args(argv)
+    launch_proxy(extra_args=forwarded)
 
 
 if __name__ == "__main__":

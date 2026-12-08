@@ -1,5 +1,6 @@
 """Bounded same-release sd.cpp ROCm/Vulkan server comparison."""
 
+import argparse
 import base64
 import hashlib
 import io
@@ -258,5 +259,8 @@ def main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    consent.flag(parser)
+    parser.parse_args()
     consent.require(BENCHMARK_SECONDS)
     main()

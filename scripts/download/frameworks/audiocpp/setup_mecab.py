@@ -1,5 +1,6 @@
 """Provision the portable MeCab DLL from the newest Windows wheel. No pip install."""
 
+import argparse
 import hashlib
 import io
 import json
@@ -71,4 +72,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     main()

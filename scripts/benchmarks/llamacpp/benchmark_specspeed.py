@@ -1,5 +1,6 @@
 """Run the English/code specspeed probe against current and legacy ngram settings."""
 
+import argparse
 import json
 import os
 import subprocess
@@ -64,6 +65,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    consent.flag(parser)
+    parser.parse_args()
     consent.require(BENCHMARK_SECONDS)
     with timed("llamacpp/benchmark_specspeed"):
         main()

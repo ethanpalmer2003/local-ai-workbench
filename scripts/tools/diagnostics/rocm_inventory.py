@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.sizes import human_size
 
 AMD_ROOT = project_cfg.AMD_ROCM_PROGRAM_ROOT
 MARKERS = ("amdhip64.dll", "amdhip64_7.dll", "hipblas.dll", "hipblaslt.dll", "libhipblaslt.dll", "rocblas.dll")
@@ -153,17 +154,6 @@ def candidate_roots() -> list[Path]:
     return unique
 
 
-def _human(value: int) -> str:
-    if value <= 0:
-        return "-"
-    scaled = float(value)
-    for unit in ("B", "KiB", "MiB", "GiB"):
-        if scaled < 1024 or unit == "GiB":
-            return f"{scaled:.1f} {unit}" if unit != "B" else f"{value} B"
-        scaled /= 1024.0
-    return f"{scaled:.1f} GiB"
-
-
 def inventory(roots: list[Path], known: dict[Path, str] | None = None, sizes: bool = True) -> list[Install]:
     known = references() if known is None else known
     found: list[Install] = []
@@ -176,7 +166,7 @@ def inventory(roots: list[Path], known: dict[Path, str] | None = None, sizes: bo
                 root=str(root),
                 kind=kind_of(root),
                 version=version_of(root),
-                size=_human(total) if sizes else "-",
+                size=human_size(total) if sizes else "-",
                 size_bytes=total,
                 files=files,
                 modified=_modified(root),

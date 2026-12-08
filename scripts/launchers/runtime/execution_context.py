@@ -1,5 +1,6 @@
 """Observe the Windows process token without claiming to detect every sandbox policy."""
 
+import argparse
 import ctypes
 import json
 import os
@@ -74,4 +75,5 @@ def require_native_execution(application: str) -> ExecutionContext:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     print(json.dumps(execution_context(), indent=2))

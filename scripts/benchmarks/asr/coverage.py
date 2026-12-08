@@ -1,5 +1,6 @@
 """Explicit ASR coverage, including adapters that cannot yet enter resident rankings."""
 
+import argparse
 import json
 
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
@@ -79,4 +80,5 @@ def coverage() -> list[dict[str, str]]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     print(json.dumps(coverage(), indent=2))

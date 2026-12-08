@@ -2,6 +2,7 @@
 - Launch and monitor the configured service stack
 """
 
+import argparse
 import time
 from collections.abc import Callable
 from subprocess import Popen
@@ -77,4 +78,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     main()

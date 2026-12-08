@@ -56,6 +56,7 @@
   "scripts/review/lists/jscpd_report.py|scripts/review/lists/server_args.py": 1,
   "scripts/shared/changes.py|scripts/shared/file_sets.py": 1,
   "scripts/shared/file_sets.py": 1,
+  "scripts/tools/diagnostics/rocm_inventory.py|scripts/tools/diagnostics/trash_inventory.py": 1,
   "scripts/tools/maintenance/model_admin.py|scripts/tools/maintenance/strata_pack_admin.py": 1,
   "scripts/tools/maintenance/rename_path.py": 1,
   "scripts/tools/maintenance/state_cleanup.py": 1,

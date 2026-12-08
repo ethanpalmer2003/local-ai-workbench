@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.shared.sizes import human_size
 from scripts.tools.diagnostics import rocm_inventory
 
 
@@ -61,9 +62,9 @@ class RocmInventoryTests(unittest.TestCase):
         self.assertEqual(rows[0].used_by, "consumer")
 
     def test_size_text_formats_bytes_and_unknown(self) -> None:
-        self.assertEqual(rocm_inventory._human(0), "-")
-        self.assertEqual(rocm_inventory._human(512), "512 B")
-        self.assertEqual(rocm_inventory._human(3 * 1024**3), "3.0 GiB")
+        self.assertEqual(human_size(0), "-")
+        self.assertEqual(human_size(512), "512 B")
+        self.assertEqual(human_size(3 * 1024**3), "3.0 GiB")
 
     def test_json_rows_carry_every_field(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

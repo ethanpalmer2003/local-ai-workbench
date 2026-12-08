@@ -15,6 +15,7 @@ Run from the repository root:
     python -m scripts.benchmarks.amalgamate_benchmarks
 """
 
+import argparse
 import csv
 import re
 from dataclasses import dataclass, fields
@@ -177,5 +178,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     with timed("shared/reports/amalgamate_benchmarks"):
         main()
