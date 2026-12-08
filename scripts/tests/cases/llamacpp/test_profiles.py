@@ -20,7 +20,7 @@ class Qwen4ProfileTests(unittest.TestCase):
                 self.assertTrue(model_cfg.path(profile.model).name.endswith(".gguf"))
 
     def test_qwen4_keeps_a_fit_share_of_experts_on_the_cpu(self):
-        # - 41 layers: 20 layers' experts on the CPU leaves about 15.3 GB of weights on the 16 GB card
+        # - 41 layers: 20 layers' experts on the CPU leaves about 14.9 GB of weights on the 16 GB card
         self.assertEqual(profiles.QWEN4_DEFAULTS.extra_args["n-cpu-moe"], "20")
 
     def test_repo_profile_is_the_defaults_with_only_a_context_change(self):

@@ -84,7 +84,7 @@ SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str
 # - 36.2 GB over 16 GB VRAM: the profile loads the same Unsloth UD-Q4_K_XL pack Strata runs, keeps the
 #   per-layer token embedding on CPU and mmaps the weights from SSD (`--load-mode mmap --lazy-mode on
 #   -ot per_layer_token_embd=CPU`), at 1.0/0.95/20/0.0
-# - the 23.6 GB main shard cannot fit the 16 GB card, so `--n-cpu-moe 20` leaves about 15.3 GB of
+# - the 23.6 GB main shard cannot fit the 16 GB card, so `--n-cpu-moe 20` leaves about 14.9 GB of
 #   weights on the GPU and the first 20 layers' experts on the CPU. The value is a fit estimate, with a
 #   sweep pending before any speed row
 # - the GGUF carries blk.40.nextn MTP heads, so the same profile enables draft-mtp and ngram-mod
