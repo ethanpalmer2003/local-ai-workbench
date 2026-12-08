@@ -9,7 +9,7 @@ Benchmark runners and their timing support live here, separate from correctness 
 - Injected-defect repair: [bug_hunt/](bug_hunt/README.md). A disposable copy, one hidden check and no git.
 - Measured tables: [model comparisons](MODEL-COMPARISONS.md). Area guides: [ASR](asr/README.md), [KoboldCpp](koboldcpp/README.md) and [shared timing support](shared/README.md).
 - Language practice vs Lemonade (`bat/benchmarks/benchmark_framework_compare.bat`): chat, speech and recognition on the pinned corpus, one stack at a time, with an extra arm for the practice recogniser's Whisper build. Every long run records [provenance](shared/provenance.py) so a later run can tell what changed.
-- The llama.cpp build sweep (`benchmark_llm_inference`) is retired. Its sources are archived in `<repo>/trash/retired-llm-inference-sweep`.
+- The llama.cpp build sweep (`benchmark_llm_inference`) is retired and deleted.
 
 New runs go under `runs/benchmarks`, inside a `YYYY-MM-DD` folder for their date. Media-generation areas (`sdcpp`, `comfyui`) nest under `output/media_inputs/`. `asr` and `koboldcpp` stay at the root because the same engines serve language practice. Existing evidence stays at its historical path.
 

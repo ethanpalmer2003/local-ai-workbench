@@ -231,6 +231,9 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "audiocpp/additions/rocm/7.1-old",
                 "audiocpp/additions/rocm/therock-10.2-hip-7.17-gfx1101",
                 "asr/whispercpp/vulkan",
+                "llamacpp/additions/hrx/llama.cpp",
+                "llamacpp/additions/hrx/hrx-system",
+                "llamacpp/additions/hrx/rocm-systems",
                 "llamacpp/rdna",
                 "coding_agents/littlecoder",
                 "coding_agents/nanocoder",
@@ -369,10 +372,12 @@ class FrameworkUpdateSources(unittest.TestCase):
             all(tool.category == "loom" and tool.in_use for tool in cfg.TOOLS if tool.name.startswith("loom/"))
         )
 
-    def test_hrx_sources_update_and_keep_the_fix_registry_separate(self):
+    def test_hrx_sources_are_parked_and_keep_the_fix_registry_separate(self):
         tools = [tool for tool in cfg.TOOLS if tool.name.startswith("llamacpp/additions/hrx/")]
         self.assertEqual(len(tools), 3)
-        self.assertTrue(all(tool.in_use for tool in tools))
+        # - HRX is paused, so a routine update skips it instead of cloning the checkout back
+        self.assertFalse(any(tool.in_use for tool in tools))
+        self.assertTrue(all(tool.deferred_reason for tool in tools))
         self.assertTrue(all(tool.rebuild_required for tool in tools))
 
     def test_the_gaia_catalog_tracks_the_standalone_windows_zip(self):

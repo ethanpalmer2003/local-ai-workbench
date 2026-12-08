@@ -16,9 +16,9 @@ The Unsloth Inkling GGUF declares its own temperature 1.0, top-p 1.0, top-k 0 an
 the GGUF metadata is the source.
 
 Retired on 2026-12-03 with the Qwen3.8 arm: the `swift15` settings live in
-`retired/swift-q3.ini` and `../../launchers/llamacpp/retired/profiles.py`
-the weights are in `trash/`. Retired on 2026-12-08: the Swift Inkling 2 Mini profiles are in the same
-retired file with `retired/swift-inkling.ini`, and the weights are in `trash/`.
+`retired/swift-q3.ini` and `../../launchers/llamacpp/retired/profiles.py`.
+Its weights were removed on 2026-12-08. Retired on 2026-12-08: the Swift Inkling 2 Mini profiles are in the same
+retired file with `retired/swift-inkling.ini`, and its weights were removed on 2026-12-08.
 
 ## Engine defaults
 

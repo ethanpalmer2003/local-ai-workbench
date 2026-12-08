@@ -119,8 +119,8 @@ split-on-trailing-comma = false
 # - reads [project].dependencies, so a direct dependency nothing imports is now a real finding
 known_first_party = ["scripts"]
 exclude = ["scripts/tests/retired", "runs/tests", "runs/benchmarks", "state", ".venv", "data", "frameworks", "trash"]
-# - ComfyUI and Piper are imported inside their own runtimes, never from this venv;
+# - ComfyUI is imported inside its own runtime, never from this venv;
 #   torch belongs to the ComfyUI interpreter that loads the synced node
 # - the regression harness imports pytest and the gate imports networkx; both are tooling, so both belong in
 #   the dev group even though scripts/ imports them
-per_rule_ignores = { DEP001 = ["folder_paths", "piper", "torch"], DEP004 = ["networkx", "pytest"] }
+per_rule_ignores = { DEP001 = ["folder_paths", "torch"], DEP004 = ["networkx", "pytest"] }

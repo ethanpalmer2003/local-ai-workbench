@@ -65,4 +65,4 @@ Kept because it was once a decision basis. Do not mix it into a new table. Re-ru
 
 Both arms report native server `timings`: prefill tok/s, decode tok/s and TTFT, plus parsed prompt-cache reuse per arm. HTTP request time is not decode throughput, and this is a paired screen, not a ranking. Every run records startup, warmup, samples, settings, failures and logs under `runs/benchmarks/llm/`.
 
-The retired llama.cpp build sweep is archived in `<repo>/trash/retired-llm-inference-sweep`.
+The retired llama.cpp build sweep was deleted with its sources.

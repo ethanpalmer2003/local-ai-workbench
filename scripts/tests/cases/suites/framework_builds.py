@@ -22,12 +22,14 @@ class FrameworkBuilds(unittest.TestCase):
         self.assertIn("scripts.download.frameworks.audiocpp.updates", targets[0].build_command)
         self.assertIn("scripts.download.frameworks.asr.whispercpp", targets[4].build_command)
 
-    def test_a_plain_build_skips_the_deferred_audiocpp_arm(self):
+    def test_a_plain_build_skips_the_deferred_arms(self):
         self.assertEqual(
-            [target.name for target in build_all.buildable(build_all.targets())], ["avalon", "hrx", "rdna", "whisper"]
+            [target.name for target in build_all.buildable(build_all.targets())], ["avalon", "rdna", "whisper"]
         )
         self.assertEqual([target.name for target in build_all.buildable(build_all.targets(["audiocpp"]))], [])
         self.assertEqual([target.name for target in build_all.targets(["audiocpp"])], ["audiocpp"])
+        # - a deferred build still runs when it is named
+        self.assertEqual([target.name for target in build_all.targets(["hrx"])], ["hrx"])
 
     def test_the_audiocpp_build_compiles_the_current_checkout_without_moving_it(self):
         with (

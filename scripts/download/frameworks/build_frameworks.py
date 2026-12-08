@@ -83,6 +83,7 @@ TARGETS = (
         (sys.executable, "-m", "scripts.download.frameworks.llamacpp.hrx.build", "--install"),
         project_cfg.BASE_DIR,
         "builds the current checkouts without merging or applying the patch registry",
+        deferred=True,
     ),
     BuildTarget(
         "rdna",

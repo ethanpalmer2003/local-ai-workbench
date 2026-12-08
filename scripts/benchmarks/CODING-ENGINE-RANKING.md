@@ -38,7 +38,7 @@ Mainline b12602 loaded the `Mainline_Support` copy and answered nothing. B12651 
 
 The Swift-tuned Inkling 2 Mini pair was retired on 2026-12-08. Its profiles and INI are in
 `../../launchers/llamacpp/retired/profiles.py` and `../../config/llamacpp/retired/swift-inkling.ini`, and
-the weights are in `trash/`.
+its weights were removed on 2026-12-08.
 
 ## What to run
 

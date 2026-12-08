@@ -76,7 +76,7 @@ inference engine: [inference_engines.yaml](../scripts/config/shared/inference_en
 
 Windows is the only supported host, so anything that needs another operating system waits here rather than in the TODO, where it would sit as work that cannot start.
 
-- **ExLlama-family engines.** hipfire and TabbyAPI with ExLlamaV3 need a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF. The Windows sweep behind them was retired to `<repo>/trash/retired-llm-inference-sweep`, and no model was downloaded for it. Validating them, including an MQ4/EXL3 conversion of the Swift checkpoint, waits on that host.
+- **ExLlama-family engines.** hipfire and TabbyAPI with ExLlamaV3 need a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF. The Windows sweep behind them was retired, and no model was downloaded for it. Validating them, including an MQ4/EXL3 conversion of the Swift checkpoint, waits on that host.
 - **Nothing else is known to be blocked.** A test or launcher that names a platform limit adds the entry here with its evidence.
 
 ### Model availability

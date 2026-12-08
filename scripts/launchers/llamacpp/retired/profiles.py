@@ -1,6 +1,6 @@
 """Retired llama.cpp profiles, kept as a record after their models were retired.
 
-Nothing here is registered, imported or launched: the weights are in `trash/`, so these entries cannot
+Nothing here is registered, imported or launched: their weights were removed on 2026-12-08, so these entries cannot
 resolve a model. They stay only to name what the screens ran.
 """
 
@@ -52,7 +52,7 @@ PROFILES: dict[str, dict[str, object]] = {
     },
 }
 
-# - Swift-tuned Inkling 2 Mini, retired 2026-12-08. The weights are in trash.
+# - Swift-tuned Inkling 2 Mini, retired 2026-12-08. The weights were removed on 2026-12-08.
 SWIFT_INKLING_MODEL = "Swift-Inkling-2-Mini-IQ3_XXS.gguf"
 SWIFT_INKLING_ISTA_MODEL = "Swift-Inkling-2-Mini-ISTA-IQ3_S.gguf"
 SWIFT_INKLING_INI = "swift-inkling.ini"
