@@ -8,7 +8,6 @@ from scripts.shared import consent
 from scripts.shared.code_changes import python_code_changed
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.timing import timed
-from scripts.tests.cases.suites import frameworks_smoke
 
 
 class _Roster(Sequence[type[unittest.TestCase]]):
@@ -72,4 +71,6 @@ if __name__ == "__main__":
         kept = tuple(selection.kept)
         total = len(kept) + len(selection.dropped)
         print(f"[SCOPE] {len(kept)} of {total} test classes ({selection.reason})", flush=True)
+        from scripts.tests.cases.suites import frameworks_smoke
+
         raise SystemExit(frameworks_smoke.main(extra_classes=kept, reason=selection.reason))

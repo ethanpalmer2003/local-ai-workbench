@@ -40,13 +40,15 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit]
+      # - the suite always starts: a `.py` deletion must run every class, and pre-commit's staged list
+      #   omits deletions, so a files filter would skip exactly that case
       - id: suite-scoped
         name: model-free suite (scoped)
         entry: .venv/Scripts/python.exe -m scripts.tests.run --commit
         language: system
         pass_filenames: false
+        always_run: true
         verbose: true
-        files: \.(py|bat)$
         stages: [pre-commit]
       # - the push level: every section and every class when Python changed, prose only when it did not
       - id: gate-full
