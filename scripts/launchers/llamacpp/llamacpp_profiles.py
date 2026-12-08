@@ -80,20 +80,25 @@ SWIFT_INKLING_IQ3_XXS = swift_inkling(model_cfg.path("llamacpp/Swift-Inkling-2-M
 SWIFT_INKLING_IQ3_XXS_32K = with_extra(SWIFT_INKLING_IQ3_XXS, **{"ctx-size": str(contexts.QUICK)})
 
 # --- Qwen4 35B-A3B ------------------------------------------------------
-# - 28.7 GB over 16 GB VRAM: Unsloth's recipe keeps the per-layer token embedding on CPU and mmaps the
-#   weights from SSD (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`), at 1.0/0.95/20/0.0
+# - 36.2 GB over 16 GB VRAM: the profile loads the same Unsloth UD-Q4_K_XL pack Strata runs, keeps the
+#   per-layer token embedding on CPU and mmaps the weights from SSD (`--load-mode mmap --lazy-mode on
+#   -ot per_layer_token_embd=CPU`), at 1.0/0.95/20/0.0
+# - the 23.6 GB main shard cannot fit the 16 GB card, so `--n-cpu-moe 20` leaves about 15.3 GB of
+#   weights on the GPU and the first 20 layers' experts on the CPU. The value is a fit estimate, with a
+#   sweep pending before any speed row
 # - the GGUF carries blk.40.nextn MTP heads, so the same profile enables draft-mtp and ngram-mod
 # - its chat template rejects the server-wide `reasoning-effort medium`, and rejects thinking on with
 #   effort off, so this profile states both: high effort with thinking enabled, the pair the template
 #   checks against each other
 QWEN4_DEFAULTS = with_flags(
     with_extra(
-        model_base(model_cfg.path("llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS").name, "qwen4.ini"),
+        model_base(str(model_cfg.path("strata/Qwen4-35B-A3B-UD-Q4_K_XL")), "qwen4.ini"),
         **{
-            # - the global table sets --load-mode none. This model mmaps its 28.7 GB from SSD
+            # - the global table sets --load-mode none. This model mmaps its 36.2 GB from SSD
             "load-mode": "mmap",
             "lazy-mode": "on",
             "-ot": "per_layer_token_embd=CPU",
+            "n-cpu-moe": "20",
             "ctx-size": str(contexts.QUICK),
             "reasoning-effort": "high",
             **SPECULATION,

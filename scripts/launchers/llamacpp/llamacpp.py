@@ -71,9 +71,12 @@ class LlamaConfig:
         self.build_dir, self.build_extra = Path(build.bin_dir), dict(build.extra_args)
         self.build_env = dict(build.env)
         self.unsupported_server_args = build.unsupported_server_args
-        # - a profile names its weights by filename, and every llama.cpp coding model is owned by the catalog's
-        #   coding_models folder. A profile for another storage group would name a path here that does not exist
-        self.model: Path = project_cfg.LLMS_CODING_MODELS_DIR / self.profile.model
+        # - a profile names its weights by filename or by an absolute catalog path. The filename form is
+        #   owned by the catalog's coding_models folder. Another storage group (Strata's Qwen4) passes the
+        #   absolute path so llama.cpp can share the installed pack without a second copy
+        self.model: Path = Path(self.profile.model)
+        if not self.model.is_absolute():
+            self.model = project_cfg.LLMS_CODING_MODELS_DIR / self.model
         self.exe: Path = self.build_dir / "llama-server.exe"
         self.ini_path: Path = cfg.LLAMACPP_INI_DIR / self.profile.ini
         self.skip_ini: bool = skip_ini

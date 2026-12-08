@@ -706,13 +706,13 @@
     },
     {
       "category": "llms",
-      "group": "llamacpp",
-      "label": "llamacpp/Qwen4-35B-A3B-UD-IQ3_XXS",
-      "filename": "coding_models/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
-      "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
-      "in_use": false,
-      "notes": "Unsloth dynamic IQ3_XXS of Qwen4-35B-A3B (28.7 GB over two shards; the second is found by its -00002-of-00002 name). Architectures name it qwen4exp. Too large for 16 GB VRAM, so it needs MoE expert offload: the profile keeps the token embedding on CPU and mmaps the weights from SSD.",
-      "sha256": "5dd9d1b30830d9573649aa1d2d2e5a6533e2f6c8eba27bd6e042c6a2adb50ecb",
+      "group": "strata",
+      "label": "strata/Qwen4-35B-A3B-UD-Q4_K_XL",
+      "filename": "models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+      "in_use": true,
+      "notes": "Unsloth dynamic Q4_K_XL of Qwen4-35B-A3B, 36.2 GB over two shards. The 10.99 GiB second shard is the per-layer token embedding and is the same bytes as the IQ3_XXS pack's. Strata installed this copy under its models tree. llama.cpp runs it with --n-cpu-moe 20 so the remaining expert weights fit the 16 GB card.",
+      "sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
       "roles": [],
       "source_page": null
     }

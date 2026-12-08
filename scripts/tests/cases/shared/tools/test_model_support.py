@@ -3,8 +3,10 @@
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.config.models.types import ModelDownload
+from scripts.launchers.llamacpp.llamacpp_profiles import LLMProfile
 from scripts.tests.shared.paths import CasePaths
 from scripts.tools.reporting import model_support
 
@@ -25,9 +27,15 @@ class ModelSupportTests(unittest.TestCase):
             rows = list(model_support.profile_rows("inkling", {name: weights}))
             by_name = {row[1]: row for row in rows}
             self.assertEqual(by_name["inkling"][3], "yes")
-            rows = list(model_support.profile_rows("qwen4", {name: weights}))
-            self.assertEqual([row[1] for row in rows], ["qwen4", "qwen4-repo"])
-            self.assertTrue(all(row[3] == "no" for row in rows))
+
+    def test_an_absolute_profile_path_is_checked_directly(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            weights = Path(folder) / "Qwen4.Q4.gguf"
+            weights.write_bytes(b"x")
+            fake = {"qwen4": LLMProfile(model=str(weights), ini="qwen4.ini")}
+            with patch.object(model_support, "ALL_LLAMACPP_PROFILES", fake):
+                rows = list(model_support.profile_rows("qwen4"))
+        self.assertEqual(rows, [("llama.cpp profile", "qwen4", str(weights), "yes")])
 
     def test_a_strata_config_names_its_model_and_reports_a_missing_path(self):
         with CasePaths(__file__).temporary_directory() as folder:

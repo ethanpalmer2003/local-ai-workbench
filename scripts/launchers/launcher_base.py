@@ -192,7 +192,6 @@ LLAMACPP_INI_DIR = project_cfg.component("llamacpp").config_dir
 
 # - Fixed server flags (keys carry their dashes, see build_cli_args)
 # - Flag-only switches are True-valued entries, and build_cli_args emits them bare
-# "--n-cpu-moe": 13
 # CLI flags. Request-related flags establish initial server defaults.
 # - a model-specific reasoning effort belongs on the profile, not here: one global value cannot be
 #   right for every chat template, and a template that rejects it fails at startup

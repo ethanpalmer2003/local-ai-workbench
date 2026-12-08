@@ -9,7 +9,7 @@
 | --- | --- |
 | MTP depth 2 | Rotated 2/3/4 averaged 37.16/35.87/35.42 tok/s, depth 2 shortest request time. Qwen4 depth 3 measured slower. See [model memory](../notes/MODEL-MEMORY.md). Short scope, not universal |
 | Ngram 24/48/64 are engine defaults | Those three flags restate stock values, so only `spec-type` turns the drafter on. Which flag sets MTP depth, and why the n-gram table is not PLE: [model memory](../notes/MODEL-MEMORY.md) |
-| Qwen4 MTP + ngram | `qwen4` enables `draft-mtp,ngram-mod` with MTP depth 2 and ngram 24/48/64. The 32K probe decoded 26.0 then 45.4 tok/s, with 54.2% MTP acceptance and no ngram drafts. Strata Qwen4 MTP decoded 27.8 then 40.7. Initial 32K pick: llama.cpp, not a ranking |
+| Qwen4 MTP + ngram | `qwen4` runs UD-Q4_K_XL with `--n-cpu-moe 20`: `draft-mtp,ngram-mod`, MTP depth 2, ngram 24/48/64. The IQ3_XXS probe decoded 26.0 then 45.4, 54.2% MTP acceptance, no ngram drafts. Strata Qwen4 MTP decoded 27.8 then 40.7. Q4 and the split are unmeasured ([TODO](../../../notes/TODO.md)) |
 | Q8 K/V | Faster decode than f16 on ROCm: 59.6 against 35.1 tok/s at 32K, 510 against 584 prefill. Quality and Q4 KV unevaluated |
 | Prefill measured | One cold request per prompt `prompt_per_second` sits next to decode with `cache_n` showing reuse. At 32K: 505 tok/s cold prefill, 63.3 s TTFT |
 | GPU layers 99 | Full-offload cap. Not a layer sweep |
