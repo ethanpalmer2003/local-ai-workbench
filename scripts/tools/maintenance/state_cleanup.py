@@ -253,7 +253,7 @@ def prune_log_areas(dry_run: bool) -> tuple[int, int]:
             files = [entry for entry in entries if entry.is_file()]
         except OSError:
             continue
-        stale = stale_entries(files, KEEP_LOG_ENTRIES)
+        stale = stale_by_time(files, KEEP_LOG_ENTRIES)
         for path in stale:
             size = path_size(path)
             if not dry_run and not _remove(path):
@@ -274,6 +274,12 @@ def prune_log_areas(dry_run: bool) -> tuple[int, int]:
 def stale_entries(entries: list[Path], keep: int) -> list[Path]:
     """Everything but the newest `keep` entries, ordered by name because a run name is a stamp."""
     ordered = sorted(entries, key=lambda path: path.name)
+    return ordered[:-keep] if keep else ordered
+
+
+def stale_by_time(entries: list[Path], keep: int) -> list[Path]:
+    """Everything but the newest `keep` entries by mtime, for log areas whose names are not stamps."""
+    ordered = sorted(entries, key=lambda path: path.stat().st_mtime)
     return ordered[:-keep] if keep else ordered
 
 

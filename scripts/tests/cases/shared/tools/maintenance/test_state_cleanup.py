@@ -210,6 +210,16 @@ class StateCleanupTests(unittest.TestCase):
         self.assertEqual(state_cleanup._extraction_limits(False), {"keep": 2, "min_age_hours": 24})
         self.assertEqual(state_cleanup._extraction_limits(True), {"keep": 0, "min_age_hours": 0})
 
+    def test_log_retention_keeps_the_newest_by_time_not_by_name(self):
+        root = self.root()
+        older = root / "a-vulkan.log"
+        newer = root / "index-refresh.log"
+        older.write_text("x", encoding="utf-8")
+        newer.write_text("x", encoding="utf-8")
+        self.age(older, 2)
+        self.age(newer, 0.01)
+        self.assertEqual(state_cleanup.stale_by_time([older, newer], 1), [older])
+
 
 if __name__ == "__main__":
     unittest.main()
