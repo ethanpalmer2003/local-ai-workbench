@@ -1,4 +1,4 @@
-"""The post-commit refresh rebuilds the call graph now and hands the architecture graph to a background run."""
+"""The post-commit refresh hands both index rebuilds to background runs."""
 
 import contextlib
 import io
@@ -82,6 +82,29 @@ class RefreshLockTests(unittest.TestCase):
         self.assertIn("exit 3", output)
 
 
+class RefreshMemoryTests(unittest.TestCase):
+    def _run(self, lock: Path | None, code: int, output: str) -> tuple[str, int]:
+        settled = subprocess.CompletedProcess(args=["cbm"], returncode=code, stdout=output, stderr="")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer), patch.object(refresh_index.subprocess, "run", return_value=settled):
+            result = refresh_index.run_memory([["cbm"]], ROOT, lock)
+        return buffer.getvalue(), result
+
+    def test_the_background_run_reports_and_releases_the_lock(self):
+        with tempfile.TemporaryDirectory() as folder:
+            lock = Path(folder) / "codebase-memory-refresh.lock"
+            lock.touch()
+            output, code = self._run(lock, 0, "done")
+            self.assertEqual(code, 0)
+            self.assertFalse(lock.exists())
+            self.assertEqual(output.strip(), "[OK] codebase-memory 0.0 s")
+
+    def test_a_failed_background_run_reports_its_exit_code(self):
+        output, code = self._run(None, 3, "")
+        self.assertEqual(code, 3)
+        self.assertIn("exit 3", output)
+
+
 class RefreshReportTests(unittest.TestCase):
     def _line(self, *args) -> str:
         buffer = io.StringIO()
@@ -106,35 +129,34 @@ class RefreshReportTests(unittest.TestCase):
 
 
 class RefreshBackgroundTests(unittest.TestCase):
-    def _refresh(self, item: Plan, result: tuple[Step, float, int, str], **patched) -> tuple[str, int]:
+    def _refresh(self, item: Plan, **patched) -> tuple[str, int]:
         buffer = io.StringIO()
         with (
             contextlib.redirect_stdout(buffer),
-            patch.multiple(refresh_index, plan=lambda paths, root: item, run_step=lambda step: result, **patched),
+            patch.multiple(refresh_index, plan=lambda paths, root: item, **patched),
         ):
             code = refresh_index.refresh(["scripts/x.py"], ROOT)
         return buffer.getvalue(), code
 
     def test_a_running_refresh_is_skipped_rather_than_duplicated(self):
-        output, code = self._refresh(code_plan(), (Step("codebase-memory"), 2.0, 0, ""), acquire=lambda lock: False)
+        output, code = self._refresh(code_plan(), acquire=lambda lock: False)
         self.assertEqual(code, 0)
+        self.assertIn("[SKIP] codebase-memory: a refresh is already running", output)
         self.assertIn("[SKIP] graphify: a refresh is already running", output)
 
-    def test_a_free_lock_starts_the_background_run(self):
+    def test_a_free_lock_starts_both_background_runs(self):
         output, _ = self._refresh(
             code_plan(),
-            (Step("codebase-memory"), 2.0, 0, ""),
             acquire=lambda lock: True,
-            start_graphify=lambda root, lock: f"{ROOT.as_posix()}/index-refresh.log",
+            start_memory=lambda root, lock: "memory.log",
+            start_graphify=lambda root, lock: "graph.log",
         )
-        self.assertIn(f"[START] graphify in background: {ROOT.as_posix()}/index-refresh.log", output)
+        self.assertIn("[START] codebase-memory in background: memory.log", output)
+        self.assertIn("[START] graphify in background: graph.log", output)
 
-    def test_a_failed_call_graph_still_fails_the_run(self):
-        output, code = self._refresh(
-            code_plan(),
-            (Step("codebase-memory"), 2.0, 1, "boom"),
-            acquire=lambda lock: True,
-            start_graphify=lambda root, lock: "log",
-        )
-        self.assertEqual(code, 1)
-        self.assertIn("[FAIL] codebase-memory 2.0 s exit 1: boom", output)
+    def test_a_missing_indexer_is_reported_without_a_background_run(self):
+        item = Plan(Step("codebase-memory", skip="codebase-memory-mcp not installed"), (), "graphify not installed")
+        output, code = self._refresh(item, acquire=lambda lock: True)
+        self.assertEqual(code, 0)
+        self.assertIn("[SKIP] codebase-memory: codebase-memory-mcp not installed", output)
+        self.assertIn("[SKIP] graphify: graphify not installed", output)

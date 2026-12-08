@@ -2,10 +2,10 @@
 
 Both indexes are snapshots taken by a command: the desktop profile installs no file watcher, so a
 symbol added after the last run reads as missing and an answer about moved code is confidently
-wrong. The call graph is cheap, so it is rebuilt before the commit returns. The architecture graph
-costs about 25 s whatever changed, so it is started detached with a lock and finishes after the
-prompt is back. A docs-only commit skips it. A commit is never failed by an indexer: a missing
-binary prints `[SKIP]` and a crash writes its exit code to the run log.
+wrong. The commit that moves code is what refreshes them, and both rebuilds are started detached so
+the commit returns first: the call graph takes 2 to 5 s and the architecture graph about 25 s. A
+docs-only commit skips the architecture graph. A commit is never failed by an indexer: a missing
+binary prints `[SKIP]`, and each background run writes its exit code to the run log.
 
 `--labels` names the graph's communities from the folder taxonomy instead of an LLM, which is the
 only route when no model backend is reachable. It rewrites the labels sidecar and regenerates the
@@ -148,14 +148,17 @@ def graphify_commands(tool: str, root: Path) -> tuple[tuple[str, ...], ...]:
     )
 
 
+def memory_commands(tool: str, root: Path) -> tuple[tuple[str, ...], ...]:
+    """What the call graph needs: one repo index in fast mode."""
+    return ((tool, "--quiet", "cli", "index_repository", "--repo-path", root.as_posix(), "--mode", "fast"),)
+
+
 def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binary) -> Plan:
     """The rebuilds this change set calls for."""
     memory = resolve("codebase-memory-mcp")
     step = Step(
         "codebase-memory",
-        ((memory, "--quiet", "cli", "index_repository", "--repo-path", root.as_posix(), "--mode", "fast"),)
-        if memory
-        else (),
+        memory_commands(memory, root) if memory else (),
         "" if memory else "codebase-memory-mcp not installed",
         root.as_posix(),
     )
@@ -181,13 +184,6 @@ def _run_commands(commands: Sequence[Sequence[str]], cwd: str | None) -> tuple[i
         if code:
             break
     return code, tail
-
-
-def run_step(step: Step) -> tuple[Step, float, int, str]:
-    """Run one step's commands in order, stopping at the first failure, and time the whole step."""
-    started = time.monotonic()
-    code, tail = _run_commands(step.commands, step.cwd or None)
-    return step, time.monotonic() - started, code, tail
 
 
 def report(step: Step, seconds: float = 0.0, code: int = 0, tail: str = "") -> None:
@@ -226,15 +222,19 @@ def acquire(lock: Path) -> bool:
     return False
 
 
-def start_graphify(root: Path, lock: Path) -> str:
-    """Start the architecture rebuild detached, so the commit returns first. Returns the run log path."""
+def memory_lock_path(root: Path) -> Path:
+    return project_cfg.STATE_DIR / "cache" / "shared" / "codebase-memory-refresh.lock"
+
+
+def start_background(name: str, flags: Sequence[str], root: Path, lock: Path) -> str:
+    """Start one rebuild detached, so the commit returns first. Returns the run log path."""
     log = log_path(root)
     log.parent.mkdir(parents=True, exist_ok=True)
-    command = [sys.executable, "-m", "scripts.tools.refresh_index", "--graphify-only", "--lock", str(lock)]
+    command = [sys.executable, "-m", "scripts.tools.refresh_index", *flags, "--lock", str(lock)]
     command.append(root.as_posix())
     with log.open("ab") as sink:
         # - the run says what it is in its own log, because the window it runs in has no text
-        sink.write(f"[START] graphify {root.as_posix()} {time.strftime('%Y-%m-%d %H:%M:%S')}\n".encode())
+        sink.write(f"[START] {name} {root.as_posix()} {time.strftime('%Y-%m-%d %H:%M:%S')}\n".encode())
         sink.flush()
         if os.name == "nt":
             subprocess.Popen(
@@ -257,16 +257,36 @@ def start_graphify(root: Path, lock: Path) -> str:
     return str(log)
 
 
-def run_graphify(commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
-    """Run the architecture rebuild in this process and release the lock whoever ends it."""
+def start_graphify(root: Path, lock: Path) -> str:
+    """Start the architecture rebuild detached. Returns the run log path."""
+    return start_background("graphify", ("--graphify-only",), root, lock)
+
+
+def start_memory(root: Path, lock: Path) -> str:
+    """Start the call graph rebuild detached. Returns the run log path."""
+    return start_background("codebase-memory", ("--memory-only",), root, lock)
+
+
+def run_background_step(name: str, commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
+    """Run one rebuild in this process and release the lock whoever ends it."""
     started = time.monotonic()
     try:
         code, tail = _run_commands(commands, root.as_posix())
     finally:
         if lock is not None:
             lock.unlink(missing_ok=True)
-    report(Step("graphify"), time.monotonic() - started, code, tail)
+    report(Step(name), time.monotonic() - started, code, tail)
     return code
+
+
+def run_graphify(commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
+    """Run the architecture rebuild in this process."""
+    return run_background_step("graphify", commands, root, lock)
+
+
+def run_memory(commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
+    """Run the call graph rebuild in this process."""
+    return run_background_step("codebase-memory", commands, root, lock)
 
 
 def default_paths(root: Path) -> list[str]:
@@ -284,20 +304,26 @@ def default_paths(root: Path) -> list[str]:
 
 
 def refresh(paths: list[str] | None = None, root: Path | None = None) -> int:
-    """Rebuild the call graph, start the architecture graph detached, and report each exit code."""
+    """Start both rebuilds detached and report how each was started. A commit is never failed."""
     base = project_cfg.BASE_DIR if root is None else root
     for_commit = plan(default_paths(base) if paths is None else paths, base)
-    _memory, seconds, code, tail = run_step(for_commit.memory)
-    report(for_commit.memory, seconds, code, tail)
+    if for_commit.memory.skip:
+        report(for_commit.memory)
+    else:
+        lock = memory_lock_path(base)
+        if not acquire(lock):
+            report(Step("codebase-memory", skip="a refresh is already running"))
+        else:
+            print(f"[START] codebase-memory in background: {start_memory(base, lock)}", flush=True)
     if not for_commit.graphify:
         report(Step("graphify", skip=for_commit.graphify_skip))
-        return 0 if code == 0 else 1
+        return 0
     lock = lock_path(base)
     if not acquire(lock):
         report(Step("graphify", skip="a refresh is already running"))
     else:
         print(f"[START] graphify in background: {start_graphify(base, lock)}", flush=True)
-    return 0 if code == 0 else 1
+    return 0
 
 
 def display(part: str) -> str:
@@ -380,6 +406,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--paths", nargs="*", help="change set to judge; default is HEAD's commit plus the tree")
     parser.add_argument("--graphify-only", action="store_true", help="run the architecture rebuild here")
+    parser.add_argument("--memory-only", action="store_true", help="run the call graph rebuild here")
     parser.add_argument("--labels", action="store_true", help="name communities from the folder taxonomy, no LLM")
     parser.add_argument("--lock", help="lock file this process removes when the rebuild ends")
     parser.add_argument("root", nargs="?", help="repository root; defaults to this checkout")
@@ -391,6 +418,10 @@ def main(argv: list[str] | None = None) -> int:
         base = root or project_cfg.BASE_DIR
         commands = graphify_commands(binary("graphify"), base)
         return run_graphify(commands, base, Path(args.lock) if args.lock else None)
+    if args.memory_only:
+        base = root or project_cfg.BASE_DIR
+        commands = memory_commands(binary("codebase-memory-mcp"), base)
+        return run_memory(commands, base, Path(args.lock) if args.lock else None)
     return refresh(args.paths, root)
 
 
