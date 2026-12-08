@@ -33,47 +33,35 @@ class CommitReuseTests(unittest.TestCase):
         row.update(fields)
         (folder / "1.json").write_text(json.dumps(row), encoding="utf-8")
 
-    def test_a_green_commit_run_is_reused_for_the_same_tree_and_set(self):
-        from scripts.review import __main__ as gate
+    def _sections(
+        self, folder: Path, changed: list[str], tree: str = "abc", uncommitted: list[str] | None = None
+    ) -> set[str]:
+        from scripts.review import reuse
 
+        with (
+            patch.object(reuse.file_sets, "changed_since_head", return_value=uncommitted or []),
+            patch.object(reuse.file_sets, "git_text_or_none", return_value=tree),
+        ):
+            return reuse.committed_sections(changed, folder)
+
+    def test_a_green_commit_run_is_reused_for_the_same_tree_and_set(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             self._log(folder)
-            with (
-                patch.object(gate, "changed_since_head", return_value=[]),
-                patch.object(gate.file_sets, "git_text_or_none", return_value="abc"),
-            ):
-                reused = gate.committed_sections(["notes/TODO.md"], folder)
-        self.assertEqual(reused, {"layout"})
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"]), {"layout"})
 
     def test_an_uncommitted_edit_is_not_reused(self):
-        from scripts.review import __main__ as gate
-
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             self._log(folder)
-            with (
-                patch.object(gate, "changed_since_head", return_value=["notes/OTHER.md"]),
-                patch.object(gate.file_sets, "git_text_or_none", return_value="abc"),
-            ):
-                self.assertEqual(gate.committed_sections(["notes/TODO.md"], folder), set())
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"], uncommitted=["notes/OTHER.md"]), set())
 
     def test_a_different_tree_or_path_set_is_not_reused(self):
-        from scripts.review import __main__ as gate
-
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             self._log(folder)
-            with (
-                patch.object(gate, "changed_since_head", return_value=[]),
-                patch.object(gate.file_sets, "git_text_or_none", return_value="def"),
-            ):
-                self.assertEqual(gate.committed_sections(["notes/TODO.md"], folder), set())
-            with (
-                patch.object(gate, "changed_since_head", return_value=[]),
-                patch.object(gate.file_sets, "git_text_or_none", return_value="abc"),
-            ):
-                self.assertEqual(gate.committed_sections(["notes/OTHER.md"], folder), set())
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"], tree="def"), set())
+            self.assertEqual(self._sections(folder, ["notes/OTHER.md"]), set())
 
 
 class GateScopeTests(unittest.TestCase):
