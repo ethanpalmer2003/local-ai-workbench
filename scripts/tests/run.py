@@ -3,6 +3,7 @@
 import sys
 import unittest
 from collections.abc import Sequence
+from typing import overload
 
 from scripts.shared import consent
 from scripts.shared.code_changes import python_code_changed
@@ -16,7 +17,13 @@ class _Roster(Sequence[type[unittest.TestCase]]):
     A prose-only change exits before the roster is read, so the 250-odd test modules stay unimported.
     """
 
-    def __getitem__(self, index: int) -> type[unittest.TestCase]:
+    @overload
+    def __getitem__(self, index: int) -> type[unittest.TestCase]: ...
+
+    @overload
+    def __getitem__(self, index: slice) -> Sequence[type[unittest.TestCase]]: ...
+
+    def __getitem__(self, index: int | slice) -> type[unittest.TestCase] | Sequence[type[unittest.TestCase]]:
         from scripts.tests.registry import TEST_CLASSES
 
         return TEST_CLASSES[index]

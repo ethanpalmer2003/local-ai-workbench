@@ -119,7 +119,7 @@ def select_test_classes(
 
 
 def _depth_and_reach(
-    edges: ImportGraph, changed_modules: set[str], test_classes: tuple[TestClass, ...]
+    edges: ImportGraph, changed_modules: set[str], test_classes: Sequence[TestClass]
 ) -> tuple[int, set[str]]:
     """The deepest reach whose classes stay under `HOP_CLASS_CAP`, stopping when no hop adds a module."""
     depth = REACH_DEPTH
