@@ -11,6 +11,7 @@ from typing import Any, cast
 from unittest.mock import patch
 
 from scripts.launchers import launch_util
+from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 
@@ -43,6 +44,23 @@ class LlamaProbeTests(unittest.TestCase):
         self.assertIn("[OK] qwen4: 4 tokens, 42.0 tok/s", output.getvalue())
         self.assertIn("draft 6 tokens, 4 accepted", output.getvalue())
         killed.assert_called_once_with(11, ports=conf.port)
+
+    def test_probe_main_forwards_a_build_and_ini_overrides(self):
+        with patch.object(llamacpp, "probe", return_value=0) as run:
+            llamacpp.probe_main(
+                [
+                    "--probe",
+                    "--ini-profile",
+                    "qwen4",
+                    "--llama-cpp-build",
+                    "rocm-lemonade",
+                    "--ini-set",
+                    "ctx-size=131072",
+                ]
+            )
+        conf = run.call_args.args[0]
+        self.assertEqual(conf.build_dir, Path(cfg.LLAMACPP_BUILDS["rocm-lemonade"].bin_dir))
+        self.assertEqual(conf.ini_overrides["ctx-size"], "131072")
 
     def test_a_server_that_does_not_start_is_one_failure_line(self):
         with (

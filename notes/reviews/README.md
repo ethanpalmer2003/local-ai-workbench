@@ -12,7 +12,8 @@ This is a scoped checkpoint, not an exhaustive codebase audit.
 | [Runtime](RUNTIME-CONSOLIDATION.md) | Shared lifecycle, audio, uploads and native binding owners established |
 | [Regressions](REGRESSION-FIXTURE-CONSOLIDATION.md) | Shared fixtures/contracts and explicit non-live/live boundary active |
 
-Dated records, newest first: [Qwen4 PLE modes](QWEN4-PLE-2026-12-04.md), [Loom device evidence](LOOM-DEVICE-2026-12-03.md),
+Dated records, newest first: [Qwen4 long context](QWEN4-LONGCTX-2026-12-08.md),
+[Qwen4 PLE modes](QWEN4-PLE-2026-12-04.md), [Loom device evidence](LOOM-DEVICE-2026-12-03.md),
 [self review pass 2](SELF-REVIEW-2026-11-22-PASS-2.md),
 [self review](SELF-REVIEW-2026-11-22.md),
 [heavyweight review triage](HEAVYWEIGHT-REVIEW-2026-11-21.md),

@@ -463,10 +463,18 @@ def probe_main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="llamacpp --probe", description=probe.__doc__)
     parser.add_argument("--probe", action="store_true", help="Run the profile once and exit")
     parser.add_argument("--ini-profile", default=None, help="Profile to probe (default: the configured active profile)")
+    parser.add_argument("--llama-cpp-build", default=None, help="Named build to probe (default: the coding build)")
     parser.add_argument("--port", type=int, default=None, help="Port for the probe (default: the service port)")
     parser.add_argument("--ini-set", action="append", default=[], metavar="KEY=VALUE", help="Override any INI key")
     args = parser.parse_args(argv)
-    return probe(LlamaConfig(args.ini_profile, ini_overrides=_parse_kv_list(args.ini_set), port=args.port))
+    return probe(
+        LlamaConfig(
+            args.ini_profile,
+            build_name=args.llama_cpp_build,
+            ini_overrides=_parse_kv_list(args.ini_set),
+            port=args.port,
+        )
+    )
 
 
 def main() -> None:
