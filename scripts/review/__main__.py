@@ -41,7 +41,13 @@ from scripts.review.checks import (
 )
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.shared import consent, file_sets
-from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
+from scripts.shared.file_sets import (
+    GitError,
+    NoUpstreamError,
+    changed_since_head,
+    changed_since_upstream,
+    staged_since_head,
+)
 from scripts.shared.import_graph import (
     REACH_DEPTH,
     find_affected_modules,
@@ -66,6 +72,8 @@ TYPE_THREADS = 6
 _started_at = 0.0
 # - which stage wrote this run: a section costs more over every unpushed change than over one commit
 _stage = "manual"
+# - the paths this run judged, recorded so the push stage can reuse a green commit run for the same set
+_checked: list[str] = []
 
 
 def _spelling_targets() -> list[str]:
@@ -405,6 +413,8 @@ def write_timings() -> Path:
         json.dumps(
             {
                 "commit": (file_sets.git_text_or_none("rev-parse", "HEAD") or "").strip(),
+                "tree": (file_sets.git_text_or_none("write-tree") or "").strip(),
+                "changed": sorted(set(_checked)),
                 "stage": _stage,
                 "dirty": dirty,
                 "total_seconds": round(time.perf_counter() - _started_at, 2),
@@ -486,7 +496,45 @@ def _flag(argv: list[str], name: str) -> bool:
     return name in argv
 
 
-def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None, pushing: bool = False) -> int:
+def review_logs() -> Path:
+    """Where every gate run writes its section record."""
+    return project_cfg.STATE_DIR / "logs" / "shared" / "review"
+
+
+def committed_sections(changed: list[str], folder: Path | None = None) -> set[str]:
+    """Sections a green commit-stage run covered for this exact tree and path set.
+
+    The commit hook stashes unstaged edits, so its run saw the index that became `HEAD`. Reuse is
+    safe only when the pushed tree and the scoped path list match and nothing is uncommitted.
+    """
+    try:
+        if changed_since_head():
+            return set()
+    except GitError:
+        return set()
+    tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
+    if not tree:
+        return set()
+    wanted = sorted(set(changed))
+    for path in sorted((folder or review_logs()).glob("*.json"), reverse=True):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if data.get("stage") != "commit" or data.get("tree") != tree:
+            continue
+        if sorted(data.get("changed") or []) != wanted:
+            continue
+        return {str(item.get("section")) for item in data.get("sections", []) if item.get("status") == 0}
+    return set()
+
+
+def touched_gate(
+    argv: list[str] | None = None,
+    changed: list[str] | None = None,
+    pushing: bool = False,
+    reuse: set[str] | None = None,
+) -> int:
     """Run only the sections the change reaches, cheapest first.
 
     At the commit stage the push-only sections are dropped, so a local commit stays cheap. The push
@@ -500,6 +548,10 @@ def touched_gate(argv: list[str] | None = None, changed: list[str] | None = None
     # - the orphan half reads the tracked file list, so it is worth running only when data moved
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
     selected = touched_sections(changed)
+    reused = set(reuse or ())
+    if pushing and reused:
+        print(f"[GATE] reusing {len(reused)} section(s) green at commit: {', '.join(sorted(reused))}", flush=True)
+        selected -= reused
     deferred = selected & PUSH_ONLY_SECTIONS
     if not pushing:
         selected -= PUSH_ONLY_SECTIONS
@@ -700,7 +752,7 @@ def main(argv: list[str] | None = None) -> int:
     """
     argv = list(sys.argv[1:] if argv is None else argv)
     # - a run's status comes from its own sections, so no earlier run in this process can fail it
-    global _started_at, _stage
+    global _started_at, _stage, _checked
     TIMES.clear()
     _started_at = time.perf_counter()
     pushing = _flag(argv, "--push")
@@ -719,6 +771,7 @@ def main(argv: list[str] | None = None) -> int:
         changed = []
         print("[GATE] this branch has no upstream ref; every section runs", flush=True)
     # - a clean tree is evidence that nothing needs checking, unless a flag asked for the whole gate
+    _checked = sorted(set(changed))
     forced = _flag(argv, "--all") or _flag(argv, "--prune") or _flag(argv, "--scrub")
     if not changed and not forced:
         if baseline:
@@ -729,7 +782,7 @@ def main(argv: list[str] | None = None) -> int:
     if prose_only:
         print("[PUSH] no Python change since upstream; prose sections only", flush=True)
     if prose_only or (not pushing and not forced and changed):
-        return touched_gate(argv, changed, pushing=pushing)
+        return touched_gate(argv, changed, pushing=pushing, reuse=committed_sections(changed) if pushing else None)
     return full_gate(argv)
 
 

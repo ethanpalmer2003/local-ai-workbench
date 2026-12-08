@@ -2,8 +2,10 @@
 
 import contextlib
 import io
+import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
@@ -18,6 +20,60 @@ def _digraph(edges: dict[str, tuple[str, ...]]) -> networkx.DiGraph[str]:
     graph.add_nodes_from(edges)
     graph.add_edges_from((name, target) for name, targets in edges.items() for target in targets)
     return graph
+
+
+class CommitReuseTests(unittest.TestCase):
+    def _log(self, folder: Path, **fields: object) -> None:
+        row: dict[str, object] = {
+            "stage": "commit",
+            "tree": "abc",
+            "changed": ["notes/TODO.md"],
+            "sections": [{"section": "layout", "status": 0}, {"section": "docs", "status": 1}],
+        }
+        row.update(fields)
+        (folder / "1.json").write_text(json.dumps(row), encoding="utf-8")
+
+    def test_a_green_commit_run_is_reused_for_the_same_tree_and_set(self):
+        from scripts.review import __main__ as gate
+
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(folder)
+            with (
+                patch.object(gate, "changed_since_head", return_value=[]),
+                patch.object(gate.file_sets, "git_text_or_none", return_value="abc"),
+            ):
+                reused = gate.committed_sections(["notes/TODO.md"], folder)
+        self.assertEqual(reused, {"layout"})
+
+    def test_an_uncommitted_edit_is_not_reused(self):
+        from scripts.review import __main__ as gate
+
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(folder)
+            with (
+                patch.object(gate, "changed_since_head", return_value=["notes/OTHER.md"]),
+                patch.object(gate.file_sets, "git_text_or_none", return_value="abc"),
+            ):
+                self.assertEqual(gate.committed_sections(["notes/TODO.md"], folder), set())
+
+    def test_a_different_tree_or_path_set_is_not_reused(self):
+        from scripts.review import __main__ as gate
+
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(folder)
+            with (
+                patch.object(gate, "changed_since_head", return_value=[]),
+                patch.object(gate.file_sets, "git_text_or_none", return_value="def"),
+            ):
+                self.assertEqual(gate.committed_sections(["notes/TODO.md"], folder), set())
+            with (
+                patch.object(gate, "changed_since_head", return_value=[]),
+                patch.object(gate.file_sets, "git_text_or_none", return_value="abc"),
+            ):
+                self.assertEqual(gate.committed_sections(["notes/OTHER.md"], folder), set())
 
 
 class GateScopeTests(unittest.TestCase):
@@ -201,7 +257,7 @@ class GateScopeTests(unittest.TestCase):
             self.assertEqual(gate.main(["--commit"]), 0)
         upstream.assert_not_called()
         staged.assert_called_once_with()
-        touched.assert_called_once_with([], ["scripts/shared/consent.py"], pushing=False)
+        touched.assert_called_once_with([], ["scripts/shared/consent.py"], pushing=False, reuse=None)
 
     def test_the_staged_change_set_reads_the_index_not_the_working_tree(self):
         from scripts.shared import file_sets
@@ -401,11 +457,12 @@ class GateScopeTests(unittest.TestCase):
 
         with (
             patch.object(gate, "changed_since_upstream", return_value=["notes/TODO.md"]),
+            patch.object(gate, "committed_sections", return_value=set()),
             patch.object(gate, "touched_gate", return_value=0) as touched,
             patch.object(gate, "full_gate") as full,
         ):
             self.assertEqual(gate.main(["--push"]), 0)
-        touched.assert_called_once_with([], ["notes/TODO.md"], pushing=True)
+        touched.assert_called_once_with([], ["notes/TODO.md"], pushing=True, reuse=set())
         full.assert_not_called()
 
     def test_a_push_with_python_runs_every_section(self):
