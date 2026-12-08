@@ -7,6 +7,7 @@ import configparser
 import re
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -30,6 +31,7 @@ from scripts.launchers.launch_util import (
 from scripts.launchers.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.llamacpp import llamacpp_profiles as profiles
 from scripts.launchers.runtime import gpu_selection
+from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 
 # - what --dry-run prints for --log-file. A real launch picks a timestamped path
 #   under the same tree. Never a temporary directory: these launchers also run
@@ -160,8 +162,9 @@ class LlamaConfig:
                 continue
             args += build_cli_args({key: value})
 
-        # - profiles override shared INI defaults, including MTP and context settings
-        profile_extra = self.profile.extra_args
+        # - profiles override shared INI defaults, including MTP and context settings. A key the
+        #   caller set with --ini-set stays the single source, so the command never carries both
+        profile_extra = {key: value for key, value in self.profile.extra_args.items() if key not in self.ini_overrides}
         if profile_extra:
             args += build_cli_args(profile_extra)
         args += list(self.profile.flags)
@@ -399,13 +402,27 @@ def launch(
     return proc
 
 
+def _sample_vram(stop: threading.Event, peak: dict[str, float], pid: int) -> None:
+    """Follow total GPU use while the request runs, because the load peak is the fit question."""
+    while not stop.wait(0.2):
+        snapshot = get_gpu_memory_snapshot(pid)
+        if snapshot is not None:
+            peak["used"] = max(peak["used"], snapshot.used_mb)
+            if snapshot.total_mb is not None:
+                peak["total"] = snapshot.total_mb
+
+
 def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea.", max_tokens: int = 48) -> int:
-    """Start the profile's server, send one request, report the reply and timings, then stop it."""
+    """Start the profile's server, send one request, report the reply, timings and peak VRAM, then stop it."""
     try:
         process = launch(conf=conf, clear_port=False)
     except (OSError, TimeoutError, RuntimeError) as error:
         print(f"[FAIL] {conf.name} did not start: {error}")
         return 1
+    peak = {"used": 0.0, "total": 0.0}
+    stop = threading.Event()
+    sampler = threading.Thread(target=_sample_vram, args=(stop, peak, process.pid), daemon=True)
+    sampler.start()
     try:
         response = requests.post(
             f"{cfg.llama_base_url(conf.port)}/chat/completions",
@@ -427,11 +444,18 @@ def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea
         print(
             f"[OK] {conf.name}: {usage.get('completion_tokens', 0)} tokens, {timings.get('predicted_per_second', 0):.1f} tok/s"
         )
+        if timings.get("prompt_per_second"):
+            print(f"  prefill: {timings['prompt_per_second']:.1f} tok/s")
         if timings.get("draft_n"):
             print(f"  draft {timings.get('draft_n')} tokens, {timings.get('draft_n_accepted')} accepted")
         print(f"  reply: {str(message.get('content') or '').strip()[:300]}")
         return 0
     finally:
+        stop.set()
+        sampler.join(timeout=2)
+        if peak["used"]:
+            total = f" of {peak['total'] / 1024:.1f} GiB" if peak["total"] else ""
+            print(f"  vram: {peak['used'] / 1024:.2f} GiB used{total}")
         kill_process_tree(process.pid, ports=conf.port)
 
 
@@ -440,8 +464,9 @@ def probe_main(argv: list[str]) -> int:
     parser.add_argument("--probe", action="store_true", help="Run the profile once and exit")
     parser.add_argument("--ini-profile", default=None, help="Profile to probe (default: the configured active profile)")
     parser.add_argument("--port", type=int, default=None, help="Port for the probe (default: the service port)")
+    parser.add_argument("--ini-set", action="append", default=[], metavar="KEY=VALUE", help="Override any INI key")
     args = parser.parse_args(argv)
-    return probe(LlamaConfig(args.ini_profile, port=args.port))
+    return probe(LlamaConfig(args.ini_profile, ini_overrides=_parse_kv_list(args.ini_set), port=args.port))
 
 
 def main() -> None:

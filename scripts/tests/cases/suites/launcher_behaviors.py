@@ -214,6 +214,14 @@ class LauncherBehaviors(unittest.TestCase):
             index = max(i for i, value in enumerate(command) if value == flag)
             self.assertEqual(command[index + 1], expected)
 
+    def test_ini_set_replaces_a_profile_key_instead_of_repeating_it(self):
+        # - a profile extra used to append after the override, so the command carried both values
+        command = LlamaConfig("qwen4", ini_overrides={"n-cpu-moe": "24", "ctx-size": "98304"}).build_cmd(
+            Path("test.log")
+        )
+        for flag, expected in (("--n-cpu-moe", "24"), ("--ctx-size", "98304")):
+            self.assertEqual([command[index + 1] for index, value in enumerate(command) if value == flag], [expected])
+
     def test_stale_pyinstaller_extractions_are_pruned_but_fresh_ones_survive(self):
         import os
         import time

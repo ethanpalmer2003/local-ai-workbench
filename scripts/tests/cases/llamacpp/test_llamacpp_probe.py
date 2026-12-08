@@ -35,6 +35,7 @@ class LlamaProbeTests(unittest.TestCase):
         with (
             patch.object(llamacpp, "launch", return_value=SimpleNamespace(pid=11)),
             patch.object(llamacpp, "kill_process_tree") as killed,
+            patch.object(llamacpp, "get_gpu_memory_snapshot", return_value=None),
             patch.object(llamacpp.requests, "post", return_value=_Response()),
             redirect_stdout(io.StringIO()) as output,
         ):
