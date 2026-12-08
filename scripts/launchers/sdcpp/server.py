@@ -5,6 +5,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.launch_util import (
     build_cli_args,
@@ -20,6 +21,14 @@ from scripts.launchers.runtime import shared_gpu
 
 def build_dir(build: str | None = None) -> Path:
     return cfg.SDCPP_BUILDS[cfg.SDCPP_SERVICE.build if build is None else build]
+
+
+def _server_env(build: str, directory: Path) -> dict[str, str]:
+    """PATH for one build. The ROCm zip loads its HIP maths libraries from the shared runtime."""
+    paths = [str(directory)]
+    if build == "rocm":
+        paths.append(str(project_cfg.ROCM_SDK_BIN_DIR))
+    return {"PATH": os.pathsep.join([*paths, os.environ.get("PATH", "")])}
 
 
 def launch(
@@ -58,7 +67,7 @@ def launch(
         report_vram=True,
         mode=mode,
         log_file=log_file,
-        env={"PATH": str(directory) + os.pathsep + os.environ.get("PATH", "")},
+        env=_server_env(selection.build, directory),
     )
 
     print_ready("sdcpp", port=port, args=cmd, model_profile=selection.model_profile)

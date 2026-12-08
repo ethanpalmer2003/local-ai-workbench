@@ -88,38 +88,6 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertTrue((destination / "lib/onnxruntime.dll").is_file())
             self.assertTrue((destination / "share/espeak/data").is_file())
 
-    def test_sdcpp_rocm_post_install_copies_the_shared_runtime(self):
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            source = root / "shared-rocm"
-            destination = root / "sdcpp-rocm"
-            (source / "rocblas").mkdir(parents=True)
-            (source / "hipblaslt").mkdir()
-            for name in other_updates.SDCPP_ROCM_RUNTIME_FILES:
-                (source / name).write_bytes(b"dll")
-            destination.mkdir()
-            tool = cfg.ToolSpec("sdcpp/rocm", "sd-cli.exe", update_types.ReleaseType.DATE)
-            with (
-                patch.object(project_cfg, "ROCM_SDK_BIN_DIR", source),
-                patch.object(project_cfg, "SDCPP_ROCM_DIR", destination),
-            ):
-                other_updates.install_sdcpp_rocm_runtime(tool)
-            self.assertTrue(all((destination / name).is_file() for name in other_updates.SDCPP_ROCM_RUNTIME_FILES))
-            self.assertTrue((destination / "rocblas").is_dir())
-
-    def test_sdcpp_rocm_post_install_names_a_missing_runtime(self):
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            source = root / "shared-rocm"
-            source.mkdir()
-            tool = cfg.ToolSpec("sdcpp/rocm", "sd-cli.exe", update_types.ReleaseType.DATE)
-            with (
-                patch.object(project_cfg, "ROCM_SDK_BIN_DIR", source),
-                patch.object(project_cfg, "SDCPP_ROCM_DIR", root / "sdcpp-rocm"),
-                self.assertRaisesRegex(updater.UpdateError, "shared ROCm runtime is missing"),
-            ):
-                other_updates.install_sdcpp_rocm_runtime(tool)
-
     def test_official_audiocpp_rocm_asset_selection_and_install_path(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/rocm")
         # - the release zip is the ROCm arm this host updates. The self-built HIP package is the parked one

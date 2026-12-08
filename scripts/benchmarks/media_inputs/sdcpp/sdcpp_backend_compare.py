@@ -21,6 +21,7 @@ from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.backend_readiness import ready_url
@@ -97,7 +98,10 @@ def _launch_context(build: str, extra_args: tuple[str, ...]) -> tuple[Path, list
         *extra_args,
     ]
     env = os.environ.copy()
-    env["PATH"] = str(directory) + os.pathsep + env.get("PATH", "")
+    paths = [str(directory)]
+    if build == "rocm":
+        paths.append(str(project_cfg.ROCM_SDK_BIN_DIR))
+    env["PATH"] = os.pathsep.join([*paths, env.get("PATH", "")])
     env.pop("PYTHONHOME", None)
     return directory, command, env
 
@@ -142,7 +146,7 @@ def arm(
         "build": build,
         "command": command,
         "release_asset": (directory / ".release_asset").read_text().strip(),
-        "version": subprocess.check_output([str(directory / "sd-cli.exe"), "--version"], text=True).strip(),
+        "version": subprocess.check_output([str(directory / "sd-cli.exe"), "--version"], text=True, env=env).strip(),
         "samples": [],
         "status": "running",
         "guards": {"minimum_free_ram_gib": benchmark_cfg.MINIMUM_FREE_RAM_GIB},

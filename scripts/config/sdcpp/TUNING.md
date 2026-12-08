@@ -19,12 +19,12 @@ Screens recorded 2026-10-26 for the quantized checkpoint. The full-precision scr
   default. The trade-off tables are in the memory screens above.
 - The quantized checkpoint is the default. The full-precision numbers are historical and do not
   describe it.
-- ROCm against Vulkan, 2026-12-08: `sd-master-6f3aac6` ROCm package with the shared TheRock 10.2 runtime,
-  `nova3d-q4`, 832x1216, 20 steps, seed 42, two repetitions each. ROCm 16.32 and 16.36 s against Vulkan
-  23.59 and 23.58 s, so about 31% faster. Peak process VRAM 8,393 against 2,988 MiB, and peak total
-  10,425 against 5,046 MiB, so the faster arm costs about 5.4 GiB. Each arm reproduced its own image
-  bit-for-bit. The two backends differ, which is backend numerics, not a quality finding. One
-  ROCm-then-Vulkan order, OS caches not reset.
+- ROCm against Vulkan, 2026-12-08: `sd-master-6f3aac6` ROCm package loading the shared TheRock 10.2
+  runtime from `ROCM_SDK_BIN_DIR`, `nova3d-q4`, 832x1216, 20 steps, seed 42, two repetitions each. ROCm
+  16.21 and 16.20 s against Vulkan 23.54 and 23.46 s, so about 31% faster. Peak process VRAM 8,393
+  against 2,988 MiB, and peak total 10,378 against 5,002 MiB, so the faster arm costs about 5.4 GiB.
+  Each arm reproduced its own image bit-for-bit. The two backends differ, which is backend numerics, not
+  a quality finding. One ROCm-then-Vulkan order, OS caches not reset.
 
 ## Not measured yet
 

@@ -4,8 +4,10 @@
   "scripts/benchmarks/asr/gemma_audio_compare.py|scripts/benchmarks/asr/whisper_embedded_compare.py": 3,
   "scripts/benchmarks/asr/gemma_audio_compare.py|scripts/benchmarks/coding_agents/strata_profiles.py": 1,
   "scripts/benchmarks/asr/gemma_audio_compare.py|scripts/benchmarks/llamacpp/benchmark_ngram.py": 1,
+  "scripts/benchmarks/asr/gemma_audio_compare.py|scripts/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare.py": 1,
+  "scripts/benchmarks/asr/whisper_embedded_compare.py|scripts/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare.py": 1,
   "scripts/benchmarks/bug_hunt/bugs.py": 4,
-  "scripts/benchmarks/bug_hunt/runner.py|scripts/benchmarks/coding_agents/shared/benchmark_agents.py": 2,
+  "scripts/benchmarks/bug_hunt/runner.py|scripts/benchmarks/coding_agents/shared/benchmark_agents.py": 1,
   "scripts/benchmarks/bug_hunt/runner.py|scripts/benchmarks/inference_engines/benchmark_coding_engines.py": 1,
   "scripts/benchmarks/coding_agents/harness_requests.py|scripts/benchmarks/inference_engines/benchmark_strata_avalon.py": 1,
   "scripts/benchmarks/coding_agents/shared/benchmark_agents.py|scripts/benchmarks/llamacpp/benchmark_llamacpp_profiles.py": 1,
@@ -47,18 +49,16 @@
   "scripts/review/checks/annotations.py|scripts/review/output_lines.py": 1,
   "scripts/review/checks/bare_any.py|scripts/review/checks/line_length.py": 1,
   "scripts/review/checks/bare_any.py|scripts/review/checks/overlay_access.py": 1,
-  "scripts/review/checks/duplicates.py|scripts/review/lists/jscpd_report.py": 1,
   "scripts/review/checks/frontend_wiring.py|scripts/shared/file_sets.py": 1,
   "scripts/review/checks/inventory_code.py|scripts/tools/maintenance/state_cleanup.py": 1,
   "scripts/review/checks/line_length.py|scripts/review/output_lines.py": 1,
   "scripts/review/checks/walrus.py|scripts/review/output_lines.py": 1,
-  "scripts/review/lists/codecharta.py|scripts/review/lists/navigation.py": 1,
   "scripts/review/lists/jscpd_report.py|scripts/review/lists/server_args.py": 1,
   "scripts/shared/changes.py|scripts/shared/file_sets.py": 1,
   "scripts/shared/file_sets.py": 1,
   "scripts/tools/maintenance/model_admin.py|scripts/tools/maintenance/strata_pack_admin.py": 1,
   "scripts/tools/maintenance/rename_path.py": 1,
   "scripts/tools/maintenance/state_cleanup.py": 1,
-  "scripts/tools/reporting/engine_roster.py|scripts/tools/reporting/language_matrix.py": 3
+  "scripts/tools/reporting/engine_roster.py|scripts/tools/reporting/language_matrix.py": 2
  }
 }
