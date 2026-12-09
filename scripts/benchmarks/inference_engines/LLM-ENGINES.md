@@ -17,6 +17,10 @@ engine's own evidence to its arm. A retest uses the same prompt contract and wei
 Loom passes when the AMD device opens, the server stays up and the cached model registers. Serving a
 request is the next check. HRX passes when discovery sees a device.
 
+The blocked set is not retested, because nothing installs. Each blocked row carries `as_of`, the date
+its OS or vendor claim was read, and the roster prints that date. A recheck is a read of the upstream
+install page: an artifact or a GPU-tested CI result newer than `as_of` moves the row.
+
 Updating each engine is in [UPDATES.md](../../download/frameworks/UPDATES.md) for catalog rows and in the
 [row itself](../../config/shared/inference_engines.yaml) for the rest. Strata updates inside its app.
 

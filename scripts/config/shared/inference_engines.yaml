@@ -72,12 +72,44 @@
   cause: OS
   revisit: a Windows release is published
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
-- engine: ExLlama family (hipfire, TabbyAPI)
+- engine: hipfire
   status: blocked
-  evidence: both need a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
+  backends: HIP (Rust runtime), Linux
+  as_of: 2026-12-08, v0.4.8
+  evidence: >-
+    Linux is the only measured route. A native Windows installer and a no-GPU Windows CI build exist,
+    but neither Windows route has run on a GPU. Native Windows also loses Redline PM4, VMM KV and
+    multi-GPU, and reports several I/O paths unsupported
+  cause: OS
+  revisit: a Windows GPU test report lands or WSL2 is certified
+  source: https://github.com/warpfront/hipfire
+- engine: TabbyAPI (ExLlamaV3)
+  status: blocked
+  backends: ExLlamaV3
+  evidence: needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
   cause: OS
   revisit: a Linux host with ROCm and EXL2/EXL3 exists
   source: notes/OPEN-QUESTIONS.md
+- engine: Strata EXL3 fork (nasone32)
+  status: blocked
+  backends: HIP, Linux
+  as_of: 2026-12-08, amd-exl3-community
+  evidence: >-
+    The fork measures on Linux ROCm and states that CUDA, Windows, Metal and SYCL are not validated
+    for its EXL3 additions. gfx1101 is a compile target and the 16 GB offload path names the RX 7800 XT
+  cause: OS
+  revisit: the fork validates Windows or WSL2
+  source: https://github.com/nasone32/Strata-EXL3-fork
+- engine: radiance
+  status: blocked
+  backends: HIP, Linux
+  as_of: 2026-12-08, 2.7.0
+  evidence: >-
+    Builds on Linux, and its Docker route needs a Linux amdgpu host. The docs publish no Windows or
+    WSL route. RDNA3 gfx110x is supported through libr3d
+  cause: OS
+  revisit: a Windows or WSL2 route is published
+  source: https://codeberg.org/StillDeadcode/radiance
 - engine: RustingStrata
   status: trial
   backends: Vulkan

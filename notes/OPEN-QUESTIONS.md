@@ -76,7 +76,12 @@ inference engine: [inference_engines.yaml](../scripts/config/shared/inference_en
 
 Windows is the only supported host, so anything that needs another operating system waits here rather than in the TODO, where it would sit as work that cannot start.
 
-- **ExLlama-family engines.** hipfire and TabbyAPI with ExLlamaV3 need a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF. The Windows sweep behind them was retired, and no model was downloaded for it. Validating them, including an MQ4/EXL3 conversion of the Swift checkpoint, waits on that host.
+- **Linux-only engines.** hipfire, TabbyAPI with ExLlamaV3, the nasone32 Strata EXL3 fork and radiance
+  all need a Linux host with ROCm, and the three latter publish no Windows route. hipfire now ships a
+  native Windows installer and a no-GPU Windows CI build, but neither Windows route has run on a GPU.
+  EXL2/EXL3 weights are not GGUF. Each row carries the date its claim was read in
+  [the engine roster](../scripts/config/shared/inference_engines.yaml). Re-read the upstream install
+  page when a release is newer than that date.
 - **Nothing else is known to be blocked.** A test or launcher that names a platform limit adds the entry here with its evidence.
 
 ### Model availability

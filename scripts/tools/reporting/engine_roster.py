@@ -11,8 +11,8 @@ from scripts.config.shared import inference_engines as engines
 from scripts.shared.generated_page import publish
 
 OUTPUT = project_cfg.GENERATED_ENGINES_PAGE
-HEADER = "| Engine | Status | Backend here | Evidence | Cause | Revisit |"
-HEADER_RULE = "| --- | --- | --- | --- | --- | --- |"
+HEADER = "| Engine | Status | As of | Backend here | Evidence | Cause | Revisit |"
+HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- |"
 # - Status order is the reading order: what serves, then what was measured behind, then faults and gaps
 ORDER = (
     engines.EngineStatus.WORKING,
@@ -45,6 +45,7 @@ def render(records: list[engines.Engine]) -> str:
         cells = (
             entry.engine,
             entry.status.value,
+            entry.as_of or "",
             entry.backends or "",
             entry.evidence,
             entry.cause or "",
