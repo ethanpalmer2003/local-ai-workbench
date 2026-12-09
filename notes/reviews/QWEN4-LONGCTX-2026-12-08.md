@@ -20,12 +20,10 @@ probe unless noted. Strata used `--kv int8`, `--spec 2`, `--expert-cache auto`.
 
 ## The quant is the cost
 
-The closest published machine is the same card: **RX 7800 XT 16 GB, llama.cpp ROCm built for
-gfx1101, 128K always-on**
-([post](https://sergiiob.dev/posts/rx7800-xt-llama-cpp-benchmarks-moe-context/)). Its measured
-finding is that K-quants lose to IQ quants by about 3x on RDNA3, because the gfx1101 IQ
-decompression kernels are the optimized ones: Q3_K_L 16.8 against UD-IQ3_XXS 52.6 tok/s on a
-23B MoE. Its daily 128K model is an IQ3_XXS 35B-A3B.
+The closest published machine is the same card: **RX 7800 XT 16 GB, llama.cpp ROCm for gfx1101,
+128K always-on** ([post](https://sergiiob.dev/posts/rx7800-xt-llama-cpp-benchmarks-moe-context/)).
+It measures K-quants at about 3x the cost of IQ on RDNA3: Q3_K_L 16.8 against UD-IQ3_XXS 52.6
+tok/s on a 23B MoE, and its daily 128K model is an IQ3_XXS 35B-A3B.
 
 Our own A/B, same probe, same PLE, only the main shard changed:
 
@@ -52,6 +50,8 @@ the documented point where llama.cpp enables sparse flash attention for Qwen4
 shows no step there, so that path alone does not explain it and is not claimed as the cause.
 What holds: the K-quant degrades above 32768, most at the tightest fit.
 
+At 256K llama.cpp IQ4 gives 36.2 decode and 47.9 prefill with `--n-cpu-moe 28`, 22.7 at 20.
+
 ## Settings tried on 2026-12-08, all on Q4_K_XL at `n-cpu-moe 32`
 
 | Change | Context | Decode | Prefill | VRAM |
@@ -68,8 +68,8 @@ What holds: the K-quant degrades above 32768, most at the tightest fit.
 - KV type is not the cause: f16 is no faster than q8_0 at 40K.
 - The 4 GiB suballocation block that restores a 131K cliff on a 7900 XTX
   ([#27734](https://github.com/ggml-org/llama.cpp/issues/27734)) changes nothing here.
-- Earlier: `n-cpu-moe` 24/28/32/41 at 128K gave 13.0/13.7/11.4/9.4, speculation off gave 13.0,
-  and the ROCm Lemonade build was slower than Vulkan at 32K and 128K.
+- Earlier: `n-cpu-moe` 24/28/32/41 at 128K gave 13.0/13.7/11.4/9.4, and the ROCm Lemonade
+  build was slower than Vulkan.
 
 ## Quality comes first
 

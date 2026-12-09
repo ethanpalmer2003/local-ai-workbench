@@ -1,22 +1,6 @@
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
 
 from scripts.config.shared import contexts
-
-
-class ContextSize(StrEnum):
-    K16 = "16384"
-    # - quick screen default and meaningful test default, from scripts/config/shared/contexts.py
-    K32 = "32768"
-    K48 = "49152"
-    K64 = "65536"
-    K80 = "81920"
-    K96 = "98304"
-    K128 = "131072"
-    K160 = "163840"
-    K192 = "196608"
-    K200 = "204800"
-    K256 = "262144"
 
 
 @dataclass
@@ -44,8 +28,6 @@ def model_base(model: str, ini: str) -> LLMProfile:
 
 # --- common bases ------------------------------------------------------
 
-BASE: dict[str, str] = {"ctx-size": ContextSize.K96}
-
 # - MTP draft depth plus the n-gram drafter, shared by every profile that turns speculation on.
 #   `spec-draft-n-max` is the MTP depth and the only MTP knob: the head count comes from the GGUF's
 #   nextn layers. The three `spec-ngram-mod-*` values are the engine's own defaults, pinned here so an
@@ -57,7 +39,6 @@ SPECULATION: dict[str, str] = {
     "spec-ngram-mod-n-max": "64",
     "spec-ngram-mod-n-match": "24",
 }
-NGRAM_BASE = {**BASE, **SPECULATION}
 
 
 # --- Inkling 2 Mini ----------------------------------------------------
@@ -95,8 +76,9 @@ QWEN4_DEFAULTS = with_flags(
     "--reasoning",
     "on",
 )
-# - the same recipe at the whole-repo floor. Only the context changes
-QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
+# - the same recipe at the whole-repo value. 256K needs the experts one layer further off:
+#   36.2 tok/s against 22.7 at `n-cpu-moe 20`
+QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK), "n-cpu-moe": "28"})
 
 
 # --- selected ----------------------------------------------------------
