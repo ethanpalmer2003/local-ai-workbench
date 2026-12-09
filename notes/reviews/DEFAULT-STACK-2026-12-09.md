@@ -15,7 +15,14 @@ for its stated build, not as a claim about later builds.
    the other harnesses wired but disabled, per the
    [coding agents guide](../../scripts/benchmarks/coding_agents/README.md) and
    [comparison vectors](../../scripts/benchmarks/COMPARISON-VECTORS.md). The
-   2026-11-21 run below solved both tasks through Pi on each backend.
+   2026-11-21 run below solved both tasks through Pi on each backend. Externally,
+   Pi's author ran it on Terminal-Bench 2.0 against Codex, Cursor, and Windsurf
+   with their native models in a leaderboard-eligible run, and reports the whole
+   system prompt plus tool definitions at under 1000 tokens against roughly
+   10,000-token native prompts elsewhere. Lightweight is the requirement with a
+   local model, because every harness token is context spent before repo work
+   starts, and the author notes heavier harnesses often struggle with
+   self-hosted models' tool calling. [Zechner, 2025-11-30](https://mariozechner.at/posts/2025-11-30-pi-coding-agent/).
 2. **IQ quants are faster on this card.** On RDNA3 the K-quant step at 32768 costs
    1.35x to 2.2x, and the same probe read IQ4_XS at 45.7 tok/s against Q4_K_XL at
    22.6 tok/s at 32K in llama.cpp. The full ladder is in the
