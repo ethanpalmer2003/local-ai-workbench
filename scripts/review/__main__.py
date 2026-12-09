@@ -41,7 +41,7 @@ from scripts.review.checks import (
 )
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
-from scripts.review.section_output import actionable_lines, emit_section, verdict_line
+from scripts.review.section_output import actionable_lines, emit_section, slow_sections, verdict_line
 from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
@@ -65,10 +65,6 @@ TIMES: list[dict[str, Any]] = []
 # basedpyright threads on the whole project: six measured fastest on this 12-core box, at about two thirds
 #   of one thread
 TYPE_THREADS = 6
-# at or over this a section is named at the end of the run as a potential bottleneck. Layout sits at
-# about 2.1 s on this box, the commit gate ceiling, so the floor keeps ordinary sections off the list
-SLOW_SECTION_SECONDS = 2.0
-MAX_SLOW_LISTED = 5
 # wall clock from the first section to the last, since concurrent sections sum to more than the wait
 _started_at = 0.0
 # which stage wrote this run: a section costs more over every unpushed change than over one commit
@@ -376,20 +372,6 @@ def print_summary(printed: dict[str, str]) -> None:
     print(f"{'total':<7}{len(TIMES)} section(s){spent:>9.1f}s  {len(failed)} failed")
 
 
-def slow_sections() -> list[tuple[str, float]]:
-    """The sections over the slow floor, slowest first, capped so the list stays one line."""
-    ranked = sorted(
-        (
-            (str(item["section"]), float(str(item["seconds"])))
-            for item in TIMES
-            if float(str(item["seconds"])) >= SLOW_SECTION_SECONDS
-        ),
-        key=lambda pair: pair[1],
-        reverse=True,
-    )
-    return ranked[:MAX_SLOW_LISTED]
-
-
 def report_sections(printed: dict[str, str] | None = None) -> int:
     """The exit code and the line that explains it: a failing run always names its sections.
 
@@ -409,7 +391,7 @@ def report_sections(printed: dict[str, str] | None = None) -> int:
         clean = [name for name in printed if name in clean_set]
         if clean:
             print(f"clean: {', '.join(clean)}")
-    slow = slow_sections()
+    slow = slow_sections(TIMES)
     if slow:
         print("slow: " + ", ".join(f"{name} {secs:.1f}s" for name, secs in slow))
     if not failed:

@@ -1,8 +1,15 @@
 """What a gate section prints: findings only on success, everything on failure."""
 
 import re
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+# at or over this a section is named at the end of the run as a potential bottleneck. Layout sits at
+# about 2.1 s on this box, the commit gate ceiling, so the floor keeps ordinary sections off the list
+SLOW_SECTION_SECONDS = 2.0
+MAX_SLOW_LISTED = 5
 
 
 def clean_line(stripped: str) -> bool:
@@ -54,6 +61,20 @@ def emit_section(banner: str, status: int, output: str) -> None:
         if banner:
             print(banner, flush=True)
         print("\n".join(actionable), flush=True)
+
+
+def slow_sections(times: Sequence[Mapping[str, Any]]) -> list[tuple[str, float]]:
+    """The sections over the slow floor, slowest first, capped so the list stays one line."""
+    ranked = sorted(
+        (
+            (str(item["section"]), float(str(item["seconds"])))
+            for item in times
+            if float(str(item["seconds"])) >= SLOW_SECTION_SECONDS
+        ),
+        key=lambda pair: pair[1],
+        reverse=True,
+    )
+    return ranked[:MAX_SLOW_LISTED]
 
 
 def verdict_line(output: str) -> str:
