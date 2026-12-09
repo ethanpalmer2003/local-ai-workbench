@@ -35,24 +35,10 @@ questions](OPEN-QUESTIONS-RESOLVED.md), and agreed work lives in [TODO](TODO.md)
   which entries apply. Options: record the condition each entry is parked against (OS, GPU vendor or class, memory)
   and resolve it at run time. Probe the machine when a launcher starts (`nvidia-smi`/`rocm-smi`, free VRAM). Or keep
   the static registry and document its host, which is today. No work starts without a second host.
-- **A third quantization vendor: LookAtMyQuant.** [The compiler](https://github.com/ShinMegamiBoson/lookatmyquant) (MIT)
-  allocates bits per matrix, embedding bucket and KV table to a device budget. Llama.cpp's types give ordinary GGUF,
-  while its own MLX packs run on Apple silicon, where all its speed results live. Options: score its published Gemma
-  GGUF here as a third vendor row. Adopt only its method (KL from the BF16 teacher plus its task suite) to compare
-  vendors on Windows. Or wait for GGUF releases of its 27B and Inkling files, which are MLX-only. Its numbers are
-  vendor claims until we reproduce one.
 - **A decision model, local or remote.** The coding setup has no adjudicator: a model that grades answers could
   run locally beside Pi or remotely as DeepSeek V4.1 Flash under DeepSeek Harness. Local keeps the loop offline
   but shares the GPU. Remote reaches a stronger model at no VRAM cost and adds a network call per decision.
   Neither is measured.
-- **One kind of staleness or two.** A validation stage is invalidated by any content change to what it reads, so a
-  typo in a document and a changed launcher force the same rerun: one framework update cost 403 s across five
-  stages, though most inputs were untouched. The sets are already narrow (the gate reads every maintained file,
-  the suite the Python ones, the live stages their sources plus installation identity), so a reader can see that
-  a stage is stale but not which file made it so. Options: keep one verdict and name the changed files per stage,
-  which `staleness.manifest` already lists. Hash Python by its AST and documents by structure, so comment and
-  prose edits stop invalidating. Or record coverage per file and accept a stage when only declared-irrelevant
-  files moved. Only the first is cheap, and nothing measures whether grading pays for itself.
 - A decision that would change work is added here with its options.
 
 ## Superseded

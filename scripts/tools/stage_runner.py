@@ -50,6 +50,8 @@ class Stage:
     limit: float | None = None
     # - digest of what the stage reads. With it, a stage whose inputs are unchanged is skipped
     fingerprint: str = ""
+    # - per-file digests behind the fingerprint, so a stale verdict can name the files that moved
+    manifest: tuple[tuple[str, str], ...] = ()
 
 
 def limit_for(stage: Stage) -> float:
@@ -67,6 +69,7 @@ class Result:
     note: str = ""
     log: Path | None = None
     fingerprint: str = ""
+    manifest: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass
@@ -327,6 +330,16 @@ def _cached_stage(title: str, stage: Stage) -> str | None:
     return None
 
 
+def _previous_manifest(title: str, key: str) -> dict[str, str]:
+    """The manifest the newest recorded run stored for one stage, or {} when none did."""
+    for summary in reversed(_previous_summaries(title)):
+        for row in summary.get("stages") or []:
+            if row.get("key") == key:
+                recorded = row.get("manifest")
+                return dict(recorded) if isinstance(recorded, dict) else {}
+    return {}
+
+
 def write_summary(log_dir: Path, title: str, results: list[Result], stages: tuple[Stage, ...]) -> None:
     """One JSON record beside the logs: when this run happened and what every stage returned.
 
@@ -345,6 +358,7 @@ def write_summary(log_dir: Path, title: str, results: list[Result], stages: tupl
                 "seconds": round(result.seconds, 1),
                 "high": by_key[result.key].high,
                 "fingerprint": result.fingerprint,
+                "manifest": dict(result.manifest),
             }
             for result in results
         ],
@@ -358,12 +372,15 @@ def run(
     title: str = "stages",
     stream: bool = False,
     fingerprint_after: Callable[[str], str] | None = None,
+    manifest_after: Callable[[str], dict[str, str]] | None = None,
 ) -> list[Result]:
     """Run every stage in order behind one bar and print a per-stage summary.
 
     `stream` keeps every child line (progress lines excepted) instead of only the tagged ones.
     `fingerprint_after` re-reads a stage's inputs once it has run, so a stage that changes what a later stage
     reads (a framework update changes installed builds) records the state it left instead of the one it found.
+    `manifest_after` re-reads the per-file digests the same way. A stage that runs because its fingerprint
+    moved names the inputs that changed against the manifest the last run recorded.
     """
     if not stages:
         return []
@@ -377,13 +394,22 @@ def run(
             cached_at = None if os.environ.get("AI_LIVE_FORCE") == "1" else _cached_stage(title, stage)
             if cached_at is not None:
                 bar.write(f"[SKIP] {stage.key}: unchanged since {cached_at}")
-                results.append(Result(stage.key, "cached", 0.0, fingerprint=stage.fingerprint))
+                results.append(Result(stage.key, "cached", 0.0, fingerprint=stage.fingerprint, manifest=stage.manifest))
                 prefix += stage.typical
                 bar.n = prefix
                 bar.refresh()
                 continue
+            if stage.manifest:
+                previous = _previous_manifest(title, stage.key)
+                if previous:
+                    changed = staleness.changed_since(previous, dict(stage.manifest))
+                    if changed:
+                        shown = ", ".join(changed[:5])
+                        suffix = f" (+{len(changed) - 5} more)" if len(changed) > 5 else ""
+                        bar.write(f"[STALE] {stage.key}: changed inputs: {shown}{suffix}")
             result = _run_stage(stage, log_dir / f"{stage.key}.log", bar, prefix, stream or stage.stream)
             result.fingerprint = fingerprint_after(stage.key) if fingerprint_after else stage.fingerprint
+            result.manifest = tuple(sorted(manifest_after(stage.key).items())) if manifest_after else stage.manifest
             bar.write(_describe(result, stage, budget=len(stages) == 1))
             results.append(result)
             prefix += stage.typical

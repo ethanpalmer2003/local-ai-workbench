@@ -90,11 +90,49 @@ class StageRunnerTests(unittest.TestCase):
         self.assertEqual(payload["title"], "validate")
         self.assertEqual(payload["total_seconds"], 12.5)
         self.assertEqual(
-            payload["stages"], [{"key": "gate", "status": "ok", "seconds": 12.5, "high": 80, "fingerprint": ""}]
+            payload["stages"],
+            [{"key": "gate", "status": "ok", "seconds": 12.5, "high": 80, "fingerprint": "", "manifest": {}}],
         )
 
     def test_an_empty_plan_runs_nothing(self) -> None:
         self.assertEqual(stage_runner.run(()), [])
+
+    def test_a_stale_stage_names_its_changed_inputs(self) -> None:
+        import contextlib
+        import io
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        stage = stage_runner.Stage(
+            "gate", "scripts.review", typical=1, high=2, fingerprint="new", manifest=(("a.py", "1"), ("b.py", "2"))
+        )
+        previous = [
+            {
+                "created": "earlier",
+                "stages": [
+                    {
+                        "key": "gate",
+                        "status": "ok",
+                        "fingerprint": "old",
+                        "manifest": {"a.py": "1", "b.py": "9", "c.py": "3"},
+                    }
+                ],
+            }
+        ]
+        out = io.StringIO()
+        err = io.StringIO()
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(stage_runner, "runs_dir", return_value=Path(folder)),
+            patch.object(stage_runner, "_previous_summaries", return_value=previous),
+            patch.object(stage_runner, "_run_stage", return_value=stage_runner.Result("gate", "ok", 0.1)),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            stage_runner.run((stage,), title="validate")
+        text = out.getvalue() + err.getvalue()
+        self.assertIn("[STALE] gate: changed inputs: b.py, c.py", text)
 
     def test_the_one_stage_cli_keeps_child_arguments(self) -> None:
         stage = stage_runner._stage_from_argv(["pkg.module", "--update", "--stage-known", "gate"])
