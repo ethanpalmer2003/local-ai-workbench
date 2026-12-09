@@ -14,6 +14,7 @@ from unittest.mock import Mock, patch
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
+from scripts.download.frameworks import npm as npm_installer
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.llamacpp import rdna_release
@@ -604,18 +605,41 @@ class FrameworkUpdateSources(unittest.TestCase):
         response.json.return_value = {"version": "1.0.0"}
         with (
             patch.object(updater.requests, "get", return_value=response),
-            patch.object(updater.shutil, "which", return_value="C:/node/npm.cmd"),
-            patch.object(updater.subprocess, "run") as run,
+            patch.object(other_updates, "install_exact") as install,
             contextlib.redirect_stdout(io.StringIO()) as output,
         ):
             destination = CasePaths(__file__).new_run().temp / "npm-test-prefix"
             other_updates.process_npm(self.pi_tool, destination, check_only=False)
-            command = run.call_args.args[0]
-            self.assertEqual(command[command.index("--prefix") + 1], str(destination))
-            self.assertIn("--save-exact", command)
-            self.assertEqual(command[-1], "@earendil-works/pi-coding-agent@1.0.0")
+            install.assert_called_once_with(destination, "@earendil-works/pi-coding-agent@1.0.0")
             self.assertIn("UPDATING @earendil-works/pi-coding-agent (NOT INSTALLED -> 1.0.0)", output.getvalue())
             self.assertIn("UPDATED @earendil-works/pi-coding-agent -> 1.0.0", output.getvalue())
+
+    def test_bun_install_success_skips_the_npm_fallback(self):
+        destination = CasePaths(__file__).new_run().temp / "bun-prefix"
+        with (
+            patch.object(npm_installer, "_bun_exe", return_value="bun"),
+            patch.object(npm_installer, "_run", return_value=True) as run,
+            patch.object(npm_installer.subprocess, "run") as fallback,
+        ):
+            npm_installer.install_exact(destination, "some-package@1.0.0")
+        self.assertEqual(run.call_args.args[0][:3], ["bun", "add", "--cwd"])
+        fallback.assert_not_called()
+
+    def test_bun_failure_falls_back_to_npm_and_says_why(self):
+        destination = CasePaths(__file__).new_run().temp / "bun-fallback-prefix"
+        done = Mock(returncode=0)
+        with (
+            patch.object(npm_installer, "_bun_exe", return_value="bun"),
+            patch.object(npm_installer, "_run", return_value=False),
+            patch.object(npm_installer, "_npm_prefix", return_value=["npm"]),
+            patch.object(npm_installer.subprocess, "run", return_value=done) as fallback,
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            npm_installer.install_exact(destination, "some-package@1.0.0")
+        command = fallback.call_args.args[0]
+        self.assertEqual(command[:3], ["npm", "install", "--prefix"])
+        self.assertEqual(command[-1], "some-package@1.0.0")
+        self.assertIn("Falling back to npm", output.getvalue())
 
     def test_main_check_only_does_not_install(self):
         with (

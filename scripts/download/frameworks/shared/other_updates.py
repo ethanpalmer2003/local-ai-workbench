@@ -19,7 +19,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agents.pi import packages as pi_packages
 from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks import update_types as cfg
-from scripts.download.frameworks.npm import command as npm_command
+from scripts.download.frameworks.npm import install_exact
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.tables import render_fields
 
@@ -187,10 +187,7 @@ def process_npm(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> bool:
     print("Status: UPDATE AVAILABLE")
     if not check_only:
         print(f"Status: UPDATING {tool.package} ({local or 'NOT INSTALLED'} -> {latest})")
-        subprocess.run(
-            [*npm_command(), "install", "--prefix", str(dest_dir), "--save-exact", f"{tool.package}@{latest}"],
-            check=True,
-        )
+        install_exact(dest_dir, f"{tool.package}@{latest}")
         print(f"Status: UPDATED {tool.package} -> {latest}")
     return True
 

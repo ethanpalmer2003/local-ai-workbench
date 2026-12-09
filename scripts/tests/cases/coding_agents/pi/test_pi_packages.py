@@ -75,13 +75,15 @@ class PiPackageTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     packages.extensions()
 
-    def test_sync_preview_never_runs_npm_or_writes_settings(self):
+    def test_sync_preview_never_installs_or_writes_settings(self):
         with ExitStack() as stack:
             root = self.fixture(stack, [{"package": "new-lens"}])
-            run = stack.enter_context(patch.object(manager.subprocess, "run"))
+            install = stack.enter_context(patch.object(manager, "install_exact"))
+            remove = stack.enter_context(patch.object(manager, "remove_packages"))
             stack.enter_context(patch("builtins.print"))
             manager.sync(False)
-            run.assert_not_called()
+            install.assert_not_called()
+            remove.assert_not_called()
             self.assertFalse(packages.STATE_FILE.exists())
             self.assertFalse((root / "state/pi/agent/settings.json").exists())
 

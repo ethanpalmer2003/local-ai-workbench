@@ -3,12 +3,12 @@
 import argparse
 import json
 import shutil
-import subprocess
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agents.pi import packages
 from scripts.config.trash import archive_path
-from scripts.download.frameworks.npm import command as npm_command
+from scripts.download.frameworks.npm import install_exact
+from scripts.download.frameworks.npm import remove as remove_packages
 
 
 def installed_packages() -> set[str]:
@@ -55,11 +55,10 @@ def sync(apply: bool = False) -> None:
     if not apply:
         print("[OK] Preview only. Use --sync to apply package and active settings changes.")
         return
-    prefix = [*npm_command(), "--prefix", str(packages.INSTALL_DIR)]
     if additions:
-        subprocess.run([*prefix, "install", "--save-exact", "--no-audit", "--no-fund", *additions], check=True)
+        install_exact(packages.INSTALL_DIR, *additions)
     if removals:
-        subprocess.run([*prefix, "uninstall", "--no-audit", "--no-fund", *removals], check=True)
+        remove_packages(packages.INSTALL_DIR, *removals)
     selected = packages.package_paths()
     for settings in (
         project_cfg.component("coding_agents/pi").state_dir / "agent/settings.json",
