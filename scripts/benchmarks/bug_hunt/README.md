@@ -15,7 +15,7 @@ result with a check the model never sees. Deleting the copy is the revert.
 over five minutes needs `--yes` when the user asked for it. `--prepare-only` builds and reproduces without an
 endpoint and keeps the copy for inspection. `--keep-sandbox` keeps the copy after grading.
 
-Bug hunt is whole-repo work, not a toy-file check. `--context-window` defaults to `contexts.REPO_WORK` (256K) in
+Bug hunt is whole-repo work, not a toy-file check. `--context-window` defaults to `contexts.REPO_WORK` (128K) in
 [contexts](../../config/shared/contexts.py) and refuses a lower value. The runner asks `/v1/models` what the
 endpoint serves, stops when a reported context is below that, and warns when the answer is unknown. Pass a larger
 `--context-window` when the server serves more. The effective value is the smaller of the two. On llama.cpp,

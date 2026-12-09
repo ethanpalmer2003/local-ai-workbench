@@ -22,7 +22,7 @@
     "--spec",
     "2",
     "--max-context",
-    "262144"
+    "131072"
   ],
   "cwd": "{AI_ROOT}/frameworks/Strata/control",
   "tokenizer": "{AI_ROOT}/data/huggingface/models/strata/packs/qwen4-35b-a3b-iq4xs/tokenizer",

@@ -27,9 +27,7 @@ class Qwen4ProfileTests(unittest.TestCase):
         defaults = profiles.QWEN4_DEFAULTS
         repo = profiles.QWEN4_REPO
         self.assertEqual(defaults.extra_args["ctx-size"], str(contexts.QUICK))
-        self.assertEqual(
-            repo.extra_args, {**defaults.extra_args, "ctx-size": str(contexts.REPO_WORK), "n-cpu-moe": "28"}
-        )
+        self.assertEqual(repo.extra_args, {**defaults.extra_args, "ctx-size": str(contexts.REPO_WORK)})
         self.assertEqual(repo.flags, defaults.flags)
         self.assertEqual(repo.ini, defaults.ini)
         self.assertEqual(repo.model, defaults.model)

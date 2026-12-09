@@ -76,9 +76,9 @@ QWEN4_DEFAULTS = with_flags(
     "--reasoning",
     "on",
 )
-# - the same recipe at the whole-repo value. 256K needs the experts one layer further off:
-#   36.2 tok/s against 22.7 at `n-cpu-moe 20`
-QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK), "n-cpu-moe": "28"})
+# - the same recipe at the whole-repo value in use. The heavier tiers (256K, 512K) need
+#   `--n-cpu-moe 28` on this card, where 256K gives 36.2 against 22.7 at 20
+QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
 
 # --- selected ----------------------------------------------------------

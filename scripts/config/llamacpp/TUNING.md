@@ -17,7 +17,7 @@
 | One slot | Interactive choice. No ngram restriction implied |
 
 - Faults: [builds](BUILDS.md).
-- Context sizes come from one place, `scripts/config/shared/contexts.py`: `QUICK` 32768 for every profile and screen, `WORK` 262144 for long runs, and `REPO_WORK` equals `WORK`. Measured pairs: 32K llama.cpp 45.7 decode / 60.6 prefill and Strata 70.4 / 537, 256K llama.cpp 36.2 / 47.9 at `--n-cpu-moe 28` and Strata 71.2 / 336. `qwen4` is the recipe at `QUICK`, `qwen4-repo` the same recipe at `WORK` with `--n-cpu-moe 28`. A run changes it with `--context-size`, whose choices are the same two numbers.
+- Context tiers come from one place, `scripts/config/shared/contexts.py`: `QUICK` 32768 for a first check, then `REPO_LIGHT` 131072, `REPO_MEDIUM` 262144 and `REPO_HEAVY` 524288. `REPO_WORK` is `REPO_LIGHT`, the tier in use. Measured decode / prefill: 32K llama.cpp 45.7/60.6 and Strata 70.4/537, 128K 45.6/57.6 and 69.1/537, 256K 36.2/47.9 at `--n-cpu-moe 28` and 71.2/336, 512K Strata 64.5/303. `qwen4` is the recipe at `QUICK`, `qwen4-repo` the same recipe at `REPO_WORK`. A run changes it with `--context-size`, whose choices are the same four numbers.
 - Legacy ngram 32/4/8 is a named profile. Do not merge unrelated screens into a stronger claim.
 - Optional `swift15-8k`: short greedy screen rose from 38.02 to 57.26 tok/s versus 96K capacity, with identical 64-token outputs. Use only when complete prompt/history/output fits. Filled-context/everyday-sampling performance remains unverified.
 - Screens recorded 2026-10-04: MTP evidence (../../runs/tests/llamacpp/benchmark_speedbench/verified/1791093433528713400/artifacts/comparison.md), copy evidence (../../runs/tests/llamacpp/benchmark_ngram/no-gain/1791087672992167800/artifacts/comparison.md).
