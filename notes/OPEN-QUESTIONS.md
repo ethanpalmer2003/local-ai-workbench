@@ -1,7 +1,8 @@
 # Open questions
 
-Decisions not yet made, grouped by area. Settled ones keep their reasons in [resolved
-questions](OPEN-QUESTIONS-RESOLVED.md), and agreed work lives in [TODO](TODO.md).
+Decisions not yet made, grouped by area. Settled principles keep their reasons in [resolved
+questions](OPEN-QUESTIONS-RESOLVED.md). A niche question, once resolved, is removed everywhere.
+Agreed work lives in [TODO](TODO.md).
 
 ## Unresolved
 
