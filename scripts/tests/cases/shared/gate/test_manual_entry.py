@@ -19,7 +19,11 @@ class ManualRefusalTests(unittest.TestCase):
                 self.assertFalse(consent.full_run_refused(entry, argv), (entry, argv))
         for argv in (["--local"], ["--all"]):
             self.assertFalse(consent.full_run_refused("scripts.review", argv), argv)
+        for argv in (["--staged"], ["--uncommitted"], ["--unpushed"]):
+            self.assertFalse(consent.full_run_refused("scripts.tests.run", argv), argv)
         self.assertTrue(consent.full_run_refused("scripts.tests.run", ["--all"]))
+        self.assertTrue(consent.full_run_refused("scripts.tests.run", ["--full"]))
+        self.assertTrue(consent.full_run_refused("scripts.review", ["--staged"]))
         self.assertFalse(consent.full_run_refused("other.entry", ["--yes"]))
 
     def _entry_refuses(self, module: str, arguments: list[str] | None = None) -> str:

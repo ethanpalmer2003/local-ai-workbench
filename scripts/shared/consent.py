@@ -13,8 +13,8 @@ default instead, which is a better question than a duration, and an irreversible
 
 A third rule is about occasion, not duration: the content gate and the suite run at commit and push
 through their hooks. Their entry points refuse anything without `--commit` or `--push`, so no
-by-hand flag can unlock a full content run. The local gate and the both-gates run are the
-exceptions: they judge this machine or everything, take seconds, and run by hand.
+by-hand flag can unlock a full content run. The local gate, the both-gates run and the suite's scoped
+modes are the exceptions: they judge this machine or a scoped change, take seconds, and run by hand.
 """
 
 import argparse
@@ -27,8 +27,12 @@ LONG_RUN_SECONDS = 300
 FLAG = "--yes"
 # - hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
 HOOK_STAGES = ("--commit", "--push")
-# - the gates a person runs by hand at these entry points: the machine gate, and both gates together
-MANUAL_ENTRIES = {"scripts.review": ("--local", "--all")}
+# - the gates a person runs by hand at these entry points: the machine gate, both gates together, and
+#   the suite's scoped modes, which run seconds and never the whole suite
+MANUAL_ENTRIES = {
+    "scripts.review": ("--local", "--all"),
+    "scripts.tests.run": ("--staged", "--uncommitted", "--unpushed"),
+}
 # - entry points where --yes is deliberately not a bypass yet. Delete a name to let --yes unlock it
 YES_BLOCKED = frozenset({"scripts.review", "scripts.tests.run"})
 

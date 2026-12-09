@@ -475,6 +475,53 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(chosen.kept, ())
         self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
+    def test_full_mode_runs_every_class(self):
+        chosen = scoped_selection.select_test_classes((TestSelection,), mode="full")
+        self.assertEqual(chosen.kept, (TestSelection,))
+        self.assertEqual(chosen.reason, "full mode, every class ran")
+
+    def test_an_unknown_mode_refuses(self):
+        with self.assertRaisesRegex(ValueError, "unknown selection mode"):
+            scoped_selection.select_test_classes((TestSelection,), mode="everything")
+
+    def test_staged_mode_reads_the_index_set(self):
+        from scripts.tests.cases.review.checks.test_docs import PointerTests
+
+        edges = _graph(
+            {
+                "scripts.review.checks.docs": (),
+                "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
+            }
+        )
+        with (
+            patch.object(
+                scoped_selection, "staged_since_head", return_value=["scripts/review/checks/docs.py"]
+            ) as staged,
+            patch.object(
+                scoped_selection, "paths_with_code_changes", return_value=["scripts/review/checks/docs.py"]
+            ) as code,
+            patch.object(scoped_selection, "import_graph", return_value=edges),
+        ):
+            chosen = scoped_selection.select_test_classes((PointerTests,), mode="staged")
+        staged.assert_called_once_with(None)
+        code.assert_called_once_with(["scripts/review/checks/docs.py"], None, staged=True)
+        self.assertEqual(chosen.kept, (PointerTests,))
+
+    def test_uncommitted_mode_reads_the_working_set(self):
+        with patch.object(scoped_selection, "changed_since_head", return_value=["notes/TODO.md"]) as uncommitted:
+            chosen = scoped_selection.select_test_classes((TestSelection,), mode="uncommitted")
+        uncommitted.assert_called_once()
+        self.assertEqual(chosen.kept, ())
+        self.assertEqual(chosen.reason, "non-module change only, nothing ran")
+
+    def test_unpushed_mode_without_an_upstream_runs_every_class(self):
+        from scripts.shared.file_sets import NoUpstreamError
+
+        with patch.object(scoped_selection, "changed_since_upstream", side_effect=NoUpstreamError):
+            chosen = scoped_selection.select_test_classes((TestSelection,), mode="unpushed")
+        self.assertEqual(chosen.kept, (TestSelection,))
+        self.assertEqual(chosen.reason, "no upstream ref, every class ran")
+
 
 class SuiteStampTests(unittest.TestCase):
     class One(unittest.TestCase):

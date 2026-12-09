@@ -82,14 +82,20 @@ if __name__ == "__main__":
         print(
             "[REFUSE] the suite runs at commit (--commit, pre-commit hook) and at push "
             f"(--push, pre-push hook); {consent.FLAG} is not a bypass for this entry point. Run one "
-            "pytest file when iterating.",
+            "pytest file when iterating, or a scoped mode (--staged, --uncommitted, --unpushed) by hand.",
             flush=True,
         )
         raise SystemExit(2)
     pushing = "--push" in sys.argv[1:]
     committing = "--commit" in sys.argv[1:]
-    # - the suite's own parser must not see the stage flag
-    sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument not in ("--push", "--commit")]]
+    # - an explicit mode flag wins over the hook stage mapping. --all keeps its whole-suite meaning
+    explicit = next(
+        (flag for flag in ("--staged", "--uncommitted", "--unpushed", "--full") if flag in sys.argv[1:]), None
+    )
+    mode = explicit[2:] if explicit else ("staged" if committing else "unpushed" if pushing else None)
+    # - the suite's own parser must not see the stage or mode flags
+    strip = {"--push", "--commit", "--staged", "--uncommitted", "--unpushed", "--full"}
+    sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument not in strip]]
     arguments = sys.argv[1:]
     with timed("default regressions"):
         # - --push is the pre-push stage: the classes the unpushed change reaches, none when only
@@ -104,16 +110,19 @@ if __name__ == "__main__":
         if pushing and not python_changed:
             print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
             raise SystemExit(0)
-        # - the scope follows the change. --all runs every class, and a manifest change or deletion does too
+        # - the scope follows the mode. The commit hook maps to staged, push to the unpushed range, and a
+        #   manifest change or deletion still runs every class inside the selector
+        from scripts.tests.scoped_selection import select_test_classes
+
+        stamp_changed: list[str] = []
         try:
-            # The commit stage judges the index against `HEAD`, which is exactly what it will record.
-            change_set = staged_since_head() if committing else None
+            # - the stamp records the staged set the commit run judged, captured before anything runs
+            if committing and mode == "staged":
+                stamp_changed = staged_since_head()
+            selection = select_test_classes(_Roster(), full="--all" in arguments, mode=mode)
         except GitError as error:
             print(f"[FAIL] git could not report the change: {error}", flush=True)
             raise SystemExit(1) from None
-        from scripts.tests.scoped_selection import select_test_classes
-
-        selection = select_test_classes(_Roster(), full="--all" in arguments, change_set=change_set, staged=committing)
         if not selection.kept:
             # - a change set with no Python module runs nothing. Pytest with no node ids would collect all
             print(f"[SCOPE] nothing to run: {selection.reason}; pass --all for every class", flush=True)
@@ -133,6 +142,6 @@ if __name__ == "__main__":
         from scripts.tests.cases.suites import frameworks_smoke
 
         status = frameworks_smoke.main(extra_classes=kept, reason=selection.reason)
-        if status == 0 and committing:
-            write_suite_stamp(kept, change_set or [])
+        if status == 0 and committing and mode == "staged":
+            write_suite_stamp(kept, stamp_changed)
         raise SystemExit(status)

@@ -27,7 +27,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.code_changes import paths_with_code_changes
-from scripts.shared.file_sets import NoUpstreamError, changed_since_upstream
+from scripts.shared.file_sets import NoUpstreamError, changed_since_head, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import (
     REACH_DEPTH,  # the floor: the changed module plus its direct importers
     ImportGraph,  # a directed graph of module -> the modules it imports
@@ -47,6 +47,11 @@ BATCH_LAUNCHER_TEST = "scripts.tests.cases.shared.gate.test_bat_launchers"
 # The walk keeps adding hops while the classes in reach stay under this cap: measured over the tree, a hop
 # adds a median of 0 and a mean of about 1 class, so the cap is what keeps a hub from costing a full run.
 HOP_CLASS_CAP = 30
+
+# How broad a selection reaches, named instead of inferred from the caller. `full` runs every class.
+# `unpushed` reads working tree plus commits upstream lacks. `uncommitted` reads working tree, index and
+# untracked paths against `HEAD`. `staged` reads the index against `HEAD`, which is what a commit records.
+MODES = ("full", "unpushed", "uncommitted", "staged")
 
 
 # Alias for a test class rather than one of its instances, which is what the scope passes around.
@@ -70,20 +75,19 @@ def select_test_classes(
     change_set: list[str] | None = None,
     root: Path | None = None,
     staged: bool = False,
+    mode: str | None = None,
 ) -> Selection:
-    """Partition `test_classes` into kept and dropped test classes for the current change set."""
-    if full:
-        return Selection(test_classes, (), "--all given, every class ran")
-    if change_set is None:
-        # The manual and push-stage baseline: the working tree against `HEAD`, plus commits upstream lacks.
-        try:
-            changed = changed_since_upstream(root)
-        except NoUpstreamError:
-            # No baseline to compare against, so every class runs.
-            return Selection(test_classes, (), "no upstream ref, every class ran")
-    else:
-        changed = change_set
-    # Empty list means a clean tree. A missing upstream was handled above.
+    """Partition `test_classes` into kept and dropped test classes for the current change set.
+
+    `mode` names the broadness explicitly and resolves its own change set when none is passed. The hooks
+    map `--commit` to `staged` and `--push` to `unpushed` at the runner, so the stage flags stay the
+    contract and the modes stay the selector's.
+    """
+    initial = _initial_set(test_classes, full=full, change_set=change_set, root=root, staged=staged, mode=mode)
+    if isinstance(initial, Selection):
+        return initial
+    changed, staged = initial
+    # Empty list means a clean tree. A missing upstream was handled by the mode resolution.
     if not changed:
         return Selection((), test_classes, "no paths changed, nothing ran")
     # Two questions, kept apart. `python_code_changes` answers whether any Python tree changed, judged by
@@ -122,6 +126,49 @@ def select_test_classes(
 
     reason = _reach_reason(edges, reachable, changed, python_code_changes, batches, depth)
     return _build_selection(test_classes, reachable, reason)
+
+
+def _initial_set(
+    test_classes: Sequence[TestClass],
+    *,
+    full: bool,
+    change_set: list[str] | None,
+    root: Path | None,
+    staged: bool,
+    mode: str | None,
+) -> Selection | tuple[list[str], bool]:
+    """The change set a selection starts from, or the finished selection when no set is needed."""
+    if mode is not None and mode not in MODES:
+        raise ValueError(f"unknown selection mode: {mode}")
+    if full or mode == "full":
+        return Selection(
+            test_classes, (), "full mode, every class ran" if mode == "full" else "--all given, every class ran"
+        )
+    if change_set is not None:
+        return change_set, staged
+    if mode is not None:
+        resolved, staged = _change_set_for_mode(mode, root)
+        if resolved is None:
+            return Selection(test_classes, (), "no upstream ref, every class ran")
+        return resolved, staged
+    # The manual and push-stage baseline: the working tree against `HEAD`, plus commits upstream lacks.
+    try:
+        return changed_since_upstream(root), False
+    except NoUpstreamError:
+        # No baseline to compare against, so every class runs.
+        return Selection(test_classes, (), "no upstream ref, every class ran")
+
+
+def _change_set_for_mode(mode: str, root: Path | None) -> tuple[list[str] | None, bool]:
+    """The change set and staged reading one broadness mode selects. None means no baseline exists."""
+    if mode == "staged":
+        return staged_since_head(root), True
+    if mode == "uncommitted":
+        return changed_since_head(root), False
+    try:
+        return changed_since_upstream(root), False
+    except NoUpstreamError:
+        return None, False
 
 
 def _nothing_ran(changed: list[str], python_paths: list[str], test_classes: Sequence[TestClass]) -> Selection:
