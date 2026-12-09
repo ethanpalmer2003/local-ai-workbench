@@ -617,7 +617,7 @@ class FrameworkUpdateSources(unittest.TestCase):
     def test_bun_install_success_skips_the_npm_fallback(self):
         destination = CasePaths(__file__).new_run().temp / "bun-prefix"
         with (
-            patch.object(npm_installer, "_bun_exe", return_value="bun"),
+            patch.object(npm_installer, "bun_exe", return_value="bun"),
             patch.object(npm_installer, "_run", return_value=True) as run,
             patch.object(npm_installer.subprocess, "run") as fallback,
         ):
@@ -629,7 +629,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         destination = CasePaths(__file__).new_run().temp / "bun-fallback-prefix"
         done = Mock(returncode=0)
         with (
-            patch.object(npm_installer, "_bun_exe", return_value="bun"),
+            patch.object(npm_installer, "bun_exe", return_value="bun"),
             patch.object(npm_installer, "_run", return_value=False),
             patch.object(npm_installer, "_npm_prefix", return_value=["npm"]),
             patch.object(npm_installer.subprocess, "run", return_value=done) as fallback,

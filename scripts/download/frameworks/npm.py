@@ -19,7 +19,7 @@ FIX_HINT = (
 )
 
 
-def _bun_exe() -> str | None:
+def bun_exe() -> str:
     """The real bun.exe: standalone install first, then the npm-layout sibling of the shim."""
     standalone = Path.home() / ".bun" / "bin" / "bun.exe"
     if standalone.is_file():
@@ -29,7 +29,7 @@ def _bun_exe() -> str | None:
         installed = Path(shim).parent / "node_modules" / "bun" / "bin" / "bun.exe"
         if installed.is_file():
             return str(installed)
-    return shim
+    return shim or "bun"
 
 
 def _npm_prefix() -> list[str]:
@@ -48,10 +48,8 @@ def _run(argv: list[str]) -> bool:
         return False
 
 
-def _install_with(bun: str | None, dest: Path, specs: tuple[str, ...]) -> bool:
-    if bun:
-        return _run([bun, "add", "--cwd", str(dest), "--exact", *specs])
-    return False
+def _install_with(bun: str, dest: Path, specs: tuple[str, ...]) -> bool:
+    return _run([bun, "add", "--cwd", str(dest), "--exact", *specs])
 
 
 def install_exact(dest: Path, *specs: str) -> None:
@@ -60,7 +58,7 @@ def install_exact(dest: Path, *specs: str) -> None:
     Raises CalledProcessError when both fail, so a broken update never reads as success.
     """
     dest.mkdir(parents=True, exist_ok=True)
-    if _install_with(_bun_exe(), dest, specs):
+    if _install_with(bun_exe(), dest, specs):
         return
     print(f"[WARN] Bun could not install {', '.join(specs)} into {dest}. {FIX_HINT}")
     print("[WARN] Falling back to npm for this install.")
@@ -77,8 +75,8 @@ def remove(dest: Path, *names: str) -> None:
     """Remove packages from dest, Bun first and npm on its failure."""
     if not names:
         return
-    bun = _bun_exe()
-    if bun and _run([bun, "remove", "--cwd", str(dest), *names]):
+    bun = bun_exe()
+    if _run([bun, "remove", "--cwd", str(dest), *names]):
         return
     print(f"[WARN] Bun could not remove {', '.join(names)} from {dest}. {FIX_HINT}")
     print("[WARN] Falling back to npm for this removal.")

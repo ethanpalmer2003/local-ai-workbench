@@ -1,4 +1,4 @@
-"""Check and update the local toolchains: npm, uv and pip.
+"""Check and update the local toolchains: npm, bun, uv and pip.
 
 Kept separate from the framework catalog because they live outside the checkout (global npm, the uv
 binary, the scripts venv), but they are versioned the same way: report what is installed
@@ -15,6 +15,7 @@ from pathlib import Path
 
 import requests
 
+from scripts.download.frameworks.npm import bun_exe
 from scripts.shared.tables import render_table
 
 VERSION = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
@@ -70,10 +71,20 @@ def _npm_latest() -> str | None:
     return output.strip().splitlines()[-1] if code == 0 and output.strip() else None
 
 
+def _bun_latest() -> str | None:
+    try:
+        response = requests.get("https://registry.npmjs.org/bun/latest", timeout=15)
+        response.raise_for_status()
+        return str(response.json()["version"])
+    except (requests.RequestException, KeyError, ValueError, TypeError):
+        return None
+
+
 def toolchains() -> list[Toolchain]:
     python = str(Path(sys.executable))
     return [
         Toolchain("npm", [_exe("npm"), "--version"], _npm_latest, [_exe("npm"), "install", "-g", "npm@latest"]),
+        Toolchain("bun", [bun_exe(), "--version"], _bun_latest, [bun_exe(), "upgrade"]),
         Toolchain("uv", [_exe("uv"), "--version"], lambda: _pypi_latest("uv"), [_exe("uv"), "self", "update"]),
         Toolchain(
             "pip",
