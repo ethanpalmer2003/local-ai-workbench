@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const SHELL_TOOLS = new Set(['pwsh', 'bash', 'shell', 'powershell']);
+import { commandText } from './shell_command.js';
+
 export const PATH_TOOLS = new Set(['glob', 'grep']);
 
 // - a cache repeats inside packages, so it is heavy wherever it appears even though one ignore file names
@@ -129,14 +130,13 @@ export function unboundedScan(command, workspace, heavy = heavyLists(workspace))
 
 /** Why a tool call would scan a heavy tree, or '' when it is ordinary work. */
 export function scanRefusal({ tool, input }, workspace, heavy = heavyLists(workspace)) {
-  const args = input ?? {};
-  if (SHELL_TOOLS.has(tool)) {
-    const raw = args.command ?? args.cmd;
-    const command = typeof raw === 'string' ? raw : '';
-    const why = command ? unboundedScan(command, workspace, heavy) : '';
+  const command = commandText({ tool, input });
+  if (command) {
+    const why = unboundedScan(command, workspace, heavy);
     return why ? REFUSAL.replace('%s', why) : '';
   }
   if (PATH_TOOLS.has(tool)) {
+    const args = input ?? {};
     const path = typeof args.path === 'string' ? args.path : '';
     // - both search tools match at any depth, so naming a heavy tree is already the recursive form
     return path && heavyPath(path, workspace, heavy) ? REFUSAL.replace('%s', 'it names a local ignored tree') : '';

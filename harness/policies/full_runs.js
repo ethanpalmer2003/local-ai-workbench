@@ -1,6 +1,7 @@
 /** Harness-agnostic policy: gate sections and full runs stay on the git hooks. */
 
-const SHELL_TOOLS = new Set(['pwsh', 'bash', 'shell', 'powershell', 'shell_command']);
+import { commandText } from './shell_command.js';
+
 // - checks/ and audit/ hold only gate sections, so any module under either prefix is refused:
 //   a new section there needs no edit here. lists/ mixes checks with reports and one check module
 //   sits at the top level, so those two checks name explicitly. policies.test.js ties this
@@ -16,8 +17,7 @@ export const REASON =
 
 /** Why a shell command starts a hook-only section or full run, or '' when it does not. */
 export function fullRunRefusal({ tool, input }) {
-  if (!SHELL_TOOLS.has(tool)) return '';
-  const command = String(input?.command ?? input?.cmd ?? '');
-  if (DOCUMENT_DIAGNOSTIC.test(command)) return '';
+  const command = commandText({ tool, input });
+  if (!command || DOCUMENT_DIAGNOSTIC.test(command)) return '';
   return FULL_RUN.test(command) || FULL_BATCH.test(command) ? REASON : '';
 }

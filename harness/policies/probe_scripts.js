@@ -2,8 +2,9 @@
 
 import { isAbsolute, relative, resolve } from 'node:path';
 
+import { commandText } from './shell_command.js';
+
 export const WRITE_TOOLS = new Set(['write', 'edit', 'apply_patch', 'str_replace_editor', 'patch']);
-export const SHELL_TOOLS = new Set(['pwsh', 'bash', 'shell', 'powershell']);
 // - the longest wait a person can still read as interactive work; anything past it is a runner's job
 export const LONG_MS = 120_000;
 // - a .bat entry point or a `-m scripts.` module already owns progress, timeouts and a log; a named pytest
@@ -40,9 +41,7 @@ export function probeRefusal({ tool, input }, workspace) {
     const path = String(args.file_path ?? args.path ?? '');
     return path && outsideScript(workspace, path) ? SCRIPT_REASON : '';
   }
-  if (!SHELL_TOOLS.has(tool)) return '';
-  const raw = args.command ?? args.cmd;
-  const command = typeof raw === 'string' ? raw : '';
+  const command = commandText({ tool, input });
   if (!command) return '';
   for (const match of command.matchAll(RUNS_PYTHON)) {
     const target = match[1] ?? match[2] ?? match[3] ?? '';

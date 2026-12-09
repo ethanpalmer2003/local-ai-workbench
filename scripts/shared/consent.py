@@ -33,8 +33,9 @@ MANUAL_ENTRIES = {
     "scripts.review": ("--local", "--all"),
     "scripts.tests.run": ("--staged", "--uncommitted", "--unpushed"),
 }
-# - entry points where --yes is deliberately not a bypass yet. Delete a name to let --yes unlock it
-YES_BLOCKED = frozenset({"scripts.review", "scripts.tests.run"})
+# - entry points where --yes is deliberately not a bypass yet. Derived from MANUAL_ENTRIES so the
+#   two tables cannot drift apart: a hand mode and the --yes block are one decision, stated once
+YES_BLOCKED = frozenset(MANUAL_ENTRIES)
 
 
 def is_long(expected_seconds: float) -> bool:

@@ -3,8 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 
+import { commandText } from './shell_command.js';
+
 export const WRITE_TOOLS = new Set(['write', 'edit', 'apply_patch', 'str_replace_editor', 'patch']);
-export const SHELL_TOOLS = new Set(['pwsh', 'bash', 'shell', 'powershell']);
 // - what an ad-hoc stack script reaches for, and what a stack's own launcher already owns
 const LAUNCHER_CALL = /launch_util|launch_module|scripts\.launchers/;
 const RUNS_PYTHON = /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]+\.py)"|'([^']+\.py)'|(\S+\.py))/gi;
@@ -53,10 +54,9 @@ export function launcherRefusal({ tool, input }, workspace, readFile) {
     const content = String(args.content ?? args.new_string ?? '');
     return adhocScript(workspace, path, content) ? REASON : '';
   }
-  if (SHELL_TOOLS.has(tool)) {
-    const raw = args.command ?? args.cmd;
-    const command = typeof raw === 'string' ? raw : '';
-    const target = command ? adhocRun(workspace, command, readFile) : '';
+  const command = commandText({ tool, input });
+  if (command) {
+    const target = adhocRun(workspace, command, readFile);
     return target ? `${REASON} (refused running ${target})` : '';
   }
   return '';

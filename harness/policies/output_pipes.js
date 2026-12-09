@@ -1,6 +1,6 @@
 /** Harness-agnostic policy: a long run must write its output to a log, not a tail pipe. */
 
-export const SHELL_TOOLS = new Set(['pwsh', 'bash', 'shell', 'powershell']);
+import { commandText } from './shell_command.js';
 
 // - `Select-Object -Last` must read every line before it prints one, so a run piped into it shows
 //   nothing until it exits and a crash loses the tail that explains it
@@ -18,10 +18,7 @@ export const REASON =
 
 /** Why a shell call hides a long run's progress, or '' when the call is fine. */
 export function outputPipeRefusal({ tool, input }) {
-  if (!SHELL_TOOLS.has(tool)) return '';
-  const args = input ?? {};
-  const raw = args.command ?? args.cmd;
-  const command = typeof raw === 'string' ? raw : '';
+  const command = commandText({ tool, input });
   if (!command || !LONG_RUN.test(command) || !HIDDEN_TAIL.test(command)) return '';
   return REASON;
 }

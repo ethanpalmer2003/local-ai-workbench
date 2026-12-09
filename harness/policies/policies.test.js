@@ -80,6 +80,8 @@ test('full gate and suite commands are refused, section runs too', () => {
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
   assert.equal(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
   assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
+  assert.notEqual(destructiveGitRefusal({ tool: 'shell_command', input: { command: 'git reset --hard HEAD' } }), '');
+  assert.notEqual(outputPipeRefusal({ tool: 'shell_command', input: { command: 'pytest | Select-Object -Last 5' } }), '');
 });
 
 // - entry_points.ALL is the one census of runnable modules and its test keeps it complete

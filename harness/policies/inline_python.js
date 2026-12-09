@@ -1,6 +1,6 @@
 /** Harness-agnostic policy: no multi-line Python through a shell, and no unbounded self-written compute. */
 
-export const SHELL_TOOLS = new Set(['pwsh', 'bash', 'shell', 'powershell']);
+import { commandText } from './shell_command.js';
 
 // - `python -c` with a newline or a quote in its program is the shape that breaks: the shell rewrites the
 //   quoting, a heredoc arrives mangled, and the failure looks like a bug in the code being tested
@@ -24,10 +24,7 @@ export const COMPUTE_REASON =
 
 /** Why a shell call carries inline Python the shell cannot survive, or '' when it is fine. */
 export function inlinePythonRefusal({ tool, input }) {
-  if (!SHELL_TOOLS.has(tool)) return '';
-  const args = input ?? {};
-  const raw = args.command ?? args.cmd;
-  const command = typeof raw === 'string' ? raw : '';
+  const command = commandText({ tool, input });
   if (!command || !INLINE_PYTHON.test(command)) return '';
   // - a single short line is readable and survives; anything with a newline or a quote is the broken shape
   const after = command.slice(command.search(INLINE_PYTHON));
@@ -39,10 +36,7 @@ export function inlinePythonRefusal({ tool, input }) {
 
 /** Why a shell call runs an unbounded search the agent wrote, or '' when it is a named measurement. */
 export function selfWrittenComputeRefusal({ tool, input }) {
-  if (!SHELL_TOOLS.has(tool)) return '';
-  const args = input ?? {};
-  const raw = args.command ?? args.cmd;
-  const command = typeof raw === 'string' ? raw : '';
+  const command = commandText({ tool, input });
   if (!command) return '';
   if (!INLINE_PYTHON.test(command)) return '';
   const parses_tree = AST_WALK.test(command);
