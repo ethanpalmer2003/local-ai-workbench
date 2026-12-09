@@ -40,7 +40,7 @@ from scripts.review.checks import (
     walrus,
 )
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
-from scripts.review.reuse import committed_sections
+from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
 from scripts.shared import consent, file_sets
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import (
@@ -421,59 +421,6 @@ def write_timings() -> Path:
         encoding="utf-8",
     )
     return path
-
-
-PYTHON_SECTIONS = frozenset(
-    {
-        "annotations",
-        "bare any",
-        "line length",
-        "lint",
-        "types",
-        "formatting",
-        "comments",
-        "dead code",
-        # - jscpd reads scripts/ in about 0.1 s, so a pasted block is caught at commit
-        "duplicates",
-        "dynamic imports",
-        "walrus",
-        "semicolons",
-        "expression",
-        "output",
-        "hardcoded paths",
-        "network timeouts",
-        "overlay access",
-        "taxonomy",
-        "timing contract",
-    }
-)
-MARKDOWN_SECTIONS = frozenset({"typography", "semicolons", "spelling variants", "spelling"})
-FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
-# - slow or network-bound, and a few local commits of delay cannot land them in a push: a type error,
-#   an over-cap file, a dead definition or a new CVE is caught when the branch is pushed. A commit runs
-#   the sections whose findings are cheap to fix where they were made
-PUSH_ONLY_SECTIONS = frozenset({"types", "dead code"})
-# - environment sections read the installed venv, so they join the push gate, where a network check is
-#   already allowed. `local state` is 0.1 s and belongs on every commit. --local and --all run both sets
-ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
-LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
-
-
-def touched_sections(paths: list[str]) -> set[str]:
-    """The sections whose inputs changed: a rename of batch files needs layout and docs only."""
-    sections = {"layout", "docs", "single-owner tokens", "private data"}
-    suffixes = {Path(path).suffix.lower() for path in paths}
-    if ".py" in suffixes:
-        sections |= PYTHON_SECTIONS
-    if ".md" in suffixes:
-        sections |= MARKDOWN_SECTIONS
-    if suffixes & FRONTEND_SUFFIXES:
-        sections.add("front-end wiring")
-    if any("config/models" in path or path.endswith("ids.py") for path in paths):
-        sections.add("model references")
-    if any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in paths):
-        sections.add("dead code")
-    return sections
 
 
 def dead_code_targets(changed: list[str]) -> list[str]:

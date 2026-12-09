@@ -22,8 +22,12 @@ def _digraph(edges: dict[str, tuple[str, ...]]) -> networkx.DiGraph[str]:
     return graph
 
 
+# - one unpushed commit as the reuse tests script it: sha, tree, changed paths
+CommitSpec = tuple[str, str, list[str]]
+
+
 class CommitReuseTests(unittest.TestCase):
-    def _log(self, folder: Path, **fields: object) -> None:
+    def _log(self, folder: Path, name: str = "1.json", **fields: object) -> None:
         row: dict[str, object] = {
             "stage": "commit",
             "tree": "abc",
@@ -31,16 +35,38 @@ class CommitReuseTests(unittest.TestCase):
             "sections": [{"section": "layout", "status": 0}, {"section": "docs", "status": 1}],
         }
         row.update(fields)
-        (folder / "1.json").write_text(json.dumps(row), encoding="utf-8")
+        (folder / name).write_text(json.dumps(row), encoding="utf-8")
+
+    @staticmethod
+    def _git_answer(commits: list[CommitSpec], head_tree: str = ""):
+        def answer(*args: str) -> str:
+            if args[:2] == ("rev-list", "--reverse"):
+                return "\n".join(sha for sha, _tree, _paths in commits)
+            if args[0] == "rev-parse" and args[1] == "HEAD^{tree}":
+                return head_tree or (commits[-1][1] if commits else "")
+            if args[0] == "rev-parse" and args[1].endswith("^{tree}"):
+                return next((tree for sha, tree, _paths in commits if f"{sha}^{{tree}}" == args[1]), "")
+            if args[0] == "rev-parse" and args[1].endswith("^"):
+                return "parent"
+            if args[0] == "diff":
+                return "\n".join(next((paths for sha, _tree, paths in commits if sha == args[-1]), []))
+            return ""
+
+        return answer
 
     def _sections(
-        self, folder: Path, changed: list[str], tree: str = "abc", uncommitted: list[str] | None = None
+        self,
+        folder: Path,
+        changed: list[str],
+        commits: list[CommitSpec],
+        uncommitted: tuple[str, ...] = (),
+        head_tree: str = "",
     ) -> set[str]:
         from scripts.review import reuse
 
         with (
-            patch.object(reuse.file_sets, "changed_since_head", return_value=uncommitted or []),
-            patch.object(reuse.file_sets, "git_text_or_none", return_value=tree),
+            patch.object(reuse.file_sets, "changed_since_head", return_value=list(uncommitted)),
+            patch.object(reuse.file_sets, "git_text_or_none", side_effect=self._git_answer(commits, head_tree)),
         ):
             return reuse.committed_sections(changed, folder)
 
@@ -48,20 +74,73 @@ class CommitReuseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             self._log(folder)
-            self.assertEqual(self._sections(folder, ["notes/TODO.md"]), {"layout"})
+            commits = [("c1", "abc", ["notes/TODO.md"])]
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"], commits), {"layout"})
 
     def test_an_uncommitted_edit_is_not_reused(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             self._log(folder)
-            self.assertEqual(self._sections(folder, ["notes/TODO.md"], uncommitted=["notes/OTHER.md"]), set())
+            commits = [("c1", "abc", ["notes/TODO.md"])]
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"], commits, uncommitted=("notes/OTHER.md",)), set())
 
     def test_a_different_tree_or_path_set_is_not_reused(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
-            self._log(folder)
-            self.assertEqual(self._sections(folder, ["notes/TODO.md"], tree="def"), set())
-            self.assertEqual(self._sections(folder, ["notes/OTHER.md"]), set())
+            self._log(folder, name="1.json", tree="def")
+            self._log(folder, name="2.json", changed=["notes/OTHER.md"])
+            commits = [("c1", "abc", ["notes/TODO.md"])]
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"], commits), set())
+
+    def test_two_unpushed_commits_compose_and_later_paths_invalidate(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(
+                folder,
+                name="1.json",
+                tree="t1",
+                changed=["notes/a.md"],
+                sections=[
+                    {"section": "spelling", "status": 0},
+                    {"section": "duplicates", "status": 0},
+                    {"section": "layout", "status": 0},
+                ],
+            )
+            self._log(
+                folder,
+                name="2.json",
+                tree="t2",
+                changed=["scripts/b.py"],
+                sections=[
+                    {"section": "lint", "status": 0},
+                    {"section": "layout", "status": 0},
+                    {"section": "local state", "status": 0},
+                ],
+            )
+            commits = [("c1", "t1", ["notes/a.md"]), ("c2", "t2", ["scripts/b.py"])]
+            # - the Python commit reaches duplicates and layout, so only spelling survives from the first
+            #   commit, and local state is never carried to push
+            self.assertEqual(
+                self._sections(folder, ["notes/a.md", "scripts/b.py"], commits), {"spelling", "lint", "layout"}
+            )
+
+    def test_a_commit_without_a_record_contributes_nothing_but_still_invalidates(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(
+                folder,
+                tree="t1",
+                changed=["notes/a.md"],
+                sections=[{"section": "spelling", "status": 0}, {"section": "layout", "status": 0}],
+            )
+            commits = [("c1", "t1", ["notes/a.md"]), ("c2", "t2", ["scripts/b.py"])]
+            self.assertEqual(self._sections(folder, ["notes/a.md", "scripts/b.py"], commits), {"spelling"})
+
+    def test_without_an_upstream_range_the_exact_match_still_applies(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(folder, sections=[{"section": "layout", "status": 0}, {"section": "local state", "status": 0}])
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"], [], head_tree="abc"), {"layout"})
 
 
 class GateScopeTests(unittest.TestCase):
@@ -441,6 +520,20 @@ class GateScopeTests(unittest.TestCase):
         ):
             self.assertEqual(gate.main(["--push"]), 0)
         full.assert_called_once_with([], reuse=set(), pushing=True)
+        touched.assert_not_called()
+
+    def test_a_push_passes_the_composed_reuse_to_the_full_gate(self):
+        from scripts.review import __main__ as gate
+
+        with (
+            patch.object(gate, "changed_since_upstream", return_value=["scripts/shared/consent.py"]),
+            patch.object(gate, "committed_sections", return_value={"spelling", "layout"}) as reuse,
+            patch.object(gate, "touched_gate") as touched,
+            patch.object(gate, "full_gate", return_value=0) as full,
+        ):
+            self.assertEqual(gate.main(["--push"]), 0)
+        reuse.assert_called_once_with(["scripts/shared/consent.py"])
+        full.assert_called_once_with([], reuse={"spelling", "layout"}, pushing=True)
         touched.assert_not_called()
 
     def test_formatting_targets_the_change_and_drops_a_deleted_file(self):
