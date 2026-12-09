@@ -52,6 +52,7 @@ ALL: dict[str, str] = {
     "scripts.review.lists.manual_gates": "report",
     "scripts.review.lists.navigation": "generate",
     "scripts.review.lists.server_args": "report",
+    "scripts.review.lists.work_queues": "report",
     "scripts.review.output_lines": "check",
     "scripts.review.lists.restrictions": "report",
     "scripts.review.ruff_ignores": "report",

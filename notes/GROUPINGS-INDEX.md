@@ -1,6 +1,7 @@
 # Groupings
 
-Index only: it names the four kinds of grouping and the owner of each, and the values live in those files.
+Index only: it names the kinds of grouping, the work queues, and the owner of each, and the values live in
+those files.
 
 Four kinds of grouping answer four questions. **What is this?** is a label family, indexed below. **Where may it
 live?** is placement, **when does it run and what may it start?** is the check/run taxonomy, and **how does a
@@ -26,6 +27,19 @@ A new family adds a row here and a constant beside its owner, and the
 | Test readiness | ASR profiles | What evidence a profile has | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
 | Test runner | ASR profiles | Which harness would test it | same |
 | Workflow profile | defaults and benchmarks | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_config.py](../scripts/launchers/launcher_config.py) |
+
+## Work queues
+
+Pending work is recorded in six places. [work_queues.py](../scripts/review/lists/work_queues.py) is the registry
+owner: it reads each queue's states from the queue itself, section headings in the documents and the enums in
+the data files.
+
+- `notes/TODO.md` holds decided work, and its states are its five section headings.
+- `.agents/FAILURES.md` holds process failures, and its states are Guarded and Unguarded.
+- `notes/OPEN-QUESTIONS.md` holds choices not yet made, and its states are its section headings.
+- `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its three section headings.
+- `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `DeferredCause`.
+- `scripts/config/shared/inference_engines.yaml` holds engine standings, and its states are `EngineStatus`.
 
 ## The other three kinds
 
