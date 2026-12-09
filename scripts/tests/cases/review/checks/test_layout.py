@@ -1,5 +1,6 @@
 """Layout rules: component ownership, folder naming, limits and file placement."""
 
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -11,6 +12,16 @@ from scripts.review.checks import layout
 class PolicyTests(unittest.TestCase):
     def test_documented_complexity_limit_matches_config(self):
         self.assertEqual(layout.policy_limit_issues(), [])
+
+    def test_an_unowned_model_folder_warns_instead_of_failing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "staging").mkdir()
+            with (
+                patch.object(layout.project_cfg, "HF_MODELS_DIR", root),
+                patch.object(layout.project_cfg, "COMPONENTS", {}),
+            ):
+                self.assertEqual(layout.model_root_warnings(), [f"Unregistered model root: {root / 'staging'}"])
 
     def test_a_file_without_a_role_in_a_high_level_folder_is_rejected(self):
         self.assertEqual(

@@ -78,23 +78,30 @@ def configuration_issues() -> list[str]:
     ]
 
 
+def _unowned_roots(root: Path) -> list[Path]:
+    owned = {item.framework_dir for item in project_cfg.COMPONENTS.values()}
+    if root == project_cfg.HF_MODELS_DIR:
+        owned = {item.models_dir for item in project_cfg.COMPONENTS.values()}
+    allowed = {p.relative_to(root).parts[0] for p in owned if p.is_relative_to(root)}
+    return [p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".") and p.name not in allowed]
+
+
 def physical_root_issues() -> list[str]:
     issues = []
-    for root, paths in (
-        (project_cfg.FRAMEWORKS_DIR, [item.framework_dir for item in project_cfg.COMPONENTS.values()]),
-        (project_cfg.HF_MODELS_DIR, [item.models_dir for item in project_cfg.COMPONENTS.values()]),
-    ):
-        if not root.is_dir():
-            continue
-        allowed = {p.relative_to(root).parts[0] for p in paths if p.is_relative_to(root)}
-        for path in root.iterdir():
-            if path.is_dir() and not path.name.startswith(".") and path.name not in allowed:
-                issues.append(f"Unregistered install/model root: {path}")
+    if project_cfg.FRAMEWORKS_DIR.is_dir():
+        issues += [f"Unregistered install root: {p}" for p in _unowned_roots(project_cfg.FRAMEWORKS_DIR)]
     native = project_cfg.component("comfyui").config_dir / "extra_model_paths.yaml"
     match = re.search(r'^\s*base_path:\s*"([^"]+)"', config_paths.load_text(native), re.M)
     if not match or Path(match.group(1)) != project_cfg.component("comfyui").models_dir:
         issues.append("ComfyUI native model mapping differs from COMPONENTS")
     return issues
+
+
+def model_root_warnings() -> list[str]:
+    """A model folder no component owns is allowed: a download stages there before it is cataloged."""
+    if not project_cfg.HF_MODELS_DIR.is_dir():
+        return []
+    return [f"Unregistered model root: {p}" for p in _unowned_roots(project_cfg.HF_MODELS_DIR)]
 
 
 BARE_BATCH = re.compile(r"^[\w.\\/ -]+\.bat$", re.IGNORECASE)
@@ -773,6 +780,8 @@ def main() -> int:
             issues += batch_issues(path, path.read_text(encoding="utf-8-sig"))
     for issue in issues[:MAX_REPORTED]:
         print(f"[FAIL] {issue}")
+    for warning in model_root_warnings():
+        print(f"[WARN] {warning}")
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
     print(f"[{'FAIL' if issues else 'OK'}] Layout: {len(files)} files, {len(issues)} issues")

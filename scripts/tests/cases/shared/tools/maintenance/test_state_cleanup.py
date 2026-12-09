@@ -1,6 +1,7 @@
 """State cleanup removes only old leftovers, and the model cache is pruned one folder at a time."""
 
 import os
+import stat
 import tempfile
 import time
 import unittest
@@ -187,6 +188,15 @@ class StateCleanupTests(unittest.TestCase):
         self.assertFalse(stale.exists())
         self.assertTrue(new.exists())
         self.assertTrue((temp / "runs").is_dir())
+
+    def test_a_read_only_entry_does_not_stop_the_folder_removal(self):
+        folder = self.root() / "locked"
+        folder.mkdir()
+        target = folder / "object"
+        target.write_bytes(b"x")
+        target.chmod(stat.S_IREAD)
+        self.assertTrue(state_cleanup._remove(folder))
+        self.assertFalse(folder.exists())
 
     def test_the_cache_cap_empties_old_entries_and_leaves_the_launch_scratch(self):
         root = self.root()

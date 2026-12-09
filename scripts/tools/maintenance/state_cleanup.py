@@ -8,6 +8,7 @@ trash. Evidence a tracked file cites, and anything moved out of a tree, belongs 
 import argparse
 import os
 import shutil
+import stat
 import time
 from pathlib import Path
 
@@ -40,11 +41,20 @@ def path_size(path: Path) -> int:
     return total
 
 
+def _clear_read_only(function, target, _error) -> None:
+    """Git objects are written read-only, and Windows refuses to unlink them until the bit is cleared."""
+    try:
+        os.chmod(target, stat.S_IWRITE)
+        function(target)
+    except OSError:
+        pass
+
+
 def _remove(path: Path) -> bool:
     """Remove one artifact. A locked or vanished entry never counts as freed space."""
     try:
         if path.is_dir():
-            shutil.rmtree(path)
+            shutil.rmtree(path, onexc=_clear_read_only)
         else:
             path.unlink(missing_ok=True)
     except FileNotFoundError:
