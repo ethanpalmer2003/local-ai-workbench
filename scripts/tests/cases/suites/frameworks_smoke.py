@@ -509,6 +509,15 @@ class StateAndReadiness(unittest.TestCase):
 
 
 class RunTotals(unittest.TestCase):
+    def test_slow_classes_sum_per_test_durations_by_class(self):
+        seconds = {
+            "tests/test_a.py::Alpha::test_one": 1.4,
+            "tests/test_a.py::Alpha::test_two": 1.2,
+            "tests/test_b.py::Beta::test_one": 0.5,
+            "tests/test_b.py::Gamma::test_one": 3.0,
+        }
+        self.assertEqual(slow_classes(seconds), [("Gamma", 3.0), ("Alpha", 2.6)])
+
     def test_a_clean_run_counts_tests_as_passed_minus_skips(self):
         outcomes = [("passed", "a", ""), ("passed", "b", ""), ("skipped", "c", "reason")]
         self.assertEqual(run_totals(3, 0, outcomes), {"tests": 3, "passed": 2, "skipped": 1, "failed": 0})
@@ -658,6 +667,27 @@ def run_totals(collected: int, failed: int, outcomes: list[tuple[str, str, str]]
     return {"tests": collected, "passed": collected - failed - skipped, "skipped": skipped, "failed": failed}
 
 
+# at or over this a class total is named at the end of the suite run as a potential bottleneck
+SLOW_CLASS_SECONDS = 2.0
+
+
+def slow_classes(
+    seconds: dict[str, float], floor: float = SLOW_CLASS_SECONDS, limit: int = 5
+) -> list[tuple[str, float]]:
+    """Per-class totals from per-test durations, slowest first, at or over the floor."""
+    totals: dict[str, float] = {}
+    for nodeid, took in seconds.items():
+        parts = nodeid.split("::")
+        name = parts[1] if len(parts) > 1 else nodeid
+        totals[name] = totals.get(name, 0.0) + took
+    ranked = sorted(
+        ((name, round(total, 1)) for name, total in totals.items() if total >= floor),
+        key=lambda pair: pair[1],
+        reverse=True,
+    )
+    return ranked[:limit]
+
+
 def _node_ids(classes: tuple[type[unittest.TestCase], ...]) -> list[str]:
     """Explicit class selection: unregistered modules must never be collected."""
     ids = []
@@ -732,6 +762,9 @@ def _run_regressions(
         f"[SUITE] {totals['passed']} passed, {totals['skipped']} skipped, {totals['failed']} failed "
         f"in {summary['seconds']} s ({len(classes)} classes)"
     )
+    slow = slow_classes(runner.seconds)
+    if slow:
+        print("[SUITE] slow: " + ", ".join(f"{name} {secs:.1f}s" for name, secs in slow))
     print(f"[OUTPUT] {output.artifacts}")
     print(f"[LOG] regression details: {log_path}")
     print(f"[LOG] failure details: {output.artifacts / 'unittest.txt'}")

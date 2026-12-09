@@ -404,6 +404,36 @@ class GateScopeTests(unittest.TestCase):
             gate.TIMES[:] = saved
         self.assertIn("[OK] every section passed", output.getvalue())
 
+    def test_sections_over_the_slow_floor_are_named_slowest_first(self):
+        from scripts.review import __main__ as gate
+
+        saved = list(gate.TIMES)
+        gate.TIMES[:] = [
+            {"section": "layout", "seconds": 2.6, "status": 0},
+            {"section": "docs", "seconds": 1.2, "status": 0},
+            {"section": "types", "seconds": 4.1, "status": 0},
+        ]
+        try:
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(gate.report_sections(), 0)
+        finally:
+            gate.TIMES[:] = saved
+        text = output.getvalue()
+        self.assertIn("slow: types 4.1s, layout 2.6s", text)
+        self.assertNotIn("docs 1.2s", text)
+
+    def test_a_run_under_the_slow_floor_prints_no_slow_line(self):
+        from scripts.review import __main__ as gate
+
+        saved = list(gate.TIMES)
+        gate.TIMES[:] = [{"section": "lint", "seconds": 0.3, "status": 0}]
+        try:
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(gate.report_sections(), 0)
+        finally:
+            gate.TIMES[:] = saved
+        self.assertNotIn("slow:", output.getvalue())
+
     def test_the_summary_names_each_section_its_verdict_and_the_totals(self):
         from scripts.review import __main__ as gate
 

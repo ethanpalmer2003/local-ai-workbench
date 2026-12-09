@@ -65,6 +65,10 @@ TIMES: list[dict[str, Any]] = []
 # basedpyright threads on the whole project: six measured fastest on this 12-core box, at about two thirds
 #   of one thread
 TYPE_THREADS = 6
+# at or over this a section is named at the end of the run as a potential bottleneck. Layout sits at
+# about 2.1 s on this box, the commit gate ceiling, so the floor keeps ordinary sections off the list
+SLOW_SECTION_SECONDS = 2.0
+MAX_SLOW_LISTED = 5
 # wall clock from the first section to the last, since concurrent sections sum to more than the wait
 _started_at = 0.0
 # which stage wrote this run: a section costs more over every unpushed change than over one commit
@@ -372,12 +376,28 @@ def print_summary(printed: dict[str, str]) -> None:
     print(f"{'total':<7}{len(TIMES)} section(s){spent:>9.1f}s  {len(failed)} failed")
 
 
+def slow_sections() -> list[tuple[str, float]]:
+    """The sections over the slow floor, slowest first, capped so the list stays one line."""
+    ranked = sorted(
+        (
+            (str(item["section"]), float(str(item["seconds"])))
+            for item in TIMES
+            if float(str(item["seconds"])) >= SLOW_SECTION_SECONDS
+        ),
+        key=lambda pair: pair[1],
+        reverse=True,
+    )
+    return ranked[:MAX_SLOW_LISTED]
+
+
 def report_sections(printed: dict[str, str] | None = None) -> int:
     """The exit code and the line that explains it: a failing run always names its sections.
 
     The code comes from the recorded sections and nothing else, so a nonzero exit cannot happen
     without a `[FAIL]` line beside it. Sections that ran and found nothing are named in one
     closing list, so what a run contains stays visible without printing per-section noise.
+    Sections over the slow floor are named after that list, so a bottleneck is visible without
+    opening the timing log.
     """
     failed = [str(item["section"]) for item in TIMES if item["status"]]
     if printed:
@@ -389,6 +409,9 @@ def report_sections(printed: dict[str, str] | None = None) -> int:
         clean = [name for name in printed if name in clean_set]
         if clean:
             print(f"clean: {', '.join(clean)}")
+    slow = slow_sections()
+    if slow:
+        print("slow: " + ", ".join(f"{name} {secs:.1f}s" for name, secs in slow))
     if not failed:
         print("[OK] every section passed")
         return 0
