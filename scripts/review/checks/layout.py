@@ -78,30 +78,13 @@ def configuration_issues() -> list[str]:
     ]
 
 
-def _unowned_roots(root: Path) -> list[Path]:
-    owned = {item.framework_dir for item in project_cfg.COMPONENTS.values()}
-    if root == project_cfg.HF_MODELS_DIR:
-        owned = {item.models_dir for item in project_cfg.COMPONENTS.values()}
-    allowed = {p.relative_to(root).parts[0] for p in owned if p.is_relative_to(root)}
-    return [p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".") and p.name not in allowed]
-
-
-def physical_root_issues() -> list[str]:
+def native_mapping_issues() -> list[str]:
     issues = []
-    if project_cfg.FRAMEWORKS_DIR.is_dir():
-        issues += [f"Unregistered install root: {p}" for p in _unowned_roots(project_cfg.FRAMEWORKS_DIR)]
     native = project_cfg.component("comfyui").config_dir / "extra_model_paths.yaml"
     match = re.search(r'^\s*base_path:\s*"([^"]+)"', config_paths.load_text(native), re.M)
     if not match or Path(match.group(1)) != project_cfg.component("comfyui").models_dir:
         issues.append("ComfyUI native model mapping differs from COMPONENTS")
     return issues
-
-
-def model_root_warnings() -> list[str]:
-    """A model folder no component owns is allowed: a download stages there before it is cataloged."""
-    if not project_cfg.HF_MODELS_DIR.is_dir():
-        return []
-    return [f"Unregistered model root: {p}" for p in _unowned_roots(project_cfg.HF_MODELS_DIR)]
 
 
 BARE_BATCH = re.compile(r"^[\w.\\/ -]+\.bat$", re.IGNORECASE)
@@ -145,22 +128,7 @@ ROOT_BATCHES = frozenset(
         "launch_strata_pi_agent.bat",
     }
 )
-# - root folders that hold runtime data or tool state rather than tracked files. Tool caches live under
-#   runs/state/cache instead, so a .pytest_cache or .ruff_cache here is a finding. graphify-out is the
-#   junction the graph plugin's MCP server needs at its canonical path. The files are in the cache tree
-RUNTIME_ROOTS = {
-    "data",
-    "frameworks",
-    "trash",
-    "graphify-out",
-    ".git",
-    ".venv",
-    ".zed",
-    ".commandcode",
-    "node_modules",
-    "__pycache__",
-    "runs",
-}
+# - root folders that hold runtime data or tool state live in scripts/review/local_state.py
 
 OWNER_ROOTS = (
     project_cfg.CONFIG_DIR,
@@ -258,7 +226,7 @@ PLACEMENT_ROOTS: dict[Path, frozenset[str]] = {
 }
 
 
-def _folder_label(folder: Path) -> str:
+def folder_label(folder: Path) -> str:
     if folder == project_cfg.BASE_DIR:
         return "the workspace root"
     return folder.relative_to(project_cfg.BASE_DIR).as_posix()
@@ -266,7 +234,7 @@ def _folder_label(folder: Path) -> str:
 
 def _placement_issues(path: Path) -> list[str] | None:
     """A folder accepts only the files its role allows, at any depth below that role."""
-    label = _folder_label(path.parent)
+    label = folder_label(path.parent)
     names = PLACEMENT_NAMES.get(path.parent)
     if names is not None and path.name not in names:
         return [f"File has no place in {label}: {path.name}"]
@@ -400,7 +368,7 @@ def empty_shell_issues() -> list[str]:
         if subfolders or not entries:
             continue
         if all(entry.name == "__init__.py" and entry.stat().st_size == 0 for entry in entries):
-            issues.append(f"Empty package shell: {_folder_label(folder)}")
+            issues.append(f"Empty package shell: {folder_label(folder)}")
     return issues
 
 
@@ -480,28 +448,6 @@ def _root_check_issue(relative: str, text: str) -> list[str]:
     return [f"Batch neither calls _run.bat nor bat/_root.bat, so it never checks its root: {relative}"]
 
 
-def state_issues() -> list[str]:
-    """Runtime state keeps folders. A loose script or output dump belongs in a run folder or trash."""
-    issues: list[str] = []
-    for root in (project_cfg.STATE_DIR, project_cfg.STATE_DIR / "cache"):
-        if not root.is_dir():
-            continue
-        for entry in sorted(root.iterdir()):
-            if entry.is_file():
-                issues.append(f"Loose file in state: {_folder_label(entry)}")
-    return issues
-
-
-def root_folder_issues() -> list[str]:
-    """A workspace-root folder that holds no tracked file and is not a runtime root is a leftover."""
-    tracked_roots = {path.relative_to(project_cfg.BASE_DIR).parts[0] for path in tracked_files()}
-    return [
-        f"Unexpected root folder: {entry.name} (no tracked file, not a runtime root)"
-        for entry in sorted(project_cfg.BASE_DIR.iterdir())
-        if entry.is_dir() and entry.name not in RUNTIME_ROOTS and entry.name not in tracked_roots
-    ]
-
-
 def placement_issues() -> list[str]:
     """Every tracked file directly inside a high-level folder, whatever its type."""
 
@@ -523,7 +469,7 @@ def symlink_issues() -> list[str]:
     for path in tracked_files():
         if path.is_symlink():
             target = path.readlink() if hasattr(path, "readlink") else ""
-            issues.append(f"Tracked symlink: {_folder_label(path)} points at {str(target)[:120]}")
+            issues.append(f"Tracked symlink: {folder_label(path)} points at {str(target)[:120]}")
     return issues
 
 
@@ -541,7 +487,7 @@ def large_file_issues(limit_mib: int | None = None) -> list[str]:
         except OSError:
             continue
         if size_mib > limit:
-            issues.append(f"Tracked file over {limit} MiB: {_folder_label(path)} at {size_mib:.1f} MiB")
+            issues.append(f"Tracked file over {limit} MiB: {folder_label(path)} at {size_mib:.1f} MiB")
     return issues
 
 
@@ -760,14 +706,12 @@ def main() -> int:
     files = maintained_files()
     issues = (
         configuration_issues()
-        + physical_root_issues()
+        + native_mapping_issues()
         + naming_issues()
         + policy_limit_issues()
         + placement_issues()
         + batch_placement_issues()
         + batch_runner_issues()
-        + state_issues()
-        + root_folder_issues()
         + large_file_issues()
         + trash_path_issues()
         + write_target_issues()
@@ -780,8 +724,6 @@ def main() -> int:
             issues += batch_issues(path, path.read_text(encoding="utf-8-sig"))
     for issue in issues[:MAX_REPORTED]:
         print(f"[FAIL] {issue}")
-    for warning in model_root_warnings():
-        print(f"[WARN] {warning}")
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
     print(f"[{'FAIL' if issues else 'OK'}] Layout: {len(files)} files, {len(issues)} issues")

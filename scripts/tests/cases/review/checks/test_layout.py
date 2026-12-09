@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks import layout
+from scripts.tools.maintenance import local_state
 
 
 class PolicyTests(unittest.TestCase):
@@ -18,10 +19,10 @@ class PolicyTests(unittest.TestCase):
             root = Path(tmp)
             (root / "staging").mkdir()
             with (
-                patch.object(layout.project_cfg, "HF_MODELS_DIR", root),
-                patch.object(layout.project_cfg, "COMPONENTS", {}),
+                patch.object(local_state.project_cfg, "HF_MODELS_DIR", root),
+                patch.object(local_state.project_cfg, "COMPONENTS", {}),
             ):
-                self.assertEqual(layout.model_root_warnings(), [f"Unregistered model root: {root / 'staging'}"])
+                self.assertEqual(local_state.model_root_warnings(), [f"Unregistered model root: {root / 'staging'}"])
 
     def test_a_file_without_a_role_in_a_high_level_folder_is_rejected(self):
         self.assertEqual(
@@ -133,11 +134,12 @@ class PolicyTests(unittest.TestCase):
             tracked = root / "notes" / "TODO.md"
             tracked.touch()
             with (
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(layout, "tracked_files", return_value=[tracked]),
+                patch.object(local_state.project_cfg, "BASE_DIR", root),
+                patch.object(local_state, "tracked_files", return_value=[tracked]),
             ):
                 self.assertEqual(
-                    layout.root_folder_issues(), ["Unexpected root folder: bin (no tracked file, not a runtime root)"]
+                    local_state.root_folder_issues(),
+                    ["Unexpected root folder: bin (no tracked file, not a runtime root)"],
                 )
 
 

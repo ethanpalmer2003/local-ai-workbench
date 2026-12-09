@@ -1,6 +1,7 @@
 # Local hooks: the project venv's binaries, so no clone and no second copy of the config.
 # Two levels, each with a natural trigger: `--commit` judges what is about to be recorded, and `--push`
-# judges everything unreviewed. The same commands run by hand while working, so there is no third stage.
+# judges everything unreviewed. Both are content gates over tracked files. Machine state and the
+# installed environment run by hand with `python -m scripts.review --local`.
 repos:
   - repo: local
     hooks:

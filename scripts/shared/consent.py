@@ -11,9 +11,10 @@ reads or reports has nothing to agree to. Destructive tools carry their own `--a
 default instead, which is a better question than a duration, and an irreversible stop uses
 `confirm`, which asks every time.
 
-A third rule is about occasion, not duration: the gate and the suite run at commit and push through
-their hooks, never by hand. Their entry points refuse anything without `--commit` or `--push`, so no
-by-hand flag can unlock a full run.
+A third rule is about occasion, not duration: the content gate and the suite run at commit and push
+through their hooks, never by hand. Their entry points refuse anything without `--commit` or
+`--push`, so no by-hand flag can unlock a full run. The local gate is the exception: it judges
+this machine, takes seconds, and runs by hand with `--local`.
 """
 
 import argparse
@@ -26,6 +27,8 @@ LONG_RUN_SECONDS = 300
 FLAG = "--yes"
 # - hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
 HOOK_STAGES = ("--commit", "--push")
+# - the gate the person runs by hand: machine state, not a change set, and short enough not to ask
+MANUAL_STAGES = ("--local",)
 # - entry points where --yes is deliberately not a bypass yet. Delete a name to let --yes unlock it
 YES_BLOCKED = frozenset({"scripts.review", "scripts.tests.run"})
 
@@ -114,6 +117,6 @@ def full_run_refused(entry: str, argv: list[str]) -> bool:
     A hook stage always passes. `--yes` would confirm a by-hand full run, but an entry point on
     `YES_BLOCKED` ignores it until its name is removed from that list.
     """
-    if any(stage in argv for stage in HOOK_STAGES):
+    if any(stage in argv for stage in (*HOOK_STAGES, *MANUAL_STAGES)):
         return False
     return FLAG not in argv or entry in YES_BLOCKED

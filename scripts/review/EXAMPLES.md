@@ -7,7 +7,6 @@ template has its message in that tool.
 | Check | Mistake | Prints | Fix |
 | --- | --- | --- | --- |
 | layout | a file in a folder no component owns | `Unregistered component folder: ...` | register the folder, or move the file under its component |
-| layout (warning) | a model folder no component owns, where a download stages | `Unregistered model root: ...` | catalog it, or leave it while staging |
 | owned_tokens | a second module spells a literal one module owns | `... appears in ...; owner is ...` | call the helper that owns it, such as `consent.take(args)` |
 | duplicates | a pasted block in a pair the baseline does not hold | jscpd reports `... block(s), baseline ...` | fold the block into one implementation, or review and `--update` |
 | docs | a guide past its word cap | `... words exceeds ...` | move the procedure to its owner and link it |

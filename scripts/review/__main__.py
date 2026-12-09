@@ -51,7 +51,7 @@ from scripts.shared.import_graph import (
     module_names,
     module_paths,
 )
-from scripts.tools.maintenance import cleanup
+from scripts.tools.maintenance import cleanup, local_state
 from scripts.tools.maintenance.state_cleanup import prune_generated
 
 # - installed trees, weights, trash and run evidence hold no prose the spelling check owns
@@ -444,17 +444,18 @@ PYTHON_SECTIONS = frozenset(
         "network timeouts",
         "overlay access",
         "taxonomy",
-        "inventory",
         "timing contract",
     }
 )
 MARKDOWN_SECTIONS = frozenset({"typography", "semicolons", "spelling variants", "spelling"})
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
-DEPENDENCY_FILES = ("pyproject.toml", "uv.lock")
 # - slow or network-bound, and a few local commits of delay cannot land them in a push: a type error,
 #   an over-cap file, a dead definition or a new CVE is caught when the branch is pushed. A commit runs
 #   the sections whose findings are cheap to fix where they were made
-PUSH_ONLY_SECTIONS = frozenset({"types", "inventory", "dead code", "advisories"})
+PUSH_ONLY_SECTIONS = frozenset({"types", "dead code"})
+# - machine state and the installed environment: a commit cannot fix either, so the git hooks leave them
+#   to `python -m scripts.review --local`
+LOCAL_SECTIONS = frozenset({"local state", "inventory", "advisories", "deptry", "lock check"})
 
 
 def touched_sections(paths: list[str]) -> set[str]:
@@ -467,8 +468,6 @@ def touched_sections(paths: list[str]) -> set[str]:
         sections |= MARKDOWN_SECTIONS
     if suffixes & FRONTEND_SUFFIXES:
         sections.add("front-end wiring")
-    if any(path.endswith(DEPENDENCY_FILES) for path in paths):
-        sections |= {"advisories", "lock check", "deptry"}
     if any("config/models" in path or path.endswith("ids.py") for path in paths):
         sections.add("model references")
     if any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in paths):
@@ -510,6 +509,7 @@ def touched_gate(
     # - the orphan half reads the tracked file list, so it is worth running only when data moved
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
     selected = touched_sections(changed)
+    selected -= LOCAL_SECTIONS
     reused = set(reuse or ())
     if pushing and reused:
         print(f"[GATE] reusing {len(reused)} section(s) green at commit: {', '.join(sorted(reused))}", flush=True)
@@ -522,6 +522,7 @@ def touched_gate(
         print(f"[DEFER] to push: {', '.join(sorted(deferred))}", flush=True)
     table = (
         ("layout", "=== LAYOUT ===", layout.main),
+        ("local state", "\n=== LOCAL STATE ===", local_state.main),
         ("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: owned_tokens.main([])),
         ("docs", "\n=== DOCUMENTATION ===", lambda: docs.main([])),
         ("model references", "\n=== MODEL REFERENCE DRIFT ===", model_references.main),
@@ -565,7 +566,6 @@ def touched_gate(
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
     print(f"\n[TIME] {write_timings()} (slowest: {summary})")
-    _prune_after_run()
     return report_sections()
 
 
@@ -601,6 +601,15 @@ def _without_reused(sections: list[Section], reuse: set[str] | None) -> list[Sec
     return [section for section in sections if section.name not in reuse]
 
 
+def _by_gate(sections: list[Section], local: bool, every: bool) -> list[Section]:
+    """The content gate reads tracked files, the local gate reads this machine, and --all runs both."""
+    if local:
+        return [section for section in sections if section.name in LOCAL_SECTIONS]
+    if every:
+        return sections
+    return [section for section in sections if section.name not in LOCAL_SECTIONS]
+
+
 def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> int:
     """Run every section. --all and an empty change set both land here."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -611,15 +620,21 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> i
     parser.add_argument(
         "--all",
         action="store_true",
-        help="run every section; without it the gate runs only what changed, and an empty change set runs all",
+        help="run every section in both gates; without it the content gate runs only what changed",
+    )
+    parser.add_argument(
+        "--local",
+        action="store_true",
+        help="run only the machine-state and environment sections, which the git hooks leave out",
     )
     args = parser.parse_args(argv)
     if args.prune:
         return package_audit.main(remove=args.remove)
 
-    counts = _package_summary()
+    counts = _package_summary() if (args.local or args.all) else {}
     sections = [
         Section("layout", "=== LAYOUT ===", layout.main),
+        Section("local state", "\n=== LOCAL STATE ===", local_state.main),
         Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: owned_tokens.main([])),
         Section("docs", "\n=== DOCUMENTATION ===", lambda: docs.main([])),
         Section("model references", "\n=== MODEL REFERENCE DRIFT ===", model_references.main),
@@ -702,11 +717,14 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> i
             Section("deptry", "", declaration_check, report_declaration),
         ]
     )
+    sections = _by_gate(sections, args.local, args.all)
     run_and_report(_without_reused(sections, reuse), args.summary)
 
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
     print(f"\n[TIME] {write_timings()} (slowest: {summary})")
+    if args.local or args.all:
+        _prune_after_run()
     return report_sections()
 
 
@@ -725,8 +743,12 @@ def main(argv: list[str] | None = None) -> int:
     _started_at = time.perf_counter()
     pushing = _flag(argv, "--push")
     committing = _flag(argv, "--commit")
-    _stage = "push" if pushing else ("commit" if committing else "manual")
+    local = _flag(argv, "--local")
+    _stage = "local" if local else ("push" if pushing else ("commit" if committing else "manual"))
     argv = [argument for argument in argv if argument not in ("--push", "--commit")]
+    # - the local gate judges this machine, not the change set, so git has nothing to say about it
+    if local:
+        return full_gate(argv)
     baseline = True
     try:
         changed = staged_since_head() if committing else changed_since_upstream()
@@ -758,9 +780,9 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     if consent.full_run_refused("scripts.review", sys.argv[1:]):
         print(
-            "[REFUSE] the gate runs at commit (--commit, pre-commit hook) and at push "
-            f"(--push, pre-push hook); {consent.FLAG} is not a bypass for this entry point. Run one "
-            "review section (python -m scripts.review.checks.<name>) when iterating.",
+            "[REFUSE] the content gate runs at commit (--commit, pre-commit hook) and at push "
+            f"(--push, pre-push hook); {consent.FLAG} is not a bypass for this entry point. Run the local gate "
+            "with --local, or one review section (python -m scripts.review.checks.<name>) when iterating.",
             flush=True,
         )
         raise SystemExit(2)
