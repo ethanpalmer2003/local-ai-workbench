@@ -168,18 +168,23 @@ class StateCleanupTests(unittest.TestCase):
         self.assertEqual(sorted(item.name for item in outcome.iterdir()), ["2026-11-23"])
         self.assertEqual(len(list((outcome / "2026-11-23").iterdir())), 3)
 
-    def test_stray_scratch_files_leave_but_their_folders_stay(self):
+    def test_stray_scratch_files_and_folders_leave_but_the_suite_root_stays(self):
         root = self.root()
         temp = root / "temp"
         (temp / "runs").mkdir(parents=True)
         old, new = temp / "probe.py", temp / "fresh.py"
         for path in (old, new):
             path.write_text("print()", encoding="utf-8")
+        stale = temp / "staged-model"
+        (stale / "weights").mkdir(parents=True)
+        (stale / "weights" / "shard.gguf").write_bytes(b"x" * 64)
         self.age(old, 9)
+        self.age(stale, 9)
         with unittest.mock.patch.object(state_cleanup.project_cfg, "STATE_DIR", root):
             count, _ = state_cleanup.prune_scratch_files(time.time() - 7 * 86400, False)
-        self.assertEqual(count, 1)
+        self.assertEqual(count, 2)
         self.assertFalse(old.exists())
+        self.assertFalse(stale.exists())
         self.assertTrue(new.exists())
         self.assertTrue((temp / "runs").is_dir())
 

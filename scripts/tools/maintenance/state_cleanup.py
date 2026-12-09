@@ -323,13 +323,18 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
 
 
 def prune_scratch_files(cutoff: float, dry_run: bool) -> tuple[int, int]:
-    """Loose files in `STATE_DIR/temp`: a one-off probe writes one there and no run folder ever owns it."""
+    """Loose files and folders in `STATE_DIR/temp`.
+
+    A one-off probe or a staging copy leaves one there and no run folder owns it. The suite
+    output root stays.
+    """
     root = project_cfg.STATE_DIR / "temp"
     if not root.is_dir():
         return 0, 0
+    keep = {"runs"}
     count = freed = 0
     for path in root.iterdir():
-        if not path.is_file():
+        if path.name in keep:
             continue
         try:
             if path.stat().st_mtime >= cutoff:
