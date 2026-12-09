@@ -1,14 +1,15 @@
-diff --git a/tools/ui/src/lib/components/app/navigation/SidebarNavigation/WorkspaceSettings.svelte b/tools/ui/src/lib/components/app/navigation/SidebarNavigation/WorkspaceSettings.svelte
+diff --git a/ui/apps/chat/src/lib/components/app/navigation/SidebarNavigation/WorkspaceSettings.svelte b/ui/apps/chat/src/lib/components/app/navigation/SidebarNavigation/WorkspaceSettings.svelte
 new file mode 100644
+index 000000000..6760a02cd
 --- /dev/null
-+++ b/tools/ui/src/lib/components/app/navigation/SidebarNavigation/WorkspaceSettings.svelte
-@@ -0,0 +1,64 @@
++++ b/ui/apps/chat/src/lib/components/app/navigation/SidebarNavigation/WorkspaceSettings.svelte
+@@ -0,0 +1,63 @@
 +<script lang="ts">
 +	import { SlidersHorizontal } from '@lucide/svelte';
-+	import { ActionIcon } from '$lib/components/app';
-+	import { Button } from '$lib/components/ui/button';
-+	import * as Sheet from '$lib/components/ui/sheet';
-+	import { TooltipSide } from '$lib/enums';
++	import { ActionIcon } from '#lib/components/app/index.ts';
++	import { Button } from '@ggml-org/llama-ui/ui/button';
++	import * as Drawer from '@ggml-org/llama-ui/ui/drawer';
++	import { TooltipSide } from '#lib/enums/index.ts';
 +	import { onMount } from 'svelte';
 +
 +	let { expanded = false }: { expanded?: boolean } = $props();
@@ -45,17 +46,16 @@ new file mode 100644
 +			onclick={() => setOpen(true)}
 +		/>
 +	{/if}
-+	<Sheet.Root {open} onOpenChange={setOpen}>
-+		<Sheet.Content
-+			side="right"
++	<Drawer.Root direction="right" {open} onOpenChange={setOpen}>
++		<Drawer.Content
 +			class="flex top-4! right-4! bottom-4! h-auto! w-[min(680px,calc(100vw-32px))]! max-w-none! flex-col gap-0 overflow-hidden rounded-xl border p-0 shadow-2xl"
 +		>
-+			<Sheet.Header class="p-4 pr-12">
-+				<Sheet.Title>Workspace settings</Sheet.Title>
-+				<Sheet.Description class="sr-only"
-+					>Model, language, speech settings and tests</Sheet.Description
++			<Drawer.Header class="p-4 pr-12">
++				<Drawer.Title>Workspace settings</Drawer.Title>
++				<Drawer.Description class="sr-only"
++					>Model, language, speech settings and tests</Drawer.Description
 +				>
-+			</Sheet.Header>
++			</Drawer.Header>
 +			{#if open}
 +				<iframe
 +					src="/test/?embed=settings"
@@ -64,13 +64,14 @@ new file mode 100644
 +					class="min-h-0 w-full flex-1 border-0"
 +				></iframe>
 +			{/if}
-+		</Sheet.Content>
-+	</Sheet.Root>
++		</Drawer.Content>
++	</Drawer.Root>
 +{/if}
-diff --git a/tools/ui/src/workspace-speech.d.ts b/tools/ui/src/workspace-speech.d.ts
+diff --git a/ui/apps/chat/src/workspace-speech.d.ts b/ui/apps/chat/src/workspace-speech.d.ts
 new file mode 100644
+index 000000000..3ac38a2e8
 --- /dev/null
-+++ b/tools/ui/src/workspace-speech.d.ts
++++ b/ui/apps/chat/src/workspace-speech.d.ts
 @@ -0,0 +1,18 @@
 +// Same-origin gateway bridge; absent when using stock llama-server directly.
 +interface WorkspaceSpeechState {
