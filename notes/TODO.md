@@ -17,12 +17,6 @@ Work that failed when last tried. The recorded state, not re-tested today. A dia
 
 - [ ] Measure multilingual/noisy accuracy and microphone latency: capture produced no transcript, and only the English clips have been scored although the pinned corpus carries twenty each of English, Spanish, French and Japanese. [Evaluation](asr/ASR-EVALUATION.md), [coverage inventory](../scripts/benchmarks/asr/coverage.py). ~45-60 min
 
-- [ ] Explain why generation stops after a few tokens at a 96K prompt: reasoning on returns only `<think>`,
-  reasoning off a 17-token fragment, both far under a 256-token budget, while 32K, 40K and 64K answer fully.
-  Probe once with a plain long-generation prompt at 96K: if that also stops early the deep allocation is the
-  cause, and if it runs the fault is in the rewrite prompt or the grading path. [Result](../scripts/tests/notes/OUTCOMES.md).
-  ~30 min
-
 ## Needs research
 Questions that need a comparison or a reading pass before any code is written.
 
@@ -49,8 +43,6 @@ Code work that runs here without a live model.
 - [ ] Give the test selector an explicit broadness mode instead of inferring it from the caller: `full` (every class), `unpushed` (working tree plus commits the upstream lacks), `uncommitted` (working tree, index and untracked paths against `HEAD`) and `staged` (index against `HEAD`). The hooks keep their flags and map `--push` to `full` after its no-code check and `--commit` to `staged`, while a manual run can pick any level instead of only defaulting to `unpushed`. Each mode picks its prose base too: `HEAD` against the index for `staged`, `HEAD` against disk for `uncommitted`, upstream against disk for `unpushed`. Settle the mode names and whether `uncommitted` earns its own level. [Checks](../.agents/CHECKS.md), [selector](../scripts/tests/scoped_selection.py), [runner](../scripts/tests/run.py). ~1-2 h
 
 - [ ] Review the four `__init__.py` files that carry code, then empty them so every init is docstring-only: `scripts/config/models/__init__.py` re-exports 11 names for 19 importers, `scripts/review/__init__.py` holds `MAX_REPORTED`, `scripts/benchmarks/shared/__init__.py` holds `BENCHMARK_SECONDS`, and `scripts/download/models/__init__.py` holds `DOWNLOAD_SECONDS`. Decide per file whether the name belongs at package level or in a named module, move it, rewrite the importers, and keep the file as a package marker so [the import graph](../scripts/shared/import_graph.py) still adds the parent-package edges. Decide whether the models package needs a public re-export module or direct catalog imports. Add a deterministic review check that parses every `__init__.py` and fails on any node after its module docstring, with a test and the usual section registration, so the convention cannot drift. ~2-3 h
-
-- [ ] Finish the hook-stage overlap: the index rebuild starts detached (4.9 s to 0.5 s), a prose-only push reuses the sections a commit-stage run passed for the same tree and path set, the push reuses the commit-stage suite stamp, the suite push scopes to the unpushed range itself with every class on a manifest change or a deletion, and gate reuse composes across unpushed commits, dropping sections a later commit reaches. What remains is the push-only backstop (types, inventory, dead code, advisories, the environment sections and package summary): decide whether any of those can be cached by content without losing the backstop. [Checks](../.agents/CHECKS.md), [reuse](../scripts/review/reuse.py), [suite selection](../scripts/tests/scoped_selection.py). ~1 h
 
 ## Nice to have, deferred
 Quality comparisons and swaps that wait on time, a release or an install. Not failures.

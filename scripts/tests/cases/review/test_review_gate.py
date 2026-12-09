@@ -527,7 +527,7 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "full_gate", return_value=0) as full,
         ):
             self.assertEqual(gate.main(["--push"]), 0)
-        full.assert_called_once_with([], reuse=set(), pushing=True)
+        full.assert_called_once_with([], reuse=set(), pushing=True, changed=["scripts/shared/consent.py"])
         touched.assert_not_called()
 
     def test_a_push_passes_the_composed_reuse_to_the_full_gate(self):
@@ -541,8 +541,41 @@ class GateScopeTests(unittest.TestCase):
         ):
             self.assertEqual(gate.main(["--push"]), 0)
         reuse.assert_called_once_with(["scripts/shared/consent.py"])
-        full.assert_called_once_with([], reuse={"spelling", "layout"}, pushing=True)
+        full.assert_called_once_with(
+            [], reuse={"spelling", "layout"}, pushing=True, changed=["scripts/shared/consent.py"]
+        )
         touched.assert_not_called()
+
+    def test_a_push_with_a_change_set_scopes_types_dead_code_and_inventory_to_the_range(self):
+        from scripts.review import __main__ as gate
+        from scripts.review.checks import dead_code
+
+        captured: dict[str, list[gate.Section]] = {}
+
+        def run_and_report(sections, _summary):
+            captured["sections"] = sections
+
+        with (
+            patch.object(gate, "run_and_report", side_effect=run_and_report),
+            patch.object(gate, "_package_summary", return_value={}),
+            patch.object(gate, "_prune_after_run"),
+            patch.object(gate, "write_timings", return_value=Path("timings.json")),
+            patch.object(gate, "scoped_type_check", return_value=0) as scoped_types,
+            patch.object(gate, "type_check", return_value=0) as full_types,
+            patch.object(dead_code, "scoped", return_value=0) as scoped_dead,
+            patch.object(dead_code, "main", return_value=0) as full_dead,
+            patch.object(gate, "inventory_check", return_value=0) as inventory,
+        ):
+            gate.full_gate(["--summary"], pushing=True, changed=["scripts/review/reuse.py", "notes/TODO.md"])
+            by_name = {section.name: section for section in captured["sections"]}
+            by_name["types"].run()
+            scoped_types.assert_called_once_with(["scripts/review/reuse.py"])
+            full_types.assert_not_called()
+            by_name["dead code"].run()
+            scoped_dead.assert_called_once_with(["scripts/review/reuse.py"], data_changed=False)
+            full_dead.assert_not_called()
+            by_name["inventory"].run()
+            inventory.assert_called_once_with({}, ["scripts/review/reuse.py"])
 
     def test_formatting_targets_the_change_and_drops_a_deleted_file(self):
         from scripts.review import format_py

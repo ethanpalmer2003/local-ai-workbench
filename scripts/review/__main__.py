@@ -559,8 +559,20 @@ def _by_gate(sections: list[Section], local: bool, every: bool, pushing: bool) -
     return [section for section in sections if section.name not in hidden]
 
 
-def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None, pushing: bool = False) -> int:
-    """Run every section. --all and an empty change set both land here."""
+def full_gate(
+    argv: list[str] | None = None,
+    reuse: set[str] | None = None,
+    pushing: bool = False,
+    changed: list[str] | None = None,
+) -> int:
+    """Run every section. --all and an empty change set both land here.
+
+    At push with a known change set, types, dead code and inventory scope to that range: types checks the
+    changed modules and their direct importers and falls back to the whole project when the reach is wide,
+    dead code skips files whose identifiers did not move, and inventory counts only files the range touched.
+    The environment sections still run in full, because they judge the installed venv as it stands now and
+    advisories must stay fresh. A manual --all or a range with no baseline keeps the whole-tree answers.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
     parser.add_argument("--summary", action="store_true", help="one line per section instead of the transcript")
@@ -581,6 +593,20 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None, push
         return package_audit.main(remove=args.remove)
 
     counts = _package_summary() if (args.local or args.all or pushing) else {}
+    # - the push backstop scopes to the unpushed range when one is known. Everything else stays whole-tree
+    scoped_push = pushing and bool(changed) and not args.all and not args.local
+    python_changed = [path for path in (changed or []) if path.endswith(".py")]
+    live_python = [path for path in python_changed if (project_cfg.BASE_DIR / path).is_file()]
+    data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in (changed or []))
+    types_run = (lambda: scoped_type_check(python_changed)) if scoped_push and python_changed else type_check
+    dead_run = (
+        (lambda: dead_code.scoped(dead_code_targets(changed or []), data_changed=data_changed))
+        if scoped_push
+        else (lambda: dead_code.main([]))
+    )
+    inventory_run = (
+        (lambda: inventory_check(counts or {}, live_python)) if scoped_push else (lambda: inventory_check(counts or {}))
+    )
     sections = [
         Section("layout", "=== LAYOUT ===", layout.main),
         Section("local state", "\n=== LOCAL STATE ===", local_state.main),
@@ -606,8 +632,8 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None, push
             lint_check,
             lambda status: print("[OK] Lint clean" if not status else "[FAIL] Lint findings above"),
         ),
-        Section("types", "", type_check),
-        Section("inventory", "", lambda: inventory_check(counts or {})),
+        Section("types", "", types_run),
+        Section("inventory", "", inventory_run),
     ]
     if not args.no_format_check:
         sections.append(
@@ -645,7 +671,7 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None, push
             Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main([])),
             Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main([])),
             Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main([])),
-            Section("dead code", "\n=== DEAD CODE ===", lambda: dead_code.main([])),
+            Section("dead code", "\n=== DEAD CODE ===", dead_run),
             Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
             Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", timing_contract_check),
             Section("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main([])),
@@ -723,7 +749,7 @@ def main(argv: list[str] | None = None) -> int:
     reuse = committed_sections(changed) if pushing else None
     if prose_only or (not pushing and not forced and changed):
         return touched_gate(argv, changed, pushing=pushing, reuse=reuse)
-    return full_gate(argv, reuse=reuse, pushing=pushing)
+    return full_gate(argv, reuse=reuse, pushing=pushing, changed=changed if baseline else None)
 
 
 if __name__ == "__main__":
