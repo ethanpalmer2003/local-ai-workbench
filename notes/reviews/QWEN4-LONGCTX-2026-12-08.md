@@ -1,13 +1,12 @@
 # Qwen4 long context, 2026-12-08
 
 The fault is the K-quant, not the card or the engine. Swapping the main shard for Unsloth's
-UD-IQ4_XS takes llama.cpp from 22.6 to 45.7 tok/s at 32K and from 34.2 to 69.1 at 128K in
-Strata, flat across context. That matches the one published report on the same GPU, which
-measures RDNA3 K-quant kernels at about 3x the cost of the IQ ones.
+UD-IQ4_XS takes llama.cpp from 22.6 to 45.7 tok/s at 32K and Strata from 34.2 to 69.1 at 128K.
+That matches the one published report on the same GPU: RDNA3 K-quant kernels cost about 3x the
+IQ ones.
 
-Same GGUF stage on both engines: Unsloth UD-Q4_K_XL plus the Q8_0 PLE shard, 31 GB RAM, one
-48-token probe unless noted. Strata used `--kv int8`, `--spec 2`, `--expert-cache auto`,
-`--vram-reserve-mib 512`.
+Same pack on both engines: Unsloth UD-Q4_K_XL plus the Q8_0 PLE, 31 GB RAM, one 48-token
+probe unless noted. Strata used `--kv int8`, `--spec 2`, `--expert-cache auto`.
 
 | Engine and quant | 32K | 128K | 256K |
 | --- | ---: | ---: | ---: |
@@ -49,10 +48,9 @@ Our own A/B, same probe, same PLE, only the main shard changed:
 The step is 2.2x at `n-cpu-moe 32`, 1.35x at `n-cpu-moe 20`, and absent on IQ4. 32768 is also
 the documented point where llama.cpp enables sparse flash attention for Qwen4
 ([PR #28770](https://github.com/ggml-org/llama.cpp/pull/28770)), and on CUDA that path cost
-1.6x until a kernel fix ([#29281](https://github.com/ggml-org/llama.cpp/issues/29281)). But an
-IQ quant at the same contexts shows no step, so the sparse path alone does not explain it and
-is not claimed as the cause. What holds is narrower: the K-quant degrades above 32768, most at
-the fit that leaves the least VRAM, and the IQ quant does not.
+1.6x until a fix ([#29281](https://github.com/ggml-org/llama.cpp/issues/29281)). An IQ quant
+shows no step there, so that path alone does not explain it and is not claimed as the cause.
+What holds: the K-quant degrades above 32768, most at the tightest fit.
 
 ## Settings tried on 2026-12-08, all on Q4_K_XL at `n-cpu-moe 32`
 
@@ -88,20 +86,23 @@ test.
 
 ## Strata on the same quant
 
-Strata can run IQ4_XS. `tools/iq_pack.py` keeps i-quant experts in GGUF form,
-`tools/qwen4_split_gguf.py` documents IQ4_XS slices as byte-exact (not a re-quantization), and
-`strata-q4-lite.exe` carries the IQ4_XS type. The pack `qwen4-35b-a3b-iq4xs` was built from
-the Unsloth shard with `--compat-bf16` and reuses the Q8 PLE and the existing MTP drafter.
+Strata runs IQ4_XS through `tools/iq_pack.py`, which keeps i-quant experts in GGUF form.
+`tools/qwen4_split_gguf.py` slices IQ4_XS byte-exact and `strata-q4-lite.exe` carries the type.
+The pack `qwen4-35b-a3b-iq4xs` was built with `--compat-bf16` and reuses the Q8 PLE and the
+existing MTP drafter.
 
-| Strata, same harness | 32K | 128K | Prefill |
-| --- | ---: | ---: | ---: |
-| Q4_K_XL, `--vram-reserve-mib 512` | 39.7 | 34.2 | 255 |
-| IQ4_XS, `--vram-reserve-mib 512` at 32K, 1024 at 128K | 70.4 | 69.1 | 537 |
+| Strata, IQ4_XS | 32K | 128K | 256K | 512K | 768K | 1M |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| decode | 70.4 | 69.1 | 71.2 | 64.5 | 49.1 | 4.5 |
+| prefill | 537 | 537 | 336 | 303 | 179 | 90 |
 
-At 128K with a 512 MiB reserve the engine filled the expert cache to 0 MiB free and then
-failed at startup with `strata serve: verify: stream create failed`. The IQ4 experts are
-smaller, so the auto cache takes more slots. A 1024 MiB reserve fixes it. It is a startup-fit
-change, not a pack problem.
+Q4_K_XL on the same harness was 39.7 at 32K and 34.2 at 128K with 255 prefill. The 1M window
+allocates but collapses to 4.5 tok/s, so the usable ceiling is 512K for prompt-heavy work and
+768K for long decode.
+
+With a 512 MiB reserve the engine filled the expert cache to 0 MiB free and failed at startup
+with `stream create failed`. The IQ4 experts are smaller, so auto takes more slots. A 1024 MiB
+reserve fixes it, a startup-fit change rather than a pack problem.
 
 Logs: `runs/state/logs/shared/qwen4-*` and `strata-*-bench.log`. Pack build:
 `runs/state/temp/strata-iq4-{split,pack}.log`.
