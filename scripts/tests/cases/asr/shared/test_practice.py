@@ -398,7 +398,7 @@ class PracticeTests(unittest.TestCase):
         for mode in ([], ["--asr"], ["--off"], ["--practice"], ["--cached"], ["--practice", "--cached"]):
             with self.subTest(mode=mode):
                 result = subprocess.run(
-                    [cfg.PI_CLIENT.node_cmd, str(Path(__file__).with_name("practice.cjs")), *mode],
+                    [cfg.PI_CLIENT.runtime_cmd, str(Path(__file__).with_name("practice.cjs")), *mode],
                     capture_output=True,
                     text=True,
                     timeout=20,

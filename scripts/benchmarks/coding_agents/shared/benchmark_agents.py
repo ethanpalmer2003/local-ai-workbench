@@ -89,7 +89,7 @@ def client_command(
         data.setdefault("providers", {})[provider_name] = provider
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         cmd = [
-            client.node_cmd,
+            client.runtime_cmd,
             str(client.entry),
             *client.cli_args,
             "--provider",

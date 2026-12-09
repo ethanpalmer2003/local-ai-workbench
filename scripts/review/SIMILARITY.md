@@ -5,9 +5,7 @@ embeds every bullet and sentence in the maintained Markdown, and lists section p
 two units (or one of 25+ words). This mode reads Markdown only, which is why its batch is
 [review_document_similarity.bat](../../bat/checks/review_document_similarity.bat). Python sources are the
 `--code` mode below, run by [review_code_similarity.bat](../../bat/checks/review_code_similarity.bat). Findings are pairs to review. The check never edits a document.
-`--threshold`, `--top` and `--strict` tune it, and `--no-server` reuses a running server. The default start is the
-rolling llama.cpp Vulkan build, which passes a 24-text batched embedding probe (re-checked 2026-12-09). If a later
-build regresses, pin the screened fallback with `LLAMACPP_EMBEDDINGS_BUILD=vulkan-1.1.0`.
+`--threshold`, `--top` and `--strict` tune it, and `--no-server` reuses a running server.
 Tables, code
 fences and procedural lines are excluded. Each run writes
 `runs/state/generated/shared/similarity/<mode>/<run>/report.json`, which dates it and records a content

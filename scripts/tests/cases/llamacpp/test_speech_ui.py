@@ -72,7 +72,7 @@ class SpeechUiTests(unittest.TestCase):
     @fixture_processes()
     def test_shared_browser_speech_transport(self):
         result = subprocess.run(
-            [cfg.PI_CLIENT.node_cmd, str(Path(__file__).with_name("speech_ui.cjs"))],
+            [cfg.PI_CLIENT.runtime_cmd, str(Path(__file__).with_name("speech_ui.cjs"))],
             capture_output=True,
             text=True,
             timeout=20,

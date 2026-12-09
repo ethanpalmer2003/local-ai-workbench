@@ -87,7 +87,7 @@ class DeliveryTests(unittest.TestCase):
     @fixture_processes()
     def test_browser_delivery_negotiation(self):
         result = subprocess.run(
-            [cfg.PI_CLIENT.node_cmd, str(Path(__file__).with_name("delivery.cjs"))],
+            [cfg.PI_CLIENT.runtime_cmd, str(Path(__file__).with_name("delivery.cjs"))],
             capture_output=True,
             text=True,
             timeout=20,

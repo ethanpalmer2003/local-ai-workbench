@@ -30,7 +30,7 @@ class WebSocketBridge:
         self.stderr = self.log.open("wb")
         worker = Path(__file__).parents[2] / "shared/websocket_worker.mjs"
         self.process = subprocess.Popen(
-            [cfg.PI_CLIENT.node_cmd, str(worker)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr
+            [cfg.PI_CLIENT.runtime_cmd, str(worker)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr
         )
         launch_util.assign_process_to_job(self.process.pid)
         self.reader = threading.Thread(target=self._read, daemon=True)

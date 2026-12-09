@@ -237,7 +237,7 @@ def pi_command(connection: StrataConnection, model: dict[str, Any]) -> list[str]
     }
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return [
-        cfg.PI_CLIENT.node_cmd,
+        cfg.PI_CLIENT.runtime_cmd,
         str(cfg.PI_CLIENT.entry),
         *cfg.PI_CLIENT.cli_args,
         "--provider",

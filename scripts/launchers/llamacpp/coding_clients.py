@@ -84,7 +84,7 @@ def prepare_nanocoder(
         ]
     )
     return [
-        client.node_cmd,
+        client.runtime_cmd,
         str(client.entry),
         "--provider",
         provider_name,

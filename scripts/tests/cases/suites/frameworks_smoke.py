@@ -85,7 +85,7 @@ class DefaultPaths(unittest.TestCase):
         conf = llamacpp.LlamaConfig()
         for path in (conf.exe, conf.model, conf.ini_path, cfg.LITTLECODER_CLIENT.entry, cfg.PI_CLIENT.entry):
             self.assertTrue(path.is_file(), str(path))
-        self.assertIsNotNone(shutil.which(cfg.PI_CLIENT.node_cmd), "Node missing from PATH")
+        self.assertIsNotNone(shutil.which(cfg.PI_CLIENT.runtime_cmd), "JS runtime missing")
         self.assertTrue(conf.get_ini(), "default INI is empty or unreadable")
 
     def test_kobold_default_files(self):
@@ -217,7 +217,7 @@ class LaunchCommands(unittest.TestCase):
             stack.enter_context(patch.object(sys, "argv", ["llamacpp_coding"]))
             llamacpp_coding.main()
             cmd = run.call_args.args[0]
-            self.assertEqual(cmd[:2], [cfg.PI_CLIENT.node_cmd, str(cfg.PI_CLIENT.entry)])
+            self.assertEqual(cmd[:2], [cfg.PI_CLIENT.runtime_cmd, str(cfg.PI_CLIENT.entry)])
             self.assertEqual(cmd[cmd.index("--model") + 1], llamacpp.LlamaConfig().alias)
             settings = json.loads((cfg.PI_CLIENT.agent_dir / "settings.json").read_text(encoding="utf-8"))
             self.assertIn("+codemode", settings["defaultTools"])

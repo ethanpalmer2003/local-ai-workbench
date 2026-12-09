@@ -131,7 +131,7 @@ def pi_command(
     models = json.loads(models_path.read_text(encoding="utf-8")) if models_path.exists() else {}
     models.setdefault("providers", {})["llamacpp"] = coding_clients.model_provider(conf)
     models_path.write_text(json.dumps(models, indent=2) + "\n", encoding="utf-8")
-    return [client.node_cmd, str(client.entry), *client.cli_args, "--provider", "llamacpp", "--model", conf.alias]
+    return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", "llamacpp", "--model", conf.alias]
 
 
 def main(default_client: str = "pi"):

@@ -1,6 +1,7 @@
 """Service settings every launcher shares: modes, generic startup, llama.cpp builds and clients."""
 
 import os
+import shutil
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -260,11 +261,29 @@ def llama_base_url(port: int | None = None) -> str:
 # --- coding clients ---
 
 
+def _runtime_command() -> str:
+    """The Bun executable Pi and its helper scripts run under.
+
+    The npm install puts a `bun.cmd` shim on PATH, which a list-form Windows process cannot
+    start, so resolve the real `bun.exe` beside it. A standalone install keeps the same name
+    under the user profile.
+    """
+    standalone = Path.home() / ".bun" / "bin" / "bun.exe"
+    if standalone.is_file():
+        return str(standalone)
+    shim = shutil.which("bun")
+    if shim:
+        installed = Path(shim).parent / "node_modules" / "bun" / "bin" / "bun.exe"
+        if installed.is_file():
+            return str(installed)
+    return "bun"
+
+
 @dataclass
 class SharedStartupRequestCodingClientSettings:
     entry: Path
     agent_dir: Path
-    node_cmd: str = "node"
+    runtime_cmd: str = _runtime_command()
     packages: tuple[Path, ...] = ()
     additional_tools: tuple[str, ...] = ()
     cli_args: tuple[str, ...] = ()

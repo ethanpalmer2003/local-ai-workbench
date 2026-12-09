@@ -102,7 +102,9 @@ class StreamingPatch(unittest.TestCase):
             with self.subTest(name=name):
                 owner = "koboldcpp" if name == "kobold_streaming.cjs" else "audiocpp"
                 path = Path(__file__).parent.parent / owner / name
-                result = subprocess.run([cfg.PI_CLIENT.node_cmd, str(path)], capture_output=True, text=True, timeout=20)
+                result = subprocess.run(
+                    [cfg.PI_CLIENT.runtime_cmd, str(path)], capture_output=True, text=True, timeout=20
+                )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_default_streaming_follows_the_shared_delivery_policy(self):

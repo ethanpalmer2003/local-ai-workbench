@@ -73,7 +73,7 @@ class Client:
     def start(self):
         self.log = (self.run.logs / "transport.log").open("a", encoding="utf-8")
         self.process = subprocess.Popen(
-            [cfg.PI_CLIENT.node_cmd, str(project_cfg.TEST_CASES_DIR / "asr/shared/paced_client.mjs")],
+            [cfg.PI_CLIENT.runtime_cmd, str(project_cfg.TEST_CASES_DIR / "asr/shared/paced_client.mjs")],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=self.log,
