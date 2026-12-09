@@ -12,10 +12,10 @@ From the llama.cpp checkout, apply the additions patch first and `speech_ui.patc
 From that source directory, install dependencies, check and build:
 
 ```powershell
-npm.cmd ci --ignore-scripts
-npm.cmd run check
+bun install --frozen-lockfile --ignore-scripts
+bun run check
 $env:LLAMA_UI_OUT_DIR = '<repo>/frameworks/llamacpp/additions/speech-ui'
-npm.cmd run build
+bun run build
 ```
 
 The gateway serves the output from `frameworks/llamacpp/additions/speech-ui`. Rebuilding does not update backend binaries or models.
