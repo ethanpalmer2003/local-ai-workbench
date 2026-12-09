@@ -76,12 +76,12 @@ inference engine: [inference_engines.yaml](../scripts/config/shared/inference_en
 
 Windows is the only supported host, so anything that needs another operating system waits here rather than in the TODO, where it would sit as work that cannot start.
 
-- **Linux-only engines.** hipfire, TabbyAPI with ExLlamaV3, the nasone32 Strata EXL3 fork and radiance
-  all need a Linux host with ROCm, and the three latter publish no Windows route. hipfire now ships a
-  native Windows installer and a no-GPU Windows CI build, but neither Windows route has run on a GPU.
-  EXL2/EXL3 weights are not GGUF. Each row carries the date its claim was read in
-  [the engine roster](../scripts/config/shared/inference_engines.yaml). Re-read the upstream install
-  page when a release is newer than that date.
+- **Linux-only engines.** TabbyAPI with ExLlamaV3, the nasone32 Strata EXL3 fork and radiance need a
+  Linux host with ROCm and publish no Windows route. EXL2/EXL3 weights are not GGUF. Each row carries
+  the date its claim was read in [the engine roster](../scripts/config/shared/inference_engines.yaml).
+  Re-read the upstream install page when a release is newer than that date.
+- **hipfire is untested, not blocked.** It ships a native Windows installer and a WSL2 path, but
+  neither route has run on a GPU here. The roster row is `untested`, and the first GPU run moves it.
 - **Nothing else is known to be blocked.** A test or launcher that names a platform limit adds the entry here with its evidence.
 
 ### Model availability

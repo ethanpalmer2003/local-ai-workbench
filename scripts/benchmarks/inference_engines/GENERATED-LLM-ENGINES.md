@@ -17,13 +17,14 @@ an engine stands on this host. A build or flag stays in the owning guide.
 | Basalt | blocked |  |  | NVIDIA Blackwell (sm_120), CUDA 13. The RX 7800 XT is RDNA3 | GPU vendor | an NVIDIA Blackwell card on this host |
 | TensorRT-LLM | blocked |  |  | NVIDIA GPU and TensorRT. No AMD backend | GPU vendor | an NVIDIA card on this host |
 | LocalAI | blocked |  |  | release 4.12.1 publishes no Windows binary, so there is nothing to install here | OS | a Windows release is published |
-| hipfire | blocked | 2026-12-08, v0.4.8 | HIP (Rust runtime), Linux | Linux is the only measured route. A native Windows installer and a no-GPU Windows CI build exist, but neither Windows route has run on a GPU. Native Windows also loses Redline PM4, VMM KV and multi-GPU, and reports several I/O paths unsupported | OS | a Windows GPU test report lands or WSL2 is certified |
 | TabbyAPI (ExLlamaV3) | blocked |  | ExLlamaV3 | needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF | OS | a Linux host with ROCm and EXL2/EXL3 exists |
 | Strata EXL3 fork (nasone32) | blocked | 2026-12-08, amd-exl3-community | HIP, Linux | The fork measures on Linux ROCm and states that CUDA, Windows, Metal and SYCL are not validated for its EXL3 additions. gfx1101 is a compile target and the 16 GB offload path names the RX 7800 XT | OS | the fork validates Windows or WSL2 |
 | radiance | blocked | 2026-12-08, 2.7.0 | HIP, Linux | Builds on Linux, and its Docker route needs a Linux amdgpu host. The docs publish no Windows or WSL route. RDNA3 gfx110x is supported through libr3d | OS | a Windows or WSL2 route is published |
 | Text generation WebUI | blocked |  |  | not installed. A portable Windows zip exists but nothing schedules installing or running it | unplanned | a model server is installed and exercised |
+| hipfire | untested | 2026-12-08, v0.4.8 | HIP (Rust runtime), Windows native or Linux | Not installed. Linux is the only measured route, but a native Windows installer and a WSL2 path exist. Neither Windows route has run on a GPU. Native Windows loses Redline PM4, VMM KV and multi-GPU, and gfx1101 needs a local hipcc build because the prebuilt packs cover other arches | OS untested | the first GPU run on native Windows or WSL2 |
 | RustingStrata | trial |  | Vulkan | not installed. A Rust engine on Vulkan that needs a Vulkan 1.3 driver with subgroup size 32, or fixed 64, and reports device-coherent memory, cooperative matrix and conditional rendering |  |  |
 | LexiEngine | trial |  | Vulkan, CUDA, CPU | not installed. Publishes RX 7900 XTX speeds on Ubuntu and ships as a USB image or a Linux/WSL install, so a Windows comparison needs WSL2 with GPU passthrough |  |  |
 
-4 working · 2 parked · 2 broken · 8 blocked · 2 trial. 18 engines.
-A serving row needs no cause. A parked, broken or blocked row states why and what would change it.
+4 working · 2 parked · 2 broken · 7 blocked · 1 untested · 2 trial. 18 engines.
+A serving row needs no cause. A parked, broken or blocked row states why and what would change it,
+and an untested row states the route it has not run.
