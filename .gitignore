@@ -28,3 +28,5 @@ scripts/config/strata/run-*.bat
 
 # run evidence: suite and benchmark runs, browsable but not source
 /runs/
+# hipfire's JIT kernel cache when the daemon runs from the repo root
+/.hipfire_kernels/

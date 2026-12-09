@@ -12,9 +12,9 @@ an engine stands on this host. A build or flag stays in the owning guide.
 | Strata | working |  | ROCm app | serves the 27B arm. Slower than llama.cpp on coding |  |  |
 | Avalon | parked |  | ROCm/HIP (local build), CUDA upstream | paired screen at 27.6-34.1 tok/s decode, 61-65 prefill. Fallback for Flash Next only | trails stable llama.cpp and lost the paired screen | it earns another look |
 | HRX llama.cpp build | parked |  | source build | HRX work is paused by the user. Its runtime stays installed and selectable, and nothing schedules a probe or a paired screen | unplanned | HRX returns |
+| hipfire | parked | 2026-12-09, v0.4.8 | HIP (Rust runtime), Windows native or Linux | No model in this host's set runs. The native Windows tag does not link (five POSIX symbols), and the local guard served only qwen3.5:0.8b. Gemma 4 E4B, the Kobold and language model here, has no hipfire artifact, and Qwen4 is GGUF-only. The Kobold stack stays on llama.cpp | no supported model in the local set, and the Windows build needs a patch | hipfire publishes a Qwen4-35B-A3B artifact or runs the Unsloth GGUF, or a gemma4 artifact appears |
 | Loom | broken | 2026-12-03, 0.3.0 | RDNA 3 on Windows | loom-run --list_devices=amdgpu lists no device, so loom-serve exits with NOT_FOUND. amdf-info --device=rdna://1 --activate returns Activation: OK but publishes no queue families. The cached Qwen2.5 0.5B port fails lowering on Vulkan and task in 0.3 s | the AMDF queue discovery is new and still moving | file the zero-queue evidence upstream and retest after an update |
 | HRX | broken | 2026-12-03, source bef40395 | llama.cpp currently | hrx-info reports amdgpu 0 devices with either ROCr DLL and any ROCR_VISIBLE_DEVICES, while HIP hipInfo lists the RX 7800 XT. The three registered fixes drift against that head | HRX's Windows runtime path is the gap | build upstream alone first |
-| hipfire | broken | 2026-12-09, v0.4.8 | HIP (Rust runtime), Windows native or Linux | The native Windows build fails at link on five POSIX symbols: clock_gettime, mmap, madvise, dlopen and dlsym. Upstream's Windows MSVC job fails at the same build step (run 45667594631). WSL2 is untested | the Windows port calls POSIX symbols unconditionally | upstream guards those calls for Windows or ships a shim, then rebuild |
 | Basalt | blocked |  |  | NVIDIA Blackwell (sm_120), CUDA 13. The RX 7800 XT is RDNA3 | GPU vendor | an NVIDIA Blackwell card on this host |
 | TensorRT-LLM | blocked |  |  | NVIDIA GPU and TensorRT. No AMD backend | GPU vendor | an NVIDIA card on this host |
 | LocalAI | blocked |  |  | release 4.12.1 publishes no Windows binary, so there is nothing to install here | OS | a Windows release is published |
@@ -25,6 +25,6 @@ an engine stands on this host. A build or flag stays in the owning guide.
 | RustingStrata | trial |  | Vulkan | not installed. A Rust engine on Vulkan that needs a Vulkan 1.3 driver with subgroup size 32, or fixed 64, and reports device-coherent memory, cooperative matrix and conditional rendering |  |  |
 | LexiEngine | trial |  | Vulkan, CUDA, CPU | not installed. Publishes RX 7900 XTX speeds on Ubuntu and ships as a USB image or a Linux/WSL install, so a Windows comparison needs WSL2 with GPU passthrough |  |  |
 
-4 working · 2 parked · 3 broken · 7 blocked · 0 untested · 2 trial. 18 engines.
+4 working · 3 parked · 2 broken · 7 blocked · 0 untested · 2 trial. 18 engines.
 A serving row needs no cause. A parked, broken or blocked row states why and what would change it,
 and an untested row states the route it has not run.

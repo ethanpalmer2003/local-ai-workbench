@@ -74,15 +74,15 @@
   revisit: a Windows release is published
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: hipfire
-  status: broken
+  status: parked
   backends: HIP (Rust runtime), Windows native or Linux
   as_of: 2026-12-09, v0.4.8
   evidence: >-
-    The native Windows build fails at link on five POSIX symbols: clock_gettime, mmap, madvise,
-    dlopen and dlsym. Upstream's Windows MSVC job fails at the same build step (run 45667594631).
-    WSL2 is untested
-  cause: the Windows port calls POSIX symbols unconditionally
-  revisit: upstream guards those calls for Windows or ships a shim, then rebuild
+    No model in this host's set runs. The native Windows tag does not link (five POSIX symbols), and
+    the local guard served only qwen3.5:0.8b. Gemma 4 E4B, the Kobold and language model here, has no
+    hipfire artifact, and Qwen4 is GGUF-only. The Kobold stack stays on llama.cpp
+  cause: no supported model in the local set, and the Windows build needs a patch
+  revisit: hipfire publishes a Qwen4-35B-A3B artifact or runs the Unsloth GGUF, or a gemma4 artifact appears
   source: notes/reviews/HIPFIRE-WINDOWS-2026-12-09.md
 - engine: TabbyAPI (ExLlamaV3)
   status: blocked
