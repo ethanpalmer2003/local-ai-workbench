@@ -37,6 +37,7 @@
 | Re-ran an 80 s suite to read a number that scrolled past | stdout treated as the record instead of the artifact | [full_runs.js](../harness/policies/full_runs.js) refuses the full suite, and [output_pipes.js](../harness/policies/output_pipes.js) refuses the pipe that loses the lines |
 | Iterated on a doc budget through full gate runs | Edited blind, one word at a time, paying a gate per attempt | [docs.py](../scripts/review/checks/docs.py) `--words` counts first, and [full_runs.js](../harness/policies/full_runs.js) refuses the whole gate |
 | Scratch scripts pile up in `runs/state/temp` | One-off probes written into the tree and left there | [state_cleanup.py](../scripts/tools/maintenance/state_cleanup.py) `--scratch` prunes them from the post-commit hook in [.pre-commit-config.yaml](../.pre-commit-config.yaml) |
+| A list keeps an entry that was meant to be removed | A line filter that silently matches nothing | [lines.py](../scripts/shared/lines.py) removes the expected count or raises before anything is written |
 | Polled a launcher job for minutes after the stack was already serving | A supervising launcher blocks until shutdown, so its job running is the healthy state, not a pending one | [job_wait.js](../harness/policies/job_wait.js) refuses `Wait-Job` and `Receive-Job -Wait`. Read [readiness](../scripts/launchers/PROXIES.md) |
 
 ## Unguarded
@@ -51,7 +52,6 @@ No check reads these yet. A row moves to `Guarded` when a guard lands, linked to
 | Re-ran a whole-history scan between each fix | Each pass cost 25 to 90 seconds of CPU for one answer | Collect every term and path from one pass, fix them together, then scan once |
 | A file moved between folders left its old copy behind in history | Only the current path was inverted, and the earlier path still held the content | Invert per historical path, or by name glob, so every copy goes at once |
 | A rule was adopted for future cases while existing cases kept the old form | The change treated the new rule as advice, and effort decided the split | [review](REVIEW.md) asks the reader question, and the same change must convert every existing instance |
-| A list keeps an entry that was meant to be removed | A line filter that silently matches nothing | [lines.py](../scripts/shared/lines.py) removes the expected count or raises before anything is written |
 | A pending choice or demo sat in the body, and the user had to ask where it was | The reply read as a report, so the closing section was never added | [AGENTS.md](../AGENTS.md) owns the closing-section rule |
 | A rewrite replaced nothing, and its exit code still said success | The generated rule file was written in text mode, so every line carried a CR and no pattern matched | Compare an object id before and after, never the exit code alone |
 | A published Q8 PLE was about to be rebuilt with a custom split quantizer | The Q8 pack already carried the PLE as shard 2, but a converter was written before checking the pack | Check the published pack's shards first. [AGENTS.md](../AGENTS.md) says download the published artifact |
