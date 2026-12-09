@@ -33,14 +33,21 @@ class CodeChangeStageTests(unittest.TestCase):
             ):
                 self.assertEqual(code_changes.paths_with_code_changes(["scripts/run.py"], root), ["scripts/run.py"])
 
-    def test_a_deleted_file_and_a_document_are_changes(self):
+    def test_a_deleted_python_file_is_a_change_and_a_document_is_not_judged_here(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = self._tree(folder, "VALUE = 1\n")
             with patch.object(code_changes, "upstream_texts", return_value={}):
                 self.assertEqual(
                     code_changes.paths_with_code_changes(["notes/TODO.md", "scripts/removed.py"], root),
-                    ["notes/TODO.md", "scripts/removed.py"],
+                    ["scripts/removed.py"],
                 )
+
+    def test_a_document_or_batch_only_set_judges_nothing_and_reads_no_upstream_copy(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = self._tree(folder, "VALUE = 1\n")
+            with patch.object(code_changes, "upstream_texts", return_value={}) as upstream:
+                self.assertEqual(code_changes.paths_with_code_changes(["notes/TODO.md", "bat/checks/a.bat"], root), [])
+            upstream.assert_not_called()
 
     def test_a_document_or_a_batch_file_does_not_count_for_the_push(self):
         with CasePaths(__file__).temporary_directory() as folder:

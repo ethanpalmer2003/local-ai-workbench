@@ -30,19 +30,21 @@ def python_code_changed(paths: list[str], root: Path | None = None) -> bool:
 
 
 def paths_with_code_changes(paths: list[str], root: Path | None = None, *, staged: bool = False) -> list[str]:
-    """The changed paths that carry a code change. A Python prose-only edit is left out.
+    """The changed Python paths that carry a code change. A Python prose-only edit is left out.
 
-    `staged` reads the index against `HEAD`, which is what a commit records. Without it the working copy
-    is read against the upstream copy, which is what a push reviews.
+    Only Python is judged here. A document, config or batch path is never returned, however it changed, so
+    callers route those separately instead of reading a returned path as proof a test can see it. `staged`
+    reads the index against `HEAD`, which is what a commit records. Without it the working copy is read
+    against the upstream copy, which is what a push reviews.
     """
-    # Only `.py` paths can be compared as a tree, so every other path stays for the caller to judge.
-    if not paths:
+    python_paths = [path for path in paths if path.endswith(".py")]
+    if not python_paths:
         return []
     base = root or project_cfg.BASE_DIR
     # A path that is gone from the tree cannot be compared against, and it is a change by definition.
-    readable = [path for path in paths if path.endswith(".py") and (base / path).is_file()]
+    readable = [path for path in python_paths if (base / path).is_file()]
     if staged:
-        return _staged_code_changes(paths, readable, root)
+        return _staged_code_changes(python_paths, readable, root)
     # The upstream copies come from one git call for the whole set. A read that fails is no evidence, so
     # every path counts as a change then, which is the same answer a missing copy gives.
     try:
@@ -50,14 +52,15 @@ def paths_with_code_changes(paths: list[str], root: Path | None = None, *, stage
     except GitError:
         previous = {}
     # One comparison per path. `previous.get(path)` is None for a path git had nothing to show for.
-    return [path for path in paths if _code_changed_since_upstream(path, previous.get(path), root)]
+    return [path for path in python_paths if _code_changed_since_upstream(path, previous.get(path), root)]
 
 
 def _staged_code_changes(paths: list[str], readable: list[str], root: Path | None) -> list[str]:
     """The commit-stage verdict: `HEAD`'s copy against the index's copy, so an unstaged edit cannot count.
 
     Both copies come from git, so the working tree is never read. A path the index no longer holds is a
-    deletion, and a path absent from `readable` is not Python, and both are a change.
+    deletion, and a path absent from `readable` is not on disk, and both are a change. `paths` holds only
+    Python paths, filtered by the caller.
     """
     try:
         before = head_texts(readable, root)
@@ -81,8 +84,8 @@ def _code_changed_since_upstream(
 
     `current_source` is the text to compare against, or None to read the working copy from disk, which is
     the push-stage answer. True means a test can see the difference, which is how the selector reads it.
-    Anything that is not Python source answers True, and so does a file whose earlier copy is missing or
-    empty: those count as real changes rather than invisible ones.
+    Callers pass only Python paths. Anything else answers True here, and so does a file whose earlier copy
+    is missing or empty: those count as real changes rather than invisible ones.
     """
     # Only Python source can be compared as a tree. Every other file is a real change by default.
     if not path.endswith(".py"):

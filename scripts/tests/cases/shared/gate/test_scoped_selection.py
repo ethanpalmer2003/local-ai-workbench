@@ -435,6 +435,41 @@ class TestSelection(unittest.TestCase):
             chosen.reason, "Python module change. 1 of 1 modules reachable; batch edit runs the launcher test"
         )
 
+    def test_a_batch_edit_beside_a_prose_only_python_edit_still_selects_the_launcher_test(self):
+        target = type("BatLauncherWiring", (unittest.TestCase,), {"__module__": scoped_selection.BATCH_LAUNCHER_TEST})
+        with (
+            patch.object(code_changes, "_code_changed_since_upstream", return_value=False),
+            patch.object(
+                scoped_selection, "import_graph", return_value=_graph({scoped_selection.BATCH_LAUNCHER_TEST: ()})
+            ),
+        ):
+            chosen = scoped_selection.select_test_classes(
+                (target,), change_set=["scripts/shared/consent.py", "bat/checks/test_all.bat"]
+            )
+        self.assertEqual(chosen.kept, (target,))
+        self.assertIn("batch edit runs the launcher test", chosen.reason)
+
+    def test_a_document_beside_a_code_change_still_scopes_and_counts_as_ignored(self):
+        from scripts.tests.cases.review.checks.test_docs import PointerTests
+
+        edges = _graph(
+            {
+                "scripts.review.checks.docs": (),
+                "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
+            }
+        )
+        with (
+            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
+            patch.object(scoped_selection, "import_graph", return_value=edges),
+        ):
+            chosen = scoped_selection.select_test_classes(
+                (PointerTests,), change_set=["scripts/review/checks/docs.py", "notes/TODO.md"]
+            )
+        self.assertEqual(chosen.kept, (PointerTests,))
+        self.assertEqual(
+            chosen.reason, "Python module change. 2 of 2 modules reachable (1 path(s) outside the module graph ignored)"
+        )
+
     def test_a_document_edit_still_selects_nothing(self):
         chosen = scoped_selection.select_test_classes((TestSelection,), change_set=["notes/TODO.md"])
         self.assertEqual(chosen.kept, ())

@@ -86,26 +86,31 @@ def select_test_classes(
     # Empty list means a clean tree. A missing upstream was handled above.
     if not changed:
         return Selection((), test_classes, "no paths changed, nothing ran")
-    # Drop Python files whose tree is unchanged (comments, docstrings or formatting only). A commit
-    # compares `HEAD` against the index, so an unstaged edit to the same file cannot change the verdict.
-    code_changes = paths_with_code_changes(changed, root, staged=staged)
-    if not code_changes:
-        return Selection((), test_classes, "Python prose change only, nothing ran")
+    # Two questions, kept apart. `python_code_changes` answers whether any Python tree changed, judged by
+    # `paths_with_code_changes` over the Python paths alone. Batch paths are routed from the change set
+    # itself, because a `.bat` edit names its module in text and the graph cannot see it. A document or
+    # config path answers neither question and runs nothing on its own. A commit compares `HEAD` against
+    # the index, so an unstaged edit to the same file cannot change the verdict.
+    python_paths = [path for path in changed if path.endswith(".py")]
+    python_code_changes = paths_with_code_changes(python_paths, root, staged=staged)
+    batches = [path for path in changed if path.endswith(".bat")]
+    if not python_code_changes and not batches:
+        return _nothing_ran(changed, python_paths, test_classes)
 
     # Checked after `paths_with_code_changes`, so a comment edit inside `run.py` still runs nothing.
-    triggers = FULL_TRIGGERS.intersection(code_changes)
+    triggers = FULL_TRIGGERS.intersection(python_code_changes)
     if triggers:
         first = min(triggers)
         return Selection(test_classes, (), f"manifest change: {first}, every class ran")
 
     # A deleted file is absent from the graph, so nothing links its importers to it and they would be missed.
-    if _module_deleted(code_changes, root):
+    if _module_deleted(python_code_changes, root):
         return Selection(test_classes, (), "Python file deleted, every class ran")
 
-    # Non-Python files (docs, configs, batches) and `.py` files outside `scripts/` do not map to modules.
-    changed_modules = module_names(code_changes)
-    # Route `.bat` edits to `BATCH_LAUNCHER_TEST`, which starts nothing and finishes in under a second.
-    batches = [path for path in code_changes if path.endswith(".bat")]
+    # Non-Python files (docs, configs) and `.py` files outside `scripts/` do not map to modules. The
+    # module check stays the owner of that question: `module_names` drops every path it cannot name.
+    changed_modules = module_names(python_code_changes)
+    # Any batch edit also selects the test that imports every module a batch names and asks each one for `--help`.
     if batches:
         changed_modules.add(BATCH_LAUNCHER_TEST)
     if not changed_modules:
@@ -115,8 +120,16 @@ def select_test_classes(
     edges = import_graph(root)
     depth, reachable = _depth_and_reach(edges, changed_modules, test_classes)
 
-    reason = _reach_reason(edges, reachable, code_changes, batches, depth)
+    reason = _reach_reason(edges, reachable, changed, python_code_changes, batches, depth)
     return _build_selection(test_classes, reachable, reason)
+
+
+def _nothing_ran(changed: list[str], python_paths: list[str], test_classes: Sequence[TestClass]) -> Selection:
+    """The empty selection for a change with no Python code change and no batch edit."""
+    # - a pure Python set whose trees did not move is a prose edit. Anything beside it is a non-module path
+    if python_paths and len(python_paths) == len(changed):
+        return Selection((), test_classes, "Python prose change only, nothing ran")
+    return Selection((), test_classes, "non-module change only, nothing ran")
 
 
 def _depth_and_reach(
@@ -152,14 +165,18 @@ def _module_deleted(paths: list[str], root: Path | None) -> bool:
 def _reach_reason(
     edges: ImportGraph,
     reachable: set[str],
-    paths: list[str],
+    changed: list[str],
+    python_code_changes: list[str],
     batches: list[str] | None = None,
     depth: int = REACH_DEPTH,
 ) -> str:
     """Format the selection summary, noting any changed paths that do not map to a module or batch test."""
-    # Subtract module paths and handled `.bat` paths. The remainder had no representation in the selection.
-    handled = len(module_names(paths)) + len(set(batches or ()))
-    ignored = len(set(paths)) - handled
+    # A path is represented when its Python code names a module, or it is a batch path. Document and config
+    # paths judge nothing here, so each one counts as outside the graph. A Python prose-only path was judged
+    # and dropped by the tree comparison, so it does not count.
+    represented = {path for path in python_code_changes if module_names([path])} | set(batches or ())
+    judged = set(python_code_changes) | set(batches or ()) | {path for path in changed if not path.endswith(".py")}
+    ignored = len(judged - represented)
     detail = f" ({ignored} path(s) outside the module graph ignored)" if ignored else ""
     note = "; batch edit runs the launcher test" if batches else ""
     hops = f"; {depth} hops" if depth != REACH_DEPTH else ""
