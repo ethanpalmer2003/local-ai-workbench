@@ -1,5 +1,7 @@
 """Run the test classes the change reaches, or every class with `--all`."""
 
+import contextlib
+import io
 import json
 import sys
 import unittest
@@ -141,7 +143,17 @@ if __name__ == "__main__":
         print(f"[SCOPE] {len(kept)} of {total} test classes ({selection.reason})", flush=True)
         from scripts.tests.cases.suites import frameworks_smoke
 
-        status = frameworks_smoke.main(extra_classes=kept, reason=selection.reason)
+        buffer = io.StringIO()
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(errors):
+            status = frameworks_smoke.main(extra_classes=kept, reason=selection.reason)
+        if status == 0:
+            for line in buffer.getvalue().splitlines():
+                if line.startswith("[SUITE]"):
+                    print(line, flush=True)
+        else:
+            print(buffer.getvalue(), end="", flush=True)
+            print(errors.getvalue(), end="", flush=True)
         if status == 0 and committing and mode == "staged":
             write_suite_stamp(kept, stamp_changed)
         raise SystemExit(status)

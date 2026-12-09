@@ -98,9 +98,13 @@ def scan() -> int:
             *TARGETS,
         ],
         cwd=project_cfg.BASE_DIR,
+        capture_output=True,
+        text=True,
         check=False,
     )
     if result.returncode not in (0, 1) or not REPORT.is_file():
+        print(result.stdout, end="")
+        print(result.stderr, end="")
         print(f"[FAIL] jscpd exited {result.returncode}")
         return 1
     counts = pairs(json.loads(REPORT.read_text(encoding="utf-8")))
