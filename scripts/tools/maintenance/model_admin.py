@@ -28,6 +28,7 @@ from scripts.config.models import catalog
 from scripts.config.trash import trash_dir
 from scripts.download.models import download_catalog, model_sync, transfer, updates
 from scripts.download.models import download_catalog as download
+from scripts.shared.lines import count_matching, remove_matching_lines
 from scripts.shared.paths import display_path
 from scripts.shared.tables import render_table
 
@@ -215,6 +216,10 @@ def command_status(model: model_cfg.ModelDownload) -> int:
     return 0
 
 
+def _mentions_needle(text: str, needles: set[str]) -> bool:
+    return any(needle and needle in text for needle in needles)
+
+
 def _line_is_only_reference(text: str, needles: set[str]) -> bool:
     """True when a line is just a quoted label/path, so deleting it cannot strand syntax."""
     stripped = text.strip().rstrip(",").strip()
@@ -224,24 +229,37 @@ def _line_is_only_reference(text: str, needles: set[str]) -> bool:
 
 
 def strip_references(
-    model: model_cfg.ModelDownload, include_docs: bool, include_tests: bool
+    model: model_cfg.ModelDownload,
+    include_docs: bool,
+    include_tests: bool,
+    expected_removed: dict[Path, int] | None = None,
 ) -> tuple[list[tuple[Path, str]], list[str]]:
-    """Delete standalone reference lines and return the rest for a human to decide."""
+    """Delete standalone reference lines and return the rest for a human to decide.
+
+    `expected_removed` counts the standalone lines an earlier scan found per file. A file whose count moved
+    since that scan is left rewritten by nobody and reported as a blocker, never silently kept.
+    """
     needles = {model.label, model.path.name, model.destination}
+
+    def standalone(line: str) -> bool:
+        return _mentions_needle(line, needles) and _line_is_only_reference(line, needles)
+
     changed: list[tuple[Path, str]] = []
     leftovers: list[str] = []
     for file in rewrite_files(include_docs, include_tests):
         text = file.read_text(encoding="utf-8-sig", errors="replace")
         lines = text.splitlines(keepends=True)
-        kept: list[str] = []
-        removed = 0
+        expected = expected_removed.get(file, 0) if expected_removed is not None else count_matching(lines, standalone)
+        try:
+            kept, removed = remove_matching_lines(
+                lines, standalone, expected_removed=expected, label=display_path(file)
+            )
+        except ValueError as error:
+            leftovers.append(str(error))
+            continue
         for line in lines:
-            if any(needle and needle in line for needle in needles):
-                if _line_is_only_reference(line, needles):
-                    removed += 1
-                    continue
+            if _mentions_needle(line, needles) and not _line_is_only_reference(line, needles):
                 leftovers.append(f"{display_path(file)}: {line.strip()}")
-            kept.append(line)
         if removed:
             changed.append((file, "".join(kept)))
     return changed, leftovers
@@ -251,10 +269,17 @@ def _removal_plan(
     model: model_cfg.ModelDownload, strip: bool, include_docs: bool, include_tests: bool
 ) -> tuple[list[str], list[tuple[Path, str]], list[Path]]:
     refs, _ = references(model)
-    blockers = blocker_lines(model, refs, mentions(model))
+    found = mentions(model)
+    blockers = blocker_lines(model, refs, found)
     changed: list[tuple[Path, str]] = []
     if strip:
-        changed, leftovers = strip_references(model, include_docs, include_tests)
+        needles = {model.label, model.path.name, model.destination}
+        rewrite = set(rewrite_files(include_docs, include_tests))
+        expected: dict[Path, int] = {}
+        for item in found:
+            if item.path in rewrite and _line_is_only_reference(item.text, needles):
+                expected[item.path] = expected.get(item.path, 0) + 1
+        changed, leftovers = strip_references(model, include_docs, include_tests, expected)
         blockers = [*blockers, *leftovers]
     return blockers, changed, installed_files(model)
 

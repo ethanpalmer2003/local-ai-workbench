@@ -45,13 +45,13 @@ No check reads these yet. A row moves to `Guarded` when a guard lands, linked to
 
 | Symptom | Root cause | Replacement |
 | --- | --- | --- |
-| A list keeps an entry that was meant to be removed | A line filter that silently matches nothing | Grep the text after the removal, and make the filter assert the count it expects before it writes |
 | The same command re-run three times with the same failure | No root cause was named before the retry | Stop, read the message once, name the cause, then change the command |
 | A new test fails on first run against the author's own helper | Asserted an imagined outcome instead of tracing the logic | Hand-trace the kept and removed sets, then assert the exact list |
 | Implemented a placement, then reverted it on stated preference | Guessed at a judgment call (junction vs real dir) instead of asking | When two placements both work, ask with the question tool before implementing |
 | Re-ran a whole-history scan between each fix | Each pass cost 25 to 90 seconds of CPU for one answer | Collect every term and path from one pass, fix them together, then scan once |
 | A file moved between folders left its old copy behind in history | Only the current path was inverted, and the earlier path still held the content | Invert per historical path, or by name glob, so every copy goes at once |
 | A rule was adopted for future cases while existing cases kept the old form | The change treated the new rule as advice, and effort decided the split | [review](REVIEW.md) asks the reader question, and the same change must convert every existing instance |
+| A list keeps an entry that was meant to be removed | A line filter that silently matches nothing | [lines.py](../scripts/shared/lines.py) removes the expected count or raises before anything is written |
 | A pending choice or demo sat in the body, and the user had to ask where it was | The reply read as a report, so the closing section was never added | [AGENTS.md](../AGENTS.md) owns the closing-section rule |
 | A rewrite replaced nothing, and its exit code still said success | The generated rule file was written in text mode, so every line carried a CR and no pattern matched | Compare an object id before and after, never the exit code alone |
 | A published Q8 PLE was about to be rebuilt with a custom split quantizer | The Q8 pack already carried the PLE as shard 2, but a converter was written before checking the pack | Check the published pack's shards first. [AGENTS.md](../AGENTS.md) says download the published artifact |

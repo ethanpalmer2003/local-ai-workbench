@@ -62,6 +62,17 @@ class ModelAdminTests(unittest.TestCase):
             self.assertEqual(len(leftovers), 1)
             self.assertIn("keep-", leftovers[0])
 
+    def test_strip_references_refuses_a_count_that_moved_since_the_scan(self):
+        model = model_admin.model_for(self.inkling)
+        with CasePaths(__file__).temporary_directory() as folder:
+            source = Path(folder) / "labels.py"
+            source.write_text(f'LABELS = (\n    "{model.label}",\n)\n', encoding="utf-8")
+            with patch.object(model_admin, "rewrite_files", return_value=[source]):
+                changed, leftovers = model_admin.strip_references(model, False, False, {source: 2})
+            self.assertEqual(changed, [])
+            self.assertEqual(len(leftovers), 1)
+            self.assertIn("expected to remove 2", leftovers[0])
+
     def test_remove_with_a_target_uses_replacement(self):
         model = model_admin.model_for(self.inkling)
         with patch.object(model_admin, "command_replace", return_value=0) as replace:
