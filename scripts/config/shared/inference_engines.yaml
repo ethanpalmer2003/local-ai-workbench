@@ -74,16 +74,16 @@
   revisit: a Windows release is published
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: hipfire
-  status: untested
+  status: broken
   backends: HIP (Rust runtime), Windows native or Linux
-  as_of: 2026-12-08, v0.4.8
+  as_of: 2026-12-09, v0.4.8
   evidence: >-
-    Not installed. Linux is the only measured route, but a native Windows installer and a WSL2 path
-    exist. Neither Windows route has run on a GPU. Native Windows loses Redline PM4, VMM KV and
-    multi-GPU, and gfx1101 needs a local hipcc build because the prebuilt packs cover other arches
-  cause: OS untested
-  revisit: the first GPU run on native Windows or WSL2
-  source: https://github.com/warpfront/hipfire
+    The native Windows build fails at link on five POSIX symbols: clock_gettime, mmap, madvise,
+    dlopen and dlsym. Upstream's Windows MSVC job fails at the same build step (run 45667594631).
+    WSL2 is untested
+  cause: the Windows port calls POSIX symbols unconditionally
+  revisit: upstream guards those calls for Windows or ships a shim, then rebuild
+  source: notes/reviews/HIPFIRE-WINDOWS-2026-12-09.md
 - engine: TabbyAPI (ExLlamaV3)
   status: blocked
   backends: ExLlamaV3

@@ -23,12 +23,13 @@ class EngineRosterTests(unittest.TestCase):
         self.assertIn("| Avalon | parked |", text)
         self.assertIn("it earns another look", text)
 
-    def test_an_untested_engine_keeps_its_route_and_date(self):
+    def test_a_broken_engine_keeps_its_date_and_cause(self):
         hipfire = engines.named("hipfire")
         self.assertIsNotNone(hipfire)
         assert hipfire is not None
-        self.assertIs(hipfire.status, engines.EngineStatus.UNTESTED)
-        self.assertIn("| hipfire | untested | 2026-12-08, v0.4.8 |", roster.render([hipfire]))
+        self.assertIs(hipfire.status, engines.EngineStatus.BROKEN)
+        self.assertTrue(hipfire.cause and hipfire.revisit)
+        self.assertIn("| hipfire | broken | 2026-12-09, v0.4.8 |", roster.render([hipfire]))
 
     def test_the_page_names_its_owner_and_the_command_that_writes_it(self):
         text = roster.render(engines.engines())

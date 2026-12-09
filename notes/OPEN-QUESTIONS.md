@@ -80,8 +80,9 @@ Windows is the only supported host, so anything that needs another operating sys
   Linux host with ROCm and publish no Windows route. EXL2/EXL3 weights are not GGUF. Each row carries
   the date its claim was read in [the engine roster](../scripts/config/shared/inference_engines.yaml).
   Re-read the upstream install page when a release is newer than that date.
-- **hipfire is untested, not blocked.** It ships a native Windows installer and a WSL2 path, but
-  neither route has run on a GPU here. The roster row is `untested`, and the first GPU run moves it.
+- **hipfire is broken on native Windows.** v0.4.8 fails to link on five POSIX symbols, and upstream's
+  Windows job fails at the same step. WSL2 is untested. Evidence:
+  [the Windows record](../notes/reviews/HIPFIRE-WINDOWS-2026-12-09.md).
 - **Nothing else is known to be blocked.** A test or launcher that names a platform limit adds the entry here with its evidence.
 
 ### Model availability
