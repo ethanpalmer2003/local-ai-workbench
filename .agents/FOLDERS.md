@@ -33,7 +33,7 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 | `scripts/.env` | Local credentials |
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool caches live under `runs/state/cache/pytest` and `runs/state/cache/ruff` `__pycache__/` stays beside sources.
-- Cited evidence stays here. The one curated public subset is the default stack's, in the [default stack review](../notes/reviews/DEFAULT-STACK-2026-12-09.md).
+- Cited evidence stays here. The one curated public subset is the default stack's, in the [default stack page](../notes/reviews/GENERATED-DEFAULT-STACK.md), generated from [default_stack.yaml](../scripts/config/shared/default_stack.yaml).
 
 ## Naming and grouping
 

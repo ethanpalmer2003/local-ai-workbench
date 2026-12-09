@@ -47,6 +47,8 @@ GENERATED_CHECKS_PAGE = SCRIPTS_DIR / "review" / "lists" / "GENERATED-CHECKS.md"
 GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
 # the capability matrix reads run evidence, so its page lives with the test notes it summarizes
 GENERATED_CAPABILITY_PAGE = TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
+# the default-stack justification is a render of config/shared/default_stack.yaml, kept with the review records it cites
+GENERATED_DEFAULT_STACK_PAGE = BASE_DIR / "notes" / "reviews" / "GENERATED-DEFAULT-STACK.md"
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
 BENCHMARK_OUTPUT_DIR = RUNS_DIR / "benchmarks"
 # runtime data and run evidence, not source. The tree tools and the gate subtract these from the

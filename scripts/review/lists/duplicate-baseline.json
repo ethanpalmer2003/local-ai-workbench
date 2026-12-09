@@ -17,7 +17,6 @@
   "scripts/benchmarks/coding_agents/shared/benchmark_requests.py|scripts/benchmarks/inference_engines/benchmark_strata_avalon.py": 1,
   "scripts/benchmarks/coding_agents/strata_profiles.py|scripts/benchmarks/inference_engines/benchmark_strata_avalon.py": 2,
   "scripts/benchmarks/coding_agents/strata_profiles.py|scripts/benchmarks/inference_engines/benchmark_strata_reference.py": 1,
-  "scripts/benchmarks/coding_agents/strata_profiles.py|scripts/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare.py": 1,
   "scripts/benchmarks/inference_engines/benchmark_coding_engines.py|scripts/benchmarks/llamacpp/benchmark_context_stream.py": 1,
   "scripts/benchmarks/inference_engines/benchmark_strata_avalon.py|scripts/benchmarks/inference_engines/engines/avalon.py": 1,
   "scripts/benchmarks/inference_engines/engines/base.py": 1,
@@ -42,6 +41,7 @@
   "scripts/launchers/llamacpp/coding_clients.py": 1,
   "scripts/launchers/runtime/gpu_memory.py": 1,
   "scripts/review/__main__.py": 1,
+  "scripts/review/audit/inventory_code.py|scripts/tools/maintenance/state_cleanup.py": 1,
   "scripts/review/checks/annotations.py": 2,
   "scripts/review/checks/annotations.py|scripts/review/checks/bare_any.py": 1,
   "scripts/review/checks/annotations.py|scripts/review/checks/overlay_access.py": 1,
@@ -50,16 +50,17 @@
   "scripts/review/checks/bare_any.py|scripts/review/checks/line_length.py": 1,
   "scripts/review/checks/bare_any.py|scripts/review/checks/overlay_access.py": 1,
   "scripts/review/checks/frontend_wiring.py|scripts/shared/file_sets.py": 1,
-  "scripts/review/audit/inventory_code.py|scripts/tools/maintenance/state_cleanup.py": 1,
   "scripts/review/checks/line_length.py|scripts/review/output_lines.py": 1,
   "scripts/review/checks/walrus.py|scripts/review/output_lines.py": 1,
   "scripts/review/lists/jscpd_report.py|scripts/review/lists/server_args.py": 1,
+  "scripts/review/lists/jscpd_report.py|scripts/tools/reporting/default_stack.py": 1,
   "scripts/shared/changes.py|scripts/shared/file_sets.py": 1,
   "scripts/shared/file_sets.py": 1,
   "scripts/tools/diagnostics/rocm_inventory.py|scripts/tools/diagnostics/trash_inventory.py": 1,
   "scripts/tools/maintenance/model_admin.py|scripts/tools/maintenance/strata_pack_admin.py": 1,
   "scripts/tools/maintenance/rename_path.py": 1,
   "scripts/tools/maintenance/state_cleanup.py": 1,
-  "scripts/tools/reporting/engine_roster.py|scripts/tools/reporting/language_matrix.py": 2
+  "scripts/tools/reporting/default_stack.py|scripts/tools/reporting/engine_roster.py": 2,
+  "scripts/tools/reporting/engine_roster.py|scripts/tools/reporting/language_matrix.py": 1
  }
 }

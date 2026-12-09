@@ -1,0 +1,92 @@
+# The default local coding stack: harness pick, backend pick, model, context, and the measured
+# stats the justification cites. This file owns them. The page in notes/reviews is a render of it,
+# produced by `python -m scripts.tools.reporting.default_stack`. Edit numbers and picks here and
+# regenerate, never edit the page. Reason and evidence texts may name any stack field or stat key
+# in {braces}. The loader refuses a name that resolves to nothing, so the justification cannot
+# silently cite a stat that was renamed or removed.
+stack:
+  harness: Pi
+  backend: Strata
+  fallback_backend: llama.cpp
+  model: Unsloth UD-IQ4_XS Qwen4-35B-A3B
+  context: 131072
+  context_label: repo-light (128K)
+  pack_gb: 36.2 GB
+as_of: 2026-12-09
+stats:
+  llama_iq4xs_32k_tok_s:
+    label: llama.cpp IQ4_XS decode at 32K
+    value: 45.7 tok/s
+  llama_q4kxl_32k_tok_s:
+    label: llama.cpp Q4_K_XL decode at 32K
+    value: 22.6 tok/s
+  k_quant_cost_32k:
+    label: K-quant step cost at 32768 on RDNA3
+    value: 1.35x to 2.2x
+  strata_128k_tok_s:
+    label: Strata decode at 128K on the IQ4_XS pack
+    value: 69.1 tok/s
+  llama_128k_tok_s:
+    label: llama.cpp decode at 128K on the IQ4_XS pack
+    value: 45.6 tok/s
+  coding_tasks_solved:
+    label: Coding comparison tasks solved per backend, {coding_run_date}
+    value: "2"
+  coding_tasks_total:
+    label: Coding comparison tasks per backend
+    value: "2"
+  coding_run_date:
+    label: Coding comparison run date
+    value: "2026-11-21"
+  pi_prompt_tokens:
+    label: Pi system prompt plus tool definitions, per its author
+    value: under 1000 tokens
+  native_prompt_tokens:
+    label: Native harness prompts elsewhere, per the same report
+    value: roughly 10,000 tokens
+reasons:
+  - title: "{harness} is the harness"
+    text: >-
+      It is the only coding client benchmarked by default, with the other harnesses wired but
+      disabled, per the [coding agents guide](../../scripts/benchmarks/coding_agents/README.md)
+      and [comparison vectors](../../scripts/benchmarks/COMPARISON-VECTORS.md). The
+      {coding_run_date} run below solved both tasks through {harness} on each backend.
+      Externally, {harness}'s author ran it on Terminal-Bench 2.0 against Codex, Cursor, and
+      Windsurf with their native models in a leaderboard-eligible run, and reports the whole
+      system prompt plus tool definitions at {pi_prompt_tokens} against {native_prompt_tokens}
+      for native prompts elsewhere. Lightweight is the requirement with a local model, because
+      every harness token is context spent before repo work starts, and the author notes heavier
+      harnesses often struggle with self-hosted models' tool calling.
+      [Zechner, 2025-11-30](https://mariozechner.at/posts/2025-11-30-pi-coding-agent/).
+  - title: IQ quants are faster on this card
+    text: >-
+      On RDNA3 the K-quant step at 32768 costs {k_quant_cost_32k}, and the same probe read IQ4_XS
+      at {llama_iq4xs_32k_tok_s} against Q4_K_XL at {llama_q4kxl_32k_tok_s} at 32K in llama.cpp.
+      The full ladder is in the [Qwen4 long-context review](QWEN4-LONGCTX-2026-12-08.md), and the
+      same-card published report there measures K-quants at about 3x the IQ cost.
+  - title: "{backend} is the faster engine on this pack"
+    text: >-
+      At 128K the long-context review measured {backend} decode at {strata_128k_tok_s} against
+      llama.cpp at {llama_128k_tok_s} on the identical IQ4_XS pack, both serving the Q8 PLE from
+      disk. {backend} is therefore the default backend, with {fallback_backend} serving the same
+      pack as fallback.
+  - title: The model is the latest local model that fits this PC
+    text: >-
+      The {pack_gb} pack runs on the 16 GB RX 7800 XT by mmap with the first 20 layers' experts
+      on the CPU, as [model memory](../../scripts/config/notes/MODEL-MEMORY.md) records. No newer
+      local model in the catalog supersedes it for repo work as of {as_of}.
+evidence:
+  - label: "{coding_run_date} coding comparison"
+    path: DEFAULT-STACK-EVIDENCE-2026-11-21.md
+    text: >-
+      {harness} solved whitespace and ledger on the {backend} and {fallback_backend} backends
+      ({coding_tasks_solved}/{coding_tasks_total} each). The same run feeds the
+      [coding engine ranking](../../scripts/benchmarks/CODING-ENGINE-RANKING.md), whose method
+      and per-build caveats apply to every number in it.
+  - label: Qwen4 long context, 2026-12-08
+    path: QWEN4-LONGCTX-2026-12-08.md
+    text: the quant ladder, the 32768 step, and the {backend} context ladder to 768K.
+revisit:
+  - a newer local model fits the card
+  - a K-quant pack closes the RDNA3 gap
+  - a re-measure on current builds puts {fallback_backend} ahead on the same pack

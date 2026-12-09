@@ -2,53 +2,77 @@
 
 Question: can EmbeddingGemma become a stored, easily updated index over this repo,
 using an existing tool instead of a hand-built store? Short answer: yes, on
-`sqlite-vec`, with a small in-repo indexer reusing owners this repo already has.
-No code was written for this note. The build decision is recorded in
-[TODO](../TODO.md).
+`sqlite-vec` either way. The choice is the ready-made QMD app on that stack, or a
+small in-repo indexer reusing owners already here. Trial QMD first. Build the
+indexer only if QMD fails on this host. No code was written for this note. The
+decision is recorded in [TODO](../TODO.md).
 
 ## What already exists here
 
-- An embeddings client over the local server (`scripts/launchers/embeddings.py`),
-  serving the cataloged EmbeddingGemma model.
-- A similarity screen (`scripts/review/SIMILARITY.md`) that embeds every bullet
-  and sentence in the maintained Markdown and every function body in code mode.
-  It recomputes everything per run and keeps no stored vectors between runs.
-- Per-file content digests and diffs in `scripts/shared/staleness.py`
-  (`manifest`, `changed_since`), which is exactly the stale-detection an
-  incremental index needs.
+- An embeddings client over the local server (`scripts/launchers/embeddings.py`).
+- A similarity screen (`scripts/review/SIMILARITY.md`) embedding every bullet and
+  sentence in maintained Markdown and every function body in code mode. It keeps
+  no stored vectors between runs.
+- Per-file digests and diffs in `scripts/shared/staleness.py` (`manifest`,
+  `changed_since`), the stale detection an incremental index needs.
 - Chunking rules worth keeping: Markdown units are bullets and sentences with
-  tables, code fences, and procedural lines excluded, and code units are whole
+  tables, code fences, and procedural lines excluded. Code units are whole
   functions of three or more lines.
 
 ## Candidates
 
 | Option | Shape | Fit here |
 | --- | --- | --- |
-| sqlite-vec | One SQLite file, `vec0` virtual tables, pure C, Windows supported, Python package. Pre-v1, so schema changes are possible. | Best fit. The store is one file under `runs/state/`, regenerable like the similarity reports. Upserts and deletes are plain SQL keyed by chunk id. |
-| LanceDB | Embedded Rust-backed tables with versioning, hybrid search, and SQL filters. Apache-2.0. | Capable but heavier than the job. Versioning and lakehouse features buy nothing at roughly two thousand units. |
-| Chroma | Client-server or embedded mode, large dependency surface. | Heavier, and its client-server shape invites a service this repo does not otherwise run locally. |
-| local-sqlite-rag | A ready-made app on sqlite-vec plus FTS5 with SHA-256 dedup and hybrid search. | Proves the sqlite-vec pipeline and its Windows path, but adopts another small project's chunking, CLI, and MCP surface wholesale. |
-| FAISS | Index files with no metadata layer. | The repo would still hand-build ids, deletes, and persistence around it. The store problem does not go away. |
+| sqlite-vec | One SQLite file, `vec0` tables, pure C, Windows supported. Pre-v1. | Best fit for a small indexer. One regenerable file under `runs/state/`. Upserts and deletes are SQL keyed by chunk id. |
+| LanceDB | Embedded Rust tables with versioning and hybrid search. | Capable but heavier than roughly two thousand units need. |
+| Chroma | Client-server or embedded, large dependency surface. | Heavier, and invites a service this repo does not run. |
+| local-sqlite-rag | Ready-made sqlite-vec plus FTS5 app with hybrid search. | Proves the pipeline. Adopts another project's chunking and CLI wholesale. |
+| QMD (`@tobilu/qmd`) | Ready-made sqlite-vec plus FTS5 with reranking, query expansion, MCP, and tree-sitter AST chunking. | Strongest candidate if it loads here. See below. |
+| FAISS | Index files, no metadata layer. | Ids, deletes, and persistence stay hand-built. |
+
+## QMD, checked 2026-12-09
+
+[QMD](https://github.com/tobi/qmd) (v2.9.0) is the ready-made version of the
+sqlite-vec recommendation. It adds BM25, LLM reranking, a fine-tuned
+query-expansion model, an MCP server, and `--json` output for agents.
+`qmd embed --chunk-strategy auto` chunks code at function, class, and import
+boundaries through bundled tree-sitter grammars, Python included. Markdown stays
+on 900-token regex chunks. Indexing is incremental by document hash. A
+project-local `.qmd/index.yml` keeps collections beside the corpus. Path
+contexts return with results, which is contextual retrieval in built form.
+
+Costs here: Node 22 or newer (Node, not Bun, which segfaults on Windows native
+unload), native addons for better-sqlite3, sqlite-vec, and node-llama-cpp
+(windows-x64 prebuilts ship), plus about 2 GB of auto-downloaded models. Those
+downloads duplicate the EmbeddingGemma this repo serves. QMD's remote-embeddings
+config can instead point at a local OpenAI-compatible endpoint. Typed `vec:`
+queries with `--no-rerank` need neither the expansion nor the reranker model.
+One open Windows issue has Smart App Control blocking the unsigned
+`llama-addon.node`. A trial settles that in minutes. QMD chunking also diverges
+from the similarity screen's units, so the index and the redundancy screen would
+read different units of the same files.
 
 ## Recommended shape
 
-An in-repo indexer module on sqlite-vec, reusing the three owners above:
+Trial QMD first, through `npx` with no global install: one collection over the
+notes, `qmd embed --chunk-strategy auto`, and a few repo questions through `vec:`
+queries. If the native addons load and the answers are usable, adopt QMD and
+skip the build.
 
-1. Chunk with the similarity screen's rules, so the index and the redundancy
-   screen read the same units.
-2. Key each chunk by file path plus unit hash, and store the file manifest from
-   `staleness.manifest` beside the vectors. An update diffs manifests, embeds
-   only changed files, and deletes chunks whose files are gone.
-3. Embed through the existing local server client, so no new model or endpoint
-   appears. The database lives under `runs/state/` and is prunable and
-   regenerable, like the similarity reports.
-4. Query by embedding the question once and running one KNN over `vec0`, with
-   the path and unit text returned for citation.
+Otherwise an in-repo indexer on sqlite-vec, reusing the owners above:
 
-Two risks to accept knowingly. sqlite-vec is pre-v1, so a future upgrade may
-require rebuilding the index file, which is cheap because the builder is
-repeatable. And EmbeddingGemma through the ROCm server is the known-good path,
-since the Vulkan build crashes on batched embedding requests.
+1. Chunk with the similarity screen's rules, so index and screen read the same
+   units.
+2. Key each chunk by file path plus unit hash. Store the file manifest from
+   `staleness.manifest` beside the vectors. Updates embed only changed files.
+3. Embed through the existing local server client. The database lives under
+   `runs/state/` and is prunable and regenerable.
+4. Query by embedding the question once and running one KNN over `vec0`.
 
-Estimated build is the TODO entry's 2-4 hours once approved. Nothing in this
-note authorizes that build.
+Two risks to accept knowingly. sqlite-vec is pre-v1, so an upgrade may require
+rebuilding the index file, which is cheap because the builder is repeatable. And
+EmbeddingGemma through the ROCm server is the known-good path, since the Vulkan
+build crashes on batched embedding requests.
+
+The QMD trial costs roughly an hour. The indexer build is the TODO entry's 2-4
+hours. Nothing in this note authorizes either.
