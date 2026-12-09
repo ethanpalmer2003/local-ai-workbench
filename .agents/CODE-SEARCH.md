@@ -19,14 +19,14 @@ at depth 2 reported 11, so Codebase Memory is the better caller tool and Graphif
 
 ## Keeping the indexes current
 
-Both are snapshots taken when a command runs. Nothing watches this repository: the plugin never constructs the
+All three are snapshots taken when a command runs. Nothing watches this repository: the plugin never constructs the
 `RepositoryWatcher` it ships, a probe file added mid-session was still absent from `cbm_search` afterwards, and
 `index_status` reported `watched: false` with the timestamp unchanged. A stale index answers confidently about
 code that has moved, so a commit refreshes them: `scripts/tools/refresh_index.py` is a `post-commit` hook, and
-both rebuilds start detached so the commit returns first. The call graph takes 2 to 5 s and Graphify 15-25 s
-whatever changed including the wiki export, and each writes its `[OK]` line to
+all rebuilds start detached so the commit returns first. The call graph takes 2 to 5 s, Graphify 15-25 s
+whatever changed including the wiki export, and QMD update plus embed seconds to about a minute. and each writes its `[OK]` line to
 `runs/state/logs/shared/index-refresh.log`. A docs-only commit skips Graphify, and a second refresh prints
-`[SKIP]` while the relevant lock is held (`index-refresh.lock` or `codebase-memory-refresh.lock`).
+`[SKIP]` while the relevant lock is held (`index-refresh.lock`, `codebase-memory-refresh.lock`, or `qmd-refresh.lock`).
 Run it by hand with `python -m scripts.tools.refresh_index --paths ...`. `pre-commit install --hook-type
 post-commit` writes the hook into a fresh clone.
 
@@ -36,7 +36,10 @@ post-commit` writes the hook into a fresh clone.
 2. Graphify: `graphify update <repo> --no-cluster`, then `graphify cluster-only <repo> --no-label --no-viz`
    the full corpus, code only. It re-extracts 40-odd files every run, so the
    cost is flat rather than proportional to the change.
-3. Upgrades are separate from refreshes: `codebase-memory-mcp update -y` replaces the versioned binary the
+3. QMD: `qmd update` rescans the collections in `.qmd/index.yml` (notes, agents, code, guides), then
+   `qmd embed` embeds changed chunks. The MCP server does not notice deletions by itself, so the update
+   pass matters as much as the embed. Costs scale with the change: a docs-only commit is seconds.
+4. Upgrades are separate from refreshes: `codebase-memory-mcp update -y` replaces the versioned binary the
    `~/.local/bin` shim points at, `graphify` updates as a uv tool, and the two DSH bundles through
    [plugin_manager](../.agents/DEEPSEEK-HARNESS.md).
 

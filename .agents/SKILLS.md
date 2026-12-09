@@ -4,7 +4,7 @@
 - Loaded by: DeepSeek Harness (project root `.agents/skills`, rank 200 of `.dsh/skills`, custom dirs, `~/.dsh/skills`, `~/.agents/skills`).
 - Not loaded by harnesses without a skill loader. Codex is not installed here and shows no loader.
 - This file sits beside `skills/` rather than inside it, so the skills root holds only skill folders.
-- Put outcomes in the skill, not restated documentation: a trigger, a decision order, and a link to the one owner doc.
+- Put outcomes in the skill: a trigger, a decision order, and a link to its owner doc.
 - Always-true rules stay in `AGENTS.md`. Reference material stays in `.agents/*.md`.
 
 | Skill | Trigger |

@@ -2,7 +2,7 @@
 
 Run the complete review through the git hooks: pre-commit runs the scoped content gate, pre-push the full content gate. `<repo>/scripts/review/check_repo.bat` runs the full push-stage gate by hand. Every commit also runs `local state`, and every push the environment sections (inventory, advisories, lock, deptry). `python -m scripts.review --local` runs both machine groups by hand, and `--all` runs both gates. `python -m scripts.review` ignores `--yes` until its name leaves `consent.YES_BLOCKED`.
 
-The hook run is scoped to what changed since upstream at commit and covers everything at push. A prose-only push reuses a commit-stage run for the same index tree and path set when nothing is uncommitted, so a section that passed is not checked twice. Runs expected to pass five minutes ask, through [consent](../shared/consent.py). `--summary` prints one line per section.
+The hook run is scoped to what changed since upstream at commit and covers everything at push. A prose-only push reuses a commit-stage run for the same index tree and path set when nothing is uncommitted, so a section that passed is not checked twice. Long runs ask first, through [consent](../shared/consent.py). `--summary` prints one line per section.
 
 The gate runs the repository's own checks and three external tools: `ruff` (lint and formatting),
 `basedpyright` (types) and `deptry` (package audit). What each repository check catches is in the

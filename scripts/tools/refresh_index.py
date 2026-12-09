@@ -1,11 +1,13 @@
-"""Rebuild the two code indexes, which nothing else refreshes.
+"""Rebuild the code indexes and the QMD embedding index, which nothing else refreshes.
 
-Both indexes are snapshots taken by a command: the desktop profile installs no file watcher, so a
+All three are snapshots taken by a command: the desktop profile installs no file watcher, so a
 symbol added after the last run reads as missing and an answer about moved code is confidently
-wrong. The commit that moves code is what refreshes them, and both rebuilds are started detached so
-the commit returns first: the call graph takes 2 to 5 s and the architecture graph about 25 s. A
-docs-only commit skips the architecture graph. A commit is never failed by an indexer: a missing
-binary prints `[SKIP]`, and each background run writes its exit code to the run log.
+wrong, and the embedding server does not notice deleted documents by itself. The commit that
+moves code is what refreshes them, and the rebuilds start detached so the commit returns first:
+the call graph takes 2 to 5 s, the architecture graph about 25 s, and QMD update plus embed
+seconds to about a minute depending on the change. A docs-only commit skips the architecture
+graph. A commit is never failed by an indexer: a missing binary prints `[SKIP]`, and each
+background run writes its exit code to the run log.
 
 `--labels` names the graph's communities from the folder taxonomy instead of an LLM, which is the
 only route when no model backend is reachable. It rewrites the labels sidecar and regenerates the
@@ -112,11 +114,13 @@ class Step:
 
 @dataclass(frozen=True)
 class Plan:
-    """What one refresh does: the call graph now, the architecture graph in the background."""
+    """What one refresh does: the call graph and QMD now, the architecture graph in the background."""
 
     memory: Step
     graphify: tuple[tuple[str, ...], ...] = ()
     graphify_skip: str = ""
+    qmd: tuple[tuple[str, ...], ...] = ()
+    qmd_skip: str = ""
 
 
 def binary(name: str) -> str:
@@ -155,6 +159,31 @@ def memory_commands(tool: str, root: Path) -> tuple[tuple[str, ...], ...]:
     return ((tool, "--quiet", "cli", "index_repository", "--repo-path", root.as_posix(), "--mode", "fast"),)
 
 
+def bun_exe() -> str:
+    """The real Bun executable, preferring the layouts the installs write over the npm shim."""
+    home = Path.home()
+    for candidate in (
+        home / "AppData" / "Roaming" / "npm" / "node_modules" / "bun" / "bin" / "bun.exe",
+        home / ".bun" / "bin" / "bun.exe",
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which("bun") or ""
+
+
+def qmd_tool() -> tuple[str, str]:
+    """Bun and the QMD entry point. Either is empty when its install is missing."""
+    bun = bun_exe()
+    entry = Path.home() / ".bun" / "install" / "global" / "node_modules" / "@tobilu" / "qmd"
+    entry = entry / "dist" / "cli" / "qmd.js"
+    return bun, str(entry) if entry.is_file() else ""
+
+
+def qmd_commands(bun: str, entry: str) -> tuple[tuple[str, ...], ...]:
+    """What QMD needs: rescan the collections, then embed the changed chunks."""
+    return ((bun, entry, "update"), (bun, entry, "embed"))
+
+
 def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binary) -> Plan:
     """The rebuilds this change set calls for."""
     memory = resolve("codebase-memory-mcp")
@@ -164,12 +193,15 @@ def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binar
         "" if memory else "codebase-memory-mcp not installed",
         root.as_posix(),
     )
+    bun, entry = qmd_tool()
+    qmd = qmd_commands(bun, entry) if bun and entry else ()
+    qmd_skip = "" if qmd else ("bun not installed" if not bun else "qmd not installed")
     tool = resolve("graphify")
     if not tool:
-        return Plan(step, (), "graphify not installed")
+        return Plan(step, (), "graphify not installed", qmd, qmd_skip)
     if not needs_graphify(paths):
-        return Plan(step, (), "no extracted file in this commit")
-    return Plan(step, graphify_commands(tool, root))
+        return Plan(step, (), "no extracted file in this commit", qmd, qmd_skip)
+    return Plan(step, graphify_commands(tool, root), "", qmd, qmd_skip)
 
 
 def _run_commands(commands: Sequence[Sequence[str]], cwd: str | None) -> tuple[int, str]:
@@ -228,6 +260,10 @@ def memory_lock_path(root: Path) -> Path:
     return project_cfg.STATE_DIR / "cache" / "shared" / "codebase-memory-refresh.lock"
 
 
+def qmd_lock_path(root: Path) -> Path:
+    return project_cfg.STATE_DIR / "cache" / "shared" / "qmd-refresh.lock"
+
+
 def start_background(name: str, flags: Sequence[str], root: Path, lock: Path) -> str:
     """Start one rebuild detached, so the commit returns first. Returns the run log path."""
     log = log_path(root)
@@ -269,6 +305,11 @@ def start_memory(root: Path, lock: Path) -> str:
     return start_background("codebase-memory", ("--memory-only",), root, lock)
 
 
+def start_qmd(root: Path, lock: Path) -> str:
+    """Start the embedding rebuild detached. Returns the run log path."""
+    return start_background("qmd", ("--qmd-only",), root, lock)
+
+
 def run_background_step(name: str, commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
     """Run one rebuild in this process and release the lock whoever ends it."""
     started = time.monotonic()
@@ -289,6 +330,11 @@ def run_graphify(commands: Sequence[Sequence[str]], root: Path, lock: Path | Non
 def run_memory(commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
     """Run the call graph rebuild in this process."""
     return run_background_step("codebase-memory", commands, root, lock)
+
+
+def run_qmd(commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
+    """Run the embedding rebuild in this process."""
+    return run_background_step("qmd", commands, root, lock)
 
 
 def default_paths(root: Path) -> list[str]:
@@ -317,6 +363,14 @@ def refresh(paths: list[str] | None = None, root: Path | None = None) -> int:
             report(Step("codebase-memory", skip="a refresh is already running"))
         else:
             print(f"[START] codebase-memory in background: {start_memory(base, lock)}", flush=True)
+    if not for_commit.qmd:
+        report(Step("qmd", skip=for_commit.qmd_skip or "qmd not installed"))
+    else:
+        qlock = qmd_lock_path(base)
+        if not acquire(qlock):
+            report(Step("qmd", skip="a refresh is already running"))
+        else:
+            print(f"[START] qmd in background: {start_qmd(base, qlock)}", flush=True)
     if not for_commit.graphify:
         report(Step("graphify", skip=for_commit.graphify_skip))
         return 0
@@ -409,6 +463,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--paths", nargs="*", help="change set to judge; default is HEAD's commit plus the tree")
     parser.add_argument("--graphify-only", action="store_true", help="run the architecture rebuild here")
     parser.add_argument("--memory-only", action="store_true", help="run the call graph rebuild here")
+    parser.add_argument("--qmd-only", action="store_true", help="run the embedding rebuild here")
     parser.add_argument("--labels", action="store_true", help="name communities from the folder taxonomy, no LLM")
     parser.add_argument("--lock", help="lock file this process removes when the rebuild ends")
     parser.add_argument("root", nargs="?", help="repository root; defaults to this checkout")
@@ -424,6 +479,16 @@ def main(argv: list[str] | None = None) -> int:
         base = root or project_cfg.BASE_DIR
         commands = memory_commands(binary("codebase-memory-mcp"), base)
         return run_memory(commands, base, Path(args.lock) if args.lock else None)
+    if args.qmd_only:
+        base = root or project_cfg.BASE_DIR
+        bun, entry = qmd_tool()
+        lock = Path(args.lock) if args.lock else None
+        if not bun or not entry:
+            report(Step("qmd", skip="bun not installed" if not bun else "qmd not installed"))
+            if lock is not None:
+                lock.unlink(missing_ok=True)
+            return 0
+        return run_qmd(qmd_commands(bun, entry), base, lock)
     return refresh(args.paths, root)
 
 

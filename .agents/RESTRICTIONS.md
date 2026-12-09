@@ -8,7 +8,7 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 | --- | --- | --- |
 | No recursive scan of the weight, install and runtime roots | the `deep_scan` policy, enforced by the [guard-deep-scan](../harness/guard-deep-scan/index.js) profile plugin, which refuses the command before it runs | [harness](../harness/README.md) and [code search](CODE-SEARCH.md) |
 | Search reads tracked files: `git grep`, `git ls-files`, or a graph tool, never a filesystem walk from the root | the same plugin plus the measured guidance | [code search](CODE-SEARCH.md) |
-| The two code indexes are snapshots, so a commit refreshes them | `refresh-indexes` post-commit hook | [code search](CODE-SEARCH.md) |
+| The code and embedding indexes are snapshots, so a commit refreshes them | `refresh-indexes` post-commit hook | [code search](CODE-SEARCH.md) |
 | Formatting, lint, spelling, punctuation, the gate and the suite before a commit and before a push | `.pre-commit-config.yaml` hooks (`gate-scoped`, `suite-scoped`, `gate-full`, `suite-full`) | [checks](CHECKS.md) |
 | The full section list and their levels: what fails, what warns | `python -m scripts.review` | [checks](CHECKS.md), [review](../scripts/review/README.md) |
 | Framework installs, model downloads, deletion, persistent services and runs over five minutes need approval | the agent contract, read by the harness in `.agents/` | [AGENTS](../AGENTS.md) |

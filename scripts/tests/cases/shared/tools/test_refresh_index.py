@@ -1,4 +1,4 @@
-"""The post-commit refresh hands both index rebuilds to background runs."""
+"""The post-commit refresh hands every index rebuild to a background run."""
 
 import contextlib
 import io
@@ -42,6 +42,12 @@ class RefreshPlanTests(unittest.TestCase):
         self.assertTrue(refresh_index.needs_graphify([]))
         self.assertFalse(refresh_index.needs_graphify(["README.md"]))
         self.assertTrue(refresh_index.needs_graphify(["README.md", "scripts/x.py"]))
+
+    def test_qmd_commands_update_then_embed(self):
+        self.assertEqual(
+            refresh_index.qmd_commands("bun.exe", "qmd.js"),
+            (("bun.exe", "qmd.js", "update"), ("bun.exe", "qmd.js", "embed")),
+        )
 
     def test_missing_binaries_plan_no_command(self):
         item = refresh_index.plan(["scripts/x.py"], ROOT, resolve=lambda name: "")
@@ -105,6 +111,29 @@ class RefreshMemoryTests(unittest.TestCase):
         self.assertIn("exit 3", output)
 
 
+class RefreshQmdTests(unittest.TestCase):
+    def _run(self, lock: Path | None, code: int, output: str) -> tuple[str, int]:
+        settled = subprocess.CompletedProcess(args=["qmd"], returncode=code, stdout=output, stderr="")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer), patch.object(refresh_index.subprocess, "run", return_value=settled):
+            result = refresh_index.run_qmd([["bun", "qmd.js", "update"]], ROOT, lock)
+        return buffer.getvalue(), result
+
+    def test_the_background_run_reports_and_releases_the_lock(self):
+        with tempfile.TemporaryDirectory() as folder:
+            lock = Path(folder) / "qmd-refresh.lock"
+            lock.touch()
+            output, code = self._run(lock, 0, "done")
+            self.assertEqual(code, 0)
+            self.assertFalse(lock.exists())
+            self.assertEqual(output.strip(), "[OK] qmd 0.0 s")
+
+    def test_a_failed_background_run_reports_its_exit_code(self):
+        output, code = self._run(None, 3, "")
+        self.assertEqual(code, 3)
+        self.assertIn("exit 3", output)
+
+
 class RefreshReportTests(unittest.TestCase):
     def _line(self, *args) -> str:
         buffer = io.StringIO()
@@ -153,6 +182,16 @@ class RefreshBackgroundTests(unittest.TestCase):
         )
         self.assertIn("[START] codebase-memory in background: memory.log", output)
         self.assertIn("[START] graphify in background: graph.log", output)
+
+    def test_a_free_lock_starts_the_qmd_background_run(self):
+        item = Plan(Step("codebase-memory", (("cbm",),)), (), "graphify not installed", (("bun", "qmd.js", "update"),))
+        output, _ = self._refresh(
+            item,
+            acquire=lambda lock: True,
+            start_memory=lambda root, lock: "memory.log",
+            start_qmd=lambda root, lock: "qmd.log",
+        )
+        self.assertIn("[START] qmd in background: qmd.log", output)
 
     def test_a_missing_indexer_is_reported_without_a_background_run(self):
         item = Plan(Step("codebase-memory", skip="codebase-memory-mcp not installed"), (), "graphify not installed")

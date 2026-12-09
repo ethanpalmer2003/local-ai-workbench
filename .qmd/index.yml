@@ -3,7 +3,7 @@ collections:
     path: C:\AI\notes
     pattern: "**/*.md"
     context:
-      "": Repository notes and dated review records
+      "": Repository notes
   agents:
     path: C:\AI\.agents
     pattern: "**/*.md"
@@ -14,6 +14,11 @@ collections:
     pattern: "**/*.py"
     context:
       "": Repository Python source code
+  guides:
+    path: C:\AI\scripts
+    pattern: "**/*.md"
+    context:
+      "": Repository guides beside code for tuning, launchers, benchmarks and config
 models:
   embed: hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf
   generate: hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf

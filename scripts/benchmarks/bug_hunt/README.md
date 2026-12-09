@@ -11,8 +11,7 @@ result with a check the model never sees. Deleting the copy is the revert.
 ```
 
 `--base-url` names an already running OpenAI-compatible server. The runner does not start or stop a model. Pass
-`--api-key` when the server requires one. `--timeout` is the agent budget in seconds (900 by default), and a run
-over five minutes needs `--yes` when the user asked for it. `--prepare-only` builds and reproduces without an
+`--api-key` when the server requires one. `--timeout` is the agent budget in seconds (900 by default), and long runs need approval first ([AGENTS.md](../../../AGENTS.md)). `--prepare-only` builds and reproduces without an
 endpoint and keeps the copy for inspection. `--keep-sandbox` keeps the copy after grading.
 
 Bug hunt is whole-repo work, not a toy-file check. `--context-window` defaults to `contexts.REPO_WORK` (128K) in

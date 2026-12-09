@@ -20,7 +20,7 @@
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited, so a reader knows which copy wins.
 - Uppercase basenames except tool-required names such as `README.md`, `AGENTS.md` and `SKILL.md`.
 - Prefer the code: a name or comment that states the rule beats prose.
-- One owner per thing: state a procedure, choice or fact once, then link it.
+- One owner per thing: see [AGENTS.md](../AGENTS.md).
 - Describe capability and the command, not instances: ids and counts stay in config.
 - Broad hubs describe a category and point at the owning file, for example the [model catalog](../scripts/config/models/catalog.json)
   a component guide may name the engine it covers. Instances drift, categories do not.
