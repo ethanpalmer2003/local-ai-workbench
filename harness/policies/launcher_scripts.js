@@ -1,7 +1,9 @@
 /** Harness-agnostic policy: refuse an ad-hoc script that starts or stops a service stack. */
 
 import { readFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
+
+import { inWorkspace } from './workspace.js';
 
 import { commandText } from './shell_command.js';
 
@@ -16,13 +18,6 @@ export const REASON =
   '`python -m scripts.launchers.<stack>` (koboldcpp for the chat stack), read readiness from its ports and ' +
   '`/v1/models`, and stop it with `python -m scripts.launchers.kill_all_services`. Closing the launcher window ' +
   'also stops it.';
-
-/** Whether a path is the repository's own code, where a launcher module belongs. */
-export function inWorkspace(workspace, path) {
-  const absolute = isAbsolute(path) ? path : resolve(workspace, path);
-  const within = relative(workspace, absolute);
-  return Boolean(within) && !within.startsWith('..') && !isAbsolute(within);
-}
 
 /** Whether a written Python file would start or stop a stack itself. */
 export function adhocScript(workspace, path, content) {

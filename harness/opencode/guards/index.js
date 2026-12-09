@@ -3,15 +3,8 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { heavyLists, scanRefusal } from '../../policies/deep_scan.js';
-import { commitChainRefusal } from '../../policies/commit_chain.js';
-import { destructiveGitRefusal } from '../../policies/destructive_git.js';
-import { fullRunRefusal } from '../../policies/full_runs.js';
-import { inlinePythonRefusal, selfWrittenComputeRefusal } from '../../policies/inline_python.js';
-import { jobWaitRefusal } from '../../policies/job_wait.js';
-import { launcherRefusal } from '../../policies/launcher_scripts.js';
-import { outputPipeRefusal } from '../../policies/output_pipes.js';
-import { probeRefusal } from '../../policies/probe_scripts.js';
+import { heavyLists } from '../../policies/deep_scan.js';
+import { firstRefusal } from '../../policies/refusal_chain.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
 
 // - three folders above this adapter (harness/opencode/guards), which is the checkout the guards protect
@@ -38,17 +31,7 @@ export default {
 
     await ctx.tool.hook('execute.before', async (event) => {
       const call = { tool: event.tool, input: event.input ?? {} };
-      const refusal =
-        scanRefusal(call, WORKSPACE, HEAVY) ||
-        launcherRefusal(call, WORKSPACE) ||
-        outputPipeRefusal(call) ||
-        probeRefusal(call, WORKSPACE) ||
-        fullRunRefusal(call) ||
-        destructiveGitRefusal(call) ||
-        commitChainRefusal(call) ||
-        jobWaitRefusal(call) ||
-        inlinePythonRefusal(call) ||
-        selfWrittenComputeRefusal(call);
+      const refusal = firstRefusal(call, WORKSPACE, HEAVY);
       if (refusal) refuse(refusal);
       const gate = gateFor(event.sessionID);
       if (!gate.blocked(event.tool, call.input)) return;

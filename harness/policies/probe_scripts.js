@@ -1,8 +1,7 @@
 /** Harness-agnostic policy: probe scripts live in the repository, and a long wait belongs to a runner. */
 
-import { isAbsolute, relative, resolve } from 'node:path';
-
 import { commandText } from './shell_command.js';
+import { inWorkspace } from './workspace.js';
 
 export const WRITE_TOOLS = new Set(['write', 'edit', 'apply_patch', 'str_replace_editor', 'patch']);
 // - the longest wait a person can still read as interactive work; anything past it is a runner's job
@@ -21,13 +20,6 @@ export const LONG_REASON =
   'Long command refused: a command asked for more than two minutes of wall clock without a repository runner. ' +
   'Start it as `python -m scripts.<owner>` or a `bat/` entry point, which own progress, timeouts and a log, and ' +
   'poll a state document instead of sleeping on a success-only condition.';
-
-/** Whether a path is the repository's own tree. */
-export function inWorkspace(workspace, path) {
-  const absolute = isAbsolute(path) ? path : resolve(workspace, path);
-  const within = relative(workspace, absolute);
-  return Boolean(within) && !within.startsWith('..') && !isAbsolute(within);
-}
 
 /** Whether a path names a Python script outside the repository. */
 export function outsideScript(workspace, path) {

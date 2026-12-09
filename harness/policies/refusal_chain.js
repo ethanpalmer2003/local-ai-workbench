@@ -1,0 +1,28 @@
+/** Harness-agnostic: the one refusal chain every adapter runs, in the one precedence order. */
+
+import { commitChainRefusal } from './commit_chain.js';
+import { scanRefusal } from './deep_scan.js';
+import { destructiveGitRefusal } from './destructive_git.js';
+import { fullRunRefusal } from './full_runs.js';
+import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.js';
+import { jobWaitRefusal } from './job_wait.js';
+import { launcherRefusal } from './launcher_scripts.js';
+import { outputPipeRefusal } from './output_pipes.js';
+import { probeRefusal } from './probe_scripts.js';
+
+/** The first refusal a call earns, or '' when the call is ordinary work. */
+export function firstRefusal(call, workspace, heavy) {
+  return (
+    scanRefusal(call, workspace, heavy) ||
+    launcherRefusal(call, workspace) ||
+    outputPipeRefusal(call) ||
+    probeRefusal(call, workspace) ||
+    fullRunRefusal(call) ||
+    destructiveGitRefusal(call) ||
+    commitChainRefusal(call) ||
+    jobWaitRefusal(call) ||
+    inlinePythonRefusal(call) ||
+    selfWrittenComputeRefusal(call) ||
+    ''
+  );
+}

@@ -12,6 +12,7 @@ import { inlinePythonRefusal, selfWrittenComputeRefusal } from './inline_python.
 import { jobWaitRefusal } from './job_wait.js';
 import { adhocRun, adhocScript, launcherRefusal } from './launcher_scripts.js';
 import { outputPipeRefusal } from './output_pipes.js';
+import { firstRefusal } from './refusal_chain.js';
 import { LONG_MS, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 
@@ -96,6 +97,12 @@ test('every census check module is refused and every other kind is allowed', () 
     if (kind === 'check') assert.notEqual(refusal, '', module);
     else assert.equal(refusal, '', module);
   }
+});
+
+test('the shared chain returns the first refusal a call earns', () => {
+  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  assert.match(firstRefusal(shell('git commit -m x; git push'), WORKSPACE, HEAVY), /commit chained/);
+  assert.equal(firstRefusal(shell('git status'), WORKSPACE, HEAVY), '');
 });
 
 test('inline Python carrying a newline is refused, a short one-liner is not', () => {

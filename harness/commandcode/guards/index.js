@@ -3,15 +3,8 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { heavyLists, scanRefusal } from '../../policies/deep_scan.js';
-import { commitChainRefusal } from '../../policies/commit_chain.js';
-import { destructiveGitRefusal } from '../../policies/destructive_git.js';
-import { fullRunRefusal } from '../../policies/full_runs.js';
-import { inlinePythonRefusal, selfWrittenComputeRefusal } from '../../policies/inline_python.js';
-import { jobWaitRefusal } from '../../policies/job_wait.js';
-import { launcherRefusal } from '../../policies/launcher_scripts.js';
-import { outputPipeRefusal } from '../../policies/output_pipes.js';
-import { probeRefusal } from '../../policies/probe_scripts.js';
+import { heavyLists } from '../../policies/deep_scan.js';
+import { firstRefusal } from '../../policies/refusal_chain.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
 
 // - three folders above this adapter (harness/commandcode/guards), which is the checkout the guards protect
@@ -44,18 +37,7 @@ export function translate(toolName, input) {
 export function refusal(toolName, input) {
   const call = translate(toolName, input);
   if (!call) return '';
-  return (
-    scanRefusal(call, WORKSPACE, HEAVY) ||
-    launcherRefusal(call, WORKSPACE) ||
-    outputPipeRefusal(call) ||
-    probeRefusal(call, WORKSPACE) ||
-    fullRunRefusal(call) ||
-    destructiveGitRefusal(call) ||
-    commitChainRefusal(call) ||
-    jobWaitRefusal(call) ||
-    inlinePythonRefusal(call) ||
-    selfWrittenComputeRefusal(call)
-  );
+  return firstRefusal(call, WORKSPACE, HEAVY);
 }
 
 /** The text of one message's content, whether it is a string or text blocks. */
