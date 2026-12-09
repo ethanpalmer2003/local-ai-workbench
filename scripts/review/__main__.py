@@ -43,6 +43,7 @@ from scripts.review.checks import (
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
 from scripts.shared import consent, file_sets
+from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import (
     REACH_DEPTH,
@@ -126,7 +127,11 @@ def security_audit() -> tuple[int, str]:
 def declaration_check() -> int:
     """deptry: every import is covered by a declared dependency, and no declaration is unused."""
     checker = project_cfg.VENV_DIR / "Scripts" / "deptry.exe"
-    return subprocess.run([str(checker), "scripts"], cwd=project_cfg.BASE_DIR, check=False).returncode
+    result = subprocess.run(
+        [str(checker), "scripts"], cwd=project_cfg.BASE_DIR, capture_output=True, text=True, check=False
+    )
+    print_on_failure(result)
+    return result.returncode
 
 
 def lock_check() -> int:
@@ -151,22 +156,30 @@ def timing_contract_check() -> int:
 def lint_check() -> int:
     """ruff lint: the configured rule set, including the McCabe limit."""
     checker = project_cfg.VENV_DIR / "Scripts" / "ruff.exe"
-    return subprocess.run(
+    result = subprocess.run(
         [str(checker), "check", "--config", str(project_cfg.BASE_DIR / "pyproject.toml"), "."],
         cwd=project_cfg.BASE_DIR,
+        capture_output=True,
+        text=True,
         check=False,
-    ).returncode
+    )
+    print_on_failure(result)
+    return result.returncode
 
 
 def format_check(paths: list[str] | None = None) -> int:
     """ruff format --check over the tree, or over the change when the edit level passes paths."""
     checker = project_cfg.VENV_DIR / "Scripts" / "ruff.exe"
     targets = list(paths) if paths else ["."]
-    return subprocess.run(
+    result = subprocess.run(
         [str(checker), "format", "--check", "--config", str(project_cfg.BASE_DIR / "pyproject.toml"), *targets],
         cwd=project_cfg.BASE_DIR,
+        capture_output=True,
+        text=True,
         check=False,
-    ).returncode
+    )
+    print_on_failure(result)
+    return result.returncode
 
 
 def type_check() -> int:
@@ -310,7 +323,8 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 def _clean_line(stripped: str) -> bool:
     """Whether a section line only reports that nothing was found."""
     return (
-        stripped.startswith(("[OK]", "[INFO]", "[SKIP]"))
+        stripped.startswith(("[OK]", "[INFO]", "[SKIP]", "[SCOPE]", "==="))
+        or stripped.startswith("0 errors")
         or stripped in ("0", "All checks passed!")
         or "finding(s); a clean tree prints nothing" in stripped
         or "files already formatted" in stripped
@@ -424,13 +438,23 @@ def print_summary(printed: dict[str, str]) -> None:
     print(f"{'total':<7}{len(TIMES)} section(s){spent:>9.1f}s  {len(failed)} failed")
 
 
-def report_sections() -> int:
+def report_sections(printed: dict[str, str] | None = None) -> int:
     """The exit code and the line that explains it: a failing run always names its sections.
 
     The code comes from the recorded sections and nothing else, so a nonzero exit cannot happen
-    without a `[FAIL]` line beside it.
+    without a `[FAIL]` line beside it. Sections that ran and found nothing are named in one
+    closing list, so what a run contains stays visible without printing per-section noise.
     """
     failed = [str(item["section"]) for item in TIMES if item["status"]]
+    if printed:
+        clean_set = {
+            str(item["section"])
+            for item in TIMES
+            if not item["status"] and not _actionable_lines(printed.get(str(item["section"]), ""))
+        }
+        clean = [name for name in printed if name in clean_set]
+        if clean:
+            print(f"clean: {', '.join(clean)}")
     if not failed:
         print("[OK] every section passed")
         return 0
@@ -564,13 +588,13 @@ def touched_gate(
     chosen = [Section(name, banner, function) for name, banner, function in table if name in selected]
     # one walk and one read per file for the whole run: twenty sections call the walkers otherwise
     with file_sets.cached():
-        run_and_report(chosen, _flag(argv, "--summary"))
+        printed = run_and_report(chosen, _flag(argv, "--summary"))
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
     timings = write_timings()
     if any(item["status"] for item in TIMES):
         print(f"\n[TIME] {timings} (slowest: {summary})")
-    return report_sections()
+    return report_sections(printed)
 
 
 def _prune_after_run() -> None:
@@ -751,7 +775,7 @@ def full_gate(
         ]
     )
     sections = _by_gate(sections, args.local, args.all, pushing)
-    run_and_report(_without_reused(sections, reuse), args.summary)
+    printed = run_and_report(_without_reused(sections, reuse), args.summary)
 
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
@@ -760,7 +784,7 @@ def full_gate(
         print(f"\n[TIME] {timings} (slowest: {summary})")
     if args.local or args.all:
         _prune_after_run()
-    return report_sections()
+    return report_sections(printed)
 
 
 def main(argv: list[str] | None = None) -> int:

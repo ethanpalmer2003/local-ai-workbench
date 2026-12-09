@@ -11,6 +11,7 @@ import sys
 
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
+from scripts.shared.captured import print_on_failure
 
 
 def run_private_audit(arguments: list[str]) -> int:
@@ -25,6 +26,13 @@ def run_private_audit(arguments: list[str]) -> int:
         return 0
     inherited = os.environ.get("PYTHONPATH", "")
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(project_cfg.BASE_DIR), *filter(None, [inherited])])}
-    return subprocess.run(
-        [sys.executable, str(script), *arguments], cwd=project_cfg.BASE_DIR, env=env, check=False
-    ).returncode
+    result = subprocess.run(
+        [sys.executable, str(script), *arguments],
+        cwd=project_cfg.BASE_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    print_on_failure(result)
+    return result.returncode
