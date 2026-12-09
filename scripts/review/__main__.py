@@ -4,7 +4,6 @@ import argparse
 import contextlib
 import io
 import json
-import re
 import subprocess
 import sys
 import threading
@@ -42,6 +41,7 @@ from scripts.review.checks import (
 )
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
+from scripts.review.section_output import actionable_lines, emit_section, verdict_line
 from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
@@ -317,60 +317,6 @@ class Section(NamedTuple):
     after: Callable[[int], None] | None = None
 
 
-ANSI = re.compile(r"\x1b\[[0-9;]*m")
-
-
-def _clean_line(stripped: str) -> bool:
-    """Whether a section line only reports that nothing was found."""
-    return (
-        stripped.startswith(("[OK]", "[INFO]", "[SKIP]", "[SCOPE]", "==="))
-        or stripped.startswith("0 errors")
-        or stripped in ("0", "All checks passed!")
-        or "finding(s); a clean tree prints nothing" in stripped
-        or "files already formatted" in stripped
-        or "unpublishable character" in stripped
-        or "British spelling" in stripped
-        or stripped.startswith(("Duplications detection:", "JSON report saved to", "time:"))
-    )
-
-
-def _actionable_lines(output: str) -> list[str]:
-    """The lines of a passing section that carry information beyond a clean verdict.
-
-    A section with nothing to say prints nothing. Repeated-pointer warnings collapse to one
-    count line, since the same pointers repeat on every run.
-    """
-    lines: list[str] = []
-    repeated = 0
-    for raw in output.splitlines():
-        line = ANSI.sub("", raw).rstrip()
-        stripped = line.strip()
-        if not stripped:
-            continue
-        if stripped.startswith("[WARN] repeated pointer:"):
-            repeated += 1
-            continue
-        if not _clean_line(stripped):
-            lines.append(line)
-    if repeated:
-        lines.append(f"[WARN] repeated pointers: {repeated}")
-    return lines
-
-
-def _emit(section: Section, status: int, output: str) -> None:
-    """Print one section's result: everything on failure, findings only on success."""
-    if status:
-        if section.banner:
-            print(section.banner, flush=True)
-        print(output, end="")
-        return
-    actionable = _actionable_lines(output)
-    if actionable:
-        if section.banner:
-            print(section.banner, flush=True)
-        print("\n".join(actionable), flush=True)
-
-
 def run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]:
     """Run the sections in table order, starting the expensive independent ones together.
 
@@ -408,20 +354,8 @@ def run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]
             outcomes[section.name] = (status, output)
         printed[section.name] = output
         if not quiet:
-            _emit(section, status, output)
+            emit_section(section.banner, status, output)
     return printed
-
-
-def verdict_line(output: str) -> str:
-    """The last line a section printed, without its tag: the tally a summary stands on."""
-    for line in reversed(output.splitlines()):
-        stripped = line.strip()
-        if not stripped:
-            continue
-        if stripped.startswith(("[OK]", "[FAIL]", "[WARN]", "[INFO]", "[SKIP]")) and "] " in stripped:
-            return stripped.split("] ", 1)[1]
-        return stripped
-    return ""
 
 
 def print_summary(printed: dict[str, str]) -> None:
@@ -450,7 +384,7 @@ def report_sections(printed: dict[str, str] | None = None) -> int:
         clean_set = {
             str(item["section"])
             for item in TIMES
-            if not item["status"] and not _actionable_lines(printed.get(str(item["section"]), ""))
+            if not item["status"] and not actionable_lines(printed.get(str(item["section"]), ""))
         }
         clean = [name for name in printed if name in clean_set]
         if clean:
