@@ -1,17 +1,20 @@
-/** Harness-agnostic policy: full gate, suite and validation runs stay on the git hooks. */
+/** Harness-agnostic policy: gate sections and full runs stay on the git hooks. */
 
 const SHELL_TOOLS = new Set(['pwsh', 'bash', 'shell', 'powershell', 'shell_command']);
-// - exact modules only: a single check such as scripts.review.checks.layout stays allowed
-const FULL_RUN = /(?<![\w.-])scripts\.(?:review|tests\.run|tests\.validate)(?![\w.])/;
+// - a single section run duplicates the scoped gate the pre-commit hook runs seconds later, cold
+const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.checks\.\w+|\.audit\.(?:package_markers|inventory_code)|\.lists\.(?:hardcoded_paths|taxonomies))?|tests\.run|tests\.validate)(?![\w.])/;
 const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
+// - the docs check counting modes exist so a doc edit never needs a gate run to learn its budget
+const DOCUMENT_DIAGNOSTIC = /--(?:words|roles|links)\b/;
 
 export const REASON =
-  'Full gate and suite runs are hook-only: commit for the scoped run and push for the full run. ' +
-  'Run one review section or one pytest file while iterating.';
+  'Review sections and full gate and suite runs are hook-only: commit for the scoped run (the pre-commit ' +
+  'hook runs the touched sections) and push for the full run. Run one pytest file while iterating.';
 
-/** Why a shell command starts a hook-only full run, or '' when it does not. */
+/** Why a shell command starts a hook-only section or full run, or '' when it does not. */
 export function fullRunRefusal({ tool, input }) {
   if (!SHELL_TOOLS.has(tool)) return '';
   const command = String(input?.command ?? input?.cmd ?? '');
+  if (DOCUMENT_DIAGNOSTIC.test(command)) return '';
   return FULL_RUN.test(command) || FULL_BATCH.test(command) ? REASON : '';
 }

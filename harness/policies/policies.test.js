@@ -60,13 +60,19 @@ test('running such a file outside the workspace is refused', () => {
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'), '');
 });
 
-test('full gate and suite commands are refused, single checks are not', () => {
+test('full gate and suite commands are refused, section runs too', () => {
   const shell = (command) => ({ tool: 'pwsh', input: { command } });
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review --all')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.run --all')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.validate')), '');
   assert.notEqual(fullRunRefusal(shell('scripts/review/check_repo.bat')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.docs notes/TODO.md')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.audit.package_markers')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.lists.hardcoded_paths')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.lists.gate_times')), '');
+  assert.match(fullRunRefusal(shell('python -m scripts.review.checks.layout')), /pre-commit/);
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
   assert.equal(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
   assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
 });
