@@ -142,6 +142,14 @@ class CommitReuseTests(unittest.TestCase):
             self._log(folder, sections=[{"section": "layout", "status": 0}, {"section": "local state", "status": 0}])
             self.assertEqual(self._sections(folder, ["notes/TODO.md"], [], head_tree="abc"), {"layout"})
 
+    def test_a_newer_push_record_does_not_shadow_the_commit_record(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(folder, name="1.json")
+            self._log(folder, name="2.json", stage="push")
+            commits = [("c1", "abc", ["notes/TODO.md"])]
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"], commits), {"layout"})
+
 
 class GateScopeTests(unittest.TestCase):
     def test_a_batch_rename_needs_only_the_tree_wide_sections(self):

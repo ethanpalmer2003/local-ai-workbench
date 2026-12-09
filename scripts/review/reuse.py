@@ -100,7 +100,7 @@ def _exact_match(records: list[dict[str, Any]], changed: list[str]) -> set[str]:
         return set()
     wanted = sorted(set(changed))
     for data in reversed(records):
-        if data.get("tree") != tree or sorted(data.get("changed") or []) != wanted:
+        if data.get("stage") != "commit" or data.get("tree") != tree or sorted(data.get("changed") or []) != wanted:
             continue
         return _green(data) - NEVER_REUSED
     return set()
@@ -136,6 +136,8 @@ def _latest_green(records: list[dict[str, Any]], tree: str, paths: list[str]) ->
     """The green sections of the newest commit record for one commit's tree and path set."""
     wanted = sorted(set(paths))
     for data in reversed(records):
+        if data.get("stage") != "commit":
+            continue
         if data.get("tree") == tree and sorted(data.get("changed") or []) == wanted:
             return _green(data)
     return set()
