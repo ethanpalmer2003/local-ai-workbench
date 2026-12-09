@@ -1,8 +1,11 @@
 /** Harness-agnostic policy: gate sections and full runs stay on the git hooks. */
 
 const SHELL_TOOLS = new Set(['pwsh', 'bash', 'shell', 'powershell', 'shell_command']);
-// - a single section run duplicates the scoped gate the pre-commit hook runs seconds later, cold
-const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.checks\.\w+|\.audit\.(?:package_markers|inventory_code)|\.lists\.(?:hardcoded_paths|taxonomies))?|tests\.run|tests\.validate)(?![\w.])/;
+// - checks/ and audit/ hold only gate sections, so any module under either prefix is refused:
+//   a new section there needs no edit here. lists/ mixes checks with reports and one check module
+//   sits at the top level, so those two checks name explicitly. policies.test.js ties this
+//   pattern to the entry_points census, so a check module anywhere else fails there until named
+const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.(?:checks|audit)\.\w+|\.output_lines|\.lists\.(?:hardcoded_paths|taxonomies))?|tests\.run|tests\.validate)(?![\w.])/;
 const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
 // - the docs check counting modes exist so a doc edit never needs a gate run to learn its budget
 const DOCUMENT_DIAGNOSTIC = /--(?:words|roles|links)\b/;
