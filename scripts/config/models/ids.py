@@ -47,4 +47,5 @@ class ModelId(StrEnum):
     SDCPP_CLIP_L = "sdcpp/clip_l"
     SDCPP_NOVA3DCGXL_ILV90_Q4_K = "sdcpp/nova3DCGXL_ilV90_q4_K"
     SDCPP_XLVAEC_C91 = "sdcpp/xlVAEC_c91"
-    STRATA_QWEN4_35B_A3B_UD_Q4_K_XL = "strata/Qwen4-35B-A3B-UD-Q4_K_XL"
+    STRATA_QWEN4_35B_A3B_UD_IQ4_XS = "strata/Qwen4-35B-A3B-UD-IQ4_XS"
+    STRATA_QWEN4_35B_A3B_UD_Q8_K_XL_PLE = "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE"

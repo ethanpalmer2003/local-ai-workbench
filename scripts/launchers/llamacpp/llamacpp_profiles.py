@@ -80,7 +80,7 @@ INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
 #   checks against each other
 QWEN4_DEFAULTS = with_flags(
     with_extra(
-        model_base("strata/Qwen4-35B-A3B-UD-Q4_K_XL", "qwen4.ini"),
+        model_base("strata/Qwen4-35B-A3B-UD-IQ4_XS", "qwen4.ini"),
         **{
             # - the global table sets --load-mode none. This model mmaps its 36.2 GB from SSD
             "load-mode": "mmap",
