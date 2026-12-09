@@ -19,7 +19,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agents.pi import packages as pi_packages
 from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks import update_types as cfg
-from scripts.download.frameworks.npm import install_exact
+from scripts.download.frameworks.js_installs import install_exact
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.tables import render_fields
 
@@ -172,7 +172,7 @@ TOOLS = [
 ]
 
 
-def process_npm(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> bool:
+def process_js_package(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> bool:
     if tool.package is None:
         raise shared.UpdateError(f"Missing npm package for {tool.name}")
     response = requests.get(f"https://registry.npmjs.org/{tool.package}/latest", timeout=30)
@@ -481,7 +481,7 @@ def process_tool(
     tool: ToolSpec, destination: Path, temporary: Path, check_only: bool, summary: shared.UpdateSummary | None
 ) -> None:
     if tool.release_type == ReleaseType.NPM:
-        needed = process_npm(tool, destination, check_only)
+        needed = process_js_package(tool, destination, check_only)
         if summary is not None:
             summary.record(tool, "available" if needed else "current")
     elif tool.release_type == ReleaseType.BAT:

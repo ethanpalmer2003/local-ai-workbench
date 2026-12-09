@@ -12,7 +12,7 @@ Every default has one owner in the repository. The local overlay overrides only 
 | Model identity, sources, restore selection | [models/catalog.json](../models/catalog.json) | `models.overlay.yaml` |
 | ComfyUI paths and workflows | [comfyui/](../comfyui/README.md) | `video.prompt`, `video.negative` |
 | Roots, component keys | [project_config.py](../project_config.py) | none |
-| JS runtime and installs | Bun, npm fallback on failure ([npm.py](../../download/frameworks/npm.py), `runtime_cmd` in [launcher_base.py](../../launchers/launcher_base.py)) | none |
+| JS runtime and installs | Bun, npm fallback on failure ([npm.py](../../download/frameworks/js_installs.py), `runtime_cmd` in [launcher_base.py](../../launchers/launcher_base.py)) | none |
 | Python environment tooling | uv ([toolchains.py](../../download/frameworks/toolchains.py)) | none |
 
 - A personal value goes in the overlay's `defaults.yaml`. Absence means the tracked default applies, so the same file works on any machine.

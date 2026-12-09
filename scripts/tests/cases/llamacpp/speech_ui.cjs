@@ -36,7 +36,7 @@ async function adapterContracts() {
         }
     });
     for (const name of ['speech_tools.js', 'speech_client.js']) vm.runInContext(fs.readFileSync(path.join(root, 'launchers/shared/browser', name), 'utf8'), ctx);
-    vm.runInContext(fs.readFileSync(path.join(root, 'launchers/llamacpp/speech_ui.js'), 'utf8'), ctx);
+    vm.runInContext(fs.readFileSync(path.join(root, 'launchers/llamacpp/speech-ui/speech_ui.js'), 'utf8'), ctx);
     await new Promise(resolve => setImmediate(resolve));
     const unbind = ctx.WorkspaceSpeech.bind(async text => transcripts.push(text), state => states.push(state));
     assert.equal(states.at(-1).ready, true); assert.equal(micRequests, 0, 'Opening UI must not access microphone');

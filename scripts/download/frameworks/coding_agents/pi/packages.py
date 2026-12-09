@@ -7,8 +7,8 @@ import shutil
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agents.pi import packages
 from scripts.config.trash import archive_path
-from scripts.download.frameworks.npm import install_exact
-from scripts.download.frameworks.npm import remove as remove_packages
+from scripts.download.frameworks.js_installs import install_exact
+from scripts.download.frameworks.js_installs import remove as remove_packages
 
 
 def installed_packages() -> set[str]:

@@ -1,4 +1,4 @@
-"""Speech, ASR and embeddings settings, and the workflow defaults built on them."""
+"""Speech and ASR settings, and the workflow defaults built on them."""
 
 from dataclasses import dataclass, field
 from enum import Enum
@@ -8,13 +8,7 @@ from typing import cast
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
-from scripts.launchers.launcher_base import (
-    LLAMACPP_BUILDS,
-    SDCPP_MODELS,
-    GenericStartupServiceSettings,
-    ServiceMode,
-    llamacpp_build,
-)
+from scripts.launchers.launcher_base import LLAMACPP_BUILDS, SDCPP_MODELS, GenericStartupServiceSettings, ServiceMode
 from scripts.launchers.launcher_profiles import (
     DEFAULT_CHAT_MODEL,
     KOBOLD_CHAT,
@@ -568,37 +562,3 @@ class LemonadeStartupServiceSettings:
 
 
 LEMONADE_SERVICE = LemonadeStartupServiceSettings()
-
-
-# --- EMBEDDING SERVER SETTINGS ---
-
-
-@dataclass
-class EmbeddingsServerSettings:
-    """llama.cpp serving one embedding model, used by the documentation duplicate check.
-
-    The build follows the llama.cpp default unless `LLAMACPP_EMBEDDINGS_BUILD` names another one, and
-    its build-specific environment comes with it, such as the ROCm entry hiding the Ryzen iGPU.
-    """
-
-    model: Path = model_cfg.path(model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0)
-    port: int = 8791
-    context: int = 4096
-    batch: int = 4096
-    pooling: str = "mean"
-    startup_timeout_s: float = 90.0
-
-    @property
-    def build(self) -> str:
-        return llamacpp_build("embeddings")
-
-    @property
-    def exe(self) -> Path:
-        return LLAMACPP_BUILDS[self.build].bin_dir / "llama-server.exe"
-
-    @property
-    def env(self) -> dict[str, str | None]:
-        return dict(LLAMACPP_BUILDS[self.build].env)
-
-
-EMBEDDINGS_SERVER = EmbeddingsServerSettings()

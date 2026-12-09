@@ -22,7 +22,7 @@ def route(handler, method, runtime) -> bool:
         handler.end_headers()
         return True
     if url.path == "/llama-speech.js":
-        path = project_cfg.component("llamacpp").launcher_dir / "speech_ui.js"
+        path = project_cfg.component("llamacpp").launcher_dir / "speech-ui" / "speech_ui.js"
         send_bytes(handler, 200, path.read_bytes(), "text/javascript")
         return True
     directory = project_cfg.LLAMACPP_SPEECH_UI_DIR.resolve()

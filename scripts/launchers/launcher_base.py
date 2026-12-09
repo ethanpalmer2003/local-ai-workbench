@@ -10,6 +10,7 @@ from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_server_cfg
 from scripts.config.coding_agents.pi import packages as pi_packages
+from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import path as model_path
 from scripts.config.models.ids import ModelId
 from scripts.config.shared import contexts
@@ -163,6 +164,37 @@ def llamacpp_build(use: str = "coding") -> str:
     if chosen not in LLAMACPP_BUILDS:
         raise ValueError(f"LLAMACPP_{use.upper()}_BUILD names an unknown build: {chosen}")
     return chosen
+
+
+@dataclass
+class EmbeddingsServerSettings:
+    """llama.cpp serving one embedding model, used by the documentation duplicate check.
+
+    The build follows the llama.cpp default unless `LLAMACPP_EMBEDDINGS_BUILD` names another
+    one, and its build-specific environment comes with it.
+    """
+
+    model: Path = model_cfg.path(model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0)
+    port: int = 8791
+    context: int = 4096
+    batch: int = 4096
+    pooling: str = "mean"
+    startup_timeout_s: float = 90.0
+
+    @property
+    def build(self) -> str:
+        return llamacpp_build("embeddings")
+
+    @property
+    def exe(self) -> Path:
+        return LLAMACPP_BUILDS[self.build].bin_dir / "llama-server.exe"
+
+    @property
+    def env(self) -> dict[str, str | None]:
+        return dict(LLAMACPP_BUILDS[self.build].env)
+
+
+EMBEDDINGS_SERVER = EmbeddingsServerSettings()
 
 
 LLAMACPP_ACTIVE_CODING_AGENT_PROFILE = "inkling"

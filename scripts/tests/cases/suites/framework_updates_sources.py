@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
-from scripts.download.frameworks import npm as npm_installer
+from scripts.download.frameworks import js_installs as npm_installer
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.llamacpp import rdna_release
@@ -595,7 +595,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 patch.object(updater.subprocess, "run") as run,
                 contextlib.redirect_stdout(io.StringIO()) as output,
             ):
-                other_updates.process_npm(self.pi_tool, root, check_only=True)
+                other_updates.process_js_package(self.pi_tool, root, check_only=True)
                 run.assert_not_called()
                 self.assertIn("UPDATE AVAILABLE", output.getvalue())
                 self.assertEqual(json.loads(manifest.read_text(encoding="utf-8"))["version"], "0.84.1")
@@ -609,7 +609,7 @@ class FrameworkUpdateSources(unittest.TestCase):
             contextlib.redirect_stdout(io.StringIO()) as output,
         ):
             destination = CasePaths(__file__).new_run().temp / "npm-test-prefix"
-            other_updates.process_npm(self.pi_tool, destination, check_only=False)
+            other_updates.process_js_package(self.pi_tool, destination, check_only=False)
             install.assert_called_once_with(destination, "@earendil-works/pi-coding-agent@1.0.0")
             self.assertIn("UPDATING @earendil-works/pi-coding-agent (NOT INSTALLED -> 1.0.0)", output.getvalue())
             self.assertIn("UPDATED @earendil-works/pi-coding-agent -> 1.0.0", output.getvalue())

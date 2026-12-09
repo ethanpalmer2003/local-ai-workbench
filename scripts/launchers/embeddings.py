@@ -1,26 +1,26 @@
 """Embedding server lifecycle: llama.cpp serving the cataloged embedding model.
 
-One server serves the documentation duplicate check. The model and port come from
-`launcher_config.EMBEDDINGS_SERVER`, and an existing matching server is reused.
+One server serves the documentation duplicate check, and an existing matching server is reused.
+Settings live with the other launcher settings in `launcher_base`.
 """
 
 import subprocess
 from typing import Any
 
-from scripts.launchers import launcher_config as cfg
+from scripts.launchers.launcher_base import EMBEDDINGS_SERVER
 from scripts.launchers.shared.services import native
 
 
 def url() -> str:
-    return native.service_url(cfg.EMBEDDINGS_SERVER.port)
+    return native.service_url(EMBEDDINGS_SERVER.port)
 
 
 def ready() -> bool:
-    return native.service_ready(cfg.EMBEDDINGS_SERVER.port, strict=True)
+    return native.service_ready(EMBEDDINGS_SERVER.port, strict=True)
 
 
 def command() -> list[str]:
-    settings = cfg.EMBEDDINGS_SERVER
+    settings = EMBEDDINGS_SERVER
     return [
         str(settings.exe),
         "-m",
@@ -51,7 +51,7 @@ def matching_server() -> bool:
 
 
 def start() -> subprocess.Popen[Any] | None:
-    settings = cfg.EMBEDDINGS_SERVER
+    settings = EMBEDDINGS_SERVER
     return native.start_server(
         command(),
         (settings.exe, settings.model),

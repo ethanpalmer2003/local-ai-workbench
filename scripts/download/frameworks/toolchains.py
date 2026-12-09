@@ -15,7 +15,7 @@ from pathlib import Path
 
 import requests
 
-from scripts.download.frameworks.npm import bun_exe
+from scripts.download.frameworks.js_installs import bun_exe
 from scripts.shared.tables import render_table
 
 VERSION = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")

@@ -6,9 +6,9 @@
 - The sidebar Workspace settings icon opens `/test/` in a native side drawer. It reuses the full test page, hiding only its duplicate header. Opening stops native capture/playback. Closing refreshes speech profiles and saved language.
 - Language follows shared saved preferences, defaulting to French. Set model/language choices on `/test/` before opening native UI. Its conversation/system prompt remains independent. Language selection controls recognition and pronunciation.
 - Opening native UI loads the selected chat model. ASR/TTS remain lazy. One live microphone session per gateway. Capture is silenced during generation/playback. Resumed historical streams, reasoning and tool preambles are not spoken.
-- The gateway serves the locally rebuilt frontend from `frameworks/llamacpp/additions/speech-ui`. Native backend binaries are unchanged. Shared transport: [speech_client.js](../shared/browser/speech_client.js). Bridge: [speech_ui.js](speech_ui.js). Serving: [speech_ui.py](speech_ui.py). PWA workers cannot take over the shared origin.
+- The gateway serves the locally rebuilt frontend from `frameworks/llamacpp/additions/speech-ui`. Native backend binaries are unchanged. Shared transport: [speech_client.js](../shared/browser/speech_client.js). Bridge: [speech_ui.js](speech-ui/speech_ui.js). Serving: [speech_ui.py](speech_ui.py). PWA workers cannot take over the shared origin.
 
-- Patch and rebuild steps: [llama.cpp UI patch guide](patches/README.md).
+- Patch and rebuild steps: [llama.cpp UI patch guide](speech-ui/README.md).
 
 ## Validation
 
