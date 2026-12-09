@@ -2,7 +2,7 @@
 
 Indexed with the other upstream responses: [notes/UPSTREAM-INDEX.md](../../../../notes/UPSTREAM-INDEX.md).
 
-The patch set targets `frameworks/llamacpp/rdna/ui/apps/chat`:
+The patch set targets `frameworks/llamacpp/source/ui/apps/chat`:
 
 - [workspace-speech-additions.patch](workspace-speech-additions.patch) adds the settings panel and type declarations.
 - [speech_ui.patch](speech_ui.patch) connects the existing UI components to workspace speech.

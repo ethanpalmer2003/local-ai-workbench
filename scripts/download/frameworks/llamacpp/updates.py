@@ -88,7 +88,7 @@ def hrx_tools() -> tuple[ToolSpec, ...]:
 def rdna_tools() -> tuple[ToolSpec, ...]:
     return (
         ToolSpec(
-            "llamacpp/rdna",
+            "llamacpp/source",
             "",
             ReleaseType.SOURCE,
             repo="ggml-org/llama.cpp",

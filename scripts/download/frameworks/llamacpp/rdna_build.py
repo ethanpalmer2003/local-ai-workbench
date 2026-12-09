@@ -27,7 +27,7 @@ class RdnaSourceConfig:
 
     frameworks_dir: Path = Path(project_cfg.FRAMEWORKS_DIR)
     additions_dir: Path = frameworks_dir / "llamacpp" / "additions"
-    src_dir: Path = frameworks_dir / "llamacpp" / "rdna"
+    src_dir: Path = frameworks_dir / "llamacpp" / "source"
     boosts_dir: Path = additions_dir / "llama-cpp-rdna-boosts"
     sccache_dir: Path = additions_dir / "sccache" / "cache"
 

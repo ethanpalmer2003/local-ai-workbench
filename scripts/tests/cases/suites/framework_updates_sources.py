@@ -235,7 +235,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "llamacpp/additions/hrx/llama.cpp",
                 "llamacpp/additions/hrx/hrx-system",
                 "llamacpp/additions/hrx/rocm-systems",
-                "llamacpp/rdna",
+                "llamacpp/source",
                 "coding_agents/littlecoder",
                 "coding_agents/nanocoder",
                 "coding_agents/ohmypi",
@@ -301,10 +301,10 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_rdna_build_and_patches_share_the_skipped_group(self):
         self.assertEqual(
-            {tool.name for tool in cfg.rdna_tools()}, {"llamacpp/rdna", "llamacpp/additions/llama-cpp-rdna-boosts"}
+            {tool.name for tool in cfg.rdna_tools()}, {"llamacpp/source", "llamacpp/additions/llama-cpp-rdna-boosts"}
         )
         patches = next(tool for tool in cfg.rdna_tools() if tool.name == "llamacpp/additions/llama-cpp-rdna-boosts")
-        clone = next(tool for tool in cfg.rdna_tools() if tool.name == "llamacpp/rdna")
+        clone = next(tool for tool in cfg.rdna_tools() if tool.name == "llamacpp/source")
         self.assertEqual(patches.release_type, cfg.ReleaseType.PATCHES)
         self.assertTrue(patches.in_use)
         self.assertFalse(clone.in_use)
@@ -539,14 +539,14 @@ class FrameworkUpdateSources(unittest.TestCase):
     def test_merge_and_build_only_sources_are_reported_separately(self):
         # rdna carries local patches, so upstream changes need a merge. The rest only have to
         #   be recompiled after an update, which is why they report the source kind plus build.
-        self.assertEqual([tool.name for tool in cfg.TOOLS if tool.manual_merge], ["llamacpp/rdna"])
+        self.assertEqual([tool.name for tool in cfg.TOOLS if tool.manual_merge], ["llamacpp/source"])
         self.assertEqual(
             [tool.name for tool in cfg.TOOLS if tool.rebuild_required],
             [
                 "llamacpp/additions/hrx/llama.cpp",
                 "llamacpp/additions/hrx/hrx-system",
                 "llamacpp/additions/hrx/rocm-systems",
-                "llamacpp/rdna",
+                "llamacpp/source",
                 "avalon",
             ],
         )
