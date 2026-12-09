@@ -5,12 +5,12 @@
 
 ## Concise output
 - No greetings or compliments. Start with the answer.
-- Number user-facing lists (1, 2, 3). Bullets are for notes inside a document, never for a reply.
+- Number user-facing lists. Body items are plain numbers, summary items take an `S` prefix, questions a `Q` prefix, and caveats a `C` prefix, each counting from 1 in its own section, so one item can be named without ambiguity ("Q1 yes"). Pointer tags stay `[#n]` and always name a body item. Bullets are for notes inside a document, never for a reply.
 - Short lines. State each essential detail once. Explain only non-obvious behavior or required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing, never restate what the reader asked for.
 - Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list each option, and mark the one you recommend. Keep undone work out of the body and summary. A failure names its cause.
 - Every reply ends finished or unfinished, never silent. `Done:` opens the summary only when nothing from the request remains. Anything left undone, blocked or awaiting a choice goes in `#### Questions` with the next step named, so a reply without questions is a claim that the work is finished.
 - Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, and what to do next.
-- Caveats are one bulleted `#### Caveats` block after the summary, never prose in the body. Questions and caveats each end with a pointer `-> [#n]` to the body line that carries the detail, and that line ends with the same tag. Tags number from 1 per reply, in body order. A pointer that resolves to no tag is a defect.
+- Caveats are one `#### Caveats` block after the summary, items prefixed `C`, never prose in the body. Questions and caveats each end with a pointer `-> [#n]` to the body line that carries the detail, and that line ends with the same tag. Tags number from 1 per reply, in body order. A pointer that resolves to no tag is a defect.
 - Use text-safe `[OK]`, `[WARN]`, `[FAIL]`, `->`. Bound searches and report truncation.
 
 ## Clarify before acting
