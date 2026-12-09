@@ -12,7 +12,8 @@ This is a scoped checkpoint, not an exhaustive codebase audit.
 | [Runtime](RUNTIME-CONSOLIDATION.md) | Shared lifecycle, audio, uploads and native binding owners established |
 | [Regressions](REGRESSION-FIXTURE-CONSOLIDATION.md) | Shared fixtures/contracts and explicit non-live/live boundary active |
 
-Dated records, newest first: [default local coding stack](DEFAULT-STACK-2026-12-09.md),
+Dated records, newest first: [embedding index research](EMBEDDING-INDEX-RESEARCH-2026-12-09.md),
+[default local coding stack](DEFAULT-STACK-2026-12-09.md),
 [default stack evidence 2026-11-21](DEFAULT-STACK-EVIDENCE-2026-11-21.md),
 [hipfire Windows](HIPFIRE-WINDOWS-2026-12-09.md),
 [Qwen4 long context](QWEN4-LONGCTX-2026-12-08.md),
