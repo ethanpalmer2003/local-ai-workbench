@@ -7,17 +7,24 @@
 - `remove LABEL --delete-only` removes without a replacement. `--strip-references`
   deletes standalone label/path lines, while anything left blocks `--apply` unless
   `--force` is given. `--apply` edits catalog.json and regenerates ids.py.
+- `remove LABEL --delete-only --retire-profiles` also moves the matching
+  `LLAMACPP_PROFILES` entries and their assignments to `retired/profiles.py` and their
+  INI to `retired/`, reporting the helper functions and docs it leaves behind.
 - `digests --apply` records a missing sha256 from the Hub's LFS oid, but only where
   the installed file hashes to it. A mismatch is reported and nothing is written.
 """
 
 import argparse
+import ast
 import json
+import pprint
+import re
 import shutil
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import huggingface_hub
@@ -28,6 +35,8 @@ from scripts.config.models import catalog
 from scripts.config.trash import trash_dir
 from scripts.download.models import download_catalog, model_sync, transfer, updates
 from scripts.download.models import download_catalog as download
+from scripts.launchers import launcher_config as launcher_cfg
+from scripts.launchers.llamacpp.llamacpp_profiles import LLMProfile
 from scripts.shared.lines import count_matching, remove_matching_lines
 from scripts.shared.paths import display_path
 from scripts.shared.tables import render_table
@@ -38,6 +47,12 @@ class Mention:
     path: Path
     line: int
     text: str
+
+
+PROFILES_PATH = project_cfg.BASE_DIR / "scripts" / "launchers" / "llamacpp" / "llamacpp_profiles.py"
+RETIRED_PROFILES_PATH = PROFILES_PATH.parent / "retired" / "profiles.py"
+INI_DIR = project_cfg.BASE_DIR / "scripts" / "config" / "llamacpp"
+RETIRED_INI_DIR = INI_DIR / "retired"
 
 
 def model_for(value: str) -> model_cfg.ModelDownload:
@@ -113,6 +128,189 @@ def blocker_lines(
         if catalog_dir not in item.path.parents
     ]
     return blockers
+
+
+@dataclass(frozen=True)
+class ProfileRetirement:
+    """One --retire-profiles plan: what leaves the live map and what the retired record gains."""
+
+    names: tuple[str, ...]
+    removed: tuple[str, ...]
+    entries: dict[str, dict[str, object]]
+    inis: tuple[str, ...]
+    leftovers: tuple[str, ...]
+    updated_text: str
+
+
+def _assignments(tree: ast.Module) -> dict[str, ast.AST]:
+    """Top-level assignment statements by target name, for the profile variables."""
+    found: dict[str, ast.AST] = {}
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            found[node.target.id] = node
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    found[target.id] = node
+    return found
+
+
+def _referenced_names(node: ast.AST) -> set[str]:
+    """Every variable name a statement reads."""
+    return {child.id for child in ast.walk(node) if isinstance(child, ast.Name)}
+
+
+def _profiles_dict(tree: ast.Module) -> tuple[ast.Dict | None, ast.AST | None]:
+    """The LLAMACPP_PROFILES literal and the assignment statement that holds it."""
+    for name, node in _assignments(tree).items():
+        value = getattr(node, "value", None)
+        if name == "LLAMACPP_PROFILES" and isinstance(value, ast.Dict):
+            return value, node
+    return None, None
+
+
+def _retiring_variables(assigns: dict[str, ast.AST], seeds: set[str]) -> set[str]:
+    """The seed variables plus every variable their assignments read, transitively."""
+    retiring = set(seeds)
+    changed = True
+    while changed:
+        changed = False
+        for name in list(retiring):
+            node = assigns.get(name)
+            value = getattr(node, "value", None) if node is not None else None
+            if value is None:
+                continue
+            for ref in (_referenced_names(value) & assigns.keys()) - retiring:
+                retiring.add(ref)
+                changed = True
+    return retiring
+
+
+def _dict_literal(assign: ast.AST, kept: list[tuple[ast.AST, ast.AST]], text: str) -> list[str]:
+    """The rebuilt LLAMACPP_PROFILES assignment from the entries that stay."""
+    value = assign.value
+    first_line = text.splitlines()[assign.lineno - 1]
+    prefix = first_line[: value.col_offset] if value.lineno == assign.lineno else "LLAMACPP_PROFILES = "
+    parts = [f"{ast.get_source_segment(text, key)}: {ast.get_source_segment(text, item)}" for key, item in kept]
+    one_line = prefix + "{" + ", ".join(parts) + "}\n"
+    if len(one_line) <= 120:
+        return [one_line]
+    return [prefix + "{\n", *[f"    {part},\n" for part in parts], "}\n"]
+
+
+def _apply_edits(lines: list[str], edits: list[tuple[int, int, list[str]]]) -> str:
+    """Apply line-span replacements bottom-up, then collapse the blank runs removals leave."""
+    for start, end, replacement in sorted(edits, key=lambda edit: edit[0], reverse=True):
+        lines[start:end] = replacement
+    return re.sub(r"\n{3,}", "\n\n", "".join(lines))
+
+
+def _retirement_leftovers(tree: ast.Module, retiring: set[str], dict_assign: ast.AST | None) -> tuple[str, ...]:
+    """Helpers and assignments still reading a retired variable after the move."""
+    found: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            for ref in sorted(_referenced_names(node) & retiring):
+                found.add(f"helper function {node.name} still references {ref}")
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node is not dict_assign:
+            targets = [t.id for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign) else []
+            if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                targets = [node.target.id]
+            for target in targets:
+                if target not in retiring:
+                    for ref in sorted(_referenced_names(node) & retiring):
+                        found.add(f"assignment {target} still references {ref}")
+    return tuple(sorted(found))
+
+
+def retirement_plan(model: model_cfg.ModelDownload, text: str, profiles: dict[str, LLMProfile]) -> ProfileRetirement:
+    """Plan retiring every live profile built on `model` without touching the file yet.
+
+    Matching entries leave the LLAMACPP_PROFILES literal, the variables that build them
+    leave with their leading comments, and the retired record gains one plain entry per
+    profile. Helpers and docs that still mention the model are reported, never edited.
+    """
+    matching = {name: profile for name, profile in profiles.items() if profile.model == model.label}
+    if not matching:
+        return ProfileRetirement((), (), {}, (), (), text)
+    tree = ast.parse(text)
+    assigns = _assignments(tree)
+    dict_node, dict_assign = _profiles_dict(tree)
+    pairs = list(zip(dict_node.keys, dict_node.values, strict=True)) if dict_node is not None else []
+    seeds = {
+        item.id
+        for key, item in pairs
+        if isinstance(key, ast.Constant) and key.value in matching and isinstance(item, ast.Name)
+    }
+    retiring = _retiring_variables(assigns, seeds)
+    lines = text.splitlines(keepends=True)
+    edits: list[tuple[int, int, list[str]]] = []
+    for name in retiring:
+        node = assigns.get(name)
+        if node is None:
+            continue
+        start = node.lineno - 1
+        while start > 0 and lines[start - 1].lstrip().startswith("#"):
+            start -= 1
+        edits.append((start, node.end_lineno, []))
+    if dict_assign is not None:
+        kept = [(key, item) for key, item in pairs if not (isinstance(key, ast.Constant) and key.value in matching)]
+        edits.append((dict_assign.lineno - 1, dict_assign.end_lineno, _dict_literal(dict_assign, kept, text)))
+    entries: dict[str, dict[str, object]] = {}
+    for name, profile in matching.items():
+        entry: dict[str, object] = {"model": profile.model, "ini": profile.ini, "extra": dict(profile.extra_args)}
+        if profile.flags:
+            entry["flags"] = list(profile.flags)
+        entries[name] = entry
+    remaining_inis = {profile.ini for name, profile in profiles.items() if name not in matching}
+    inis = tuple(sorted({profile.ini for profile in matching.values()} - remaining_inis))
+    return ProfileRetirement(
+        names=tuple(matching),
+        removed=tuple(sorted(retiring)),
+        entries=entries,
+        inis=inis,
+        leftovers=_retirement_leftovers(tree, retiring, dict_assign),
+        updated_text=_apply_edits(lines, edits),
+    )
+
+
+def _retired_append(model: model_cfg.ModelDownload, retirement: ProfileRetirement) -> str:
+    """The text retirement appends to retired/profiles.py, in that file's plain style."""
+    block = [
+        f"\n# - {model.label} retired {date.today().isoformat()} by model_admin remove --retire-profiles.\n",
+        "PROFILES.update(\n    {\n",
+    ]
+    for name, entry in retirement.entries.items():
+        rendered = pprint.pformat(entry, width=100, sort_dicts=True)
+        block.append(f"        {name!r}: {rendered.replace(chr(10), chr(10) + '        ')},\n")
+    block.append("    }\n)\n")
+    return "".join(block)
+
+
+def _print_retirement(model: model_cfg.ModelDownload, retirement: ProfileRetirement, docs: list[Mention]) -> None:
+    print("\nRetire profiles:")
+    if not retirement.names:
+        print(f"  (no LLAMACPP_PROFILES entry uses {model.label})")
+        return
+    for name in retirement.names:
+        print(f"  profile {name} -> retired/profiles.py")
+    for name in retirement.removed:
+        print(f"  assignment {name} -> retired/profiles.py")
+    for ini in retirement.inis:
+        print(f"  {ini} -> retired/")
+    for line in retirement.leftovers:
+        print(f"  [WARN] leftover: {line}")
+    for item in docs:
+        print(f"  [WARN] doc still mentions it: {display_path(item.path)}:{item.line}")
+
+
+def _move_retired_inis(retirement: ProfileRetirement) -> None:
+    for ini in retirement.inis:
+        source = INI_DIR / ini
+        if source.is_file():
+            RETIRED_INI_DIR.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(source), str(RETIRED_INI_DIR / ini))
+            print(f"[OK] {source} -> {RETIRED_INI_DIR / ini}")
 
 
 def entry_json(model: model_cfg.ModelDownload) -> str:
@@ -266,7 +464,11 @@ def strip_references(
 
 
 def _removal_plan(
-    model: model_cfg.ModelDownload, strip: bool, include_docs: bool, include_tests: bool
+    model: model_cfg.ModelDownload,
+    strip: bool,
+    include_docs: bool,
+    include_tests: bool,
+    retirement: ProfileRetirement | None = None,
 ) -> tuple[list[str], list[tuple[Path, str]], list[Path]]:
     refs, _ = references(model)
     found = mentions(model)
@@ -281,16 +483,33 @@ def _removal_plan(
                 expected[item.path] = expected.get(item.path, 0) + 1
         changed, leftovers = strip_references(model, include_docs, include_tests, expected)
         blockers = [*blockers, *leftovers]
+    if retirement is not None:
+        # - the profile references this move handles are not blockers, and neither are the
+        #   mentions on the lines the retirement itself removes from the profiles file
+        prefixes = ("LLAMACPP_PROFILES[", f"{display_path(PROFILES_PATH)}:", f"{PROFILES_PATH}:")
+        blockers = [line for line in blockers if not line.startswith(prefixes)]
+        if retirement.names:
+            changed.append((PROFILES_PATH, retirement.updated_text))
     return blockers, changed, installed_files(model)
 
 
 def _apply_removal(
-    model: model_cfg.ModelDownload, changed: list[tuple[Path, str]], files: list[Path], stamp: str
+    model: model_cfg.ModelDownload,
+    changed: list[tuple[Path, str]],
+    files: list[Path],
+    stamp: str,
+    retirement: ProfileRetirement | None = None,
 ) -> None:
     for file, updated in changed:
         backup_file(file, stamp)
         file.write_text(updated, encoding="utf-8")
         print(f"[OK] {display_path(file)}")
+    if retirement is not None and retirement.names:
+        backup_file(RETIRED_PROFILES_PATH, stamp)
+        existing = RETIRED_PROFILES_PATH.read_text(encoding="utf-8")
+        RETIRED_PROFILES_PATH.write_text(existing + _retired_append(model, retirement), encoding="utf-8")
+        print(f"[OK] {display_path(RETIRED_PROFILES_PATH)}")
+        _move_retired_inis(retirement)
     home = catalog.entry_home(model.label)
     backup_file(home, stamp)
     removed = catalog.remove_entry(model.label)
@@ -303,6 +522,16 @@ def _apply_removal(
         move_to_trash(file, stamp)
 
 
+def _plan_retirement(model: model_cfg.ModelDownload, retire_profiles: bool) -> ProfileRetirement | None:
+    """The profile retirement a delete-only removal asked for, printed before the plan."""
+    if not retire_profiles:
+        return None
+    retirement = retirement_plan(model, PROFILES_PATH.read_text(encoding="utf-8"), launcher_cfg.LLAMACPP_PROFILES)
+    docs = [item for item in mentions(model) if item.path.suffix == ".md"]
+    _print_retirement(model, retirement, docs)
+    return retirement
+
+
 def command_remove(
     model: model_cfg.ModelDownload,
     apply: bool,
@@ -313,6 +542,7 @@ def command_remove(
     include_tests: bool = False,
     download: bool = False,
     force: bool = False,
+    retire_profiles: bool = False,
 ) -> int:
     if to is not None:
         new = model_for(to)
@@ -320,7 +550,8 @@ def command_remove(
             print("[FAIL] replacement and old model are the same entry")
             return 1
         return command_replace(model, new, apply, include_docs, include_tests, download)
-    blockers, changed, files = _removal_plan(model, strip, include_docs, include_tests)
+    retirement = _plan_retirement(model, retire_profiles)
+    blockers, changed, files = _removal_plan(model, strip, include_docs, include_tests, retirement)
     if strip:
         _print_changes(changed)
     print(f"Remove {model.label}")
@@ -338,7 +569,7 @@ def command_remove(
     if not apply:
         print("\n[Dry run] Re-run with --apply to edit catalog.json and move files to trash.")
         return 0
-    _apply_removal(model, changed, files, str(time.time_ns()))
+    _apply_removal(model, changed, files, str(time.time_ns()), retirement)
     return run_model_sync()
 
 
@@ -581,6 +812,11 @@ def main(argv: list[str] | None = None) -> int:
         "--delete-only", action="store_true", help="Delete without a replacement; rewrite or report references"
     )
     remove.add_argument("--strip-references", action="store_true", help="Delete standalone reference lines in code")
+    remove.add_argument(
+        "--retire-profiles",
+        action="store_true",
+        help="Move matching LLAMACPP_PROFILES entries, their assignments, and their INI to retired/",
+    )
     remove.add_argument("--include-docs", action="store_true", help="Also rewrite maintained Markdown docs")
     remove.add_argument("--include-tests", action="store_true", help="Also rewrite maintained test fixtures")
     remove.add_argument("--download", action="store_true", help="Fetch the replacement first when it is missing")
@@ -616,6 +852,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "remove":
         if args.to is None and not args.delete_only:
             parser.error("choose --to NEW for replacement, or --delete-only for removal")
+        if args.retire_profiles and args.to is not None:
+            parser.error("--retire-profiles needs --delete-only; a replacement rewrites the profiles")
         return command_remove(
             model_for(args.label),
             args.apply,
@@ -625,6 +863,7 @@ def main(argv: list[str] | None = None) -> int:
             include_tests=args.include_tests,
             download=args.download,
             force=args.force,
+            retire_profiles=args.retire_profiles,
         )
     if args.command == "replace":
         old, new = model_for(args.old), model_for(args.new)

@@ -9,6 +9,7 @@ from unittest.mock import ANY, patch
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.types import ModelDownload
+from scripts.launchers.llamacpp.llamacpp_profiles import LLMProfile
 from scripts.tests.shared.paths import CasePaths
 from scripts.tools.maintenance import model_admin
 
@@ -245,3 +246,54 @@ class DigestRecordingTests(unittest.TestCase):
                 self.assertEqual(model_admin.command_digests(apply=False), 0)
         upsert.assert_not_called()
         self.assertIn("[Dry run]", output.getvalue())
+
+
+class ProfileRetirementTests(unittest.TestCase):
+    label = ModelAdminTests.inkling
+
+    def _profiles(self) -> dict[str, LLMProfile]:
+        return {
+            "inkling": LLMProfile(model=self.label, ini="inkling-q3.ini", extra_args={"ctx-size": "32768"}),
+            "other": LLMProfile(model="llamacpp/gemma-4-E4B-it-Q4_0", ini="gemma.ini"),
+        }
+
+    def _text(self) -> str:
+        return (
+            "# - a comment over the base\n"
+            f'BASE = model_base("{self.label}", "inkling-q3.ini")\n'
+            'P32 = with_extra(BASE, **{"ctx-size": "32768"})\n'
+            'OTHER = model_base("llamacpp/gemma-4-E4B-it-Q4_0", "gemma.ini")\n'
+            'LLAMACPP_PROFILES = {"inkling": P32, "other": OTHER}\n'
+            "def helper():\n"
+            "    return BASE\n"
+        )
+
+    def test_plan_removes_matching_assignments_and_reports_helpers(self):
+        model = model_admin.model_for(self.label)
+        plan = model_admin.retirement_plan(model, self._text(), self._profiles())
+        self.assertEqual(plan.names, ("inkling",))
+        self.assertEqual(plan.removed, ("BASE", "P32"))
+        self.assertNotIn("P32 = ", plan.updated_text)
+        self.assertIn("OTHER", plan.updated_text)
+        self.assertIn('"other": OTHER', plan.updated_text)
+        self.assertEqual(plan.entries["inkling"]["ini"], "inkling-q3.ini")
+        self.assertEqual(plan.inis, ("inkling-q3.ini",))
+        self.assertEqual(plan.leftovers, ("helper function helper still references BASE",))
+
+    def test_no_matching_profile_is_a_noop(self):
+        model = model_admin.model_for(self.label)
+        text = self._text()
+        plan = model_admin.retirement_plan(model, text, {})
+        self.assertEqual(plan.names, ())
+        self.assertEqual(plan.updated_text, text)
+
+    def test_remove_retire_profiles_dry_run_prints_the_move_and_writes_nothing(self):
+        model = model_admin.model_for(self.label)
+        before = model_admin.PROFILES_PATH.read_text(encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            model_admin.command_remove(model, apply=False, retire_profiles=True)
+        text = output.getvalue()
+        self.assertIn("profile inkling -> retired/profiles.py", text)
+        self.assertIn("inkling-q3.ini -> retired/", text)
+        self.assertEqual(model_admin.PROFILES_PATH.read_text(encoding="utf-8"), before)
