@@ -53,7 +53,7 @@ class ResidentHttp:
             stdout=self.stream,
             stderr=subprocess.STDOUT,
         )
-        # - a failure from here on is cleaned by the lifecycle that called this start, which stops the
+        # a failure from here on is cleaned by the lifecycle that called this start, which stops the
         #   process and closes the log in its own cleanup phase
         launch_util.assign_process_to_job(self.process.pid)
         wait_ready(self.ready, self.timeout, label=f"Server; log: {self.log}", process=self.process, interval=0.1)

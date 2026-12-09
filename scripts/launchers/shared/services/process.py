@@ -22,7 +22,7 @@ def owned_module_worker(process, module: str):
             args = candidate.cmdline()
             parent = candidate.ppid()
         except psutil.Error:
-            # - a worker that exited between the tree walk and the read is not a candidate
+            # a worker that exited between the tree walk and the read is not a candidate
             continue
         if "-m" in args and args[args.index("-m") + 1 : args.index("-m") + 2] == [module]:
             matches.append((candidate.pid, parent))

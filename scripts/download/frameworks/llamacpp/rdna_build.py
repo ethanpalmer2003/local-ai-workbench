@@ -144,7 +144,7 @@ def setup_rdna_source(
 
     boosts_dir = source.boosts_dir
 
-    # - the patch set comes from a release tarball, so a build records the tag it applied instead of
+    # the patch set comes from a release tarball, so a build records the tag it applied instead of
     #   whatever the branch held when it ran
     temporary = project_cfg.component("shared").cache_dir / "framework_updates"
     temporary.mkdir(parents=True, exist_ok=True)
@@ -224,7 +224,7 @@ def build_rdna(
     env["HIP_PATH"] = str(rocm_path)
     env["LLVM_PATH"] = str(llvm_path)
     env["HIP_PLATFORM"] = "amd"
-    # - the link step embeds a manifest and calls mt.exe, which ships beside rc.exe rather than on PATH
+    # the link step embeds a manifest and calls mt.exe, which ships beside rc.exe rather than on PATH
     sdk_bin = Path(defaults.rc_compiler).parent
     env["PATH"] = f"{rocm_path}\\bin;{llvm_path}\\bin;{sdk_bin};" + env.get("PATH", "")
     env["SCCACHE_DIR"] = str(source.sccache_dir)
@@ -246,7 +246,7 @@ def build_rdna(
         "-DCMAKE_BUILD_TYPE=Release",
     ]
 
-    # - GGML_HIP_ROCWMMA_FATTN is intentionally NOT passed: upstream removed the
+    # GGML_HIP_ROCWMMA_FATTN is intentionally NOT passed: upstream removed the
     #   rocWMMA FA kernel (PR #26046) as obsolete. Fattn-mma-f16.cuh supersedes
     #   it on all relevant AMD hardware, so the flag is a no-op
     configure_cmd.extend(extra_cmake_args)

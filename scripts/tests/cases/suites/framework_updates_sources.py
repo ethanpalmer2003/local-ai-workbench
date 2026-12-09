@@ -25,7 +25,7 @@ from scripts.tests.shared.paths import CasePaths
 
 class FrameworkUpdateSources(unittest.TestCase):
     pi_tool = next(tool for tool in cfg.TOOLS if tool.package == "@earendil-works/pi-coding-agent")
-    # - a manifest the desktop and npm cases feed to the updater
+    # a manifest the desktop and npm cases feed to the updater
     feed_yaml = (
         "version: 0.2.2-rc.1\n"
         "path: https://example.test/deepseek-harness-0.2.2-rc.1-win-x64.exe\n"
@@ -37,14 +37,14 @@ class FrameworkUpdateSources(unittest.TestCase):
     )
 
     def setUp(self):
-        # - Toolchain checks run real executables. The model-free suite forbids starting processes.
+        # Toolchain checks run real executables. The model-free suite forbids starting processes.
         check = patch.object(entry.toolchains, "check", return_value=[])
         check.start()
         self.addCleanup(check.stop)
         apply_toolchains = patch.object(entry.toolchains, "apply", return_value=False)
         apply_toolchains.start()
         self.addCleanup(apply_toolchains.stop)
-        # - a mocked check writes nothing, so its log directory must not land in the real logs folder
+        # a mocked check writes nothing, so its log directory must not land in the real logs folder
         scratch = contextlib.ExitStack()
         self.addCleanup(scratch.close)
         folder = scratch.enter_context(CasePaths(__file__).temporary_directory())
@@ -222,7 +222,7 @@ class FrameworkUpdateSources(unittest.TestCase):
             for tool in cfg.TOOLS
         }
         installed = {path.name for path in project_cfg.FRAMEWORKS_DIR.iterdir() if path.is_dir()}
-        # - Strata updates only inside its own app, so this updater deliberately has no entry for it
+        # Strata updates only inside its own app, so this updater deliberately has no entry for it
         self.assertFalse(installed - covered - {"Strata"})
         self.assertEqual(
             {tool.name for tool in cfg.TOOLS if not tool.in_use},
@@ -375,13 +375,13 @@ class FrameworkUpdateSources(unittest.TestCase):
     def test_hrx_sources_are_parked_and_keep_the_fix_registry_separate(self):
         tools = [tool for tool in cfg.TOOLS if tool.name.startswith("llamacpp/additions/hrx/")]
         self.assertEqual(len(tools), 3)
-        # - HRX is paused, so a routine update skips it instead of cloning the checkout back
+        # HRX is paused, so a routine update skips it instead of cloning the checkout back
         self.assertFalse(any(tool.in_use for tool in tools))
         self.assertTrue(all(tool.deferred_reason for tool in tools))
         self.assertTrue(all(tool.rebuild_required for tool in tools))
 
     def test_an_incomplete_release_falls_back_to_the_last_one_with_the_asset(self):
-        # - a release is visible before all its assets upload, which is how the Vulkan check once failed
+        # a release is visible before all its assets upload, which is how the Vulkan check once failed
         tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/vulkan")
         releases = [
             {"tag_name": "b2", "prerelease": True, "assets": []},
@@ -393,7 +393,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(asset["name"], "llama-b1-bin-win-vulkan-x64.zip")
 
     def test_a_gui_app_compares_the_release_recorded_at_install(self):
-        # - CodeCharta is an Electron app: running it for --version opens a window and times out
+        # CodeCharta is an Electron app: running it for --version opens a window and times out
         tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/codecharta")
         self.assertTrue(tool.marker_version)
         with CasePaths(__file__).temporary_directory() as folder:
@@ -462,7 +462,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "benchmarks/codecharta",
             },
         )
-        # - a parked row is dropped before --only, so nothing here may be parked or it cannot install
+        # a parked row is dropped before --only, so nothing here may be parked or it cannot install
         self.assertEqual({tool.name for tool in tools if not tool.in_use}, set())
 
     def test_aider_polyglot_is_a_snapshot(self):
@@ -536,7 +536,7 @@ class FrameworkUpdateSources(unittest.TestCase):
             self.assertEqual((cache / "data").read_bytes(), b"keep")
 
     def test_merge_and_build_only_sources_are_reported_separately(self):
-        # - rdna carries local patches, so upstream changes need a merge. The rest only have to
+        # rdna carries local patches, so upstream changes need a merge. The rest only have to
         #   be recompiled after an update, which is why they report the source kind plus build.
         self.assertEqual([tool.name for tool in cfg.TOOLS if tool.manual_merge], ["llamacpp/rdna"])
         self.assertEqual(

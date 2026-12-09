@@ -32,7 +32,7 @@ def identity() -> dict[str, Any]:
     }
 
 
-# - Characters per second a real speaker produces. The manifest may tune it per corpus
+# Characters per second a real speaker produces. The manifest may tune it per corpus
 DEFAULT_SPEECH_RATE = {"latin": (9.0, 28.0), "cjk": (2.5, 14.0)}
 
 

@@ -10,9 +10,9 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 
-# - deep enough for the Hugging Face cache layout (root/models--owner--repo/snapshots/<rev>/file)
+# deep enough for the Hugging Face cache layout (root/models--owner--repo/snapshots/<rev>/file)
 DEFAULT_DEPTH = 4
-# - the roots that hold installs and weights, in the order a caller usually wants them
+# the roots that hold installs and weights, in the order a caller usually wants them
 KNOWN_ROOTS = (project_cfg.HF_MODELS_DIR, project_cfg.FRAMEWORKS_DIR)
 
 

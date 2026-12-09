@@ -22,7 +22,7 @@ class LanguageMatrixTests(unittest.TestCase):
         supertonic = rows["Supertonic 3"]
         self.assertEqual(set(supertonic["cells"]), set(cfg.PRACTICE_LANGUAGES))
         self.assertTrue(all(supertonic["cells"][code] for code in cfg.PRACTICE_LANGUAGES))
-        # - Parakeet v3 lists no Japanese, so the cell stays empty rather than guessed
+        # Parakeet v3 lists no Japanese, so the cell stays empty rather than guessed
         self.assertEqual(rows["Parakeet TDT 0.6B v3"]["cells"]["ja"], "")
         self.assertEqual(rows["Parakeet TDT 0.6B v3"]["cells"]["en"], "yes")
 

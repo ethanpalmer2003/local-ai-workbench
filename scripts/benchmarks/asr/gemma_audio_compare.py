@@ -34,7 +34,7 @@ from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
 from scripts.shared.resources import summarize_resources, watch_resources
 
-# - the two runtimes that can serve the same Gemma audio weights. A check measures one arm, a comparison both
+# the two runtimes that can serve the same Gemma audio weights. A check measures one arm, a comparison both
 ENGINES = ("llamacpp", "koboldcpp")
 
 
@@ -116,7 +116,7 @@ def run_arm(
                             lambda body=body: backend.transcribe(body, "application/json")
                         )
                 except RuntimeError as error:
-                    # - one bad clip must not throw away the other arm's measurements
+                    # one bad clip must not throw away the other arm's measurements
                     result["warmups" if index == 0 else "samples"].append(
                         {"clip": clip["id"], "status": "failed", "error": str(error)}
                     )
@@ -190,7 +190,7 @@ def main() -> None:
     for path in (cfg.GEMMA_AUDIO_ASR.model, cfg.GEMMA_AUDIO_ASR.mmproj):
         with path.open("rb") as source:
             integrity[str(path)] = hashlib.file_digest(source, "sha256").hexdigest()
-    # - the catalog owns the recorded identity. A hardcoded digest goes stale when upstream rebuilds
+    # the catalog owns the recorded identity. A hardcoded digest goes stale when upstream rebuilds
     projector = integrity[str(cfg.GEMMA_AUDIO_ASR.mmproj)]
     expected = next((row.sha256 for row in models.MODELS if row.path == cfg.GEMMA_AUDIO_ASR.mmproj), None)
     if expected and projector != expected:

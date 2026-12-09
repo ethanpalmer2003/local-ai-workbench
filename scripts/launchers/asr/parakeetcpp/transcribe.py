@@ -77,7 +77,7 @@ def main() -> int:
             parser.error(f"Missing file: {path}")
     command = _command(args, settings, exe, vad)
     env = os.environ.copy()
-    # - parakeet reads its device from the environment and cannot list devices itself
+    # parakeet reads its device from the environment and cannot list devices itself
     env["PARAKEET_DEVICE"] = "cpu" if args.build == "cpu" else gpu_selection.vulkan_peer_id()
     require_native_execution("Parakeet ASR")
     return subprocess.run(command, env=env, check=False).returncode

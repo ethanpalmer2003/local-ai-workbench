@@ -132,7 +132,7 @@ def _patch_pr(html: str) -> str:
     ):
         html = _replace_once(html, old, new)
     checkbox = '<input title="Narration Streaming" type="checkbox" id="tts_stream">'
-    # - the page is reformatted upstream (blank lines, indentation), so the gap is matched, not spelled
+    # the page is reformatted upstream (blank lines, indentation), so the gap is matched, not spelled
     block = re.compile(re.escape(checkbox) + r"\s*</div>\s*</div>")
     if len(block.findall(html)) != 1:
         raise ValueError("Installed Lite changed; expected one Narration Streaming checkbox block")
@@ -193,7 +193,7 @@ def external_script(endpoint: str, model: str) -> str:
     return f"<script>try{{{assignments}{select}}}catch(e){{}}</script>"
 
 
-# - the branch that offers the external API when nothing is loaded. A future Lite may rename it
+# the branch that offers the external API when nothing is loaded. A future Lite may rename it
 NO_MODEL_BRANCH = (
     "else if(localflag && no_txt_model && !koboldcpp_has_txt2img && !koboldcpp_has_vision && "
     "!koboldcpp_has_whisper && !koboldcpp_has_tts && !is_using_kcpp_with_admin())"
@@ -313,7 +313,7 @@ def main() -> None:
 
 class _KoboldLiteHandler(ProxyHandlerMixin):
     protocol_version = "HTTP/1.1"
-    # - set by run_proxy on the per-run subclass
+    # set by run_proxy on the per-run subclass
     upstream: ClassVar[str] = ""
     assets: ClassVar[dict[str, Path]] = {}
     variant: ClassVar[str] = "local"
@@ -376,13 +376,13 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
         response.raise_for_status()
         seed = self.external
         if seed is not None:
-            # - the page runs in the client's browser, so loopback would point at the phone
+            # the page runs in the client's browser, so loopback would point at the phone
             host = self.headers.get("Host") or "127.0.0.1"
             seed = (f"http://{host}/v1", seed[1])
         try:
             page = patch_lite(response.text, self.variant, seed)
         except ValueError as error:
-            # - a page this build no longer knows is a named 503, not a dropped connection
+            # a page this build no longer knows is a named 503, not a dropped connection
             print(f"[kobold-lite] {error}", flush=True)
             send_bytes(self, 503, str(error).encode(), "text/plain; charset=utf-8")
             return
@@ -391,12 +391,12 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
     def _relay(self, method: str, path: str) -> None:
         body = read_request_body(self)
         if method == "POST" and self.external is not None and path in external_bridge.GENERATE_PATHS:
-            # - the embedded page posts here even with an OpenAI provider configured
+            # the embedded page posts here even with an OpenAI provider configured
             external_bridge.respond(self, self.external[0], path, body)
             return
         target = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}" if path == "/v1/audio/speech" else self.upstream
         if self.external is not None and path.startswith("/v1/") and path != "/v1/audio/speech":
-            # - the no-model arm answers OpenAI requests from llama.cpp, on this same origin
+            # the no-model arm answers OpenAI requests from llama.cpp, on this same origin
             target = self.external[0].removesuffix("/v1")
         engine = self.engine
         if (

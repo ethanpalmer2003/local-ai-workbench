@@ -71,7 +71,7 @@ def prepare(source: strata_pi.StrataConnection, arm: RunPaths) -> strata_pi.Stra
 
 def run_arm(label: str, source: strata_pi.StrataConnection, arm: RunPaths, args: argparse.Namespace) -> dict[str, Any]:
     launch_util.kill_processes_on_ports(cfg.STRATA_SERVICE.port)
-    # - the driver frees the previous engine's VRAM asynchronously. Starting at once loses the expert cache
+    # the driver frees the previous engine's VRAM asynchronously. Starting at once loses the expert cache
     time.sleep(8)
     connection = prepare(source, arm)
     result: dict[str, Any] = {"label": label, "source": str(source.config_path), "status": "running"}
@@ -91,7 +91,7 @@ def run_arm(label: str, source: strata_pi.StrataConnection, arm: RunPaths, args:
         lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{label}" if process.poll() is None else "")
         lifecycle.adopt_prepared(result["startup_seconds"])
 
-        # - the issue discards its first 200-token run: cold expert pages dominate it
+        # the issue discards its first 200-token run: cold expert pages dominate it
         lifecycle.warmup(lambda: request(connection, [{"role": "user", "content": WARMUP_PROMPT}], args.decode_tokens))
         samples = []
         for index in range(args.repeats):

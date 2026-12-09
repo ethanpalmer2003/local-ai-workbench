@@ -51,7 +51,7 @@ def release_notes(release: shared.Release) -> None:
 
 
 def hrx_tools() -> tuple[ToolSpec, ...]:
-    # - a source update is incomplete until the tree is compiled, so the kind is the build
+    # a source update is incomplete until the tree is compiled, so the kind is the build
     return (
         ToolSpec(
             "llamacpp/additions/hrx/llama.cpp",
@@ -97,7 +97,7 @@ def rdna_tools() -> tuple[ToolSpec, ...]:
             rebuild_required=True,
             in_use=False,
         ),
-        # - the patch set tracks its own releases. The RDNA build that consumes it is hand-run and parked
+        # the patch set tracks its own releases. The RDNA build that consumes it is hand-run and parked
         rdna_release.TOOL,
     )
 
@@ -113,7 +113,7 @@ TOOLS = [
         version_regex=r"build (\d+)",
         version_prefix="b",
     ),
-    # - Unsloth's fork is retired: it existed for the root Inkling layout, which mainline now runs
+    # Unsloth's fork is retired: it existed for the root Inkling layout, which mainline now runs
     *rdna_tools(),
     ToolSpec(
         "llamacpp/additions/sccache",

@@ -38,11 +38,11 @@ from scripts.shared.import_graph import ast_parse_text_or_file
 
 MIN_CONFIDENCE = "60"
 ACTIONABLE = re.compile(r": (?:unused (?:function|class)|unreachable code)\b")
-# - data files, not prose: a config under the config tree that a reader would have to name
+# data files, not prose: a config under the config tree that a reader would have to name
 DATA_SUFFIXES = frozenset({".json", ".yaml", ".yml"})
-# - a file a loader finds by walking its folder, so no caller ever names it
+# a file a loader finds by walking its folder, so no caller ever names it
 WALKED = frozenset({"workflows"})
-# - the text that can name a file: code, batch files and docs, never another data file's contents
+# the text that can name a file: code, batch files and docs, never another data file's contents
 REFERENCES = frozenset({".py", ".bat", ".md", ".toml"})
 
 
@@ -68,7 +68,7 @@ def findings(output: str) -> list[str]:
         line = raw.strip()
         if not line or not ACTIONABLE.search(line):
             continue
-        # - a discovered test class is read by the suite, even though no import statement names it
+        # a discovered test class is read by the suite, even though no import statement names it
         if "unused class" in line and is_discovered_test(relative_name(line)):
             continue
         kept.append(line)
@@ -175,7 +175,7 @@ def scoped(python_files: list[str], root: Path | None = None, data_changed: bool
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python file)")
-    # - the orphan half needs the tracked list, which starts a git process. It is opt-in for that reason
+    # the orphan half needs the tracked list, which starts a git process. It is opt-in for that reason
     parser.add_argument("--orphans", action="store_true", help="also report data files no reader names")
     args = parser.parse_args(argv)
     paths = [Path(item) for item in args.paths] or [path for path in maintained_files() if path.suffix == ".py"]
@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         text=True,
         check=False,
     )
-    # - vulture: 0 nothing found, 3 dead code found, 1 invalid input, 2 bad arguments
+    # vulture: 0 nothing found, 3 dead code found, 1 invalid input, 2 bad arguments
     if result.returncode not in (0, 3):
         print(f"[FAIL] vulture could not scan: {(result.stderr or '').strip()[:400] or result.returncode}")
         return 1
@@ -199,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[FAIL] Dead code: {len(found)} finding(s); a definition with no reader is safe to delete")
     if args.orphans:
         orphan_data()
-    # - the orphan half warns only. A data file with no reader never fails the section
+    # the orphan half warns only. A data file with no reader never fails the section
     return 1 if found else 0
 
 

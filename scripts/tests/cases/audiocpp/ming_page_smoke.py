@@ -21,7 +21,7 @@ def main() -> None:
     run = CasePaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
     with report_run(run, "Ming test page / clone / SSE", "audiocpp", settings={"execution_context": context}) as report:
-        # - /test/ redirects to the practice workspace when it runs, and falls back to this proxy's own page
+        # /test/ redirects to the practice workspace when it runs, and falls back to this proxy's own page
         practice = requests.get(f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.port}/test/", timeout=3)
         for path, expected in (
             ("/test/", 200 if practice.status_code == 200 else 307),

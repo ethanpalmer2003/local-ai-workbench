@@ -170,10 +170,10 @@ def start_backend(connection: StrataConnection, log_file: Path | None = None) ->
     python = control / "python" / "python.exe"
     if not python.is_file():
         raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
-    # - the config's own engine switches (WMMA, PREFILL_MMQ, ...) reach the engine
+    # the config's own engine switches (WMMA, PREFILL_MMQ, ...) reach the engine
     engine_env = {str(key): str(value) for key, value in (connection.config.get("env") or {}).items()}
     if str(connection.config.get("backend", "")).lower() == "hip":
-        # - the config's `gpu` is an ordinal. Hiding the iGPU makes the discrete card the only HIP device
+        # the config's `gpu` is an ordinal. Hiding the iGPU makes the discrete card the only HIP device
         engine_env.setdefault("HIP_VISIBLE_DEVICES", str(gpu_selection.rocm_peer_index()))
     return launch_util.launch_process(
         [

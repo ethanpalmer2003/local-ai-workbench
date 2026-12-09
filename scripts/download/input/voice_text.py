@@ -56,9 +56,10 @@ def spell_numbers(s):
 
 
 def clean_text(s):
-    """Normalize a transcript for voice cloning: no filename underscores, plain punctuation,
-    no symbols/emoji/tags, collapsed repeats, digits spelled out. Stage directions like
-    '(sniffs)' are kept here and handled by is_speech() instead."""
+    """Normalize a transcript for voice cloning.
+
+    no filename underscores, plain punctuation, no symbols/emoji/tags, collapsed repeats, digits spelled out. Stage
+    directions like '(sniffs)' are kept here and handled by is_speech() instead."""
     s = str(s).replace("_", "").translate(_TYPO).replace("\u2026", "...")
     s = re.sub(r"<[^>]*>", " ", s)
     s = re.sub(r"[*~#^|\\\U0001F300-\U0001FAFF\u2600-\u27BF]", " ", s)
@@ -80,8 +81,9 @@ _FILLER = re.compile(
 
 def is_speech(text):
     """True if a transcript looks like real speech worth cloning from.
-    Rejects stage directions ('(sniffs)'), clips under MIN_WORDS words, and mostly-filler clips
-    (coughs, 'hmm', grunts)."""
+
+    Rejects stage directions ('(sniffs)'), clips under MIN_WORDS words, and mostly-filler clips (coughs, 'hmm',
+    grunts)."""
     t = str(text).strip()
     if not t or _STAGE_DIRECTION.search(t):
         return False

@@ -29,7 +29,7 @@ class Candidate:
     lookup: int = 24
     minimum: int = 24
     maximum: int = 64
-    # - the confidence gate: drafting stops once the head is this unsure. 0 means ungated
+    # the confidence gate: drafting stops once the head is this unsure. 0 means ungated
     p_min: float = 0.0
 
     def options(self) -> dict[str, str]:
@@ -45,7 +45,7 @@ class Candidate:
         return options
 
 
-# - Three candidates remain: the shipped profile, the legacy settings and the no-ngram anchor, which
+# Three candidates remain: the shipped profile, the legacy settings and the no-ngram anchor, which
 #   is what a regression would show up in. Dropped after measurement rather than re-run each sweep:
 #   amd-deep12 (2x slower generation, no rewrite gain), dense-short (lost on rewrite), amd-min24 (the
 #   bare defaults) and amd-mtp1 (faster, rejected for its accuracy trade, not a speed question).
@@ -80,7 +80,7 @@ class Workload:
     prompt: str
     requested_depth: int = 0
     expected: str | None = None
-    # - a rewrite reproduces a function, so it needs room the shared output budget does not give
+    # a rewrite reproduces a function, so it needs room the shared output budget does not give
     output_tokens: int = 0
 
 
@@ -147,7 +147,7 @@ def workload_context(base: str, settings: Settings, cache: dict[int, str]) -> st
 def workloads(base: str, settings: Settings, round_index: int, cache: dict[int, str]) -> list[Workload]:
     context = workload_context(base, settings, cache)
     target = source_block(9000 + round_index)
-    # - the function to edit comes last, because a raw completion continues whatever the prompt ends
+    # the function to edit comes last, because a raw completion continues whatever the prompt ends
     #   with: the model carried on writing the reference file instead of editing the function
     return [
         Workload(
@@ -207,7 +207,7 @@ def measure_workload(
                 "seed": 42,
                 "cache_prompt": False,
                 "ignore_eos": workload.expected is None,
-                # - no stop sequence: a raw completion echoes the instruction, so a stop on code shape
+                # no stop sequence: a raw completion echoes the instruction, so a stop on code shape
                 #   cuts before the function. The grader reads only the function and the token budget
                 #   bounds the rest.
                 "stop": [],
@@ -286,7 +286,7 @@ def main() -> None:
     parser.add_argument("--output-tokens", type=int, default=128)
     parser.add_argument("--candidates", nargs="+", choices=[candidate.name for candidate in CANDIDATES])
     parser.add_argument("--profile", default="inkling", help="llama.cpp profile to run under")
-    # - a profile is a model contract. The build is the engine, so the two are chosen apart
+    # a profile is a model contract. The build is the engine, so the two are chosen apart
     parser.add_argument("--build", help="llama.cpp build name, for example rocm-lemonade; default is the rolling one")
     parser.add_argument("--mtp-depths", nargs="+", type=int, help="sweep spec-draft-n-max over these depths")
     parser.add_argument("--mtp-p-mins", nargs="+", type=float, help="sweep spec-draft-p-min over these gates")

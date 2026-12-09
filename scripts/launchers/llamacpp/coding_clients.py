@@ -47,10 +47,10 @@ def prepare_ohmypi(
     models_path.write_text(yaml.safe_dump(models, sort_keys=False), encoding="utf-8")
     env = os.environ.copy()
     env["PI_CODING_AGENT_DIR"] = str(client.agent_dir)
-    # - OMP joins this directory name to homedir, even for an absolute value
+    # OMP joins this directory name to homedir, even for an absolute value
     env["PI_CONFIG_DIR"] = os.path.relpath(client.agent_dir.parent, Path.home())
     env["OMP_PROFILE"] = ""
-    # - the compiled native loader uses XDG_DATA_HOME independently of PI_CONFIG_DIR
+    # the compiled native loader uses XDG_DATA_HOME independently of PI_CONFIG_DIR
     data_dir = client.agent_dir.parent / "data"
     (data_dir / "omp").mkdir(parents=True, exist_ok=True)
     env["XDG_DATA_HOME"] = str(data_dir)

@@ -14,11 +14,11 @@ from scripts.download.frameworks.asr import whispercpp
 from scripts.shared import consent
 from scripts.shared.tables import render_table
 
-# - a source build is minutes of compiler work, so it asks before it starts
+# a source build is minutes of compiler work, so it asks before it starts
 BUILD_SECONDS = 900
-# - a foreground build that outlives this bound is a hang, not a slow compiler
+# a foreground build that outlives this bound is a hang, not a slow compiler
 BUILD_LIMIT_SECONDS = 3600
-# - what each target last built, so a source update can be told apart from a current binary
+# what each target last built, so a source update can be told apart from a current binary
 BUILD_STATE = project_cfg.component("shared").cache_dir / "framework_builds.json"
 
 HRX_ROOT = project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx"
@@ -40,11 +40,11 @@ class BuildTarget:
     command: tuple[str, ...]
     cwd: Path
     note: str = ""
-    # - a deferred build only runs when it is named, so a plain build never starts a test arm
+    # a deferred build only runs when it is named, so a plain build never starts a test arm
     deferred: bool = False
-    # - a target whose checkout is chosen at build time names its own commit instead of a fixed path
+    # a target whose checkout is chosen at build time names its own commit instead of a fixed path
     commit: Callable[[], str | None] | None = None
-    # - the build command clones its own checkout, so a missing source is a starting point, not a fault
+    # the build command clones its own checkout, so a missing source is a starting point, not a fault
     clones_source: bool = False
 
     @property
@@ -259,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.build:
         check(selected)
         return 0
-    # - a plain build leaves the deferred arms alone. Naming one with --only runs it
+    # a plain build leaves the deferred arms alone. Naming one with --only runs it
     to_build = selected if args.only else buildable(selected)
     if len(to_build) != len(selected):
         names = ", ".join(target.name for target in selected if target not in to_build)

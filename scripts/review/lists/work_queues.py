@@ -36,7 +36,7 @@ AUTHORIZATION = "authorization"
 DECISION = "decision"
 EXTERNAL = "external condition"
 NEEDS = (SELF, AUTHORIZATION, DECISION, EXTERNAL)
-# - per document section. The test holds this mapping to the headings each file carries,
+# per document section. The test holds this mapping to the headings each file carries,
 #   so a renamed or new section fails until it is classified here
 SECTION_NEEDS: dict[str, dict[str, str]] = {
     "notes/TODO.md": {
@@ -50,7 +50,7 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
     "notes/OPEN-QUESTIONS.md": {"Unresolved": DECISION, "Superseded": SELF, "Deferred": EXTERNAL},
     "notes/UPSTREAM-INDEX.md": {"No rebuild": SELF, "Rebuild, implemented": SELF, "Rebuild, deferred": EXTERNAL},
 }
-# - the two data files park on a revisit condition, never on a request made to the user
+# the two data files park on a revisit condition, never on a request made to the user
 FILE_NEEDS = {"scripts/config/shared/deferred.yaml": EXTERNAL, "scripts/config/shared/inference_engines.yaml": EXTERNAL}
 
 

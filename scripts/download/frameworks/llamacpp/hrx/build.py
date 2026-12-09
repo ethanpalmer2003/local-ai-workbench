@@ -112,7 +112,7 @@ def configure_llamacpp(cmake: str, paths: RunPaths) -> None:
             f"-DCMAKE_PROJECT_INCLUDE={Path(__file__).with_name('packages.cmake')}",
             f"-Dhrx_DIR={staged / 'lib' / 'cmake' / 'hrx'}",
             f"-Dloomc_DIR={staged / 'lib' / 'cmake' / 'loomc'}",
-            # - the API benchmark serves no web UI, and the asset check needs files this checkout lacks
+            # the API benchmark serves no web UI, and the asset check needs files this checkout lacks
             "-DLLAMA_BUILD_UI=OFF",
             "-DLLAMA_USE_PREBUILT_UI=OFF",
         ],
@@ -167,10 +167,10 @@ def build(paths: RunPaths, jobs: int) -> None:
             str(jobs),
         ]
 
-    # - every step runs inside the Visual Studio environment: a configure re-run needs cl and ml64
+    # every step runs inside the Visual Studio environment: a configure re-run needs cl and ml64
     env = native_build.visual_studio_environment()
     run_step("rocr-build", compile_targets("rocr", ["hsa-runtime64"]), paths, env)
-    # - Current upstream's descriptor generators consume this file without a reliable VS build-order edge.
+    # Current upstream's descriptor generators consume this file without a reliable VS build-order edge.
     run_step(
         "hrx-contracts", compile_targets("hrx", ["loom_target_arch_amdgpu_contracts_contract_tables_gen"]), paths, env
     )
@@ -214,7 +214,7 @@ def stage_candidate(paths: RunPaths) -> Path:
     candidate = paths.temp / "bin"
     probe_source = Path(hrx_tensor_probe.__file__).with_suffix(".cpp")
     if not probe_source.is_file():
-        # - the probe source is not tracked. Reuse the built one rather than break the candidate
+        # the probe source is not tracked. Reuse the built one rather than break the candidate
         built = HRX_ROOT / "runtime/hrx-tensor-probe.exe"
         if not built.is_file():
             raise RuntimeError(f"Tensor probe source and installed probe are both missing: {probe_source}")

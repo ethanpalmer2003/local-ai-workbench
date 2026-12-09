@@ -31,7 +31,7 @@ from scripts.launchers.proxy_util import (
 
 class _AsrProxyHandler(ProxyHandlerMixin):
     protocol_version = "HTTP/1.1"
-    # - set by run_proxy on the per-run subclass
+    # set by run_proxy on the per-run subclass
     engine: ClassVar[Any]
     runtime: ClassVar[Any] = None
     controls: ClassVar[Any] = None
@@ -168,7 +168,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             payload = json.loads(body)
             if not isinstance(payload, dict) or not isinstance(payload.get("options", {}), dict):
                 raise ValueError("Speech request and options must be JSON objects")
-            # - a named model or a comparison is the test view's direct request. The practice defaults
+            # a named model or a comparison is the test view's direct request. The practice defaults
             #   would rewrite its model and delivery, so it is relayed untouched
             named = payload.get("model")
             direct = payload.get("_comparison") is True or bool(named and named != practice_models.tts_spec()["id"])
@@ -197,7 +197,7 @@ def run_proxy(
     speech_upstream: str | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     controls: Selection | None = None,
-    # - the route tests pass their own runtime double, so this stays the shape run_proxy itself needs
+    # the route tests pass their own runtime double, so this stays the shape run_proxy itself needs
     runtime: object | None = None,
 ) -> bool:
     sessions = live.Sessions(engine)

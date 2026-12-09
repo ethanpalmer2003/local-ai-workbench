@@ -11,7 +11,7 @@ QUICK = 32768
 REPO_LIGHT = 131072
 REPO_MEDIUM = 262144
 REPO_HEAVY = 524288
-# - the whole-repo value in use, and the floor the bug-hunt benchmark needs
+# the whole-repo value in use, and the floor the bug-hunt benchmark needs
 REPO_WORK = REPO_LIGHT
-# - the steps a run can pick without editing a profile
+# the steps a run can pick without editing a profile
 LADDER = (QUICK, REPO_LIGHT, REPO_MEDIUM, REPO_HEAVY)

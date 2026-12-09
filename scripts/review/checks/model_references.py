@@ -11,7 +11,7 @@ from scripts.config.audiocpp import server as audiocpp_server
 from scripts.config.models import api as models
 from scripts.launchers import launcher_config as cfg
 
-# - code that consumes a model asks the catalog. A literal file link here would be a second owner
+# code that consumes a model asks the catalog. A literal file link here would be a second owner
 LINK_ROOTS = ("launchers", "benchmarks", "tools")
 MODEL_FILE_URL = re.compile(r"https://huggingface\.co/[\w.\-]+/[\w.\-]+/(?:resolve|blob)/")
 

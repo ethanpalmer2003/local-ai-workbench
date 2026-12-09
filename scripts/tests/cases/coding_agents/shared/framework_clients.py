@@ -25,7 +25,7 @@ class FrameworkClients(unittest.TestCase):
             self.assertIn("Verifier exceeded", log.read_text(encoding="utf-8"))
 
     def test_reasoning_effort_comes_from_the_profile_not_a_global(self):
-        # - no profile is named, so no layer sets an effort and the template's own default applies
+        # no profile is named, so no layer sets an effort and the template's own default applies
         command = llamacpp.LlamaConfig().build_cmd(Path("reasoning-test.log"))
         self.assertNotIn("--reasoning-effort", command)
         for overrides, expected in (({"reasoning-effort": "low"}, "low"), ({"reasoning-effort": "high"}, "high")):

@@ -29,7 +29,7 @@ def _transform(payload: dict[str, object]) -> dict[str, object]:
     payload["prompt"] = cfg.SDCPP_PROXY_PROMPT.build(prompt)
     print(f"[sdcpp-proxy] wrapped prompt: {payload['prompt'][:100]}...")
 
-    # - fill in any generation params the request left out (or left null)
+    # fill in any generation params the request left out (or left null)
     for key, value in cfg.SDCPP_REQUEST_DEFAULTS.items():
         if key not in payload or payload[key] is None:
             payload[key] = value

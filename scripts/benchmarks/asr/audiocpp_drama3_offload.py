@@ -96,7 +96,7 @@ def _expert_bytes(tensors: list[tuple[int, str]], total: int) -> list[int]:
 
 
 def weight_estimates() -> dict[str, Any]:
-    # - Tensor offsets include alignment padding. Do not read tensor payloads.
+    # Tensor offsets include alignment padding. Do not read tensor payloads.
     with MODEL.open("rb") as stream:
         count, alignment, original_names = _gguf_header(stream)
         tensors = _gguf_tensors(stream, count, original_names)
@@ -333,7 +333,7 @@ def _page_server() -> http.server.ThreadingHTTPServer:
 
 
 def serve(layers: int, run: RunPaths) -> None:
-    # - Lazy loading keeps unselected catalog models unloaded.
+    # Lazy loading keeps unselected catalog models unloaded.
 
     if any(listening(port) for port in (8888, 18886, PORT)):
         raise RuntimeError("Audio proxy/test port occupied; reuse or stop the existing session explicitly")

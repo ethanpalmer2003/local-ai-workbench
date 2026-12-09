@@ -63,7 +63,7 @@ class ImportRewriteTests(unittest.TestCase):
         )
 
     def test_a_module_that_moved_to_another_package_is_imported_from_the_new_one(self):
-        # - naming the module by its old package would leave an import that no longer resolves
+        # naming the module by its old package would leave an import that no longer resolves
         rewritten = self._rewritten("from scripts.old import a\n", "scripts/old/a.py", "scripts/new/b.py")
         self.assertEqual(rewritten, "from scripts.new import b\n")
 
@@ -173,7 +173,7 @@ class CollapseTests(unittest.TestCase):
             (root / "scripts" / "caller.py").write_text(
                 "from scripts.use import impl\nfrom scripts.use.impl import VALUE\n", encoding="utf-8"
             )
-            # - the model-free suite forbids a real process. Git is never asked here
+            # the model-free suite forbids a real process. Git is never asked here
             with patch.object(
                 rename_path.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, stdout="", stderr="")
             ):
@@ -212,7 +212,7 @@ class ScanScopeTests(unittest.TestCase):
         self.assertFalse(
             [str(path) for path in scanned if watched & set(path.parts)], "a workspace tree is never a source"
         )
-        # - a whole-workspace walk is the way this tool goes from a fifth of a second to minutes
+        # a whole-workspace walk is the way this tool goes from a fifth of a second to minutes
         self.assertLess(len(scanned), 10_000, "scan grew past the maintained source tree")
 
 

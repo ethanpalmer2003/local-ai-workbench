@@ -160,7 +160,7 @@ def run_agent(sandbox: Sandbox, args: argparse.Namespace, output: RunPaths) -> d
                     process.wait(timeout=10)
         return code, timed_out
 
-    # - the agent is a whole process with no observable startup/load/inference boundary, which is the
+    # the agent is a whole process with no observable startup/load/inference boundary, which is the
     #   case the shared cold-process contract exists for. It keeps one timing owner and still reports
     #   elapsed seconds per case
     (returncode, timed_out), timing = measure_cold_process(run_agent)

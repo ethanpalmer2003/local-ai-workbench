@@ -49,7 +49,7 @@ def monitor_process(
             launcher_pid=launcher_pid,
             cpu_ram=summarize_resources(samples),
             gpu=gpu.summary(),
-            # - a guard kill is the run's outcome, so the summary names it rather than leaving it in one sample
+            # a guard kill is the run's outcome, so the summary names it rather than leaving it in one sample
             guard_abort=next((sample["abort"] for sample in samples if "abort" in sample), None),
         )
 

@@ -9,7 +9,7 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 
-# - origin records live in one hidden folder per day, so entry listings and globs never see them
+# origin records live in one hidden folder per day, so entry listings and globs never see them
 ORIGIN_DIR = ".origins"
 
 
@@ -59,7 +59,7 @@ def _write_origin(archived: Path, source: Path, root: Path, kind: str, reason: s
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     except OSError as error:
-        # - the bytes moved. Failing after that would hide where they are
+        # the bytes moved. Failing after that would hide where they are
         print(f"[WARN] archived {source.name} without an origin record: {error}")
 
 
@@ -77,7 +77,7 @@ def archive_path(path: Path, root: Path, reason: str = "") -> Path | None:
     if not path.exists():
         return None
     if path.is_dir() and not any(path.iterdir()):
-        # - an empty directory holds nothing worth keeping, so it is removed rather than archived
+        # an empty directory holds nothing worth keeping, so it is removed rather than archived
         path.rmdir()
         return None
     kind = "directory" if path.is_dir() else "file"

@@ -164,7 +164,7 @@ def installed_files(model: model_cfg.ModelDownload) -> list[Path]:
     found = [path for path in expected if path.is_file()]
     if found:
         return found
-    # - First shard may already be gone. Still collect any surviving shards.
+    # First shard may already be gone. Still collect any surviving shards.
     return sorted(target.parent.glob(f"{prefix}-*-of-*.gguf")) if target.parent.is_dir() else []
 
 
@@ -206,7 +206,7 @@ def run_model_sync() -> int:
     if result.stderr.strip():
         print(result.stderr.strip(), file=sys.stderr)
     if result.returncode and "[FAIL]" not in (result.stdout + result.stderr):
-        # - unreferenced personal files are warnings, not a failed removal
+        # unreferenced personal files are warnings, not a failed removal
         print("[WARN] model sync reported warnings only; the change is complete", file=sys.stderr)
         return 0
     return result.returncode
@@ -315,7 +315,7 @@ def _removal_plan(
         changed, leftovers = strip_references(model, include_docs, include_tests, expected)
         blockers = [*blockers, *leftovers]
     if retirement is not None:
-        # - the profile references this move handles are not blockers, and neither are the
+        # the profile references this move handles are not blockers, and neither are the
         #   mentions on the lines the retirement itself removes from the profiles file
         prefixes = ("LLAMACPP_PROFILES[", f"{display_path(PROFILES_PATH)}:", f"{PROFILES_PATH}:")
         blockers = [line for line in blockers if not line.startswith(prefixes)]

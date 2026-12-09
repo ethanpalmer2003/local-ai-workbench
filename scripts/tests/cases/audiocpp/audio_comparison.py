@@ -34,7 +34,7 @@ class AudioComparison(unittest.TestCase):
             self.assertEqual(value["response_format"], "pcm")
 
     def test_a_named_voice_model_reports_its_own_default(self):
-        # - a clone model answers with the configured voice, so the expectation reads the same owner
+        # a clone model answers with the configured voice, so the expectation reads the same owner
         clone_voice = cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
         for model, mode, voice, clone, instruction, guidance in (
             ("audiocpp/supertonic-3-q8_0", "builtin", "F1", False, None, None),
@@ -154,7 +154,7 @@ class AudioComparison(unittest.TestCase):
                 patch.object(cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("test-voice", "other-voice")),
                 patch.dict(cfg.AUDIOCPP_SERVER_ARGS, {"config": str(config)}),
                 patch.object(audiocpp_catalog, "_voice_refs", return_value={"test-voice": Path("voice.wav")}),
-                # - the fixture's placeholder files carry no model spec, so the packaging answer is supplied
+                # the fixture's placeholder files carry no model spec, so the packaging answer is supplied
                 patch.object(audiocpp_catalog, "_accepts_reference", return_value=True),
                 patch.object(audiocpp_catalog, "_declares_voice_presets", return_value=False),
             ):

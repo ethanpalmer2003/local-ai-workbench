@@ -28,7 +28,7 @@ class FrameworkBuilds(unittest.TestCase):
         )
         self.assertEqual([target.name for target in build_all.buildable(build_all.targets(["audiocpp"]))], [])
         self.assertEqual([target.name for target in build_all.targets(["audiocpp"])], ["audiocpp"])
-        # - a deferred build still runs when it is named
+        # a deferred build still runs when it is named
         self.assertEqual([target.name for target in build_all.targets(["hrx"])], ["hrx"])
 
     def test_the_audiocpp_build_compiles_the_current_checkout_without_moving_it(self):

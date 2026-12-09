@@ -22,7 +22,7 @@ def _digraph(edges: dict[str, tuple[str, ...]]) -> networkx.DiGraph[str]:
     return graph
 
 
-# - one unpushed commit as the reuse tests script it: sha, tree, changed paths
+# one unpushed commit as the reuse tests script it: sha, tree, changed paths
 CommitSpec = tuple[str, str, list[str]]
 
 
@@ -118,7 +118,7 @@ class CommitReuseTests(unittest.TestCase):
                 ],
             )
             commits = [("c1", "t1", ["notes/a.md"]), ("c2", "t2", ["scripts/b.py"])]
-            # - the Python commit reaches duplicates and layout, so only spelling survives from the first
+            # the Python commit reaches duplicates and layout, so only spelling survives from the first
             #   commit, and local state is never carried to push
             self.assertEqual(
                 self._sections(folder, ["notes/a.md", "scripts/b.py"], commits), {"spelling", "lint", "layout"}
@@ -155,7 +155,7 @@ class GateScopeTests(unittest.TestCase):
     def test_a_batch_rename_needs_only_the_tree_wide_sections(self):
         from scripts.review.__main__ import touched_sections
 
-        # - a personal name may ride in any file type, so the privacy scan never narrows to Python
+        # a personal name may ride in any file type, so the privacy scan never narrows to Python
         self.assertEqual(
             touched_sections(["bat/checks/test_full.bat"]),
             {"layout", "docs", "single-owner tokens", "private data", "package markers"},
@@ -184,7 +184,7 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "_prune_after_run"),
             patch.object(gate, "report_sections", return_value=0),
         ):
-            # - dead code is a push-stage section, so only a push hands it the change set
+            # dead code is a push-stage section, so only a push hands it the change set
             gate.touched_gate([], ["scripts/gone.py", "scripts/live.py"], pushing=True)
         sections = runner.call_args.args[0]
         dead = next(section for section in sections if section.name == "dead code")
@@ -235,7 +235,7 @@ class GateScopeTests(unittest.TestCase):
             gate.touched_gate([], ["scripts/a.py"], pushing=True)
         self.assertNotIn("[DEFER]", printed.getvalue())
         names = {section.name for section in runner.call_args.args[0]}
-        # - both push-only sections are here, and so is the environment
+        # both push-only sections are here, and so is the environment
         self.assertEqual(names & gate.PUSH_ONLY_SECTIONS, {"dead code", "types"})
         self.assertTrue(names >= gate.ENV_SECTIONS)
 
@@ -348,7 +348,7 @@ class GateScopeTests(unittest.TestCase):
 
         with patch.object(file_sets, "git_text", side_effect=git_text):
             self.assertEqual(file_sets.staged_since_head(), ["scripts/added.py", "scripts/gone.py", "scripts/live.py"])
-        # - the index against `HEAD`, with renames split so a deletion is still visible
+        # the index against `HEAD`, with renames split so a deletion is still visible
         self.assertEqual(calls, [("diff", "--cached", "--name-only", "--no-renames")])
 
     def test_the_uncommitted_change_set_ignores_unpushed_commits(self):

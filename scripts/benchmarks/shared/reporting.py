@@ -116,7 +116,8 @@ def record_inputs(
     corpus: dict[str, Any] | None = None,
 ) -> None:
     """Stamp a run with the frameworks it started and the model files it read.
-    - a producer passes the component keys and paths it actually used. Labels stay short
+
+    - a producer passes the component keys and paths it actually used. Labels stay short.
     """
     report.record_provenance(
         models=[provenance.file_identity(label, Path(path)) for label, path in (models or {}).items()],

@@ -85,9 +85,10 @@ def _image_ext(data: bytes) -> str:
 
 
 def save_generated_images(response: dict[str, object], request: dict[str, object]) -> None:
-    """Proxy on_response hook:
-    - write returned images to cfg.SDCPP_OUT_DIR (optional setting, blank disables)
-    - bytes are saved as-is, so the extension follows the format the server actually returned
+    """Proxy on_response hook.
+
+    - write returned images to cfg.SDCPP_OUT_DIR (optional setting, blank disables) - bytes are saved as-is, so the
+    extension follows the format the server actually returned.
     """
     if not cfg.SDCPP_SAVE_OUTPUTS or request.get("_skip_save"):
         return
@@ -109,10 +110,10 @@ def save_generated_images(response: dict[str, object], request: dict[str, object
 
 
 def run_saving_proxy(extra_args: list[str] | None = None) -> None:
-    """Pass-through proxy for standalone mode when SDCPP_OUT_DIR is set:
-    - the raw server moves to the internal port
-    - the proxy re-serves the public port untouched, writing each generated image to SDCPP_OUT_DIR
-    - the raw binary has no output option of its own to hook
+    """Pass-through proxy for standalone mode when SDCPP_OUT_DIR is set.
+
+    - the raw server moves to the internal port: the proxy re-serves the public port untouched, writing each
+    generated image to SDCPP_OUT_DIR, because the raw binary has no output option of its own to hook.
     """
     port = cfg.SDCPP_SERVICE.port
     internal_port = cfg.SDCPP_SERVICE.internal_port

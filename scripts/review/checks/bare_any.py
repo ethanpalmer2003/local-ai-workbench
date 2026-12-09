@@ -21,7 +21,7 @@ def bare_any(path: Path) -> list[tuple[str, int, str]]:
     try:
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
-        # - a caller can hand in a scratch file, and the report still has to name it
+        # a caller can hand in a scratch file, and the report still has to name it
         relative = path.as_posix()
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))

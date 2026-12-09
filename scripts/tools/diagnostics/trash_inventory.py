@@ -49,7 +49,7 @@ def _row(day: str, name: str, source: str, reason: str, path: Path, deletes: str
 
 
 def _cleanup_rows(day: str, folder: Path, deletes: str, sizes: bool) -> list[Entry]:
-    # - cleanup keeps the source path in its layout, and one row per area is enough to judge the day
+    # cleanup keeps the source path in its layout, and one row per area is enough to judge the day
     return [
         _row(day, child.name, "-", "superseded evidence", child, deletes, sizes) for child in sorted(folder.iterdir())
     ]

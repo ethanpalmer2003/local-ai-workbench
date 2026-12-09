@@ -9,7 +9,7 @@ from scripts.shared.file_sets import tracked_files
 
 OWNER = "scripts/config/local_overlay.py"
 DECLARES_PATHS = "scripts/config/project_config.py"
-# - the check names the patterns it looks for, and the overlay test sets the variables on purpose
+# the check names the patterns it looks for, and the overlay test sets the variables on purpose
 SELF_REFERENTIAL = {
     OWNER,
     "scripts/review/checks/overlay_access.py",

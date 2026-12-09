@@ -57,7 +57,7 @@ def inline(paths: list[Path] | None = None) -> list[str]:
             try:
                 found.append(path.relative_to(project_cfg.BASE_DIR).as_posix())
             except ValueError:
-                # - a caller can hand in a scratch file outside the repository
+                # a caller can hand in a scratch file outside the repository
                 found.append(path.as_posix())
     return found
 

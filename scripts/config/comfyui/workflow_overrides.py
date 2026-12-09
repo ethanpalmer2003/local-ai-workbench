@@ -132,7 +132,7 @@ def _prompt_targets(graph: dict[str, Any]) -> dict[str, str]:
 def _apply_prompt(graph: dict[str, Any], key: str, replace_text: str | None, append_text: str | None) -> None:
     current = graph[key]["inputs"].get("text")
     if not isinstance(current, str):
-        # - the API graph omits untouched widget text, so only a replacement is possible
+        # the API graph omits untouched widget text, so only a replacement is possible
         if replace_text is None:
             return
         current = ""

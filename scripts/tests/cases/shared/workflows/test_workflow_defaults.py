@@ -12,23 +12,23 @@ from scripts.launchers.llamacpp import chat_models
 
 class WorkflowDefaultsTests(unittest.TestCase):
     def test_chat_profile_owns_the_kobold_and_breeze_defaults(self):
-        # - the overlay may replace the model, voice and instruction. The wiring must not change
+        # the overlay may replace the model, voice and instruction. The wiring must not change
         self.assertEqual(cfg.KOBOLD_CHAT.framework, "koboldcpp")
         self.assertIsNone(cfg.KOBOLD_CHAT.asr_engine)
-        # - the proxy derives its default voice from this stack. A resolved clip reference means cloning
+        # the proxy derives its default voice from this stack. A resolved clip reference means cloning
         self.assertEqual(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value, cfg.KOBOLD_CHAT.tts_voice)
         self.assertTrue(cfg.KOBOLD_CHAT.llm_model.startswith("koboldcpp/"))
         self.assertEqual(cfg.KOBOLD_CHAT.tts_model, cfg.AUDIOCPP_SERVICE.model)
         self.assertIn(cfg.KOBOLD_CHAT.tts_model, cfg.BREEZE_MODELS)
         self.assertEqual(cfg.KOBOLDCPP_SERVICE.model, cfg.KOBOLD_CHAT.llm_model)
-        # - the character chat never transcribes, so its stack starts with no engine and no Whisper
+        # the character chat never transcribes, so its stack starts with no engine and no Whisper
         self.assertIsNone(cfg.KOBOLDCPP_SERVICE.transcription_engine)
         self.assertEqual(cfg.AUDIOCPP_SERVICE.voice, cfg.KOBOLD_CHAT.tts_voice)
         self.assertEqual(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value, cfg.KOBOLD_CHAT.tts_voice)
 
     def test_language_practice_profile_owns_the_gemma_supertonic_and_asr_defaults(self):
         self.assertEqual(cfg.LANGUAGE_PRACTICE.framework, "llamacpp")
-        # - Practice needs microphone turns and captions, so it streams from AudioCpp. The shared
+        # Practice needs microphone turns and captions, so it streams from AudioCpp. The shared
         #   transcription gateway keeps llama.cpp, whose one-shot request is faster on the same model.
         self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.AsrStartupEngine.QWEN3_AUDIOCPP)
         self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.QWEN3_ASR)

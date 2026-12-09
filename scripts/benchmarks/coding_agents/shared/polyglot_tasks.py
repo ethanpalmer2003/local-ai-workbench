@@ -16,7 +16,7 @@ def load_tasks() -> tuple[CodingTask, ...]:
         }
         instructions = (folder / ".docs/instructions.md").read_text(encoding="utf-8")
         if name == "transpose":
-            # - optional reference triggers LittleCoder's research classifier on this offline task
+            # optional reference triggers LittleCoder's research classifier on this offline task
             instructions = instructions.replace("See [transpose][].", "").replace(
                 "[transpose]: https://en.wikipedia.org/wiki/Transpose", ""
             )

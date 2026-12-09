@@ -25,7 +25,7 @@ PROXY_SERVICES = [
 
 LOG_DIR = project_cfg.component("koboldcpp").logs_dir
 
-# - a backend this stack started: its label and the process it owns
+# a backend this stack started: its label and the process it owns
 Running = tuple[str, subprocess.Popen[Any]]
 
 
@@ -48,7 +48,7 @@ def _service_config() -> dict[str, Any]:
 def _server_options(usage_profile: str, embedded_whisper: bool = False) -> dict[str, Any]:
     options = {**cfg.KOBOLDCPP_KCPPS_ARGS, **model_overrides(usage_profile)}
     if not embedded_whisper and cfg.KOBOLDCPP_SERVICE.transcription_engine != cfg.AsrStartupEngine.EMBEDDED:
-        # - Only the embedded engine loads Kobold's own Whisper model. Every other setting either owns
+        # Only the embedded engine loads Kobold's own Whisper model. Every other setting either owns
         #   its own process or turns transcription off, so the flag is dropped and the config's empty
         #   whispermodel keeps the weight unloaded.
         options["whispermodel"] = None
@@ -63,7 +63,7 @@ def _server_options(usage_profile: str, embedded_whisper: bool = False) -> dict[
 
 def _model_config(options: dict[str, Any], no_model: bool) -> Path:
     if no_model:
-        # - the UI runs without weights. Llama.cpp serves the model
+        # the UI runs without weights. Llama.cpp serves the model
         options.pop("model", None)
         return external_llm.no_model_config()
     options["model"] = str(cfg.kobold_chat_model_path())
@@ -163,7 +163,7 @@ def print_summary(log_path: Path, usage_profile: str = "standalone") -> None:
 
 
 def open_streaming_ui() -> None:
-    # - Keep the original browser-storage origin. Wait for the proxied page,
+    # Keep the original browser-storage origin. Wait for the proxied page,
     #   since the proxy health endpoint can answer before Kobold has loaded.
     url = f"http://localhost:{cfg.KOBOLDCPP_SERVICE.streaming_ui_port}{cfg.KOBOLDCPP_SERVICE.streaming_ui_path}"
     backend_url = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
@@ -184,7 +184,7 @@ def open_streaming_ui() -> None:
 def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usage_profile: str) -> None:
     for name, script, title, service in PROXY_SERVICES:
         if name == "Audiocpp" and cfg.KOBOLDCPP_SERVICE.transcription_engine in cfg.AUDIOCPP_ASR_ENGINES:
-            # - both AudioCpp recognizers load the practice TTS beside themselves, so speech shares them
+            # both AudioCpp recognizers load the practice TTS beside themselves, so speech shares them
             continue
         if name == "Audiocpp" and speech.selected():
             if backend_running(service.internal_port):
@@ -215,7 +215,7 @@ def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usa
             continue
         if service.enabled and service.mode == cfg.ServiceMode.PROXY:
             print(f"Starting {name} proxy...")
-            # - DEPENDENT: kobold is a supervisor, so its exit (any reason)
+            # DEPENDENT: kobold is a supervisor, so its exit (any reason)
             #   tears the children down via the job object. No manual kill
             #   loop needed
             processes.append(

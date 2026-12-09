@@ -6,7 +6,7 @@ from pathlib import Path
 
 from scripts.shared import file_sets
 
-# - the pinned corpus quotes third-party transcript text verbatim, so its references are data, not our prose
+# the pinned corpus quotes third-party transcript text verbatim, so its references are data, not our prose
 CORPUS_FILE = "scripts/config/benchmarks/language_corpus.json"
 REFERENCE_VALUE = re.compile(r'("reference"\s*:\s*")([^"\\]*(?:\\.[^"\\]*)*)(")')
 
@@ -31,6 +31,6 @@ def text_check_targets(
     args = parser.parse_args(argv)
     root = file_sets.git_root()
     if args.paths:
-        # - an imported patch keeps the upstream prose it carries, so only our own text suffixes are read
+        # an imported patch keeps the upstream prose it carries, so only our own text suffixes are read
         return root, [path for path in args.paths if path not in skip and file_sets.is_text(path)]
     return root, file_sets.tracked_text_files(root, skip)

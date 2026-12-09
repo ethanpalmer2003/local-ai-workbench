@@ -22,14 +22,14 @@ class FrameworkUpdates(unittest.TestCase):
     pi_tool = next(tool for tool in cfg.TOOLS if tool.package == "@earendil-works/pi-coding-agent")
 
     def setUp(self):
-        # - Toolchain checks run real executables. The model-free suite forbids starting processes.
+        # Toolchain checks run real executables. The model-free suite forbids starting processes.
         check = patch.object(entry.toolchains, "check", return_value=[])
         check.start()
         self.addCleanup(check.stop)
         apply_toolchains = patch.object(entry.toolchains, "apply", return_value=False)
         apply_toolchains.start()
         self.addCleanup(apply_toolchains.stop)
-        # - a mocked check writes nothing, so its log directory must not land in the real logs folder
+        # a mocked check writes nothing, so its log directory must not land in the real logs folder
         scratch = contextlib.ExitStack()
         self.addCleanup(scratch.close)
         folder = scratch.enter_context(CasePaths(__file__).temporary_directory())
@@ -90,7 +90,7 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_official_audiocpp_rocm_asset_selection_and_install_path(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/rocm")
-        # - the release zip is the ROCm arm this host updates. The self-built HIP package is the parked one
+        # the release zip is the ROCm arm this host updates. The self-built HIP package is the parked one
         self.assertTrue(tool.in_use)
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         self.assertEqual(project_cfg.framework_install_dir(tool.name), project_cfg.AUDIOCPP_FRAMEWORK_DIR / "rocm")
@@ -146,14 +146,14 @@ class FrameworkUpdates(unittest.TestCase):
         text = output.getvalue()
         self.assertEqual(run.call_count, 1)
         self.assertEqual(text.count("| manual merge/rebuild |"), 1)
-        # - Inactive entries are ignored outright: not checked, not listed.
+        # Inactive entries are ignored outright: not checked, not listed.
         self.assertNotIn("NOT CURRENTLY IN USE", text)
         self.assertNotIn("unused-a", text)
         self.assertNotIn("unused-b", text)
         self.assertNotIn("=== unused-a ===", text)
 
     def test_strata_is_never_checked_here(self):
-        # - Strata updates only inside its own app, so this updater has no entry and no handler
+        # Strata updates only inside its own app, so this updater has no entry and no handler
         self.assertFalse([tool for tool in cfg.TOOLS if tool.name == "strata"])
         self.assertNotIn("strata", {release.value for release in cfg.ReleaseType})
 
@@ -182,7 +182,7 @@ class FrameworkUpdates(unittest.TestCase):
             other_updates.process_bat(tool, Path(folder), Path(folder) / tool.exe, False, summary)
         self.assertIn("UP TO DATE", output.getvalue())
         self.assertEqual(summary.current, [tool.name])
-        # - one call: the commit comparison. The updater never runs when the commits match
+        # one call: the commit comparison. The updater never runs when the commits match
         self.assertEqual(run.call_count, 1)
 
     def test_comfyui_newer_commit_runs_the_external_updater_and_records_success(self):
@@ -219,13 +219,13 @@ class FrameworkUpdates(unittest.TestCase):
             updater_exe = Path(folder) / tool.exe
             updater_exe.write_text("@echo off\n")
             other_updates.process_bat(tool, Path(folder), updater_exe, False, summary)
-        # - a fetch that dies mid-transfer must not read as a finished update
+        # a fetch that dies mid-transfer must not read as a finished update
         self.assertTrue(summary.failures[0].startswith(tool.name))
         self.assertIn("exit", summary.failures[0])
         self.assertEqual(summary.available, [])
 
     def test_the_updater_runs_under_the_relaunch_name_and_removes_its_copy(self):
-        # - that name disables the vendor's self-relaunch, whose second window would outlive this run
+        # that name disables the vendor's self-relaunch, whose second window would outlive this run
         with (
             CasePaths(__file__).temporary_directory() as folder,
             patch.object(other_updates.subprocess, "run", return_value=Mock(returncode=0)) as run,
@@ -303,7 +303,7 @@ class FrameworkUpdates(unittest.TestCase):
         text = output.getvalue()
         other = text.split("=== OTHER ===", 1)[1]
         speech = text.split("=== TTS / ASR ===", 1)[1].split("=== OTHER ===", 1)[0]
-        # - the actionable row sorts above the current one, and a current row shows a dash
+        # the actionable row sorts above the current one, and a current row shows a dash
         self.assertLess(other.index("coding_agents/demo"), other.index("benchmarks/demo"))
         self.assertIn("| benchmarks/demo", other)
         self.assertRegex(other, r"\| benchmarks/demo\s+\| git fast-forward\s+\| - ")

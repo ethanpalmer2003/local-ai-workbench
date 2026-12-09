@@ -18,7 +18,7 @@ from scripts.shared.wait import http_ready, wait_ready
 HEALTH_ROUTE = "/api/v0/health"
 LOAD_ROUTE = "/api/v1/load"
 LOG_DIR = project_cfg.component("lemonade_server").logs_dir
-# - Lemonade waits up to 600 s for the llama.cpp server it wraps, and a first request is what
+# Lemonade waits up to 600 s for the llama.cpp server it wraps, and a first request is what
 #   usually triggers that load. Loading explicitly keeps the wait short and visible
 LOAD_TIMEOUT_S = 180.0
 
@@ -40,9 +40,9 @@ def run_config(models_dir: Path, port: int | None = None) -> Iterator[None]:
     settings.update(
         {
             "port": port or cfg.LEMONADE_SERVICE.port,
-            # - our GGUF tree, so a comparison loads the same weights every backend does
+            # our GGUF tree, so a comparison loads the same weights every backend does
             "extra_models_dir": str(models_dir),
-            # - one server per run: a fixed websocket port would collide with an existing one
+            # one server per run: a fixed websocket port would collide with an existing one
             "websocket_port": "auto",
         }
     )

@@ -14,12 +14,12 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.tools.reporting.capability_matrix import CATEGORY as _CATEGORIES
 
-# - category -> whole-run budget in seconds. The matrix owns which category a row is
+# category -> whole-run budget in seconds. The matrix owns which category a row is
 CATEGORY_SECONDS = {"smoke": 90, "probe": 300, "benchmark": 900}
 DEFAULT_CATEGORY = "probe"
 TIMEOUT_STATUS = 124
 
-# - module names carry the same last segment as their capability subject
+# module names carry the same last segment as their capability subject
 _BY_MODULE = {subject.rsplit("/", 1)[-1]: category for subject, category in _CATEGORIES.items()}
 
 
@@ -35,7 +35,7 @@ def run(command: list[str], seconds: float) -> int:
     try:
         return process.wait(timeout=seconds)
     except subprocess.TimeoutExpired:
-        # - the probe's own child holds the ports and VRAM, so the whole tree has to go, not just the launcher
+        # the probe's own child holds the ports and VRAM, so the whole tree has to go, not just the launcher
         launch_util.stop_process(process, command[2] if len(command) > 2 else command[0], timeout=30)
         print(
             f"[FAIL] ProbeTimeout: {' '.join(command[:3])} exceeded its {seconds:.0f} s deadline after "

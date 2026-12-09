@@ -135,7 +135,7 @@ def build_taxonomies() -> dict[str, Taxonomy]:
     }
 
 
-# - shared members the owners intend: the same word in two systems on purpose
+# shared members the owners intend: the same word in two systems on purpose
 KNOWN_OVERLAPS: dict[frozenset[str], str] = {
     frozenset({"Backend probe", "Catalog category"}): "the images probe is named after the model family it tests",
     frozenset({"Catalog role", "Workflow profile"}): "the coding profile is named after the role it serves",

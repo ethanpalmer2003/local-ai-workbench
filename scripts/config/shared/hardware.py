@@ -1,6 +1,6 @@
 """The adapters this machine has, so an engine can pin itself to the discrete one."""
 
-# - adapter names, not paths: they are what the GPU backend reports, and a new host edits these two
+# adapter names, not paths: they are what the GPU backend reports, and a new host edits these two
 DISCRETE_GPU = "AMD Radeon RX 7800 XT"
 INTEGRATED_GPU = "AMD Radeon(TM) Graphics"
 

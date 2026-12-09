@@ -23,7 +23,7 @@ PYTHON_SECTIONS = frozenset(
         "formatting",
         "comments",
         "dead code",
-        # - jscpd reads scripts/ in about 0.1 s, so a pasted block is caught at commit
+        # jscpd reads scripts/ in about 0.1 s, so a pasted block is caught at commit
         "duplicates",
         "dynamic imports",
         "walrus",
@@ -39,17 +39,17 @@ PYTHON_SECTIONS = frozenset(
 )
 MARKDOWN_SECTIONS = frozenset({"typography", "semicolons", "spelling variants", "spelling"})
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
-# - slow or network-bound, and a few local commits of delay cannot land them in a push: a type error,
+# slow or network-bound, and a few local commits of delay cannot land them in a push: a type error,
 #   an over-cap file, a dead definition or a new CVE is caught when the branch is pushed. A commit runs
 #   the sections whose findings are cheap to fix where they were made
 PUSH_ONLY_SECTIONS = frozenset({"types", "dead code"})
-# - environment sections read the installed venv, so they join the push gate, where a network check is
+# environment sections read the installed venv, so they join the push gate, where a network check is
 #   already allowed. `local state` is 0.1 s and belongs on every commit. --local and --all run both sets
 ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
 LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
-# - one bound for every check's console output, so a broken tree stays readable
+# one bound for every check's console output, so a broken tree stays readable
 MAX_REPORTED = 40
-# - judged against the machine as it stands at push time, so a verdict from commit time is never carried
+# judged against the machine as it stands at push time, so a verdict from commit time is never carried
 NEVER_REUSED = frozenset({"local state"}) | PUSH_ONLY_SECTIONS | ENV_SECTIONS
 
 

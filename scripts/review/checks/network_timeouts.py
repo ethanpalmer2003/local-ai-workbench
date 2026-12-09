@@ -59,7 +59,7 @@ def _unbounded_reason(node: ast.Call, local_wrapper: bool) -> str | None:
     if "timeout" not in keywords:
         return "HTTP call without a timeout"
     value = keywords["timeout"]
-    # - `timeout=None` waits forever, which is the defect this check exists for
+    # `timeout=None` waits forever, which is the defect this check exists for
     if isinstance(value, ast.Constant) and value.value is None:
         return "HTTP call with timeout=None"
     return None

@@ -59,7 +59,7 @@ def reload_proxy_configuration(service: object, service_name: str) -> None:
     updated = getattr(cfg, service_name)
     for field in fields(updated):
         setattr(service, field.name, getattr(updated, field.name))
-    # - Rebinding listen ports or backend addresses requires a full launcher relaunch.
+    # Rebinding listen ports or backend addresses requires a full launcher relaunch.
     for key, value in bindings.items():
         setattr(service, key, value)
     setattr(cfg, service_name, service)

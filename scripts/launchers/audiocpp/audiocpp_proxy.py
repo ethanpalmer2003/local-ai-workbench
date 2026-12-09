@@ -25,7 +25,7 @@ def _transform(payload: Payload) -> Payload | None:
     if is_streaming_request(payload):
         _apply_streaming_options(payload)
     model = _apply_model_fallback(payload)
-    # - a both-mode model clones only when the client names a clone voice. A preset speaker stays a preset
+    # a both-mode model clones only when the client names a clone voice. A preset speaker stays a preset
     clone_requested = str(payload.get("voice", "")).strip() in cfg.AUDIOCPP_PROXY_CLONE_VOICES
     if audiocpp_catalog.supports_clone(model) and (
         clone_requested or not audiocpp_catalog.declares_voice_presets(model)
@@ -51,11 +51,12 @@ def _transform(payload: Payload) -> Payload | None:
 
 
 def _apply_stream_defaults(payload: Payload) -> None:
-    """
+    """Apply the streaming defaults to one payload.
+
     - With native streaming enabled, requests use the configured PCM transport unless the client
       explicitly sent stream:false
     - A streamed request always carries response_format=pcm, since audio.cpp accepts no other
-      format for streaming. A client-supplied value can never leave it inconsistent
+      format for streaming. A client-supplied value can never leave it inconsistent.
     """
     selected = str(payload.get("model") or cfg.AUDIOCPP_SERVICE.model)
     preset = _preset_for(selected) if selected in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS else None
@@ -74,9 +75,9 @@ def _apply_stream_defaults(payload: Payload) -> None:
 
 
 def _apply_streaming_options(payload: Payload) -> None:
-    """
-    - Configured streaming tuning values. None means "use the server default"
-    - Client-sent options win
+    """Configured streaming tuning values. None means "use the server default".
+
+    - Client-sent options win.
     """
     options = payload.setdefault("options", {})
     if not isinstance(options, dict):
@@ -93,10 +94,10 @@ def _preset_for(model: str) -> cfg.AudiocppProxyRequestModelPreset | None:
 
 
 def _apply_model_fallback(payload: Payload) -> str:
-    """
-    - Fall back to the default model if missing or not one audio.cpp knows about
+    """Fall back to the default model if missing or not one audio.cpp knows about.
+
     - audio.cpp hard-errors on a missing/unknown model, it does NOT default
-      this itself
+      this itself.
     """
     model = str(payload.get("model", ""))
     if model not in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
@@ -106,10 +107,10 @@ def _apply_model_fallback(payload: Payload) -> str:
 
 
 def _apply_voice_ref_fallback(payload: Payload) -> None:
-    """
-    - Resolve the request voice to a reference, or use the configured default
+    """Resolve the request voice to a reference, or use the configured default.
+
     - The voice name must match a clone voice exactly, so use one name everywhere
-    - Unknown names fall back to the default, annotated in the request log line
+    - Unknown names fall back to the default, annotated in the request log line.
     """
     default_voice = cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
     requested = str(payload.get("voice", "")).strip()
@@ -129,7 +130,7 @@ def _apply_voice_ref_fallback(payload: Payload) -> None:
     payload.pop("voice_ref", None)
     payload.pop("reference_text", None)
     if cfg.AUDIOCPP_PROXY_CLONE_VOICES:
-        # - with no local voice references at all, the model's own voice is the intended default
+        # with no local voice references at all, the model's own voice is the intended default
         print(f"[audiocpp-proxy] warning: no clone files found for {candidates}")
 
 
@@ -137,7 +138,7 @@ def _apply_request_options(payload: Payload, preset: cfg.AudiocppProxyRequestMod
     options = payload.setdefault("options", {})
     if not isinstance(options, dict):
         return
-    # - the packaged spec is the authority: a client option the model does not declare fails the whole
+    # the packaged spec is the authority: a client option the model does not declare fails the whole
     #   request upstream, so it is dropped here with one line naming what went (Breeze has no `language`)
     accepted = audiocpp_catalog.accepted_request_options(model)
     dropped = sorted(key for key in options if accepted and key not in accepted)
@@ -152,7 +153,7 @@ def _apply_request_options(payload: Payload, preset: cfg.AudiocppProxyRequestMod
         options.setdefault(key, value)
     for k, v in (preset.request_options if preset else {}).items():
         options.setdefault(k, v)
-    # - a model with named voices speaks its own default. Only a reference-driven model takes `voice`
+    # a model with named voices speaks its own default. Only a reference-driven model takes `voice`
     if audiocpp_catalog.declares_voice_presets(model):
         default_voice = audiocpp_catalog.default_voice_for(model)
         if default_voice:
@@ -160,8 +161,8 @@ def _apply_request_options(payload: Payload, preset: cfg.AudiocppProxyRequestMod
 
 
 def _trigger_audiocpp_preload(on_success: Callable[[], None] | None = None) -> None:
-    # - Warm the exact clone path rather than an unconditioned request
-    # - Breeze can retain the first reference context it sees in its model session
+    # Warm the exact clone path rather than an unconditioned request
+    # Breeze can retain the first reference context it sees in its model session
     default_voice = cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
     payload: Payload = {"input": "hello", "model": str(cfg.AUDIOCPP_SERVICE.model), "voice": default_voice}
     if ref := audiocpp_catalog.resolve_voice_ref(default_voice):
@@ -179,7 +180,7 @@ def _trigger_audiocpp_preload(on_success: Callable[[], None] | None = None) -> N
 
 def _log_settings() -> None:
     """
-    - Startup banner: every proxy-relevant settings group, on or off
+    - Startup banner: every proxy-relevant settings group, on or off.
     """
     tag = "audiocpp-proxy"
     print_settings(
@@ -238,7 +239,7 @@ def launch_proxy(extra_args: list[str] | None = None) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    # - options this wrapper does not own still belong to the AudioCpp server, so forward them
+    # options this wrapper does not own still belong to the AudioCpp server, so forward them
     _, forwarded = argparse.ArgumentParser(description=__doc__).parse_known_args(argv)
     launch_proxy(extra_args=forwarded)
 

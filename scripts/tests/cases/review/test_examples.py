@@ -8,14 +8,14 @@ from scripts.config import project_config as project_cfg
 REVIEW = project_cfg.SCRIPTS_DIR / "review"
 CHECKS_DIR = REVIEW / "checks"
 
-# - row name -> module that emits the quoted template, or None when the message belongs to a tool
+# row name -> module that emits the quoted template, or None when the message belongs to a tool
 CHECKS: dict[str, str | None] = {
     "annotations": "annotations",
     "line_length": "line_length",
     "bare_any": "bare_any",
     "layout": "layout",
     "owned_tokens": "owned_tokens",
-    # - jscpd's message lives in the lists wrapper, not under checks/
+    # jscpd's message lives in the lists wrapper, not under checks/
     "duplicates": None,
     "docs": "docs",
     "ruff": None,
@@ -34,7 +34,7 @@ CHECKS: dict[str, str | None] = {
     "similarity": None,
 }
 
-# - a row with no module must name where its message comes from, so nobody reads a paraphrase as a quote
+# a row with no module must name where its message comes from, so nobody reads a paraphrase as a quote
 OWNER_WORDS = ("ruff", "basedpyright", "vulture", "deptry", "jscpd", "names the")
 
 
@@ -68,7 +68,7 @@ class ExamplesPageTests(unittest.TestCase):
             cell = rows()[name][1]
             chunks = [chunk.strip(" `") for chunk in cell.split("...")]
             chunks = [chunk for chunk in chunks if len(chunk.strip()) >= 2]
-            # - inventory_code lives under audit/, the rest under checks/
+            # inventory_code lives under audit/, the rest under checks/
             candidates = [CHECKS_DIR / f"{module}.py", REVIEW / "audit" / f"{module}.py"]
             source = next(path for path in candidates if path.is_file()).read_text(encoding="utf-8")
             for chunk in chunks:

@@ -36,7 +36,7 @@ class Reporting(unittest.TestCase):
             with patch.object(CasePaths, "output", new_callable=PropertyMock, return_value=Path(folder)):
                 default = CasePaths(__file__).new_run()
                 reviewed = CasePaths(__file__).new_run(Outcome.NO_GAIN)
-            # - a run sits under its date, so a day of evidence is one folder
+            # a run sits under its date, so a day of evidence is one folder
             self.assertEqual(default.root.parent.parent.name, "unreviewed")
             self.assertRegex(default.root.parent.name, r"^\d{4}-\d{2}-\d{2}$")
             self.assertEqual(reviewed.root.parent.parent.name, "no-gain")

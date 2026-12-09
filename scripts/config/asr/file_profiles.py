@@ -202,7 +202,7 @@ ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
     server_executable=binary("audiocpp", "vulkan/audiocpp_server.exe"),
     audio_family="qwen3_asr",
     session_options=QWEN3_SESSION,
-    # - 3 s streaming windows are the first that keep a clause boundary intact. 2 s fragments sentences
+    # 3 s streaming windows are the first that keep a clause boundary intact. 2 s fragments sentences
     streaming_request_options={"audio_chunk_duration_sec": 3},
 )
 

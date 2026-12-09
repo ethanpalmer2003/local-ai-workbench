@@ -101,7 +101,7 @@ def _import_edits(source: str, tree: ast.Module, path: Path, moves: dict[str, st
         if new_text is None:
             continue
         current = lines[node.lineno - 1]
-        # - the node's own text stops before a trailing comment, so the raw lines are what is checked
+        # the node's own text stops before a trailing comment, so the raw lines are what is checked
         span = lines[node.lineno - 1 : node.end_lineno or node.lineno]
         if any("#" in line for line in span):
             print(f"[WARN] Import comment needs manual review: {path}:{node.lineno}")

@@ -120,7 +120,7 @@ def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Ben
             },
         )
     finally:
-        # - the status is reported before the sweep: a server that died on its own is the evidence
+        # the status is reported before the sweep: a server that died on its own is the evidence
         launch_util.stop_process(process, "llama.cpp server")
         launch_util.sweep_escaped_children(conf.port, process_started)
 

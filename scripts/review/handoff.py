@@ -29,21 +29,21 @@ from scripts.tests import validate
 from scripts.tools import stage_runner
 from scripts.tools.maintenance import cleanup
 
-# - a function past this many lines carries more than one idea, which a reader has to judge rather than fix
+# a function past this many lines carries more than one idea, which a reader has to judge rather than fix
 LONG_FUNCTION = 60
-# - "too many entry points" is a shape question, not a count: a module past this needs a second look
+# "too many entry points" is a shape question, not a count: a module past this needs a second look
 WIDE_SURFACE = 12
 SILENT = (ast.Pass, ast.Continue, ast.Return)
 BUNDLE_NAME = "HANDOFF.md"
 REQUEST_NAME = "REVIEW-REQUEST.md"
-# - a screen older than this, or one that predates this many changed files, no longer describes the tree
+# a screen older than this, or one that predates this many changed files, no longer describes the tree
 STALE_DAYS = 7
-# - the current bundle and the one it replaced. Anything older describes a tree nobody reads
+# the current bundle and the one it replaced. Anything older describes a tree nobody reads
 HANDOFF_KEEP = 2
 STALE_CHANGES = 25
 DUPLICATE_BASELINE = project_cfg.SCRIPTS_DIR / "review" / "lists" / "duplicate-baseline.json"
 SIMILARITY_ROOT = project_cfg.GENERATED_DIR / "shared" / "similarity" / "code"
-# - the stage runner titles its full-validation run, and its summary is the only record of that verdict
+# the stage runner titles its full-validation run, and its summary is the only record of that verdict
 VALIDATION_TITLE = "validate"
 
 
@@ -127,7 +127,7 @@ def silent_except(node: ast.ExceptHandler) -> bool:
     if isinstance(statement, ast.Return):
         if statement.value is None:
             return True
-        # - identity, not equality: `0 == False` would make a real return value look like a swallow
+        # identity, not equality: `0 == False` would make a real return value look like a swallow
         return isinstance(statement.value, ast.Constant) and (
             statement.value.value is None or statement.value.value is False or statement.value.value == ""
         )
@@ -300,7 +300,7 @@ def symbols(path: Path) -> frozenset[str]:
 def pair_exists(label: str, root: Path) -> bool:
     """Whether the tree still has the file a pair names, and the symbol when the label names one."""
     relative, _, symbol = label.partition(" :: ")
-    # - a code pair names the line as `name:line`, so a same-named method still resolves to its name
+    # a code pair names the line as `name:line`, so a same-named method still resolves to its name
     symbol = symbol.split(":")[0]
     path = root / relative
     if not path.is_file():

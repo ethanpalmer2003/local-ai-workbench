@@ -60,7 +60,7 @@ def tree_fingerprint(
             try:
                 digest.update(path.read_bytes())
             except OSError:
-                # - a file removed between the walk and the read moved as surely as an edited one
+                # a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")
     digest.update(b"\0")
     digest.update(extra)

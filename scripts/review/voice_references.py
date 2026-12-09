@@ -5,7 +5,7 @@ from typing import TypedDict
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 
-# - a clone speaks the reference clip, so a transcript naming a sound teaches the model that sound
+# a clone speaks the reference clip, so a transcript naming a sound teaches the model that sound
 SOUND_TOKENS = ("cough", "laugh", "sigh", "giggle", "scream", "breathe", "chuckle", "gasp", "yawn", "groan", "moan")
 SCENE_MARKS = ("[", "]", "(", ")", "*")
 BROKEN_CHARACTERS = ("\ufffd", "Ã", "â€")

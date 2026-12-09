@@ -4,11 +4,11 @@ import os
 
 import requests
 
-# - importing the config loads scripts/.env before the token is read
+# importing the config loads scripts/.env before the token is read
 from scripts.config import project_config as project_config
 
 API = "https://api.github.com"
-# - GITHUB_TOKEN is optional. It only lifts the anonymous 60 requests/hour API limit
+# GITHUB_TOKEN is optional. It only lifts the anonymous 60 requests/hour API limit
 TOKEN = os.environ.get("GITHUB_TOKEN")
 HEADERS = {"User-Agent": "update-frameworks"}
 if TOKEN:

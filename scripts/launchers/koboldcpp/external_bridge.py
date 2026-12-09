@@ -16,7 +16,7 @@ from scripts.launchers.proxy_util import send_bytes
 STREAM_PATH = "/api/extra/generate/stream"
 GENERATE_PATHS = (STREAM_PATH, "/api/v1/generate")
 
-# - Kobold field -> OpenAI completion field. Unknown keys stay out of the upstream request
+# Kobold field -> OpenAI completion field. Unknown keys stay out of the upstream request
 PASSTHROUGH = {
     "temperature": "temperature",
     "top_p": "top_p",
@@ -75,7 +75,7 @@ def streamed_token(line: bytes) -> str:
         return ""
     if not choices:
         return ""
-    # - a chat stream carries deltas. A completion stream carries text
+    # a chat stream carries deltas. A completion stream carries text
     delta = choices[0].get("delta") or {}
     return str(delta.get("content") or choices[0].get("text") or "")
 

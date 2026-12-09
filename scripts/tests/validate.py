@@ -18,7 +18,7 @@ from scripts.tests.shared import live_stamp
 from scripts.tools import stage_runner
 
 MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
-    # - ComfyUI is vendor-managed and updated by hand, so it stays out of the automatic preflight
+    # ComfyUI is vendor-managed and updated by hand, so it stays out of the automatic preflight
     "frameworks": ("scripts.download.frameworks.update_frameworks", ("--skip-comfyui", "--yes")),
     "models": ("scripts.download.models.updates", ()),
     "gate": ("scripts.review", ("--all", "--push")),
@@ -55,7 +55,7 @@ def stage_fingerprints() -> dict[str, str]:
     invalidates only the gate.
     """
     digests = {key: staleness.fingerprint(paths, project_cfg.BASE_DIR) for key, paths in _stage_files().items()}
-    # - a requested build is explicit, so it is never skipped for an unchanged fingerprint
+    # a requested build is explicit, so it is never skipped for an unchanged fingerprint
     digests["build"] = ""
     live = live_stamp.fingerprint()
     digests["launchers"] = live
@@ -71,7 +71,7 @@ def stage_manifests() -> dict[str, dict[str, str]]:
 def _stage(key: str, fingerprints: dict[str, str], manifests: dict[str, dict[str, str]]) -> stage_runner.Stage:
     module, arguments = MODULES[key]
     _, typical, high = stage_times.RANGES[key]
-    # - update stages keep every line. The checks and live suites keep their tagged summaries
+    # update stages keep every line. The checks and live suites keep their tagged summaries
     return stage_runner.Stage(
         key=key,
         module=module,
@@ -137,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         os.environ["AI_LIVE_FORCE"] = "1"
     selected = list(args.only) if args.only else None
     if args.no_update:
-        # - an explicit `--only frameworks` with `--no-update` names nothing to run. Say that instead of
+        # an explicit `--only frameworks` with `--no-update` names nothing to run. Say that instead of
         #   falling back to the default plan, which would quietly run every other stage
         wanted = selected if selected is not None else list(ALL_KEYS)
         selected = [key for key in wanted if key != "frameworks"]
@@ -155,13 +155,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not consent.ask("Full validation", sum(stage.typical for stage in stages), args.yes):
         return 1
-    # - the preflight updated the frameworks, so the model and install checks are the point of this run
+    # the preflight updated the frameworks, so the model and install checks are the point of this run
     os.environ["AI_MODEL_CHECKS"] = "1"
     results = stage_runner.run(
         stages,
         title="validate",
         stream=args.verbose,
-        # - a stage that installs or updates what a later stage reads records the state it left behind
+        # a stage that installs or updates what a later stage reads records the state it left behind
         fingerprint_after=lambda key: stage_fingerprints()[key],
         manifest_after=lambda key: stage_manifests().get(key, {}),
     )

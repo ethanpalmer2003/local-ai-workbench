@@ -12,9 +12,9 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review.audit import inventory_code
 
-# - sub-trees a single top-level row would hide
+# sub-trees a single top-level row would hide
 LARGE_SUBTREES = project_cfg.EVIDENCE_TREES
-# - below this a tree costs a scan nothing, so leaving it uncovered is not a finding
+# below this a tree costs a scan nothing, so leaving it uncovered is not a finding
 EXPENSIVE_BYTES = 500_000_000
 EXPENSIVE_FILES = 20_000
 
@@ -24,7 +24,7 @@ def ignored(paths: list[Path]) -> set[Path]:
     if not paths:
         return set()
     relative = [str(path.relative_to(project_cfg.BASE_DIR)).replace("\\", "/") for path in paths]
-    # - NUL separators, because text-mode input would turn LF into CRLF and change every path
+    # NUL separators, because text-mode input would turn LF into CRLF and change every path
     result = subprocess.run(
         ["git", "-C", str(project_cfg.BASE_DIR), "check-ignore", "--stdin", "-z"],
         input=("\0".join(relative) + "\0").encode(),
@@ -49,7 +49,7 @@ def main(arguments: list[str] | None = None) -> int:
     ignored_paths = ignored(roots)
     status = 0
     for root in sorted(roots):
-        # - `scripts` itself is tracked, but three ignored run trees sit inside it, so it is covered
+        # `scripts` itself is tracked, but three ignored run trees sit inside it, so it is covered
         covered = root in ignored_paths or any(
             (project_cfg.BASE_DIR / item).is_relative_to(root) for item in LARGE_SUBTREES
         )

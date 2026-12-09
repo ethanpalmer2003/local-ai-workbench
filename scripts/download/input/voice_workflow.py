@@ -188,8 +188,9 @@ def build_wav(
 
 def ensure_sources(config: CharacterConfig, workspace: CharacterWorkspace) -> Path:
     """Sources = the character directory as-is (never reorganized).
-    - if there's no source audio yet and a url is configured, fetch the zip and extract it
-      into a subfolder named after the zip, same as a manual extract
+
+    - if there's no source audio yet and a url is configured, fetch the zip and extract it into a subfolder named
+    after the zip, same as a manual extract.
     """
     directory = workspace.directory
     generated = workspace.generated
@@ -211,15 +212,15 @@ def ensure_sources(config: CharacterConfig, workspace: CharacterWorkspace) -> Pa
     with zipfile.ZipFile(workspace.archive) as z:
         z.extractall(target)
     record_source(config, workspace)
-    # - the unpacked tree is the source. Source.json pins the archive bytes, so the download is not kept
+    # the unpacked tree is the source. Source.json pins the archive bytes, so the download is not kept
     workspace.archive.unlink(missing_ok=True)
     return directory
 
 
 def import_xlsx_transcripts(xlsx_path: Path, files: list[Path], mapping: dict[str, str]) -> int:
     """Merge filename->transcript rows from an xlsx into the mapping cache.
-    - rows are matched by audio filename stem
-    - lazy-imports openpyxl
+
+    - rows are matched by audio filename stem, and openpyxl is lazy-imported.
     """
     try:
         import openpyxl
@@ -275,7 +276,7 @@ def prepare_sources(
     files = voice_files(roots_, excluded, workspace.generated)
     durations = load_durations(durations_path)
 
-    # - only longestAudio actually ranks by duration. Precompute durations just for it
+    # only longestAudio actually ranks by duration. Precompute durations just for it
     #   (longestText ranks by transcript length)
     if "longestAudio" in (preferred, fallback):
         print("Computing durations for duration-based selection...")
@@ -454,9 +455,10 @@ def build_mapping(raw, files):
 
 
 def transcribe_top(files, mapping, cache, durations, excluded, n, empty_path):
-    """Make sure the n longest clips (by audio length) have transcripts. Idempotent: it is always the same
-    n clips, so running it per variant or on later runs doesn't transcribe more. Clips ASR returned nothing
-    for are remembered in asr_empty.json so they aren't retried every run."""
+    """Make sure the n longest clips (by audio length) have transcripts.
+
+    Idempotent: it is always the same n clips, so running it per variant or on later runs doesn't transcribe more.
+    Clips ASR returned nothing for are remembered in asr_empty.json so they aren't retried every run."""
     ranked = sorted(files, key=lambda f: -get_duration(f, durations))[:n]
     empty = set(load_json(empty_path, []))
     todo = [f for f in ranked if not mapping.get(audio_id(f), "").strip() and audio_id(f) not in empty]
@@ -478,8 +480,10 @@ def source_files(char: str):
 
 
 def cleanup_character(char: str, drop_orphans: bool = False) -> dict[str, Any]:
-    """Rewrite one character's subtitles.json cleanly: normalized keys, cleaned text, filename transcripts
-    filled in. Original is kept once as subtitles.json.bak. Orphans are kept unless drop_orphans."""
+    """Rewrite one character's subtitles.json cleanly.
+
+    normalized keys, cleaned text, filename transcripts filled in. Original is kept once as subtitles.json.bak.
+    Orphans are kept unless drop_orphans."""
     workspace, config, files = source_files(char)
     result: dict[str, Any] = {
         "character": char,
@@ -663,8 +667,9 @@ def _validation_status(row) -> str:
 
 
 def validate_character(char: str):
-    """Read-only health check for one character: never downloads, transcribes or writes anything.
-    Returns a dict describing key-matching / transcript problems.
+    """Read-only health check for one character.
+
+    never downloads, transcribes or writes anything. Returns a dict describing key-matching / transcript problems.
     """
     config = CHARACTER_CONFIGS[char]
     name = char

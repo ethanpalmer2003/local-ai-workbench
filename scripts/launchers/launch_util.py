@@ -1,6 +1,7 @@
-"""
+"""Shared launcher plumbing.
+
 - Shared launcher plumbing: process spawning, the Windows kill-on-close job
-  object, GPU telemetry triggers, and CLI arg building
+  object, GPU telemetry triggers, and CLI arg building.
 """
 
 import contextlib
@@ -27,15 +28,15 @@ from scripts.launchers.runtime.backend_readiness import ready_url
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
 from scripts.shared.wait import backend_unavailable, http_ready, wait_ready
 
-# - Windows Job Object: kill-on-close backstop for SPLIT_DEPENDENT/MERGE launches -
+# Windows Job Object: kill-on-close backstop for SPLIT_DEPENDENT/MERGE launches -
 #   every process assigned to it dies the instant the launcher process exits,
 #   for ANY reason: normal exit, crash, or the terminal window being closed
 #   outright, where our own Python cleanup code never gets a chance to run
-# - SPLIT_INDEPENDENT launches skip the job entirely: the process outlives the
+# SPLIT_INDEPENDENT launches skip the job entirely: the process outlives the
 #   launcher and every other terminal by design
-# - Assigning a process to the job is enough. The OS itself enforces the kill,
+# Assigning a process to the job is enough. The OS itself enforces the kill,
 #   no cooperation from us required once assigned
-# - Child processes spawned by an assigned process (e.g. koboldcpp.exe spawned
+# Child processes spawned by an assigned process (e.g. koboldcpp.exe spawned
 #   by the PowerShell tee wrapper) automatically join the same job
 
 _job_handle = None
@@ -114,10 +115,10 @@ if sys.platform == "win32":
 
 
 def assign_process_to_job(pid: int) -> None:
-    """
-    - Attach pid to the launcher's kill-on-close job object
+    """Attach pid to the launcher's kill-on-close job object.
+
     - No-op on non-Windows
-    - Skip exited PIDs. Surface permission and job-assignment failures
+    - Skip exited PIDs. Surface permission and job-assignment failures.
     """
     if sys.platform != "win32":
         return
@@ -188,19 +189,19 @@ def backend_for_port(port: int) -> str:
 
 
 def backend_running(port: int, timeout: float = 2.0, *, backend: str | None = None) -> bool:
-    """
-    - True if the backend's shared readiness route answers right now.
+    """True if the backend's shared readiness route answers right now.
+
     - Generic check for any backend (llamacpp 9931, audiocpp 8889, sdcpp 1235,
       koboldcpp 5001, ports from cfg)
     - Session-locality check for llamacpp: an agent that's still talking while
-      this returns False is NOT being served by the local llama-server
+      this returns False is NOT being served by the local llama-server.
     """
     selected = backend or backend_for_port(port)
     return http_ready(ready_url(selected, port), timeout=timeout)
 
 
 def llama_server_running(timeout: float = 2.0) -> bool:
-    """backend_running(cfg.LLAMACPP_SERVICE.port). Kept as the named session-locality check"""
+    """backend_running(cfg.LLAMACPP_SERVICE.port). Kept as the named session-locality check."""
     return backend_running(cfg.LLAMACPP_SERVICE.port, timeout=timeout)
 
 
@@ -242,7 +243,7 @@ def process_start_time(pid: int) -> float | None:
         return None
 
 
-# - Windows status codes a server actually returns. Anything else prints as its hex value.
+# Windows status codes a server actually returns. Anything else prints as its hex value.
 EXIT_HINTS = {
     0xC0000005: "access violation",
     0xC000001D: "illegal instruction",
@@ -264,7 +265,7 @@ def describe_exit(code: int | None) -> str:
     if code is None:
         return "still running"
     if not isinstance(code, int):
-        # - a stub process in a test reports a mock here. A diagnostic never raises on that
+        # a stub process in a test reports a mock here. A diagnostic never raises on that
         return "unknown"
     if 0 <= code < 0x80000000:
         return str(code)
@@ -294,7 +295,7 @@ def stop_process(
     was already gone carries whatever fault ended it.
     """
     if process.poll() is not None:
-        # - wait() reaps the handle even when the status is already known
+        # wait() reaps the handle even when the status is already known
         process.wait(timeout=timeout)
         return _exit_line(process, title, "already exited")
     if graceful:
@@ -337,7 +338,7 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
             kill_process_tree(pid)
             killed.append(pid)
     for pid in killed:
-        # - A descendant the tree kill could not reach in time is the normal case for a
+        # A descendant the tree kill could not reach in time is the normal case for a
         #   console wrapper. Only a pid outside the tree is an actual escape
         kind = "stopped remaining child" if known and pid in known else "swept escaped child"
         print(f"[launcher] {kind} pid {pid} still holding a service port", flush=True)
@@ -345,8 +346,8 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
 
 
 def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
-    """
-    - Force-kill pid and its full descendant tree
+    """Force-kill pid and its full descendant tree.
+
     - Used for explicit shutdown (e.g. Ctrl+C)
     - The Job Object above is the backstop for cases where this code never
       runs at all
@@ -354,7 +355,7 @@ def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
       pid is re-read afterwards. A refused kill falls back to a direct
       TerminateProcess instead of leaving an orphan holding the port and VRAM
     - ports: also sweep these service ports for descendants that escaped the
-      tree (a CREATE_NEW_CONSOLE child cannot be reached by taskkill /T)
+      tree (a CREATE_NEW_CONSOLE child cannot be reached by taskkill /T).
     """
     if sys.platform != "win32":
         return
@@ -376,7 +377,7 @@ def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
     if ports:
         sweep_escaped_children(ports, started, known)
 
-    # - an already-dead pid is the normal case for a shutdown path, not a fault
+    # an already-dead pid is the normal case for a shutdown path, not a fault
     benign = ("not found", "no running instance", "could not find")
     if _pid_alive(pid):
         print(f"[launcher] WARN: pid {pid} survived taskkill{': ' + detail.splitlines()[-1] if detail else ''}")
@@ -385,13 +386,12 @@ def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
 
 
 def build_cli_args(options: Mapping[str, object]) -> list[str]:
-    """
-    - Convert {"m": "foo", "steps": 25, "flag": True} into
-      ["-m", "foo", "--steps", "25", "--flag"]
+    """Convert {"m": "foo", "steps": 25, "flag": True} into ["-m", "foo", "--steps", "25", "--flag"].
+
     - Single-char keys get "-", longer keys get "--"
     - Keys that already start with "-" (e.g. "-ngl", "--flash-attn") are used
       as-is, unprefixed
-    - None values are skipped
+    - None values are skipped.
     """
     args: list[str] = []
     for key, value in options.items():
@@ -503,7 +503,8 @@ def launch_process(
     env: Mapping[str, str | None] | None = None,
     bind_job: bool = False,
 ) -> subprocess.Popen[Any]:
-    """
+    """Prepare the service ports for a new process.
+
     - kill_ports: service ports are prepared according to the configured
       existing-service policy before the new process starts
     - log_file: capture stdout+stderr directly in MERGE mode. Other Windows
@@ -513,7 +514,7 @@ def launch_process(
     - bind_job: an owned launch joins the launcher's kill-on-close job even in
       SPLIT_INDEPENDENT, so a descendant spawned after the kill snapshot cannot
       escape. Leave it off for services the user starts and expects to outlive
-      the launcher
+      the launcher.
     """
     resolved = _launch_mode(mode)
     full_cmd = [*cmd, *(extra_args or [])]
@@ -557,7 +558,7 @@ def launch_module(
 
 
 def _listening_pids(targets: set[str]) -> list[tuple[str, str]]:
-    """(port, pid) for every listener netstat reports on one of `targets`"""
+    """(port, pid) for every listener netstat reports on one of `targets`."""
     result = subprocess.run(["netstat", "-ano"], capture_output=True, text=True, check=False)
     return [
         (line.split()[1].rsplit(":", 1)[-1], line.split()[-1])
@@ -586,7 +587,7 @@ def kill_processes_on_ports(ports: int | list[int]) -> None:
                 finally:
                     _kernel32.CloseHandle(handle)
 
-    # - taskkill reports access denied on stderr while still exiting for the
+    # taskkill reports access denied on stderr while still exiting for the
     #   caller, so the port has to be re-read: claiming a clear that did not
     #   happen sends the next launch into a silent port share
     still = {port for port, _ in _listening_pids(targets)}
@@ -648,9 +649,9 @@ def run_console_launcher(launch: Callable[..., subprocess.Popen[Any]]) -> None:
 
 
 def print_ready(tag: str, port: int | str, args: list[str] | None = None, **config: object) -> None:
-    """
-    - Standard startup line: port, full CLI command, and config details
-    - args: the exact command being spawned (exe + all CLI args)
+    """Standard startup line: port, full CLI command, and config details.
+
+    - args: the exact command being spawned (exe + all CLI args).
     """
     print(f"[{tag}] running on port {port}")
     if args:
@@ -669,9 +670,9 @@ def _format_setting(value: object) -> str:
 
 
 def print_settings(tag: str, label: str, settings: object, off: bool = False) -> None:
-    """
-    - Dump a settings dataclass at startup
-    - 'label: off' when disabled, otherwise every field as key=value
+    """Dump a settings dataclass at startup.
+
+    - 'label: off' when disabled, otherwise every field as key=value.
     """
     if off:
         print(f"[{tag}] {label}: off")

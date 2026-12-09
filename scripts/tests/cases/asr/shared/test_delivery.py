@@ -56,7 +56,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(payload["response_format"], "pcm")
         options = payload["options"]
         assert isinstance(options, dict)
-        # - Supertonic's packaged spec declares no locale field, so a client `language` is dropped and
+        # Supertonic's packaged spec declares no locale field, so a client `language` is dropped and
         #   the model's own voice option stands. The language comes from the text
         self.assertNotIn("language", options)
         self.assertEqual(options["voice_id"], cfg.SUPERTONIC_TTS.voice)

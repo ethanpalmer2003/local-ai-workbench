@@ -36,7 +36,7 @@ from scripts.shared.http_server import QuietLog
 
 Payload = dict[str, object]
 
-# - Synthesis of a long reply can outlast a normal request. The bound is an idle wait, not total time
+# Synthesis of a long reply can outlast a normal request. The bound is an idle wait, not total time
 UPSTREAM_TIMEOUT = 300
 
 
@@ -80,16 +80,17 @@ def _test_asset(path: str) -> tuple[bytes, str] | None:
 
 
 def is_streaming_request(payload: Payload) -> bool:
-    """
+    """Whether one request wants streamed audio.
+
     - Single definition of "this request wants streamed audio", shared with the
-      proxy's transform so the two cannot drift apart
+      proxy's transform so the two cannot drift apart.
     """
     return payload.get("stream") is True or payload.get("stream_format") in ("audio", "sse")
 
 
 def _single_line(text: str | None) -> str:
     """
-    - Log-friendly single-line form (full text, never truncated)
+    - Log-friendly single-line form (full text, never truncated).
     """
     return (text or "").replace("\n", " ").strip()
 
@@ -113,9 +114,9 @@ def _log_tts_request(
 
 
 def _fmt_seconds(v: float) -> str:
-    """Seconds with up to 2 decimals, trailing zeros trimmed:
-    - absolute 0 -> "0s"
-    - tiny value -> "0.03s" (never rounds into a fake "0s")"""
+    """Seconds with up to 2 decimals, trailing zeros trimmed.
+
+    - absolute 0 -> "0s" - tiny value -> "0.03s" (never rounds into a fake "0s")."""
     return f"{v:.2f}".rstrip("0").rstrip(".") + "s"
 
 
@@ -156,10 +157,9 @@ def _log_tts_error(tag: str, rid: str, raw_input: str | None, error: Exception) 
 
 
 def _log_stream_stats(tag: str, rid: str, stats: dict[str, float], model: str | None = None) -> None:
-    """
-    - rtf = generation time after first audio / audio duration. Under 1.0 means
-      faster than real time
-    - dur assumes 16-bit mono PCM at the configured rate
+    """rtf = generation time after first audio / audio duration. Under 1.0 means faster than real time.
+
+    - dur assumes 16-bit mono PCM at the configured rate.
     """
     rate = audiocpp_catalog.streaming_defaults(cfg.AUDIOCPP_SERVICE, model)["pcm_sample_rate"]
     line = f"[{tag}] [{rid}] Stream: ttfb={_fmt_seconds(stats['ttfb'])} total={_fmt_seconds(stats['total'])}"
@@ -174,7 +174,7 @@ def _log_stream_stats(tag: str, rid: str, stats: dict[str, float], model: str | 
 
 def _request_options(payload: Payload) -> tuple[str | None, float | None]:
     """
-    - (instruction, guidance_scale) from payload["options"], for the response log
+    - (instruction, guidance_scale) from payload["options"], for the response log.
     """
     options = payload.get("options")
     if not isinstance(options, dict):
@@ -199,7 +199,7 @@ def _wav_duration(data: bytes) -> float:
         with wave.open(BytesIO(data), "rb") as audio:
             return audio.getnframes() / audio.getframerate()
     except (wave.Error, EOFError, OSError):
-        # - a truncated or mislabelled body still goes to the client. Only the duration is unknown
+        # a truncated or mislabelled body still goes to the client. Only the duration is unknown
         return 0.0
 
 
@@ -212,12 +212,12 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
     protocol_version = "HTTP/1.1"
 
     def _call_upstream(self, method: str, body: bytes):
-        """
-        - POST/GET to the upstream server
+        """POST/GET to the upstream server.
+
         - Returns (resp, resp_body, total_time, ttfb)
         - ttfb is time-to-first-byte, i.e. how long the server spent before
           it started responding (generation/model load) versus how long the
-          audio transfer took
+          audio transfer took.
         """
         upstream_start = time.perf_counter()
         response = requests.request(
@@ -300,7 +300,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
     def _forward_get(self, method: str):
         asset = _test_asset(urlsplit(self.path).path)
         if asset is not None:
-            # - the standalone test page belongs to this origin too, so it is served here as well
+            # the standalone test page belongs to this origin too, so it is served here as well
             send_bytes(self, 200, asset[0], asset[1])
             return
         if self.path == "/proxy/comparison-catalog" and self.audio_service is not None:
@@ -322,9 +322,9 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
             print(f"[{self.tag}] client disconnected mid-response")
 
     def _prepare(self, rid: str) -> _Prepared | None:
-        """
-        - Read and self.transform the request while holding the self.transform turn
-        - Returns None when the self.transform skipped the request (204 already sent)
+        """Read and self.transform the request while holding the self.transform turn.
+
+        - Returns None when the self.transform skipped the request (204 already sent).
         """
         with self.transform_lock:
             body = read_request_body(self)
@@ -346,7 +346,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
         return _Prepared(payload, body, fallback, transform_ms, raw_input)
 
     def _stream(self, method: str, prepared: _Prepared, rid: str):
-        # - Once headers are sent, errors must close the stream, not append JSON.
+        # Once headers are sent, errors must close the stream, not append JSON.
         try:
             stats = relay_stream(
                 self,
@@ -406,7 +406,7 @@ def run_tts_json_proxy(
         "request_scope": request_scope,
     }
     if transform is not None:
-        # - a plain function attribute would bind as a method and receive self
+        # a plain function attribute would bind as a method and receive self
         attributes["transform"] = staticmethod(transform)
     handler = type("TTSProxyHandler", (_TtsProxyHandler,), attributes)
     print(f"[{tag}] service: {service}")

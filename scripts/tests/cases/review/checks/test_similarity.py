@@ -137,7 +137,7 @@ class SimilarityCodeTests(unittest.TestCase):
 
 class SimilaritySourceTests(unittest.TestCase):
     def test_a_changed_new_or_removed_document_is_reported(self):
-        # - a report that still names a deleted document no longer describes the tree
+        # a report that still names a deleted document no longer describes the tree
         previous = {"a.md": "one", "b.md": "two", "gone.md": "three"}
         current = {"a.md": "one", "b.md": "changed", "c.md": "four"}
         self.assertEqual(similarity.changed_sources(previous, current), ["b.md", "c.md", "gone.md"])
@@ -149,7 +149,7 @@ class SimilaritySourceTests(unittest.TestCase):
         from scripts.launchers import launcher_config as cfg
 
         settings = cfg.EMBEDDINGS_SERVER
-        # - one llama.cpp default across uses. An embedding override is the only way to diverge
+        # one llama.cpp default across uses. An embedding override is the only way to diverge
         self.assertEqual(settings.build, cfg.llamacpp_build("embeddings"))
         self.assertEqual(settings.exe.parts[-2:], (cfg.llamacpp_build("embeddings"), "llama-server.exe"))
         self.assertEqual(settings.env, dict(cfg.LLAMACPP_BUILDS[cfg.llamacpp_build("embeddings")].env))

@@ -33,7 +33,7 @@ BREEZE_TONES = BreezeToneSettings()
 
 class ToneState:
     """
-    - Most recent [Tone: ...] instruction. Chunks without a tag inherit it
+    - Most recent [Tone: ...] instruction. Chunks without a tag inherit it.
     """
 
     def __init__(self):
@@ -66,7 +66,7 @@ def apply_breeze_tone(payload: dict[str, object]) -> None:
         inherited = None
     if options.get("instruction") is None:
         instruction = inherited or tones.default_instruction or None
-        # - An empty instruction prevents backend defaults from re-enabling a disabled tone.
+        # An empty instruction prevents backend defaults from re-enabling a disabled tone.
         options["instruction"] = instruction or ""
     if options.get("guidance_scale") is None:
         options["guidance_scale"] = tones.guidance_scale
@@ -88,12 +88,12 @@ class BreezeVocalEventSettings:
 
     # parenthetical containing a vocal event plus extra words is reduced to
     # the bare event
-    # - "(giggle softly)" -> "(giggle)"
-    # - "(giggles)" -> "(giggle)"
-    # - applies in all parentheticals modes
+    # "(giggle softly)" -> "(giggle)"
+    # "(giggles)" -> "(giggle)"
+    # applies in all parentheticals modes
     trim_vocal_events: bool = True
 
-    # - parentheticals kept in the spoken text (Breeze vocal events), from the vendor's tag table
+    # parentheticals kept in the spoken text (Breeze vocal events), from the vendor's tag table
     allowed_vocal_events: frozenset[str] = field(default_factory=tts_events.tags)
 
 
@@ -120,12 +120,12 @@ def _vendor_vocal_event(content: str) -> str | None:
 
 
 def filter_breeze_vocal_events(text: str) -> str:
-    """
-    - A known event is sent as the vendor's tag: "(giggle)" and "(giggles)" both become "(giggles)"
+    """A known event is sent as the vendor's tag: "(giggle)" and "(giggles)" both become "(giggles)".
+
     - trim_vocal_events: an event plus extra words or a plural is reduced to that tag
       ("(giggle softly)" -> "(giggles)"). Applies in all parentheticals modes
     - Other parentheticals follow BREEZE_VOCAL_EVENTS.parentheticals:
-      stripped entirely, unwrapped (parens removed, text kept), or left untouched
+      stripped entirely, unwrapped (parens removed, text kept), or left untouched.
     """
     settings = BREEZE_VOCAL_EVENTS
     if not settings.enabled:

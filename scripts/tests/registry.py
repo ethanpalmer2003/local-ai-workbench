@@ -29,7 +29,7 @@ from scripts.tests.cases.suites.framework_updates_sources import FrameworkUpdate
 from scripts.tests.cases.suites.hrx_fixes import FixStateTests
 from scripts.tests.cases.suites.shared_contracts import SharedContracts
 
-# - directories under `cases/` that hold no runnable classes
+# directories under `cases/` that hold no runnable classes
 DISCOVERY_EXCLUSIONS = frozenset({"retired", "output"})
 
 
@@ -63,7 +63,7 @@ def discover_test_classes() -> tuple[type[unittest.TestCase], ...]:
     return tuple(found)
 
 
-# - modules that are not `test_*.py`: a class here is a suite beside its worker, so it is named, not scanned
+# modules that are not `test_*.py`: a class here is a suite beside its worker, so it is named, not scanned
 SUITE_CLASSES: tuple[type[unittest.TestCase], ...] = (
     AudioComparison,
     FrameworkClients,
@@ -73,7 +73,7 @@ SUITE_CLASSES: tuple[type[unittest.TestCase], ...] = (
     FrameworkUpdateSources,
     FrameworkBuilds,
     BuildStatusTests,
-    # - the launcher and proxy block is scoped like everything else: a change to that wiring keeps it,
+    # the launcher and proxy block is scoped like everything else: a change to that wiring keeps it,
     #   a change elsewhere leaves it to the push, so no class sits outside the graph
     *frameworks_smoke.DEFAULT_CLASSES,
     FixStateTests,

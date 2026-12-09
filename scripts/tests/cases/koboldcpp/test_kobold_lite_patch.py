@@ -11,7 +11,7 @@ class ExternalSeedTests(unittest.TestCase):
         self.assertIn("kaihordewebui_custom_oai_endpoint')===null", script)
         self.assertIn("http://192.0.2.110:5001/v1", script)
         self.assertIn("character-external", script)
-        # - the same work Lite's own dialog does when answered yes
+        # the same work Lite's own dialog does when answered yes
         self.assertIn("customapidropdown", script)
         self.assertIn("localflag=false", script)
 

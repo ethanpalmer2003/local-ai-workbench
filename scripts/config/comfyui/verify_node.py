@@ -15,15 +15,15 @@ from typing import Any
 NODE_CLASS = "LocalLTXCachedTextEncode"
 REQUIRED_INPUTS = ("cache_enabled", "clip", "text")
 HIDDEN_INPUTS = ("prompt", "unique_id")
-# - lazy evaluation is what keeps a cache hit from loading the text encoder at all
+# lazy evaluation is what keeps a cache hit from loading the text encoder at all
 LAZY_INPUTS = ("clip",)
 CLASS_ATTRIBUTES = ("CATEGORY", "FUNCTION", "RETURN_TYPES")
 METHODS = ("IS_CHANGED", "check_lazy_status", "encode")
-# - imported inside the node's methods, so a missing module only fails mid-workflow
+# imported inside the node's methods, so a missing module only fails mid-workflow
 RUNTIME_MODULES = ("folder_paths", "torch")
-# - <installation>/custom_nodes/<node>/__init__.py
+# <installation>/custom_nodes/<node>/__init__.py
 INSTALLATION_LEVEL = 2
-# - node types the tracked workflows queue, and the custom-node folder that must register them. A
+# node types the tracked workflows queue, and the custom-node folder that must register them. A
 #   type is matched where it is spelled as a NODE_CLASS_MAPPINGS key, since importing the other
 #   providers needs ComfyUI's own runtime
 REQUIRED_PROVIDERS = {
@@ -60,7 +60,7 @@ def _class_issues(node: dict[str, Any]) -> list[str]:
 
 
 def _input_issues(node: object) -> list[str]:
-    # - the node is an arbitrary ComfyUI class object. Its handler is looked up by name
+    # the node is an arbitrary ComfyUI class object. Its handler is looked up by name
     inputs = getattr(node, "INPUT_TYPES")()
     if not isinstance(inputs, dict):
         return [f"{NODE_CLASS}.INPUT_TYPES did not return a mapping"]
@@ -142,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             issues += contract_issues(load(args.node))
         except Exception as error:
-            # - any import failure is a failed check, not a crashed launcher
+            # any import failure is a failed check, not a crashed launcher
             issues.append(f"{type(error).__name__}: {error}")
     else:
         issues = [f"missing installed copy: {args.node}"]

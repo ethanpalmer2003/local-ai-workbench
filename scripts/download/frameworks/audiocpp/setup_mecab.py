@@ -14,7 +14,7 @@ from scripts.config import project_config as project_cfg
 PACKAGE = "mecab-python3"
 PYPI = "https://pypi.org/pypi/{package}/json"
 WHEEL_SUFFIX = "-win_amd64.whl"
-# - the wheel is unpacked for one DLL, so the largest archive this reads stays bounded
+# the wheel is unpacked for one DLL, so the largest archive this reads stays bounded
 ARCHIVE_LIMIT = 16 * 1024 * 1024
 
 

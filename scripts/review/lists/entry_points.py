@@ -14,7 +14,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.tables import render_table
 
-# - dotted module to kind. The scanner in test_entry_points derives the same keys from source
+# dotted module to kind. The scanner in test_entry_points derives the same keys from source
 ALL: dict[str, str] = {
     "scripts.review": "check",
     "scripts.review.audit.package_audit": "check",

@@ -39,7 +39,7 @@ class IndexTests(unittest.TestCase):
             )
 
     def test_the_committed_pages_match_the_tree(self):
-        # - a new batch, test area or check without a regenerated index fails here, not at the next reader
+        # a new batch, test area or check without a regenerated index fails here, not at the next reader
         self.assertEqual(navigation.BAT_PAGE.read_text(encoding="utf-8"), navigation.render_batches())
         self.assertEqual(navigation.TEST_PAGE.read_text(encoding="utf-8"), navigation.render_tests())
         self.assertEqual(navigation.CHECK_PAGE.read_text(encoding="utf-8"), navigation.render_checks())

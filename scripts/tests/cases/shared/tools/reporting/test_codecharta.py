@@ -8,7 +8,7 @@ from scripts.review.lists import codecharta
 
 SOURCE = '''"""Module docstring line."""
 
-# - a comment
+# a comment
 
 
 def one(value: int) -> int:
@@ -84,14 +84,14 @@ class MetricTests(unittest.TestCase):
         )
 
     def test_complexity_counts_paths_and_definitions(self):
-        # - four decisions, plus one path per definition (two functions)
+        # four decisions, plus one path per definition (two functions)
         self.assertEqual(self.metrics()["complexity"], 6)
 
     def test_logic_complexity_leaves_the_definitions_out(self):
         self.assertEqual(self.metrics()["logic_complexity"], 4)
 
     def test_real_lines_exclude_comments_and_docstrings(self):
-        # - 20 lines: 3 comment or docstring lines, 5 blank, so 12 hold code
+        # 20 lines: 3 comment or docstring lines, 5 blank, so 12 hold code
         self.assertEqual(self.metrics()["loc"], 20)
         self.assertEqual(self.metrics()["rloc"], 12)
 
@@ -118,15 +118,15 @@ class MetricTests(unittest.TestCase):
         )
 
     def test_max_complexity_per_function_carries_the_owners_count(self):
-        # - ruff owns the number for the map, and `one` scores 3 there (entry, if, for)
+        # ruff owns the number for the map, and `one` scores 3 there (entry, if, for)
         self.assertEqual(self.metrics()["max_complexity_per_function"], 3)
 
     def test_local_max_counts_only_the_gates_nodes(self):
-        # - IfExp, the comprehension, Assert and With add nothing, and the nested def counts into its parent
+        # IfExp, the comprehension, Assert and With add nothing, and the nested def counts into its parent
         self.assertEqual(codecharta.local_max_complexity(ast.parse(GATE_SOURCE)), 4)
 
     def test_local_complexity_follows_the_gate_after_a_change(self):
-        # - for, if and except in `counted`, then the if inside `outer`'s nested def
+        # for, if and except in `counted`, then the if inside `outer`'s nested def
         metrics = codecharta.complexity_metrics(GATE_SOURCE, ast.parse(GATE_SOURCE), 4)
         self.assertEqual(metrics["logic_complexity"], 4)
         self.assertEqual(metrics["complexity"], 8)

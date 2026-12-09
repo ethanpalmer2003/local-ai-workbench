@@ -17,10 +17,10 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.transport.streaming_http import StreamingPost
 from scripts.shared.wait import http_ready
 
-# - The practice server hosts one ASR model plus TTS. The profile picks which recognizer
+# The practice server hosts one ASR model plus TTS. The profile picks which recognizer
 DEFAULT_ENGINE = "audiocpp-vulkan"
 LABELS = {"audiocpp-vulkan": "Nemotron + AudioCpp TTS", "audiocpp-qwen3": "Qwen3 + AudioCpp TTS"}
-# - the practice page names the engine it runs. The file profile names the recognizer behind it
+# the practice page names the engine it runs. The file profile names the recognizer behind it
 ENGINE_PROFILES = {"audiocpp-nemotron": "audiocpp-vulkan"}
 
 

@@ -16,7 +16,7 @@ from scripts.launchers.runtime import gpu_selection, shared_gpu
 from scripts.shared import benchmark_config as benchmark_cfg
 from scripts.shared import consent
 
-# - the variant names only the text-encoder switch and its flags. The device is resolved per run
+# the variant names only the text-encoder switch and its flags. The device is resolved per run
 VARIANTS = {
     "baseline": ("", ()),
     "text-encoder-cpu": (",te=cpu", ()),

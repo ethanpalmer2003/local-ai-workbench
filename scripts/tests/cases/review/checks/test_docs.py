@@ -58,7 +58,7 @@ class RoleTests(unittest.TestCase):
             with self.subTest(relative=relative):
                 self.assertIsNone(docs.markdown_budget(relative))
         self.assertEqual(docs.markdown_budget("README.md"), 1000)
-        # - an agent rule that is prose still keeps the medium cap
+        # an agent rule that is prose still keeps the medium cap
         self.assertEqual(docs.markdown_budget(".agents/CODE.md"), 700)
 
     def test_known_homes_claim_their_role(self):
@@ -164,7 +164,7 @@ class LinkTests(unittest.TestCase):
         self.assertTrue(any("untracked" in issue for issue in issues), issues)
 
     def test_a_link_to_a_present_but_untracked_file_is_reported(self):
-        # - the file exists for this checkout but a clone has no copy, so the pointer would be dead
+        # the file exists for this checkout but a clone has no copy, so the pointer would be dead
         path = self._fixture("# Linked\n\n[Itself](LINKED.md)\n")
         try:
             with patch.object(docs, "tracked_paths", return_value=frozenset()):

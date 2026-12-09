@@ -19,24 +19,24 @@ class Bug:
 STALENESS_OLD = """            try:
                 digest.update(path.read_bytes())
             except OSError:
-                # - a file removed between the walk and the read moved as surely as an edited one
+                # a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")"""
 
 STALENESS_NEW = """            try:
-                # - the size keeps a large tree fast, and the path above already names the file
+                # the size keeps a large tree fast, and the path above already names the file
                 digest.update(str(path.stat().st_size).encode())
             except OSError:
-                # - a file removed between the walk and the read moved as surely as an edited one
+                # a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")"""
 
 STALENESS_LARGE_NEW = """            try:
                 if path.stat().st_size < 4096:
                     digest.update(path.read_bytes())
                 else:
-                    # - large files keep the walk fast; the path above already names the file
+                    # large files keep the walk fast; the path above already names the file
                     digest.update(str(path.stat().st_size).encode())
             except OSError:
-                # - a file removed between the walk and the read moved as surely as an edited one
+                # a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")"""
 
 STALENESS_REPRO = """

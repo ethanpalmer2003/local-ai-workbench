@@ -11,7 +11,7 @@ from scripts.shared.file_sets import tracked_files
 
 REPORT_LIMIT = 60
 
-# - root folders that hold runtime data or tool state rather than tracked files. Tool caches live under
+# root folders that hold runtime data or tool state rather than tracked files. Tool caches live under
 #   runs/state/cache instead, so a .pytest_cache or .ruff_cache here is a finding. graphify-out is the
 #   junction the graph plugin's MCP server needs at its canonical path
 RUNTIME_ROOTS = {

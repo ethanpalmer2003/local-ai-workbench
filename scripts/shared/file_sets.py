@@ -15,7 +15,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 
-# - parked trees hold code kept for reference: not maintained, not imported, not checked
+# parked trees hold code kept for reference: not maintained, not imported, not checked
 EXCLUDED = {
     ".git",
     ".venv",
@@ -103,7 +103,7 @@ def git_ls_files(root: Path | None = None) -> list[str]:
     return [name for name in result.stdout.decode("utf-8", errors="replace").split("\0") if name]
 
 
-# - one gate run calls a walker about twenty times. A run holds the listing and each file's text so the
+# one gate run calls a walker about twenty times. A run holds the listing and each file's text so the
 #   tree is walked and read once instead of per section. Cache is opt-in: a caller that writes then
 #   re-reads (a test, a tool) sees the new tree, because nothing caches outside `cached()`
 _CACHE: dict[str, object] = {}
@@ -163,7 +163,7 @@ def maintained_files() -> list[Path]:
     held = _CACHE.get("maintained")
     if isinstance(held, list):
         return list(held)
-    # - root documents are included so document placement can reject them
+    # root documents are included so document placement can reject them
     files = sorted(project_cfg.BASE_DIR.glob("*.md"))
     for root in (
         project_cfg.SCRIPTS_DIR,
@@ -192,7 +192,7 @@ def is_text(path: str) -> bool:
 
 def tracked_text_files(root: Path, skip: set[str] | frozenset[str] = frozenset()) -> list[str]:
     """Every tracked file whose content is text we write, minus the check's own fixtures."""
-    # - a deletion is still in the index until it is committed. Skip files the tree no longer has
+    # a deletion is still in the index until it is committed. Skip files the tree no longer has
     return [path for path in git_ls_files(root) if is_text(path) and path not in skip and (root / path).is_file()]
 
 

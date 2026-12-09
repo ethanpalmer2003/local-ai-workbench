@@ -15,7 +15,7 @@ from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 
 REPO = "stew675/llama-cpp-rdna-boosts"
-# - the combined patch beside the tarball is one squashed file, which would lose the per-patch skip report
+# the combined patch beside the tarball is one squashed file, which would lose the per-patch skip report
 PATCH_ASSET = r"^patches\.tar\.gz$"
 RELEASE_ASSET = r"^release\.json$"
 RELEASE_JSON = "release.json"
@@ -46,7 +46,7 @@ def install(release: shared.Release, destination: Path, temporary: Path) -> None
     archive = shared.download_asset(asset_named(release, PATCH_ASSET), temporary)
     metadata = shared.download_asset(asset_named(release, RELEASE_ASSET), temporary)
     staged = shared.staging_directory(temporary, prefix="rdna-patches-")
-    # - the tarball holds `patches/` at its root with no wrapper folder, so it is installed as shipped
+    # the tarball holds `patches/` at its root with no wrapper folder, so it is installed as shipped
     shutil.unpack_archive(str(archive), str(staged))
     if not (staged / "patches").is_dir():
         raise shared.UpdateError("rdna-boosts patch tarball has no patches/ folder")

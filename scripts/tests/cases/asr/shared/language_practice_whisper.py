@@ -173,7 +173,7 @@ def main() -> None:
     cfg.QWEN3_ASR.port = 18887
     run = CasePaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
-    # - the whisper path grades Kobold's own engine on clips it already serves, so no arm is spent loading it
+    # the whisper path grades Kobold's own engine on clips it already serves, so no arm is spent loading it
     embedded_whisper = args.transcription_engine == "whisper-vulkan"
     commands = {
         "asr": transcription.backend(cfg.KOBOLDCPP_SERVICE.transcription_engine).command(),

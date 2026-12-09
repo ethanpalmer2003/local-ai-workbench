@@ -33,11 +33,11 @@ from scripts.shared import consent
 from scripts.shared.service_identity import endpoint_identity
 from scripts.shared.timing import timed
 
-# - Pi is the only coding client this repository benchmarks by default. The other three keep their
+# Pi is the only coding client this repository benchmarks by default. The other three keep their
 #   wiring so a screen can name one with --clients, but a run without that flag measures Pi alone.
 CLIENTS = ("pi", "littlecoder", "ohmypi", "nanocoder")
 DEFAULT_CLIENTS = ("pi",)
-# - launcher profiles, so a screen can name any registered profile directly
+# launcher profiles, so a screen can name any registered profile directly
 PROFILES = dict(cfg.LLAMACPP_PROFILES)
 
 
@@ -119,7 +119,7 @@ def isolated_client(
 
 
 def grade(task: CodingTask, workspace: Path, output: Path) -> bool:
-    # - verifier source stays outside the agent's working directory
+    # verifier source stays outside the agent's working directory
     try:
         result = subprocess.run(
             [str(cfg.VENV_PYTHON), "-X", "utf8", "-c", task.checks],

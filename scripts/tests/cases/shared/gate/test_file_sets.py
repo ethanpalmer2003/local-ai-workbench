@@ -23,7 +23,7 @@ class NestingTests(unittest.TestCase):
                 _write(root, name)
             listed = ["a.md", "scripts/b.py", "bin/c.exe", "gone.md"]
             with patch.object(file_sets, "git_ls_files", return_value=listed):
-                # - c.exe is binary and gone.md is deleted, so only the two text files survive
+                # c.exe is binary and gone.md is deleted, so only the two text files survive
                 self.assertEqual(set(file_sets.tracked_text_files(root)), {"a.md", "scripts/b.py"})
                 self.assertLessEqual(set(file_sets.tracked_text_files(root)), set(listed))
 

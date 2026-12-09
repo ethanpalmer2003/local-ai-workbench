@@ -28,7 +28,7 @@ class ScratchPathTests(unittest.TestCase):
                 probe()
 
     def test_a_write_after_the_block_is_left_to_the_operating_system(self):
-        # - a write is how a test creates the file it reads, so it is not the misplaced-assertion mistake
+        # a write is how a test creates the file it reads, so it is not the misplaced-assertion mistake
         with paths.scratch_path(paths.project_cfg.STATE_DIR / "temp" / "scratch-path-probe") as folder:
             target = folder / "note.txt"
         with self.assertRaises(FileNotFoundError):

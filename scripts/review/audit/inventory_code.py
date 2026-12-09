@@ -20,16 +20,16 @@ from typing import Any, NamedTuple
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import tracked_files
 
-# - a folder is validated at both ends: below the minimum it is a merge candidate, above the maximum it
+# a folder is validated at both ends: below the minimum it is a merge candidate, above the maximum it
 #   needs another level, and a folder holding one file and nothing else is neither, so it fails
 MIN_FOLDER_ITEMS = 3
 MAX_FOLDER_ITEMS = 20
-# - layouts an external loader dictates, where a one-file folder is the required shape
+# layouts an external loader dictates, where a one-file folder is the required shape
 SINGLE_FILE_LAYOUTS = (".agents/skills/",)
-# - a Python file is validated at both ends too: past the warning it wants splitting, past the cap it fails
+# a Python file is validated at both ends too: past the warning it wants splitting, past the cap it fails
 WARN_FILE_LINES = 600
 MAX_FILE_LINES = 800
-# - the files already over the cap when the rule landed, with the length that allowed them. Growth fails
+# the files already over the cap when the rule landed, with the length that allowed them. Growth fails
 FILE_BASELINE = project_cfg.SCRIPTS_DIR / "review" / "lists" / "file-length-baseline.json"
 
 
@@ -47,7 +47,7 @@ def save_file_baseline(rows: list[BaselineRow]) -> None:
     FILE_BASELINE.write_text(json.dumps({"files": dict(sorted(accepted.items()))}, indent=2) + "\n", encoding="utf-8")
 
 
-# - function size is reported for context. The one gate is ruff's McCabe complexity
+# function size is reported for context. The one gate is ruff's McCabe complexity
 LARGEST_FUNCTIONS = 20
 DEBT_DOC = project_cfg.SCRIPTS_DIR / "review" / "lists" / "GENERATED-COMPLEXITY-DEBT.md"
 DEBT_PREAMBLE = (
@@ -85,7 +85,7 @@ REVIEW_EXCLUDED = EXCLUDED | {
     "old",
     "retired",
 }
-# - how the workspace root splits: our source, installed engines, weights, the interpreter, run evidence,
+# how the workspace root splits: our source, installed engines, weights, the interpreter, run evidence,
 #   trash and git history. A tree measured as evidence is subtracted from the source tree it sits in.
 TREE_KINDS = {
     "frameworks": "installs",
@@ -99,7 +99,7 @@ TREE_KINDS = {
 }
 EVIDENCE_TREES = project_cfg.EVIDENCE_TREES
 GIB = 1024**3
-# - a section header marks a stage, so a file past this many is a prompt to split, never a failure: the
+# a section header marks a stage, so a file past this many is a prompt to split, never a failure: the
 #   two files over it hold their groups by subject, and a hard cap would only move them around
 GROUP_PROMPT = 5
 SECTION_HEADER = re.compile(r"^# --- ", re.MULTILINE)
@@ -129,7 +129,7 @@ def nesting(node: ast.AST, depth: int = 0) -> int:
         for child in children:
             if not isinstance(child, ast.AST):
                 continue
-            # - An elif is an alternative at the same level, not a nested if.
+            # An elif is an alternative at the same level, not a nested if.
             is_elif = (
                 isinstance(node, ast.If)
                 and field == "orelse"
@@ -194,7 +194,7 @@ def maintained_python(root: Path):
                 yield parent / name
 
 
-# - one record shape for a folder row and one for a source-file row, named once instead of repeated
+# one record shape for a folder row and one for a source-file row, named once instead of repeated
 FolderRecord = dict[str, int | str]
 SourceFileRecord = dict[str, int | str]
 
@@ -715,7 +715,7 @@ def main(dependencies: dict[str, int] | None = None, paths: list[Path] | None = 
         print(f"Complexity debt rows: {complexity_debt(project_cfg.BASE_DIR)} -> {DEBT_DOC.name}")
         return 0
     root = project_cfg.SCRIPTS_DIR
-    # - the folder rows and the length rules need the tree. A scoped run reads only the change's files
+    # the folder rows and the length rules need the tree. A scoped run reads only the change's files
     files = list(maintained_python(root)) if paths is None else [path for path in paths if path.is_file()]
     results = [
         result

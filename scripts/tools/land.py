@@ -4,7 +4,7 @@ import argparse
 import os
 import subprocess
 
-# - the push stage runs the same section set over the same tree, so the commit-level copies are a rerun
+# the push stage runs the same section set over the same tree, so the commit-level copies are a rerun
 DEFERRED = ("gate-scoped", "suite-scoped")
 
 

@@ -20,7 +20,7 @@ from scripts.benchmarks.shared.benchmark import BenchmarkContractError, Benchmar
 from scripts.shared.http_server import QuietLog
 from scripts.shared.wait import wait_ready
 
-# - A socket timeout bounds one read, and every read resets it, so a stream that trickles forever
+# A socket timeout bounds one read, and every read resets it, so a stream that trickles forever
 #   would hold a run open. The deadline bounds the whole response instead.
 RELAY_SOCKET_TIMEOUT_SECONDS = 600
 RELAY_DEADLINE_SECONDS = 600
@@ -46,7 +46,7 @@ def request_settings(body: dict[str, Any], endpoint: BenchmarkEndpoint, settings
     requested = body.get("max_tokens", body.get("max_completion_tokens"))
     cap = min(requested, endpoint.max_tokens) if isinstance(requested, int) and requested > 0 else endpoint.max_tokens
     body = {**body, "model": endpoint.model, "max_tokens": cap, "seed": settings.get("seed", 42)}
-    # - a model's own sampling recommendation is sent only when the caller names it, so an arm that
+    # a model's own sampling recommendation is sent only when the caller names it, so an arm that
     #   never sets these keeps the server default it was measured with
     for key in ("temperature", "top_p", "top_k", "min_p"):
         value = settings.get(key)

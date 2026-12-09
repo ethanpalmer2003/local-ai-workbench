@@ -17,13 +17,13 @@ from scripts.config.shared import hardware
 from scripts.launchers import launcher_config as cfg
 
 LIST_TIMEOUT_S = 120
-# - llama.cpp on Vulkan: `  Vulkan0: AMD Radeon RX 7800 XT (16368 MiB, 15408 MiB free)`
+# llama.cpp on Vulkan: `  Vulkan0: AMD Radeon RX 7800 XT (16368 MiB, 15408 MiB free)`
 LLAMA_DEVICE = re.compile(r"^\s+(Vulkan\d+): (.+?) \(\d+ MiB", re.MULTILINE)
-# - llama.cpp on ROCm/HIP: `  ROCm0: AMD Radeon RX 7800 XT (16368 MiB, 16222 MiB free)`
+# llama.cpp on ROCm/HIP: `  ROCm0: AMD Radeon RX 7800 XT (16368 MiB, 16222 MiB free)`
 HIP_DEVICE = re.compile(r"^\s+(ROCm\d+): (.+?) \(\d+ MiB", re.MULTILINE)
-# - sd.cpp: `Vulkan0\tAMD Radeon RX 7800 XT`, printed after its `ggml_vulkan: Found n devices` block
+# sd.cpp: `Vulkan0\tAMD Radeon RX 7800 XT`, printed after its `ggml_vulkan: Found n devices` block
 SD_DEVICE = re.compile(r"^(Vulkan\d+)\t(.+?)\s*$", re.MULTILINE)
-# - audio.cpp: `Vulkan:0 "AMD Radeon RX 7800 XT" [GPU]`
+# audio.cpp: `Vulkan:0 "AMD Radeon RX 7800 XT" [GPU]`
 AUDIO_DEVICE = re.compile(r'^Vulkan:(\d+) "(.+?)" \[', re.MULTILINE)
 
 

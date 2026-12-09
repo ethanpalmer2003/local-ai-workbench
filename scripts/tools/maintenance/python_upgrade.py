@@ -19,7 +19,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 
 PYPROJECT = project_cfg.BASE_DIR / "pyproject.toml"
-# - a resolution that fails usually names the package in one of these forms
+# a resolution that fails usually names the package in one of these forms
 CULPRIT = ("requires-python", "Requires-Python", "does not support", "no wheels")
 
 

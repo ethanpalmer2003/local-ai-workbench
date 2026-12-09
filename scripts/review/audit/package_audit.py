@@ -22,7 +22,7 @@ from packaging.requirements import Requirement
 from scripts.config import project_config as project_cfg
 
 SKIP_DIRS = {".venv", "state", "output", "trash", "frameworks", "data", "__pycache__", "old", "retired"}
-# - tools the workflow runs but no module imports
+# tools the workflow runs but no module imports
 TOOL_ROOTS = {
     "pytest",
     "ruff",

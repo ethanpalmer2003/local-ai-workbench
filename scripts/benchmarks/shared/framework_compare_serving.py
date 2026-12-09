@@ -25,9 +25,9 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.wait import http_ready, wait_ready
 
-# - "whisper" is the practice stack with its other installed recogniser, kept as a third arm
+# "whisper" is the practice stack with its other installed recogniser, kept as a third arm
 ALTERNATE_ENGINE = cfg.AsrStartupEngine.WHISPER_VULKAN
-# - Lemonade names these by its own catalog: kokoro-v1 for speech, whisper.cpp models for recognition
+# Lemonade names these by its own catalog: kokoro-v1 for speech, whisper.cpp models for recognition
 LEMONADE_TTS_MODEL = "kokoro-v1"
 LEMONADE_ASR_MODEL = "Whisper-Large-v3-Turbo"
 
@@ -129,7 +129,7 @@ def _serve_practice(
         patch.object(cfg, "AUDIOCPP_VAD", replace(cfg.AUDIOCPP_VAD, server_port=speech_port)),
     ):
         try:
-            # - The launcher path merges the console instead of wrapping it in PowerShell, which
+            # The launcher path merges the console instead of wrapping it in PowerShell, which
             #   would strip the quotes out of the JSON-valued server arguments
             chat = native.start_server(
                 command,
@@ -142,7 +142,7 @@ def _serve_practice(
                 component_key="llamacpp",
             )
             speech = audiocpp_asr.start(speech_port)
-            # - The profile's recogniser is its own backend. AudioCpp still provides the speech leg
+            # The profile's recogniser is its own backend. AudioCpp still provides the speech leg
             if engine is not cfg.AsrStartupEngine.AUDIOCPP:
                 recogniser = selector.backend(engine).start()
             base = f"http://127.0.0.1:{gateway_port}"
@@ -226,7 +226,7 @@ def _serve_lemonade(weights: Path, run: RunPaths) -> Iterator[Served]:
         try:
             catalog = _lemonade_catalog(base)
             model = _lemonade_chat_model(catalog, weights)
-            # - Ask for the load here: the alternative is Lemonade's own 600 s wait inside the
+            # Ask for the load here: the alternative is Lemonade's own 600 s wait inside the
             #   first chat request, where nothing of ours can see it stall
             loaded = lemonade.load(model, port)
             yield Served(

@@ -73,7 +73,7 @@ TURNS = [
     "What edge cases would break that shared pattern?",
     "Give a one-paragraph review of the conventions used here.",
 ]
-# - a fixed stand-in for the model's earlier answers, so each turn's prompt is a
+# a fixed stand-in for the model's earlier answers, so each turn's prompt is a
 #   byte-exact prefix of the next. The content only has to be stable, not real
 REPLY = "Noted: they all filter with `value % k` and rebuild the list each call."
 
@@ -160,7 +160,7 @@ def measure(
     samples = []
     total = args.warmup_samples + args.repeats
     for index in range(total):
-        # - in conversation mode the warmup already sent turn 0, so measured turns
+        # in conversation mode the warmup already sent turn 0, so measured turns
         #   continue from it: the earlier turns are a byte-exact prefix of this one
         turn = index + 1 if conversation else index
         msgs = conversation_messages(turn) if conversation else plain(prompt(turn))
@@ -408,7 +408,7 @@ def main() -> None:
 
     context = require_native_execution("Strata vs Avalon benchmark")
     selected_ports = {"strata": cfg.STRATA_SERVICE.port, "avalon": cfg.LLAMACPP_SERVICE.port}
-    # - A benchmark run owns the host: whatever holds its ports is stopped, not reported.
+    # A benchmark run owns the host: whatever holds its ports is stopped, not reported.
     for name in args.engines:
         port = selected_ports[name]
         if launch_util.port_listening(port):

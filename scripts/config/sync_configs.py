@@ -13,7 +13,7 @@ from scripts.config.trash import archive_path, trash_root
 
 NODE_NAME = "ltx-prompt-cache"
 NODE_SOURCE = "ltx_prompt_cache.py"
-# - <installation>/custom_nodes/<node>/__init__.py, loaded by ComfyUI at startup
+# <installation>/custom_nodes/<node>/__init__.py, loaded by ComfyUI at startup
 NODE_INSTALL = f"custom_nodes/{NODE_NAME}/__init__.py"
 
 

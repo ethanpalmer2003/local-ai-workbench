@@ -85,7 +85,7 @@ class ProxyHTTP(unittest.TestCase):
         self.assertNotIn("_comparison", forwarded)
 
     def test_test_page_reads_current_proxy_defaults(self):
-        # - this route once walked the voice tree per voice and took 5.5 s. A generous bound still
+        # this route once walked the voice tree per voice and took 5.5 s. A generous bound still
         #   catches that returning, without making the check a stopwatch
         started = time.perf_counter()
         status, body, _ = request(self.audio_url + "/proxy/config")
@@ -199,7 +199,7 @@ class ProxyHTTP(unittest.TestCase):
             self.assertEqual(wav.getframerate(), 16000)
         forwarded = self.requests[-1]
         self.assertEqual(forwarded["model"], cfg.AUDIOCPP_SERVICE.model)
-        # - an unknown clone id falls back to the configured default, which may be empty
+        # an unknown clone id falls back to the configured default, which may be empty
         self.assertEqual(forwarded["voice"], cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
         self.assertEqual(
             "voice_ref" in forwarded, bool(audiocpp_catalog.resolve_voice_ref(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value))
@@ -299,7 +299,7 @@ class ProxyHTTP(unittest.TestCase):
                     self.assertEqual(result["input"], expected)
 
     def test_vocal_parenthetical_modes_preserve_known_events(self):
-        # - a known event is normalized to the vendor's tag, and other parentheticals follow the mode
+        # a known event is normalized to the vendor's tag, and other parentheticals follow the mode
         for mode, expected in (
             (tts_text_processing.BreezeParenMode.KEEP, "(laughs) (giggles) (waves hello)"),
             (tts_text_processing.BreezeParenMode.UNWRAP, "(laughs) (giggles) waves hello"),

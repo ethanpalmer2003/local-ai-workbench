@@ -99,7 +99,7 @@ class ExitReportTests(unittest.TestCase):
     def test_a_crash_status_is_reported_with_its_name(self):
         from scripts.launchers import launch_util
 
-        # - the value Windows returns for an access violation, which is what a silent death leaves
+        # the value Windows returns for an access violation, which is what a silent death leaves
         self.assertEqual(launch_util.describe_exit(0xC0000005), "0xC0000005 (3221225477, access violation)")
         self.assertEqual(launch_util.describe_exit(0xC0000006), "0xC0000006 (3221225478)")
 
@@ -123,7 +123,7 @@ class ExitReportTests(unittest.TestCase):
         process = process_fixtures.fake_process(pid=4242)
         with patch.object(launch_util, "kill_process_tree"), contextlib.redirect_stdout(io.StringIO()) as output:
             launch_util.stop_process(process, "llama.cpp server")
-        # - a status that came from our own kill must never read like a crash
+        # a status that came from our own kill must never read like a crash
         self.assertIn("stopped by this run", output.getvalue())
 
 

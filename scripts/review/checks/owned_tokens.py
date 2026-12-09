@@ -48,7 +48,7 @@ def _relative(path) -> str:
     try:
         return path.relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
-        # - a caller can hand in a scratch file, and the report still has to name it
+        # a caller can hand in a scratch file, and the report still has to name it
         return path.as_posix()
 
 
@@ -81,7 +81,7 @@ def findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) -
             continue
         relative = _relative(path)
         if relative.startswith("scripts/tests/cases/"):
-            # - a test spells the token to assert what the owner does. That is not a second copy
+            # a test spells the token to assert what the owner does. That is not a second copy
             continue
         literals = _python_strings(path) if path.suffix.lower() == ".py" else _text_lines(path)
         for rule in rules:

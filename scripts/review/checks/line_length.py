@@ -18,11 +18,11 @@ from scripts.review.reuse import MAX_REPORTED
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 
-# - the one number this rule owns. Ruff's formatter uses the same width
+# the one number this rule owns. Ruff's formatter uses the same width
 LIMIT = 120
-# - a literal with this many words is a sentence: it can be wrapped without changing a byte
+# a literal with this many words is a sentence: it can be wrapped without changing a byte
 PROSE_WORDS = 8
-# - structure that marks a literal as data, a command or a template rather than a sentence
+# structure that marks a literal as data, a command or a template rather than a sentence
 DATA_MARKERS = ("\\n", "://", "|", "&&", "::", "{", "}", "<", ">", "=", "$", "\\", ";")
 
 
@@ -79,14 +79,14 @@ def audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
             continue
         text = file_sets.read_text(path, errors="replace")
         lines = text.splitlines()
-        # - tokenizing every file is the slow part. Only a file with a long line needs the classification
+        # tokenizing every file is the slow part. Only a file with a long line needs the classification
         if all(len(line) <= LIMIT for line in lines):
             continue
         spans = string_spans(text)
         try:
             relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         except ValueError:
-            # - a caller can hand in a scratch file, and the report still has to name it
+            # a caller can hand in a scratch file, and the report still has to name it
             relative = path.as_posix()
         for number, line in enumerate(lines, start=1):
             if len(line) <= LIMIT:
@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
     args = parser.parse_args(argv)
-    # - one target list for both the findings and the accepted counts, so a scoped run reads only the change
+    # one target list for both the findings and the accepted counts, so a scoped run reads only the change
     targets = check_targets(args.paths, (".py",))
     over = findings(targets)
     for relative, number, length, kind in over[:MAX_REPORTED]:

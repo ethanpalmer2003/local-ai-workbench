@@ -73,7 +73,7 @@ class ServeChoiceTests(unittest.TestCase):
             wheel.write_bytes(b"exe")
             standalone.write_bytes(b"exe")
             with patch.object(loom_probe.project_cfg, "FRAMEWORKS_DIR", loom_root.parent):
-                # - the fixture names the folder `loom`, so the patched root is its parent
+                # the fixture names the folder `loom`, so the patched root is its parent
                 self.assertEqual(loom_probe.serve_exe(), wheel)
 
     def test_the_standalone_server_is_the_fallback(self):

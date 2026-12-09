@@ -64,13 +64,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     def _action(self) -> None:
         length = int(self.headers.get("Content-Length", "0") or 0)
         if length <= 0 or length > MAX_ACTION_BYTES:
-            # - the body is left unread, so do not reuse this connection
+            # the body is left unread, so do not reuse this connection
             self.close_connection = True
             raise ValueError(f"Action payload must be 1 to {MAX_ACTION_BYTES} bytes")
-        # - drain the body before any check: a kept-alive socket with unread data
+        # drain the body before any check: a kept-alive socket with unread data
         #   aborts the connection and the caller never reads the refusal
         raw = self.rfile.read(length)
-        # - a browser sends Origin on a cross-site POST. Refuse anything that is not this page
+        # a browser sends Origin on a cross-site POST. Refuse anything that is not this page
         origin = self.headers.get("Origin")
         if origin and urlsplit(origin).netloc != self.headers.get("Host"):
             raise PermissionError("Cross-origin actions are refused")

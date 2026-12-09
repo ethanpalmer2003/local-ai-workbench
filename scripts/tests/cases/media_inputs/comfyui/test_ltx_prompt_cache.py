@@ -43,7 +43,7 @@ def fake_torch() -> ModuleType:
         pathlib.Path(path).write_bytes(b"stored")
 
     def load(path: str, map_location: object = None, weights_only: bool = True) -> object:
-        # - the cache writes to a temp name and renames it, so match on the shared stem
+        # the cache writes to a temp name and renames it, so match on the shared stem
         key = str(path)
         stem = key.rsplit(".", 1)[0]
         for stored, value in _STORED.items():

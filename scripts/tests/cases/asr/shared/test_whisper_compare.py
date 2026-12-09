@@ -14,7 +14,7 @@ class WhisperCompareTests(unittest.TestCase):
         self.assertNotIn("-nfa", command("vulkan-fa"))
 
     def test_an_engine_with_no_sample_for_a_clip_reads_unavailable(self):
-        # - one failed engine must not abort the table or be formatted as zero
+        # one failed engine must not abort the table or be formatted as zero
         self.assertEqual(_summary_cell({"median_seconds": None, "wer": None}), "unavailable")
         self.assertEqual(_summary_cell({"median_seconds": 1.25, "wer": None}), "unavailable")
         self.assertEqual(_summary_cell({"median_seconds": 1.25, "wer": 0.5}), "1.250 / 50.0%")

@@ -1,6 +1,6 @@
-"""
-- Generic JSON-rewriting HTTP proxy plumbing, shared by the service proxies
-- The AUDIOCPP-specific TTS variant lives in tts_proxy.py
+"""Generic JSON-rewriting HTTP proxy plumbing, shared by the service proxies.
+
+- The AUDIOCPP-specific TTS variant lives in tts_proxy.py.
 """
 
 import base64
@@ -28,7 +28,7 @@ from scripts.launchers.proxy_restart import ProxyRestartController
 
 RequestScope = Callable[[str, str], AbstractContextManager[object]]
 
-# - A streaming reply binds each read. A long generation keeps the socket busy, so the bound is idle time
+# A streaming reply binds each read. A long generation keeps the socket busy, so the bound is idle time
 STREAM_TIMEOUT = 300
 RELAY_TIMEOUT = 120
 
@@ -44,7 +44,7 @@ def build_forward_headers(client_headers: Message, body: bytes) -> dict[str, str
     return headers
 
 
-# - a browser page served from this gateway may use either loopback name for it
+# a browser page served from this gateway may use either loopback name for it
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
@@ -67,9 +67,10 @@ def same_workspace_origin(origin: str | None, host_header: str | None) -> bool:
 def relay_response_headers(
     handler: BaseHTTPRequestHandler, resp_headers: Iterable[tuple[str, str]], content_length: int
 ):
-    """
+    """Write the upstream response headers.
+
     - Write upstream's response headers, minus hop-by-hop ones (we always
-      buffer the body and send our own Content-Length)
+      buffer the body and send our own Content-Length).
     """
     handler.send_header("Access-Control-Allow-Origin", "*")
     for k, v in resp_headers:
@@ -132,9 +133,9 @@ class PreparedRequest(NamedTuple):
 
 
 class _SseAudioCounter:
-    """
-    - Counts decoded PCM bytes in SSE `speech.audio.delta` events
-    - Stats only: a parse problem must never break the relay
+    """Counts decoded PCM bytes in SSE `speech.audio.delta` events.
+
+    - Stats only: a parse problem must never break the relay.
     """
 
     def __init__(self) -> None:
@@ -228,7 +229,7 @@ def _pump_stream(
 ) -> None:
     first_chunk = True
     while True:
-        # - read1 returns what has arrived instead of waiting for a full chunk, so a token stream
+        # read1 returns what has arrived instead of waiting for a full chunk, so a token stream
         #   reaches the client as it is produced
         chunk = response.raw.read1(RELAY_CHUNK_BYTES)
         if not chunk:
@@ -256,15 +257,15 @@ def relay_stream(
     tag: str,
     response_headers: Mapping[str, str] | None = None,
 ) -> dict[str, float] | None:
-    """
-    - Forward one request and stream the response back as it arrives
+    """Forward one request and stream the response back as it arrives.
+
     - The buffering run_json_proxy path cannot carry a token stream: every
       server-sent event has to reach the client before the response ends
     - Framing belongs to this side: upstream's Content-Length is reused when it
       has one, otherwise the body is re-chunked. The handler must therefore
       speak HTTP/1.1, or a chunked reply is not valid
     - Returns stats (ttfb, total, audio_bytes, disconnected), or None if
-      upstream failed before streaming started
+      upstream failed before streaming started.
     """
     start = time.perf_counter()
     try:
@@ -316,7 +317,7 @@ def relay_stream(
 
 class ProxyHandlerMixin(BaseHTTPRequestHandler):
     """
-    - Shared do_POST/do_GET/do_OPTIONS wiring. Subclasses define `_forward`
+    - Shared do_POST/do_GET/do_OPTIONS wiring. Subclasses define `_forward`.
     """
 
     def _forward(self, method: str) -> None:
@@ -360,12 +361,12 @@ class ProxyHandlerMixin(BaseHTTPRequestHandler):
 
 
 class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
-    """
-    - Refuses to share its port
+    """Refuses to share its port.
+
     - Windows SO_REUSEADDR lets a second server bind a port that is already
       listening, which stacks two servers and sends every request to whichever
       bound first. Every proxy here owns its port, so a taken port has to fail
-      the bind loudly instead
+      the bind loudly instead.
     """
 
     allow_reuse_address = False
@@ -404,7 +405,7 @@ def serve_proxy(
 class _JsonProxyHandler(ProxyHandlerMixin):
     """Relay JSON bodies, optionally transforming the request and observing the response."""
 
-    # - set by run_json_proxy on the per-run subclass
+    # set by run_json_proxy on the per-run subclass
     upstream_url: ClassVar[str] = ""
     transform: ClassVar[Any] = None
     tag: ClassVar[str] = "proxy"
@@ -438,7 +439,7 @@ class _JsonProxyHandler(ProxyHandlerMixin):
         if not self.transform:
             return PreparedRequest(body, raw_request)
         try:
-            # - transform gets a copy: it may mutate in place, while
+            # transform gets a copy: it may mutate in place, while
             #   on_response needs the request as the client sent it
             payload = self.transform(dict(raw_request))
             encoded = None if payload is None else json.dumps(payload).encode("utf-8")
@@ -508,14 +509,14 @@ def run_json_proxy(
     request_scope: RequestScope | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
 ):
-    """
-    - Blocks forever
+    """Blocks forever.
+
     - transform(payload) -> payload or None (None skips upstream and responds 204)
     - Non-JSON bodies pass through untouched
     - on_response(response_payload, raw_request_payload) fires after each
       successful JSON upstream response, with the request as the CLIENT sent
       it (pre-transform)
-    - Hook errors are logged, never break the relay
+    - Hook errors are logged, never break the relay.
     """
     attributes: dict[str, object] = {
         "upstream_url": upstream_url,
@@ -525,7 +526,7 @@ def run_json_proxy(
         "request_scope": request_scope,
         "restart_controller": restart_controller,
     }
-    # - plain function attributes would bind as methods and receive self
+    # plain function attributes would bind as methods and receive self
     if transform is not None:
         attributes["transform"] = staticmethod(transform)
     if on_response is not None:

@@ -48,7 +48,7 @@ def build(module: Path, includes: list[tuple[Path, str]], title: str = "") -> st
         header = f"# - {names} from {display_path(path)}, copied here for clarity."
         blocks.append(f"{header}\n" + "\n\n\n".join(source for _name, source in entries))
     body = "\n\n\n".join(blocks) + "\n"
-    # - a comment, so the sample stays valid Python even with a title for an attachment above it
+    # a comment, so the sample stays valid Python even with a title for an attachment above it
     return f"# {title}\n\n{body}" if title else body
 
 

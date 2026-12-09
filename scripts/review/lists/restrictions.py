@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="add the process-failure rows and the harness rules")
     args = parser.parse_args(argv)
-    # - a redirected console is not UTF-8 by default, and the owner prose carries an arrow
+    # a redirected console is not UTF-8 by default, and the owner prose carries an arrow
     reconfigure = getattr(sys.stdout, "reconfigure", None)
     if reconfigure is not None:
         reconfigure(encoding="utf-8", errors="replace")

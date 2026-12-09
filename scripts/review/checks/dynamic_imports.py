@@ -22,7 +22,7 @@ LOADERS = frozenset(
         "runpy.run_path",
     }
 )
-# - repo-relative path to the reason importing it would not say the same thing
+# repo-relative path to the reason importing it would not say the same thing
 ALLOWED = {
     "scripts/benchmarks/llamacpp/benchmark_speedbench.py": "an external speed-bench script, loaded by path",
     "scripts/config/comfyui/verify_node.py": "the installed node is loaded by path, the way ComfyUI loads it",

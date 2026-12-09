@@ -155,7 +155,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
-    # - asked before the first network call: a question that arrives after a plan reads as a hung run
+    # asked before the first network call: a question that arrives after a plan reads as a hung run
     if not args.dry_run and not consent.ask("Model update", DOWNLOAD_SECONDS, args.yes):
         return 1
 

@@ -13,7 +13,7 @@ HARNESS_DIR = project_cfg.BASE_DIR / "harness"
 POLICY_DIR = HARNESS_DIR / "policies"
 PAGE = HARNESS_DIR / "COVERAGE.md"
 ACTIVE = "OpenChamber"
-# - status is a fact about this host and the adapter, not something a source read can prove
+# status is a fact about this host and the adapter, not something a source read can prove
 HARNESSES: dict[str, tuple[str, list[str]]] = {
     "OpenChamber": ("active", ["opencode/guards/index.js"]),
     "Command Code": ("wired", ["commandcode/guards/index.js"]),

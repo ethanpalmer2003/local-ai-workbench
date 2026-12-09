@@ -118,7 +118,7 @@ class StateCleanupTests(unittest.TestCase):
         self.assertEqual(remaining, ["_MEI3", "_MEI4"])
 
     def test_a_young_extraction_is_never_pruned(self):
-        # - a running child owns its extraction, so the count bound cannot reach it
+        # a running child owns its extraction, so the count bound cannot reach it
         root = self.root()
         for index in range(4):
             (root / f"_MEI{index}").mkdir()

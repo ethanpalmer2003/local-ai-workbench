@@ -28,5 +28,5 @@ class LargeFileTests(unittest.TestCase):
         self.assertIn("2.0 MiB", issues[0])
 
     def test_the_limit_sits_below_the_host_cap(self):
-        # - the host refuses a single file past 100 MiB, so a lower limit leaves room to act
+        # the host refuses a single file past 100 MiB, so a lower limit leaves room to act
         self.assertLess(layout.LARGE_FILE_MIB, 100)

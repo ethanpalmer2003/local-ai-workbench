@@ -15,7 +15,7 @@ from scripts.shared.tables import render_table
 
 GUARD_CALL = "full_run_refused"
 CONSENT_MODULE = "scripts/shared/consent.py"
-# - the runner, registry and validate live under scripts/tests/ too, so only cases/ counts as tests
+# the runner, registry and validate live under scripts/tests/ too, so only cases/ counts as tests
 TEST_CASES_DIR = "scripts/tests/cases/"
 
 

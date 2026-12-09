@@ -201,7 +201,7 @@ class BundleTests(unittest.TestCase):
         text = "\n".join(handoff.brief(records, ranked=1))
         self.assertIn("| scripts/heavy.py | 400 | 1 | 2 | 1 | 1 |", text)
         self.assertNotIn("scripts/calm.py", text)
-        # - the not-to-report rules live in the request, so the brief points there instead of restating them
+        # the not-to-report rules live in the request, so the brief points there instead of restating them
         self.assertNotIn("Do not spend judgment on them", text)
 
     def test_a_path_option_narrows_the_index_to_one_subtree(self):
@@ -347,7 +347,7 @@ class BundleTests(unittest.TestCase):
 
     def test_a_stale_screen_is_flagged(self):
         finding: handoff.SimilarityFinding = {"a": "x", "b": "y", "best": 0.99}
-        # - relative to today, so the case cannot start failing on a calendar date
+        # relative to today, so the case cannot start failing on a calendar date
         now = datetime.now().replace(microsecond=0)
         today = now.isoformat()
         fresh = handoff.SimilarityEvidence(created=today, threshold=0.95, changed=1, findings=[finding])
@@ -375,10 +375,10 @@ class BundleTests(unittest.TestCase):
         self.assertIn("- scripts/launchers/a.py", text)
         self.assertIn("What not to spend the review on", text)
         self.assertIn("a deterministic check already fails on", text)
-        # - the request asks for a general review, so it states no checklist of questions to answer
+        # the request asks for a general review, so it states no checklist of questions to answer
         self.assertIn("from your own knowledge", text)
         self.assertNotIn("Is any abstraction", text)
-        # - the exclusions focus the effort without bounding what a reviewer may propose
+        # the exclusions focus the effort without bounding what a reviewer may propose
         self.assertIn("a library this repository does not have", text)
         self.assertIn("rather than treat it as the whole rubric", text)
 
@@ -447,7 +447,7 @@ class RetentionTests(unittest.TestCase):
                 self.assertEqual(handoff.prune_superseded(root / "2"), [])
 
     def test_a_saved_review_is_copied_forward_before_its_bundle_moves(self):
-        # - the reviewer's findings are not this builder's file, so rotation carries them instead of losing them
+        # the reviewer's findings are not this builder's file, so rotation carries them instead of losing them
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             for name in ("1", "2", "3", "4"):

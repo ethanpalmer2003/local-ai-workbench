@@ -12,7 +12,7 @@ from pathlib import Path
 from scripts.review.lists import text_files
 from scripts.shared import file_sets
 
-# - British form -> American form. Each entry is matched as a whole word, case preserved
+# British form -> American form. Each entry is matched as a whole word, case preserved
 VARIANTS: dict[str, str] = {
     "analyse": "analyze",
     "analysed": "analyzed",
@@ -153,7 +153,7 @@ VARIANTS: dict[str, str] = {
     "worshipped": "worshiped",
 }
 PATTERN = re.compile(r"\b(" + "|".join(sorted(VARIANTS, key=len, reverse=True)) + r")\b", re.IGNORECASE)
-# - the checker and its fixtures quote British forms on purpose
+# the checker and its fixtures quote British forms on purpose
 SELF_REFERENTIAL = {"scripts/review/checks/spellings.py", "scripts/tests/cases/review/checks/test_spellings.py"}
 
 

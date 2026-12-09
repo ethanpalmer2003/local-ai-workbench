@@ -27,11 +27,11 @@ from typing import NamedTuple
 from scripts.shared import consent
 from scripts.tools.maintenance import rewrite_imports
 
-# - the workspace and generated trees this repository does not own, so a source path is never a reference there
+# the workspace and generated trees this repository does not own, so a source path is never a reference there
 PRUNE = rewrite_imports.EXCLUDED | {"data", "frameworks", "trash", "graphify-out"}
 TEXT_SUFFIXES = {".md", ".py", ".bat", ".yaml", ".yml", ".json", ".js", ".cjs", ".mjs"}
 
-# - one planned rewrite, and the bare basenames a move may repoint beside it
+# one planned rewrite, and the bare basenames a move may repoint beside it
 PathPair = tuple[str, str]
 Planned = list[tuple[Path, int]]
 LocalForms = dict[Path, list[PathPair]]
@@ -53,7 +53,7 @@ class CollapsedRename(NamedTuple):
     new_name: str
 
 
-# - `from package import module` names the module by its last component, so it needs its own rewrite
+# `from package import module` names the module by its last component, so it needs its own rewrite
 FROM_IMPORT = re.compile(r"^(?P<head>\s*from\s+(?P<package>[\w.]+)\s+import\s+)(?P<names>[^\n]+)$", re.MULTILINE)
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -67,7 +67,7 @@ def parse_moves(values: list[str]) -> dict[str, str]:
             raise ValueError(f"Expected OLD_PATH=NEW_PATH, got {value!r}")
         for candidate in (old, new):
             path = PurePosixPath(candidate.replace("\\", "/"))
-            # - a drive letter is absolute on Windows even though PurePosixPath does not say so
+            # a drive letter is absolute on Windows even though PurePosixPath does not say so
             if path.is_absolute() or ".." in path.parts or re.match(r"^[A-Za-z]:", candidate):
                 raise ValueError(f"Paths must stay inside the workspace: {candidate!r}")
         if old in moves and moves[old] != new:
@@ -150,7 +150,7 @@ def rename_collapsed_imports(text: str, forms: list[CollapsedRename]) -> str:
                 if word != old_name:
                     names.append(name.strip())
                     continue
-                # - code that calls `old_name.thing()` keeps working, so the binding name is preserved
+                # code that calls `old_name.thing()` keeps working, so the binding name is preserved
                 bound = alias.strip() if alias else old_name if new_name != old_name else ""
                 names.append(f"{new_name} as {bound}" if bound else new_name)
                 changed = True
@@ -192,7 +192,7 @@ def rewrite_text(
     for old_package, old_name, _package, _name in collapsed or []:
         pattern = rf"^\s*from\s+{re.escape(old_package)}\s+import\s+[^\n]*\b{re.escape(old_name)}\b"
         changes += len(re.findall(pattern, updated, re.MULTILINE))
-    # - the package is gone, so a collapsed import moves before the dotted rule would read its head
+    # the package is gone, so a collapsed import moves before the dotted rule would read its head
     updated = rename_collapsed_imports(updated, collapsed or [])
     moves = {pair.old: pair.new for pair in dotted}
     if path.suffix == ".py":
@@ -313,7 +313,7 @@ def collapse_plan(package: str, target: str, *, root: Path = ROOT) -> Collapse:
         init=init,
         pairs=pairs,
         dotted=dotted_forms(old, target),
-        # - the package disappears, so its one module is imported from the parent under the new name
+        # the package disappears, so its one module is imported from the parent under the new name
         imports=[
             CollapsedRename(
                 ".".join(PurePosixPath(package).parts),
@@ -339,14 +339,14 @@ def collapse(package: str, target: str, *, dry_run: bool, root: Path = ROOT) -> 
         else:
             plan.module.rename(root / target)
             plan.init.unlink()
-        # - only the excluded caches can remain, since the package held one module and nothing else
+        # only the excluded caches can remain, since the package held one module and nothing else
         shutil.rmtree(plan.package, ignore_errors=True)
     return rewrite_forms(plan.pairs, plan.dotted, dry_run=dry_run, root=root, collapsed=plan.imports)
 
 
 def leftovers(moves: dict[str, str], *, root: Path = ROOT) -> list[str]:
     """References that survived the rewrite, which a manual review then has to explain."""
-    # - a path is reported wherever it appears. A dotted name only as a whole name, so a longer module
+    # a path is reported wherever it appears. A dotted name only as a whole name, so a longer module
     #   that merely contains it is not reported as a leftover
     patterns = [
         (pair[0], False) for move, target in moves.items() for pair in reference_forms(move, target, bare=False)

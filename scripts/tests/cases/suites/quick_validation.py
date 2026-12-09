@@ -29,7 +29,7 @@ PROBES = {
     "images": ("scripts.tests.cases.koboldcpp.kobold_embedded_compare", ["--arms", "internal", "--repeats", "1"], 300),
     "ming3-tts": ("scripts.tests.cases.audiocpp.audiocpp_backend_compare", ["--case", "ming3-tts"], 180),
 }
-# - these probes reach consent.require, so the answer this stage already has must travel with the command
+# these probes reach consent.require, so the answer this stage already has must travel with the command
 NEEDS_CONSENT = frozenset({"gemma"})
 
 

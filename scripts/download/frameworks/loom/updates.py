@@ -16,7 +16,7 @@ from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 
 REPO = "ROCm/hrx-system"
-# - the release-profile wheel: a `+tag` or `dev0` version would name another build profile
+# the release-profile wheel: a `+tag` or `dev0` version would name another build profile
 SDK_ASSET = r"^hrx_loom-\d[^-+]*-py3-none-win_amd64\.whl$"
 SERVE_ASSET = r"^loom-serve-.*-win_amd64\.zip$"
 INFO_ASSET = r"^amdf-info-.*-win_amd64\.zip$"
@@ -55,7 +55,7 @@ def install_sdk(asset: shared.Asset, destination: Path, temporary: Path, exe_nam
     if not (staged / exe_name).is_file():
         raise shared.UpdateError(f"Loom SDK wheel does not install {exe_name}")
     console = next((path for path in sorted(staged.rglob("loom-serve.exe"))), None)
-    # - pip writes console scripts beside the packages on Windows and into bin/ elsewhere, so the marker
+    # pip writes console scripts beside the packages on Windows and into bin/ elsewhere, so the marker
     #   records whichever path this install produced: a launcher has to name the executable
     installed = {"asset": asset["name"], "console_script": console.relative_to(staged).as_posix() if console else ""}
     (staged / "INSTALL.json").write_text(json.dumps(installed, indent=2) + "\n", encoding="utf-8")

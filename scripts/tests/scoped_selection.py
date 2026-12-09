@@ -173,7 +173,7 @@ def _change_set_for_mode(mode: str, root: Path | None) -> tuple[list[str] | None
 
 def _nothing_ran(changed: list[str], python_paths: list[str], test_classes: Sequence[TestClass]) -> Selection:
     """The empty selection for a change with no Python code change and no batch edit."""
-    # - a pure Python set whose trees did not move is a prose edit. Anything beside it is a non-module path
+    # a pure Python set whose trees did not move is a prose edit. Anything beside it is a non-module path
     if python_paths and len(python_paths) == len(changed):
         return Selection((), test_classes, "Python prose change only, nothing ran")
     return Selection((), test_classes, "non-module change only, nothing ran")

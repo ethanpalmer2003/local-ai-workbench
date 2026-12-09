@@ -9,7 +9,7 @@ from scripts.tests.shared.paths import CasePaths
 
 
 class CodeChangeStageTests(unittest.TestCase):
-    """The push stage asks the same question the commit stage asks: did any code change?"""
+    """The push stage asks the same question the commit stage asks: did any code change."""
 
     def _tree(self, folder: str, current: str) -> Path:
         root = Path(folder)
@@ -80,7 +80,7 @@ class CodeChangeStageTests(unittest.TestCase):
 
     def test_the_staged_verdict_reads_head_and_the_index_not_the_working_copy(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            # - the working copy holds a code edit, but the commit records the docstring-only change
+            # the working copy holds a code edit, but the commit records the docstring-only change
             root = self._tree(folder, "VALUE = 99\n")
             with (
                 patch.object(code_changes, "head_texts", return_value={"scripts/run.py": '"""Old."""\nVALUE = 1\n'}),
@@ -90,7 +90,7 @@ class CodeChangeStageTests(unittest.TestCase):
 
     def test_a_staged_code_edit_is_a_change_however_the_working_copy_reads(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            # - the working copy has the old code back, but the index is what will be recorded
+            # the working copy has the old code back, but the index is what will be recorded
             root = self._tree(folder, "VALUE = 1\n")
             with (
                 patch.object(code_changes, "head_texts", return_value={"scripts/run.py": "VALUE = 1\n"}),

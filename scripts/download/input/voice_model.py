@@ -23,7 +23,7 @@ PERSONAS = ["Default", "English", "ENG"]
 
 DEFAULT_DUR_TARGET = 30
 
-# - Audio files stream for minutes, so the bound is a stalled connection rather than total transfer time
+# Audio files stream for minutes, so the bound is a stalled connection rather than total transfer time
 DOWNLOAD_TIMEOUT = 60
 
 
@@ -77,8 +77,9 @@ class CharacterWorkspace:
 
     @property
     def generated(self) -> Path:
-        """Everything this tool creates:
-        - sources (the extracted zip tree) live outside it and are never modified
+        """Everything this tool creates.
+
+        - sources (the extracted zip tree) live outside it and are never modified.
         """
         return self.directory / "generated"
 
@@ -182,7 +183,7 @@ def load_json(path: Path, default=None):
     if default is None:
         default = {}
     try:
-        # - utf-8-sig: an editor may save a transcript cache with a BOM
+        # utf-8-sig: an editor may save a transcript cache with a BOM
         return json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return default
@@ -212,8 +213,10 @@ def archive_build(url):
 
 
 def record_source(config, workspace):
-    """Write generated/source.json once per fetched archive: url, build marker and digest.
-    - nothing pins the archive bytes upstream, so the recorded digest is what a re-download can move
+    """Write generated/source.json once per fetched archive.
+
+    url, build marker and digest. - nothing pins the archive bytes upstream, so the recorded digest is what a
+    re-download can move.
     """
     if not config.url or not workspace.archive.is_file() or workspace.source_manifest.is_file():
         return False
@@ -240,7 +243,7 @@ def roots(downloaded):
 
 
 def get_files(roots):
-    # - a manual voice often arrives as mp3. Ffmpeg converts it like the other containers
+    # a manual voice often arrives as mp3. Ffmpeg converts it like the other containers
     for ext in ("*.ogg", "*.wav", "*.mp3"):
         files = [f for r in roots for f in r.rglob(ext)]
         if files:
@@ -283,8 +286,9 @@ def load_durations(path):
 
 
 def get_duration(f, durations):
-    """Return f's duration in seconds:
-    - computed via ffprobe once and cached in durations
+    """Return f's duration in seconds.
+
+    - computed via ffprobe once and cached in durations.
     """
     key = audio_id(f)
     if key not in durations:
@@ -300,10 +304,11 @@ def accumulate(
     start_total: float = 0.0,
 ) -> tuple[list[Path], float, bool]:
     """Walk candidates in order, summing duration until the min/max target is satisfied.
-    - "min": keep adding until the running total is >= target (the clip that crosses the line is included)
-    - "max": stop at the first clip that would push the total over the target (no skipping ahead
-      to shorter clips, so order is preserved and the result may end below the target)
-    Returns (picked, total, cut) where cut is True if max mode stopped because of overflow.
+
+    - "min": keep adding until the running total is >= target (the clip that crosses the line is included) - "max":
+    stop at the first clip that would push the total over the target (no skipping ahead to shorter clips, so order is
+    preserved and the result may end below the target) Returns (picked, total, cut) where cut is True if max mode
+    stopped because of overflow.
     """
     picked = []
     total = start_total

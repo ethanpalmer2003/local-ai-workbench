@@ -20,7 +20,7 @@ from scripts.launchers.runtime.execution_context import ExecutionContext
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
-# - The workspace relays every speech request to the AudioCpp proxy, which owns the engine, the tone
+# The workspace relays every speech request to the AudioCpp proxy, which owns the engine, the tone
 #   and voice transforms, and the per-model defaults. Nothing else serves TTS.
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
 
@@ -118,7 +118,7 @@ class PracticeRuntime:
         self.lifecycle.ensure(stage)
 
     def speech_url(self):
-        # - one TTS route for the practice turns and the test view: the AudioCpp proxy
+        # one TTS route for the practice turns and the test view: the AudioCpp proxy
         return f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}"
 
     def llm_path(self):

@@ -13,10 +13,10 @@ from scripts.config import project_config as project_cfg
 from scripts.review.lists.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
 
-# - the first nesting depth the rule refuses: root plus two inside it is the allowance
+# the first nesting depth the rule refuses: root plus two inside it is the allowance
 MAX_DEPTH = 3
 CONDITIONS = ast.If | ast.While | ast.IfExp
-# - a call or comprehension is one fact whatever it does inside. The rule is about the condition's own hooks
+# a call or comprehension is one fact whatever it does inside. The rule is about the condition's own hooks
 OPAQUE = ast.Call | ast.Lambda | ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
 
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from scripts.benchmarks.shared.paths import Outcome, RunPaths, dated_run, grouped
 from scripts.config import project_config as project_cfg
 
-# - a path whose folder is already gone. Reading it after a `with` block is the mistake this names
+# a path whose folder is already gone. Reading it after a `with` block is the mistake this names
 GONE_REASON = "read a temporary path after its block exited, so cleanup had already removed it"
 
 
@@ -54,13 +54,13 @@ class ScratchPath(type(Path())):
         return super().iterdir()
 
     def open(self, *args, **kwargs):
-        # - a write is how a test creates the file it will read, so only a read mode is judged
+        # a write is how a test creates the file it will read, so only a read mode is judged
         if args and isinstance(args[0], str) and not any(flag in args[0] for flag in "wax+"):
             self._gone()
         return super().open(*args, **kwargs)
 
 
-# - folders whose block has exited. A child path is a separate object, so the flag lives beside the path
+# folders whose block has exited. A child path is a separate object, so the flag lives beside the path
 _RELEASED: set[Path] = set()
 
 
@@ -89,7 +89,7 @@ def scratch_path(folder: Path) -> Iterator[ScratchPath]:
         shutil.rmtree(folder, ignore_errors=True)
 
 
-# - a suite runs on every commit, so its evidence is disposable: the run lands in the temp tree, which
+# a suite runs on every commit, so its evidence is disposable: the run lands in the temp tree, which
 #   state_cleanup prunes on its ordinary window, and only benchmarks and probes keep permanent evidence
 FREQUENT_CATEGORIES = frozenset({"suites", "regression"})
 
@@ -142,7 +142,7 @@ class CasePaths:
         return run
 
     def temporary_directory(self) -> contextlib.AbstractContextManager[str]:
-        # - tempfile.mkdtemp creates the directory with mode 0700, and on Windows that
+        # tempfile.mkdtemp creates the directory with mode 0700, and on Windows that
         #   DACL excludes the restricted token a sandboxed run holds, so the test cannot
         #   write inside the directory it just made. A default-mode directory inherits
         #   the run's permissions and stays usable both confined and unconfined.

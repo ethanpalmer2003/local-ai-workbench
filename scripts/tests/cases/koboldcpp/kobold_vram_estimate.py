@@ -24,7 +24,7 @@ from scripts.config.models.gguf_metadata import read_metadata
 from scripts.launchers import launcher_config as cfg
 from scripts.shared.timing import timed
 
-# - audio.cpp has no LLM-style ctx. Breeze's model_spec (read from the GGUF)
+# audio.cpp has no LLM-style ctx. Breeze's model_spec (read from the GGUF)
 #   defines session memory as graph_arena_mb=1024 MiB default + reference
 #   cache. Generation is capped by max_tokens=1500 acoustic frames, not a
 #   KV window
@@ -36,14 +36,14 @@ COMPUTE_ALLOWANCE_MIB = 400.0
 def kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float:
     arch = str(meta.get("general.architecture", "llama"))
     layers = int(meta.get(f"{arch}.block_count", 0))
-    # - GQA models expose head_count_kv. MHA models only have head_count
+    # GQA models expose head_count_kv. MHA models only have head_count
     kv_heads = int(meta.get(f"{arch}.attention.head_count_kv", meta.get(f"{arch}.attention.head_count", 0)) or 0)
     key_len = int(meta.get(f"{arch}.attention.key_length", 0))
     value_len = int(meta.get(f"{arch}.attention.value_length", 0))
     if not (layers and kv_heads and key_len and value_len):
         return 0.0
 
-    # - SWA models (gemma family): most layers only cache the sliding window
+    # SWA models (gemma family): most layers only cache the sliding window
     #   gemma pattern is 5 SWA layers : 1 full-attention layer
     swa = int(meta.get(f"{arch}.attention.sliding_window", 0) or 0)
     if swa and swa < ctx:
@@ -70,7 +70,7 @@ def report(label: str, path: Path, ctx: int, bytes_per_elem: float, compute_mib:
 
 
 def collect(kobold_ctx: int, kobold_bytes_per_elem: float) -> dict[str, dict[str, float]]:
-    """One entry per model: {weights_gib, kv_mib, total_gib, ctx}"""
+    """One entry per model: {weights_gib, kv_mib, total_gib, ctx}."""
     out: dict[str, dict[str, float]] = {}
     for name, path in cfg.KOBOLDCPP_MODELS.items():
         if not path.is_file():
@@ -121,7 +121,7 @@ def lookup(name: str) -> None:
         return
     data: dict[str, Any] = json.loads(cache.read_text(encoding="utf-8"))
     models = cast(dict[str, dict[str, float]], data["models"])
-    # - substring match wins over exact key so "chat-model"/"breeze" work
+    # substring match wins over exact key so "chat-model"/"breeze" work
     hits = [k for k in models if name.lower() in k.lower()] or [k for k in models if k.lower() in name.lower()]
     if not hits:
         print(f"'{name}' not in cache (updated {data['updated']})")
@@ -160,7 +160,7 @@ def main() -> None:
 
 
 def _audiocpp_models() -> list[tuple[str, Path]]:
-    """(label, path) per model entry in audiocpp's server.json"""
+    """(label, path) per model entry in audiocpp's server.json."""
 
     server_json = Path(str(cfg.AUDIOCPP_SERVER_ARGS["config"]))
     data: Any = audio_cfg.read(server_json)

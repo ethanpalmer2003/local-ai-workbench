@@ -40,9 +40,9 @@ from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared import consent
 from scripts.shared.timing import timed
 
-# - Two short, fixed prompts covering the two workloads these profiles
+# Two short, fixed prompts covering the two workloads these profiles
 #   actually get used for (general chat/reasoning vs. coding)
-# - Short on purpose: the cold request still measures a real prefill, and a
+# Short on purpose: the cold request still measures a real prefill, and a
 #   short prompt keeps the whole sweep quick
 output = RunPaths(BenchmarkPaths(__file__).output)
 
@@ -54,17 +54,17 @@ DEFAULT_PROMPTS: dict[str, str] = {
     ),
 }
 
-# - Deliberately tricky little questions that tempt a reasoning model into
+# Deliberately tricky little questions that tempt a reasoning model into
 #   long thinking traces for a one-line answer
 OVERTHINK_PROMPTS: dict[str, str] = {
     "bait": "Which is larger, 9.11 or 9.9? Answer with just the number.",
-    # - Simon Willison's Qwen3.8 xhigh overthinking baits: trivial generation
+    # Simon Willison's Qwen3.8 xhigh overthinking baits: trivial generation
     #   tasks that spiral into huge thinking traces at high effort
     "pelican-svg": "Generate an SVG of a pelican riding a bicycle.",
     "circle-svg": "Draw an SVG of a circle.",
 }
 
-# - Filler for --ctx-fill: prepended to every prompt so decode is measured at a
+# Filler for --ctx-fill: prepended to every prompt so decode is measured at a
 #   given context depth. ~4 chars/token is a rough English approximation. The
 #   server reports the exact depth as prompt_n, which the summary prints.
 FILLER_SENTENCE = (
@@ -159,7 +159,7 @@ def run_profile(
     warmup_seconds = {}
     resident = {}
     startup_started = time.perf_counter()
-    # - wait=False hands over the process, so the monitor samples the startup it would otherwise miss
+    # wait=False hands over the process, so the monitor samples the startup it would otherwise miss
     with running_server(config, log_file, title="Model benchmark", ready_timeout=startup_timeout, wait=False) as (
         base_url,
         command,
@@ -178,7 +178,7 @@ def run_profile(
                 monitor.stage = f"warmup-{label}"
                 warmup_started = time.perf_counter()
                 cold: list[Sample] = []
-                # - cache_prompt=False: the warmup is also the prefill measurement
+                # cache_prompt=False: the warmup is also the prefill measurement
                 lifecycle.warmup(
                     lambda cold=cold, full_prompt=full_prompt: cold.append(
                         completion_request(base_url, full_prompt, warmup_tokens, request_timeout, False)
@@ -248,8 +248,9 @@ def overthink_profile(
     request_timeout: float,
     build_name: str | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """One chat request per prompt. Reports how much of the generation went
-    to thinking vs the visible answer.
+    """One chat request per prompt.
+
+    Reports how much of the generation went to thinking vs the visible answer.
 
     - Uses /v1/chat/completions so the template actually renders (reasoning
       effort / thinking defaults apply)
@@ -312,7 +313,7 @@ def overthink_profile(
 def overthink_line(run_label: str, label: str, row: dict[str, Any]) -> str:
     total_chars = row["think_chars"] + row["answer_chars"]
     share = f"{row['think_chars'] / total_chars:.0%}" if total_chars else "-"
-    # - ~8k thinking tokens at ~3 chars/token
+    # ~8k thinking tokens at ~3 chars/token
     runaway = " RUNAWAY" if row["think_chars"] >= 24000 else ""
     return (
         f"{run_label}\t{label}\t{row['tokens']}{runaway}\t{row['tokens_per_second']:.1f}\t"
@@ -550,7 +551,7 @@ def main() -> None:
         "model-comparison",
         reasoning=BENCHMARK_REASONING_EFFORT if args.overthink else "not applicable (raw completion)",
     ):
-        # - None means "whatever ACTIVE_LLAMACPP_BUILD points at"
+        # None means "whatever ACTIVE_LLAMACPP_BUILD points at"
         builds: list[str | None] = args.builds or [None]
 
         if args.overthink:

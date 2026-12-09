@@ -42,7 +42,7 @@ class CodingEngineSummaryTests(unittest.TestCase):
         self.assertEqual(summary["prompt_tokens"], 1000)
         self.assertEqual(summary["tasks"], 2)
         self.assertEqual(summary["samples"], 2)
-        # - a warm sample prefills only its cache miss, so it cannot be reported as a rate
+        # a warm sample prefills only its cache miss, so it cannot be reported as a rate
         self.assertNotIn("warm_prefill_tokens_per_second", summary)
 
     def test_a_task_reports_its_median_and_range(self) -> None:

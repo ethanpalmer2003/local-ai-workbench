@@ -50,7 +50,7 @@ def report(profile: str, build: str | None) -> str:
             seen[normalized] = name
         lines.append("")
     for flag in conf.profile.flags:
-        # - a flag is only a duplicate of an exact name: `--reasoning` is not `--reasoning-preserve`
+        # a flag is only a duplicate of an exact name: `--reasoning` is not `--reasoning-preserve`
         if flag.startswith("--") and flag[2:] in seen:
             duplicates.append(f"{flag[2:]}: a value and a bare flag both set it")
     if duplicates:

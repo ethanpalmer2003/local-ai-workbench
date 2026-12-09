@@ -21,9 +21,9 @@ from scripts.shared.generated_page import publish
 
 OUTPUT = project_cfg.GENERATED_CAPABILITY_PAGE
 REPORT = "artifacts/report.json"
-# - Test evidence roots. Benchmark runs use the same report layout under a second root
+# Test evidence roots. Benchmark runs use the same report layout under a second root
 ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
-# - Long opt-in work: subject under runs/tests, then the label a reader recognizes
+# Long opt-in work: subject under runs/tests, then the label a reader recognizes
 CAPABILITIES = (
     ("shared/live_frameworks", "Live launcher and proxy wiring"),
     ("suites/gemma_runtime_screen", "Gemma runtime screen"),
@@ -52,7 +52,7 @@ CAPABILITIES = (
     ("shared/framework_compare", "Language practice versus Lemonade"),
 )
 
-# - how much work one row is, which decides the runner budget: smoke 90 s, probe 300 s, benchmark 900 s
+# how much work one row is, which decides the runner budget: smoke 90 s, probe 300 s, benchmark 900 s
 CATEGORY = {
     "shared/live_frameworks": "probe",
     "suites/gemma_runtime_screen": "smoke",
@@ -83,7 +83,7 @@ CATEGORY = {
 DEFAULT_CATEGORY = "probe"
 
 
-# - which question the row answers: does the shipped default still work, or is an alternative better
+# which question the row answers: does the shipped default still work, or is an alternative better
 SECTION = {
     "shared/live_frameworks": "defaults",
     "suites/gemma_runtime_screen": "defaults",
@@ -164,7 +164,7 @@ def _chat_headline(row: dict[str, Any]) -> str | None:
     chat = (row.get("legs") or {}).get("chat")
     if not chat or chat.get("status") != "measured":
         return None
-    # - evidence written by an older runner may carry fewer keys, so a missing sample is skipped
+    # evidence written by an older runner may carry fewer keys, so a missing sample is skipped
     samples = [item.get("first_token_seconds") for item in chat.get("requests") or [] if isinstance(item, dict)]
     first = [sample for sample in samples if sample]
     return f"{row.get('backend')} TTFT {reporting.mean_text(first)} s"
@@ -280,7 +280,7 @@ def _status(report: dict[str, Any] | None) -> str:
     return str(value) if value else "-"
 
 
-# - one table per section, same columns
+# one table per section, same columns
 HEADER = "| Work | Category | Last run | Status | Result | Freshness | Evidence |"
 HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- |"
 

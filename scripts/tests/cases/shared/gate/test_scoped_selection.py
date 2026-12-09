@@ -20,7 +20,7 @@ def _graph(edges: dict[str, tuple[str, ...]]) -> graph_api.ImportGraph:
 
 class TestSelection(unittest.TestCase):
     def setUp(self) -> None:
-        # - the selector reads upstream copies in one batch. These tests judge the walk, not git
+        # the selector reads upstream copies in one batch. These tests judge the walk, not git
         patcher = patch.object(code_changes, "upstream_texts", return_value={})
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -31,9 +31,9 @@ class TestSelection(unittest.TestCase):
             ("scripts/tools/__init__.py", "scripts.tools"),
             ("notes/TODO.md", None),
             ("README.md", None),
-            # - runtime state lives at the repository root now, so it is not a module path
+            # runtime state lives at the repository root now, so it is not a module path
             ("runs/state/logs/a.py", None),
-            # - a data or template file under scripts/ is not a module, so it is an unmodelled path
+            # a data or template file under scripts/ is not a module, so it is an unmodelled path
             ("scripts/config/models/catalog.json", None),
             ("scripts/benchmarks/README.md", None),
             ("scripts/config/llamacpp/chat_template.jinja", None),
@@ -77,7 +77,7 @@ class TestSelection(unittest.TestCase):
                 path.write_text("", encoding="utf-8")
             with patch.object(graph_api, "git_text", return_value=listing):
                 edges = graph_api.import_graph(root)
-        # - `scripts/__init__.py` names no module, so `scripts` itself never becomes a parent package
+        # `scripts/__init__.py` names no module, so `scripts` itself never becomes a parent package
         self.assertEqual(set(edges.successors("scripts.pkg.module")), {"scripts.pkg"})
 
     def test_an_unparsable_file_has_no_tree(self):
@@ -211,7 +211,7 @@ class TestSelection(unittest.TestCase):
 
     def test_a_lock_config_or_package_init_runs_no_class(self):
         for path in ("pyproject.toml", "uv.lock", "scripts/__init__.py"):
-            # - the package init is a code change here, so the reason is the missing module, not the tree
+            # the package init is a code change here, so the reason is the missing module, not the tree
             with self.subTest(path=path), patch.object(code_changes, "_code_changed_since_upstream", return_value=True):
                 chosen = scoped_selection.select_test_classes((TestSelection,), change_set=[path])
                 self.assertEqual(chosen.kept, ())
@@ -305,7 +305,7 @@ class TestSelection(unittest.TestCase):
             self.assertFalse(code_changes._code_changed_since_upstream("scripts/run.py", previous, root))
             target.write_text('"""New docstring."""\nVALUE = 2\n', encoding="utf-8")
             self.assertTrue(code_changes._code_changed_since_upstream("scripts/run.py", previous, root))
-            # - a path git cannot answer for is a real change, so a missing copy never hides the edit
+            # a path git cannot answer for is a real change, so a missing copy never hides the edit
             self.assertTrue(code_changes._code_changed_since_upstream("scripts/run.py", None, root))
 
     def test_a_python_change_beside_a_document_still_scopes(self):
@@ -424,7 +424,7 @@ class TestSelection(unittest.TestCase):
             self.assertNotIn(group.__module__, reach, group.__name__)
 
     def test_a_batch_edit_selects_the_launcher_wiring_test(self):
-        # - a class standing in for that module, because importing it here would add an edge to the graph
+        # a class standing in for that module, because importing it here would add an edge to the graph
         target = type("BatLauncherWiring", (unittest.TestCase,), {"__module__": scoped_selection.BATCH_LAUNCHER_TEST})
         with patch.object(
             scoped_selection, "import_graph", return_value=_graph({scoped_selection.BATCH_LAUNCHER_TEST: ()})

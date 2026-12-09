@@ -32,7 +32,7 @@ repos:
         pass_filenames: true
         types: [text]
         exclude: ^(data|frameworks|trash|state|runs/tests|runs/benchmarks)/
-      # - the commit level checks what the change reaches. The push level checks everything
+      # the commit level checks what the change reaches. The push level checks everything
       - id: gate-scoped
         name: review gate (scoped)
         entry: .venv/Scripts/python.exe -m scripts.review --commit
@@ -41,7 +41,7 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit]
-      # - the suite always starts: a `.py` deletion must run every class, and pre-commit's staged list
+      # the suite always starts: a `.py` deletion must run every class, and pre-commit's staged list
       #   omits deletions, so a files filter would skip exactly that case
       - id: suite-scoped
         name: model-free suite (scoped)
@@ -51,7 +51,7 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit]
-      # - the push level: every section and every class when Python changed, prose only when it did not
+      # the push level: every section and every class when Python changed, prose only when it did not
       - id: gate-full
         name: review gate (push)
         entry: .venv/Scripts/python.exe -m scripts.review --push
@@ -78,7 +78,7 @@ repos:
         always_run: true
         verbose: true
         stages: [post-commit]
-      # - scratch probes are regenerable state, so a commit is when the old loose files leave
+      # scratch probes are regenerable state, so a commit is when the old loose files leave
       - id: prune-scratch
         name: prune scratch files
         entry: .venv/Scripts/python.exe -m scripts.tools.maintenance.state_cleanup --scratch --days 1

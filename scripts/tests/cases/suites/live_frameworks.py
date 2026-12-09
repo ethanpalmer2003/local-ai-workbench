@@ -39,13 +39,13 @@ from scripts.tests.shared.progress import ProgressBar
 from scripts.tests.shared.timing import TimedTextTestResult
 
 live_timeout = 300.0
-# - One target per user-facing launch entry. Backend probes cover engines/models
+# One target per user-facing launch entry. Backend probes cover engines/models
 #   that launchers do not exercise. The two sets must stay disjoint.
 LAUNCHER_TARGETS: tuple[str, ...] = ("sdcpp", "audiocpp", "llamacpp", "kobold", "practice")
-# - the processes a launcher target may need in its own console. `dsh` is the desktop client the
+# the processes a launcher target may need in its own console. `dsh` is the desktop client the
 #   headless target drives, and `practice` runs in this process instead of spawning a worker
 WORKER_TARGETS: tuple[str, ...] = ("sdcpp", "audiocpp", "llamacpp", "kobold")
-# - the installed tree each target launches from, so a moved build marks the row stale
+# the installed tree each target launches from, so a moved build marks the row stale
 TARGET_COMPONENTS: dict[str, str] = {
     "sdcpp": "sdcpp",
     "audiocpp": "audiocpp",
@@ -61,7 +61,7 @@ def audiocpp_payload() -> dict[str, object]:
         "voice": cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
         "model": cfg.AUDIOCPP_SERVICE.model,
         "response_format": "wav",
-        # - The proxy defaults to streaming when stream is absent. RIFF requires false.
+        # The proxy defaults to streaming when stream is absent. RIFF requires false.
         "stream": False,
     }
 
@@ -105,7 +105,7 @@ class LiveFrameworks(unittest.TestCase):
         status, body, _ = request(cfg.llama_base_url() + "/models", timeout=10)
         self.assertEqual(status, 200, body[:1000])
         self.assertIn(llamacpp.LlamaConfig().alias, [entry["id"] for entry in json.loads(body)["data"]])
-        # - Pi is the coding client this repository starts, tests and updates. The rest are parked
+        # Pi is the coding client this repository starts, tests and updates. The rest are parked
         env = llamacpp_coding.prepare_pi_env(cfg.PI_CLIENT)
         self.check_coding_client(cfg.PI_CLIENT, llamacpp_coding.pi_command(llamacpp.LlamaConfig()), env)
 
@@ -158,7 +158,7 @@ class LiveFrameworks(unittest.TestCase):
         self.assertTrue(json.loads(body)["results"][0]["text"].strip(), "Kobold returned no generated text")
 
     def test_kobold_lite_patches_the_installed_page(self):
-        # - the page ships inside the exe, so only a live fetch proves its anchors survived an update
+        # the page ships inside the exe, so only a live fetch proves its anchors survived an update
         backend = f"http://127.0.0.1:{kobold_port()}/"
         status, body, _ = request(backend, timeout=live_timeout)
         self.assertEqual(status, 200, body[:1000])
@@ -166,14 +166,14 @@ class LiveFrameworks(unittest.TestCase):
             patched = kobold_lite.patch_lite(body.decode("utf-8"), variant)
             marker = "window.koboldAudioStream" if variant == "local" else "tts_stream_audio"
             self.assertIn(marker, patched)
-        # - and the proxy must serve the patched page, not the raw one, on its own port
+        # and the proxy must serve the patched page, not the raw one, on its own port
         lite = f"http://127.0.0.1:{cfg.KOBOLDCPP_SERVICE.streaming_ui_port}/"
         status, served, _ = request(lite, timeout=30)
         self.assertEqual(status, 200, served[:500])
         self.assertIn("window.koboldAudioStream", served, "the Lite proxy served an unpatched page")
 
     def test_combined_proxies(self):
-        # - Readiness only. Standalone AudioCpp/sd.cpp targets own generation.
+        # Readiness only. Standalone AudioCpp/sd.cpp targets own generation.
         targets = []
         for service, path in ((cfg.AUDIOCPP_SERVICE, "/health"), (cfg.SDCPP_SERVICE, "/v1/models")):
             if service.enabled and service.mode == cfg.ServiceMode.PROXY:
@@ -207,7 +207,7 @@ def workflow_ports(framework: str) -> list[int]:
 
 
 def launch_worker(framework: str, ini_set: list[str] | None = None) -> None:
-    # - use existing launchers for ports, commands, config, warmup and proxy wiring
+    # use existing launchers for ports, commands, config, warmup and proxy wiring
     cfg.LAUNCH.console_terminal_mode = cfg.ConsoleTerminalLaunchMode.MERGE
     sys.argv = ["framework-test-worker", *(["--client", "none"] if framework == "llamacpp" else [])]
     for setting in ini_set or []:
@@ -223,7 +223,7 @@ def launch_worker(framework: str, ini_set: list[str] | None = None) -> None:
 
 
 def worker_main(framework: str, ini_set: list[str] | None = None) -> int:
-    # - the worker owns the existing kill-on-close job before creating any descendants
+    # the worker owns the existing kill-on-close job before creating any descendants
     launch_util.assign_process_to_job(os.getpid())
     processes: list[subprocess.Popen[Any]] = []
     stopping = threading.Event()
@@ -258,7 +258,7 @@ def worker_main(framework: str, ini_set: list[str] | None = None) -> int:
     kobold.launch_process = observed_launch
 
     launch_worker(framework, ini_set)
-    # - --client none returns with llama-server running. Retain the worker's job handle
+    # --client none returns with llama-server running. Retain the worker's job handle
     if framework == "llamacpp":
         threading.Event().wait()
     return 1
@@ -275,7 +275,7 @@ def _require_free_ports(framework: str, ports: list[int]) -> set[str]:
 
 def _worker_env(output: RunPaths) -> dict[str, str]:
     env = dict(os.environ)
-    # - the agent host's PYTHONHOME must not redirect packaged Python backends
+    # the agent host's PYTHONHOME must not redirect packaged Python backends
     env.pop("PYTHONHOME", None)
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUNBUFFERED"] = "1"
@@ -321,7 +321,7 @@ def _await_ready(
 
 
 def _stop_worker(worker: subprocess.Popen[Any], framework: str, ports: list[int], log_path: Path) -> None:
-    # - taskkill /T also covers packaged executables that escape job inheritance
+    # taskkill /T also covers packaged executables that escape job inheritance
     if worker.poll() is None:
         launch_util.kill_process_tree(worker.pid)
     if worker.stdin is not None:

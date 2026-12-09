@@ -25,7 +25,7 @@ from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.tests.shared.paths import CasePaths
 
-# - One paced replay per engine. Automatic adds the speech.cpp VAD pass to the offline run
+# One paced replay per engine. Automatic adds the speech.cpp VAD pass to the offline run
 ENGINES = (
     ("audiocpp-vulkan", False),
     ("audiocpp-qwen3", False),
@@ -39,7 +39,7 @@ ENGINE_COMPONENTS = {
     "nemo-speechcpp": "asr/nemo-speechcpp",
     "speechcpp": "asr/speechcpp",
 }
-# - Paced-audio transport per engine. Streaming request options come from the ASR profiles
+# Paced-audio transport per engine. Streaming request options come from the ASR profiles
 ENGINE_PROTOCOLS = {
     "audiocpp-vulkan": "audio",
     "audiocpp-qwen3": "audio",

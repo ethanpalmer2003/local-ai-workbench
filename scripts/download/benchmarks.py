@@ -19,7 +19,7 @@ from scripts.shared import consent
 
 MANIFEST_NAME = "download.json"
 
-# - the pinned archives are a few hundred megabytes, so fetching them is minutes
+# the pinned archives are a few hundred megabytes, so fetching them is minutes
 CORPUS_SECONDS = 600
 
 

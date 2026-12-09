@@ -20,10 +20,10 @@ from scripts.shared.file_sets import tracked_files
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import state_cleanup
 
-# - the two evidence roots, and the run-directory name shape they both use
+# the two evidence roots, and the run-directory name shape they both use
 OUTPUT_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
 MAX_DEPTH = 6
-# - a run that took minutes to produce keeps more history than one that took seconds: a benchmark or a
+# a run that took minutes to produce keeps more history than one that took seconds: a benchmark or a
 #   live probe is expensive to repeat, while a fast suite run is cheap
 EXPENSIVE = (
     f"{project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix()}/",
@@ -31,9 +31,9 @@ EXPENSIVE = (
 )
 EXPENSIVE_KEEP, EXPENSIVE_DAYS = 5, 90
 CHEAP_KEEP, CHEAP_DAYS = 1, 7
-# - a suite writes a run per invocation, so an area needs a ceiling of its own
+# a suite writes a run per invocation, so an area needs a ceiling of its own
 MAX_RUNS_PER_AREA = 20
-# - a moved item stays recoverable for two days before the next cleanup deletes it
+# a moved item stays recoverable for two days before the next cleanup deletes it
 TRASH_DAYS = 2
 
 
@@ -146,7 +146,7 @@ def move_to_trash(paths: list[Path], stamp: str, dry_run: bool) -> int:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(path), str(target))
         except OSError:
-            # - a suite may be writing or removing a run while cleanup works
+            # a suite may be writing or removing a run while cleanup works
             continue
         moved += 1
     return moved

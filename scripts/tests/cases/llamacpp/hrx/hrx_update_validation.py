@@ -16,7 +16,7 @@ from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.tests.shared.paths import RunPaths
 
-# - Retained CPU/native golden captures for the fixed Swift model/prompt used by these probes.
+# Retained CPU/native golden captures for the fixed Swift model/prompt used by these probes.
 REFERENCE = project_cfg.TEST_OUTPUT_DIR / "probes/hrx_performance/inconclusive/20261010-fusion-routing"
 PERFORMANCE_REFERENCE = (
     project_cfg.TEST_OUTPUT_DIR / "probes/hrx_performance/unreviewed/1791676838425086600/artifacts/results.json"

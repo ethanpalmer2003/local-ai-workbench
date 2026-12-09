@@ -11,7 +11,7 @@ from scripts.launchers.llamacpp import chat_models
 
 class Selection:
     def __init__(self, engine: cfg.AsrStartupEngine, tts: str | None = None, llm=None):
-        # - llm stays bare because the chat catalog declares an id as `str | bool`, so no single
+        # llm stays bare because the chat catalog declares an id as `str | bool`, so no single
         #   annotation fits both that caller and the plain-id callers
         self.engine, self.tts = engine, tts or practice_models.tts_id()
         self.llm = llm or chat_models.default_id()
@@ -26,7 +26,7 @@ class Selection:
             "tts": practice_models.tts_models(),
             "llm": chat_models.catalog(),
             "selected": {"asr": self.engine.value, "tts": self.tts, "llm": self.llm},
-            # - the test view starts on the AudioCpp proxy model. Practice starts on the chosen model
+            # the test view starts on the AudioCpp proxy model. Practice starts on the chosen model
             "test_tts": cfg.AUDIOCPP_SERVICE.model,
             "error": self.error,
         }

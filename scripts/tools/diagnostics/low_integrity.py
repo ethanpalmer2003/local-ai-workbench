@@ -11,7 +11,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 
-# - data/ holds model weights and needs no launch. The rest can carry executables
+# data/ holds model weights and needs no launch. The rest can carry executables
 SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")
 
 

@@ -40,7 +40,7 @@ TOOLS = [
         "audiocpp_server.exe",
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
-        # - the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them
+        # the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them
         asset_pattern=r"^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$",
     ),
     ToolSpec(
@@ -48,7 +48,7 @@ TOOLS = [
         "eSpeak NG/libespeak-ng.dll",
         ReleaseType.DATE,
         repo="espeak-ng/espeak-ng",
-        # - the project publishes one Windows package. Msiexec unpacks it without installing anything
+        # the project publishes one Windows package. Msiexec unpacks it without installing anything
         asset_pattern=r"^espeak-ng\.msi$",
     ),
     ToolSpec("audiocpp/additions/mecab", "libmecab.dll", ReleaseType.PYPI, package="mecab-python3"),

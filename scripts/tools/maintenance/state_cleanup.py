@@ -60,25 +60,25 @@ def _remove(path: Path) -> bool:
     except FileNotFoundError:
         return True
     except OSError as error:
-        # - a running service can keep its log open. Leave it for the next prune and say why
+        # a running service can keep its log open. Leave it for the next prune and say why
         print(f"[WARN] Could not remove {path}: {error}")
         return False
     return True
 
 
-# - the current update and the last working one are all a repair needs
+# the current update and the last working one are all a repair needs
 KEEP_UPDATES = 2
-# - the same shape for the gate history: the latest run and the one before it
+# the same shape for the gate history: the latest run and the one before it
 KEEP_REVIEW_LOGS = 2
-# - every other log area keeps the latest entry and the one before it
+# every other log area keeps the latest entry and the one before it
 KEEP_LOG_ENTRIES = 2
-# - a PyInstaller extraction lasts one launch, so the count bound matters more than its age. A young one is
+# a PyInstaller extraction lasts one launch, so the count bound matters more than its age. A young one is
 #   never touched because a running child may still own it. Each copy is ~200 MiB here, so twenty was four GiB.
 KEEP_EXTRACTIONS = 2
 MIN_EXTRACTION_AGE_HOURS = 24
-# - handled by their own rules above
+# handled by their own rules above
 SPECIAL_LOG_AREAS = frozenset({"shared/review", "shared/framework_updates"})
-# - a suite test that builds paths writes a run folder, so the count bound, not the age window, keeps the root small
+# a suite test that builds paths writes a run folder, so the count bound, not the age window, keeps the root small
 KEEP_SUITE_RUNS = 3
 
 
@@ -125,7 +125,7 @@ def prune_extractions(
     """Keep the newest few `_MEI*` extractions: one belongs to a launch, and the rest are debris."""
     if not root.is_dir():
         return 0, 0
-    # - ties break by name: extraction folders created in one second keep a stable order
+    # ties break by name: extraction folders created in one second keep a stable order
     entries: list[tuple[float, str, Path]] = []
     for path in root.glob("_MEI*"):
         try:
@@ -306,12 +306,14 @@ def run_folders(root: Path) -> list[Path]:
 
 
 def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
-    """Suite runs land under `STATE_DIR/test/runs`. Keep the newest few per case, because a test that builds
-    paths writes a run folder of its own and an age window alone let 62,000 of them accumulate."""
+    """Suite runs land under `STATE_DIR/test/runs`.
+
+    Keep the newest few per case, because a test that builds paths writes a run folder of its own and an age window
+    alone let 62,000 of them accumulate."""
     run_root = project_cfg.STATE_DIR / "temp" / "runs"
     cases: dict[Path, list[Path]] = {}
     for run in run_folders(run_root):
-        # - a run sits under its case's outcome and a date. Grouping by the outcome bounds it across days
+        # a run sits under its case's outcome and a date. Grouping by the outcome bounds it across days
         cases.setdefault(run.parent.parent, []).append(run)
     count = freed = 0
     for runs in cases.values():
@@ -322,7 +324,7 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
             count += 1
             freed += size
     if not dry_run:
-        # - a date folder that lost its last run would otherwise stay behind as an empty level
+        # a date folder that lost its last run would otherwise stay behind as an empty level
         for folder in sorted(run_root.glob("*/*/*/*"), reverse=True):
             try:
                 if folder.is_dir() and not any(folder.iterdir()):
@@ -372,7 +374,7 @@ def prune_generated(
         ("old run logs", prune("*.log", project_cfg.LOGS_DIR, log_cutoff, dry_run)),
         ("aborted download blobs", prune("*.incomplete", downloads, cutoff, dry_run)),
         ("stale download locks", prune("*.lock", downloads, cutoff, dry_run)),
-        # - the framework fills this model cache on demand, so its hashed folders are the unit and a
+        # the framework fills this model cache on demand, so its hashed folders are the unit and a
         #   re-download is the cost. The longer window keeps a repeated comparison warm
         ("old suite run folders", _prune_suite_runs(dry_run)),
         ("stray scratch files", prune_scratch_files(cutoff, dry_run)),

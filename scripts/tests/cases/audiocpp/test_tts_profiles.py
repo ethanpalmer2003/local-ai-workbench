@@ -45,7 +45,7 @@ class TtsProfiles(unittest.TestCase):
         self.assertIn("dur=1s", output.call_args.args[0])
 
     def test_an_unreadable_wav_reports_no_duration_instead_of_failing_the_reply(self):
-        # - the duration is telemetry. A mislabelled body still reaches the client
+        # the duration is telemetry. A mislabelled body still reaches the client
         self.assertEqual(tts_proxy._wav_duration(b"RIFF\x00\x00\x00\x00WAVEgarbage"), 0.0)
         self.assertEqual(tts_proxy._wav_duration(b"not a wave file"), 0.0)
 
@@ -125,7 +125,7 @@ class TtsProfiles(unittest.TestCase):
                     audiocpp_catalog.resolve_voice_ref("placeholder_name_1"),
                     (str(generated / "placeholder_name_1_max30.wav"), "text max30"),
                 )
-                # - a named variant wins over the preference, so a comparison can pick any built clip
+                # a named variant wins over the preference, so a comparison can pick any built clip
                 self.assertEqual(
                     audiocpp_catalog.resolve_voice_ref("placeholder_name_1", "min30"),
                     (str(generated / "placeholder_name_1_min30.wav"), "text min30"),

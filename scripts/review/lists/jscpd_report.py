@@ -23,11 +23,11 @@ from scripts.config import project_config as project_cfg
 OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd"
 REPORT = OUTPUT_DIR / "jscpd-report.json"
 BASELINE = project_cfg.SCRIPTS_DIR / "review" / "lists" / "duplicate-baseline.json"
-# - the wrapper owns the pattern, so a moved install is a one-line change
+# the wrapper owns the pattern, so a moved install is a one-line change
 EXE = project_cfg.FRAMEWORKS_DIR / "benchmarks" / "jscpd" / "jscpd.exe"
 MIN_TOKENS = 40
 MIN_LINES = 3
-# - Python only, and tests excluded: workflow JSON repeats a node block by design, and a test fixture
+# Python only, and tests excluded: workflow JSON repeats a node block by design, and a test fixture
 #   repeats a setup shape by design. Neither is a copy anyone should extract
 TARGETS = ("scripts",)
 IGNORE = ",".join(

@@ -51,7 +51,7 @@ TOOLS = [
         repo="mudler/parakeet.cpp",
         asset_pattern=r"^parakeet-v.*-bin-win-cpu-x64\.zip$",
     ),
-    # - the streaming adapter loads this DLL in-process. Upstream publishes it as the `lib-win-cpu` asset
+    # the streaming adapter loads this DLL in-process. Upstream publishes it as the `lib-win-cpu` asset
     ToolSpec(
         "asr/parakeetcpp/cpu-stream",
         "parakeet.dll",

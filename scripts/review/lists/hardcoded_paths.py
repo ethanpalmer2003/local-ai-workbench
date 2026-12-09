@@ -15,25 +15,25 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import maintained_files, tracked_files
 
-# - config-owned trees: a literal naming one of these, at any depth, belongs in project_config
+# config-owned trees: a literal naming one of these, at any depth, belongs in project_config
 OWNED_ROOTS = ("state", "runs", "data", "frameworks", "trash", "graphify-out")
-# - a literal that BEGINS with a config-owned tree and a path segment: a component name that merely
+# a literal that BEGINS with a config-owned tree and a path segment: a component name that merely
 #   contains one (`download/frameworks/...`) is not a repo path
 OWNED_NAMES = "|".join(OWNED_ROOTS)
 OWNED_PATH = re.compile(rf"^(?:\./)?(?:{OWNED_NAMES})/[^\s\"'`)]")
-# - in a comment or a data file the path sits mid-line, so any token boundary counts, but a longer
+# in a comment or a data file the path sits mid-line, so any token boundary counts, but a longer
 #   component name that merely contains one (`download/frameworks/...`) still does not
 TEXT_OWNED = re.compile(rf"(?<![\w/.-])(?:{OWNED_NAMES})/[^\s\"'`)]")
-# - a checkout's absolute root, or a home directory, spelled inside code: the scripts read these from
+# a checkout's absolute root, or a home directory, spelled inside code: the scripts read these from
 #   project_config, and the JavaScript adapters derive them from their own file location
 CODE_SUFFIXES = frozenset({".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"})
-# - a code literal that IS a machine path: a drive root, a home directory, or the checkout's own root
+# a code literal that IS a machine path: a drive root, a home directory, or the checkout's own root
 MACHINE_PATH = re.compile(
     rf"(?:[\"'`])(?:[A-Za-z]:[\\/]|/Users/|/home/)|[\"'`]{re.escape(project_cfg.BASE_DIR.as_posix())}(?:[\"'`]|/)"
 )
-# - a file that may name the paths: the owner itself, and this check's own fixtures
+# a file that may name the paths: the owner itself, and this check's own fixtures
 OWNERS = frozenset({"scripts/config/project_config.py", "scripts/review/lists/hardcoded_paths.py"})
-# - a data file whose rows ARE paths, and a test that asserts a resolved path: both spell one on purpose
+# a data file whose rows ARE paths, and a test that asserts a resolved path: both spell one on purpose
 ALLOWED = frozenset({"scripts/config/models/model_languages.json"})
 
 
@@ -110,13 +110,13 @@ def findings(paths: list[Path] | None = None) -> list[Finding]:
         if path.suffix.lower() not in {".py", ".toml", ".yml", ".yaml", ".bat", ".json", *CODE_SUFFIXES}:
             continue
         relative = _relative(path)
-        # - a guard's own test spells the hostile path it proves is refused. That is the subject, not a copy
+        # a guard's own test spells the hostile path it proves is refused. That is the subject, not a copy
         if relative in OWNERS or relative in ALLOWED or relative.endswith(".test.js"):
             continue
         if path.name in {"project_config.py", "hardcoded_paths.py"}:
             continue
         if relative.startswith("scripts/tests/cases/"):
-            # - a test spells the path to assert what the owner returns. That is not a second copy
+            # a test spells the path to assert what the owner returns. That is not a second copy
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="replace")

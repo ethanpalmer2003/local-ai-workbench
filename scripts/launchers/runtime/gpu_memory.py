@@ -1,5 +1,6 @@
-"""AMD GPU memory:
-- snapshots and launch-time reporting
+"""AMD GPU memory.
+
+- snapshots and launch-time reporting.
 """
 
 import contextlib
@@ -267,10 +268,10 @@ _BUFFER_LINE = re.compile(r"^\S+:\s+(\S+)\s+(?:model|KV|compute) buffer size\s*=
 
 def parse_koboldcpp_buffer_report(log_path: str) -> dict[str, float]:
     """Sum koboldcpp's own startup-log buffer-size lines (model + KV + compute) per device.
-    - what the loader itself declares it allocated, deterministic and tied directly to config
-      (moecpu, gpulayers, context size, etc)
-    - unlike the OS-level GPU counter snapshot, which also picks up driver overhead,
-      other processes, and polling-timing noise
+
+    - what the loader itself declares it allocated, deterministic and tied directly to config (moecpu, gpulayers,
+    context size, etc) - unlike the OS-level GPU counter snapshot, which also picks up driver overhead, other
+    processes, and polling-timing noise.
     """
     totals: dict[str, float] = {}
     try:
@@ -447,7 +448,7 @@ def parse_windows_memory(
         process_samples, selected, target_pids, process_names
     )
 
-    # - use the adapter-wide counter for the total: the sum of per-process
+    # use the adapter-wide counter for the total: the sum of per-process
     #   counters can exceed physical dedicated-memory usage because Windows
     #   reports some allocations in more than one process/category
     return GpuMemorySnapshot(adapter_mb[selected], None, process_mb, other_ai_mb, other_non_ai_mb, selected)

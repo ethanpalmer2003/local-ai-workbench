@@ -308,7 +308,7 @@ def run_backend(
     }
 
 
-# - Vulkan is the shipped backend: the 2026-12-03 0.9.7 screen measured RTF 0.34 on Vulkan against 0.76 on
+# Vulkan is the shipped backend: the 2026-12-03 0.9.7 screen measured RTF 0.34 on Vulkan against 0.76 on
 #   the ROCm release, so that arm runs only when asked with --backend rocm-release
 DEFAULT_BACKENDS = ("vulkan",)
 LIMITATIONS = (
@@ -457,7 +457,7 @@ def _write_samples_csv(run: RunPaths, result: dict[str, Any]) -> None:
         "wav",
         "request",
     )
-    # - Samples carry lifecycle fields (status, request_seconds, marks, error)
+    # Samples carry lifecycle fields (status, request_seconds, marks, error)
     #   from BenchmarkLifecycle. Keep them instead of failing the CSV write.
     sample_columns = (
         *sample_columns,

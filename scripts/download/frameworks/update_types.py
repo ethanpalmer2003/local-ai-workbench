@@ -18,11 +18,11 @@ class ReleaseType(str, Enum):
     SDK = "sdk"
     PATCHES = "patches"
     DESKTOP = "desktop"
-    # - a PyPI distribution whose wheel carries a native library
+    # a PyPI distribution whose wheel carries a native library
     PYPI = "pypi"
 
 
-# - how an update replaces files on disk. The summary nests status under these, in this order
+# how an update replaces files on disk. The summary nests status under these, in this order
 UPDATE_KINDS = (
     "git fast-forward",
     "github release",
@@ -68,32 +68,32 @@ class ToolSpec:
     release_type: ReleaseType
     repo: str | None = None
     asset_pattern: str | None = None
-    # - per-tool local-version regex, applied to the exe's --version output
+    # per-tool local-version regex, applied to the exe's --version output
     version_regex: str | None = None
     version_prefix: str = ""
-    # - update coverage only. Does not disable manual launchers
+    # update coverage only. Does not disable manual launchers
     in_use: bool = True
-    # - why a parked entry is parked: a deferred entry is skipped like an unused one, but says so
+    # why a parked entry is parked: a deferred entry is skipped like an unused one, but says so
     deferred_reason: str | None = None
-    # - a GUI app that opens a window instead of answering --version: trust the release recorded at install
+    # a GUI app that opens a window instead of answering --version: trust the release recorded at install
     marker_version: bool = False
     package: str | None = None
     branch: str = "main"
     install_subdir: str = ""
     manual_merge: bool = False
     rebuild_required: bool = False
-    # - one local patch commit is replayed with `pull --rebase` instead of blocking the update
+    # one local patch commit is replayed with `pull --rebase` instead of blocking the update
     rebase_local: bool = False
-    # - Electron "generic" feed. `channel` names <channel>.yml under it
+    # Electron "generic" feed. `channel` names <channel>.yml under it
     feed: str = ""
     channel: str = "latest"
-    # - argv recompiled by hand in the install directory after a source update
+    # argv recompiled by hand in the install directory after a source update
     build_command: tuple[str, ...] = ()
     source_path: str = ""
     source_checkout: str = ""
     gpu_targets: str = ""
     category: str = "other"
-    # - summary line this entry is reported under. Empty means its own name
+    # summary line this entry is reported under. Empty means its own name
     group: str = ""
-    # - folder whose direct child git checkouts are compared with their own origin
+    # folder whose direct child git checkouts are compared with their own origin
     tracked_checkouts: str = ""

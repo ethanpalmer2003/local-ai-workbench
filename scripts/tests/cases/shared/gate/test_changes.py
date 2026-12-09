@@ -15,7 +15,7 @@ def _batch(*entries: tuple[str, bytes | None]) -> bytes:
         if content is None:
             payload += f"@{{upstream}}:{path} missing\n".encode()
             continue
-        # - a found object answers `<oid> <type> <size>`, then the bytes and one newline
+        # a found object answers `<oid> <type> <size>`, then the bytes and one newline
         payload += b"0" * 40 + f" blob {len(content)}\n".encode() + content + b"\n"
     return payload
 

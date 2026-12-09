@@ -158,7 +158,7 @@ def main() -> None:
                 model = run_trial(evidence, paths, round_index, build, prompts, args, port)
         summary = summarize_evidence(evidence)
         evidence["summary"] = summary
-        # - a failed trial leaves its entry without requests, so a pair is compared only when both measured
+        # a failed trial leaves its entry without requests, so a pair is compared only when both measured
         pairs = [evidence["trials"][index : index + 2] for index in range(0, len(evidence["trials"]), 2)]
         evidence["code_matches"] = [
             pair[0]["requests"][0]["tokens"] == pair[1]["requests"][0]["tokens"]
@@ -183,7 +183,7 @@ def main() -> None:
         )
         print(json.dumps(summary, indent=2))
     except BaseException as error:
-        # - a crashed round still writes its status, so the capability matrix does not read a previous run
+        # a crashed round still writes its status, so the capability matrix does not read a previous run
         paths.write_report(
             {
                 "name": "llamacpp/benchmark_backends",

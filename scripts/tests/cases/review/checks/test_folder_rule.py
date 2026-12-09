@@ -55,7 +55,7 @@ class WorkspaceTotalTests(unittest.TestCase):
             root = Path(folder) / "workspace"
             (root / "scripts").mkdir(parents=True)
             (root / "scripts" / "our_module.py").write_text("x = 1\n", encoding="utf-8")
-            # - runtime state sits under runs, which is its own evidence tree
+            # runtime state sits under runs, which is its own evidence tree
             (root / "runs" / "state").mkdir(parents=True)
             (root / "runs" / "state" / "run.log").write_text("log\n", encoding="utf-8")
             (root / "notes").mkdir()

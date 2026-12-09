@@ -152,7 +152,7 @@ class RenderTests(unittest.TestCase):
         self.assertIn("1 capabilities, 0 needing a rerun, 1 deferred", printed.getvalue())
 
     def test_the_page_it_writes_is_the_tracked_one(self):
-        # - the output path was hand-built from __file__ and landed in the script's own folder
+        # the output path was hand-built from __file__ and landed in the script's own folder
         expected = matrix.project_cfg.TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
         self.assertEqual(matrix.OUTPUT, expected)
         self.assertEqual(matrix.OUTPUT, matrix.project_cfg.GENERATED_CAPABILITY_PAGE)

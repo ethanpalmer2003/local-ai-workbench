@@ -21,19 +21,19 @@ import argparse
 import sys
 from pathlib import Path
 
-# - the repository's approval bound for a single run, in seconds
+# the repository's approval bound for a single run, in seconds
 LONG_RUN_SECONDS = 300
-# - the one spelling of the flag a caller passes instead of answering the prompt
+# the one spelling of the flag a caller passes instead of answering the prompt
 FLAG = "--yes"
-# - hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
+# hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
 HOOK_STAGES = ("--commit", "--push")
-# - the gates a person runs by hand at these entry points: the machine gate, both gates together, and
+# the gates a person runs by hand at these entry points: the machine gate, both gates together, and
 #   the suite's scoped modes, which run seconds and never the whole suite
 MANUAL_ENTRIES = {
     "scripts.review": ("--local", "--all"),
     "scripts.tests.run": ("--staged", "--uncommitted", "--unpushed"),
 }
-# - entry points where --yes is deliberately not a bypass yet. Derived from MANUAL_ENTRIES so the
+# entry points where --yes is deliberately not a bypass yet. Derived from MANUAL_ENTRIES so the
 #   two tables cannot drift apart: a hand mode and the --yes block are one decision, stated once
 YES_BLOCKED = frozenset(MANUAL_ENTRIES)
 
@@ -54,7 +54,7 @@ def _agree(prompt: str, refusal: str) -> bool:
         print(flush=True)
         print(prompt, flush=True)
         print("[WAIT] nothing runs until you type yes and press Enter; anything else stops the run", flush=True)
-        # - readline, not input: a captured or closed stdin answers nothing, which is a refusal
+        # readline, not input: a captured or closed stdin answers nothing, which is a refusal
         if sys.stdin.readline().strip().lower() == "yes":
             print("[OK] confirmed", flush=True)
             return True

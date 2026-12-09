@@ -23,7 +23,7 @@ def _previous_agent_dir(
 
 
 def _seed_state(previous_dir: Path, agent_dir: Path) -> None:
-    # - seed persistent state once. Never overwrite newer local state
+    # seed persistent state once. Never overwrite newer local state
     for name in (
         "settings.json",
         "auth.json",
@@ -64,7 +64,7 @@ def _merge_settings(agent_dir: Path, client: cfg.SharedStartupRequestCodingClien
 
 
 def _probe_writes(agent_dir: Path, sessions_dir: Path) -> None:
-    # - exercise both settings-lock mkdir and session-file writes before loading the model.
+    # exercise both settings-lock mkdir and session-file writes before loading the model.
     #   A default-mode probe keeps the Windows sandbox token able to write: TemporaryDirectory
     #   applies mode 0700, whose DACL excludes that restricted token.
     for directory in (agent_dir, sessions_dir):
@@ -125,7 +125,7 @@ def prepare_pi_env(
 def pi_command(
     conf: llamacpp.LlamaConfig, client: cfg.SharedStartupRequestCodingClientSettings | None = None
 ) -> list[str]:
-    # - single-model server uses the compatible API, rather than Pi's router provider
+    # single-model server uses the compatible API, rather than Pi's router provider
     client = cfg.PI_CLIENT if client is None else client
     models_path = client.agent_dir / "models.json"
     models = json.loads(models_path.read_text(encoding="utf-8")) if models_path.exists() else {}
@@ -168,7 +168,7 @@ def main(default_client: str = "pi"):
         env = prepare_pi_env(client) if args.client != "none" else None
 
     if cfg.LLAMACPP_SERVICE.mode == cfg.ServiceMode.PROXY:
-        # - the proxy owns the model, so this only has to make sure it is up
+        # the proxy owns the model, so this only has to make sure it is up
         #   the client's first request pulls the model in
         if llamacpp_proxy.running():
             print(f"{tag} llama.cpp proxy already up")

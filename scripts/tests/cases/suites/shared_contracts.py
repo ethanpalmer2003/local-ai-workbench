@@ -132,7 +132,7 @@ class SharedContracts(unittest.TestCase):
         with patch("pathlib.Path.mkdir") as mkdir:
             from scripts.download.models import download_catalog
 
-            # - the binding keeps the import from reading as unused, and proves the right module loaded
+            # the binding keeps the import from reading as unused, and proves the right module loaded
             self.assertEqual(download_catalog.__name__, "scripts.download.models.download_catalog")
             mkdir.assert_not_called()
 
@@ -243,7 +243,7 @@ class SharedContracts(unittest.TestCase):
             server.return_value.__exit__.assert_called_once()
 
     def test_the_gateway_accepts_either_loopback_name_on_its_own_port(self):
-        # - the page can be opened on localhost or 127.0.0.1. Both are this listener
+        # the page can be opened on localhost or 127.0.0.1. Both are this listener
         self.assertTrue(proxy_util.same_workspace_origin("http://localhost:8895", "127.0.0.1:8895"))
         self.assertTrue(proxy_util.same_workspace_origin("http://127.0.0.1:8895", "localhost:8895"))
         self.assertTrue(proxy_util.same_workspace_origin(None, "127.0.0.1:8895"))

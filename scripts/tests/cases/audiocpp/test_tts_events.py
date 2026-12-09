@@ -34,7 +34,7 @@ class BreezeEventTableTests(unittest.TestCase):
         accepted = tts_events.tags()
         for tag in ("(laughs)", "(clears throat)", "(breathing heavily)", "(smacks lips)", "(pause)"):
             self.assertIn(tag, accepted)
-        # - the model card's plain forms work too, and the adapter keeps them
+        # the model card's plain forms work too, and the adapter keeps them
         for tag in ("(laugh)", "(sigh)", "(cough)"):
             self.assertIn(tag, accepted)
 
@@ -47,7 +47,7 @@ class BreezeVocalAdapterTests(unittest.TestCase):
         self.assertEqual(tts_text_processing.filter_breeze_vocal_events("(laughs) hello"), "(laughs) hello")
 
     def test_an_alternate_spelling_resolves_to_the_vendors_tag(self):
-        # - singular to plural, plural to singular, and the model card's plain forms all normalize
+        # singular to plural, plural to singular, and the model card's plain forms all normalize
         cases = {
             "(laugh)": "(laughs)",
             "(giggles)": "(giggles)",
@@ -69,7 +69,7 @@ class BreezeVocalAdapterTests(unittest.TestCase):
         self.assertEqual(tts_text_processing.filter_breeze_vocal_events("(giggle softly)"), "(giggles)")
 
     def test_the_vendors_tag_comes_first_in_each_event(self):
-        # - the loader resolves alternates to tags[0], so it must be the documented spelling
+        # the loader resolves alternates to tags[0], so it must be the documented spelling
         cases = {"laugh": "(laughs)", "clear throat": "(clears throat)", "sing": "(singing)"}
         for event in tts_events.events():
             if event.canonical in cases:

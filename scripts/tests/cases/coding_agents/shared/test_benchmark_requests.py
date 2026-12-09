@@ -91,7 +91,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
         result = request_settings({}, endpoint, {**SETTINGS, **sampling})
         self.assertEqual(result["temperature"], 1.0)
         self.assertEqual((result["top_p"], result["top_k"], result["min_p"]), (1.0, 0, 0.0))
-        # - no temperature named means the server's profile preset applies, not greedy decoding
+        # no temperature named means the server's profile preset applies, not greedy decoding
         plain = request_settings({}, endpoint, {key: value for key, value in SETTINGS.items() if key != "temperature"})
         for key in ("temperature", "top_p", "top_k", "min_p"):
             self.assertNotIn(key, plain)
@@ -210,7 +210,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
         self.assertIn("first_output", timing["marks_seconds"])
 
     def test_a_stream_that_outlives_the_deadline_is_aborted(self):
-        # - a trickling backend resets the socket timeout on every read. The deadline still ends it
+        # a trickling backend resets the socket timeout on every read. The deadline still ends it
         handler = object.__new__(benchmark_requests._BenchmarkRelayHandler)
         handler.wfile = io.BytesIO()
         started = time.perf_counter()

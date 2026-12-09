@@ -61,7 +61,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             source_path="tools/server/bench/speed-bench",
             group="benchmarks",
         ),
-        # - review tools rather than engines: one row each, checked with the rest, and installable
+        # review tools rather than engines: one row each, checked with the rest, and installable
         #   alone with `--only benchmarks/jscpd`. Inactive entries are dropped before --only, so a
         #   parked row could never be installed.
         ToolSpec(
@@ -78,7 +78,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             ReleaseType.RELEASE,
             repo="MaibornWolff/codecharta",
             asset_pattern=r"^codecharta-visualization-win32-x64\.zip$",
-            # - the Electron bundle opens a window instead of answering --version, and its own `version`
+            # the Electron bundle opens a window instead of answering --version, and its own `version`
             #   file is the Electron version, so the release recorded at install is the comparable value
             marker_version=True,
             group="review",
@@ -87,7 +87,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
 
 
 TOOLS = [
-    # - Avalon is an unmodified llama.cpp fork cloned and compiled by hand with cmake.
+    # Avalon is an unmodified llama.cpp fork cloned and compiled by hand with cmake.
     #   The catalog records the upstream so the install is covered. A newer commit is
     #   fast-forwarded, then reported as still needing a build, never as merged patches.
     #   Deferred: the fork trails stable llama.cpp and lost the paired screen, so it is
@@ -105,7 +105,7 @@ TOOLS = [
     ),
     *benchmark_tools(),
     *pi_tools(),
-    # - These four harnesses were retired after the coding benchmark compared them with Pi, which is
+    # These four harnesses were retired after the coding benchmark compared them with Pi, which is
     #   the only client this host launches. Their launchers stay live so any of them starts by hand
     #   only the update rows and benchmark arms are parked, and `in_use=True` restores the updates.
     ToolSpec("coding_agents/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
@@ -128,9 +128,9 @@ TOOLS = [
         channel="nightly",
         in_use=False,
     ),
-    # - Lemonade Server is installed with its own launcher. LocalAI and Text generation WebUI are not.
+    # Lemonade Server is installed with its own launcher. LocalAI and Text generation WebUI are not.
     #   All three stay unmanaged: each ships its own launcher, and [inference_engines.yaml] records why.
-    # - The standalone gaiacpp binary is a release zip. The GAIA desktop installer is larger and updates itself.
+    # The standalone gaiacpp binary is a release zip. The GAIA desktop installer is larger and updates itself.
     ToolSpec(
         name="gaia/gaiacpp",
         exe="gaiacpp.exe",
@@ -281,7 +281,7 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
         shutil.copyfile(exe, guard)
     print("Status: UPDATING IN THIS RUN; vendor output goes to the log")
     try:
-        # - a hidden console keeps the vendor's title and banner out of this run. Its output
+        # a hidden console keeps the vendor's title and banner out of this run. Its output
         #   goes to the captured log, and only a failure tail reaches the terminal
         completed = subprocess.run(
             ["cmd.exe", "/c", str(guard)],
@@ -350,7 +350,7 @@ def process_bat(
         raise shared.UpdateError(f"Updater not found: {exe}")
     code = _run_updater(exe, dest_dir)
     if summary is not None:
-        # - the check recorded an available update. Its outcome replaces that line
+        # the check recorded an available update. Its outcome replaces that line
         summary.discard(tool)
         if code == 0:
             summary.record(tool, "current", "updater finished")
@@ -366,7 +366,7 @@ def installed_desktop_version(tool: ToolSpec, dest_dir: Path) -> str | None:
     exe = dest_dir / tool.exe
     if not exe.is_file():
         return None
-    # - Packaged builds keep package.json inside app.asar, so read the version the
+    # Packaged builds keep package.json inside app.asar, so read the version the
     #   executable carries instead of launching the app.
     quoted = exe.as_posix().replace("'", "''")
     result = subprocess.run(
@@ -470,7 +470,7 @@ def process_desktop(tool: ToolSpec, dest_dir: Path, check_only: bool, summary: s
         if summary is not None:
             summary.record(tool, "current")
         return
-    # - An update run owns the host: the app is stopped so the installer can replace it.
+    # An update run owns the host: the app is stopped so the installer can replace it.
     if app_running(dest_dir):
         stop_app(dest_dir)
     print("Status: UPDATE AVAILABLE")

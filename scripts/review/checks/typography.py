@@ -20,7 +20,7 @@ from pathlib import Path
 from scripts.review.lists import text_files
 from scripts.shared import file_sets
 
-# - character -> readable kind. Every one has a plain ASCII replacement
+# character -> readable kind. Every one has a plain ASCII replacement
 BANNED = {
     "\u2014": "em-dash",
     "\u2013": "en-dash",
@@ -35,7 +35,7 @@ BANNED = {
     "\u202f": "narrow-no-break-space",
     "\u00ad": "soft-hyphen",
 }
-# - every control character except tab, line feed and carriage return. A generic escape corrupts a word
+# every control character except tab, line feed and carriage return. A generic escape corrupts a word
 CONTROL = {
     **{chr(code): f"control-character U+{code:04X}" for code in range(0x00, 0x09)},
     "\u000b": "control-character U+000B",

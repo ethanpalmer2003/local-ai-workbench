@@ -31,7 +31,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.launch_util import describe_exit
 from scripts.shared import changes, file_sets
 
-# - one display name per role folder. FOLDERS.md owns the roles themselves
+# one display name per role folder. FOLDERS.md owns the roles themselves
 ROLE_NAMES: dict[str, str] = {
     "bat": "Batch entry",
     "harness": "Harness overlay",
@@ -49,7 +49,7 @@ ROLE_NAMES: dict[str, str] = {
     "": "Repository root",
 }
 
-# - a file directly in a role folder is plumbing, not the role's whole area. These name that root group
+# a file directly in a role folder is plumbing, not the role's whole area. These name that root group
 ROOT_NAMES: dict[str, str] = {
     "scripts/launchers": "Launcher plumbing",
     "scripts/benchmarks": "Benchmark tooling",
@@ -57,7 +57,7 @@ ROOT_NAMES: dict[str, str] = {
     "scripts/review": "Review gate",
 }
 
-# - engines and areas whose display spelling differs from their folder key
+# engines and areas whose display spelling differs from their folder key
 DISPLAY_NAMES: dict[str, str] = {
     "llamacpp": "llama.cpp",
     "koboldcpp": "KoboldCpp",
@@ -84,19 +84,19 @@ DISPLAY_NAMES: dict[str, str] = {
     "nanocoder": "NanoCoder",
 }
 
-# - a community this dominant in one name takes that name alone. Otherwise the second name joins it
+# a community this dominant in one name takes that name alone. Otherwise the second name joins it
 DOMINANT_SHARE = 0.6
 
-# - what graphify extracts. A Markdown or YAML commit leaves its graph identical
+# what graphify extracts. A Markdown or YAML commit leaves its graph identical
 GRAPHIFY_SUFFIXES = frozenset({".py", ".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx"})
 
-# - the shims the two installers write, before PATH is consulted
+# the shims the two installers write, before PATH is consulted
 SHIMS = {"codebase-memory-mcp": "codebase-memory-mcp.exe", "graphify": "graphify.exe"}
 
-# - a background run that outlives this bound was killed, so the next refresh may take the lock
+# a background run that outlives this bound was killed, so the next refresh may take the lock
 LOCK_STALE_SECONDS = 900
 
-# - the background run needs no console at all, and its own process group so a Ctrl-C misses it
+# the background run needs no console at all, and its own process group so a Ctrl-C misses it
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
 
@@ -133,8 +133,10 @@ def needs_graphify(paths: Sequence[str]) -> bool:
 
 
 def graphify_commands(tool: str, root: Path) -> tuple[tuple[str, ...], ...]:
-    """What graphify needs: extract, then re-cluster so hubs and communities stay current, then
-    re-export the wiki so the policy's broad-navigation entry point matches the new graph.
+    """What graphify needs.
+
+    extract, then re-cluster so hubs and communities stay current, then re-export the wiki so the policy's
+    broad-navigation entry point matches the new graph.
 
     The export is last because it reads the graph the first two passes just wrote. It costs about
     a second for ~350 articles.
@@ -172,7 +174,7 @@ def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binar
 
 def _run_commands(commands: Sequence[Sequence[str]], cwd: str | None) -> tuple[int, str]:
     """Run commands in order, stopping at the first failure. The exit code and its last output line."""
-    # - graphify copies a curated graph into a dated folder before each overwrite. That is 11 MB a day
+    # graphify copies a curated graph into a dated folder before each overwrite. That is 11 MB a day
     #   of duplicate graph, and the git baseline plus the graph itself already cover a bad write
     environment = {**os.environ, "GRAPHIFY_NO_BACKUP": "1"}
     code, tail = 0, ""
@@ -214,7 +216,7 @@ def acquire(lock: Path) -> bool:
             try:
                 age = time.time() - lock.stat().st_mtime
             except OSError:
-                # - the run that held it removed it between the failed touch and the read
+                # the run that held it removed it between the failed touch and the read
                 continue
             if age < LOCK_STALE_SECONDS:
                 return False
@@ -233,7 +235,7 @@ def start_background(name: str, flags: Sequence[str], root: Path, lock: Path) ->
     command = [sys.executable, "-m", "scripts.tools.refresh_index", *flags, "--lock", str(lock)]
     command.append(root.as_posix())
     with log.open("ab") as sink:
-        # - the run says what it is in its own log, because the window it runs in has no text
+        # the run says what it is in its own log, because the window it runs in has no text
         sink.write(f"[START] {name} {root.as_posix()} {time.strftime('%Y-%m-%d %H:%M:%S')}\n".encode())
         sink.flush()
         if os.name == "nt":
@@ -340,17 +342,17 @@ def name_for_path(source: str) -> str:
     parts = [part for part in source.replace("\\", "/").split("/") if part]
     if parts and "." in parts[-1]:
         parts = parts[:-1]
-    # - the longest role prefix wins, so scripts/tests beats scripts and scripts/review/checks uses review
+    # the longest role prefix wins, so scripts/tests beats scripts and scripts/review/checks uses review
     for depth in range(min(len(parts), 3), 0, -1):
         role = "/".join(parts[:depth])
         if role in ROLE_NAMES:
-            # - two folder levels after the role keep sibling engines apart. Structural buckets are skipped
+            # two folder levels after the role keep sibling engines apart. Structural buckets are skipped
             rest = [part for part in parts[depth:] if part not in ("cases", "shared")][:2]
             detail = " ".join(display(part) for part in rest)
             if detail:
                 return f"{ROLE_NAMES[role]}: {detail}"
             return ROOT_NAMES.get(role, ROLE_NAMES[role])
-    # - a tracked file at the root has no role folder above it
+    # a tracked file at the root has no role folder above it
     return f"Repository: {display(parts[0])}" if parts else "Repository root"
 
 
@@ -387,7 +389,7 @@ def label_graph(root: Path) -> int:
     labels = community_names(json.loads(graph_path.read_text(encoding="utf-8")).get("nodes", []))
     body = json.dumps({str(k): v for k, v in sorted(labels.items())}, indent=2, ensure_ascii=False)
     labels_path.write_text(body + "\n", encoding="utf-8")
-    # - the membership signature describes the previous labels. Cluster-only would call them stale
+    # the membership signature describes the previous labels. Cluster-only would call them stale
     labels_path.with_name(labels_path.name + ".sig").unlink(missing_ok=True)
     tool = binary("graphify")
     if not tool:

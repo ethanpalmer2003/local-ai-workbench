@@ -198,7 +198,7 @@ class TestBoundaries(unittest.TestCase):
                 continue
             module_name = ".".join(path.relative_to(project_cfg.BASE_DIR).with_suffix("").parts)
             module = importlib.import_module(module_name)
-            # - what an import finds, against what the source scan in registry.py found
+            # what an import finds, against what the source scan in registry.py found
             defined = {
                 name
                 for name, value in vars(module).items()

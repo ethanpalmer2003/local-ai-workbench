@@ -1,4 +1,6 @@
-"""Generate one WAV per tone instruction so the ear can verify audio.cpp
+"""Generate one WAV per tone instruction.
+
+Generate one WAV per tone instruction so the ear can verify audio.cpp
 honors per-request "instruction" (overriding the server.json default).
 
 - Uses an already-running audiocpp server when reachable

@@ -48,7 +48,7 @@ class InferenceEngines(unittest.TestCase):
 
         expected = "def f(x):\n    return x + 1\n"
         answer = expected + "\n<think>\nThe user wants me to rewrite only the function...\n"
-        # - at depth the model keeps talking after the function it got right
+        # at depth the model keeps talking after the function it got right
         self.assertTrue(rewrite_correct(answer, expected))
         self.assertFalse(rewrite_correct("def f(x):\n    return x + 2\n", expected))
         self.assertFalse(rewrite_correct("", expected))

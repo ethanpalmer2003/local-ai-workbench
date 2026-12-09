@@ -53,20 +53,20 @@ from scripts.shared.import_graph import (
 from scripts.tools.maintenance import cleanup, local_state
 from scripts.tools.maintenance.state_cleanup import prune_generated
 
-# - installed trees, weights, trash and run evidence hold no prose the spelling check owns
+# installed trees, weights, trash and run evidence hold no prose the spelling check owns
 SPELL_EXCLUDED = tuple(
     f"{path.relative_to(project_cfg.BASE_DIR).as_posix()}/"
     for path in (project_cfg.DATA_DIR, project_cfg.FRAMEWORKS_DIR, trash.trash_root(), *project_cfg.EVIDENCE_DIRS)
 )
 TIMES: list[dict[str, Any]] = []
-# - basedpyright threads on the whole project: six measured fastest on this 12-core box, at about two thirds
+# basedpyright threads on the whole project: six measured fastest on this 12-core box, at about two thirds
 #   of one thread
 TYPE_THREADS = 6
-# - wall clock from the first section to the last, since concurrent sections sum to more than the wait
+# wall clock from the first section to the last, since concurrent sections sum to more than the wait
 _started_at = 0.0
-# - which stage wrote this run: a section costs more over every unpushed change than over one commit
+# which stage wrote this run: a section costs more over every unpushed change than over one commit
 _stage = "manual"
-# - the paths this run judged, recorded so the push stage can reuse a green commit run for the same set
+# the paths this run judged, recorded so the push stage can reuse a green commit run for the same set
 _checked: list[str] = []
 
 
@@ -84,7 +84,7 @@ def _spelling_targets() -> list[str]:
 def spelling_check(paths: list[str] | None = None) -> int:
     """Codespell over the change at edit time and the whole tree at push."""
     checker = project_cfg.VENV_DIR / "Scripts" / "codespell.exe"
-    # - the same suffix vocabulary as the text checks: an imported patch keeps the upstream spelling
+    # the same suffix vocabulary as the text checks: an imported patch keeps the upstream spelling
     targets = [path for path in paths if file_sets.is_text(path)] if paths else _spelling_targets()
     status = 0
     for start in range(0, len(targets), 80):
@@ -184,7 +184,7 @@ def type_check() -> int:
     except OSError as error:
         print(f"[FAIL] Could not run basedpyright at {checker}: {error}")
         return 1
-    # - captured, so the section's output lands in its own buffer rather than straight on the terminal
+    # captured, so the section's output lands in its own buffer rather than straight on the terminal
     print(result.stdout, end="", flush=True)
     print(result.stderr, end="", flush=True)
     return result.returncode
@@ -246,7 +246,7 @@ def timed[T](name: str, function: Callable[..., T], *args: object) -> T | int:
     return status
 
 
-# - sections that share nothing and mostly wait rather than compute, so they run together and print in order
+# sections that share nothing and mostly wait rather than compute, so they run together and print in order
 CONCURRENT = ("types", "inventory", "dead code", "duplicates", "line length", "single-owner tokens", "docs", "spelling")
 
 
@@ -398,7 +398,7 @@ def write_timings() -> Path:
     folder = project_cfg.STATE_DIR / "logs" / "shared" / "review"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{time.time_ns()}.json"
-    # - a rewritten history has no upstream to compare against yet, and that is not a failed run
+    # a rewritten history has no upstream to compare against yet, and that is not a failed run
     try:
         dirty = bool(changed_since_upstream())
     except NoUpstreamError:
@@ -450,10 +450,10 @@ def touched_gate(
     """
     argv = list(sys.argv[1:] if argv is None else argv)
     changed = changed_since_upstream() if changed is None else changed
-    # - a rename leaves the old name in the change set, and a deleted file has nothing to read
+    # a rename leaves the old name in the change set, and a deleted file has nothing to read
     existing = [path for path in changed if (project_cfg.BASE_DIR / path).is_file()]
     python_files = [path for path in existing if path.endswith(".py")]
-    # - the orphan half reads the tracked file list, so it is worth running only when data moved
+    # the orphan half reads the tracked file list, so it is worth running only when data moved
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
     selected = touched_sections(changed)
     selected |= ENV_SECTIONS if pushing else {"local state"}
@@ -493,9 +493,9 @@ def touched_gate(
             "\n=== DEAD CODE ===",
             lambda: dead_code.scoped(dead_code_targets(changed), data_changed=data_changed),
         ),
-        # - the section runs the scan with no argv: the gate's own flags are not jscpd's
+        # the section runs the scan with no argv: the gate's own flags are not jscpd's
         ("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
-        # - a benchmark that measures time without the shared contract must say why in one place. This
+        # a benchmark that measures time without the shared contract must say why in one place. This
         #   runs in the gate so a new one cannot land unreviewed and surface on an unrelated push
         ("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", timing_contract_check),
         ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
@@ -508,7 +508,7 @@ def touched_gate(
         ("deptry", "", declaration_check),
     )
     chosen = [Section(name, banner, function) for name, banner, function in table if name in selected]
-    # - one walk and one read per file for the whole run: twenty sections call the walkers otherwise
+    # one walk and one read per file for the whole run: twenty sections call the walkers otherwise
     with file_sets.cached():
         run_and_report(chosen, _flag(argv, "--summary"))
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
@@ -519,7 +519,7 @@ def touched_gate(
 
 def _prune_after_run() -> None:
     """Keep every regenerable tree two deep, so the log this run wrote never becomes a backlog."""
-    # - imported here because the pruners belong to the tools role, not to the gate
+    # imported here because the pruners belong to the tools role, not to the gate
 
     for line in prune_generated(7, 30, 30, dry_run=False):
         print(f"[PRUNE] {line}")
@@ -593,7 +593,7 @@ def full_gate(
         return package_audit.main(remove=args.remove)
 
     counts = _package_summary() if (args.local or args.all or pushing) else {}
-    # - the push backstop scopes to the unpushed range when one is known. Everything else stays whole-tree
+    # the push backstop scopes to the unpushed range when one is known. Everything else stays whole-tree
     scoped_push = pushing and bool(changed) and not args.all and not args.local
     python_changed = [path for path in (changed or []) if path.endswith(".py")]
     live_python = [path for path in python_changed if (project_cfg.BASE_DIR / path).is_file()]
@@ -713,7 +713,7 @@ def main(argv: list[str] | None = None) -> int:
     they do not, since no Python behavior changed and the last push was green.
     """
     argv = list(sys.argv[1:] if argv is None else argv)
-    # - a run's status comes from its own sections, so no earlier run in this process can fail it
+    # a run's status comes from its own sections, so no earlier run in this process can fail it
     global _started_at, _stage, _checked
     TIMES.clear()
     _started_at = time.perf_counter()
@@ -722,7 +722,7 @@ def main(argv: list[str] | None = None) -> int:
     local = _flag(argv, "--local")
     _stage = "local" if local else ("push" if pushing else ("commit" if committing else "manual"))
     argv = [argument for argument in argv if argument not in ("--push", "--commit")]
-    # - the local gate judges this machine, not the change set, so git has nothing to say about it
+    # the local gate judges this machine, not the change set, so git has nothing to say about it
     if local:
         return full_gate(argv)
     baseline = True
@@ -736,7 +736,7 @@ def main(argv: list[str] | None = None) -> int:
         baseline = False
         changed = []
         print("[GATE] this branch has no upstream ref; every section runs", flush=True)
-    # - a clean tree is evidence that nothing needs checking, unless a flag asked for the whole gate
+    # a clean tree is evidence that nothing needs checking, unless a flag asked for the whole gate
     _checked = sorted(set(changed))
     forced = _flag(argv, "--all") or _flag(argv, "--prune")
     if not changed and not forced:

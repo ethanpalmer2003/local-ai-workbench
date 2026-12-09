@@ -150,7 +150,7 @@ def owned_backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missi
                 missing.append(backend)
         if missing and not start_missing:
             raise RuntimeError(f"Missing/unhealthy backends: {missing}; automatic startup is disabled")
-        # - Refuse occupied unhealthy services before starting anything. Never clear user ports.
+        # Refuse occupied unhealthy services before starting anything. Never clear user ports.
         for backend in missing:
             require_free(backend)
         if "kobold" in missing and launch_util.llama_server_running():
@@ -167,7 +167,7 @@ def owned_backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missi
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:
-                # - one stubborn process must not leave the rest of the owned set running
+                # one stubborn process must not leave the rest of the owned set running
                 continue
 
 

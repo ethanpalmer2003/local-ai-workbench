@@ -42,7 +42,7 @@ from scripts.shared import consent
 from scripts.shared.timing import timed
 from scripts.shared.wait import http_ready, wait_ready
 
-# - one task per workload class: fresh generation decodes without help from the prompt, while a
+# one task per workload class: fresh generation decodes without help from the prompt, while a
 #   rewrite of given code is the copy-friendly case the draft model accelerates best
 CODING_TASKS: dict[str, str] = {
     "implement": "Add a pure function `chunk(text, limit)` that splits on whitespace without exceeding `limit`.",
@@ -92,7 +92,7 @@ def llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSessio
         args.profile,
         build_name=args.build,
         profiles=profiles,
-        # - the quick/meaningful/deep choice is applied here, so the profile keeps its own default
+        # the quick/meaningful/deep choice is applied here, so the profile keeps its own default
         context_size=args.context_size,
     )
     log_file = output.logs / "llama-server.log"
@@ -170,7 +170,7 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
         prompt = conversation(task, context)
         cold[label] = stream_chat(
             session.connection,
-            # - the nonce leads the context, not the task: a tail-only change leaves the shared
+            # the nonce leads the context, not the task: a tail-only change leaves the shared
             #   prefix cached, so tasks after the first would report a cache hit as cold prefill
             request_body(
                 model,
@@ -183,7 +183,7 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
         )
         cold_rate = (cold[label].get("native_timings") or {}).get("prompt_per_second")
         print(f"  {label}: cold prefill {cold_rate} tok/s", flush=True)
-        # - one unmeasured request warms the shared prefix and the draft model. Without it the
+        # one unmeasured request warms the shared prefix and the draft model. Without it the
         #   first measured sample carries the ramp and pulls the reported rate down
         stream_chat(
             session.connection,
@@ -232,7 +232,7 @@ def summarize(rows: dict[str, Any]) -> dict[str, Any]:
     medians = [task["decode_median"] for task in per_task.values() if task["decode_median"] is not None]
     ttfts = [task["ttft_median"] for task in per_task.values() if task["ttft_median"] is not None]
     return {
-        # - only the cold request fills the whole prompt. A warm sample prefills the cache miss
+        # only the cold request fills the whole prompt. A warm sample prefills the cache miss
         #   alone, so a warm prefill rate would report a four-token latency as throughput
         "cold_prefill_tokens_per_second": cold["prefill_tokens_per_second"],
         "cold_prefill_seconds": cold["prefill_seconds"],

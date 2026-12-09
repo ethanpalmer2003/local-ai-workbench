@@ -68,7 +68,7 @@ class ProvenanceBlock(TypedDict):
     corpus: dict[str, Any] | None
 
 
-# - The executable each engine actually runs. A release zip replaces these first
+# The executable each engine actually runs. A release zip replaces these first
 ENGINE_BINARIES = ("llama-server.exe", "llama-bench.exe", "audiocpp_server.exe", "sd-server.exe")
 
 
@@ -82,7 +82,7 @@ def git_state(path: Path) -> GitState:
             timeout=30,
             check=True,
         ).stdout.strip()
-        # - a plain folder inside the workspace checkout must not borrow the workspace commit
+        # a plain folder inside the workspace checkout must not borrow the workspace commit
         if not top or Path(top).resolve() != Path(path).resolve():
             return {"commit": None, "dirty": None}
         commit = subprocess.run(
@@ -116,7 +116,7 @@ def engine_binaries(directory: Path) -> dict[str, BinaryState]:
             try:
                 stat = path.stat()
             except OSError:
-                # - a binary replaced between the glob and the read is the change this records
+                # a binary replaced between the glob and the read is the change this records
                 continue
             found[path.relative_to(directory).as_posix()] = {
                 "bytes": stat.st_size,
@@ -141,7 +141,7 @@ def file_identity(label: str, path: Path) -> ModelIdentity:
     try:
         stat = path.stat()
     except OSError:
-        # - absent, or removed between the caller naming it and this read. Either way there is no weight
+        # absent, or removed between the caller naming it and this read. Either way there is no weight
         return {"label": label, "path": str(path), "present": False}
     if not path.is_file():
         return {"label": label, "path": str(path), "present": False}

@@ -94,16 +94,16 @@ def command(build: str | None = None) -> list[str]:
         "on",
     ]
     if options["quantkv"]:
-        # - KoboldCpp's quantkv applies to K and V alike
+        # KoboldCpp's quantkv applies to K and V alike
         command += ["--cache-type-k", str(options["quantkv"]), "--cache-type-v", str(options["quantkv"])]
     command += sampler_defaults()
     command += reasoning_defaults()
     return command + [
-        # - carries the client's sampling and chat template, so Lite's settings still apply
+        # carries the client's sampling and chat template, so Lite's settings still apply
         "--jinja",
         "--parallel",
         "1",
-        # - Character turns rewrite early context. Checkpoint reuse keeps most of the prefix
+        # Character turns rewrite early context. Checkpoint reuse keeps most of the prefix
         "--cache-reuse",
         "256",
         "--host",
@@ -114,7 +114,7 @@ def command(build: str | None = None) -> list[str]:
 
 
 def base_url() -> str:
-    # - the backend sits on the +1 slot, so the public port keeps its usual proxy meaning
+    # the backend sits on the +1 slot, so the public port keeps its usual proxy meaning
     return f"http://{cfg.LLAMACPP_SERVICE.listen_ip}:{cfg.LLAMACPP_SERVICE.internal_port}/v1"
 
 

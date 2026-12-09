@@ -113,7 +113,7 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
     (logs / "amdf-info.json").write_text(info.stdout + info.stderr, encoding="utf-8")
     port = _free_port()
     command = [str(serve_exe), "--device=amdgpu", f"--listen=127.0.0.1:{port}"]
-    # - a cached model makes the retest read a registration, which is what a failed lowering shows in
+    # a cached model makes the retest read a registration, which is what a failed lowering shows in
     if loom_probe.MODEL.is_file():
         command.append(f"--model={loom_probe.MODEL}")
     process = subprocess.Popen(command, cwd=BASE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -127,7 +127,7 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
         if process.poll() is None and model_probed:
             registrations = loom_probe.await_registration(read)
         output = _collect(process, timeout=20)
-        # - the server exits when the AMD device cannot open. Staying up is the fix
+        # the server exits when the AMD device cannot open. Staying up is the fix
         code = process.returncode or 1
     except subprocess.TimeoutExpired:
         process.terminate()
@@ -168,7 +168,7 @@ def run(kind: str) -> int:
     for retest in retests:
         print(f"\n=== {retest.label} ===", flush=True)
         result = _run_loom(retest, run_dir) if retest.probe == "loom" else _run_command(retest, run_dir)
-        # - a verdict without its date reads as current later. The doc row quotes this one
+        # a verdict without its date reads as current later. The doc row quotes this one
         result["recorded"] = recorded
         results.append(result)
         print(f"[{str(result['status']).upper()}] {retest.label}: {result['seconds']} s as of {recorded}", flush=True)

@@ -15,7 +15,7 @@ from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.workbench import api
 from scripts.shared.wait import http_ready, wait_ready
 
-# - Only processes this workbench started are stopped here. One started by a batch or another
+# Only processes this workbench started are stopped here. One started by a batch or another
 #   launcher is external and stays untouched.
 _owned: dict[str, Popen[Any]] = {}
 _state_lock = threading.RLock()

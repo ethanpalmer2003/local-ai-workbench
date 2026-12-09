@@ -98,7 +98,7 @@ class ScopedSkipTests(unittest.TestCase):
             self.assertTrue(orphan.is_file())
 
     def test_the_orphan_half_is_skipped_when_no_data_file_changed(self):
-        # - it reads the tracked list, which starts a git process the model-free suite refuses
+        # it reads the tracked list, which starts a git process the model-free suite refuses
         with (
             patch.object(dead_code, "verdict_cannot_change", return_value=True),
             patch.object(dead_code, "orphan_data") as run,

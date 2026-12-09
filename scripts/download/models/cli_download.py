@@ -103,7 +103,7 @@ def main(argv: list[str] | None = None):
         )
         return
 
-    # - Default: download full snapshot
+    # Default: download full snapshot
     if not repo_id:
         parser.print_help()
         sys.exit(1)

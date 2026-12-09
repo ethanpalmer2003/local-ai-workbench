@@ -322,7 +322,7 @@ def _watch_backend(
     )
     deadline = time.monotonic() + 180
     while not launch_util.listening_process_ids(port) and time.monotonic() < deadline:
-        # - the external server loads after Kobold's UI port is already answering
+        # the external server loads after Kobold's UI port is already answering
         time.sleep(1)
     pid = launch_util.listening_process_ids(port)[0]
     target = SimpleNamespace(pid=pid, poll=lambda: None if psutil.pid_exists(pid) else 0)

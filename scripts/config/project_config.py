@@ -11,7 +11,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # This file lives in the project's shared config package.
-# - three levels up from scripts/config reaches the repository root
+# three levels up from scripts/config reaches the repository root
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # --- CORE PATHS ---
@@ -20,7 +20,7 @@ DATA_DIR = BASE_DIR / "data"
 FRAMEWORKS_DIR = BASE_DIR / "frameworks"
 BENCHMARK_TOOLS_DIR = FRAMEWORKS_DIR / "benchmarks"
 SCRIPTS_DIR = BASE_DIR / "scripts"
-# - the one environment every command runs from. Uv's default location, so no env var is needed
+# the one environment every command runs from. Uv's default location, so no env var is needed
 VENV_DIR = BASE_DIR / ".venv"
 BAT_DIR = BASE_DIR / "bat"
 ENV_FILE = SCRIPTS_DIR / ".env"
@@ -30,10 +30,10 @@ VOICES_DIR = DATA_DIR / "voices"
 OUTPUT_DIR = Path(os.environ.get("AI_OUTPUT_DIR") or DATA_DIR / "output")
 TESTS_DIR = SCRIPTS_DIR / "tests"
 CONFIG_DIR = SCRIPTS_DIR / "config"
-# - run evidence and runtime state live under one root, apart from source and from the weight/install
+# run evidence and runtime state live under one root, apart from source and from the weight/install
 #   `data/` tree: browsable, unbounded, and `scripts/` stays source-sized
 RUNS_DIR = BASE_DIR / "runs"
-# - the graph plugin needs this name at its canonical path. It is untracked runtime output
+# the graph plugin needs this name at its canonical path. It is untracked runtime output
 GRAPHIFY_OUT_DIR = BASE_DIR / "graphify-out"
 GRAPHIFY_GRAPH = GRAPHIFY_OUT_DIR / "graph.json"
 STATE_DIR = RUNS_DIR / "state"
@@ -43,24 +43,24 @@ CACHE_DIR = STATE_DIR / "cache"
 TEST_CASES_DIR = TESTS_DIR / "cases"
 GENERATED_TESTS_PAGE = TESTS_DIR / "GENERATED-TESTS.md"
 GENERATED_CHECKS_PAGE = SCRIPTS_DIR / "review" / "lists" / "GENERATED-CHECKS.md"
-# - the engine roster is a render of config/shared/inference_engines.yaml, kept beside the runner it documents
+# the engine roster is a render of config/shared/inference_engines.yaml, kept beside the runner it documents
 GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
-# - the capability matrix reads run evidence, so its page lives with the test notes it summarizes
+# the capability matrix reads run evidence, so its page lives with the test notes it summarizes
 GENERATED_CAPABILITY_PAGE = TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
 BENCHMARK_OUTPUT_DIR = RUNS_DIR / "benchmarks"
-# - runtime data and run evidence, not source. The tree tools and the gate subtract these from the
+# runtime data and run evidence, not source. The tree tools and the gate subtract these from the
 #   source total, so each caller reads this instead of spelling the paths out
 EVIDENCE_DIRS = (STATE_DIR, TEST_OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)
 EVIDENCE_TREES = tuple(path.relative_to(BASE_DIR).as_posix() for path in EVIDENCE_DIRS)
 
 # --- ENVIRONMENT LOADING ---
 
-# - Load env vars at import time so all scripts can use config.HF_TOKEN
+# Load env vars at import time so all scripts can use config.HF_TOKEN
 load_dotenv(str(ENV_FILE))
 
 HF_TOKEN = os.environ.get("HF_TOKEN")
-# - local service credentials stay in scripts/.env, never in tracked config
+# local service credentials stay in scripts/.env, never in tracked config
 KOBOLD_ADMIN_PASSWORD = os.environ.get("KOBOLD_ADMIN_PASSWORD") or ""
 
 
@@ -69,11 +69,11 @@ KOBOLD_ADMIN_PASSWORD = os.environ.get("KOBOLD_ADMIN_PASSWORD") or ""
 HF_HOME_DIR = DATA_DIR / "huggingface"  # HF cache root (HF_HUB_DIR env var)
 HF_MODELS_DIR = HF_HOME_DIR / "models"  # Downloaded model files root
 
-# - Set HF env vars BEFORE any huggingface_hub imports
-# - HF_HOME is the permanent Windows env var. HF_HUB_DIR is set here for runtime
+# Set HF env vars BEFORE any huggingface_hub imports
+# HF_HOME is the permanent Windows env var. HF_HUB_DIR is set here for runtime
 os.environ["HF_HOME"] = str(HF_HOME_DIR)
 os.environ["HF_HUB_DIR"] = str(HF_HOME_DIR)
-# - The hub cache must stay out of HF_MODELS_DIR: component model folders are the only
+# The hub cache must stay out of HF_MODELS_DIR: component model folders are the only
 #   registered children there, and a cache root would read as an unowned model folder
 os.environ["HF_HUB_CACHE"] = str(HF_HOME_DIR / "hub")
 
@@ -162,7 +162,7 @@ COMPONENTS = {
 COMPONENTS.update(
     {
         "llamacpp": ComponentPaths("llamacpp", models_override="huggingface/models/llms"),
-        # - model servers share one root: they all wrap other engines rather than being one themselves
+        # model servers share one root: they all wrap other engines rather than being one themselves
         "koboldcpp": ComponentPaths(
             "koboldcpp",
             framework_override="model_servers/koboldcpp",
@@ -178,9 +178,9 @@ COMPONENTS.update(
         "asr/koboldcpp": ComponentPaths("asr/koboldcpp", framework_override="model_servers/koboldcpp"),
         "asr/audiocpp": ComponentPaths("asr/audiocpp", framework_override="audiocpp"),
         "comfyui": ComponentPaths("comfyui", models_override="videogen"),
-        # - embedding weights serve the duplicate check, not a chat runtime
+        # embedding weights serve the duplicate check, not a chat runtime
         "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embeddings"),
-        # - benchmark corpora are downloaded reference audio, not model weights
+        # benchmark corpora are downloaded reference audio, not model weights
         "benchmarks": ComponentPaths("benchmarks", models_override="benchmarks"),
         "strata": ComponentPaths("strata", framework_override="Strata"),
     }
@@ -221,7 +221,7 @@ AUDIOCPP_ROCM_DIR = AUDIOCPP_FRAMEWORK_DIR / "rocm"
 AUDIOCPP_ROCM_BIN_DIR = AUDIOCPP_ROCM_DIR
 AUDIOCPP_ROCM_LEGACY_DIR = AUDIOCPP_FRAMEWORK_DIR / "additions/rocm/7.1-old"
 AUDIOCPP_ROCM_BUILD_DIR = AUDIOCPP_FRAMEWORK_DIR / "additions/rocm/therock-10.2-hip-7.17-gfx1101"
-# - the HIP build installs its binaries only. The HIP libraries and kernels come from ROCM_SDK_BIN_DIR on PATH
+# the HIP build installs its binaries only. The HIP libraries and kernels come from ROCM_SDK_BIN_DIR on PATH
 AUDIOCPP_VULKAN_DIR = AUDIOCPP_FRAMEWORK_DIR / "vulkan"
 AUDIOCPP_VULKAN_BIN_DIR = AUDIOCPP_VULKAN_DIR
 AUDIOCPP_BIN_DIR = AUDIOCPP_VULKAN_BIN_DIR
@@ -241,9 +241,9 @@ STRATA_MODELS_DIR = component("strata").models_dir
 KOBOLDCPP_FRAMEWORK_DIR = component("koboldcpp").framework_dir
 
 # --- llamacpp (LLM inference) ---
-# - Build dir selection lives in launcher_config.py (LLAMACPP_BUILDS /
+# Build dir selection lives in launcher_config.py (LLAMACPP_BUILDS /
 #   ACTIVE_LLAMACPP_BUILD) - single place deciding the active build
-# - Only the model dir is tracked here
+# Only the model dir is tracked here
 LLAMACPP_FRAMEWORK_DIR = component("llamacpp").framework_dir
 LLAMACPP_ROCM_LEMONADE_DIR = LLAMACPP_FRAMEWORK_DIR / "rocm/lemonade"
 LLAMACPP_SPEECH_UI_DIR = LLAMACPP_FRAMEWORK_DIR / "additions/speech-ui"

@@ -51,7 +51,7 @@ class RestrictionCommandTests(unittest.TestCase):
         printed = out.getvalue()
         self.assertEqual(status, 0)
         self.assertIn(f"[OK] {len(rows)} restrictions printed", printed)
-        # - the profile plugin is installed on this machine and untracked, so it is cited as a plain path
+        # the profile plugin is installed on this machine and untracked, so it is cited as a plain path
         self.assertIn("harness/guard-deep-scan", printed)
 
     def test_all_adds_the_failure_rows_and_the_harness_rules(self):
@@ -62,5 +62,5 @@ class RestrictionCommandTests(unittest.TestCase):
         self.assertIn(f"### Failures ({restrictions.FAILURES.as_posix()})", printed)
         for page in restrictions.HARNESS_PAGES:
             self.assertIn(f"({page.as_posix()})", printed)
-        # - the numbering continues across the pages rather than restarting
+        # the numbering continues across the pages rather than restarting
         self.assertNotIn("\n 1. A denial is a policy", printed)

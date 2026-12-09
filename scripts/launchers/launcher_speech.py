@@ -25,7 +25,7 @@ from scripts.launchers.launcher_profiles import (
     KoboldcppSpeechStartupEngine,
 )
 
-# - deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
+# deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
 from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
 
 # --- SHARED TTS REQUEST SETTINGS (AUDIOCPP, KOBOLD LITE, TEST UI) ---
@@ -58,7 +58,7 @@ class SharedTtsStreamingRequestSettings:
     text_limit: int = 400
     # Sent to audio.cpp with each streaming request.
     transport: SharedTtsStreamingRequestTransport = SharedTtsStreamingRequestTransport.HTTP
-    # - None uses the server's default. Support depends on the installed build.
+    # None uses the server's default. Support depends on the installed build.
     stream_frames_per_event: int | None = None
     stream_lookahead_margin: int | None = None
     stream_chunk_policy: SharedTtsStreamingRequestChunkPolicy | None = None
@@ -69,7 +69,7 @@ class SharedTtsStreamingRequestSettings:
 
 @dataclass
 class SharedAsrStartupServiceSettings:
-    # - Transcription gateway: one-shot files and voice-reference transcripts stay on llama.cpp,
+    # Transcription gateway: one-shot files and voice-reference transcripts stay on llama.cpp,
     #   whose request is 1.8x faster than AudioCpp on the same model and needs no streaming.
     engine: AsrStartupEngine = AsrStartupEngine.QWEN3_ASR
     host: str = "127.0.0.1"
@@ -213,11 +213,11 @@ class SharedSupertonicStartupRequestSettings:
 
 SUPERTONIC_TTS = SharedSupertonicStartupRequestSettings()
 
-# - Each TTS family takes its own request fields: Kokoro negotiates a locale frontend per request,
+# Each TTS family takes its own request fields: Kokoro negotiates a locale frontend per request,
 #   while Supertonic reads the language from the text and takes only a preset voice id.
-# - a model that ships named voices speaks one of them. Only the reference families clone, and the light
+# a model that ships named voices speaks one of them. Only the reference families clone, and the light
 #   Ming checkpoint offers both a preset speaker and a cloned reference
-# - Ming's packaged spec declares four speakers and no default, so the recorded benchmark arm's pick stands
+# Ming's packaged spec declares four speakers and no default, so the recorded benchmark arm's pick stands
 TTS_FAMILY_DEFAULT_VOICE = {"kokoro_tts": KOKORO_TTS.voice, "supertonic": SUPERTONIC_TTS.voice, "ming3_tts": "US_James"}
 
 
@@ -242,7 +242,7 @@ class KoboldcppStartupServiceSettings:
     config: Path = project_cfg.component("koboldcpp").config_dir / "kobold_external_stack.kcpps"
     model: str = KOBOLD_CHAT.llm_model
     speech_engine: KoboldcppSpeechStartupEngine = KoboldcppSpeechStartupEngine.CONFIGURED
-    # - None is no transcription at all: the character chat never transcribes, so the built-in
+    # None is no transcription at all: the character chat never transcribes, so the built-in
     #   Whisper weight stays unloaded until a launcher asks for an engine.
     transcription_engine: AsrStartupEngine | None = KOBOLD_CHAT.asr_engine
     streaming_ui: bool = True
@@ -253,7 +253,7 @@ class KoboldcppStartupServiceSettings:
 
 KOBOLDCPP_SERVICE = KoboldcppStartupServiceSettings()
 
-# - Admin password stays out of the tracked config and out of service snapshots. Set
+# Admin password stays out of the tracked config and out of service snapshots. Set
 #   KOBOLD_ADMIN_PASSWORD in scripts/.env.
 KOBOLDCPP_ADMIN_PASSWORD = project_cfg.KOBOLD_ADMIN_PASSWORD
 
@@ -272,10 +272,10 @@ KOBOLDCPP_KCPPS_ARGS = {
     "whispermodel": str(model_cfg.path(model_cfg.ModelId.ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)),
 }
 
-# - The port the server listens on. Typed so callers need not narrow the kcpps mapping
+# The port the server listens on. Typed so callers need not narrow the kcpps mapping
 KOBOLDCPP_PORT: int = cast(int, KOBOLDCPP_KCPPS_ARGS["port"])
 
-# - KoboldCpp chat allowlist: the tracked default plus every koboldcpp registry label.
+# KoboldCpp chat allowlist: the tracked default plus every koboldcpp registry label.
 #   Personal weights stay in the overlay, so the allowlist follows the registry instead of naming models.
 KOBOLDCPP_CHAT_LABELS = (
     DEFAULT_CHAT_MODEL,
@@ -300,7 +300,7 @@ def _model_settings(key: str) -> dict[str, dict[str, object]]:
     }
 
 
-# - Per-model KoboldCpp arguments live in the overlay (`chat.koboldcpp.args`). The shared GPU
+# Per-model KoboldCpp arguments live in the overlay (`chat.koboldcpp.args`). The shared GPU
 #   profile adds `chat.koboldcpp.shared_args` on top of them.
 KOBOLDCPP_MODEL_KCPPS_OVERRIDES = _model_settings("chat.koboldcpp.args")
 KOBOLDCPP_MODEL_SHARED_ARGS = _model_settings("chat.koboldcpp.shared_args")
@@ -315,7 +315,7 @@ def kobold_chat_model_path() -> Path:
     return KOBOLDCPP_MODELS[kobold_chat_model_label()]
 
 
-# - Per-model sampler defaults for the external llama.cpp arm come from the overlay's `chat.sampler`:
+# Per-model sampler defaults for the external llama.cpp arm come from the overlay's `chat.sampler`:
 #   keys are catalog labels, values are llama-server flags applied when a request omits them, so an
 #   explicit UI value still wins. The native KoboldCpp arm has no server-side sampler knob.
 def _sampler_defaults() -> dict[str, dict[str, float]]:
@@ -335,7 +335,7 @@ def _sampler_defaults() -> dict[str, dict[str, float]]:
 MODEL_SAMPLER_DEFAULTS: dict[str, dict[str, float]] = _sampler_defaults()
 
 
-# - AudioCpp model sampler/limit facts the vendor config does not state. Ming's TTS checkpoint has a
+# AudioCpp model sampler/limit facts the vendor config does not state. Ming's TTS checkpoint has a
 #   512-position context: a 13.6 s reference passes and 27.9 s fails with "Ming prompt exhausts the
 #   512-position context", so 20 s is the cap the comparison and the proxy both read.
 AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {model_cfg.ModelId.AUDIOCPP_MING3_TTS_0_5B_Q8_0.value: 20.0}
@@ -346,8 +346,8 @@ AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {model_cfg.ModelId.AUDIOCPP_
 # --- core: applies in both "server" and "proxy" mode ---
 
 
-# - "server" = audiocpp_server.exe only (no wrapping)
-# - "proxy"  = audiocpp_server.exe + model/voice-validating proxy (audiocpp_proxy.py)
+# "server" = audiocpp_server.exe only (no wrapping)
+# "proxy"  = audiocpp_server.exe + model/voice-validating proxy (audiocpp_proxy.py)
 class AudiocppModel(str, Enum):
     FISH_DRAMA3_Q2 = model_cfg.ModelId.AUDIOCPP_FISH_DRAMA3_Q2.value
     BREEZE_TTS = model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value
@@ -358,11 +358,11 @@ class AudiocppModel(str, Enum):
     KOKORO_MULTILINGUAL = KOKORO_MODEL
 
 
-# - Both entries load the same weights. Only the default task differs.
+# Both entries load the same weights. Only the default task differs.
 BREEZE_MODELS = frozenset({AudiocppModel.BREEZE_TTS.value, AudiocppModel.BREEZE_DESIGN.value})
 
 
-# - Voice ids come from the local overlay (`scripts/config/local_overlay.py`). The repo ships none.
+# Voice ids come from the local overlay (`scripts/config/local_overlay.py`). The repo ships none.
 #   A VoiceId keeps the old `.value` call sites working now that the enum is gone.
 class VoiceId(str):
     @property
@@ -397,7 +397,7 @@ AUDIOCPP_SERVICE = AudiocppStartupRequestServiceSettings(
 
 AUDIOCPP_PROXY_ACCEPTED_MODELS = tuple(model.value for model in AudiocppModel)
 
-# - Which selectable TTS models a live arm actually exercises: the AudioCpp launcher arm speaks with
+# Which selectable TTS models a live arm actually exercises: the AudioCpp launcher arm speaks with
 #   Breeze, the practice arms and the Gemma probe speak with Supertonic, and the `ming3-tts` backend
 #   probe speaks with Ming. Every other selectable model is listed as untested, so a selection screen
 #   can separate them. Adding a live arm means adding its model here in the same change.
@@ -422,9 +422,9 @@ class AudiocppProxyRequestModelPreset:
     instruction_option: str | None = "instruction"
 
 
-# - Optional per-model request behavior. Models without a preset pass through
-# - Tone tags and the optional default instruction live in tts_text_processing.py.
-# - Breeze chunk modes: "default" uses word-based splitting. "tag_aware" keeps tags intact.
+# Optional per-model request behavior. Models without a preset pass through
+# Tone tags and the optional default instruction live in tts_text_processing.py.
+# Breeze chunk modes: "default" uses word-based splitting. "tag_aware" keeps tags intact.
 #   The preset selects the proxy default, and request options can override it with either mode.
 AUDIOCPP_PROXY_MODEL_PRESETS = {
     AudiocppModel.FISH_DRAMA3_Q2: AudiocppProxyRequestModelPreset(pcm_sample_rate=44100, playback_buffer_ms=4000),
@@ -451,25 +451,25 @@ AUDIOCPP_PROXY_MODEL_PRESETS = {
 # --- shared proxy behavior: text cleanup (streaming + buffered) ---
 @dataclass
 class SharedTtsTextCleanupSettings:
-    # - Strings stripped from "input"
-    # - Candidates: "*" (markdown emphasis shouldn't be read aloud),
+    # Strings stripped from "input"
+    # Candidates: "*" (markdown emphasis shouldn't be read aloud),
     #   "." (caused unwanted Breeze pauses)
     strip_characters: list[str] = field(default_factory=lambda: ["`", "#", "<END>", "<START>"])
 
     # Emoji filtering is Unicode-aware in shared/media/text_processing.py. Preserve other scripts.
     strip_patterns: list[str] = field(default_factory=list)
 
-    # - {regex: replacement} applied before the strips, so words never get glued
+    # {regex: replacement} applied before the strips, so words never get glued
     #   (stripping "a\u2014b" would give "ab")
-    # - em/en dashes -> " ". Use ", " instead to turn them into a pause
+    # em/en dashes -> " ". Use ", " instead to turn them into a pause
     replace_patterns: dict[str, str] = field(default_factory=lambda: {r"\s*[\u2014\u2013]\s*": " "})
 
 
 SHARED_TTS_TEXT_CLEANUP = SharedTtsTextCleanupSettings()
 
 
-# - Warmup makes model VRAM usage visible before the first request
-# - Uses the same clone reference as normal requests
+# Warmup makes model VRAM usage visible before the first request
+# Uses the same clone reference as normal requests
 
 
 # SDCPP (image gen) SETTINGS
@@ -478,18 +478,18 @@ SHARED_TTS_TEXT_CLEANUP = SharedTtsTextCleanupSettings()
 # --- core: applies in both "server" and "proxy" mode ---
 
 
-# - sd-server startup settings live beside the llama.cpp ones in launcher_base
+# sd-server startup settings live beside the llama.cpp ones in launcher_base
 
-# - Optional: when set, every generated image is written here in both proxy
+# Optional: when set, every generated image is written here in both proxy
 #   and standalone server mode (server mode runs a pass-through proxy to do it)
-# - Set SDCPP_SAVE_OUTPUTS=False to disable
+# Set SDCPP_SAVE_OUTPUTS=False to disable
 SDCPP_SAVE_OUTPUTS = True
 SDCPP_OUTPUT_DIR = project_cfg.OUTPUT_DIR / "images" / "sdcpp"
 
-# - Raw args passed straight to sd-server.exe on startup. The table lives in launcher_base
+# Raw args passed straight to sd-server.exe on startup. The table lives in launcher_base
 
-# - Generation parameters injected by the proxy into the API request
-# - Keys are the exact JSON field names sd-server.exe accepts (verified
+# Generation parameters injected by the proxy into the API request
+# Keys are the exact JSON field names sd-server.exe accepts (verified
 #   against the binary: negative_prompt, clip_skip, cfg_scale, sampler_name)
 # Generation defaults, overridden by explicit incoming values.
 SDCPP_REQUEST_DEFAULTS: dict[str, object] = {
@@ -514,15 +514,15 @@ SDCPP_REQUEST_DEFAULTS: dict[str, object] = {
 
 # --- proxy only: request validation & prompt building ---
 
-# - Allowed incoming "model" values. Anything else falls back to
+# Allowed incoming "model" values. Anything else falls back to
 #   ACTIVE_SDCPP_MODEL
-# - Only enforced when SDCPP_MODE == "proxy"
+# Only enforced when SDCPP_MODE == "proxy"
 SDCPP_PROXY_ACCEPTED_MODELS = list(SDCPP_MODELS.keys())
 
 
 @dataclass
 class SdcppProxyRequestPromptSettings:
-    # - Style scaffolding around the subject. Matches the reference prompt for this model
+    # Style scaffolding around the subject. Matches the reference prompt for this model
     prefix: str = (
         "masterpiece, best quality, amazing quality, 4k, very aesthetic, high resolution, ultra-detailed, "
         "absurdres, newest, esthetic, scenery, 3d, rendered, dispersion \\(optics\\), prism, anaglyph"
@@ -531,12 +531,12 @@ class SdcppProxyRequestPromptSettings:
         "dramatic shadow, depth of field, vignetting, dappled sunlight, lens flare, backlighting, volumetric lighting"
     )
 
-    # - Fallback subject when the request carries no prompt. The overlay may replace it
+    # Fallback subject when the request carries no prompt. The overlay may replace it
     default_inner_prompt: str = local_overlay.setting(
         "image.prompt", "a person standing outdoors in soft daylight, full body"
     )
 
-    # - Comma-joined lora tags prepended to every prompt, e.g. "<lora:style:0.6>"
+    # Comma-joined lora tags prepended to every prompt, e.g. "<lora:style:0.6>"
     #   Personal LoRAs live in the overlay. The repository default selects none.
     lora_selections: str = local_overlay.setting("image.loras", "")
 
@@ -557,7 +557,7 @@ class LemonadeStartupServiceSettings:
 
     framework_dir: Path = project_cfg.component("lemonade_server").framework_dir
     port: int = 13305
-    # - Lemonade keeps its settings in the user profile, not in this repository. A run
+    # Lemonade keeps its settings in the user profile, not in this repository. A run
     #   points extra_models_dir at our weights and restores the file afterwards.
     config: Path = Path.home() / ".config/lemonade/config.json"
     startup_timeout_s: float = 90.0
