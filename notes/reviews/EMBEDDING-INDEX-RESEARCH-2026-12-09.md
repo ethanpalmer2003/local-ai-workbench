@@ -2,10 +2,8 @@
 
 Question: can EmbeddingGemma become a stored, easily updated index over this repo,
 using an existing tool instead of a hand-built store? Short answer: yes, on
-`sqlite-vec` either way. The choice is the ready-made QMD app on that stack, or a
-small in-repo indexer reusing owners already here. Tried first and adopted
-project-locally. The indexer remains a later prototype. The
-decision is recorded in [TODO](../TODO.md).
+`sqlite-vec` either way, inside QMD itself. QMD was tried first and adopted
+project-locally. No separate indexer is being built.
 
 ## What already exists here
 
@@ -78,5 +76,5 @@ Otherwise an in-repo indexer on sqlite-vec, reusing the owners above:
 sqlite-vec is pre-v1, so an upgrade may require
 rebuilding the index file. The builder is repeatable, so that stays cheap.
 
-The QMD trial costs roughly an hour. The indexer build is the TODO entry's 2-4
-hours. Nothing in this note authorizes either.
+Adoption followed the trial on 2026-12-09. The in-repo indexer sketch above
+was not built.
