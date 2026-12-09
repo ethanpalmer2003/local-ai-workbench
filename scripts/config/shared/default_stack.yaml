@@ -62,11 +62,11 @@ reasons:
     text: >-
       On RDNA3 the K-quant step at 32768 costs {k_quant_cost_32k}, and the same probe read IQ4_XS
       at {llama_iq4xs_32k_tok_s} against Q4_K_XL at {llama_q4kxl_32k_tok_s} at 32K in llama.cpp.
-      The full ladder is in the [Qwen4 long-context review](QWEN4-LONGCTX-2026-12-08.md), and the
-      same-card published report there measures K-quants at about 3x the IQ cost.
+      The ladders are recorded in the tuning guides, and the same-card published report
+      measures K-quants at about 3x the IQ cost.
   - title: "{backend} is the faster engine on this pack"
     text: >-
-      At 128K the long-context review measured {backend} decode at {strata_128k_tok_s} against
+      At 128K the recorded ladder measured {backend} decode at {strata_128k_tok_s} against
       llama.cpp at {llama_128k_tok_s} on the identical IQ4_XS pack, both serving the Q8 PLE from
       disk. {backend} is therefore the default backend, with {fallback_backend} serving the same
       pack as fallback.
@@ -77,14 +77,13 @@ reasons:
       local model in the catalog supersedes it for repo work as of {as_of}.
 evidence:
   - label: "{coding_run_date} coding comparison"
-    path: DEFAULT-STACK-EVIDENCE-2026-11-21.md
+    path: ../../scripts/benchmarks/CODING-ENGINE-RANKING.md
     text: >-
       {harness} solved whitespace and ledger on the {backend} and {fallback_backend} backends
-      ({coding_tasks_solved}/{coding_tasks_total} each). The same run feeds the
-      [coding engine ranking](../../scripts/benchmarks/CODING-ENGINE-RANKING.md), whose method
-      and per-build caveats apply to every number in it.
+      ({coding_tasks_solved}/{coding_tasks_total} each). The same run feeds the coding engine
+      ranking, whose method and per-build caveats apply to every number in it.
   - label: Qwen4 long context, 2026-12-08
-    path: QWEN4-LONGCTX-2026-12-08.md
+    path: ../../scripts/config/llamacpp/TUNING.md
     text: the quant ladder, the 32768 step, and the {backend} context ladder to 768K.
 revisit:
   - a newer local model fits the card

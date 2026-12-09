@@ -30,14 +30,13 @@ not as a claim about later builds.
 
 2. **IQ quants are faster on this card.** On RDNA3 the K-quant step at 32768 costs 1.35x
    to 2.2x, and the same probe read IQ4_XS at 45.7 tok/s against Q4_K_XL at 22.6 tok/s
-   at 32K in llama.cpp. The full ladder is in the [Qwen4 long-context
-   review](QWEN4-LONGCTX-2026-12-08.md), and the same-card published report there
-   measures K-quants at about 3x the IQ cost.
+   at 32K in llama.cpp. The ladders are recorded in the tuning guides, and the same-card
+   published report measures K-quants at about 3x the IQ cost.
 
-3. **Strata is the faster engine on this pack.** At 128K the long-context review
-   measured Strata decode at 69.1 tok/s against llama.cpp at 45.6 tok/s on the identical
-   IQ4_XS pack, both serving the Q8 PLE from disk. Strata is therefore the default
-   backend, with llama.cpp serving the same pack as fallback.
+3. **Strata is the faster engine on this pack.** At 128K the recorded ladder measured
+   Strata decode at 69.1 tok/s against llama.cpp at 45.6 tok/s on the identical IQ4_XS
+   pack, both serving the Q8 PLE from disk. Strata is therefore the default backend,
+   with llama.cpp serving the same pack as fallback.
 
 4. **The model is the latest local model that fits this PC.** The 36.2 GB pack runs on
    the 16 GB RX 7800 XT by mmap with the first 20 layers' experts on the CPU, as [model
@@ -61,12 +60,12 @@ not as a claim about later builds.
 
 ## Evidence
 
-- [2026-11-21 coding comparison](DEFAULT-STACK-EVIDENCE-2026-11-21.md): Pi solved
-  whitespace and ledger on the Strata and llama.cpp backends (2/2 each). The same run
-  feeds the [coding engine ranking](../../scripts/benchmarks/CODING-ENGINE-RANKING.md),
-  whose method and per-build caveats apply to every number in it.
-- [Qwen4 long context, 2026-12-08](QWEN4-LONGCTX-2026-12-08.md): the quant ladder, the
-  32768 step, and the Strata context ladder to 768K.
+- [2026-11-21 coding comparison](../../scripts/benchmarks/CODING-ENGINE-RANKING.md): Pi
+  solved whitespace and ledger on the Strata and llama.cpp backends (2/2 each). The same
+  run feeds the coding engine ranking, whose method and per-build caveats apply to every
+  number in it.
+- [Qwen4 long context, 2026-12-08](../../scripts/config/llamacpp/TUNING.md): the quant
+  ladder, the 32768 step, and the Strata context ladder to 768K.
 
 Revisit this default when a newer local model fits the card, a K-quant pack closes the
 RDNA3 gap, a re-measure on current builds puts llama.cpp ahead on the same pack. Until

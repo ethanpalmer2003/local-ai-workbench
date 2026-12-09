@@ -43,6 +43,11 @@ FULL_TRIGGERS = {"scripts/tests/registry.py", "scripts/tests/run.py", "scripts/t
 # A batch file names its module in text, so the graph cannot see the dependency. Any batch edit also
 # selects the test that imports every module a batch names and asks each one for `--help`.
 BATCH_LAUNCHER_TEST = "scripts.tests.cases.shared.gate.test_bat_launchers"
+BUG_HUNT_TEST = "scripts.tests.cases.shared.benchmarks.test_bug_hunt"
+# A bug-hunt target is named by a path string in bugs.py and edited in a copy by exact text, so the import
+# graph cannot see it. An edit to a target also selects the bug-hunt test. test_bug_hunt holds this table
+# equal to the Bug.path values it runs, so a new target cannot drift from the table.
+BUG_TARGET_PATHS = frozenset({"scripts/shared/staleness.py"})
 
 # The walk keeps adding hops while the classes in reach stay under this cap: measured over the tree, a hop
 # adds a median of 0 and a mean of about 1 class, so the cap is what keeps a hub from costing a full run.
@@ -117,6 +122,10 @@ def select_test_classes(
     # Any batch edit also selects the test that imports every module a batch names and asks each one for `--help`.
     if batches:
         changed_modules.add(BATCH_LAUNCHER_TEST)
+    # Any bug-hunt target edit also selects the bug-hunt test, whose targets the graph cannot see.
+    bug_targets = [path for path in python_code_changes if path in BUG_TARGET_PATHS]
+    if bug_targets:
+        changed_modules.add(BUG_HUNT_TEST)
     if not changed_modules:
         return Selection((), test_classes, "non-module change only, nothing ran")
 
@@ -124,7 +133,7 @@ def select_test_classes(
     edges = import_graph(root)
     depth, reachable = _depth_and_reach(edges, changed_modules, test_classes)
 
-    reason = _reach_reason(edges, reachable, changed, python_code_changes, batches, depth)
+    reason = _reach_reason(edges, reachable, changed, python_code_changes, batches, depth, bug_targets=bug_targets)
     return _build_selection(test_classes, reachable, reason)
 
 
@@ -216,6 +225,7 @@ def _reach_reason(
     python_code_changes: list[str],
     batches: list[str] | None = None,
     depth: int = REACH_DEPTH,
+    bug_targets: list[str] | None = None,
 ) -> str:
     """Format the selection summary, noting any changed paths that do not map to a module or batch test."""
     # A path is represented when its Python code names a module, or it is a batch path. Document and config
@@ -226,5 +236,6 @@ def _reach_reason(
     ignored = len(judged - represented)
     detail = f" ({ignored} path(s) outside the module graph ignored)" if ignored else ""
     note = "; batch edit runs the launcher test" if batches else ""
+    note += "; bug target change runs the bug-hunt test" if bug_targets else ""
     hops = f"; {depth} hops" if depth != REACH_DEPTH else ""
     return f"Python module change. {len(reachable)} of {len(edges)} modules reachable{detail}{note}{hops}"

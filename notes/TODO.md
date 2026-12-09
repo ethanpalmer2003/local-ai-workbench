@@ -22,12 +22,14 @@ Questions that need a comparison or a reading pass before any code is written.
 
 - [ ] Decide whether GAIA's gaiacpp belongs in the harness set: gaiacpp is AMD's native C++ agent in GAIA 0.27 (beta), not an inference engine, and it calls Lemonade Server for the model. Options: leave it untracked. Add it to `update_frameworks` as a candidate harness that needs a Lemonade endpoint. Or install GAIA and screen it against Pi on one coding task. [Lemonade launcher](../scripts/launchers/lemonade_server.py), [LLM engines](../scripts/benchmarks/inference_engines/LLM-ENGINES.md). ~1 h
 
+- [ ] Try hipfire (inference engine): a HIP/Rust engine built for AMD cards, but v0.4.8 does not link on native Windows and no model in the local set has an artifact, Gemma 4 E4B included. Recheck when a release publishes one. [Engines](../scripts/benchmarks/inference_engines/LLM-ENGINES.md). ~30 min to recheck
+
 - [ ] Evaluate a per-class input cache for the suite: hash each test class's source and the modules it imports, keep the last green hash, and rerun only classes whose inputs changed, with every class on a manifest change. That makes a full-suite run proportional to the delta, but dynamic imports, file reads, ports and environment stay invisible to the graph, so a missed class is the risk. Compare it with the scoped selector and decide whether the cache is worth building. [Selector](../scripts/tests/scoped_selection.py), [staleness](../scripts/shared/staleness.py). ~1 h to design, ~4-6 h to build
 
 ## Testing (needs model runs)
 Capability or quality checks that need the model stack. Not failures.
 
-- [ ] Judge the Q2_K and Q4_K_M encoder pair on quality: both 5 s clips were saved with effectively equal timing and peak, so watch the two and record which keeps. [Screen](reviews/COMFYUI-VIDEO-2026-11-09.md). ~15 min
+- [ ] Judge the Q2_K and Q4_K_M encoder pair on quality: both 5 s clips were saved with effectively equal timing and peak, so watch the two and record which keeps. ~15 min
 
 - [ ] Measure the combined `draft-mtp,ngram-mod` drafter now enabled on `qwen4` on ngram-heavy code and at 64K: the 32K fresh-prose pair picked llama.cpp (45.4 against Strata's 40.7 warm decode), but ngram made no drafts there and the 64K arms are unmeasured. [Model memory](../scripts/config/notes/MODEL-MEMORY.md), [coding agents](../scripts/benchmarks/coding_agents/README.md). ~30 min
 
@@ -46,7 +48,7 @@ Quality comparisons and swaps that wait on time, a release or an install. Not fa
 
 - [ ] Screen Strata against 27B on harder coding/output-format tasks. Verify turn-budget cleanup. A paired 64K run on the rolling vulkan build b12602 with Pi, one repeat each, passed both tasks on both arms: Strata median 60.4 s against the 27B's 43.6 s (`whitespace` 58.2 against 19.8, `ledger` 62.6 against 67.5), at 162/30.0 tok/s prefill/decode against 468/55.2, and 33,978 total tokens against 23,782. Strata lost the short task and won the two-file one. Harder tasks and turn-budget cleanup stay unmeasured. The app has since moved to 0.2.18 with control and engine 0.1.64, so rerun the pair on that bundle rather than comparing against the 0.1.60 row. [Results](../scripts/tests/notes/OUTCOMES.md). ~1 h
 
-- [ ] Re-measure Qwen4 `qwen4-repo` now that IQ4_XS is the shared model: the 32768 step is gone, so the repo-work arm's context may be usable rather than a representation check. [Review](../notes/reviews/QWEN4-LONGCTX-2026-12-08.md). ~30 min
+- [ ] Re-measure Qwen4 `qwen4-repo` now that IQ4_XS is the shared model: the 32768 step is gone, so the repo-work arm's context may be usable rather than a representation check. ~30 min
 - [ ] Measure Inkling 2 Mini on Strata at 32K over long coding tasks: the 2026-12-04 load-and-answer probe only established that the 32K profile starts and replies. Cold prefill, sustained decode and VRAM headroom are unmeasured. [Profile](../scripts/config/strata/inkling.json), [tuning](../scripts/config/strata/TUNING.md). ~1 h
 - [ ] Add a comparison row for RustingStrata and LexiEngine. Neither is installed: RustingStrata needs a Vulkan 1.3 driver with subgroup 32 (or fixed 64), device-coherent memory for CPU-resident experts, and tunable `STRATA_VK_*` switches. LexiEngine ships as a USB image or a Linux/WSL install, so Windows means WSL2 with GPU passthrough. Both speak an OpenAI-compatible API, so the `--engine endpoint` arm of `benchmark_coding_engines` is the one to point at them. Their caveats are in [the engine notes](../scripts/benchmarks/inference_engines/README.md). ~2 h
 

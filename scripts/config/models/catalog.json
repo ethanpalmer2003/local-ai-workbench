@@ -513,7 +513,7 @@
       "filename": "Qwen3-Embedding-0.6B-Q8_0.gguf",
       "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf",
       "in_use": false,
-      "notes": "Retained comparison weight cited by notes/reviews/EMBEDDINGS-2026-11-10.md; no launcher serves it, so it stays inactive.",
+      "notes": "Retained comparison weight; no launcher serves it, so it stays inactive.",
       "sha256": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
       "roles": [],
       "source_page": null

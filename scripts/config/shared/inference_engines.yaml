@@ -23,7 +23,7 @@
   backends: ROCm app
   as_of: 2026-12-08, app 0.2.18
   evidence: serves the 27B arm and Qwen4 IQ4_XS. On Qwen4 at 128K it decoded 69.1 tok/s against llama.cpp at 45.6
-  source: notes/reviews/QWEN4-LONGCTX-2026-12-08.md
+  source: scripts/config/strata/TUNING.md
 - engine: Avalon
   status: parked
   backends: ROCm/HIP (local build), CUDA upstream
@@ -85,7 +85,6 @@
     hipfire artifact, and Qwen4 is GGUF-only. The Kobold stack stays on llama.cpp
   cause: no supported model in the local set, and the Windows build needs a patch
   revisit: hipfire publishes a Qwen4-35B-A3B artifact or runs the Unsloth GGUF, or a gemma4 artifact appears
-  source: notes/reviews/HIPFIRE-WINDOWS-2026-12-09.md
 - engine: TabbyAPI (ExLlamaV3)
   status: blocked
   backends: ExLlamaV3

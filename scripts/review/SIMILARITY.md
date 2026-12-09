@@ -9,10 +9,8 @@ two units (or one of 25+ words). This mode reads Markdown only, which is why its
 Tables, code
 fences and procedural lines are excluded. Each run writes
 `runs/state/generated/shared/similarity/<mode>/<run>/report.json`, which dates it and records a content
-digest per file, so the next run says how many files changed since it. Those folders are prunable. The dated
-[record](../../notes/reviews/EMBEDDINGS-2026-11-10.md) is what survives, so a page that quotes a pair count
-names the date it came from. Evidence:
-[embedding screen](../../notes/reviews/EMBEDDINGS-2026-11-10.md). Batches:
+digest per file, so the next run says how many files changed since it. Those folders are prunable. A page that quotes a pair count names the date and build it came from,
+since counts move as the tree changes. Batches:
 [review_document_similarity.bat](../../bat/checks/review_document_similarity.bat),
 [review_code_similarity.bat](../../bat/checks/review_code_similarity.bat).
 

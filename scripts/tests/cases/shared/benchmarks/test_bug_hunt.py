@@ -10,6 +10,7 @@ from scripts.benchmarks.bug_hunt import runner, sandbox
 from scripts.benchmarks.bug_hunt.bugs import BUGS
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
+from scripts.tests import scoped_selection
 from scripts.tests.shared.model_free import fixture_processes
 
 
@@ -27,9 +28,8 @@ class BugHuntSandboxTests(unittest.TestCase):
                 sandbox.replace_once(path, "value = 2", "value = 3")
 
     def test_each_demo_reproduces_then_the_check_passes_after_the_repair(self):
-        for name in ("staleness-size", "staleness-large"):
+        for name, bug in BUGS.items():
             with self.subTest(bug=name), tempfile.TemporaryDirectory() as folder:
-                bug = BUGS[name]
                 root = Path(folder)
                 (root / "scripts" / "shared").mkdir(parents=True)
                 (root / "scripts" / "__init__.py").write_text("", encoding="utf-8")
@@ -48,6 +48,10 @@ class BugHuntSandboxTests(unittest.TestCase):
                     passed = sandbox.run_python(root, bug.check)
                 self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
                 self.assertIn("all checks passed", passed.stdout)
+
+    def test_the_selection_table_names_every_bug_target(self):
+        # the selector cannot follow a path string into a copy, so it keeps a table instead. This holds it honest.
+        self.assertEqual(scoped_selection.BUG_TARGET_PATHS, frozenset(bug.path for bug in BUGS.values()))
 
     def test_the_reported_error_is_the_exception_line_not_the_repro_source(self):
         output = 'Traceback (most recent call last):\n  File "<string>", line 9\nAssertionError: a same-length edit left the tree fingerprint unchanged\n'
