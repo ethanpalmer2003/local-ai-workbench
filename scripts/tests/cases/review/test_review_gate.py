@@ -118,7 +118,7 @@ class GateScopeTests(unittest.TestCase):
             gate.touched_gate([], ["scripts/a.py"])
         self.assertIn("[DEFER] to push: dead code, types", printed.getvalue())
 
-    def test_a_dependency_change_leaves_the_environment_sections_to_the_local_gate(self):
+    def test_a_dependency_change_keeps_the_environment_sections_for_push(self):
         from scripts.review import __main__ as gate
 
         printed = StringIO()
@@ -131,7 +131,7 @@ class GateScopeTests(unittest.TestCase):
         ):
             gate.touched_gate([], ["uv.lock"], pushing=True)
         names = {section.name for section in runner.call_args.args[0]}
-        self.assertTrue(names.isdisjoint(gate.LOCAL_SECTIONS))
+        self.assertTrue(names >= gate.ENV_SECTIONS)
 
     def test_a_push_runs_the_slow_sections_and_defers_nothing(self):
         from scripts.review import __main__ as gate
@@ -147,9 +147,9 @@ class GateScopeTests(unittest.TestCase):
             gate.touched_gate([], ["scripts/a.py"], pushing=True)
         self.assertNotIn("[DEFER]", printed.getvalue())
         names = {section.name for section in runner.call_args.args[0]}
-        # - a code change selects both push-only sections, and the machine checks are not here at all
+        # - both push-only sections are here, and so is the environment
         self.assertEqual(names & gate.PUSH_ONLY_SECTIONS, {"dead code", "types"})
-        self.assertTrue(names.isdisjoint(gate.LOCAL_SECTIONS))
+        self.assertTrue(names >= gate.ENV_SECTIONS)
 
     def test_a_data_edit_runs_the_orphan_half_but_a_code_edit_does_not(self):
         from scripts.review.__main__ import touched_sections
@@ -220,7 +220,7 @@ class GateScopeTests(unittest.TestCase):
             contextlib.redirect_stdout(buffer),
         ):
             gate.main([])
-        full.assert_called_once_with([])
+        full.assert_called_once_with([], pushing=False)
         self.assertIn("no upstream ref", buffer.getvalue())
 
     def test_a_change_runs_only_the_touched_sections(self):
@@ -440,7 +440,7 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "full_gate", return_value=0) as full,
         ):
             self.assertEqual(gate.main(["--push"]), 0)
-        full.assert_called_once_with([], reuse=set())
+        full.assert_called_once_with([], reuse=set(), pushing=True)
         touched.assert_not_called()
 
     def test_formatting_targets_the_change_and_drops_a_deleted_file(self):

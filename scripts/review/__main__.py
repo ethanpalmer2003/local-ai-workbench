@@ -453,9 +453,10 @@ FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
 #   an over-cap file, a dead definition or a new CVE is caught when the branch is pushed. A commit runs
 #   the sections whose findings are cheap to fix where they were made
 PUSH_ONLY_SECTIONS = frozenset({"types", "dead code"})
-# - machine state and the installed environment: a commit cannot fix either, so the git hooks leave them
-#   to `python -m scripts.review --local`
-LOCAL_SECTIONS = frozenset({"local state", "inventory", "advisories", "deptry", "lock check"})
+# - environment sections read the installed venv, so they join the push gate, where a network check is
+#   already allowed. `local state` is 0.1 s and belongs on every commit. --local and --all run both sets
+ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
+LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
 
 
 def touched_sections(paths: list[str]) -> set[str]:
@@ -509,7 +510,7 @@ def touched_gate(
     # - the orphan half reads the tracked file list, so it is worth running only when data moved
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
     selected = touched_sections(changed)
-    selected -= LOCAL_SECTIONS
+    selected |= ENV_SECTIONS if pushing else {"local state"}
     reused = set(reuse or ())
     if pushing and reused:
         print(f"[GATE] reusing {len(reused)} section(s) green at commit: {', '.join(sorted(reused))}", flush=True)
@@ -601,16 +602,17 @@ def _without_reused(sections: list[Section], reuse: set[str] | None) -> list[Sec
     return [section for section in sections if section.name not in reuse]
 
 
-def _by_gate(sections: list[Section], local: bool, every: bool) -> list[Section]:
-    """The content gate reads tracked files, the local gate reads this machine, and --all runs both."""
+def _by_gate(sections: list[Section], local: bool, every: bool, pushing: bool) -> list[Section]:
+    """Content at commit, content plus environment at push, all machine checks for --local or --all."""
     if local:
         return [section for section in sections if section.name in LOCAL_SECTIONS]
     if every:
         return sections
-    return [section for section in sections if section.name not in LOCAL_SECTIONS]
+    hidden = set() if pushing else ENV_SECTIONS
+    return [section for section in sections if section.name not in hidden]
 
 
-def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> int:
+def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None, pushing: bool = False) -> int:
     """Run every section. --all and an empty change set both land here."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
@@ -631,7 +633,7 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> i
     if args.prune:
         return package_audit.main(remove=args.remove)
 
-    counts = _package_summary() if (args.local or args.all) else {}
+    counts = _package_summary() if (args.local or args.all or pushing) else {}
     sections = [
         Section("layout", "=== LAYOUT ===", layout.main),
         Section("local state", "\n=== LOCAL STATE ===", local_state.main),
@@ -717,7 +719,7 @@ def full_gate(argv: list[str] | None = None, reuse: set[str] | None = None) -> i
             Section("deptry", "", declaration_check, report_declaration),
         ]
     )
-    sections = _by_gate(sections, args.local, args.all)
+    sections = _by_gate(sections, args.local, args.all, pushing)
     run_and_report(_without_reused(sections, reuse), args.summary)
 
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
@@ -767,14 +769,14 @@ def main(argv: list[str] | None = None) -> int:
         if baseline:
             print("[GATE] nothing is uncommitted or unpushed; nothing to check, and --all runs every section")
             return 0
-        return full_gate(argv)
+        return full_gate(argv, pushing=pushing)
     prose_only = pushing and not any(path.endswith(".py") for path in changed)
     if prose_only:
         print("[PUSH] no Python change since upstream; prose sections only", flush=True)
     reuse = committed_sections(changed) if pushing else None
     if prose_only or (not pushing and not forced and changed):
         return touched_gate(argv, changed, pushing=pushing, reuse=reuse)
-    return full_gate(argv, reuse=reuse)
+    return full_gate(argv, reuse=reuse, pushing=pushing)
 
 
 if __name__ == "__main__":

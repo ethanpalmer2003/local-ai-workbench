@@ -9,12 +9,12 @@
 
 - `python -m scripts.review.checks.layout` checks structure `.docs` documents `.comments` rejects markers, banners and commented-out code `.expression` rejects a condition nesting operators three levels deep.
 - `basedpyright --level error` catches type/name contracts. Syntax compilation alone is not enough. Run from `<repo>` with the project environment and a normal-token invocation, or dependency discovery reports false missing imports.
-- `python -m scripts.review` runs the content gate at a hook stage only. `--local` runs the machine gate by hand: install and model roots, loose state, dependency inventory and the lock. Run one section (`python -m scripts.review.checks.<name>`) while iterating. `scripts/review/check_repo.bat` runs the full push-stage content gate.
+- `python -m scripts.review` runs the content gate at a hook stage only. `local state` runs at commit, the environment sections (inventory, advisories, lock, deptry) at push, and `--local` runs both by hand. Run one section (`python -m scripts.review.checks.<name>`) while iterating. `scripts/review/check_repo.bat` runs the full push-stage content gate.
 - An import smoke check starts no suite, model, GPU or service.
 
 ## When
 
-- A commit checks what it is recording: `--commit` reads the index against `HEAD`, so an unstaged edit cannot widen the set and earlier unpushed commits do not run again. The scoped gate and scoped suite follow ruff, codespell and the punctuation pass. `types` and `dead code` defer to push, and the machine checks run in the local gate. Five seconds for a code change, seconds for prose.
+- A commit checks what it is recording: `--commit` reads the index against `HEAD`, so an unstaged edit cannot widen the set and earlier unpushed commits do not run again. The scoped gate and scoped suite follow ruff, codespell and the punctuation pass. `types`, `dead code` and the environment sections defer to push. Five seconds for a code change, seconds for prose.
 - Both stages run fast to slow: lint, format, codespell and punctuation, then the gate, then the suite, and pre-commit stops at the first failing hook. Inside the gate the measured-slowest sections start first in parallel, so a green run costs one batch. A cheap failure does not cancel work already running. Medians: `python -m scripts.review.gate_times`.
 - To collect every finding, commit and push: the hooks run the full gate and suite and report every failing section. `python -m scripts.tests.validate --yes` runs the native and live stages through a failure and prints one summary. The hooks stay fail-fast.
 - When the commit is meant to land straight away, `bat/land.bat -m "message"` (or `python -m scripts.tools.land -m "message"`) stages, commits with the commit-level gate and suite deferred, and pushes, so those two run once instead of twice. A registry or suite-file change still selects every class, which is why such a commit is closer to a minute than five seconds.
