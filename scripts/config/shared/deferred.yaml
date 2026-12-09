@@ -20,8 +20,6 @@
   reason: HRX work is paused by the user, so its build and the benchmark comparing it with the ROCm Lemonade build stay out of the rerun set
   revisit: HRX returns
   source: scripts/tools/reporting/capability_matrix.py
-  revisit: Vulkan long generations work
-  source: notes/TODO.md, notes/reviews/LLAMACPP-VULKAN-2026-11-09.md
 - thing: ComfyUI autotune, quality and scaling
   kind: work
   cause: unplanned

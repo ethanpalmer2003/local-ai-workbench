@@ -21,11 +21,13 @@
 - engine: Strata
   status: working
   backends: ROCm app
-  evidence: serves the 27B arm. Slower than llama.cpp on coding
+  as_of: 2026-12-08, app 0.2.18
+  evidence: serves the 27B arm and Qwen4 IQ4_XS. On Qwen4 at 128K it decoded 69.1 tok/s against llama.cpp at 45.6
+  source: notes/reviews/QWEN4-LONGCTX-2026-12-08.md
 - engine: Avalon
   status: parked
   backends: ROCm/HIP (local build), CUDA upstream
-  evidence: paired screen at 27.6-34.1 tok/s decode, 61-65 prefill. Fallback for Flash Next only
+  evidence: paired screen at 27.6-34.1 tok/s decode, 61-65 prefill, behind stable llama.cpp
   cause: trails stable llama.cpp and lost the paired screen
   revisit: it earns another look
   source: scripts/download/frameworks/shared/other_updates.py
