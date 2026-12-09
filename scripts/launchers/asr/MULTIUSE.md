@@ -2,7 +2,7 @@
 
 Target: Gemma E4B chat in llama.cpp or Kobold, selected ASR, AudioCpp TTS.
 Preferred architecture: one AudioCpp server for Nemotron ASR + the practice TTS.
-[Alternating/concurrent/paced checks pass](../../tests/notes/audiocpp/AUDIOCPP-SINGLE-SERVER.md)
+Alternating, concurrent and paced checks pass.
 Practice gateways integrate Gemma. Acoustic interruption remains pending.
 Speech uses AudioCpp, the selected TTS framework. Framework comparisons are
 closed. A loaded model

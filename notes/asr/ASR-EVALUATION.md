@@ -37,10 +37,7 @@ Promote alternatives only after matched learner recordings compare accuracy,
 latency and resources. Separate CPU/GPU, loading, first partial and final text
 label failures, unsupported languages and untested quality distinctly.
 
-Evidence: [streaming runtimes](../../scripts/tests/notes/asr/NEMOTRON-STREAMING.md),
-[automatic alternatives](../../scripts/tests/notes/asr/ASR-PRACTICE-ALTERNATIVES.md),
-[file screen](../../scripts/tests/notes/asr/ASR-SCREEN.md),
-Cohere/Granite brief checks (../../runs/tests/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/report.json),
+Evidence: Cohere/Granite brief checks (../../runs/tests/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/report.json),
 [capabilities](../../scripts/launchers/asr/CAPABILITIES.md),
 [language coverage](../../scripts/config/notes/MODEL-LANGUAGES.md).
 TTS framework selection is separate: AudioCpp is the choice ([overview](../../scripts/launchers/audiocpp/README.md)).

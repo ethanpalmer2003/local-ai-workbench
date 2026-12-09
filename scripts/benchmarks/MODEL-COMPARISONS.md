@@ -15,7 +15,7 @@ python -m scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles --builds vulka
 - Match hashes, tokenizer/template, context occupancy/capacity, sampling, KV type, FA, speculation, reasoning and token limits. Request count alone is insufficient.
 - Build comparisons run on the configured default model, so only the build changes: Breeze 2 for AudioCpp and `swift15` for llama.cpp coding builds. The llama.cpp coding builds are the ROCm builds taken from Lemonade's release assets. Lemonade's own server is a separate language-practice framework measured with Gemma. A non-default model such as Ming gets one check on the default build, never across every build.
 - Short-context evidence cannot establish filled-context performance. Reused prompts/cache conditions must be explicit.
-- Latest paired easy Pi task: both Strata Swift and 27B passed 8/8. Timings and token totals are in [outcomes](../tests/notes/OUTCOMES.md).
+- Latest paired easy Pi task: both Strata Swift and 27B passed 8/8.
 - The retired Strata Flash Next profile pair is preserved in trash. Current Strata serves Inkling at 32K ([tuning](../config/strata/TUNING.md)).
 - Strata vs Avalon, that pair (2-5 samples, n-max 2): Strata decode 22.9 tok/s, prefill 110.5, TTFT 27.4 s. Avalon 27.6-34.1, prefill 61-65, TTFT 46-49 s. Variance is real (Avalon measured 22.4→34.1 across runs). No winner from one pair.
 - Strata CPU-expert residency is unavailable here: `--resident-cpu-experts` needs the whole 24.90 GiB complement in RAM, but 24.35 GiB available minus the 8 GiB headroom leaves ~16-20 GiB, so the engine exits rather than degrading. `--kv-grow` also fails: the 4.09 GiB mapping runs out of VRAM down to 0.97 GiB. The 22.9 baseline is Strata's best configuration here.

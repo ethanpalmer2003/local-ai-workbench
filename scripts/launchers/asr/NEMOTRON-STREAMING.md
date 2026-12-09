@@ -31,6 +31,5 @@ The updater lists it as optional/manual, excluded from routine rebuilds.
 Vulkan Nemotron streaming remains disabled after the recorded access violation
 no newer stable release fixing it was found. Retry after a relevant fix.
 
-[Brief comparison and limits](../../tests/notes/asr/NEMOTRON-STREAMING.md).
 Physical microphone/acoustic echo, multilingual accuracy and interruption remain
 unverified. Practice pauses recognition during tutor generation/playback.

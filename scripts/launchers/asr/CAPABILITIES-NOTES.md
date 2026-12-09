@@ -5,13 +5,13 @@ Counts, terminology and status that support the [ASR capabilities](CAPABILITIES.
 Each installed engine or model variant is one profile. CPU/GPU variants are profiles, not different
 recognition models. This groups the selected models, not every model each framework can run. The
 [coverage ledger](../../benchmarks/asr/coverage.py) enumerates them and owns test readiness,
-while [screen results](../../tests/notes/asr/ASR-SCREEN.md) own measurements.
+while run artifacts own the measurements.
 
 Streaming means stateful incremental recognition. Windowed/live utterance decoding
 is different. VAD detects speech/silence. Endpointing decides when a turn ends.
 Neither implies streaming recognition. Any offline ASR can receive speech segments
 from a shared external VAD. That integration is not automatically present.
 
-[Paced English checks](../../tests/notes/asr/ASR-LATENCY.md) cover AudioCpp/NeMo/Qwen
+Paced English checks cover AudioCpp/NeMo/Qwen
 Parakeet CPU Nemotron now has a paced practice adapter. Physical microphone latency remains unverified. Upstream features may exceed
 installed releases. Optional features require version/asset checks before use.

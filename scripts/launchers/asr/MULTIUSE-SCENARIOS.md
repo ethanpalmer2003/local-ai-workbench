@@ -22,5 +22,5 @@ LLM text, first audible TTS, cancellation delay, underruns and RAM/VRAM. Compare
 idle residency with real overlapping work. Physical playback/microphone tests
 also require echo handling. Paced files cannot establish acoustic echo cancellation.
 
-[Streaming/VAD groups](CAPABILITIES.md), [latency evidence](../../tests/notes/asr/ASR-LATENCY.md),
+[Streaming/VAD groups](CAPABILITIES.md),
 [shared GPU policy](../../config/notes/SHARED-GPU.md), [pending work](../../../notes/TODO.md).

@@ -11,7 +11,7 @@ and preset voices `M1`-`M5`/`F1`-`F5`, named by `LANGUAGE_PRACTICE.tts_model` an
 configured in `config/audiocpp/server.json`. Kokoro is parked: its packages stay installed but
 nothing selects them.
 
-Nemotron and the practice TTS model share one server: [checks](../../tests/notes/audiocpp/AUDIOCPP-SINGLE-SERVER.md).
+Nemotron and the practice TTS model share one server.
 
 - Speech test: [launcher](../../../bat/browser/launch_test.bat). ASR, LLM and TTS are optional. The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
 - ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m scripts.tests.cases.audiocpp.audiocpp_backend_compare`. [evidence](../../../notes/NATIVE-VALIDATION.md).
@@ -38,4 +38,4 @@ Nemotron and the practice TTS model share one server: [checks](../../tests/notes
 
 Delivery, streaming trade-offs and tone/text processing: [TTS-DELIVERY.md](TTS-DELIVERY.md).
 
-- [Measured outcomes](../../tests/notes/OUTCOMES.md), [candidate experiments](../../tests/notes/audiocpp/AUDIOCPP-OPTIMIZATIONS.md), [shared GPU](../../config/notes/SHARED-GPU.md), [images on demand](../../config/notes/IMAGE-ON-DEMAND.md).
+- [shared GPU](../../config/notes/SHARED-GPU.md), [images on demand](../../config/notes/IMAGE-ON-DEMAND.md).

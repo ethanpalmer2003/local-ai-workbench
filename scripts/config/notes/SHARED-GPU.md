@@ -18,4 +18,4 @@
 - Service enabled settings still apply `--with-image` enables images for that launch.
 - Live benchmark module: `scripts.benchmarks.koboldcpp.kobold_stack_vram`. Opt-in, preserves conflicting sessions and records loading/generation/cleanup context.
 - Prefer [images on demand](IMAGE-ON-DEMAND.md) for model swapping rather than simultaneous residency.
-- [Measured outcomes](../../tests/notes/OUTCOMES.md). Current settings are scoped to tested workloads, not universal limits.
+- Current settings are scoped to tested workloads, not universal limits.

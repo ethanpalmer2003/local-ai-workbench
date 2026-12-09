@@ -34,12 +34,12 @@ Streaming engines, page integration and the gateway session API are detailed in
 
 ## Verified scope
 
-[Brief checks](../../tests/notes/audiocpp/AUDIOCPP-VAD.md) pass silence rejection, a complete
+Brief checks pass silence rejection, a complete
 utterance while Kokoro runs, and a 350 ms internal pause retained as one turn.
 Final text arrived about 0.86 seconds after Silero's speech-end estimate.
 
 The page and both gateways connect automatic turns to Gemma and Kokoro.
-[Saved-PCM checks on both chat runtimes](../../tests/notes/PRACTICE-INTEGRATION.md)
-and simulated browser contracts pass. They are separate from physical
+Saved-PCM checks on both chat runtimes and simulated browser
+contracts pass. They are separate from physical
 microphone/playback, acoustic echo cancellation, interruption, learner accents
 and multilingual quality checks, which remain unverified.

@@ -12,7 +12,7 @@ All required weights are downloaded and pinned in [the model catalog](../../conf
 | `parakeetcpp-v3` | TDT encoder, Q8 | Vulkan offline, Silero VAD |
 | `parakeetcpp-nemotron-streaming` | Streaming encoder, Q8 | Vulkan offline/VAD. CPU streaming WAV |
 
-NeMo and AudioCpp require separate GGUF conversions. speech.cpp uses its packed ASR file, not llama.cpp's main/projector pair. The default backend is Vulkan, except the explicit AudioCpp ROCm profile. `audiocpp-qwen3` runs the same Qwen3-ASR 1.7B model as the llama.cpp default from AudioCpp's own single-file conversion. [the pair measurement](../../tests/notes/asr/QWEN3-FRAMEWORK-PAIR.md) keeps llama.cpp in front for recognition.
+NeMo and AudioCpp require separate GGUF conversions. speech.cpp uses its packed ASR file, not llama.cpp's main/projector pair. The default backend is Vulkan, except the explicit AudioCpp ROCm profile. `audiocpp-qwen3` runs the same Qwen3-ASR 1.7B model as the llama.cpp default from AudioCpp's own single-file conversion. llama.cpp stays in front for recognition.
 
 ```powershell
 python -m scripts.launchers.asr.shared.file_cli --list
@@ -27,4 +27,4 @@ Use mono 16 kHz PCM16 WAV for common file comparisons. The Python entry also acc
 
 Model restore: `download_models.bat --active --group asr --download`. AudioCpp reads its speech model from the catalog. Native auto-fetch caches stay inside canonical model roots. [Downloads/evidence](../../../notes/asr/ASR-DOWNLOADS.md), [comparison](../../tests/cases/asr/COMPARISON.md).
 
-Every configured profile passes brief file checks. [Additional profiles and limits](../../tests/notes/asr/ASR-EXTRA-PROFILES.md) cover the additional profiles. Resident adapters are available. Microphone/first-partial latency and server/browser integration remain unverified. Nemotron streaming explicitly uses CPU because the installed Vulkan path crashes.
+Every configured profile passes brief file checks. Resident adapters are available. Microphone/first-partial latency and server/browser integration remain unverified. Nemotron streaming explicitly uses CPU because the installed Vulkan path crashes.
