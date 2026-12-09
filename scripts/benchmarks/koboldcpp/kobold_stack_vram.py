@@ -18,8 +18,9 @@ from typing import Any, NamedTuple
 
 import psutil
 
-from scripts.benchmarks.shared import BENCHMARK_SECONDS, provenance
 from scripts.benchmarks.shared import preflight as preflight_check
+from scripts.benchmarks.shared import provenance
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util

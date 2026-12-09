@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from scripts.config import models
+from scripts.config.models import api as models
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector
 

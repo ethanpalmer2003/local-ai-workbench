@@ -18,7 +18,7 @@ from scripts.tests.shared.paths import CasePaths
 
 class ModelCatalogTests(unittest.TestCase):
     def test_chat_candidates_use_capabilities_across_storage_owners(self):
-        from scripts.config import models
+        from scripts.config.models import api as models
         from scripts.launchers.llamacpp import chat_models
 
         expected = {row.label for row in models.MODELS if "chat" in row.roles}
@@ -29,8 +29,8 @@ class ModelCatalogTests(unittest.TestCase):
             chat_models.path("llamacpp/gemma-4-E4B-it-mmproj-q8_0")
 
     def test_audit_and_metadata_keep_registry_coverage(self):
-        from scripts.config import models
         from scripts.config import project_config as project_cfg
+        from scripts.config.models import api as models
         from scripts.download.models import analyze_model, model_sync
 
         self.assertTrue(all(row.path.is_relative_to(model_sync.MODEL_ROOTS[row.group]) for row in models.MODELS))

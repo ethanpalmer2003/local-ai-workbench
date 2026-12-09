@@ -9,7 +9,7 @@ from typing import Any
 
 from scripts.benchmarks.coding_agents.shared.benchmark_agents import CLIENTS, DEFAULT_CLIENTS, client_command
 from scripts.benchmarks.coding_agents.shared.benchmark_backends import BenchmarkEndpoint
-from scripts.benchmarks.shared import BENCHMARK_SECONDS
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.launchers import launch_util

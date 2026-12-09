@@ -3,12 +3,13 @@
 import argparse
 from pathlib import Path
 
-from scripts.config.models import MODELS as MODELS
-from scripts.config.models import ModelDownload as ModelDownload
-from scripts.download.models import DOWNLOAD_SECONDS, transfer
+from scripts.config.models.catalog import MODELS as MODELS
+from scripts.config.models.types import ModelDownload as ModelDownload
+from scripts.download.models import transfer
 from scripts.download.models.http_transfer import download_verified
 from scripts.download.models.hub_sources import parse_url
 from scripts.download.models.hub_transfer import download_ranges
+from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
 from scripts.shared.tables import render_table
 

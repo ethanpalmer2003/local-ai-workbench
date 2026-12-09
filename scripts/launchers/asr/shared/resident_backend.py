@@ -4,9 +4,9 @@ import json
 import os
 from pathlib import Path
 
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.config.models import api as model_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import requests
 from scripts.launchers.asr.shared.resident_profiles import audio_config, build_server_command

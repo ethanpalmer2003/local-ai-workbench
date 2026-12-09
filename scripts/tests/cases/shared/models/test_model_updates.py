@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 import yaml
 
-from scripts.config.models import ModelDownload, catalog
+from scripts.config.models import catalog
+from scripts.config.models.types import ModelDownload
 from scripts.download.models import download_models, transfer, update_models, updates
 
 

@@ -13,9 +13,9 @@ from scripts.benchmarks.asr.corpus import prepare_corpus
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle, RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared.file_cli import environment

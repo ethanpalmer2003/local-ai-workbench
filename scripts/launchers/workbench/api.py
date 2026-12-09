@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict, cast
 
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.backend_readiness import ready_url

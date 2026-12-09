@@ -16,8 +16,8 @@ from scripts.benchmarks.asr.corpus import prepare_corpus
 from scripts.benchmarks.asr.coverage import coverage
 from scripts.benchmarks.asr.metrics import unicode_errors
 from scripts.benchmarks.asr.requests import multipart
-from scripts.benchmarks.shared import BENCHMARK_SECONDS, provenance
-from scripts.benchmarks.shared.benchmark import summarize_requests
+from scripts.benchmarks.shared import provenance
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, summarize_requests
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.config import project_config as project_cfg

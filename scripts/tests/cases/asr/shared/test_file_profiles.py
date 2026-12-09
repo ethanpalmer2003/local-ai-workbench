@@ -5,9 +5,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.benchmarks.asr.metrics import pooled_scores, unicode_errors
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.shared.file_cli import build_command, required_files
 from scripts.launchers.runtime import gpu_selection
 from scripts.tests.shared.paths import CasePaths, RunPaths

@@ -15,8 +15,8 @@ from typing import Any
 
 import requests
 
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.launch_util import (
     build_cli_args,

@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.config import models as model_cfg
+from scripts.config.models import api as model_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog, audiocpp_proxy
 from scripts.tests.shared.paths import CasePaths

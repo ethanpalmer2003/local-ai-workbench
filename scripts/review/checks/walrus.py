@@ -12,7 +12,7 @@ import ast
 from collections import Counter
 from pathlib import Path
 
-from scripts.review import MAX_REPORTED
+from scripts.review.bounds import MAX_REPORTED
 from scripts.review.lists.sources import check_targets
 from scripts.shared.paths import display_path
 

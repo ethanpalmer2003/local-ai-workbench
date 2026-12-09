@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 
 from scripts.benchmarks.coding_agents.shared.benchmark_requests import stream_chat, stream_metrics
 from scripts.benchmarks.coding_agents.strata_profiles import PREFIX
-from scripts.benchmarks.shared import BENCHMARK_SECONDS
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.config.shared import contexts

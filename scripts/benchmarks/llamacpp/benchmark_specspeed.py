@@ -9,7 +9,8 @@ from pathlib import Path
 
 from scripts.benchmarks.llamacpp.benchmark_ngram import CANDIDATES, Candidate
 from scripts.benchmarks.llamacpp.trial import post_json, require_free_session, running_server, speculation_config
-from scripts.benchmarks.shared import BENCHMARK_SECONDS, reporting
+from scripts.benchmarks.shared import reporting
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
 from scripts.config import project_config as project_cfg

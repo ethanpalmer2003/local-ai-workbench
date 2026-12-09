@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import cast
 
 from scripts.config import local_overlay
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.launchers.launcher_base import (
     LLAMACPP_BUILDS,
     SDCPP_MODELS,

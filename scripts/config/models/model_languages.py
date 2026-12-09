@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from scripts.config import models as model_cfg
+from scripts.config.models import api as model_cfg
 from scripts.config.models.gguf_metadata import inspect_metadata
 
 CATALOG_PATH = Path(__file__).with_suffix(".json")

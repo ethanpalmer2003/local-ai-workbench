@@ -19,8 +19,8 @@ import requests
 from scripts.benchmarks.asr.corpus import prepare_corpus
 from scripts.benchmarks.asr.metrics import word_errors
 from scripts.benchmarks.asr.requests import multipart
-from scripts.benchmarks.shared import BENCHMARK_SECONDS, reporting
-from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
+from scripts.benchmarks.shared import reporting
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram

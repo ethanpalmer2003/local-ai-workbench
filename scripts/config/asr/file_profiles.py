@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 
 
 @dataclass(frozen=True)

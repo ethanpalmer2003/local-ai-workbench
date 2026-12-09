@@ -8,10 +8,10 @@ from pathlib import Path
 import huggingface_hub
 
 from scripts.config import project_config as project_cfg
-from scripts.download.models import DOWNLOAD_SECONDS
 from scripts.download.models import download_catalog as download
 from scripts.download.models.hub_sources import HubFile as HubFile
 from scripts.download.models.hub_sources import parse_url as parse_url
+from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
 
 

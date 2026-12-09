@@ -13,7 +13,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
-from scripts.review import MAX_REPORTED
+from scripts.review.bounds import MAX_REPORTED
 
 EXCLUDED = {
     ".git",

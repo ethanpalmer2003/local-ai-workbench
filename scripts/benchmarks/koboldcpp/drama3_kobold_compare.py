@@ -12,7 +12,7 @@ from typing import Any
 import psutil
 
 from scripts.benchmarks.asr import audiocpp_drama3_offload as drama3_offload
-from scripts.benchmarks.shared import BENCHMARK_SECONDS
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util

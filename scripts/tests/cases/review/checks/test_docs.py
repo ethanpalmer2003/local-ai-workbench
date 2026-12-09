@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.review.checks import docs
 
 BASE = Path(project_cfg.BASE_DIR)

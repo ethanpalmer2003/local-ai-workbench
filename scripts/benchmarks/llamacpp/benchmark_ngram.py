@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from scripts.benchmarks.llamacpp.trial import post_json, require_free_session, running_server, speculation_config
-from scripts.benchmarks.shared import BENCHMARK_SECONDS, reporting
-from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
+from scripts.benchmarks.shared import reporting
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import context_category, report_run
 from scripts.config import project_config as project_cfg

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from scripts.config import local_overlay
-from scripts.config import models as model_cfg
+from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import SpeechClass
 
 

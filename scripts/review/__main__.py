@@ -34,6 +34,7 @@ from scripts.review.checks import (
     network_timeouts,
     overlay_access,
     owned_tokens,
+    package_markers,
     semicolons,
     spellings,
     typography,
@@ -477,6 +478,7 @@ def touched_gate(
         ("front-end wiring", "\n=== FRONT-END WIRING ===", frontend_wiring.main),
         ("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: network_timeouts.main(python_files)),
         ("overlay access", "\n=== OVERLAY ACCESS ===", lambda: overlay_access.main(python_files)),
+        ("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
         ("private data", "\n=== PRIVATE DATA ===", lambda: privacy_check(existing)),
         ("lint", "\n=== LINT ===", lint_check),
         ("types", "", lambda: scoped_type_check(existing)),
@@ -616,6 +618,7 @@ def full_gate(
         Section("front-end wiring", "\n=== FRONT-END WIRING ===", frontend_wiring.main),
         Section("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: network_timeouts.main([])),
         Section("overlay access", "\n=== OVERLAY ACCESS ===", lambda: overlay_access.main([])),
+        Section("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
         Section(
             "private data",
             "\n=== PRIVATE DATA ===",

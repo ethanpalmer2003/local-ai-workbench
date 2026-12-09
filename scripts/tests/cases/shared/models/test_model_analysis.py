@@ -14,7 +14,8 @@ from scripts.tests.shared.paths import CasePaths
 
 class ModelAnalysisTests(unittest.TestCase):
     def test_high_ranking_group_has_five_distinct_registered_models(self):
-        from scripts.config import models, project_config
+        from scripts.config import project_config
+        from scripts.config.models import api as models
 
         group = json.loads((project_config.CONFIG_DIR / "asr/leaderboard_group.json").read_text(encoding="utf-8"))
         self.assertEqual(group["name"], "ASR leaderboard high-ranking")
@@ -53,7 +54,8 @@ class ModelAnalysisTests(unittest.TestCase):
         )
 
     def test_voice_reference_transcriber_defaults_to_qwen_asr(self):
-        from scripts.config import models, project_config
+        from scripts.config import project_config
+        from scripts.config.models import api as models
         from scripts.launchers import launcher_config
 
         expected = project_config.component("asr/llamacpp").models_dir / "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf"

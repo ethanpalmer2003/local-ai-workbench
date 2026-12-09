@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from scripts.config import models
+from scripts.config.models import api as models
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector, server
 from scripts.launchers.asr.shared.requests import parse
@@ -34,7 +34,7 @@ class PracticeTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_chat_model_commands_use_allowlisted_model_and_refuse_browser_paths(self):
-        from scripts.config import models
+        from scripts.config.models import api as models
         from scripts.launchers.llamacpp import chat_models, language_practice
 
         candidate = next(
@@ -290,7 +290,7 @@ class PracticeTests(unittest.TestCase):
                 control.select({"asr": "known", "tts": "tts"})
 
     def test_language_options_intersect_selected_asr_with_installed_tts(self):
-        from scripts.config import models
+        from scripts.config.models import api as models
         from scripts.launchers.asr.shared import languages
 
         catalog = {

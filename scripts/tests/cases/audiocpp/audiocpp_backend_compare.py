@@ -18,8 +18,8 @@ import requests
 
 from scripts.benchmarks.shared import provenance as shared_provenance
 from scripts.benchmarks.shared.vram import process_evidence, snapshot_dict
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.audiocpp.tts_server import audio_environment
 from scripts.launchers.runtime.execution_context import require_native_execution

@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.config import models as model_cfg
+from scripts.config.models import api as model_cfg
 from scripts.config.shared import contexts
 from scripts.launchers.llamacpp import llamacpp_profiles as profiles
 

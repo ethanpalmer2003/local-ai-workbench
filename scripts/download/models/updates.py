@@ -14,8 +14,8 @@ import huggingface_hub
 from huggingface_hub import ModelInfo
 
 from scripts.config import project_config as project_cfg
-from scripts.config.models import MODELS as MODELS
-from scripts.config.models import ModelDownload as ModelDownload
+from scripts.config.models.catalog import MODELS as MODELS
+from scripts.config.models.types import ModelDownload as ModelDownload
 from scripts.download.models.hub_sources import parse_url
 from scripts.download.models.transfer import file_digest
 

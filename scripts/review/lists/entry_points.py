@@ -34,6 +34,7 @@ ALL: dict[str, str] = {
     "scripts.review.checks.network_timeouts": "check",
     "scripts.review.checks.overlay_access": "check",
     "scripts.review.checks.owned_tokens": "check",
+    "scripts.review.checks.package_markers": "check",
     "scripts.review.checks.semicolons": "check",
     "scripts.review.checks.similarity": "check",
     "scripts.review.checks.spellings": "check",

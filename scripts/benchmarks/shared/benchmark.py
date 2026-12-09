@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from typing import Any, TypedDict, TypeVar
 
 T = TypeVar("T")
+# - a benchmark is minutes of resident work, so consent asks before one starts whatever its repetitions
+BENCHMARK_SECONDS = 900
 # One timing owner for every domain. Adapters must not estimate/subtract hidden loading costs.
 
 

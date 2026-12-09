@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.config import models
 from scripts.config import sync_configs as sync
 from scripts.config.audiocpp import server
+from scripts.config.models import api as models
 from scripts.tests.shared.paths import CasePaths
 
 

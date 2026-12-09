@@ -12,9 +12,9 @@ from pathlib import Path
 
 from scripts.benchmarks.asr.coverage import coverage
 from scripts.benchmarks.shared.paths import Outcome
-from scripts.config import models
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.config.models import api as models
 from scripts.config.models import catalog, model_languages
 from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery

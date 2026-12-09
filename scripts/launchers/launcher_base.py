@@ -9,8 +9,8 @@ from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_server_cfg
 from scripts.config.coding_agents.pi import packages as pi_packages
-from scripts.config.models import ModelId
-from scripts.config.models import path as model_path
+from scripts.config.models.catalog import path as model_path
+from scripts.config.models.ids import ModelId
 from scripts.config.shared import contexts
 
 # - deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES

@@ -4,7 +4,7 @@ import unittest
 from dataclasses import replace
 from unittest.mock import patch
 
-from scripts.config import models
+from scripts.config.models import api as models
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.llamacpp import chat_models

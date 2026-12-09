@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from scripts.benchmarks.shared.resident_http import ResidentHttp
-from scripts.config import models as model_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.shared.resident_profiles import build_server_command, profiles
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.shared.native_abi.cabi import structures

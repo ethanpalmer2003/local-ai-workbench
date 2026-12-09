@@ -18,9 +18,12 @@ import huggingface_hub
 from tqdm import tqdm
 
 from scripts.config import project_config as project_cfg
-from scripts.config.models import MODELS, ModelDownload, catalog
-from scripts.download.models import DOWNLOAD_SECONDS, transfer, updates
+from scripts.config.models import catalog
+from scripts.config.models.catalog import MODELS
+from scripts.config.models.types import ModelDownload
+from scripts.download.models import transfer, updates
 from scripts.download.models.hub_sources import parse_url
+from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import model_admin

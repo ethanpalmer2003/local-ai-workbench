@@ -13,10 +13,10 @@ from typing import Any
 import numpy as np
 import requests as http
 
-from scripts.benchmarks.shared import BENCHMARK_SECONDS
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, Outcome, RunPaths
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.shared import consent
 

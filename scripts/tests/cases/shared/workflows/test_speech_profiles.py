@@ -120,7 +120,7 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(tested | untested, {row["id"] for row in rows})
 
     def test_live_coverage_names_the_three_arms_that_speak_with_a_model(self):
-        from scripts.config import models
+        from scripts.config.models import api as models
         from scripts.tests.cases.audiocpp import audiocpp_backend_compare
 
         spoke_with = {

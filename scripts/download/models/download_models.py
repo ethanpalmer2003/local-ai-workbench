@@ -5,7 +5,8 @@ This never looks for newer versions. `update_models` is the one that replaces an
 
 import sys
 
-from scripts.download.models import DOWNLOAD_SECONDS, cli_download, download_catalog
+from scripts.download.models import cli_download, download_catalog
+from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
 
 ARBITRARY = {"--repo", "--url", "--file", "--local-dir", "--revision"}

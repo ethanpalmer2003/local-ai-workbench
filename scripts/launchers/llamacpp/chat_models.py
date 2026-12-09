@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from scripts.config import models
+from scripts.config.models import api as models
 from scripts.launchers import launcher_config as cfg
 
 

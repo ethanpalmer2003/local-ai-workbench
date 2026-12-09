@@ -12,9 +12,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
+from scripts.config.models import api as model_cfg
 from scripts.config.models import model_languages
 from scripts.download.models import metadata_evidence, metadata_formats, metadata_sources, metadata_summary, model_sync
 

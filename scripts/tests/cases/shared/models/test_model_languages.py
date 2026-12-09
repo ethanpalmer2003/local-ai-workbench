@@ -5,7 +5,7 @@ import json
 import unittest
 from contextlib import redirect_stdout
 
-from scripts.config import models
+from scripts.config.models import api as models
 from scripts.config.models import model_languages
 
 

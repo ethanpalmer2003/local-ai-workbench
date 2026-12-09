@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
-from scripts.config.models import ModelDownload
+from scripts.config.models.types import ModelDownload
 from scripts.download.models import download_catalog
 from scripts.shared.tables import render_fields, render_table
 from scripts.tests.shared.paths import CasePaths

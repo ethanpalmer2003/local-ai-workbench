@@ -22,8 +22,8 @@ from pathlib import Path
 
 import huggingface_hub
 
-from scripts.config import models as model_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
 from scripts.config.trash import trash_dir
 from scripts.download.models import download_catalog, model_sync, transfer, updates

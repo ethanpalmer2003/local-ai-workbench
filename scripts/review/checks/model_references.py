@@ -6,9 +6,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from scripts.config import models
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audiocpp_server
+from scripts.config.models import api as models
 from scripts.launchers import launcher_config as cfg
 
 # - code that consumes a model asks the catalog. A literal file link here would be a second owner

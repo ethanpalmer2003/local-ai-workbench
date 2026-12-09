@@ -20,8 +20,7 @@ from scripts.benchmarks.coding_agents.shared.benchmark_backends import (
 from scripts.benchmarks.coding_agents.shared.benchmark_requests import BenchmarkRelay, summarize_requests, warmup
 from scripts.benchmarks.coding_agents.shared.framework_tasks import TASKS, CodingTask
 from scripts.benchmarks.coding_agents.shared.polyglot_tasks import load_tasks
-from scripts.benchmarks.shared import BENCHMARK_SECONDS
-from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
+from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
