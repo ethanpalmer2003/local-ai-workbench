@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import package_markers
+from scripts.review.audit import package_markers
 from scripts.tests.shared.paths import CasePaths
 
 

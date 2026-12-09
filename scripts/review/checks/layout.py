@@ -11,7 +11,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.download.frameworks import framework_catalog as update_config
 from scripts.launchers import launcher_config as cfg
-from scripts.review.bounds import MAX_REPORTED
+from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
 
 # - the host refuses a file past 100 MiB, so this sits below it and leaves room to act

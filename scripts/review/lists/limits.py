@@ -10,8 +10,9 @@ import argparse
 import json
 
 from scripts.config import project_config as project_cfg
+from scripts.review.audit import inventory_code
 from scripts.review.checks import annotations as annotation_check
-from scripts.review.checks import bare_any, inventory_code, line_length, owned_tokens
+from scripts.review.checks import bare_any, line_length, owned_tokens
 
 DUPLICATE_BASELINE = project_cfg.SCRIPTS_DIR / "review" / "lists" / "duplicate-baseline.json"
 

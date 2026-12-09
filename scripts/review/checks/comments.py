@@ -11,8 +11,8 @@ import re
 import tokenize
 from pathlib import Path
 
-from scripts.review.bounds import MAX_REPORTED
 from scripts.review.lists.sources import check_targets
+from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.paths import display_path
 
 MARKER = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b")

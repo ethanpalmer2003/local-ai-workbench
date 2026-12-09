@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review import limits
 from scripts.review.checks import line_length
+from scripts.review.lists import limits
 
 
 def sample(source: str) -> Path:

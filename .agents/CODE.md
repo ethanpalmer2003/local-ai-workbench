@@ -14,7 +14,7 @@
 - HTTP: `requests` is the client, probes included `httpx` for HTTP/2 or an async fan-out `urllib.request` is legacy and shrinks as files are touched. One way per job: static imports, with `dynamic_imports.py` refusing an unlisted loader. Uv and `uv.lock` are the only package manager and resolution.
 - Shared path/model/proxy defaults live in configuration. Orchestration switches stay local.
 - Signatures and calls stay single-line up to 120 characters, pass-through arguments last.
-- No line exceeds 120 characters: `checks/line_length.py` accepts template and token-like strings and flags prose and code. `python -m scripts.review.limits` prints every numeric rule with its limit and exceptions.
+- No line exceeds 120 characters: `checks/line_length.py` accepts template and token-like strings and flags prose and code. `python -m scripts.review.lists.limits` prints every numeric rule with its limit and exceptions.
 - Trash is grouped by day (`trash/YYYY-MM-DD`, `config/trash.py`). Empty directories are deleted.
 - ASCII punctuation only: `scripts/review/checks/typography.py` rejects dashes, curly quotes, ellipsis, no-break spaces and a spaced dash in prose.
 - Pick defaults from measured evidence. Keep the caveats with them.

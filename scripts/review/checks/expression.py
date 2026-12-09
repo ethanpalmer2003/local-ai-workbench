@@ -10,8 +10,8 @@ one fact whatever it contains, so its inside is not counted.
 import ast
 
 from scripts.config import project_config as project_cfg
-from scripts.review.bounds import MAX_REPORTED
 from scripts.review.lists.sources import check_targets
+from scripts.review.reuse import MAX_REPORTED
 
 # - the first nesting depth the rule refuses: root plus two inside it is the allowance
 MAX_DEPTH = 3

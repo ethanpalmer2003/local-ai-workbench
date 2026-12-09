@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import inventory_code
+from scripts.review.audit import inventory_code
 from scripts.tests.shared.paths import CasePaths
 
 

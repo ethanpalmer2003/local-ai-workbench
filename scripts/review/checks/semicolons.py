@@ -20,8 +20,8 @@ import tokenize
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.bounds import MAX_REPORTED
 from scripts.review.lists import text_files
+from scripts.review.reuse import MAX_REPORTED
 from scripts.shared import file_sets
 
 BASELINE = project_cfg.SCRIPTS_DIR / "review" / "lists" / "semicolon-baseline.json"

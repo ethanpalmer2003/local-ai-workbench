@@ -50,7 +50,7 @@
   "scripts/review/checks/bare_any.py|scripts/review/checks/line_length.py": 1,
   "scripts/review/checks/bare_any.py|scripts/review/checks/overlay_access.py": 1,
   "scripts/review/checks/frontend_wiring.py|scripts/shared/file_sets.py": 1,
-  "scripts/review/checks/inventory_code.py|scripts/tools/maintenance/state_cleanup.py": 1,
+  "scripts/review/audit/inventory_code.py|scripts/tools/maintenance/state_cleanup.py": 1,
   "scripts/review/checks/line_length.py|scripts/review/output_lines.py": 1,
   "scripts/review/checks/walrus.py|scripts/review/output_lines.py": 1,
   "scripts/review/lists/jscpd_report.py|scripts/review/lists/server_args.py": 1,

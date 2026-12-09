@@ -16,7 +16,7 @@ from scripts.benchmarks import audit_timing
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import output_lines
-from scripts.review.audit import package_audit
+from scripts.review.audit import inventory_code, package_audit, package_markers
 from scripts.review.audit.private_scan import run_private_audit
 from scripts.review.checks import (
     annotations,
@@ -27,14 +27,12 @@ from scripts.review.checks import (
     dynamic_imports,
     expression,
     frontend_wiring,
-    inventory_code,
     layout,
     line_length,
     model_references,
     network_timeouts,
     overlay_access,
     owned_tokens,
-    package_markers,
     semicolons,
     spellings,
     typography,

@@ -32,7 +32,7 @@ from collections import Counter
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.bounds import MAX_REPORTED
+from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.file_sets import git_text_or_none, maintained_files, tracked_files
 from scripts.shared.import_graph import ast_parse_text_or_file
 

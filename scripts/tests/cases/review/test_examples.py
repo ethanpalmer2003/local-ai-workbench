@@ -68,7 +68,9 @@ class ExamplesPageTests(unittest.TestCase):
             cell = rows()[name][1]
             chunks = [chunk.strip(" `") for chunk in cell.split("...")]
             chunks = [chunk for chunk in chunks if len(chunk.strip()) >= 2]
-            source = (CHECKS_DIR / f"{module}.py").read_text(encoding="utf-8")
+            # - inventory_code lives under audit/, the rest under checks/
+            candidates = [CHECKS_DIR / f"{module}.py", REVIEW / "audit" / f"{module}.py"]
+            source = next(path for path in candidates if path.is_file()).read_text(encoding="utf-8")
             for chunk in chunks:
                 self.assertIn(chunk, source, f"{name}: rewrite the row or the message it quotes")
 

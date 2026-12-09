@@ -11,7 +11,7 @@ import ast
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.bounds import MAX_REPORTED
+from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.import_graph import ast_parse_text_or_file
 from scripts.shared.paths import display_path
 

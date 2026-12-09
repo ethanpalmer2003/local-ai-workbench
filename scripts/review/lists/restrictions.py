@@ -1,6 +1,6 @@
 """Print the agent restrictions, read from their owners instead of restated here.
 
-`python -m scripts.review.restrictions` numbers every row of the enforced-limit table in
+`python -m scripts.review.lists.restrictions` numbers every row of the enforced-limit table in
 [.agents/RESTRICTIONS.md]. `--all` adds the process-failure rows from [.agents/FAILURES.md] and the
 harness rules from [.agents/HARNESS.md], [.agents/DEEPSEEK-HARNESS.md] and [.agents/CODEX-HARNESS.md].
 The prose stays in those files. This command only renders it, so it reads and never judges, and always

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.review import gate_times
+from scripts.review.lists import gate_times
 
 
 def _write(folder: Path, name: str, sections: list[tuple[str, float]], total: float, stage: str | None = None) -> None:

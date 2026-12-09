@@ -8,8 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
-from scripts.review import tree_sizes
-from scripts.review.checks import inventory_code
+from scripts.review.audit import inventory_code
+from scripts.tools.reporting import tree_sizes
 
 
 class TreeSizesTests(unittest.TestCase):

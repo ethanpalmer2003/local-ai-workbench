@@ -47,6 +47,8 @@ PUSH_ONLY_SECTIONS = frozenset({"types", "dead code"})
 #   already allowed. `local state` is 0.1 s and belongs on every commit. --local and --all run both sets
 ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
 LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
+# - one bound for every check's console output, so a broken tree stays readable
+MAX_REPORTED = 40
 # - judged against the machine as it stands at push time, so a verdict from commit time is never carried
 NEVER_REUSED = frozenset({"local state"}) | PUSH_ONLY_SECTIONS | ENV_SECTIONS
 

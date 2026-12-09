@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.checks import inventory_code
+from scripts.review.audit import inventory_code
 
 # - sub-trees a single top-level row would hide
 LARGE_SUBTREES = project_cfg.EVIDENCE_TREES
