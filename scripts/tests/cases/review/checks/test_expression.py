@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.review.checks.expression import MAX_DEPTH, nesting, overlong_conditions
+from scripts.review.checks.expression import MAX_DEPTH, dense_lines, nesting, overlong_conditions
 
 
 class ExpressionDepthTests(unittest.TestCase):
@@ -39,3 +39,20 @@ class ExpressionDepthTests(unittest.TestCase):
         three_layers = ast.parse("a and (b or (c and (d or e)))", mode="eval").body
         self.assertEqual(nesting(two_layers), 2)
         self.assertEqual(nesting(three_layers), 3)
+
+    def test_a_dense_line_outside_fstrings_is_found(self):
+        source = "value = " + " + ".join(["item"] * 40) + "\n"
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary) / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            found = dense_lines(path)
+        self.assertEqual(len(found), 1)
+        self.assertGreater(found[0][2], 30)
+
+    def test_a_table_row_fstring_line_passes(self):
+        parts = " ".join("{" + name + "}" for name in ("alpha", "beta", "gamma", "delta", "epsilon", "zeta"))
+        source = f'row = f"| {parts} |"\n'
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary) / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            self.assertEqual(dense_lines(path), [])

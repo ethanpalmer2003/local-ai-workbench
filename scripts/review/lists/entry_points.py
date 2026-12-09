@@ -32,6 +32,7 @@ ALL: dict[str, str] = {
     "scripts.review.checks.line_length": "check",
     "scripts.review.checks.model_references": "check",
     "scripts.review.checks.network_timeouts": "check",
+    "scripts.review.checks.nested_calls": "check",
     "scripts.review.checks.overlay_access": "check",
     "scripts.review.checks.owned_tokens": "check",
     "scripts.review.audit.package_markers": "check",

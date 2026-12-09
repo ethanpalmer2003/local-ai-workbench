@@ -2,6 +2,7 @@
 
 import random
 import shutil
+from functools import partial
 
 import requests
 
@@ -18,13 +19,16 @@ from scripts.download.input.voice_model import (
 from scripts.download.input.voice_text import clean_text, get_text, is_speech, norm_key
 
 
+def _sort_key(item, durations):
+    """Order non-empty texts first, longest first, and empties last by duration."""
+    name, text = item
+    if text.strip():
+        return (0, -len(text))
+    return (1, -durations.get(name, 0))
+
+
 def sort_map(mapping, durations):
-    return dict(
-        sorted(
-            mapping.items(),
-            key=lambda x: (0 if x[1].strip() else 1, -len(x[1]) if x[1].strip() else -durations.get(x[0], 0)),
-        )
-    )
+    return dict(sorted(mapping.items(), key=partial(_sort_key, durations=durations)))
 
 
 def load_map(cache, files, durations, excluded):

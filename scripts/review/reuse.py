@@ -29,6 +29,7 @@ PYTHON_SECTIONS = frozenset(
         "walrus",
         "semicolons",
         "expression",
+        "nested calls",
         "output",
         "hardcoded paths",
         "network timeouts",
