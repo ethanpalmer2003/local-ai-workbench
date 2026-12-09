@@ -26,6 +26,20 @@ class WorkQueueRegistryTests(unittest.TestCase):
         self.assertIn("Broken now", by_path["notes/TODO.md"].states)
         self.assertIn("Guarded", by_path[".agents/FAILURES.md"].states)
 
+    def test_needs_classifies_every_section(self):
+        by_path = {queue.path: queue for queue in work_queues.queues()}
+        self.assertIn("Unattended: self", by_path["notes/TODO.md"].needs)
+        self.assertIn("Testing (needs model runs): authorization", by_path["notes/TODO.md"].needs)
+        self.assertIn("Unresolved: decision", by_path["notes/OPEN-QUESTIONS.md"].needs)
+        self.assertEqual(by_path["scripts/config/shared/deferred.yaml"].needs, "external condition")
+        for queue in work_queues.queues():
+            sections = work_queues.SECTION_NEEDS.get(queue.path)
+            if sections is None:
+                continue
+            self.assertEqual(set(queue.states.split(" / ")), set(sections), queue.path)
+            for value in sections.values():
+                self.assertIn(value, work_queues.NEEDS)
+
     def test_the_groupings_index_names_the_registry_and_every_queue(self):
         text = INDEX.read_text(encoding="utf-8")
         self.assertIn("work_queues.py", text)

@@ -32,7 +32,8 @@ A new family adds a row here and a constant beside its owner, and the
 
 Pending work is recorded in six places. [work_queues.py](../scripts/review/lists/work_queues.py) is the registry
 owner: it reads each queue's states from the queue itself, section headings in the documents and the enums in
-the data files.
+the data files. It also classifies each section by what starting it needs: self, authorization, decision, or
+external condition.
 
 - `notes/TODO.md` holds decided work, and its states are its five section headings.
 - `.agents/FAILURES.md` holds process failures, and its states are Guarded and Unguarded.
