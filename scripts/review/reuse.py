@@ -8,6 +8,7 @@ at one unpushed commit stays valid at the pushed tree unless a later commit touc
 
 import json
 from pathlib import Path
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
@@ -72,7 +73,7 @@ def review_logs() -> Path:
     return project_cfg.STATE_DIR / "logs" / "shared" / "review"
 
 
-def _logs(folder: Path) -> list[dict]:
+def _logs(folder: Path) -> list[dict[str, Any]]:
     """Every readable gate record in the folder, oldest first by file name."""
     records = []
     for path in sorted(folder.glob("*.json")):
@@ -85,14 +86,14 @@ def _logs(folder: Path) -> list[dict]:
     return records
 
 
-def _green(data: dict) -> set[str]:
+def _green(data: dict[str, Any]) -> set[str]:
     """The sections one commit-stage record reports green."""
     if data.get("stage") != "commit":
         return set()
     return {str(item.get("section")) for item in data.get("sections", []) if item.get("status") == 0}
 
 
-def _exact_match(records: list[dict], changed: list[str]) -> set[str]:
+def _exact_match(records: list[dict[str, Any]], changed: list[str]) -> set[str]:
     """The single-run answer: a green commit record for this exact tree and path set."""
     tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
     if not tree:
@@ -131,7 +132,7 @@ def _commit_paths(sha: str) -> list[str]:
     return sorted({line.strip() for line in text.splitlines() if line.strip()})
 
 
-def _latest_green(records: list[dict], tree: str, paths: list[str]) -> set[str]:
+def _latest_green(records: list[dict[str, Any]], tree: str, paths: list[str]) -> set[str]:
     """The green sections of the newest commit record for one commit's tree and path set."""
     wanted = sorted(set(paths))
     for data in reversed(records):
