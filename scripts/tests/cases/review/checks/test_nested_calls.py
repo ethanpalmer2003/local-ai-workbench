@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from scripts.review.checks.nested_calls import candidates, main
 
 
-def _sample(source: str) -> tuple[TemporaryDirectory, Path]:
+def _sample(source: str) -> tuple[TemporaryDirectory[str], Path]:
     temporary = TemporaryDirectory()
     path = Path(temporary.name) / "sample.py"
     path.write_text(source, encoding="utf-8")

@@ -8,13 +8,16 @@ adapter in this repository.
 
 | Policy | OpenChamber (active) | Command Code (wired) | dsh (partial) | Codex (none) |
 | --- | --- | --- | --- | --- |
-| commit chain | yes | yes | no | no |
+| commit chain | no | no | no | no |
 | deep scan | yes | yes | yes | no |
-| destructive git | yes | yes | no | no |
-| full runs | yes | yes | no | no |
-| inline python | yes | yes | no | no |
-| job wait | yes | yes | no | no |
-| launcher scripts | yes | yes | yes | no |
-| output pipes | yes | yes | yes | no |
-| probe scripts | yes | yes | no | no |
+| destructive git | no | no | no | no |
+| full runs | no | no | no | no |
+| inline python | no | no | no | no |
+| job wait | no | no | no | no |
+| launcher scripts | no | no | yes | no |
+| output pipes | no | no | yes | no |
+| probe scripts | no | no | no | no |
+| refusal chain | yes | yes | no | no |
 | retrieval gate | yes | yes | yes | no |
+| shell command | no | no | no | no |
+| workspace | no | no | no | no |
