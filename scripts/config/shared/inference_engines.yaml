@@ -42,6 +42,7 @@
     cached Qwen2.5 0.5B port fails lowering on Vulkan and task in 0.3 s
   cause: the AMDF queue discovery is new and still moving
   revisit: file the zero-queue evidence upstream and retest after an update
+  note: console scripts need PYTHONPATH at frameworks/loom/sdk, and loom-fetch needs --cache data/huggingface/hub
 - engine: HRX
   status: broken
   backends: llama.cpp currently

@@ -8,9 +8,9 @@
 ## Fix broken engines and models
 Engines, models and tools already in the set that failed when last tried. Diagnosis before new comparisons.
 
-- [ ] Make the latest HRX stack see the GPU: `hrx-info` reports `amdgpu: 0 devices` with either ROCr DLL while HIP lists the RX 7800 XT, so ROCr/HAL enumeration is the next fault. Restore the missing `scripts/benchmarks/llamacpp/hrx/hrx_tensor_probe.cpp`, build upstream alone first, and keep `--with-fixes` for a later patched attempt. [HRX limits](../scripts/config/llamacpp/HRX.md), [upstream](UPSTREAM-INDEX.md). ~3 h
+- [ ] Make the latest HRX stack see the GPU: `hrx-info` reports `amdgpu: 0 devices` with either ROCr DLL while HIP lists the RX 7800 XT, so ROCr/HAL enumeration is the next fault. Restore the missing `scripts/benchmarks/llamacpp/hrx/hrx_tensor_probe.cpp`, build upstream alone first, and keep `--with-fixes` for a later patched attempt. [HRX limits](../scripts/config/llamacpp/HRX.md). ~3 h
 
-- [ ] Take the Loom device failure upstream once confirmed, then retry the comparison: reproduce with `loom_probe`, finish the CPU `task` path first to prove package and server, then try an explicit device document. Symptom and recorded evidence: [upstream](UPSTREAM-INDEX.md). ~2 h
+- [ ] Take the Loom device failure upstream once confirmed, then retry the comparison: reproduce with `loom_probe`, finish the CPU `task` path first to prove package and server, then try an explicit device document. Symptom and recorded evidence: [roster](../scripts/config/shared/inference_engines.yaml). ~2 h
 
 - [ ] Validate Handy microphone selection, dictation and paste. `selected_microphone` is null and the last attempt captured 0 samples in 17 ms, so the device is the suspect. Model, VAD and hotkey are configured. ~30-45 min
 
