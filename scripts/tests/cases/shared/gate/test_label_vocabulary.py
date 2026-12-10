@@ -91,7 +91,8 @@ class LabelVocabularyTests(unittest.TestCase):
             [row.label for row in models.MODELS if "projector" in row.roles and "mmproj" not in (row.filename or "")]
         )
         self.assertEqual(
-            {row.label for row in models.MODELS if "embedding" in row.roles}, {"embeddings/embeddinggemma-2-Q8_0"}
+            {row.label for row in models.MODELS if "embedding" in row.roles},
+            {"embeddings/embeddinggemma-2-Q8_0-unsloth"},
         )
         self.assertEqual(
             {row.label for row in models.MODELS if "coding" in row.roles},

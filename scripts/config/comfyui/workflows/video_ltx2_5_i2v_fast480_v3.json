@@ -1282,10 +1282,10 @@
         "Node name for S&R": "UnetLoaderGGUFDynamicVRAM"
       },
       "widgets_values": [
-        "LTX25-distilled-DiT-Q3_K_M.gguf"
+        "ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf"
       ],
       "widgets_values_named": {
-        "unet_name": "LTX25-distilled-DiT-Q3_K_M.gguf"
+        "unet_name": "ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf"
       }
     },
     {

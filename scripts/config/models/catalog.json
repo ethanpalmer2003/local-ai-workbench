@@ -420,18 +420,6 @@
     {
       "category": "images",
       "group": "comfyui",
-      "label": "comfyui/LTX25-distilled-DiT-Q3_K_M",
-      "filename": "unet/LTX25-distilled-DiT-Q3_K_M.gguf",
-      "url": "https://huggingface.co/joeygambino/LTX-2.5-Quantized/blob/main/LTX25-distilled-DiT-Q3_K_M.gguf",
-      "in_use": true,
-      "notes": "",
-      "sha256": "0ead463c1c3bbcd184021788b683a9e1368e705ac5188fa61e2afd13c383943d",
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "images",
-      "group": "comfyui",
       "label": "comfyui/ltx-2.5-audio-vae-bf16",
       "filename": "vae/ltx-2.5-audio-vae-bf16.safetensors",
       "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
@@ -464,20 +452,6 @@
       "sha256": null,
       "roles": [],
       "source_page": null
-    },
-    {
-      "category": "embeddings",
-      "group": "embeddings",
-      "label": "embeddings/embeddinggemma-2-Q8_0",
-      "filename": "embeddinggemma-2-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf",
-      "in_use": true,
-      "notes": "Text embedding model for the documentation duplicate check; Q8_0, mean pooling, 768 dimensions.",
-      "sha256": "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135",
-      "roles": [
-        "embedding"
-      ],
-      "source_page": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF"
     },
     {
       "category": "asr",
@@ -567,6 +541,32 @@
       "notes": "Cohere Transcribe 2.0 Nano 450M AudioCpp conversion; screened 2026-12-09 alongside 2.0 at similar pooled quality and lower CLI latency.",
       "sha256": "c2df7d2113cb12d230e04153ffc3610284f69d5eeb7b7f9735492ce5ef039fbe",
       "roles": [],
+      "source_page": null
+    },
+    {
+      "category": "images",
+      "group": "comfyui",
+      "label": "comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL",
+      "filename": "unet/ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf",
+      "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf",
+      "in_use": true,
+      "notes": "Unsloth UD-Q3_K_XL distilled LTX-2.5 22B UNET. Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
+      "sha256": "252fef358340eba8d8a0427641b56e1d034ad1f4f8c307a507b7b265a0f8ff22",
+      "roles": [],
+      "source_page": null
+    },
+    {
+      "category": "embeddings",
+      "group": "embeddings",
+      "label": "embeddings/embeddinggemma-2-Q8_0-unsloth",
+      "filename": "embeddinggemma-2-Q8_0-unsloth.gguf",
+      "url": "https://huggingface.co/unsloth/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf",
+      "in_use": true,
+      "notes": "Unsloth Q8_0 build of embeddinggemma-2, replacing the ggml-org Q8_0 file at the same quant tier. Text embedding model for the documentation duplicate check; Q8_0, mean pooling, 768 dimensions.",
+      "sha256": "6f1bd4ac6c5df7444f9cca7ca36cafe6cfa34cd6f49fefb1e0b4be8143aed8bc",
+      "roles": [
+        "embedding"
+      ],
       "source_page": null
     }
   ]

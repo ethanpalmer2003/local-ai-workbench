@@ -167,7 +167,7 @@ class EmbeddingsServerSettings:
     one, and its build-specific environment comes with it.
     """
 
-    model: Path = model_cfg.path(model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0)
+    model: Path = model_cfg.path(model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH)
     port: int = 8791
     context: int = 4096
     batch: int = 4096

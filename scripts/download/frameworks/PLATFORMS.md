@@ -21,7 +21,7 @@ before relying on it. LLM engine status and verdict:
 | Parakeet Vulkan | Windows, any GPU | Vulkan | Streaming Vulkan crashes upstream |
 | Whisper Vulkan (built) | Windows, any GPU | Vulkan | Source build in use. The prebuilt entry is parked |
 | NeMo-Speech.cpp, speech.cpp, FunASR | Windows, any GPU | Vulkan | Candidate engines |
-| Loom SDK, `loom-serve`, `amdf-info` | Windows and Linux, AMD or Vulkan | AMD through libamdf (`rdna`), or a Vulkan 1.3 device | 0.3.0 on 2026-12-03: `amdf-info` activates `rdna://0` and `rdna://1` (RX 7800 XT, gfx1102, 15.8 GiB), `loom-run --list_devices=amdgpu` lists none while `=vulkan` lists two, so `loom-serve` finds no AMD endpoint |
+| Loom SDK, `loom-serve`, `amdf-info` | Windows and Linux, AMD or Vulkan | AMD through libamdf (`rdna`), or a Vulkan 1.3 device | 0.3.0 on 2026-12-10: `amdf-info` activates `rdna://0` and `rdna://1` (RX 7800 XT, gfx1102, 15.8 GiB), `loom-run --list_devices=amdgpu` lists none while `=vulkan` lists two, so `loom-serve` finds no AMD endpoint |
 | Strata | Windows app, AMD | RX 7000/9000 series or Ryzen AI Max | Serves the 27B benchmark arm on ROCm |
 | KoboldCpp | Windows, CPU | none (the `nocuda` build) | Language practice |
 | sd.cpp ROCm | Windows, AMD | AMD | Image generation |

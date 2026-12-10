@@ -37,7 +37,7 @@ class ModelGroup(NamedTuple):
     files: tuple[str, ...]
 
 
-MODELS = (model_cfg.path("comfyui/LTX25-distilled-DiT-Q3_K_M").name,)
+MODELS = (model_cfg.path("comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL").name,)
 ENCODERS = (
     model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q2_K").name,
     model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M").name,
