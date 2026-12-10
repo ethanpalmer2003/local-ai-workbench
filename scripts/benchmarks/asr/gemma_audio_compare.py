@@ -25,6 +25,7 @@ from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as models
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import koboldcpp as gemma_kobold
@@ -168,7 +169,7 @@ def main() -> None:
         raise RuntimeError(f"Existing native sessions/test ports; nothing was stopped: {active}")
     cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
     cfg.KOBOLDCPP_SERVICE.transcription_engine = cfg.AsrStartupEngine.GEMMA_KOBOLD
-    cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18891, port_param=18891, contextsize=8192, threads=4)
+    cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18891, port_param=18891, contextsize=contexts.ASR_LITE, threads=4)
     cfg.GEMMA_AUDIO_ASR.port = 18892
     run = BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
@@ -206,8 +207,9 @@ def main() -> None:
             "execution_context": context,
             "sha256": integrity,
             "clips": clips,
-            "controls": "Same Q4_0 main weights, Q8_0 projector, 8192 context, 4 threads, GPU 0, strict ASR prompt, "
-            "temperature 0, one warmup excluded; runtime revisions and kernels differ",
+            "controls": f"Same Q4_0 main weights, Q8_0 projector, {contexts.ASR_LITE} context, "
+            "4 threads, GPU 0, strict ASR prompt, temperature 0, one warmup excluded; "
+            "runtime revisions and kernels differ",
         },
     ) as report:
         for engine in args.engines:

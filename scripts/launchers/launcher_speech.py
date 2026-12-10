@@ -123,7 +123,7 @@ class Qwen3AsrStartupRequestSettings:
     model: Path = model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0)
     mmproj: Path = model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0)
     port: int = 8891
-    context_size: int = 8192
+    context_size: int = contexts.ASR_LITE
     threads: int = 4
     max_tokens: int = 512
 
@@ -141,7 +141,7 @@ class GemmaAudioAsrStartupRequestSettings:
     model: Path = model_cfg.path(LANGUAGE_PRACTICE.llm_model)
     mmproj: Path = model_cfg.path(model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_MMPROJ_Q8_0)
     port: int = 8892
-    context_size: int = 8192
+    context_size: int = contexts.ASR_LITE
     threads: int = 4
     max_tokens: int = 512
     max_audio_seconds: float = 30.0

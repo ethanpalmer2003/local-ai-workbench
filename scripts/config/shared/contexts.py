@@ -3,6 +3,7 @@
 `QUICK` is 32K, the code-test and first-check tier. The repo tiers are 128K, 256K and 512K, and
 `REPO_WORK` is the one in use (`REPO_LIGHT`). `CHARACTER` and `PRACTICE` are both 16K as separate
 variables, so Kobold character chat and language practice can each move without the other.
+`ASR_LITE` is 8K for the small ASR backends, whose turns are short audio, not chat context.
 Measured decode and prefill ladders live in the tuning guides.
 A profile or a run may override the number, and the override is part of what the row records.
 """
@@ -18,3 +19,5 @@ LADDER = (QUICK, REPO_LIGHT, REPO_MEDIUM, REPO_HEAVY)
 # Kobold character chat and language practice: equal today, separate so either can move alone
 CHARACTER = 16384
 PRACTICE = 16384
+# small ASR backends (Qwen3-ASR, Gemma/Granite audio): short audio turns, not chat context
+ASR_LITE = 8192
