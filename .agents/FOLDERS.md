@@ -20,7 +20,7 @@
 
 ## Local only
 
-Two ignore files split the untracked tree: the root file holds the heavyweight trees, [`scripts/.gitignore`](../scripts/.gitignore) the folders its code writes. None of it ships: hundreds of gigabytes, all rebuildable but the local overlay and `trash/`.
+Two ignore files split the untracked tree: the root file holds the heavyweight trees, [`scripts/.gitignore`](../scripts/.gitignore) the folders its code writes. None of it ships, and all of it is rebuildable except the local overlay and `trash/`.
 
 | Path | Holds |
 | --- | --- |

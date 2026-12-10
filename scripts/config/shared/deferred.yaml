@@ -5,6 +5,7 @@
 # when a measured screen put it behind what is selected, and `unplanned` when no work is scheduled.
 # `wait` optionally names what must change first upstream: `broken` for a fault on supported inputs,
 # `support` for a missing model or route on this host. Omitted when the cause already says it.
+# The host every record assumes: Windows with a single AMD GPU, so another host reads applicability from `cause`.
 # A capability row names the same thing by its subject, so the matrix reads its reason here.
 # Inference engines are not here: their membership and status are in `inference_engines.yaml`.
 # Table view: python -m scripts.tools.reporting.yaml_table scripts/config/shared/deferred.yaml
