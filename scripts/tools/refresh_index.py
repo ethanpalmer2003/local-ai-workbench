@@ -357,6 +357,7 @@ def refresh(paths: list[str] | None = None, root: Path | None = None) -> int:
     """Start both rebuilds detached and report how each was started. A commit is never failed."""
     base = project_cfg.BASE_DIR if root is None else root
     for_commit = plan(default_paths(base) if paths is None else paths, base)
+    started: list[str] = []
     if for_commit.memory.skip:
         report(for_commit.memory)
     else:
@@ -364,7 +365,7 @@ def refresh(paths: list[str] | None = None, root: Path | None = None) -> int:
         if not acquire(lock):
             report(Step("codebase-memory", skip="a refresh is already running"))
         else:
-            print(f"[START] codebase-memory in background: {start_memory(base, lock)}", flush=True)
+            started.append(f"codebase-memory ({start_memory(base, lock)})")
     if not for_commit.qmd:
         report(Step("qmd", skip=for_commit.qmd_skip or "qmd not installed"))
     else:
@@ -372,15 +373,19 @@ def refresh(paths: list[str] | None = None, root: Path | None = None) -> int:
         if not acquire(qlock):
             report(Step("qmd", skip="a refresh is already running"))
         else:
-            print(f"[START] qmd in background: {start_qmd(base, qlock)}", flush=True)
+            started.append(f"qmd ({start_qmd(base, qlock)})")
     if not for_commit.graphify:
         report(Step("graphify", skip=for_commit.graphify_skip))
+        if started:
+            print(f"[START] background: {', '.join(started)}", flush=True)
         return 0
     lock = lock_path(base)
     if not acquire(lock):
         report(Step("graphify", skip="a refresh is already running"))
     else:
-        print(f"[START] graphify in background: {start_graphify(base, lock)}", flush=True)
+        started.append(f"graphify ({start_graphify(base, lock)})")
+    if started:
+        print(f"[START] background: {', '.join(started)}", flush=True)
     return 0
 
 

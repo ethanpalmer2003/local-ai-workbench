@@ -180,8 +180,7 @@ class RefreshBackgroundTests(unittest.TestCase):
             start_memory=lambda root, lock: "memory.log",
             start_graphify=lambda root, lock: "graph.log",
         )
-        self.assertIn("[START] codebase-memory in background: memory.log", output)
-        self.assertIn("[START] graphify in background: graph.log", output)
+        self.assertIn("[START] background: codebase-memory (memory.log), graphify (graph.log)", output)
 
     def test_a_free_lock_starts_the_qmd_background_run(self):
         item = Plan(Step("codebase-memory", (("cbm",),)), (), "graphify not installed", (("bun", "qmd.js", "update"),))
@@ -191,7 +190,7 @@ class RefreshBackgroundTests(unittest.TestCase):
             start_memory=lambda root, lock: "memory.log",
             start_qmd=lambda root, lock: "qmd.log",
         )
-        self.assertIn("[START] qmd in background: qmd.log", output)
+        self.assertIn("[START] background: codebase-memory (memory.log), qmd (qmd.log)", output)
 
     def test_a_missing_indexer_is_reported_without_a_background_run(self):
         item = Plan(Step("codebase-memory", skip="codebase-memory-mcp not installed"), (), "graphify not installed")

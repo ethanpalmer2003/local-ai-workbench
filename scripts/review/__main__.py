@@ -182,13 +182,12 @@ def format_check(paths: list[str] | None = None) -> int:
     return result.returncode
 
 
-def type_check() -> int:
-    """basedpyright over the whole project. The slowest section, so it runs at push only."""
-    print("\n=== TYPE CHECK ===", flush=True)
+def _basedpyright(targets: list[str]) -> int:
+    """Run basedpyright captured, so its output lands in the section buffer for emit filtering."""
     checker = project_cfg.VENV_DIR / "Scripts" / "basedpyright.exe"
     try:
         result = subprocess.run(
-            [str(checker), "--level", "error", "--threads", str(TYPE_THREADS)],
+            [str(checker), "--level", "error", "--threads", str(TYPE_THREADS), *targets],
             cwd=project_cfg.BASE_DIR,
             check=False,
             capture_output=True,
@@ -199,10 +198,15 @@ def type_check() -> int:
     except OSError as error:
         print(f"[FAIL] Could not run basedpyright at {checker}: {error}")
         return 1
-    # captured, so the section's output lands in its own buffer rather than straight on the terminal
     print(result.stdout, end="", flush=True)
     print(result.stderr, end="", flush=True)
     return result.returncode
+
+
+def type_check() -> int:
+    """basedpyright over the whole project. The slowest section, so it runs at push only."""
+    print("\n=== TYPE CHECK ===", flush=True)
+    return _basedpyright([])
 
 
 def scoped_type_check(paths: list[str]) -> int:
@@ -219,16 +223,9 @@ def scoped_type_check(paths: list[str]) -> int:
     reachable = find_affected_modules(import_graph(), modules, depth=REACH_DEPTH)
     if len(reachable) * 2 > len(known):
         return type_check()
-    checker = project_cfg.VENV_DIR / "Scripts" / "basedpyright.exe"
     targets = module_paths(reachable)
     print(f"[SCOPE] types: {len(targets)} of {len(known)} modules, the change and its direct importers")
-    try:
-        return subprocess.run(
-            [str(checker), "--level", "error", *targets], cwd=project_cfg.BASE_DIR, check=False
-        ).returncode
-    except OSError as error:
-        print(f"[FAIL] Could not run basedpyright at {checker}: {error}")
-        return 1
+    return _basedpyright(targets)
 
 
 def inventory_check(counts: dict[str, int], paths: list[str] | None = None) -> int:

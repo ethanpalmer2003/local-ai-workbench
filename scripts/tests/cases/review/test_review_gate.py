@@ -492,7 +492,7 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate.subprocess, "run", return_value=completed) as run,
         ):
             self.assertEqual(gate.scoped_type_check(["scripts/a.py"]), 0)
-        self.assertEqual(sorted(run.call_args.args[0][3:]), ["scripts.a.py", "scripts.b.py"])
+        self.assertEqual(sorted(run.call_args.args[0][-2:]), ["scripts.a.py", "scripts.b.py"])
 
     def test_scoped_types_run_the_whole_project_when_the_reach_is_wide(self):
         from scripts.review import __main__ as gate
