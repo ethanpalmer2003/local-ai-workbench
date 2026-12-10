@@ -19,23 +19,8 @@ Agreed work lives in [TODO](TODO.md).
   which entries apply. Options: record the condition each entry is parked against (OS, GPU vendor or class, memory)
   and resolve it at run time. Probe the machine when a launcher starts (`nvidia-smi`/`rocm-smi`, free VRAM). Or keep
   the static registry and document its host, which is today. No work starts without a second host.
-- **A decision model, local or remote.** The coding setup has no adjudicator: a model that grades answers could
-  run locally beside Pi or remotely as DeepSeek V4.1 Flash under DeepSeek Harness. Local keeps the loop offline
-  but shares the GPU. Remote reaches a stronger model at no VRAM cost and adds a network call per decision.
-  Neither is measured.
 - **Whether the nested-calls screen should ever fail.** It is report-only today: candidates are measured
   repo-wide for direct argument nesting at least 3 deep with at least 2 repo-defined calls, and builder
   patterns legitimately chain calls this repo defines. Options: keep report-only and review candidates by
   hand, fail the gate on new candidates over a stated depth, or drop the screen.
   [Nested calls](../scripts/review/checks/nested_calls.py).
-
-## Superseded
-
-A replacement is measured and clearly ahead while the older option still works and stays installed. An
-entry leaves when that option is retired or the evidence stops holding, so a row here means "waiting to
-be dropped", not "undecided".
-
-## Deferred
-
-One index of everything parked: [deferred.yaml](../scripts/config/shared/deferred.yaml), and of every LLM
-inference engine: [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml).

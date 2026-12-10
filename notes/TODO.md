@@ -1,6 +1,6 @@
 # TODO
 
-- Work that will happen: the decision is made and the owner is linked. Open choices live in [OPEN-QUESTIONS](OPEN-QUESTIONS.md).
+- Work that will happen: the decision is made and the owner is linked. Open choices live in [OPEN-QUESTIONS](OPEN-QUESTIONS.md). Parked work lives in [deferred](../scripts/config/shared/deferred.yaml) and [engines](../scripts/config/shared/inference_engines.yaml).
 - Entries do not authorize live tests, package changes or long runs. Upstream defects stay in [UPSTREAM](UPSTREAM-INDEX.md), evidence in [STATUS](../scripts/tests/notes/STATUS-INDEX.md).
 - Each entry ends with a rough duration.
 - Entries stay short: the decision or next step, one owner link, and a duration. Symptom and evidence detail live in that owner, not here.
@@ -26,6 +26,8 @@ New engines and models entering the set, screened before they earn a place.
 - [ ] Screen Qwen4-35B-A3B on the repo bug hunt, deferred until a slot is free: the injected-defect sandbox tasks under the default Pi/Strata stack, graded by the hidden check. [Bug hunt](../scripts/benchmarks/bug_hunt/README.md). ~1 h
 
 - [ ] Look for an open-weight speech-to-speech model that fits the practice flow: none is known, hosted systems only in the comparison, and adopting one changes the practice pipeline. [Comparison](https://artificialanalysis.ai/speech-to-speech). ~30 min to recheck
+
+- [ ] Try a decision model that grades answers for both setups: locally beside Pi on Qwen4, which keeps the loop offline but shares the GPU, and remotely under OpenChamber with a non-local model, which costs a network call per decision and no VRAM. [Coding agents](../scripts/benchmarks/coding_agents/README.md). ~1-2 h to screen
 
 ## Measure engines and models
 Working engines and models measured for quality, speed, or accuracy. Not failures.

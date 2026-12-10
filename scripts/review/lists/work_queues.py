@@ -46,7 +46,7 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
         "Work on my own code": SELF,
     },
     ".agents/FAILURES.md": {"Guarded": SELF, "Unguarded": SELF},
-    "notes/OPEN-QUESTIONS.md": {"Unresolved": DECISION, "Superseded": SELF, "Deferred": EXTERNAL},
+    "notes/OPEN-QUESTIONS.md": {"Unresolved": DECISION},
     "notes/UPSTREAM-INDEX.md": {"No rebuild": SELF, "Rebuild, implemented": SELF, "Rebuild, deferred": EXTERNAL},
 }
 # the two data files park on a revisit condition, never on a request made to the user
