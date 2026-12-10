@@ -91,11 +91,16 @@ def spelling_check(paths: list[str] | None = None) -> int:
     targets = [path for path in paths if file_sets.is_text(path)] if paths else _spelling_targets()
     status = 0
     for start in range(0, len(targets), 80):
-        status |= subprocess.run(
+        result = subprocess.run(
             [str(checker), "--ignore-words=.codespell-ignore.txt", "--count", *targets[start : start + 80]],
             cwd=project_cfg.BASE_DIR,
+            capture_output=True,
+            text=True,
             check=False,
-        ).returncode
+        )
+        # captured: --count prints one bare total per batch, which is noise on a clean run
+        print_on_failure(result)
+        status |= result.returncode
     return status
 
 
