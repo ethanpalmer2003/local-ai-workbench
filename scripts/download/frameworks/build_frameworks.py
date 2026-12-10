@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -205,8 +206,11 @@ def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: 
             continue
         print(f"\n=== {target.name} ===\n{command}", flush=True)
         started = time.perf_counter()
+        # lld-link finds mt.exe on PATH when it embeds a server manifest (the Avalon final link)
+        env = os.environ.copy()
+        env["PATH"] = str(project_cfg.RC_EXE.parent) + os.pathsep + env.get("PATH", "")
         try:
-            subprocess.run(list(target.command), cwd=target.cwd, check=True, timeout=BUILD_LIMIT_SECONDS)
+            subprocess.run(list(target.command), cwd=target.cwd, check=True, timeout=BUILD_LIMIT_SECONDS, env=env)
         except subprocess.TimeoutExpired:
             print(f"[FAIL] {target.name}: build still running after {BUILD_LIMIT_SECONDS} s; stopped it", flush=True)
             failed += 1

@@ -81,11 +81,13 @@ class BuildStatusTests(unittest.TestCase):
             )
             with (
                 patch.object(build_all, "source_commit", side_effect=[None, "abc"]),
-                patch.object(build_all.subprocess, "run"),
+                patch.object(build_all.subprocess, "run") as run,
                 patch.object(build_all, "_record") as record,
             ):
                 self.assertEqual(build_all.run_builds([target]), 0)
             self.assertEqual(record.call_args.args[1], "abc")
+            # the Windows SDK bin rides PATH so lld-link finds mt.exe for the manifest
+            self.assertTrue(run.call_args.kwargs["env"]["PATH"].startswith(str(build_all.project_cfg.RC_EXE.parent)))
 
     def test_a_build_without_source_or_clone_is_refused(self):
         with CasePaths(__file__).temporary_directory() as folder:
