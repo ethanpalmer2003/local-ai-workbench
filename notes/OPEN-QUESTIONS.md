@@ -39,23 +39,3 @@ be dropped", not "undecided".
 
 One index of everything parked: [deferred.yaml](../scripts/config/shared/deferred.yaml), and of every LLM
 inference engine: [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml).
-
-### OS limits
-
-Windows is the only supported host, so anything that needs another operating system waits here rather than in the TODO, where it would sit as work that cannot start.
-
-- **Linux-only engines.** TabbyAPI with ExLlamaV3, the nasone32 Strata EXL3 fork and radiance need a
-  Linux host with ROCm and publish no Windows route. EXL2/EXL3 weights are not GGUF. Each row carries
-  the date its claim was read in [the engine roster](../scripts/config/shared/inference_engines.yaml).
-  Re-read the upstream install page when a release is newer than that date.
-
-### Model availability
-
-- **Speech-to-speech models.** Not tested, and no open-weight candidate is known: the
-  [comparison](https://artificialanalysis.ai/speech-to-speech) covers hosted systems, while a local candidate
-  would have to fit the practice flow. Revisit when one appears. The practice stack speaks from text, so
-  this would change the pipeline rather than a setting.
-
-### Visibility
-
-- **Repositories.** This repository is public since 2026-11-11 but unshared: it is visible for reference only, not published for external use. It makes no support, compatibility or stable-interface promise. The local overlay stays out of git.

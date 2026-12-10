@@ -93,7 +93,6 @@
   evidence: needs a Linux host with ROCm and EXL2/EXL3 weights rather than GGUF
   cause: OS
   revisit: a Linux host with ROCm and EXL2/EXL3 exists
-  source: notes/OPEN-QUESTIONS.md
 - engine: Strata EXL3 fork (nasone32)
   status: blocked
   backends: HIP, Linux

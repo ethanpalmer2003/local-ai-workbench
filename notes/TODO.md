@@ -25,6 +25,8 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Screen Qwen4-35B-A3B on the repo bug hunt, deferred until a slot is free: the injected-defect sandbox tasks under the default Pi/Strata stack, graded by the hidden check. [Bug hunt](../scripts/benchmarks/bug_hunt/README.md). ~1 h
 
+- [ ] Look for an open-weight speech-to-speech model that fits the practice flow: none is known, hosted systems only in the comparison, and adopting one changes the practice pipeline. [Comparison](https://artificialanalysis.ai/speech-to-speech). ~30 min to recheck
+
 ## Measure engines and models
 Working engines and models measured for quality, speed, or accuracy. Not failures.
 
