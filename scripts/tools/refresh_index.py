@@ -208,7 +208,9 @@ def _run_commands(commands: Sequence[Sequence[str]], cwd: str | None) -> tuple[i
     """Run commands in order, stopping at the first failure. The exit code and its last output line."""
     # graphify copies a curated graph into a dated folder before each overwrite. That is 11 MB a day
     #   of duplicate graph, and the git baseline plus the graph itself already cover a bad write
-    environment = {**os.environ, "GRAPHIFY_NO_BACKUP": "1"}
+    # QMD_TRUST_LOCAL_CONFIG: post-commit runs have no terminal to approve this checkout's config, and
+    #   skipping it silently embeds with default models instead of the configured ones
+    environment = {**os.environ, "GRAPHIFY_NO_BACKUP": "1", "QMD_TRUST_LOCAL_CONFIG": "1"}
     code, tail = 0, ""
     for command in commands:
         result = subprocess.run(list(command), capture_output=True, text=True, check=False, cwd=cwd, env=environment)
