@@ -297,3 +297,16 @@ index 04c4356..f182462 100644
      const size_t launch_parameter_count = definition.launch_parameters.size();
      const bool constant_abi_valid = launch_parameter_count == 0 ? executable->export_info.constant_byte_length == 0 :
                                                                    executable->export_info.constant_byte_length == launch_parameter_count * sizeof(uint32_t) ||
+diff --git a/ggml/src/ggml-hrx/runtime/transient-arena.cpp b/ggml/src/ggml-hrx/runtime/transient-arena.cpp
+index 4c224e8..a31d501 100644
+--- a/ggml/src/ggml-hrx/runtime/transient-arena.cpp
++++ b/ggml/src/ggml-hrx/runtime/transient-arena.cpp
+@@ -90,7 +90,7 @@ Status TransientArena::ensure_capacity_locked(hrx_device_t device, hrx_stream_t
+         if (diagnostic_fresh) {
+             diagnostic_retired_buffers_.push_back(buffer_);
+         } else {
+-            if (ErrorResult error = take_status(hrx_stream_synchronize(stream))) {
++            if (ErrorResult error = take_status(hrx_stream_synchronize(stream, HRX_WAIT_FLAG_NONE))) {
+                 status.log("synchronize before growing transient arena: %s", error->c_str());
+                 return status;
+             }
