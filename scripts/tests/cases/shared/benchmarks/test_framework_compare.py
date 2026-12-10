@@ -382,11 +382,11 @@ class AlternateArmTests(unittest.TestCase):
 class LemonadeModelTests(unittest.TestCase):
     def test_the_chat_model_is_the_listed_id_not_the_folder(self):
         catalog = {
-            "gemma-4-E4B-it-Q4_0": {"path": "C:/models/gemma-4-E4B-it-Q4_0.gguf"},
+            "gemma-4-E4B-it-IQ4_XS": {"path": "C:/models/gemma-4-E4B-it-IQ4_XS.gguf"},
             "multilingual_models": {"path": "C:/models"},
         }
-        chosen = serving._lemonade_chat_model(catalog, Path("C:/models/gemma-4-E4B-it-Q4_0.gguf"))
-        self.assertEqual(chosen, "gemma-4-E4B-it-Q4_0")
+        chosen = serving._lemonade_chat_model(catalog, Path("C:/models/gemma-4-E4B-it-IQ4_XS.gguf"))
+        self.assertEqual(chosen, "gemma-4-E4B-it-IQ4_XS")
 
     def test_missing_weights_report_the_ids_lemonade_offers(self):
         with self.assertRaises(RuntimeError) as raised:

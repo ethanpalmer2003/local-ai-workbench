@@ -39,7 +39,7 @@ class ModelId(StrEnum):
     COMFYUI_LTX_2_5_VIDEO_VAE_BF16 = "comfyui/ltx-2.5-video-vae-bf16"
     EMBEDDINGS_QWEN3_EMBEDDING_0_6B_Q8_0 = "embeddings/Qwen3-Embedding-0.6B-Q8_0"
     EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0 = "embeddings/embeddinggemma-2-Q8_0"
-    LLAMACPP_GEMMA_4_E4B_IT_Q4_0 = "llamacpp/gemma-4-E4B-it-Q4_0"
+    LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS = "llamacpp/gemma-4-E4B-it-IQ4_XS"
     LLAMACPP_GEMMA_4_E4B_IT_MMPROJ_Q8_0 = "llamacpp/gemma-4-E4B-it-mmproj-q8_0"
     LLAMACPP_UNSLOTH_INKLING_2_MINI_UD_IQ3_XXS = "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"
     SDCPP_NOVA_3DCG_XL_ILV90_Q4_K_M = "sdcpp/Nova-3DCG-XL-ilV90-Q4_K_M"

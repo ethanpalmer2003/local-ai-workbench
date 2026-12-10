@@ -467,7 +467,7 @@ def main():
             patch.object(cfg, "AUDIOCPP_VAD", replace(cfg.AUDIOCPP_VAD, server_port=19193)),
             patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
             patch.object(cfg.KOBOLDCPP_SERVICE, "speech_engine", cfg.KoboldcppSpeechStartupEngine.AUDIOCPP),
-            patch.object(cfg.KOBOLDCPP_SERVICE, "model", "llamacpp/gemma-4-E4B-it-Q4_0"),
+            patch.object(cfg.KOBOLDCPP_SERVICE, "model", "llamacpp/gemma-4-E4B-it-IQ4_XS"),
             patch.dict(cfg.KOBOLDCPP_KCPPS_ARGS, port=19194, port_param=19194),
             patch.object(cfg.KOBOLDCPP_SERVICE, "streaming_ui_port", 19195),
         ):

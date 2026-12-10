@@ -317,11 +317,11 @@ class LaunchCommands(unittest.TestCase):
                 patch.object(cfg.AUDIOCPP_SERVICE, "enabled", False),
                 patch.object(cfg.SDCPP_SERVICE, "enabled", False),
             ):
-                kobold.main(["--model", "llamacpp/gemma-4-E4B-it-Q4_0"])
+                kobold.main(["--model", "llamacpp/gemma-4-E4B-it-IQ4_XS"])
                 command = kobold.server_command("shared")
                 self.assertEqual(
                     command[command.index("--model") + 1],
-                    str(project_cfg.LLMS_MULTILINGUAL_MODELS_DIR / "gemma-4-E4B-it-Q4_0.gguf"),
+                    str(project_cfg.LLMS_MULTILINGUAL_MODELS_DIR / "gemma-4-E4B-it-IQ4_XS.gguf"),
                 )
                 self.assertNotIn("--whispermodel", command)
             self.assertEqual(path.read_text(), "{}")

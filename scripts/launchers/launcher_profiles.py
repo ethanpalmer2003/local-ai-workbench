@@ -112,7 +112,7 @@ PRACTICE_LANGUAGES = ("en", "es", "fr", "ja", "de")
 
 # The tracked chat model: the profile falls back to it and it heads the KoboldCpp allowlist, so a
 #   clone with no overlay resolves a model it can download.
-DEFAULT_CHAT_MODEL = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_Q4_0.value
+DEFAULT_CHAT_MODEL = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value
 
 # KOBOLD_CHAT: Gemma E4B chat on the tracked catalog. The overlay's `chat.llm` names the heavier
 #   personal weights. Breeze voice-design TTS goes through the AudioCpp proxy, and there is no
@@ -139,7 +139,7 @@ LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
     profile="language",
     framework="llamacpp",
     asr_engine=AsrStartupEngine.QWEN3_AUDIOCPP,
-    llm_model=model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_Q4_0.value,
+    llm_model=model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value,
     tts_model=SUPERTONIC_MODEL,
     tts_voice="F1",
 )

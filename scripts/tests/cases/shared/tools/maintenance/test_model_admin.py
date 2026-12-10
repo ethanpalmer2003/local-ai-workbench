@@ -77,7 +77,7 @@ class ModelAdminTests(unittest.TestCase):
     def test_remove_with_a_target_uses_replacement(self):
         model = model_admin.model_for(self.inkling)
         with patch.object(model_admin, "command_replace", return_value=0) as replace:
-            self.assertEqual(model_admin.command_remove(model, apply=False, to="llamacpp/gemma-4-E4B-it-Q4_0"), 0)
+            self.assertEqual(model_admin.command_remove(model, apply=False, to="llamacpp/gemma-4-E4B-it-IQ4_XS"), 0)
         replace.assert_called_once()
 
     def test_remove_refuses_a_referenced_model_without_moving_it(self):
@@ -139,7 +139,7 @@ class ModelAdminTests(unittest.TestCase):
 
     def test_replace_apply_rewrites_active_references_and_retires_old(self):
         old = model_admin.model_for(self.inkling)
-        new = model_admin.model_for("llamacpp/gemma-4-E4B-it-Q4_0")
+        new = model_admin.model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
         with CasePaths(__file__).temporary_directory() as folder:
             source = Path(folder) / "config.py"
             source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
@@ -167,7 +167,7 @@ class ModelAdminTests(unittest.TestCase):
 
     def test_replace_dry_run_prints_the_label_and_file_substitution(self):
         old = model_admin.model_for(self.inkling)
-        new = model_admin.model_for("llamacpp/gemma-4-E4B-it-Q4_0")
+        new = model_admin.model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             self.assertEqual(
@@ -254,7 +254,7 @@ class ProfileRetirementTests(unittest.TestCase):
     def _profiles(self) -> dict[str, LLMProfile]:
         return {
             "inkling": LLMProfile(model=self.label, ini="inkling-q3.ini", extra_args={"ctx-size": "32768"}),
-            "other": LLMProfile(model="llamacpp/gemma-4-E4B-it-Q4_0", ini="gemma.ini"),
+            "other": LLMProfile(model="llamacpp/gemma-4-E4B-it-IQ4_XS", ini="gemma.ini"),
         }
 
     def _text(self) -> str:
@@ -262,7 +262,7 @@ class ProfileRetirementTests(unittest.TestCase):
             "# - a comment over the base\n"
             f'BASE = model_base("{self.label}", "inkling-q3.ini")\n'
             'P32 = with_extra(BASE, **{"ctx-size": "32768"})\n'
-            'OTHER = model_base("llamacpp/gemma-4-E4B-it-Q4_0", "gemma.ini")\n'
+            'OTHER = model_base("llamacpp/gemma-4-E4B-it-IQ4_XS", "gemma.ini")\n'
             'LLAMACPP_PROFILES = {"inkling": P32, "other": OTHER}\n'
             "def helper():\n"
             "    return BASE\n"

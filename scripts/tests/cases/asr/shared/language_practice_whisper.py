@@ -165,7 +165,7 @@ def main() -> None:
     args = parser.parse_args()
     context = dict(require_native_execution("Language-practice ASR integration"))
     _require_free_sessions()
-    cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-Q4_0"
+    cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
     cfg.KOBOLDCPP_SERVICE.transcription_engine = cfg.AsrStartupEngine(args.transcription_engine)
     cfg.KOBOLDCPP_SERVICE.streaming_ui_host, cfg.KOBOLDCPP_SERVICE.streaming_ui_port = "127.0.0.1", 18886
     cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18885, port_param=18885)

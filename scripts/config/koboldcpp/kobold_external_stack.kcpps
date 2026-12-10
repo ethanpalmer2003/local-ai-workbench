@@ -5,7 +5,7 @@
   ],
   "usecpu": false,
   "model": [],
-  "model_param": "{AI_ROOT}/data/huggingface/models/llms/multilingual_models/gemma-4-E4B-it-Q4_0.gguf",
+  "model_param": "{AI_ROOT}/data/huggingface/models/llms/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
   "contextsize": 16384,
   "gpulayers": -1,
   "host": "",

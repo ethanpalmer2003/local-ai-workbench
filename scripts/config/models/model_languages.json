@@ -842,7 +842,7 @@
         "asr"
       ],
       "model_ids": [
-        "llamacpp/gemma-4-E4B-it-Q4_0"
+        "llamacpp/gemma-4-E4B-it-IQ4_XS"
       ],
       "languages": null,
       "locales": [],

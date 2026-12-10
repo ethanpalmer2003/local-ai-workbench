@@ -166,7 +166,7 @@ def main() -> None:
     active = [p.info for p in psutil.process_iter(["pid", "name"]) if (p.info["name"] or "").lower() in names]
     if active or any(launch_util.port_listening(port) for port in (18891, 18892)):
         raise RuntimeError(f"Existing native sessions/test ports; nothing was stopped: {active}")
-    cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-Q4_0"
+    cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
     cfg.KOBOLDCPP_SERVICE.transcription_engine = cfg.AsrStartupEngine.GEMMA_KOBOLD
     cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18891, port_param=18891, contextsize=8192, threads=4)
     cfg.GEMMA_AUDIO_ASR.port = 18892

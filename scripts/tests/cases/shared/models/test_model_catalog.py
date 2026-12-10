@@ -37,7 +37,7 @@ class ModelCatalogTests(unittest.TestCase):
         self.assertEqual(model_sync.MODEL_ROOTS["strata"], project_cfg.component("strata").models_dir / "models")
         with patch.object(model_sync, "installed_model_files", return_value=set()):
             rows = analyze_model.discover()
-        gemma = next(row for row in models.MODELS if row.label == "llamacpp/gemma-4-E4B-it-Q4_0")
+        gemma = next(row for row in models.MODELS if row.label == "llamacpp/gemma-4-E4B-it-IQ4_XS")
         metadata = rows[str(gemma.path.resolve())]["registry"][0]
         self.assertEqual(metadata["roles"], list(gemma.roles))
 
