@@ -45,3 +45,7 @@ wall-clock for the work described, not the TODO estimates.
   stay invisible to the import graph and risk false green skips. Revisit only
   if a full suite passes about 3-4 minutes or the scoped selector misses a
   class in practice.
+- 2026-12-10 Qwen4 bug-hunt screen: pass. Pi on Strata Qwen4 UD-IQ4_XS at
+  131072 context repaired `staleness-large` in 58.2 s cold-process time,
+  returncode 0, hidden check passed, modifying `scripts/shared/staleness.py`
+  and its test in the sandbox copy. Commit `0bed90f7`.

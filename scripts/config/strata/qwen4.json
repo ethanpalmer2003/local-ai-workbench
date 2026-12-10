@@ -34,7 +34,7 @@
   "log": "{AI_ROOT}/runs/state/strata/pi-engine.log",
   "lib_dirs": [],
   "port": 18501,
-  "api_key": "local-only-not-a-secret",
+  "api_key": "notanapikey",
   "drafting": "off",
   "effort": "high",
   "thinking": "on",
