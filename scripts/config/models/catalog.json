@@ -536,8 +536,8 @@
       "label": "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
       "filename": "vae/ltx-2.5-video-vae-conv-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
-      "in_use": true,
-      "notes": "Unsloth conv video VAE, byte-identical to the Lightricks conv file (oid 2905ee1b). Replaces the non-conv Lightricks VAE per user direction; variant change, generation untested.",
+      "in_use": false,
+      "notes": "Unsloth conv video VAE, byte-identical to the Lightricks conv file (oid 2905ee1b). Kept beside the diffusion VAE after the 2026-12-10 A/B: conv decode measured slower on ROCm Windows.",
       "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
       "roles": [],
       "source_page": null
@@ -575,8 +575,8 @@
       "label": "comfyui/ltx-2.5-video-vae-bf16",
       "filename": "vae/ltx-2.5-video-vae-bf16.safetensors",
       "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors",
-      "in_use": false,
-      "notes": "Lightricks diffusion video VAE (DiffVAE), kept beside the conv VAE for a head-to-head decision. Not the workflow default.",
+      "in_use": true,
+      "notes": "Lightricks diffusion video VAE (DiffVAE). Workflow default after the 2026-12-10 A/B: decode 7.07s vs conv 26.32s warm, slightly sharper frames, +1.03 GiB peak VRAM.",
       "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
       "roles": [],
       "source_page": null
