@@ -8,9 +8,9 @@
 ## Fix broken engines and models
 Engines, models and tools already in the set that failed when last tried. Diagnosis before new comparisons.
 
-- [ ] Make the latest HRX stack see the GPU: `hrx-info` reports `amdgpu: 0 devices` with either ROCr DLL while HIP lists the RX 7800 XT, so ROCr/HAL enumeration is the next fault. Restore the missing `scripts/benchmarks/llamacpp/hrx/hrx_tensor_probe.cpp`, build upstream alone first, and keep `--with-fixes` for a later patched attempt. [HRX limits](../scripts/config/llamacpp/HRX.md). ~3 h
+- [ ] Make the latest HRX stack see the GPU: the updated source (hrx-system `e405e153`, rocm-systems `928cad34`, llama.cpp `bef4039`, fixes still drifted/needed) is unbuilt, and the pre-update candidate's `hrx-info` still reports `amdgpu: 0 devices`. Restore the missing `scripts/benchmarks/llamacpp/hrx/hrx_tensor_probe.cpp`, build upstream alone, then run discovery on the new source. Keep `--with-fixes` for a later patched attempt. [HRX limits](../scripts/config/llamacpp/HRX.md). ~3 h
 
-- [ ] Take the Loom device failure upstream once confirmed, then retry the comparison: reproduce with `loom_probe`, finish the CPU `task` path first to prove package and server, then try an explicit device document. Symptom and recorded evidence: [roster](../scripts/config/shared/inference_engines.yaml). ~2 h
+- [ ] Take the two Loom faults upstream, then retry the comparison: (1) `amdf-info` sees `rdna://1` with `Activation: OK` but 0 queue families, so `--list_devices=amdgpu` is empty and `loom-serve rdna://1` dies `NOT_FOUND`. (2) The cached Qwen2.5 0.5B port fails `LOWERING/045` on `task` and `vulkan` alike, proving package and server while isolating port lowering. Evidence: [roster](../scripts/config/shared/inference_engines.yaml). ~2 h
 
 - [ ] One live microphone session: validate Handy selection, dictation and paste (device suspect, 0 samples on the last attempt), finish live voice-practice on both chat consumers (pipelining, capture, playback, echo), and measure microphone latency in the same sitting. [Scenario matrix](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live with you
 

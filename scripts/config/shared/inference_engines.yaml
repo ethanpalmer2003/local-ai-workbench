@@ -38,23 +38,29 @@
 - engine: Loom
   status: broken
   backends: RDNA 3 on Windows
-  as_of: 2026-12-03, 0.3.0
+  as_of: 2026-12-10, 0.3.0
   evidence: >-
-    loom-run --list_devices=amdgpu lists no device, so loom-serve exits with NOT_FOUND.
-    amdf-info --device=rdna://1 --activate returns Activation: OK but publishes no queue families. The
-    cached Qwen2.5 0.5B port fails lowering on Vulkan and task in 0.3 s
-  cause: the AMDF queue discovery is new and still moving
-  revisit: file the zero-queue evidence upstream and retest after an update
+    2026-12-10 retest after the full framework update left every Loom row up to date on 0.3.0.
+    loom-run --list_devices=amdgpu is empty while =vulkan lists two and =task lists task://.
+    amdf-info sees rdna://1 (RX 7800 XT, gfx1102, Activation: OK) with 0 queue families, so
+    loom-serve on rdna://1 dies NOT_FOUND before answering. Separately the cached Qwen2.5 0.5B
+    registration fails LOWERING/045 (select-templates target_mismatch) on task and vulkan in
+    under 0.5 s, so package and server work and the port lowering is its own fault.
+  cause: two faults - AMDF publishes no queue families for rdna://1, and the cached port fails template lowering on every target
+  revisit: file both faults upstream and retest after a Loom update
   note: console scripts need PYTHONPATH at frameworks/loom/sdk, and loom-fetch needs --cache data/huggingface/hub
 - engine: HRX
   status: broken
   backends: llama.cpp currently
-  as_of: 2026-12-03, source bef40395
+  as_of: 2026-12-10, sources e405e153/bef4039, unbuilt
   evidence: >-
-    hrx-info reports amdgpu 0 devices with either ROCr DLL and any ROCR_VISIBLE_DEVICES, while HIP
-    hipInfo lists the RX 7800 XT. The three registered fixes drift against that head
-  cause: HRX's Windows runtime path is the gap
-  revisit: build upstream alone first
+    The 2026-12-10 full framework update moved hrx-system to e405e153 and cloned rocm-systems at
+    928cad34 (both BUILD REQUIRED). Llama.cpp stays bef4039 and the three fixes still report
+    drifted/needed/needed. The staged candidate is still the pre-update build: its
+    hrx-info --device=gpu:0 reports amdgpu 0 devices. Discovery on the updated source is
+    unmeasured until built upstream alone.
+  cause: HRX's Windows runtime path is the gap (ROCr/HAL enumeration)
+  revisit: build upstream alone first, then discovery on the new source
   source: scripts/config/llamacpp/HRX.md
 - engine: HRX llama.cpp build
   status: parked
