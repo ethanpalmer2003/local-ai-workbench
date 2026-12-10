@@ -3,11 +3,25 @@
 import hashlib
 import json
 import os
+import sys
 import uuid
 from pathlib import Path
 from typing import Any
 
-from scripts.config import project_config as project_cfg
+try:
+    from scripts.config import project_config as project_cfg
+except ModuleNotFoundError:
+    # The synced copy runs inside ComfyUI, whose Python ignores PYTHONPATH and the repo root.
+    for _candidate in Path(__file__).resolve().parents:
+        sys.path.insert(0, str(_candidate))
+        try:
+            from scripts.config import project_config as project_cfg
+
+            break
+        except ModuleNotFoundError:
+            sys.path.remove(str(_candidate))
+    else:
+        raise
 
 CACHE_DIR = Path(os.environ.get("LTX_CONDITIONING_CACHE") or str(project_cfg.CACHE_DIR / "ltx-conditioning"))
 
