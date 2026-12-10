@@ -6,8 +6,10 @@ unparsable files yield no edges and are caught separately by `ruff` and `pyright
 """
 
 import ast
+import json
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 import networkx as nx
 
@@ -22,6 +24,26 @@ ImportGraph = nx.DiGraph
 REACH_DEPTH = 1
 
 
+def _import_cache_path(root: Path | None) -> Path:
+    return project_cfg.STATE_DIR / "cache" / "shared" / "import-graph.json"
+
+
+def _file_imports(path: Path, module: str, is_package: bool, cache: dict[str, Any]) -> tuple[set[str], bool]:
+    """One file's imported names, from the stamp-keyed cache when the file is unchanged since it was parsed."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return set(), False
+    key = str(path)
+    entry = cache.get(key)
+    if isinstance(entry, list) and len(entry) == 3 and entry[0] == stat.st_mtime_ns and entry[1] == stat.st_size:
+        return set(entry[2]), False
+    tree = ast_parse_text_or_file(path)
+    imports = imported_names(tree, module, is_package=is_package) if tree is not None else set()
+    cache[key] = [stat.st_mtime_ns, stat.st_size, sorted(imports)]
+    return imports, True
+
+
 def import_graph(root: Path | None = None) -> ImportGraph:
     """Build a map of module name to the modules it depends on for every module under `scripts/` that git lists.
 
@@ -29,18 +51,32 @@ def import_graph(root: Path | None = None) -> ImportGraph:
     """
     files = git_module_files(root)
     known = set(files)
+    cache_path = _import_cache_path(root)
+    try:
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+        if not isinstance(cache, dict):
+            cache = {}
+    except (OSError, json.JSONDecodeError):
+        cache = {}
     graph: ImportGraph = nx.DiGraph()
     graph.add_nodes_from(files)
+    dirty = False
     for name, path in files.items():
         parts = name.split(".")
         targets = {".".join(parts[:end]) for end in range(1, len(parts))} & known
-        tree = ast_parse_text_or_file(path)
-        if tree is not None:
-            for raw in imported_names(tree, name, is_package=path.name == "__init__.py"):
-                target = _longest_known_prefix(raw, known)
-                if target:
-                    targets.add(target)
+        raw_imports, changed = _file_imports(path, name, path.name == "__init__.py", cache)
+        dirty = dirty or changed
+        for raw in raw_imports:
+            target = _longest_known_prefix(raw, known)
+            if target:
+                targets.add(target)
         graph.add_edges_from((name, target) for target in targets - {name})
+    if dirty:
+        try:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_path.write_text(json.dumps(cache), encoding="utf-8")
+        except OSError:
+            pass
     return graph
 
 
