@@ -1486,11 +1486,11 @@
         "Node name for S&R": "LocalLTXCachedTextEncode"
       },
       "widgets_values": [
-        "A beautiful sunset over the ocean",
+        "",
         true
       ],
       "widgets_values_named": {
-        "text": "A beautiful sunset over the ocean",
+        "text": "",
         "cache_enabled": true
       }
     },

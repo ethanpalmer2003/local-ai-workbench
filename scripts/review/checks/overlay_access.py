@@ -32,22 +32,21 @@ def targets(python_files: list[str], changed: list[str]) -> list[str]:
     return [*python_files, *workflow_files(changed), *(p for p in changed if Path(p).suffix in TEXT_SUFFIXES)]
 
 
-def _workflow_image_issues(base: Path, path: str) -> list[str]:
-    """A tracked workflow must not name a local input image. The overlay supplies it at sync time."""
+def _workflow_issues(base: Path, path: str) -> list[str]:
+    """A tracked workflow naming local inputs or prompts fails. The overlay supplies both at sync time."""
     try:
         saved = json.loads((base / path).read_text(encoding="utf-8", errors="ignore"))
     except (OSError, ValueError):
         return []
     found = []
     for node in saved.get("nodes") or []:
-        if node.get("type") != "LoadImage":
-            continue
         named = node.get("widgets_values_named") or {}
-        image = named.get("image") or ""
-        if image and image != PLACEHOLDER_IMAGE:
-            found.append(
-                f"{path}: names local input image {image!r}. Keep the placeholder and set video.image in the overlay"
-            )
+        if node.get("type") == "LoadImage":
+            image = named.get("image") or ""
+            if image and image != PLACEHOLDER_IMAGE:
+                found.append(f"{path}: names local input image {image!r}. Use the placeholder instead")
+        if str(node.get("type")).endswith("TextEncode") and named.get("text"):
+            found.append(f"{path}: names a real prompt. Keep the text empty and set video.prompt in the overlay")
     return found
 
 
@@ -71,7 +70,7 @@ def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[st
     for entry in paths if paths is not None else tracked_files():
         path = entry.as_posix() if not entry.is_absolute() else entry.relative_to(base).as_posix()
         if path.startswith("scripts/config/comfyui/") and path.endswith(".json"):
-            found.extend(_workflow_image_issues(base, path))
+            found.extend(_workflow_issues(base, path))
             continue
         if path in SELF_REFERENTIAL or path == DECLARES_PATHS:
             continue

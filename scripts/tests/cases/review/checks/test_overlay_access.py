@@ -57,6 +57,23 @@ class OverlayAccessTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn("AI_VOICES_DIR", found[0])
 
+    def test_workflow_real_prompt_is_reported(self):
+        found = self._scan(
+            "scripts/config/comfyui/workflow.json",
+            '{"nodes": [{"type": "CLIPTextEncode", "widgets_values_named": {"text": "a sunset"}}]}',
+        )
+        self.assertEqual(len(found), 1)
+        self.assertIn("real prompt", found[0])
+
+    def test_workflow_empty_prompt_is_allowed(self):
+        self.assertEqual(
+            self._scan(
+                "scripts/config/comfyui/workflow.json",
+                '{"nodes": [{"type": "LocalLTXCachedTextEncode", "widgets_values_named": {"text": ""}}]}',
+            ),
+            [],
+        )
+
     def test_other_file_types_are_ignored(self):
         self.assertEqual(self._scan("scripts/config/notes.md", "AI_LOCAL_OVERLAY_DIR and data/local_overlay\n"), [])
 
