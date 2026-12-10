@@ -37,7 +37,6 @@ class ModelId(StrEnum):
     COMFYUI_LTX_2_5_AUDIO_VAE_BF16 = "comfyui/ltx-2.5-audio-vae-bf16"
     COMFYUI_LTX_2_5_LATENT_SPATIAL_UPSCALER_X2_BF16_1_0 = "comfyui/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0"
     COMFYUI_LTX_2_5_VIDEO_VAE_BF16 = "comfyui/ltx-2.5-video-vae-bf16"
-    EMBEDDINGS_QWEN3_EMBEDDING_0_6B_Q8_0 = "embeddings/Qwen3-Embedding-0.6B-Q8_0"
     EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0 = "embeddings/embeddinggemma-2-Q8_0"
     LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS = "llamacpp/gemma-4-E4B-it-IQ4_XS"
     LLAMACPP_GEMMA_4_E4B_IT_MMPROJ_Q8_0 = "llamacpp/gemma-4-E4B-it-mmproj-q8_0"
