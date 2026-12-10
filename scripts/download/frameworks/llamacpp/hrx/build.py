@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe
@@ -25,6 +26,30 @@ from scripts.tests.cases.llamacpp.hrx import hrx_update_validation
 from scripts.tests.shared.paths import RunPaths
 
 HRX_ROOT = project_cfg.FRAMEWORKS_DIR / "llamacpp" / "additions" / "hrx"
+WKMI_LIB = HRX_ROOT / "rocm-systems/shared/amdgpu-windows-interop/wkmi/win/lib/wkmi.lib"
+WKMI_POINTER = WKMI_LIB.parent / "wkmi.lib.dvc"
+DVC_CONFIG = HRX_ROOT / "rocm-systems/.dvc/config"
+
+
+def ensure_wkmi() -> Path:
+    """Fetch wkmi.lib from the anonymous DVC remote the rocm-systems checkout names, hash-checked."""
+    pointer = WKMI_POINTER.read_text(encoding="utf-8")
+    digest_match = re.search(r"md5: ([0-9a-f]{32})", pointer)
+    remote_match = re.search(r"url = s3://([^/\s]+)/(\S+)", DVC_CONFIG.read_text(encoding="utf-8"))
+    if digest_match is None or remote_match is None:
+        raise RuntimeError(f"Cannot read the wkmi DVC pointer or remote: {WKMI_POINTER}, {DVC_CONFIG}")
+    digest = digest_match.group(1)
+    if WKMI_LIB.is_file() and hashlib.md5(WKMI_LIB.read_bytes(), usedforsecurity=False).hexdigest() == digest:
+        return WKMI_LIB
+    remote = remote_match.groups()
+    url = f"https://{remote[0]}.s3.amazonaws.com/{remote[1]}/files/md5/{digest[:2]}/{digest[2:]}"
+    data = urllib.request.urlopen(url, timeout=60).read()
+    if hashlib.md5(data, usedforsecurity=False).hexdigest() != digest:
+        raise RuntimeError(f"wkmi.lib from {url} does not match its DVC pointer md5 {digest}")
+    WKMI_LIB.parent.mkdir(parents=True, exist_ok=True)
+    WKMI_LIB.write_bytes(data)
+    print(f"[OK] fetched wkmi.lib from {url}", flush=True)
+    return WKMI_LIB
 
 
 def run_step(name: str, command: list[str], paths: RunPaths, env: dict[str, str] | None = None) -> None:
@@ -143,6 +168,7 @@ def configure(cmake: str, paths: RunPaths) -> None:
 
 
 def build(paths: RunPaths, jobs: int) -> None:
+    ensure_wkmi()
     for name in ("rocr", "hrx", "llamacpp"):
         directory = HRX_ROOT / "build" / name
         if message := stale_cache_message(directory):

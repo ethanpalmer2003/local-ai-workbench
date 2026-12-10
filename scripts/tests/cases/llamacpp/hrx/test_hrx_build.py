@@ -20,6 +20,28 @@ class HrxBuildTests(unittest.TestCase):
     def test_tensor_probe_source_lives_beside_its_module(self):
         self.assertTrue(Path(probe_module.__file__).with_suffix(".cpp").is_file())
 
+    def test_missing_wkmi_lib_is_fetched_and_hash_checked(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            lib = root / "wkmi.lib"
+            pointer = root / "wkmi.lib.dvc"
+            pointer.write_text(
+                f"outs:\n- md5: {hashlib.md5(b'lib', usedforsecurity=False).hexdigest()}\n  path: wkmi.lib\n",
+                encoding="utf-8",
+            )
+            config = root / "config"
+            config.write_text("[core]\nremote = storage\nurl = s3://bucket/prefix\n", encoding="utf-8")
+            fetched = SimpleNamespace(read=lambda: b"lib")
+            with (
+                patch.object(build_hrx, "WKMI_LIB", lib),
+                patch.object(build_hrx, "WKMI_POINTER", pointer),
+                patch.object(build_hrx, "DVC_CONFIG", config),
+                patch.object(build_hrx.urllib.request, "urlopen", return_value=fetched) as urlopen,
+            ):
+                self.assertEqual(build_hrx.ensure_wkmi(), lib)
+            self.assertEqual(lib.read_bytes(), b"lib")
+            self.assertIn("bucket.s3.amazonaws.com/prefix/files/md5/", urlopen.call_args.args[0])
+
     def test_failed_installed_validation_restores_previous_runtime(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
