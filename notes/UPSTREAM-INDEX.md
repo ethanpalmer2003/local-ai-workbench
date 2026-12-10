@@ -14,9 +14,8 @@ when none was recorded.
 | --- | --- | --- | --- | --- |
 | KoboldCpp Lite | 1.125.1, 2026-11-25 | Speech arrives whole, so audio cannot play while the reply generates | Proxy patches the Lite page at request time. Two reviewable variants, no pull request | [patch guide](../scripts/launchers/koboldcpp/patches/README.md), [proxies](../scripts/launchers/PROXIES.md) |
 | Parakeet.cpp | 0.6.1, 2026-12-09 | Vulkan streaming crashes here | Streaming disabled. The CPU adapter carries paced capture. Retest after a build change | [guide](../scripts/launchers/asr/PARAKEET.md) |
-| AudioCpp Nemotron | undated | Japanese streaming closes or resets despite `ja-JP` | Candidate engine only. Practice uses another backend. Retest after a build change | [evaluation](asr/ASR-EVALUATION.md) |
-| Lemonade Kokoro | undated | Recipe maps French and Japanese wrongly although its espeak data ships both | Needs a corrected recipe in its own config. No rebuild planned, revisit with one | Lemonade config |
-| KoboldCpp Kokoro | undated | Empty Japanese WAV, English fallback elsewhere: the build embeds one phonemizer | Needs a build embedding another phonemizer. Revisit with one | KoboldCpp build |
+| Lemonade Kokoro | 2026-12-09 reproduced | Recipe maps French and Japanese wrongly although its espeak data ships both | Needs a corrected recipe in its own config. No rebuild planned, revisit with one | Lemonade config |
+| KoboldCpp Kokoro | 2026-11-08 status report | Empty Japanese WAV, English fallback elsewhere: the build embeds one phonemizer | Needs a build embedding another phonemizer. Revisit with one | KoboldCpp build |
 
 ### Serving and models
 
