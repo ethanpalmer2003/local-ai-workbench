@@ -26,6 +26,7 @@ from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.benchmarks.shared.vram import snapshot_dict
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
@@ -68,7 +69,7 @@ def command(log_file: Path) -> list[str]:
         "--alias",
         ALIAS,
         "-c",
-        "65536",
+        str(contexts.REPO_LIGHT),
         "-b",
         "9536",
         "-ub",
@@ -123,7 +124,7 @@ class AvalonEngine:
                 build="avalon",
                 profile="strata-iq2_xs",
                 settings={
-                    "ctx_size": "65536",
+                    "ctx_size": str(contexts.REPO_LIGHT),
                     "spec_type": "draft-mtp",
                     "moe_cache": "auto",
                     "cache_ram_mib": CACHE_RAM_MIB,

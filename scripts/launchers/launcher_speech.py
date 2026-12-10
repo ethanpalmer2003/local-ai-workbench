@@ -8,6 +8,7 @@ from typing import cast
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
+from scripts.config.shared import contexts
 from scripts.launchers.launcher_base import LLAMACPP_BUILDS, SDCPP_MODELS, GenericStartupServiceSettings, ServiceMode
 from scripts.launchers.launcher_profiles import (
     DEFAULT_CHAT_MODEL,
@@ -257,7 +258,7 @@ KOBOLDCPP_KCPPS_ARGS = {
     "port": 5002,
     "port_param": 5002,
     "host": "127.0.0.1",
-    "contextsize": 16384,
+    "contextsize": contexts.CHARACTER,
     "threads": 5,
     "usevulkan": [0],
     "quantkv": "q8_0",

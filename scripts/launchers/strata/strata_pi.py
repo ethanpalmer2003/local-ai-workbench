@@ -14,6 +14,7 @@ import requests
 
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp_coding import prepare_pi_env
@@ -217,7 +218,7 @@ def wait_for_model(connection: StrataConnection, process: subprocess.Popen[Any])
 def pi_command(connection: StrataConnection, model: dict[str, Any]) -> list[str]:
     path = cfg.PI_CLIENT.agent_dir / "models.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    context = int(model.get("meta", {}).get("n_ctx") or 65536)
+    context = int(model.get("meta", {}).get("n_ctx") or contexts.QUICK)
     inputs = model.get("architecture", {}).get("input_modalities", ["text"])
     data.setdefault("providers", {})["strata"] = {
         "baseUrl": connection.base_url,

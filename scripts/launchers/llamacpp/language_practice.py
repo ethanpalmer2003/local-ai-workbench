@@ -4,6 +4,7 @@ import argparse
 import subprocess
 from typing import Any
 
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.llamacpp import gemma_audio
@@ -21,6 +22,8 @@ def chat_command(model_id: str | None = None) -> list[str]:
     del command[index : index + 2]
     command[command.index("--port") + 1] = str(cfg.LLAMACPP_PRACTICE.internal_port)
     command[command.index("--alias") + 1] = "speech-workspace-chat"
+    # practice chat runs at its own tier, not the ASR backend's 8192 context
+    command[command.index("-c") + 1] = str(contexts.PRACTICE)
     command.extend(["--reasoning-effort", "none", "--chat-template-kwargs", '{"enable_thinking":false}'])
     return command
 

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from scripts.config.models import api as models
+from scripts.config.shared import contexts
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector, server
 from scripts.launchers.asr.shared.requests import parse
@@ -45,6 +46,8 @@ class PracticeTests(unittest.TestCase):
         command = language_practice.chat_command(candidate.label)
         self.assertEqual(command[command.index("-m") + 1], str(candidate.path))
         self.assertNotIn("--mmproj", command)
+        self.assertEqual(command[command.index("-c") + 1], str(contexts.PRACTICE))
+        self.assertEqual(command[command.index("-c") + 1], str(contexts.PRACTICE))
         with self.assertRaises(ValueError):
             chat_models.path("C:/arbitrary.gguf")
 

@@ -7,6 +7,7 @@ from unittest.mock import patch
 from scripts.benchmarks.inference_engines.engines import avalon
 from scripts.benchmarks.inference_engines.engines.avalon import AvalonEngine
 from scripts.benchmarks.inference_engines.engines.base import RunSpec, failed, skipped
+from scripts.config.shared import contexts
 
 
 class InferenceEngines(unittest.TestCase):
@@ -15,6 +16,7 @@ class InferenceEngines(unittest.TestCase):
         model = Path(argv[argv.index("-m") + 1])
         self.assertEqual(model.name, "Swift-Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf")
         self.assertEqual(argv[argv.index("--spec-type") + 1], "draft-mtp")
+        self.assertEqual(argv[argv.index("-c") + 1], str(contexts.REPO_LIGHT))
         self.assertEqual(Path(argv[argv.index("-md") + 1]).name, "mtp-Qwen3.8-Flash-Next-shared-IQ3K-IQ4NL-FR65k.gguf")
         self.assertEqual(argv[argv.index("--moe-cache") + 1], "auto")
         self.assertEqual(argv[argv.index("--cache-ram") + 1], avalon.CACHE_RAM_MIB)

@@ -273,54 +273,10 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
 
 def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
     log_file = output.logs / "avalon-server.log"
-    argv = [
-        str(avalon.server_exe()),
-        "-m",
-        str(avalon.model_path()),
-        "-md",
-        str(avalon.mtp_path()),
-        "--alias",
-        avalon.ALIAS,
-        "-c",
-        "65536",
-        "-b",
-        "9536",
-        "-ub",
-        "9536",
-        "-fa",
-        "on",
-        "-ctk",
-        "q8_0",
-        "-ctv",
-        "q8_0",
-        "--spec-type",
-        "draft-mtp",
-        "--spec-draft-n-max",
-        str(args.draft_n_max),
-        "-ubd",
-        "256",
-        "-ctkd",
-        "q8_0",
-        "-ctvd",
-        "q8_0",
-        "--moe-cache",
-        "auto",
-        "--cache-ram",
-        avalon.CACHE_RAM_MIB,
-        "--fit",
-        "on",
-        "--jinja",
-        "--parallel",
-        "1",
-        "--host",
-        cfg.LLAMACPP_SERVICE.listen_ip,
-        "--port",
-        str(cfg.LLAMACPP_SERVICE.port),
-        "-lv",
-        str(cfg.LLAMACPP_SERVICE.verbosity),
-        "--log-file",
-        str(log_file),
-    ]
+    argv = avalon.command(log_file)
+    # the benchmark matches Strata's int8 KV and takes draft depth from its own argument
+    argv[argv.index("-ctv") + 1] = "q8_0"
+    argv[argv.index("--spec-draft-n-max") + 1] = str(args.draft_n_max)
     process = launch_util.launch_process(
         argv,
         "Strata vs Avalon benchmark",
@@ -435,7 +391,7 @@ def main() -> None:
                 "The first measured-prompt sample per arm is discarded as a cold-pages warmup",
                 "Avalon KV is q8_0/q8_0 to match Strata's int8; Strata's own profile is unchanged",
                 "Single ordered pair, not a ranking; filesystem/page cache not reset between arms",
-                "Short actual input; 64K capacity, one sample prompt prefix reused",
+                "Short actual input; repo-light capacity, one sample prompt prefix reused",
             ],
         },
     ) as report:
