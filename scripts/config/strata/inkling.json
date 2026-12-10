@@ -24,6 +24,7 @@
   "log": "{AI_ROOT}/runs/state/strata/pi-engine.log",
   "lib_dirs": [],
   "port": 18501,
+  "api_key": "local-only-not-a-secret",
   "drafting": "auto",
   "parallel": 1,
   "backend": "hip",

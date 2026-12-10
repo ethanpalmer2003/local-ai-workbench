@@ -14,8 +14,10 @@ from scripts.benchmarks.bug_hunt.bugs import Bug
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import TEXT_SUFFIXES
 
-HIDDEN_PREFIXES = ("notes/reviews/", "scripts/benchmarks/bug_hunt/")
-HIDDEN_FILES = frozenset({"scripts/tests/cases/shared/benchmarks/test_bug_hunt.py"})
+HIDDEN_PREFIXES = ("notes/reviews/", "scripts/benchmarks/bug_hunt/", ".qmd/")
+HIDDEN_FILES = frozenset(
+    {"scripts/tests/cases/shared/benchmarks/test_bug_hunt.py", "scripts/review/lists/duplicate-baseline.json"}
+)
 HIDDEN_PARTS = frozenset({"__pycache__", ".pytest_cache", ".ruff_cache", "agent-state"})
 VENV_PYTHON = project_cfg.VENV_DIR / "Scripts" / "python.exe"
 SANDBOX_HEADER = """# Bug-hunt sandbox
