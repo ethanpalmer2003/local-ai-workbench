@@ -116,12 +116,10 @@ class FrameworkUpdates(unittest.TestCase):
         with patch.object(whispercpp.github.requests, "get", return_value=stable):
             self.assertEqual(whispercpp.latest_source_tag(tool), "b5454")
 
-    def test_current_whisper_build_active_and_legacy_disabled(self):
+    def test_the_native_whisper_build_is_the_only_whisper_entry(self):
         tools = [tool for tool in cfg.TOOLS if tool.name.startswith("asr/whispercpp/")]
-        self.assertEqual({tool.name for tool in tools}, {"asr/whispercpp/vulkan", "asr/whispercpp/vulkan-build"})
-        legacy = next(tool for tool in tools if tool.name == "asr/whispercpp/vulkan")
-        self.assertFalse(legacy.in_use)
-        built = next(tool for tool in tools if tool.name == "asr/whispercpp/vulkan-build")
+        self.assertEqual({tool.name for tool in tools}, {"asr/whispercpp/vulkan-build"})
+        built = tools[0]
         self.assertTrue(built.in_use)
         self.assertEqual(built.release_type, cfg.ReleaseType.NATIVE_BUILD)
 

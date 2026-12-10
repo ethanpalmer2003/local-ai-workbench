@@ -86,6 +86,10 @@ def rdna_tools() -> tuple[ToolSpec, ...]:
             manual_merge=True,
             rebuild_required=True,
             in_use=False,
+            deferred_reason=(
+                "patched RDNA workspace: the rdna-boosts entry owns the supported baseline, "
+                "and the RDNA build resets to it and reapplies patches"
+            ),
         ),
         # the patch set tracks its own releases. The RDNA build that consumes it is hand-run and parked
         rdna_release.TOOL,

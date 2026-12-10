@@ -60,14 +60,6 @@ TOOLS = [
         asset_pattern=r"^parakeet-v.*-lib-win-cpu-x64\.zip$",
     ),
     ToolSpec(
-        "asr/whispercpp/vulkan",
-        "whisper-cli.exe",
-        ReleaseType.DATE,
-        repo="jerryshell/whisper.cpp-windows-vulkan-bin",
-        asset_pattern=r"^whisper\.cpp-windows-vulkan\.zip$",
-        in_use=False,
-    ),
-    ToolSpec(
         "asr/whispercpp/vulkan-build",
         "whisper-cli.exe",
         ReleaseType.NATIVE_BUILD,

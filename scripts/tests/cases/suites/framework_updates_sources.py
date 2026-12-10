@@ -229,7 +229,6 @@ class FrameworkUpdateSources(unittest.TestCase):
             {tool.name for tool in cfg.TOOLS if not tool.in_use},
             {
                 "avalon",
-                "asr/whispercpp/vulkan",
                 "llamacpp/source",
                 "coding_agents/littlecoder",
                 "coding_agents/nanocoder",
