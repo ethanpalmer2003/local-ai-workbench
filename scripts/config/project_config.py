@@ -23,7 +23,7 @@ SCRIPTS_DIR = BASE_DIR / "scripts"
 # the one environment every command runs from. Uv's default location, so no env var is needed
 VENV_DIR = BASE_DIR / ".venv"
 BAT_DIR = BASE_DIR / "bat"
-ENV_FILE = SCRIPTS_DIR / ".env"
+ENV_FILE = DATA_DIR / ".env"
 
 LOCAL_OVERLAY_DIR = DATA_DIR / "local_overlay"
 VOICES_DIR = DATA_DIR / "voices"
@@ -62,7 +62,7 @@ EVIDENCE_TREES = tuple(path.relative_to(BASE_DIR).as_posix() for path in EVIDENC
 load_dotenv(str(ENV_FILE))
 
 HF_TOKEN = os.environ.get("HF_TOKEN")
-# local service credentials stay in scripts/.env, never in tracked config
+# local service credentials stay in data/.env, never in tracked config
 KOBOLD_ADMIN_PASSWORD = os.environ.get("KOBOLD_ADMIN_PASSWORD") or ""
 
 

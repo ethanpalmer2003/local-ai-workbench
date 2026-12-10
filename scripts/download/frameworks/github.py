@@ -4,7 +4,7 @@ import os
 
 import requests
 
-# importing the config loads scripts/.env before the token is read
+# importing the config loads data/.env before the token is read
 from scripts.config import project_config as project_config
 
 API = "https://api.github.com"
@@ -14,7 +14,7 @@ HEADERS = {"User-Agent": "update-frameworks"}
 if TOKEN:
     HEADERS["Authorization"] = f"Bearer {TOKEN}"
 
-RATE_LIMIT_HINT = "GitHub API rate limit exceeded; set GITHUB_TOKEN in scripts/.env to raise it"
+RATE_LIMIT_HINT = f"GitHub API rate limit exceeded; set GITHUB_TOKEN in {project_config.ENV_FILE} to raise it"
 
 
 def get_json(url: str, params: dict[str, str] | None = None, timeout: int = 30):

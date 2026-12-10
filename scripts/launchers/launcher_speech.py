@@ -249,7 +249,7 @@ class KoboldcppStartupServiceSettings:
 KOBOLDCPP_SERVICE = KoboldcppStartupServiceSettings()
 
 # Admin password stays out of the tracked config and out of service snapshots. Set
-#   KOBOLD_ADMIN_PASSWORD in scripts/.env.
+#   KOBOLD_ADMIN_PASSWORD in data/.env.
 KOBOLDCPP_ADMIN_PASSWORD = project_cfg.KOBOLD_ADMIN_PASSWORD
 
 

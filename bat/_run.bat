@@ -12,6 +12,7 @@ rem the shared check owns the root derivation and the message for a copy run out
 call "%~dp0_root.bat" "%~dp0.." %~nx0
 if errorlevel 1 exit /b 2
 title %RUN_TITLE%
+set "PYTHONPYCACHEPREFIX=%~dp0..\runs\state\cache\pycache"
 ".venv\Scripts\python.exe" -m %RUN_MODULE% %*
 set "RUN_EXIT=%ERRORLEVEL%"
 popd

@@ -13,7 +13,7 @@
 - Default lists only. Download requires explicit `--model` or `--active` `--inactive` exposes optional/unknown-source entries.
 - `in_use` selects restore downloads, not launcher defaults. Resolve missing provenance before downloading unknown entries.
 - Group prefixes include all children: `asr`, or `asr/whispercpp`, `asr/llamacpp`, `asr/parakeetcpp` individually.
-- Existing complete targets are skipped. HF transfers use the project token/cache. Preserve credentials in `scripts/.env`.
+- Existing complete targets are skipped. HF transfers use the project token/cache. Preserve credentials in `data/.env`.
 - Curated non-Hub HTTPS assets require a pinned SHA256, and a Hub transfer is hashed against the catalog's recorded digest before it replaces anything. A mismatch keeps the staged file and nothing moves. Failed partials are retained.
 - `--range-download` uses verified authenticated ranges `--resume-file PATH` requires one model and that mode. Preserve partials until validated/retired.
 - Audit compares configured/runtime/catalog paths with installed files. Unreferenced does not mean safe to delete. Shared/app-managed weights and missing optional models require interpretation.
