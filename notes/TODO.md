@@ -21,8 +21,6 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Screen Qwen4-35B-A3B on the repo bug hunt, deferred until a slot is free: the injected-defect sandbox tasks under the default Pi/Strata stack, graded by the hidden check. [Bug hunt](../scripts/benchmarks/bug_hunt/README.md). ~1 h
 
-- [ ] Look for an open-weight speech-to-speech model that fits the practice flow: none is known, hosted systems only in the comparison, and adopting one changes the practice pipeline. [Comparison](https://artificialanalysis.ai/speech-to-speech). ~30 min to recheck
-
 - [ ] Try a decision model that grades answers for both setups: locally beside Pi on Qwen4, which keeps the loop offline but shares the GPU, and remotely under OpenChamber with a non-local model, which costs a network call per decision and no VRAM. [Coding agents](../scripts/benchmarks/coding_agents/README.md). ~1-2 h to screen
 
 - [ ] Execute an INT8-Fast-ROCM workflow: the Triton backend matched baseline at 480 with no gain on 2026-12-10 ([TUNING](../scripts/config/comfyui/TUNING.md)), but the INT8 loader needs a safetensors LTX UNET and only the GGUF UNET is local. ~1-2 h once a safetensors UNET is local
@@ -32,16 +30,12 @@ Working engines and models measured for quality, speed, or accuracy. Not failure
 
 - [ ] Score the full 80-clip corpus per language: Cohere 2.0 and Nano resident leaderboard over all pinned clips (20 each en/es/fr/ja), ending the English-only scoring. [Evaluation](asr/ASR-EVALUATION.md). ~1 h
 
-- [ ] Judge the Q2_K and Q4_K_M encoder pair on quality: both 5 s clips were saved with effectively equal timing and peak, so watch the two and record which keeps. ~15 min
+- [ ] Regenerate the Q2_K and Q4_K_M encoder clip pair (the saved 5 s clips were pruned, timing and peak effectively equal), then judge which keeps. ~15 min to judge once clips exist
 
 - [ ] Measure Qwen4 at repo context with the combined drafter: `qwen4-repo` (128K) on ngram-heavy code, `draft-mtp,ngram-mod` on against off, both engines. The 32768 step is gone, and the 32K fresh-prose pair picked llama.cpp (45.4 against 40.7) with ngram making no drafts there. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~45 min
 
 ## Work on my own code
 This repo's own tooling, checks, and screens.
-
-- [ ] Evaluate a per-class input cache for the suite: hash each test class's source and the modules it imports, keep the last green hash, and rerun only classes whose inputs changed, with every class on a manifest change. That makes a full-suite run proportional to the delta, but dynamic imports, file reads, ports and environment stay invisible to the graph, so a missed class is the risk. Compare it with the scoped selector and decide whether the cache is worth building. [Selector](../scripts/tests/scoped_selection.py), [staleness](../scripts/shared/staleness.py). ~1 h to design, ~4-6 h to build
-
-- [ ] Revisit the suite slow floor after the first full-suite `[SUITE] slow:` output: 2.0 s was kept on gate-section medians, suite classes are unmeasured at full scale. [Runner](../scripts/tests/run.py). ~15 min
 
 - [ ] Grow the speech workspace into the one screen for every default stack: add image generation (ComfyUI, sd.cpp) in the same shape as the ASR and TTS arms, keep one settings contract, and cover the new controls with the front-end wiring check plus a comparison case beside [audiocpp_comparison.cjs](../scripts/tests/cases/audiocpp/audiocpp_comparison.cjs). [Speech page](../scripts/tests/ui/speech.html), [launcher](../scripts/launchers/launcher_speech.py). ~4-6 h
 

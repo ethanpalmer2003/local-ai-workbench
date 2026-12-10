@@ -511,12 +511,13 @@ class StateAndReadiness(unittest.TestCase):
 class RunTotals(unittest.TestCase):
     def test_slow_classes_sum_per_test_durations_by_class(self):
         seconds = {
-            "tests/test_a.py::Alpha::test_one": 1.4,
-            "tests/test_a.py::Alpha::test_two": 1.2,
+            "tests/test_a.py::Alpha::test_one": 2.4,
+            "tests/test_a.py::Alpha::test_two": 2.2,
             "tests/test_b.py::Beta::test_one": 0.5,
-            "tests/test_b.py::Gamma::test_one": 3.0,
+            "tests/test_b.py::Gamma::test_one": 5.0,
+            "tests/test_b.py::Delta::test_one": 3.0,
         }
-        self.assertEqual(slow_classes(seconds), [("Gamma", 3.0), ("Alpha", 2.6)])
+        self.assertEqual(slow_classes(seconds), [("Gamma", 5.0), ("Alpha", 4.6)])
 
     def test_a_clean_run_counts_tests_as_passed_minus_skips(self):
         outcomes = [("passed", "a", ""), ("passed", "b", ""), ("skipped", "c", "reason")]
@@ -668,7 +669,7 @@ def run_totals(collected: int, failed: int, outcomes: list[tuple[str, str, str]]
 
 
 # at or over this a class total is named at the end of the suite run as a potential bottleneck
-SLOW_CLASS_SECONDS = 2.0
+SLOW_CLASS_SECONDS = 4.0
 
 
 def slow_classes(
