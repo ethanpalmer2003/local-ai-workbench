@@ -1,12 +1,14 @@
 """Only the overlay module resolves local input paths. A direct read anywhere else fails the gate."""
 
 import argparse
+import ast
 import json
+import re
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.review.lists.sources import check_targets
-from scripts.shared.file_sets import tracked_files
+from scripts.shared.file_sets import read_text, tracked_files
 
 OWNER = "scripts/config/local_overlay.py"
 DECLARES_PATHS = "scripts/config/project_config.py"
@@ -29,7 +31,11 @@ def workflow_files(paths: list[str]) -> list[str]:
 
 
 def targets(python_files: list[str], changed: list[str]) -> list[str]:
-    return [*python_files, *workflow_files(changed), *(p for p in changed if Path(p).suffix in TEXT_SUFFIXES)]
+    return [
+        *python_files,
+        *workflow_files(changed),
+        *(p for p in changed if Path(p).suffix in TEXT_SUFFIXES or p.endswith(".jinja")),
+    ]
 
 
 def _workflow_issues(base: Path, path: str) -> list[str]:
@@ -63,6 +69,46 @@ def _env_read_issues(base: Path, path: str, quoted_only: bool) -> list[str]:
     return found
 
 
+def _prompt_literal_issues(base: Path, path: str) -> list[str]:
+    """A shipped prompt default must derive from the overlay, never a tracked literal. Tests are exempt."""
+    if not path.startswith(("scripts/launchers/", "scripts/config/")):
+        return []
+    try:
+        tree = ast.parse(read_text(base / path))
+    except (OSError, SyntaxError):
+        return []
+    assignments = [node for node in ast.walk(tree) if isinstance(node, (ast.Assign, ast.AnnAssign))]
+    found = []
+    for node in assignments:
+        value = node.value
+        if not (isinstance(value, ast.Constant) and isinstance(value.value, str) and value.value):
+            continue
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        for target in targets:
+            name = (
+                target.attr if isinstance(target, ast.Attribute) else target.id if isinstance(target, ast.Name) else ""
+            )
+            lowered = name.lower()
+            if (
+                lowered == "prompt"
+                or lowered.endswith("_prompt")
+                or lowered == "instruction"
+                or lowered.endswith("_instruction")
+            ):
+                found.append(
+                    f"{path}:{node.lineno}: prompt default is a tracked literal. Derive it from the overlay instead"
+                )
+    return found
+
+
+def _jinja_prompt_issues(base: Path, path: str) -> list[str]:
+    text = (base / path).read_text(encoding="utf-8", errors="ignore")
+    match = re.search(r"default_system_message\s*=\s*'([^']*)'", text)
+    if match and match.group(1):
+        return [f"{path}: names a default system prompt. Keep it empty and let the overlay supply it"]
+    return []
+
+
 def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[str]:
     """Tracked modules that resolve an overlay path without going through the owner module."""
     base = root or project_cfg.BASE_DIR
@@ -74,12 +120,16 @@ def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[st
             continue
         if path in SELF_REFERENTIAL or path == DECLARES_PATHS:
             continue
+        if path.endswith(".jinja"):
+            found.extend(_jinja_prompt_issues(base, path))
+            continue
         if Path(path).suffix in TEXT_SUFFIXES:
             found.extend(_env_read_issues(base, path, quoted_only=False))
             continue
         if not path.startswith("scripts/") or not path.endswith(".py"):
             continue
         found.extend(_env_read_issues(base, path, quoted_only=True))
+        found.extend(_prompt_literal_issues(base, path))
     return found
 
 
@@ -87,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
     args = parser.parse_args(argv)
-    found = issues(paths=check_targets(args.paths, (".py", ".json", *TEXT_SUFFIXES)) if args.paths else None)
+    found = issues(paths=check_targets(args.paths, (".py", ".json", ".jinja", *TEXT_SUFFIXES)) if args.paths else None)
     for issue in found:
         print(f"[FAIL] {issue}")
     if not found:

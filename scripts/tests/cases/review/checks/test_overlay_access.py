@@ -74,6 +74,28 @@ class OverlayAccessTests(unittest.TestCase):
             [],
         )
 
+    def test_tracked_prompt_literal_is_reported(self):
+        found = self._scan("scripts/launchers/example.py", 'prompt = "hello there"\n')
+        self.assertEqual(len(found), 1)
+        self.assertIn("tracked literal", found[0])
+
+    def test_overlay_derived_prompt_is_allowed(self):
+        self.assertEqual(
+            self._scan("scripts/launchers/example.py", 'prompt = local_overlay.setting("x.prompt", "")\n'), []
+        )
+
+    def test_jinja_default_system_message_is_reported(self):
+        found = self._scan(
+            "scripts/config/koboldcpp/chat_template.jinja", "{%- set default_system_message = 'You are helpful.' %}\n"
+        )
+        self.assertEqual(len(found), 1)
+        self.assertIn("default system prompt", found[0])
+
+    def test_jinja_empty_default_system_message_is_allowed(self):
+        self.assertEqual(
+            self._scan("scripts/config/koboldcpp/chat_template.jinja", "{%- set default_system_message = '' %}\n"), []
+        )
+
     def test_other_file_types_are_ignored(self):
         self.assertEqual(self._scan("scripts/config/notes.md", "AI_LOCAL_OVERLAY_DIR and data/local_overlay\n"), [])
 
