@@ -39,27 +39,7 @@ Queued, neither installed: [trial engines](TRIAL-ENGINES.md).
 
 ## Measured
 
-| Date | Engine | Cold prefill | Decode | TTFT | Draft acceptance |
-| --- | --- | --- | --- | --- | --- |
-| 2026-11-13 | llama.cpp `vulkan` b12363, `swift15` | 526 tok/s (3044-token prompt, 11.5 s) | 134.8 tok/s (199 fresh, 71 rewrite) | 0.118 s | 0.859 |
-| 2026-11-13 | llama.cpp `rocm-lemonade` b1375, `swift15` | 129.5 tok/s (3044-token prompt, 46.7 s) | 149.6 tok/s (216 fresh, 83 rewrite) | 0.112 s | 0.937 |
-
-- The 96K allocation costs ROCm four turns of prefill on the same 3044 tokens. At 64K it reads 551 against Vulkan's 526 tok/s, so ROCm collapses only between 64K and 96K. Decode splits: 71-83 tok/s on the rewrite against 199-216 on fresh generation.
-- The Strata arm runs again: 357 tok/s prefill and 46.2 decode over the 3025-token prefix, TTFT 8.5 s, startup 38 s, with no prompt reuse (`0 reused + 18185 read`). The earlier "cannot create the refill stream" exit no longer reproduces.
-
-## Superseded measurements
-
-Kept because it was once a decision basis. Do not mix it into a new table. Re-run instead.
-
-| Date | Engine | Cold prefill | Warm prefill | Decode | TTFT | Draft acceptance |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2026-11-11 | llama.cpp `rocm-lemonade` b1372, `swift15` | 119.8 tok/s (3046-token prompt, 38.1 s) | 113.2 tok/s | 45.5 tok/s | 0.141 s | 0.856 |
-| 2026-11-13 | llama.cpp `vulkan` b12363, `swift15`, one sample | 139.1 tok/s (66-token prompt, 1.3 s) | 119.7 tok/s | 47.0 tok/s | 0.31 s | 0.793 |
-| 2026-11-13 | llama.cpp `rocm-lemonade` b1375, `swift15`, one sample | 118.0 tok/s (66-token prompt, 1.5 s) | 95.6 tok/s | 47.9 tok/s | 0.37 s | 0.809 |
-
-- A four-task corpus ran on both builds and `swift15-8k` on 2026-11-13 and gave up its place above: its median sat near the fresh-generation class, so only its prefill agrees. Its outputs stay in the run folders.
-- Superseded by the 2026-11-13 harness change: pooled samples without a warm-up, so decode carried the ramp and its own samples span 31 to 126 tok/s. Warm prefill was dropped: a warm sample prefills only its cache miss.
-- Evidence: `runs/benchmarks/inference_engines/benchmark_coding_engines/unreviewed/1794441020487629300/artifacts/summary.txt`.
+Dated per-build numbers live in run artifacts under `runs/benchmarks/llm/` and in the [roster](GENERATED-LLM-ENGINES.md) evidence fields. Re-run the paired screen instead of quoting a stale row.
 
 ## Metric scope
 

@@ -32,14 +32,7 @@ through the AudioCpp proxy, which strips `voice` for preset-voice models.
 
 ## Backends
 
-Vulkan is the default backend, and both release arms are installed from their zips. The 2026-12-03 screen of
-0.9.7 put Vulkan at RTF 0.34 against 0.76 on the ROCm release arm (three requests each, same text), so the
-ROCm arm runs only when asked with `--backend rocm-release`. It also returned shorter audio for that text,
-1.92 s against 2.56 s. Its zip is `audiocpp/rocm`, the `-rocblas-test` asset in
-`frameworks/audiocpp/rocm`. Installed 2026-12-03 as audio.cpp 0.9.7 at `b913f2e`, which reports
-`hip_backend: dynamic` and loads rocBLAS from the local ROCm 10.2 install, so `--version` prints
-`backends: cpu,hip` there. The third arm, a local build against the installed ROCm 10.2, is parked as a
-later test `bat/build_frameworks.bat --only audiocpp` compiles it when that test starts.
+Vulkan is the default backend, and both release arms are installed from their zips. The ROCm release arm runs only when asked with `--backend rocm-release`. Its zip is `audiocpp/rocm`, the `-rocblas-test` asset in `frameworks/audiocpp/rocm`. The third arm, a local build against the installed ROCm 10.2, is parked as a later test: `bat/build_frameworks.bat --only audiocpp` compiles it when that test starts.
 
 ## Test page
 
@@ -62,10 +55,7 @@ python -m scripts.tests.cases.audiocpp.audiocpp_backend_compare --case ming3-aud
 - Generated smoke configs contain only the selected model. Existing services on test ports are
   preserved or refused.
 - A single sentence is a compatibility screen, not a quality or ranking benchmark.
-- Supertonic synthesized English, French and Japanese on the Vulkan backend in a one-request
-  check. Its first timing pair against the parked Kokoro packages is recorded in
-  the TTS screen: RTF 0.027 against 0.033, 481 MiB
-  against 694 MiB peak process VRAM.
+- Supertonic synthesized English, French and Japanese on the Vulkan backend in a one-request check.
 
 Editable native model and session options: [server.json](server.json). Model guides:
 [TTS](https://github.com/0xShug0/audio.cpp/blob/v0.9.4/docs/models/ming3_tts.md),
