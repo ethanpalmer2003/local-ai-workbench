@@ -126,14 +126,7 @@ LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
     # v1.0.0 release pin (nightly b12359), kept for A/B against the rolling vulkan build
     "vulkan": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "vulkan", extra_args={}),
     # Unsloth's fork is retired: mainline runs Inkling 2 Mini from the Mainline_Support copy
-    "rocm-lemonade": LlamacppStartupBuild(
-        bin_dir=project_cfg.LLAMACPP_ROCM_LEMONADE_DIR,
-        # The Ryzen iGPU is ROCm1 and reports system RAM as free VRAM. The backend initializes
-        #   every visible device, so it faults while the context is built even when --device limits
-        #   tensor placement. Hiding the iGPU at the HIP level is what makes b1375 load. Index 0 is
-        #   the discrete card in --list-devices order.
-        env={"HIP_VISIBLE_DEVICES": "0"},
-    ),
+    "rocm-lemonade": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_ROCM_LEMONADE_DIR),
     # both RDNA-boosts builds are parked: measured slower than the plain Vulkan default on the 27B pair
     "rocm-rdna": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "rdna/build/bin", extra_args={}),
     "rdna-vulkan": LlamacppStartupBuild(

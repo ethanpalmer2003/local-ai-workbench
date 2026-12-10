@@ -6,7 +6,7 @@ an engine stands on this host. A build or flag stays in the owning guide.
 
 | Engine | Status | As of | Backend here | Evidence | Cause | Revisit |
 | --- | --- | --- | --- | --- | --- | --- |
-| llama.cpp | working |  | Vulkan (default), ROCm (Lemonade build) | both serve. ROCm needs the Ryzen iGPU hidden and loses prefill above 64K |  |  |
+| llama.cpp | working |  | Vulkan (default), ROCm (Lemonade build) | both serve. ROCm loses prefill above 64K |  |  |
 | KoboldCpp | working |  | CPU (nocuda) | serves language practice |  |  |
 | Lemonade Server | working |  | wraps llama.cpp | passed the recorded practice comparison. The row is stale, so re-run it before quoting |  | a re-run of the practice comparison |
 | Strata | working | 2026-12-08, app 0.2.18 | ROCm app | serves the 27B arm and Qwen4 IQ4_XS. On Qwen4 at 128K it decoded 69.1 tok/s against llama.cpp at 45.6 |  |  |

@@ -7,7 +7,7 @@
 - engine: llama.cpp
   status: working
   backends: Vulkan (default), ROCm (Lemonade build)
-  evidence: both serve. ROCm needs the Ryzen iGPU hidden and loses prefill above 64K
+  evidence: both serve. ROCm loses prefill above 64K
   source: scripts/config/llamacpp/BUILDS.md
 - engine: KoboldCpp
   status: working
