@@ -103,6 +103,17 @@ def patch_prompts(
     return saved
 
 
+def patch_image(saved: dict[str, Any], image: str | None) -> dict[str, Any]:
+    """Name the local input image in a synced copy. The tracked workflow keeps the placeholder."""
+    if not image:
+        return saved
+    for node in saved.get("nodes") or []:
+        widgets = node.get("widgets_values_named")
+        if node.get("type") == "LoadImage" and isinstance(widgets, dict) and "image" in widgets:
+            widgets["image"] = image
+    return saved
+
+
 def _text_encoder_ref(graph: dict[str, Any], kind: str, ref: list[Any] | dict[str, Any]) -> str | None:
     """Walk a conditioning reference down to the TextEncode node it came from."""
     if not isinstance(ref, list) or len(ref) != 2:

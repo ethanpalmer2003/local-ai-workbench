@@ -33,11 +33,13 @@ def comfyui_files() -> dict[Path, bytes]:
     negative = local_overlay.setting("video.negative", "") or None
     prompt_append = local_overlay.setting("video.prompt_append", "") or None
     negative_append = local_overlay.setting("video.negative_append", "") or None
+    image = local_overlay.setting("video.image", "") or None
     workflow = source / "video_ltx2_5_i2v_default.json"
     content = workflow.read_bytes()
-    if prompt or negative or prompt_append or negative_append:
+    if prompt or negative or prompt_append or negative_append or image:
         saved = json.loads(content.decode("utf-8"))
         workflow_overrides.patch_prompts(saved, prompt, negative, prompt_append, negative_append)
+        workflow_overrides.patch_image(saved, image)
         content = json.dumps(saved, indent=2, ensure_ascii=False).encode("utf-8")
     files[target / "user/default/workflows" / workflow.name] = content
     return files

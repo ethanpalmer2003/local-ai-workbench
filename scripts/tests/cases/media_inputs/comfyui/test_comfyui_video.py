@@ -126,6 +126,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertTrue(negatives[0].endswith(", watermark"))
         self.assertIn("bad anatomy", negatives[0])
 
+    def test_patch_image_names_the_local_input(self) -> None:
+        saved: dict[str, Any] = {
+            "nodes": [{"id": 9, "type": "LoadImage", "widgets_values_named": {"image": "input.png"}}]
+        }
+        workflow_overrides.patch_image(saved, "real.jpg")
+        self.assertEqual(saved["nodes"][0]["widgets_values_named"]["image"], "real.jpg")
+        workflow_overrides.patch_image(saved, None)
+        self.assertEqual(saved["nodes"][0]["widgets_values_named"]["image"], "real.jpg")
+
     def test_a_shared_text_node_is_only_written_once(self) -> None:
         saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
         graph = workflow(saved, LTXWorkflowOverrides(negative="bad"))

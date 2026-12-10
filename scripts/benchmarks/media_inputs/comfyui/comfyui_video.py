@@ -23,6 +23,7 @@ from scripts.benchmarks.media_inputs.comfyui.video_records import LaunchPlan, Se
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, workflow_timing
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run, write_results
+from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import CONTROL_NAMES, LTXWorkflowOverrides, VAEDecode, VideoVAE, workflow
 from scripts.config.models import api as model_cfg
@@ -357,6 +358,10 @@ def _stage_source(name: str, saved: dict[str, Any], comfy: Path, paths: RunPaths
         if node["type"] == "LoadImage" and node.get("mode", 0) == 0:
             image_name = node["widgets_values_named"]["image"]
             source_image = comfy / "input" / image_name
+            if not source_image.is_file():
+                overlay_image = local_overlay.setting("video.image", "") or ""
+                if overlay_image:
+                    source_image = comfy / "input" / overlay_image
             target_image = paths.temp / image_name
             target_image.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source_image, target_image)

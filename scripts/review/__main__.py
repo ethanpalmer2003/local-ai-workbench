@@ -496,7 +496,11 @@ def touched_gate(
         ("model references", "\n=== MODEL REFERENCE DRIFT ===", model_references.main),
         ("front-end wiring", "\n=== FRONT-END WIRING ===", frontend_wiring.main),
         ("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: network_timeouts.main(python_files)),
-        ("overlay access", "\n=== OVERLAY ACCESS ===", lambda: overlay_access.main(python_files)),
+        (
+            "overlay access",
+            "\n=== OVERLAY ACCESS ===",
+            lambda: overlay_access.main(overlay_access.targets(python_files, existing)),
+        ),
         ("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
         ("private data", "\n=== PRIVATE DATA ===", lambda: privacy_check(existing)),
         ("lint", "\n=== LINT ===", lambda: lint_check(python_files)),

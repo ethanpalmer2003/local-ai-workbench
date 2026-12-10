@@ -30,6 +30,23 @@ class OverlayAccessTests(unittest.TestCase):
         self.assertEqual(self._scan("scripts/config/local_overlay.py", 'os.environ["AI_VOICES_DIR"]\n'), [])
         self.assertEqual(self._scan("scripts/config/project_config.py", "LOCAL_OVERLAY_DIR = DATA_DIR\n"), [])
 
+    def test_workflow_local_image_name_is_reported(self):
+        found = self._scan(
+            "scripts/config/comfyui/workflow.json",
+            '{"nodes": [{"type": "LoadImage", "widgets_values_named": {"image": "private.jpg"}}]}',
+        )
+        self.assertEqual(len(found), 1)
+        self.assertIn("private.jpg", found[0])
+
+    def test_workflow_placeholder_image_is_allowed(self):
+        self.assertEqual(
+            self._scan(
+                "scripts/config/comfyui/workflow.json",
+                '{"nodes": [{"type": "LoadImage", "widgets_values_named": {"image": "input.png"}}]}',
+            ),
+            [],
+        )
+
     def test_other_file_types_are_ignored(self):
         self.assertEqual(self._scan("scripts/config/notes.md", "AI_LOCAL_OVERLAY_DIR and data/local_overlay\n"), [])
 
