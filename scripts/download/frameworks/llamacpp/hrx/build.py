@@ -214,7 +214,7 @@ def stage_candidate(paths: RunPaths) -> Path:
     candidate = paths.temp / "bin"
     probe_source = Path(hrx_tensor_probe.__file__).with_suffix(".cpp")
     if not probe_source.is_file():
-        # the probe source is not tracked. Reuse the built one rather than break the candidate
+        # Reuse the installed probe only if the tracked source beside the benchmark module is missing
         built = HRX_ROOT / "runtime/hrx-tensor-probe.exe"
         if not built.is_file():
             raise RuntimeError(f"Tensor probe source and installed probe are both missing: {probe_source}")

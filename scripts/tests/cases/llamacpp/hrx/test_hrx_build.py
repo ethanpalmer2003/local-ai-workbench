@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe as probe_module
 from scripts.download.frameworks.llamacpp.hrx import build as build_hrx
 from scripts.tests.cases.llamacpp.hrx import hrx_update_validation
 from scripts.tests.shared.model_free import fixture_processes
@@ -16,6 +17,9 @@ from scripts.tests.shared.process_fixtures import exited_process
 
 
 class HrxBuildTests(unittest.TestCase):
+    def test_tensor_probe_source_lives_beside_its_module(self):
+        self.assertTrue(Path(probe_module.__file__).with_suffix(".cpp").is_file())
+
     def test_failed_installed_validation_restores_previous_runtime(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)

@@ -8,7 +8,7 @@
 ## Fix broken engines and models
 Engines, models and tools already in the set that failed when last tried. Diagnosis before new comparisons.
 
-- [ ] Make the latest HRX stack see the GPU: the updated source (hrx-system `e405e153`, rocm-systems `928cad34`, llama.cpp `bef4039`, fixes still drifted/needed) is unbuilt, and the pre-update candidate's `hrx-info` still reports `amdgpu: 0 devices`. Restore the missing `scripts/benchmarks/llamacpp/hrx/hrx_tensor_probe.cpp`, build upstream alone, then run discovery on the new source. Keep `--with-fixes` for a later patched attempt. [HRX limits](../scripts/config/llamacpp/HRX.md). ~3 h
+- [ ] Make the latest HRX stack see the GPU: the upstream-alone build stops in ROCr because upstream enumerates gfx1170-class targets the therock dist has no device library for. Configure ROCr with `TARGET_DEVICES=gfx1101`, build upstream alone, then run discovery on the new source. Fixes still drifted/needed. [HRX limits](../scripts/config/llamacpp/HRX.md). ~3 h
 
 - [ ] Take the two Loom faults upstream, then retry the comparison: (1) `amdf-info` sees `rdna://1` with `Activation: OK` but 0 queue families, so `--list_devices=amdgpu` is empty and `loom-serve rdna://1` dies `NOT_FOUND`. (2) The cached Qwen2.5 0.5B port fails `LOWERING/045` on `task` and `vulkan` alike, proving package and server while isolating port lowering. Evidence: [roster](../scripts/config/shared/inference_engines.yaml). ~2 h
 
