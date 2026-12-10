@@ -12,6 +12,7 @@ from typing import Any
 from scripts.benchmarks.llamacpp.trial import await_http, post_json, stop_server
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
@@ -86,7 +87,7 @@ def _configure(conf: LlamaConfig, args: argparse.Namespace, paths: RunPaths) -> 
         conf.profile,
         extra_args={
             **conf.profile.extra_args,
-            "ctx-size": "8192",
+            "ctx-size": str(contexts.BENCHMARK_SMALL),
             "cache-type-k": "f16",
             "cache-type-v": "f16",
             "batch-size": "512",

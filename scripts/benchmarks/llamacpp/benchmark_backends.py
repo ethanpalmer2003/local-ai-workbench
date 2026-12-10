@@ -13,6 +13,7 @@ from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
@@ -133,7 +134,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--tokens", type=int, default=64)
-    parser.add_argument("--context", type=int, default=8192)
+    parser.add_argument("--context", type=int, default=contexts.BENCHMARK_SMALL)
     parser.add_argument("--cache", choices=("f16", "q8_0"), default="f16")
     args = parser.parse_args()
     if launch_util.llama_server_running():

@@ -20,6 +20,7 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLife
 from scripts.benchmarks.shared.paths import BenchmarkPaths, Outcome, RunPaths
 from scripts.benchmarks.shared.vram import snapshot_dict
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
@@ -182,7 +183,7 @@ def parse_settings() -> argparse.Namespace:
         "--builds", nargs="+", choices=tuple(sorted(cfg.LLAMACPP_BUILDS)), default=["vulkan", "rocm-lemonade"]
     )
     parser.add_argument("--profile", default="inkling")
-    parser.add_argument("--capacity", type=int, default=8192)
+    parser.add_argument("--capacity", type=int, default=contexts.BENCHMARK_SMALL)
     parser.add_argument("--prompt-tokens", type=int, default=0)
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--warmups", type=int, default=2)
