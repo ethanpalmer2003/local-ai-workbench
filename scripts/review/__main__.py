@@ -158,11 +158,11 @@ def timing_contract_check() -> int:
     return 1 if unreviewed else 0
 
 
-def lint_check() -> int:
+def lint_check(paths: list[str] | None = None) -> int:
     """ruff lint: the configured rule set, including the McCabe limit."""
     checker = project_cfg.VENV_DIR / "Scripts" / "ruff.exe"
     result = subprocess.run(
-        [str(checker), "check", "--config", str(project_cfg.BASE_DIR / "pyproject.toml"), "."],
+        [str(checker), "check", "--config", str(project_cfg.BASE_DIR / "pyproject.toml"), *(paths or ["."])],
         cwd=project_cfg.BASE_DIR,
         capture_output=True,
         text=True,
@@ -489,9 +489,9 @@ def touched_gate(
     if deferred and not pushing:
         print(f"[DEFER] to push: {', '.join(sorted(deferred))}", flush=True)
     table = (
-        ("layout", "=== LAYOUT ===", layout.main),
+        ("layout", "=== LAYOUT ===", lambda: layout.scoped(changed)),
         ("local state", "\n=== LOCAL STATE ===", local_state.main),
-        ("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: owned_tokens.main([])),
+        ("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: owned_tokens.main(existing)),
         ("docs", "\n=== DOCUMENTATION ===", lambda: docs.main([])),
         ("model references", "\n=== MODEL REFERENCE DRIFT ===", model_references.main),
         ("front-end wiring", "\n=== FRONT-END WIRING ===", frontend_wiring.main),
@@ -499,7 +499,7 @@ def touched_gate(
         ("overlay access", "\n=== OVERLAY ACCESS ===", lambda: overlay_access.main(python_files)),
         ("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
         ("private data", "\n=== PRIVATE DATA ===", lambda: privacy_check(existing)),
-        ("lint", "\n=== LINT ===", lint_check),
+        ("lint", "\n=== LINT ===", lambda: lint_check(python_files)),
         ("types", "", lambda: scoped_type_check(existing)),
         ("formatting", "\n=== PYTHON FORMATTING ===", lambda: format_check(python_files)),
         ("inventory", "", lambda: inventory_check({}, python_files)),

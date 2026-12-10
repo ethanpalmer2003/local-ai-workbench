@@ -6,7 +6,7 @@
 ## Concise output
 - No greetings or compliments. Start with the answer.
 - Number user-facing lists. Body items are plain numbers, summary items take an `S` prefix, questions a `Q` prefix, and caveats a `C` prefix, each counting from 1 in its own section, so one item can be named unambiguously ("Q1 yes"). Pointer tags stay `[#n]` and always name a body item. Bullets are for notes inside a document, never for a reply.
-- Short lines. State each essential detail once. Explain only non-obvious behavior or required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing.
+- Short lines. State each essential detail once. Explain non-obvious behavior or required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing.
 - Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list each option, and mark the one you recommend. Keep undone work out of the body and summary. A failure names its cause.
 - Every reply ends finished or unfinished, never silent. `Done:` opens the summary only when nothing remains. Anything left undone, blocked or awaiting a choice goes in `#### Questions` with the next step named, so a reply without questions is a claim that the work is finished.
 - Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, and what to do next.
@@ -15,6 +15,7 @@
 
 ## Clarify before acting
 - Ask at once when a request is ambiguous or assumes an invented detail. Never guess intent.
+- Run only what the change justifies. Scope checks and rebuilds to changed paths and direct dependents. Whole-tree runs belong to push.
 - Current is not evidence. Name status-quo bias. Judge function and cost.
 - Prefer the plain form: write the simplest code that solves the problem. Immutability, generics, protocols or helpers nothing exercises are complexity, not quality.
 - Prefer a maintained dependency over a local substitute. Check installed dependencies and the standard library before hand-writing a traversal, and say why if you keep one.
@@ -39,13 +40,13 @@
 - Change, move or remove a model through `python -m scripts.tools.maintenance.model_admin` (`where`, `replace`, `remove`): it edits the owning catalog, regenerates `ids.py`, rewrites references and trashes the weights. [Tools](scripts/tools/README.md).
 - [Folder rules](.agents/FOLDERS.md) own typed bindings, naming and the move checklist. Preserve model identity and shared assets through a move.
 - Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](scripts/tools/maintenance/state_cleanup.py) are the only deletion exception. Empty files and directories may be deleted.
-- Preserve evidence a tracked decision cites and the newest run per capability case. An older run nobody references may move to trash.
+- Preserve evidence a tracked decision cites and the newest run per capability case. Older unreferenced runs may move to trash.
 - Use uv. Interpreter and checks: [checks](.agents/CHECKS.md). Secrets are in `scripts/.env`, Hugging Face data in `data/huggingface/`.
 - Codex under [.agents/CODEX-HARNESS.md](.agents/CODEX-HARNESS.md): a command refusal is a hard stop. Report what must be allowed.
 - Harness behavior: [.agents/HARNESS.md](.agents/HARNESS.md) owns what holds under any harness here, and [DeepSeek](.agents/DEEPSEEK-HARNESS.md) and [Codex](.agents/CODEX-HARNESS.md) keep their own mechanics.
 
 ## Guides and checks
-- One owner per procedure, implementation or document. Every other mention links to it. Budgets and the review list: [notes conventions](.agents/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](notes/GROUPINGS-INDEX.md), which links the owning constant.
-- Less is more in documentation: distracting, duplicated, or stale-unread information costs more than it saves, and the owner cannot check it against their goals. State each fact once, in its owner.
+- One owner per procedure, implementation or document. Every other mention links to it. Budgets and the review list: [notes conventions](.agents/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](notes/GROUPINGS-INDEX.md).
+- Less is more in documentation: duplicated or stale-unread information costs more than it saves. State each fact once, in its owner.
 - Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](.agents/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.
 - Detailed rules: [code](.agents/CODE.md), [checks](.agents/CHECKS.md), [review](.agents/REVIEW.md), [skills](.agents/SKILLS.md). Agent limits: [restrictions](.agents/RESTRICTIONS.md).

@@ -167,3 +167,22 @@ class TrashPathTests(unittest.TestCase):
 
     def test_the_committed_tree_builds_the_trash_path_once(self):
         self.assertEqual(layout.trash_path_issues(), [])
+
+
+class ScopedLayoutTests(unittest.TestCase):
+    def test_structural_changes_take_the_full_audit(self):
+        for paths in ([], ["scripts/config/models/catalog.json"], ["notes/deleted.md"], ["README.md"]):
+            with patch.object(layout, "main", return_value=7) as main:
+                self.assertEqual(layout.scoped(paths), 7)
+            main.assert_called_once()
+
+    def test_a_content_edit_checks_only_its_own_file(self):
+        with (
+            patch.object(layout, "main") as main,
+            patch.object(layout, "owner_issues", return_value=[]) as owner,
+            patch.object(layout, "index_issues", return_value=[]) as index,
+        ):
+            self.assertEqual(layout.scoped(["notes/TODO.md"]), 0)
+        main.assert_not_called()
+        owner.assert_called_once()
+        index.assert_called_once()

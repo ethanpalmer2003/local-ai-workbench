@@ -678,7 +678,7 @@ def ignored_indexed(root: Path | None = None) -> list[str]:
     return sorted(item for item in result.stdout.split("\0") if item)
 
 
-def index_issues(root: Path | None = None) -> list[str]:
+def index_issues(root: Path | None = None, paths: list[str] | None = None) -> list[str]:
     """The index carries every `scripts.*` import it names, and no file an ignore rule covers.
 
     A file that exists here but not in the commit can satisfy an import while proving nothing about a
@@ -688,6 +688,8 @@ def index_issues(root: Path | None = None) -> list[str]:
     indexed = indexed_files(directory)
     issues = [f"{path}: indexed but matches an ignore rule; never force it in" for path in ignored_indexed(directory)]
     for path in sorted(indexed):
+        if paths is not None and path not in paths:
+            continue
         if not path.endswith(".py"):
             continue
         try:
@@ -700,6 +702,39 @@ def index_issues(root: Path | None = None) -> list[str]:
             if not resolves_module(module, indexed)
         )
     return issues
+
+
+def scoped(paths: list[str]) -> int:
+    """Commit-level layout: per-file checks for the change, full audit when structure moved.
+
+    Folder caps, naming, and placement of unchanged files cannot newly fail from a content edit, so
+    they wait for push. A config, root, added, or deleted path can move those invariants, so it
+    takes the full audit here.
+    """
+    base = project_cfg.BASE_DIR
+    structural = not paths or any(
+        Path(path).parent == Path(".")
+        or path.startswith("scripts/config/")
+        or path in {"pyproject.toml", ".gitattributes", ".agents/FOLDERS.md"}
+        or not (base / path).is_file()
+        for path in paths
+    )
+    if structural:
+        return main()
+    files = [base / path for path in paths if (base / path).is_file()]
+    issues: list[str] = []
+    for path in files:
+        issues += owner_issues(path)
+        if path.suffix == ".bat":
+            issues += batch_issues(path, path.read_text(encoding="utf-8-sig"))
+    py_paths = [path.relative_to(base).as_posix() for path in files if path.suffix == ".py"]
+    issues += index_issues(paths=py_paths)
+    for issue in issues[:MAX_REPORTED]:
+        print(f"[FAIL] {issue}")
+    if len(issues) > MAX_REPORTED:
+        print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
+    print(f"[{'FAIL' if issues else 'OK'}] Layout: {len(files)} changed file(s), {len(issues)} issues")
+    return int(bool(issues))
 
 
 def main() -> int:

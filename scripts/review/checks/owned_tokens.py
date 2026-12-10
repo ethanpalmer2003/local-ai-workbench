@@ -94,12 +94,13 @@ def findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) -
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="print the single-owner table and stop")
+    parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python and batch file)")
     args = parser.parse_args(argv)
     if args.list:
         for rule in RULES:
             print(f"{rule.token}: {', '.join(sorted(rule.owners))} ({rule.reason})")
         return 0
-    problems = findings()
+    problems = findings([Path(path) for path in args.paths] or None)
     for token, relative, line in problems:
         owners = ", ".join(sorted(next(rule for rule in RULES if rule.token == token).owners))
         print(f"[FAIL] {token!r} appears in {relative}:{line}; owner is {owners}")
