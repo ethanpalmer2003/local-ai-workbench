@@ -15,9 +15,10 @@
 
 ## Clarify before acting
 - Ask at once when a request is ambiguous or assumes an invented detail. Never guess intent.
+- Current is not evidence. Name status-quo bias. Judge function and cost.
 - Prefer the plain form: write the simplest code that solves the problem. Immutability, generics, protocols or helpers nothing exercises are complexity, not quality.
 - Prefer a maintained dependency over a local substitute. Check installed dependencies and the standard library before hand-writing a traversal, and say why if you keep one.
-- When a problem needs the user's judgment, put it in [TODO](notes/TODO.md) with options and start the next item.
+- When a problem needs user judgment, put it in [TODO](notes/TODO.md) with options and start the next item.
 
 ## Work and permissions
 - Routine reads, Git status/diff/log, static checks and task-owned runs under five minutes are allowed.
@@ -28,7 +29,7 @@
 - A failed step names its root cause and the guard that stops it repeating. A routine operation that needs hand edits across layers is a failure, not a long task. Process failures: [failure modes](.agents/FAILURES.md).
 - A convoluted command that will run again becomes a repo tool, with a test and a README line. A command used once stays in `runs/state/temp` and is deleted.
 - A published artifact is downloaded, not rebuilt. Check the published pack for the tensor or quant before writing a converter.
-- A broken or blocked claim names the date and the version or commit it was measured on, so a reader can tell live faults from stale ones.
+- A broken or blocked claim names date and version or commit measured on, so a reader can tell live faults from stale ones.
 - Each invocation uses its current tool policy. Earlier approval does not change later defaults.
 - Before native/GPU work or servers, state execution context via `scripts.launchers.runtime.execution_context` and record it beside the evidence.
 - Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only processes a run started and never stop an unrelated session. Port policy: [shared launcher helpers](scripts/launchers/shared/README.md).

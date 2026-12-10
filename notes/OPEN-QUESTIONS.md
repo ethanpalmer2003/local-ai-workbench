@@ -1,6 +1,6 @@
 # Open questions
 
-Decisions not yet made, grouped by area. Settled principles keep their reasons in [resolved
+Settled principles keep their reasons in [resolved
 questions](OPEN-QUESTIONS-RESOLVED.md). A niche question, once resolved, is removed everywhere.
 Agreed work lives in [TODO](TODO.md).
 
@@ -29,7 +29,6 @@ Agreed work lives in [TODO](TODO.md).
   patterns legitimately chain calls this repo defines. Options: keep report-only and review candidates by
   hand, fail the gate on new candidates over a stated depth, or drop the screen.
   [Nested calls](../scripts/review/checks/nested_calls.py).
-- A decision that would change work is added here with its options.
 
 ## Superseded
 
@@ -50,7 +49,6 @@ Windows is the only supported host, so anything that needs another operating sys
   Linux host with ROCm and publish no Windows route. EXL2/EXL3 weights are not GGUF. Each row carries
   the date its claim was read in [the engine roster](../scripts/config/shared/inference_engines.yaml).
   Re-read the upstream install page when a release is newer than that date.
-- **Nothing else is known to be blocked.** A test or launcher that names a platform limit adds the entry here with its evidence.
 
 ### Model availability
 
