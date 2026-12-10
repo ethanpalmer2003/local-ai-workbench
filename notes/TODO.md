@@ -32,8 +32,6 @@ Working engines and models measured for quality, speed, or accuracy. Not failure
 
 - [ ] Regenerate the Q2_K and Q4_K_M encoder clip pair (the saved 5 s clips were pruned, timing and peak effectively equal), then judge which keeps. ~15 min to judge once clips exist
 
-- [ ] Measure Qwen4 at repo context with the combined drafter: `qwen4-repo` (128K) on ngram-heavy code, `draft-mtp,ngram-mod` on against off, both engines. The 32768 step is gone, and the 32K fresh-prose pair picked llama.cpp (45.4 against 40.7) with ngram making no drafts there. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~45 min
-
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 

@@ -21,6 +21,16 @@ wall-clock for the work described, not the TODO estimates.
   the tensor probe `.cpp` was never tracked (the prebuilt runtime exe remains).
   The gap is the upstream HRX Windows runtime path, so a local rebuild cannot
   clear it until upstream Windows validation lands. TODO item stands.
+- 2026-12-10 Qwen4 repo context + drafter (llama.cpp `qwen4-repo`, capacity
+  131072 confirmed): long generation current (`draft-mtp,ngram-mod`) 80.6 tok/s
+  at 0.94 acceptance against mtp-only 71.7 at 0.92 and legacy ngram 74.5.
+  Ngram-heavy rewrite copy: current 80.7 tok/s against mtp-only 72.9. Repo arm
+  is usable now that the 32768 step is gone, and the shipped drafter adds
+  about 11-13% over MTP-only on both workloads. Rewrite grading failed in
+  every arm because the model echoes reference files past the workload
+  256-token cap instead of returning only the function, so decode stands
+  but correctness does not. Strata 128K standing is the existing ladder
+  (69.1 tok/s) in llamacpp TUNING.
 - 2026-12-10 suite input cache design: do not build. Hashing each class source
   plus its imported modules and skipping unchanged classes would save mainly
   full-suite runs (54 s measured), which the scoped selector plus push reuse
