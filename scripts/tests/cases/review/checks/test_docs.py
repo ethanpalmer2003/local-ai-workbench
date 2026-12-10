@@ -336,7 +336,7 @@ class HubSiblingTests(unittest.TestCase):
 class RunningListTests(unittest.TestCase):
     def test_a_regrouped_todo_loses_its_depth_and_its_empty_section_is_named(self):
         text = (
-            "# TODO\n\n- intro\n\n## Broken now\nDescription.\n\n- [ ] one ~1 h\n\n"
+            "# TODO\n\n- intro\n\n## Fix broken engines and models\nDescription.\n\n- [ ] one ~1 h\n\n"
             "### Stray section\n\n- [ ] two ~1 h\n\n## Empty\nDescription only.\n\n## Next\n\n- [ ] three ~1 h\n"
         )
         issues = docs.running_list_issues("notes/TODO.md", text)
@@ -353,12 +353,12 @@ class RunningListTests(unittest.TestCase):
         self.assertEqual(docs.running_list_issues("scripts/tests/notes/OUTCOMES.md", text), [])
 
     def test_an_unknown_todo_section_is_reported(self):
-        text = "# TODO\n\n## Broken now\nDescription.\n\n- [ ] one ~1 h\n\n## Waiting on a release\n- [ ] two\n"
+        text = "# TODO\n\n## Fix broken engines and models\nDescription.\n\n- [ ] one ~1 h\n\n## Waiting on a release\n- [ ] two\n"
         issues = docs.running_list_issues("notes/TODO.md", text)
         self.assertTrue(any("Waiting on a release: unknown TODO section" in issue for issue in issues), issues)
 
     def test_a_well_formed_todo_passes(self):
-        text = "# TODO\n\n## Broken now\nDescription.\n\n- [ ] one ~1 h\n\n## Unattended\nDescription.\n\n- [ ] two\n"
+        text = "# TODO\n\n## Fix broken engines and models\nDescription.\n\n- [ ] one ~1 h\n\n## Work on my own code\nDescription.\n\n- [ ] two\n"
         self.assertEqual(docs.running_list_issues("notes/TODO.md", text), [])
 
 

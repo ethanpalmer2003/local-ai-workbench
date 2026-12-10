@@ -543,12 +543,10 @@ MAX_RUNNING_LIST_DEPTH = {"notes/TODO.md": 2}
 # the categories are deliberate: a new one edits this list, and a stray heading never lands silently
 TODO_SECTIONS = frozenset(
     {
-        "Broken now",
-        "Needs your input",
-        "Needs research",
-        "Testing (needs model runs)",
-        "Unattended",
-        "Nice to have, deferred",
+        "Fix broken engines and models",
+        "Add or screen engines and models",
+        "Measure engines and models",
+        "Work on my own code",
     }
 )
 

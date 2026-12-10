@@ -23,13 +23,13 @@ class WorkQueueRegistryTests(unittest.TestCase):
         engine_states = by_path["scripts/config/shared/inference_engines.yaml"].states
         for item in (*inference_engines.EngineStatus, *inference_engines.EngineWait):
             self.assertIn(item.value, engine_states)
-        self.assertIn("Broken now", by_path["notes/TODO.md"].states)
+        self.assertIn("Fix broken engines and models", by_path["notes/TODO.md"].states)
         self.assertIn("Guarded", by_path[".agents/FAILURES.md"].states)
 
     def test_needs_classifies_every_section(self):
         by_path = {queue.path: queue for queue in work_queues.queues()}
-        self.assertIn("Unattended: self", by_path["notes/TODO.md"].needs)
-        self.assertIn("Testing (needs model runs): authorization", by_path["notes/TODO.md"].needs)
+        self.assertIn("Work on my own code: self", by_path["notes/TODO.md"].needs)
+        self.assertIn("Measure engines and models: authorization", by_path["notes/TODO.md"].needs)
         self.assertIn("Unresolved: decision", by_path["notes/OPEN-QUESTIONS.md"].needs)
         self.assertEqual(by_path["scripts/config/shared/deferred.yaml"].needs, "external condition")
         for queue in work_queues.queues():

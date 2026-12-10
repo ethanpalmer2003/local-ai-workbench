@@ -40,11 +40,10 @@ NEEDS = (SELF, AUTHORIZATION, DECISION, EXTERNAL)
 #   so a renamed or new section fails until it is classified here
 SECTION_NEEDS: dict[str, dict[str, str]] = {
     "notes/TODO.md": {
-        "Broken now": AUTHORIZATION,
-        "Needs research": SELF,
-        "Testing (needs model runs)": AUTHORIZATION,
-        "Unattended": SELF,
-        "Nice to have, deferred": AUTHORIZATION,
+        "Fix broken engines and models": AUTHORIZATION,
+        "Add or screen engines and models": AUTHORIZATION,
+        "Measure engines and models": AUTHORIZATION,
+        "Work on my own code": SELF,
     },
     ".agents/FAILURES.md": {"Guarded": SELF, "Unguarded": SELF},
     "notes/OPEN-QUESTIONS.md": {"Unresolved": DECISION, "Superseded": SELF, "Deferred": EXTERNAL},
