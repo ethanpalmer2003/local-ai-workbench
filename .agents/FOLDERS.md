@@ -29,7 +29,7 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 | `trash/` | Moved-out files. The only removal path for nonempty data |
 | `.venv/` | The interpreter |
 | `state/` | Logs, caches, generated reports, app state |
-| `runs/benchmarks/`, `runs/tests/` | Run evidence and temp workspaces |
+| `runs/benchmarks/`, `runs/tests/` | Run evidence and temp workspaces. Evidence runs sit at `<root>/<area>/<case>/<outcome>/<epoch-id>/`: the epoch leaf sorts chronologically, and [`cleanup.py`](../scripts/tools/maintenance/cleanup.py) owns retention |
 | `scripts/.env` | Local credentials |
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool caches live under `runs/state/cache/pytest` and `runs/state/cache/ruff` `__pycache__/` stays beside sources.

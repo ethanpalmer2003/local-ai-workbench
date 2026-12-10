@@ -13,7 +13,6 @@ Agreed work lives in [TODO](TODO.md).
   shell as the agent's user to prove. An ACL that allows only named subpaths, which is narrower but needs the
   same proof. Or keep the guard as the only rule and accept that another harness can walk those trees. The
   first two change permissions on 320 GB, so the decision comes first.
-- **How a run should be laid out on disk.** A run currently sits at `<root>/<area>/<case>/<outcome>/<epoch-id>/`, while the trash uses `YYYY-MM-DD` folders. Options: a date folder per run (`.../<outcome>/<YYYY-MM-DD>/<id>/`) so retention reads as calendar time and a whole day prunes at once. A build folder keyed on the engine commit (`.../<commit>/<id>/`) so a comparison across builds sits together and a superseded build is one folder. Or keep the flat shape and let `cleanup.py` own the rule, which is what happens today. Either change moves every new run path. Historical paths stay because a tracked document may cite them.
 - **Making parking follow the host.** A parking record states why this machine parks something: a raw hardware
   shortfall such as Drama 3, an OS or GPU-vendor limit such as the Linux-only ExLlama engines, or a measured loss
   such as the RDNA builds. The registry assumes Windows on one AMD card, so a reader on another host cannot tell
