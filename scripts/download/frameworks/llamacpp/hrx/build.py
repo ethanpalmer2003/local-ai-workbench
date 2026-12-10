@@ -169,6 +169,8 @@ def configure(cmake: str, paths: RunPaths) -> None:
 
 def build(paths: RunPaths, jobs: int) -> None:
     ensure_wkmi()
+    if fixes.ensure(required_only=True):
+        raise RuntimeError("A required HRX fix could not be applied; see the messages above")
     for name in ("rocr", "hrx", "llamacpp"):
         directory = HRX_ROOT / "build" / name
         if message := stale_cache_message(directory):

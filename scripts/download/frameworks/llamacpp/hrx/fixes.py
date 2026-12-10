@@ -36,6 +36,7 @@ class Fix:
     marker: str
     patch: Path
     reason: str
+    required: bool = False
 
 
 def roots() -> dict[str, Path]:
@@ -54,6 +55,7 @@ def records() -> tuple[Fix, ...]:
             marker=str(item["marker"]),
             patch=FIXES_DIR / str(item["patch"]),
             reason=str(item["reason"]),
+            required=bool(item.get("required", False)),
         )
         for item in raw
     )
@@ -85,10 +87,12 @@ def apply(fix: Fix) -> None:
         raise updater.UpdateError(f"Fix {fix.identity} failed to apply: {result.stderr.strip()}")
 
 
-def ensure() -> int:
+def ensure(required_only: bool = False) -> int:
     """Apply every fix that is still needed. Return the count that could not be applied."""
     failures = 0
     for fix in records():
+        if required_only and not fix.required:
+            continue
         current = state(fix)
         if current is FixState.APPLIED:
             print(f"[OK] fix {fix.identity}: already present")

@@ -1,0 +1,15 @@
+diff --git a/projects/rocr-runtime/runtime/hsa-runtime/image/blit_src/CMakeLists.txt b/projects/rocr-runtime/runtime/hsa-runtime/image/blit_src/CMakeLists.txt
+index cd5a5037..700511cf 100644
+--- a/projects/rocr-runtime/runtime/hsa-runtime/image/blit_src/CMakeLists.txt
++++ b/projects/rocr-runtime/runtime/hsa-runtime/image/blit_src/CMakeLists.txt
+@@ -75,6 +75,10 @@ function(gen_kernel_bc TARGET_ID INPUT_FILE OUTPUT_FILE)
+     "-O2 -x cl -Xclang -finclude-default-header -cl-denorms-are-zero -cl-std=CL2.0
+     -target amdgcn-amd-amdhsa -mcpu=${TARGET_ID} -mcode-object-version=4 ${WIN_CL_COMPILE_OPTION}
+     -o ${OUTPUT_FILE} ${INPUT_FILE}")
++  get_filename_component(_clang_dir ${clang_path} DIRECTORY)
++  if(EXISTS ${_clang_dir}/../amdgcn/bitcode)
++    list(APPEND CLANG_ARG_LIST --rocm-device-lib-path=${_clang_dir}/../amdgcn/bitcode)
++  endif()
+ 
+   ## Add custom command to produce a code object file.
+   ## This depends on the kernel source file & compiler.

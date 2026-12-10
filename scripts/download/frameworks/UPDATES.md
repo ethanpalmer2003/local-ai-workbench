@@ -48,7 +48,7 @@ python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install --wit
 ```
 
 - Source update: clean checkouts fast-forward. Dirty/local commits require review/merge. Preserve patches under `runs/state/llamacpp/hrx/source-patches/`.
-- ROCr: `-DTARGET_DEVICES=gfx1101` only. Therock lacks device libraries for upstream's newer targets.
+- ROCr blit bitcode needs the registry's `rocm-device-lib-path` fix. Therock clang misses gfx1170-class libraries by automatic search.
 - Build: merge/build/validate/install with rollback. Omit `--install` for a staged candidate. `--validate-only` reuses build output. `--with-fixes` applies the registry. Default tests upstream alone. Runtime checks are live work.
 - Restore checkpoints with `scripts.download.frameworks.llamacpp.hrx.prepare`. [evidence/limits](../../config/llamacpp/HRX.md).
 - AMD ROCm nightly index: https://nightly.repo.amd.com/rocm/core/tarball/ . No automatic SDK install.

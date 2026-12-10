@@ -16,6 +16,15 @@
     "reason": "MSVC leaves M_PI out of <cmath> without the define, and the rope dispatch headers use it."
   },
   {
+    "id": "rocm-device-lib-path",
+    "repository": "rocm-systems",
+    "marker_file": "projects/rocr-runtime/runtime/hsa-runtime/image/blit_src/CMakeLists.txt",
+    "marker": "rocm-device-lib-path",
+    "patch": "rocm-device-lib-path.patch",
+    "reason": "therock clang misses device libraries for gfx1170-class targets by automatic ROCm search, so ROCr blit bitcode passes the bitcode dir beside clang explicitly",
+    "required": true
+  },
+  {
     "id": "llamacpp-op-params-fallback",
     "repository": "llama.cpp",
     "marker_file": "ggml/src/ggml-hrx/graph/graph-diagnostics.cpp",
