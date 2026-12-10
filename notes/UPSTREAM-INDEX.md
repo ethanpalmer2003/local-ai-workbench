@@ -13,8 +13,7 @@ when none was recorded.
 | Upstream | Tested on | Symptom on this machine | Local response | Owner |
 | --- | --- | --- | --- | --- |
 | KoboldCpp Lite | 1.125.1, 2026-11-25 | Speech arrives whole, so audio cannot play while the reply generates | Proxy patches the Lite page at request time. Two reviewable variants, no pull request | [patch guide](../scripts/launchers/koboldcpp/patches/README.md), [proxies](../scripts/launchers/PROXIES.md) |
-| Parakeet.cpp | undated | Vulkan streaming crashes here | Streaming disabled. The CPU adapter carries paced capture. Retest after a build change | [guide](../scripts/launchers/asr/PARAKEET.md) |
-| NeMo-Speech.cpp | undated | Startup exits here with `GGML_ASSERT(ne1 == ne11) failed` in the CPU graph while Vulkan reports a rnnt head | Candidate engine only. Practice uses Qwen3-ASR | [evaluation](asr/ASR-EVALUATION.md) |
+| Parakeet.cpp | 0.6.1, 2026-12-09 | Vulkan streaming crashes here | Streaming disabled. The CPU adapter carries paced capture. Retest after a build change | [guide](../scripts/launchers/asr/PARAKEET.md) |
 | AudioCpp Nemotron | undated | Japanese streaming closes or resets despite `ja-JP` | Candidate engine only. Practice uses another backend. Retest after a build change | [evaluation](asr/ASR-EVALUATION.md) |
 | Lemonade Kokoro | undated | Recipe maps French and Japanese wrongly although its espeak data ships both | Needs a corrected recipe in its own config. No rebuild planned, revisit with one | Lemonade config |
 | KoboldCpp Kokoro | undated | Empty Japanese WAV, English fallback elsewhere: the build embeds one phonemizer | Needs a build embedding another phonemizer. Revisit with one | KoboldCpp build |
@@ -34,7 +33,7 @@ when none was recorded.
 | ComfyUI custom node fetch | 2026-11-15 retry | A large node repository stops mid-transfer: `RPC failed; curl 18`, `early EOF`, `fetch-pack: invalid index-pack output`, so the update does not land | Rerun the updater. It runs attached now and reports a failure as `CHECK FAILED`. A shallow clone or a larger `http.postBuffer` is the fallback | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | rocm-sdk wheels | 2026-12-09 SDK 10.2 | A DLL moves between packages. Some targets lack MIOpen/rocBLAS | Installer copies the DLL. Launch skips absent paths | vendor installer, [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | Triton with INT8-Fast-ROCM | undated | The backend crashes the server with that node | Backend stays off | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
-| ROCm torch | undated | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
+| ROCm torch | torch 2.13.0+rocm10.1, 2026-12-09 basic ops clean | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | sageattention wheel | 2026-12-09 static | Rebuilt wheels keep one version, so pip skips them | Updater force-reinstalls | vendor updater |
 
 The ComfyUI install self-updates and is never edited locally. See its
