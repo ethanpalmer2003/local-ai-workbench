@@ -545,7 +545,7 @@
     {
       "category": "images",
       "group": "comfyui",
-      "label": "comfyui/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth",
+      "label": "comfyui/ltx-2.5-upscaler-x2-unsloth",
       "filename": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
       "in_use": true,
@@ -567,6 +567,18 @@
         "projector",
         "multilingual"
       ],
+      "source_page": null
+    },
+    {
+      "category": "images",
+      "group": "comfyui",
+      "label": "comfyui/ltx-2.5-video-vae-bf16",
+      "filename": "vae/ltx-2.5-video-vae-bf16.safetensors",
+      "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors",
+      "in_use": false,
+      "notes": "Lightricks diffusion video VAE (DiffVAE), kept beside the conv VAE for a head-to-head decision. Not the workflow default.",
+      "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
+      "roles": [],
       "source_page": null
     }
   ]
