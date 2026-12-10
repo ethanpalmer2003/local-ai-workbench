@@ -47,6 +47,16 @@ class OverlayAccessTests(unittest.TestCase):
             [],
         )
 
+    def test_batch_env_read_is_reported(self):
+        found = self._scan("bat/example.bat", "set X=%AI_LOCAL_OVERLAY_DIR%\n")
+        self.assertEqual(len(found), 1)
+        self.assertIn("AI_LOCAL_OVERLAY_DIR", found[0])
+
+    def test_yaml_env_read_is_reported(self):
+        found = self._scan("scripts/config/example.yaml", "root: AI_VOICES_DIR\n")
+        self.assertEqual(len(found), 1)
+        self.assertIn("AI_VOICES_DIR", found[0])
+
     def test_other_file_types_are_ignored(self):
         self.assertEqual(self._scan("scripts/config/notes.md", "AI_LOCAL_OVERLAY_DIR and data/local_overlay\n"), [])
 

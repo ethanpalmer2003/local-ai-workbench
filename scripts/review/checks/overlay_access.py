@@ -18,6 +18,7 @@ SELF_REFERENTIAL = {
     "scripts/tests/cases/shared/tools/test_local_overlay.py",
 }
 PLACEHOLDER_IMAGE = "input.png"
+TEXT_SUFFIXES = frozenset({".bat", ".yaml", ".yml", ".toml", ".ini", ".js", ".cjs", ".ts", ".txt", ".kcpps"})
 ENV_READS = ("AI_LOCAL_OVERLAY_DIR", "AI_VOICES_DIR")
 ATTRIBUTE_READS = (".LOCAL_OVERLAY_DIR", ".VOICES_DIR")
 
@@ -28,7 +29,7 @@ def workflow_files(paths: list[str]) -> list[str]:
 
 
 def targets(python_files: list[str], changed: list[str]) -> list[str]:
-    return [*python_files, *workflow_files(changed)]
+    return [*python_files, *workflow_files(changed), *(p for p in changed if Path(p).suffix in TEXT_SUFFIXES)]
 
 
 def _workflow_image_issues(base: Path, path: str) -> list[str]:
@@ -50,6 +51,19 @@ def _workflow_image_issues(base: Path, path: str) -> list[str]:
     return found
 
 
+def _env_read_issues(base: Path, path: str, quoted_only: bool) -> list[str]:
+    text = (base / path).read_text(encoding="utf-8", errors="ignore")
+    found = []
+    for name in ENV_READS:
+        hit = (f'"{name}"' in text or f"'{name}'" in text) if quoted_only else (name in text)
+        if hit:
+            found.append(f"{path}: reads {name}. Call local_overlay instead")
+    for attribute in ATTRIBUTE_READS:
+        if attribute in text:
+            found.append(f"{path}: reads {attribute} directly. Call local_overlay instead")
+    return found
+
+
 def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[str]:
     """Tracked modules that resolve an overlay path without going through the owner module."""
     base = root or project_cfg.BASE_DIR
@@ -59,17 +73,14 @@ def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[st
         if path.startswith("scripts/config/comfyui/") and path.endswith(".json"):
             found.extend(_workflow_image_issues(base, path))
             continue
-        if not path.startswith("scripts/") or not path.endswith(".py"):
-            continue
         if path in SELF_REFERENTIAL or path == DECLARES_PATHS:
             continue
-        text = (base / path).read_text(encoding="utf-8", errors="ignore")
-        for name in ENV_READS:
-            if f'"{name}"' in text or f"'{name}'" in text:
-                found.append(f"{path}: reads {name}; call local_overlay instead")
-        for attribute in ATTRIBUTE_READS:
-            if attribute in text:
-                found.append(f"{path}: reads {attribute} directly; call local_overlay instead")
+        if Path(path).suffix in TEXT_SUFFIXES:
+            found.extend(_env_read_issues(base, path, quoted_only=False))
+            continue
+        if not path.startswith("scripts/") or not path.endswith(".py"):
+            continue
+        found.extend(_env_read_issues(base, path, quoted_only=True))
     return found
 
 
@@ -77,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
     args = parser.parse_args(argv)
-    found = issues(paths=check_targets(args.paths, (".py", ".json")))
+    found = issues(paths=check_targets(args.paths, (".py", ".json", *TEXT_SUFFIXES)) if args.paths else None)
     for issue in found:
         print(f"[FAIL] {issue}")
     if not found:

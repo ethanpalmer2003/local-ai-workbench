@@ -158,7 +158,7 @@ class GateScopeTests(unittest.TestCase):
         # a personal name may ride in any file type, so the privacy scan never narrows to Python
         self.assertEqual(
             touched_sections(["bat/checks/test_full.bat"]),
-            {"layout", "docs", "single-owner tokens", "private data", "package markers"},
+            {"layout", "docs", "single-owner tokens", "private data", "package markers", "overlay access"},
         )
 
     def test_a_python_edit_adds_the_code_sections(self):
