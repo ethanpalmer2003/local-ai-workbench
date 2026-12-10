@@ -29,7 +29,7 @@ Three homes, picked by who owns the meaning rather than by file type:
 - **Data file** when rows carry their own per-row values no code can derive, so the file *is* the
   record: `models/catalog.json`, `shared/inference_engines.yaml`, `shared/deferred.yaml`.
 - **Native config** when another program reads the file and would reject anything else:
-  `audiocpp/server.json`, `strata/qwen4.json`, `coding_agents/pi/lens.json`,
+  `audiocpp/server.json`, `strata/strata.json`, `coding_agents/pi/lens.json`,
   `comfyui/workflows/*.json`. Never convert these to another format.
 
 YAML over JSON only when a human edits it by hand and a comment earns its place. A large array of

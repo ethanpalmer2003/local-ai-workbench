@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import secrets
 import subprocess
 import time
 from dataclasses import dataclass
@@ -37,6 +36,30 @@ class StrataConnection:
         return f"http://127.0.0.1:{self.port}/v1"
 
 
+LOCAL_API_KEY = "notanapikey"
+
+
+def _config_entries(file: Path, data: dict[str, Any]) -> list[tuple[Path, dict[str, Any]]]:
+    """One connection per entry: a merged file expands to generated per-model files beside it."""
+    if not isinstance(data.get("models"), dict):
+        return [(file, data)]
+    shared_value = data.get("shared")
+    shared: dict[str, Any] = shared_value if isinstance(shared_value, dict) else {}
+    entries = []
+    for model_key, entry in data["models"].items():
+        if not isinstance(entry, dict):
+            continue
+        merged: dict[str, Any] = dict(shared)
+        merged.update(entry)
+        merged.setdefault("api_key", LOCAL_API_KEY)
+        generated = file.parent / f"{model_key}.json"
+        text = json.dumps(merged, indent=1) + "\n"
+        if not generated.is_file() or generated.read_text(encoding="utf-8") != text:
+            generated.write_text(text, encoding="utf-8")
+        entries.append((generated, merged))
+    return entries
+
+
 def saved_connections(config_path: Path | None = None) -> list[StrataConnection]:
     if config_path is None and cfg.STRATA_SERVICE.config_path.is_file():
         config_path = cfg.STRATA_SERVICE.config_path
@@ -61,15 +84,19 @@ def saved_connections(config_path: Path | None = None) -> list[StrataConnection]
                 raise FileNotFoundError(f"Strata configuration not found: {file}")
             continue
         data = paths.load_json(file)
-        aliases = data.get("aliases") or []
-        if (
-            not config_path
-            and cfg.STRATA_SERVICE.model not in aliases
-            and data.get("model_name") != cfg.STRATA_SERVICE.model_name
-        ):
-            continue
-        key = os.environ.get("STRATA_API_KEY") or data.get("api_key") or ""
-        connections.append(StrataConnection(file, data, int(data.get("port") or cfg.STRATA_SERVICE.port), key))
+        for entry_path, entry in _config_entries(file, data):
+            aliases = entry.get("aliases") or []
+            if (
+                not config_path
+                and cfg.STRATA_SERVICE.model not in aliases
+                and entry.get("model_name") != cfg.STRATA_SERVICE.model_name
+            ):
+                continue
+            entry.setdefault("api_key", LOCAL_API_KEY)
+            key = os.environ.get("STRATA_API_KEY") or entry.get("api_key") or LOCAL_API_KEY
+            connections.append(
+                StrataConnection(entry_path, entry, int(entry.get("port") or cfg.STRATA_SERVICE.port), key)
+            )
     if not connections:
         raise FileNotFoundError("No saved Strata model configuration. Prepare the model in Strata or pass --config.")
     return connections
@@ -160,7 +187,7 @@ def running_connection(
 def prepare_backend(connection: StrataConnection) -> StrataConnection:
     if any(connection.config.get(key) for key in ("mcp_servers", "mcpServers")):
         raise ValueError("Strata config contains MCP servers. Use --config with a backend-only native config.")
-    key = os.environ.get("STRATA_API_KEY") or secrets.token_hex(32)
+    key = os.environ.get("STRATA_API_KEY") or LOCAL_API_KEY
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     return StrataConnection(connection.config_path, connection.config, cfg.STRATA_SERVICE.port, key)
 
@@ -176,6 +203,12 @@ def start_backend(connection: StrataConnection, log_file: Path | None = None) ->
     if str(connection.config.get("backend", "")).lower() == "hip":
         # the config's `gpu` is an ordinal. Hiding the iGPU makes the discrete card the only HIP device
         engine_env.setdefault("HIP_VISIBLE_DEVICES", str(gpu_selection.rocm_peer_index()))
+    target_dir = project_cfg.component("strata").generated_dir / "configs"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / f"{connection.config.get('model_name') or connection.config_path.stem}.json"
+    target.write_text(
+        json.dumps({**connection.config, "api_key": connection.api_key}, indent=1) + "\n", encoding="utf-8"
+    )
     return launch_util.launch_process(
         [
             str(python),
@@ -183,7 +216,7 @@ def start_backend(connection: StrataConnection, log_file: Path | None = None) ->
             "--engine",
             "strata",
             "--config",
-            str(paths.materialize(connection.config_path, folder="strata")),
+            str(target),
             "--host",
             "127.0.0.1",
             "--port",
@@ -264,7 +297,9 @@ def main(argv: list[str] | None = None) -> None:
         connections = [with_context(saved, args.context) for saved in connections]
     connection, model = running_connection(connections, args.context)
     if connection is None:
-        connection = max(connections, key=lambda saved: saved.config_path.stat().st_mtime_ns)
+        connection = next(
+            (saved for saved in connections if saved.config.get("model_name") == cfg.STRATA_SERVICE.model_name), None
+        ) or max(connections, key=lambda saved: saved.config_path.stat().st_mtime_ns)
     process = None
     try:
         if model is None:

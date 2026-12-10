@@ -1,0 +1,79 @@
+{
+  "shared": {
+    "cwd": "{AI_ROOT}/frameworks/Strata/control",
+    "log": "{AI_ROOT}/runs/state/strata/pi-engine.log",
+    "lib_dirs": [],
+    "port": 18501,
+    "parallel": 1,
+    "backend": "hip",
+    "gpu": 0,
+    "gpus_asked": true,
+    "host": "127.0.0.1",
+    "open_browser": false
+  },
+  "models": {
+    "qwen4": {
+      "exe": "component:strata-q4-lite",
+      "args": [
+        "--pack",
+        "{AI_ROOT}/data/huggingface/models/strata/packs/qwen4-35b-a3b-iq4xs",
+        "--native",
+        "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/trunk40-iq4xs.gguf",
+        "--native-dense-gguf",
+        "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/trunk40-iq4xs.gguf",
+        "--ple-gguf",
+        "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+        "--expert-profile",
+        "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/expert-profile-40x256.bin",
+        "--expert-cache",
+        "auto",
+        "--prefill",
+        "4096",
+        "--vram-reserve-mib",
+        "1024",
+        "--kv",
+        "int8",
+        "--spec",
+        "2",
+        "--max-context",
+        "131072"
+      ],
+      "tokenizer": "{AI_ROOT}/data/huggingface/models/strata/packs/qwen4-35b-a3b-iq4xs/tokenizer",
+      "model_name": "qwen4-35b-a3b-ud-iq4_xs",
+      "aliases": [
+        "qwen4-35b-a3b-ud-iq4_xs"
+      ],
+      "arch": "qwen4exp_q4_lite",
+      "drafting": "off",
+      "effort": "high",
+      "thinking": "on",
+      "qwen4_mtp": "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/mtp-rt",
+      "qwen4_mtp_mode": "on",
+      "qwen4_mtp_spec": 3
+    },
+    "inkling": {
+      "exe": "component:strata-inkling",
+      "args": [
+        "--native",
+        "{AI_ROOT}/data/huggingface/models/llms/coding_models/Inkling-2-Mini-UD-IQ3_XXS.gguf",
+        "--max-context",
+        "32768",
+        "--kv",
+        "int8",
+        "--draft",
+        "off",
+        "--vram-experts-gb",
+        "10.48",
+        "--ram-experts-gb",
+        "2.46"
+      ],
+      "tokenizer": "{AI_ROOT}/data/huggingface/models/strata/inkling/tokenizer",
+      "model_name": "inkling-2-mini",
+      "aliases": [
+        "inkling-2-mini"
+      ],
+      "arch": "inkling2_loop",
+      "drafting": "auto"
+    }
+  }
+}

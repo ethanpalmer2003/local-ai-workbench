@@ -329,10 +329,12 @@ PI_CLIENT = SharedStartupRequestCodingClientSettings(
 def _strata_profile() -> tuple[Path, str]:
     """Tracked profile file plus the model name recorded inside it."""
     folder = project_cfg.component("strata").config_dir
-    path = folder / "qwen4.json"
+    path = folder / "strata.json"
     fallback = "qwen4-35b-a3b-ud-iq4_xs"
     try:
-        return path, str(config_paths.load_json(path).get("model_name") or fallback)
+        document = config_paths.load_json(path)
+        entry = (document.get("models") or {}).get("qwen4") or document
+        return path, str(entry.get("model_name") or fallback)
     except (OSError, ValueError):
         return path, fallback
 

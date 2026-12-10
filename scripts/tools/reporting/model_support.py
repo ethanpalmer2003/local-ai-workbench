@@ -56,16 +56,21 @@ def strata_rows(term: str, config_paths: Iterable[Path]) -> Iterator[tuple[str, 
             config = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        fields = [config.get("model_name"), config.get("tokenizer"), *(config.get("args") or [])]
-        if not mentions(term, *fields):
-            continue
-        referenced = [
-            Path(str(value).replace("{AI_ROOT}", str(project_cfg.BASE_DIR)))
-            for value in fields
-            if isinstance(value, str) and value.startswith(("{AI_ROOT}", "/", "\\", "C:"))
-        ]
-        ready = "yes" if referenced and all(item.exists() for item in referenced) else "config"
-        yield "Strata config", path.stem, str(config.get("model_name") or ""), ready
+        entries = [config]
+        if isinstance(config.get("models"), dict):
+            shared = config.get("shared") if isinstance(config.get("shared"), dict) else {}
+            entries = [{**shared, **entry} for entry in config["models"].values() if isinstance(entry, dict)]
+        for entry in entries:
+            fields = [entry.get("model_name"), entry.get("tokenizer"), *(entry.get("args") or [])]
+            if not mentions(term, *fields):
+                continue
+            referenced = [
+                Path(str(value).replace("{AI_ROOT}", str(project_cfg.BASE_DIR)))
+                for value in fields
+                if isinstance(value, str) and value.startswith(("{AI_ROOT}", "/", "\\", "C:"))
+            ]
+            ready = "yes" if referenced and all(item.exists() for item in referenced) else "config"
+            yield "Strata config", path.stem, str(entry.get("model_name") or ""), ready
 
 
 def loom_rows(term: str, model_root: Path) -> Iterator[tuple[str, str, str, str]]:

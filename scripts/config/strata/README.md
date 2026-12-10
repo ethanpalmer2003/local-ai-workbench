@@ -1,12 +1,12 @@
 # Strata backend configuration
 
-- Pi/backend source: [qwen4.json](qwen4.json). Editable native JSON, never regenerated. [inkling.json](inkling.json) stays selectable with `--config`.
+- Pi/backend source: [strata.json](strata.json), one file with a shared block and per-model entries. The loader generates per-model files beside it for desktop discovery and the server. Never edit the generated files.
 - Which profile to run, what it was measured at and what stays unmeasured: [TUNING.md](TUNING.md).
-- Switching: `--config <repo>/scripts/config/strata/qwen4.json` on the launch bat, or edit `STRATA.config_path`. A loaded model keeps its settings until restart.
+- Switching: `--config <repo>/scripts/config/strata/<model>.json` (generated) on the launch bat, or edit `STRATA.config_path`. A loaded model keeps its settings until restart.
 - Default location: `STRATA.config_path` in [launcher_config.py](../../launchers/launcher_config.py).
 - Alternate file: `<repo>/bat/launch_strata_pi_agent.bat --config C:/path/to/config.json`.
 - Launch host/port/API key: supplied separately by the launcher. API key kept in memory.
-- Model paths/load/memory settings: edit `qwen4.json`. Restart the backend.
+- Model paths/load/memory settings: edit the model's entry in `strata.json` (shared fields once in its shared block). Restart the backend.
 - Engine/console logs: `runs/state/strata/`.
 - Shared source: desktop and Pi use this same file. No config synchronization or regeneration.
 - Desktop folder preference: app-managed under the profile tree above. The state copy is historical.
