@@ -21,7 +21,7 @@ Work that failed when last tried. The recorded state, not re-tested today. A dia
 ## Needs research
 Questions that need a comparison or a reading pass before any code is written.
 
-- [ ] Decide whether GAIA's gaiacpp belongs in the harness set: gaiacpp is AMD's native C++ agent in GAIA 0.27 (beta), not an inference engine, and it calls Lemonade Server for the model. Options: leave it catalog-only, or add a launcher arm for the screen. `gaiacpp.exe` already installs from the catalog, so the screen needs a Lemonade endpoint and a manual run. [Lemonade launcher](../scripts/launchers/lemonade_server.py), [LLM engines](../scripts/benchmarks/inference_engines/LLM-ENGINES.md). ~1 h
+- [ ] Decide whether GAIA's gaiacpp belongs in the harness set: gaiacpp is AMD's native C++ agent in GAIA 0.27 (beta), not an inference engine, and it calls Lemonade Server for the model. Screened 2026-12-09: Lemonade loads the 12B character model at 32K only with `ctx_size` on the load request, and gaiacpp then answered in chat with zero tool calls. `qwen4-35b-a3b` load fails in Lemonade while the 12B loads. A fair retry needs `--native-tools always` or a direct llama.cpp endpoint. [Lemonade launcher](../scripts/launchers/lemonade_server.py), [LLM engines](../scripts/benchmarks/inference_engines/LLM-ENGINES.md). ~1 h
 
 - [ ] Try hipfire (inference engine): a HIP/Rust engine built for AMD cards, but v0.4.8 does not link on native Windows and no model in the local set has an artifact, Gemma 4 E4B included. Recheck when a release publishes one. [Engines](../scripts/benchmarks/inference_engines/LLM-ENGINES.md). ~30 min to recheck
 
