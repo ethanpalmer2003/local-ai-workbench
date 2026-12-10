@@ -30,14 +30,13 @@ A new family adds a row here and a constant beside its owner, and the
 
 ## Work queues
 
-Pending work is recorded in six places. [work_queues.py](../scripts/review/lists/work_queues.py) is the registry
+Pending work is recorded in five places. [work_queues.py](../scripts/review/lists/work_queues.py) is the registry
 owner: it reads each queue's states from the queue itself, section headings in the documents and the enums in
 the data files. It also classifies each section by what starting it needs: self, authorization, decision, or
 external condition.
 
-- `notes/TODO.md` holds decided work, and its states are its five section headings.
+- `notes/TODO.md` holds decided work, and its states are its four section headings.
 - `.agents/FAILURES.md` holds process failures, and its states are Guarded and Unguarded.
-- `notes/OPEN-QUESTIONS.md` holds choices not yet made, and its states are its section headings.
 - `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its three section headings.
 - `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `DeferredCause`.
 - `scripts/config/shared/inference_engines.yaml` holds engine standings, and its states are `EngineStatus`.

@@ -2,7 +2,7 @@
 
 - Component paths: [project_config.py](config/project_config.py). Runtime settings: [launcher_config.py](launchers/launcher_config.py).
 - Use one component key wherever files belong to one component. Matching keys do not require empty mirror folders. [folder rules](../.agents/FOLDERS.md).
-- New machine: [onboarding](../notes/ONBOARDING.md). Pending work: [TODO](../notes/TODO.md). Open questions: [OPEN-QUESTIONS](../notes/OPEN-QUESTIONS.md).
+- New machine: [onboarding](../notes/ONBOARDING.md). Pending work: [TODO](../notes/TODO.md).
 - Routine batch entry points: [bat/README.md](../bat/README.md).
 - Optional: `bat/checks/review_refresh_capability_matrix.bat` rewrites the last-run table for the long opt-in checks. It is a reference view, not a required step.
 - Two browser pages exist: the shared `/test/` page and the practice page. A manual tool or check becomes a control there, not a new entry point.

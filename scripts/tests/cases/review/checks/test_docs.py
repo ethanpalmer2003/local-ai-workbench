@@ -47,7 +47,6 @@ class RoleTests(unittest.TestCase):
     def test_lists_are_uncapped_and_prose_keeps_its_cap(self):
         for relative in (
             "notes/TODO.md",
-            "notes/OPEN-QUESTIONS.md",
             "notes/OPEN-QUESTIONS-RESOLVED.md",
             "notes/UPSTREAM-INDEX.md",
             "scripts/tests/notes/STATUS-INDEX.md",

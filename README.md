@@ -46,9 +46,8 @@ with its manifest. Synthesized speech is checked against the requested text. Met
 
 ## In progress
 
-[TODO](notes/TODO.md) holds local work that can start, [upstream fixes](notes/UPSTREAM-INDEX.md) potential
-framework issues found during limited testing, and [open questions](notes/OPEN-QUESTIONS.md) decisions
-not yet made.
+[TODO](notes/TODO.md) holds local work that can start, and [upstream fixes](notes/UPSTREAM-INDEX.md) potential
+framework issues found during limited testing.
 
 ## Layout
 

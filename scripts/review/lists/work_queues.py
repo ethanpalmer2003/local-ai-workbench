@@ -1,7 +1,7 @@
 """Every place pending work is recorded, and the state vocabulary each place uses.
 
-Four documents a person reads (decided work, process failures, undecided choices,
-upstream symptoms) and two data files code joins (the parked registry the capability
+Three documents a person reads (decided work, process failures, upstream
+symptoms) and two data files code joins (the parked registry the capability
 matrix reads by subject, the engine roster). The vocabulary is read from each owner:
 section headings for the documents, the enums for the data files. Nothing here
 restates a value another module owns, and GROUPINGS-INDEX names this module as the
@@ -25,7 +25,6 @@ from scripts.shared.tables import render_table
 QUEUES = (
     ("notes/TODO.md", "decided work awaiting its turn"),
     (".agents/FAILURES.md", "process failures and their guards"),
-    ("notes/OPEN-QUESTIONS.md", "choices not yet made"),
     ("notes/UPSTREAM-INDEX.md", "upstream symptoms and the local response"),
     ("scripts/config/shared/deferred.yaml", "parked things, joined by subject"),
     ("scripts/config/shared/inference_engines.yaml", "where each inference engine stands"),
@@ -46,7 +45,6 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
         "Work on my own code": SELF,
     },
     ".agents/FAILURES.md": {"Guarded": SELF, "Unguarded": SELF},
-    "notes/OPEN-QUESTIONS.md": {"Unresolved": DECISION},
     "notes/UPSTREAM-INDEX.md": {"No rebuild": SELF, "Rebuild, implemented": SELF, "Rebuild, deferred": EXTERNAL},
 }
 # the two data files park on a revisit condition, never on a request made to the user

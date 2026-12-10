@@ -1,6 +1,6 @@
 # TODO
 
-- Work that will happen: the decision is made and the owner is linked. Open choices live in [OPEN-QUESTIONS](OPEN-QUESTIONS.md). Parked work lives in [deferred](../scripts/config/shared/deferred.yaml) and [engines](../scripts/config/shared/inference_engines.yaml).
+- Work that will happen: the decision is made and the owner is linked. Parked work lives in [deferred](../scripts/config/shared/deferred.yaml) and [engines](../scripts/config/shared/inference_engines.yaml).
 - Entries do not authorize live tests, package changes or long runs. Upstream defects stay in [UPSTREAM](UPSTREAM-INDEX.md), evidence in [STATUS](../scripts/tests/notes/STATUS-INDEX.md).
 - Each entry ends with a rough duration.
 - Entries stay short: the decision or next step, one owner link, and a duration. Symptom and evidence detail live in that owner, not here.

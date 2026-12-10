@@ -2,7 +2,7 @@
 
 Settled principles only, each kept for its reason and for what would reopen it. A niche question, once
 resolved, is removed everywhere: the code, config, or check embodying the decision is the record.
-Undecided ones live in [open questions](OPEN-QUESTIONS.md), and agreed work in [TODO](TODO.md).
+Agreed work lives in [TODO](TODO.md).
 
 - **Lint strictness.** The gate stays at the [code rules](../.agents/CODE.md) limit with no inline suppressions and ruff clean repo-wide. Tightening (`ARG`, `PL`) is worth it only if a defect slips through.
 - **Scoped checks.** The gate, the formatter and the test suite act on the change by default and take `--all` for the whole tree. The suite's scope is the reverse import closure of the changed modules, and a path that graph cannot model already means every class. [Validate](../scripts/tests/validate.py) and `check_repo.bat` stay exhaustive. Reopen if a scoped run passes while a full one fails.

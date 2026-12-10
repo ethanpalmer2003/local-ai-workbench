@@ -41,5 +41,5 @@ treats as heavy, and whether anything else is as expensive, is `python -m script
 ## Limits
 
 A guard can deny but cannot rewrite a command, so it must name the allowed form. It matches names in the
-tool arguments, so an assembled path that never spells the tree name slips past, and the OS-level ACL weighed in
-[open questions](../notes/OPEN-QUESTIONS.md) is the only rule no tool call can bypass.
+tool arguments, so an assembled path that never spells the tree name slips past, and the OS-level ACL
+is the only rule no tool call can bypass.
