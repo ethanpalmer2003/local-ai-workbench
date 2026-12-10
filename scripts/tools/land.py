@@ -3,6 +3,9 @@
 import argparse
 import os
 import subprocess
+import sys
+
+from scripts.shared.captured import visible_lines
 
 # the push stage runs the same section set over the same tree, so the commit-level copies are a rerun
 DEFERRED = ("gate-scoped", "suite-scoped")
@@ -10,7 +13,12 @@ DEFERRED = ("gate-scoped", "suite-scoped")
 
 def _run(command: list[str], *, env: dict[str, str] | None = None) -> int:
     print("> " + subprocess.list2cmdline(command), flush=True)
-    return subprocess.run(command, env=env).returncode
+    result = subprocess.run(command, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    for line in visible_lines(result.stdout):
+        print(line, flush=True)
+    for line in visible_lines(result.stderr):
+        print(line, file=sys.stderr, flush=True)
+    return result.returncode
 
 
 def main(argv: list[str] | None = None) -> int:
