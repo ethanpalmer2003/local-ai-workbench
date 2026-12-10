@@ -92,7 +92,7 @@ class BenchmarkPaths:
 
     @property
     def output(self) -> Path:
-        return self.root / "output" / grouped(self.relative_source).with_suffix("")
+        return project_cfg.BENCHMARK_OUTPUT_DIR / grouped(self.relative_source).with_suffix("")
 
     def new_run(self, outcome: Outcome = Outcome.UNREVIEWED) -> RunPaths:
         relative = self.relative_source.with_suffix("")

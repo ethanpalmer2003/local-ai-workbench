@@ -3,7 +3,6 @@
 /frameworks/
 /trash/
 /.venv*/
-/scripts/benchmarks/output/
 
 # Editor and tool state stays local.
 /.zed/

@@ -33,7 +33,7 @@
 - `scripts/{config,launchers}/<component>/`: owned configuration/code. See [folder rules](../.agents/FOLDERS.md) for shared and role-wide placement.
 - `scripts/shared/`: helpers a launcher, a benchmark and a test all call. A helper one role owns stays with that role.
 - `scripts/tests/{cases,ui}/<component>/`: test sources/assets. New results mirror cases under `runs/tests/`. Historical output stays in place.
-- `scripts/benchmarks/<area>/`: performance runners and shared measurement support. New results go under `runs/benchmarks/`. Historical test output stays in place.
+- `scripts/benchmarks/<area>/`: performance runners and shared measurement support. New results go under `data/benchmarks/`. Historical test output stays in place.
 - `state/<component>/`: app state `{logs,cache,generated}/<component>/`: future runtime artifacts.
 - `bat/`: routine launchers only (index: [bat/README.md](../bat/README.md)). Use the project interpreter from the checkout root.
 - Native layouts/shared weights are explicit exceptions in `COMPONENTS`. Preserve vendor files, app preferences and evidence.

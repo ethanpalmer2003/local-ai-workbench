@@ -15,6 +15,6 @@
 - Strata/llama.cpp comparisons require matched native settings and recorded context/cache behavior. [Model/profile guide](../MODEL-COMPARISONS.md).
 - Benchmark and update runs own the host: chosen ports are freed first, never reused or refused. Collect baseline/stage/process memory and owned-child cleanup.
 - Source tasks and test contracts stay versioned. Downloaded Aider Polyglot/other upstream tools remain in `frameworks/benchmarks`.
-- Results: new `runs/benchmarks/coding_agents/shared/benchmark_agents/`. Historical `benchmark_frameworks/` and `runs/tests/harnesses/` were superseded and retired to trash.
+- Results: new `data/benchmarks/coding_agents/shared/benchmark_agents/`. Historical `benchmark_frameworks/` and `runs/tests/harnesses/` were superseded and retired to trash.
 - Read compact summaries while waiting. Preserve incomplete evidence. [Estimates](../../tests/notes/ESTIMATES.md), [test rules](../../tests/README.md).
 - Additional grids/technical-Markdown workloads remain in the [TODO](../../../notes/TODO.md). No automatic resumption.

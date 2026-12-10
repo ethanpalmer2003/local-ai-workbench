@@ -26,5 +26,5 @@
 
 - Sampled peaks are lower bounds with missing counters left null. The shared monitor and its limits are owned by [execution and reporting](../../../tests/EXECUTION-AND-REPORTING.md).
 - Preserve execution token, counters unavailable/null values, CPU/RAM and stage labels.
-- Historical `runs/tests/probes/comfyui_video/` was retired to trash. New results follow `runs/benchmarks/comfyui/`.
+- Historical `runs/tests/probes/comfyui_video/` was retired to trash. New results follow `data/benchmarks/comfyui/`.
 - [Estimates](../../../tests/notes/ESTIMATES.md), [TODO](../../../../notes/TODO.md). Additional quality/autotune/scaling checks remain deferred.

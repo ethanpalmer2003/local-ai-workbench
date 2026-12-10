@@ -50,7 +50,7 @@ GENERATED_CAPABILITY_PAGE = TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.m
 # the default-stack justification is a render of config/shared/default_stack.yaml, kept with the review records it cites
 GENERATED_DEFAULT_STACK_PAGE = BASE_DIR / "notes" / "reviews" / "GENERATED-DEFAULT-STACK.md"
 TEST_OUTPUT_DIR = RUNS_DIR / "tests"
-BENCHMARK_OUTPUT_DIR = RUNS_DIR / "benchmarks"
+BENCHMARK_OUTPUT_DIR = DATA_DIR / "benchmarks"
 # runtime data and run evidence, not source. The tree tools and the gate subtract these from the
 #   source total, so each caller reads this instead of spelling the paths out
 EVIDENCE_DIRS = (STATE_DIR, TEST_OUTPUT_DIR, BENCHMARK_OUTPUT_DIR)

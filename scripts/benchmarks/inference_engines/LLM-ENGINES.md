@@ -13,7 +13,7 @@ claim that reads as current.
 
 The [broken retest](../../../bat/benchmarks/retest_broken_llm_engines.bat) is the default: Loom and HRX
 only. The [working retest](../../../bat/benchmarks/retest_working_llm_engines.bat) re-runs a short arm for
-each working engine. Both record a report under `runs/benchmarks/inference_engines/retest/` and leave the
+each working engine. Both record a report under `data/benchmarks/inference_engines/retest/` and leave the
 engine's own evidence to its arm. A retest uses the same prompt contract and weights as the row it checks.
 Loom passes when the AMD device opens, the server stays up and the cached model registers. Serving a
 request is the next check. HRX passes when discovery sees a device.

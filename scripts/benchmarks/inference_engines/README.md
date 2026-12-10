@@ -39,10 +39,10 @@ Queued, neither installed: [trial engines](TRIAL-ENGINES.md).
 
 ## Measured
 
-Dated per-build numbers live in run artifacts under `runs/benchmarks/llm/` and in the [roster](GENERATED-LLM-ENGINES.md) evidence fields. Re-run the paired screen instead of quoting a stale row.
+Dated per-build numbers live in run artifacts under `data/benchmarks/llm/` and in the [roster](GENERATED-LLM-ENGINES.md) evidence fields. Re-run the paired screen instead of quoting a stale row.
 
 ## Metric scope
 
-Both arms report native server `timings`: prefill tok/s, decode tok/s and TTFT, plus parsed prompt-cache reuse per arm. HTTP request time is not decode throughput, and this is a paired screen, not a ranking. Every run records startup, warmup, samples, settings, failures and logs under `runs/benchmarks/llm/`.
+Both arms report native server `timings`: prefill tok/s, decode tok/s and TTFT, plus parsed prompt-cache reuse per arm. HTTP request time is not decode throughput, and this is a paired screen, not a ranking. Every run records startup, warmup, samples, settings, failures and logs under `data/benchmarks/llm/`.
 
 The retired llama.cpp build sweep was deleted with its sources.

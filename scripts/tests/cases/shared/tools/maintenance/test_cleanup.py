@@ -35,7 +35,7 @@ class CleanupTests(unittest.TestCase):
     def test_an_expensive_run_keeps_more_history(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
-            runs = [_run(root, "runs/benchmarks/koboldcpp", f"17947692132288599{index:02d}", 200) for index in range(6)]
+            runs = [_run(root, "data/benchmarks/koboldcpp", f"17947692132288599{index:02d}", 200) for index in range(6)]
             stale = cleanup.superseded(runs, set())
         self.assertEqual(len(stale), 1)
         self.assertEqual(stale[0], sorted(runs, key=lambda path: path.name)[0])
@@ -57,7 +57,7 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(stale, [])
 
     def test_the_cost_class_follows_the_area(self):
-        self.assertTrue(cleanup._expensive(project_cfg.BASE_DIR / "runs/benchmarks/a/b/1"))
+        self.assertTrue(cleanup._expensive(project_cfg.BASE_DIR / "data/benchmarks/a/b/1"))
         self.assertTrue(cleanup._expensive(project_cfg.BASE_DIR / "runs/tests/probes/a/b/1"))
         self.assertFalse(cleanup._expensive(project_cfg.BASE_DIR / "runs/tests/suites/a/b/1"))
 
