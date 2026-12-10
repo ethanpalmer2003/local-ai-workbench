@@ -31,9 +31,9 @@ are disk sizes measured 2026-12-10. Resident figures are measured only for the o
 
 | part | size |
 |---|---|
-| Character, measured combo 2026-10-29 (run `1794446249040548000`): overlay 12B LLM partial-GPU + embedded Whisper + Breeze, idle | 11070 MiB adapter total |
-| Same combo plus image generation, peak | 14144 MiB adapter total |
-| Character tracked default (weights): Gemma E4B IQ4_XS 4.39 GiB + Breeze Q4_0 3.53 GiB, no embedded ASR | about 10-11 GiB with baseline and KV |
+| Character public stack (tracked default, no ASR): Gemma E4B IQ4_XS 4.39 GiB + Breeze Q4_0 3.53 GiB weights | about 10-11 GiB with baseline and KV (estimate, no resident run yet) |
+| Character overlay stack (personal 12B LLM + Breeze, ASR off now): measured 2026-10-29 with embedded Whisper then on (run `1794446249040548000`), idle 11070 MiB | about 10.2-10.5 GiB derived without Whisper |
+| Same overlay combo plus image generation, measured peak then | 14144 MiB, about 13.6 GiB derived without Whisper |
 | Practice tracked default (weights): Gemma E4B 4.39 GiB + Qwen3-ASR (AudioCpp) 2.3 GiB + Supertonic 0.42 GiB | about 9-11 GiB with baseline and KV |
 | Practice headroom for a heavier LLM | about 5 GiB resident (E4B at Q8 fits. A 27B-class model or Qwen4-35B, 15.7 GiB buffer alone, does not coexist resident) |
 
