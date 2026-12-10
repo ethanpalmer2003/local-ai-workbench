@@ -1,9 +1,8 @@
-"""Report deep call chains built from this repo's own functions.
+"""Fail deep call chains built from this repo's own functions.
 
 A chain like `outer(inner(innermost(x)))` hides which call contributes what, and the
-fix is naming an intermediate. This screen is report-only: it lists candidates for
-review and never fails the gate, because builder patterns legitimately chain calls
-this repo defines. Only direct argument nesting counts, idiomatic wrappers such as
+fix is naming an intermediate, so the gate fails on a chain instead of listing it
+for review. Only direct argument nesting counts, idiomatic wrappers such as
 `print` and `str` never count toward depth, and at least two calls in the chain must
 resolve to functions defined or imported here.
 """
@@ -99,7 +98,7 @@ def candidates(path) -> list[tuple[int, str]]:
 
 
 def main(paths: list[str] | None = None) -> int:
-    """List deep repo-defined call chains for review. Report only, always exits 0."""
+    """List deep repo-defined call chains and fail when any remain."""
     targets = check_targets(paths, (".py",)) if paths else check_targets(None, (".py",))
     found = []
     for path in targets:
@@ -112,7 +111,10 @@ def main(paths: list[str] | None = None) -> int:
         print(f"{relative}:{line}: nested calls: {chain_text}")
     if len(found) > MAX_REPORTED:
         print(f"[TRUNCATED] {len(found) - MAX_REPORTED} more candidate(s)")
-    print(f"[OK] Nested calls: {len(found)} candidate(s) for review (report only)")
+    if found:
+        print(f"[FAIL] Nested calls: {len(found)} candidate(s) must be named intermediates")
+        return 1
+    print("[OK] Nested calls: 0 candidate(s)")
     return 0
 
 

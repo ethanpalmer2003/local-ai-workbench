@@ -469,14 +469,9 @@ def probe_main(argv: list[str]) -> int:
     parser.add_argument("--port", type=int, default=None, help="Port for the probe (default: the service port)")
     parser.add_argument("--ini-set", action="append", default=[], metavar="KEY=VALUE", help="Override any INI key")
     args = parser.parse_args(argv)
-    return probe(
-        LlamaConfig(
-            args.ini_profile,
-            build_name=args.llama_cpp_build,
-            ini_overrides=_parse_kv_list(args.ini_set),
-            port=args.port,
-        )
-    )
+    overrides = _parse_kv_list(args.ini_set)
+    config = LlamaConfig(args.ini_profile, build_name=args.llama_cpp_build, ini_overrides=overrides, port=args.port)
+    return probe(config)
 
 
 def main() -> None:

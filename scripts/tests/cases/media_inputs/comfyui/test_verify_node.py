@@ -70,10 +70,12 @@ class VerifyNodeTests(unittest.TestCase):
         class_values = {"FUNCTION": "missing_method", "RETURN_TYPES": ()}
         for name, value in class_values.items():
             with self.subTest(attribute=name):
-                issues = verify_node.contract_issues(node_module(node_class(**{name: value})))
+                node_class_value = node_class(**{name: value})
+                issues = verify_node.contract_issues(node_module(node_class_value))
                 self.assertTrue(any(name in issue for issue in issues), issues)
         inputs = {"required": {"clip": ("CLIP", {}), "text": ("STRING", {})}, "hidden": {"prompt": "PROMPT"}}
-        issues = verify_node.contract_issues(node_module(node_class(INPUTS=inputs)))
+        module = node_module(node_class(INPUTS=inputs))
+        issues = verify_node.contract_issues(module)
         self.assertEqual(len(issues), 3, issues)
         self.assertTrue(any("is not lazy" in issue for issue in issues), issues)
 

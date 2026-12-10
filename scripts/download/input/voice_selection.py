@@ -80,6 +80,14 @@ def download(url, path):
             shutil.copyfileobj(r.raw, f)
 
 
+def _speech_rows(files, mapping):
+    rows = []
+    for f in files:
+        fid = audio_id(f)
+        rows.append((fid, f, mapping.get(fid, "")))
+    return rows
+
+
 def ordered_pool(files, mapping, mode, pinned_ids, durations):
     if mode == "pinned":
         by_id = {audio_id(f): f for f in files}
@@ -99,7 +107,7 @@ def ordered_pool(files, mapping, mode, pinned_ids, durations):
     by_id = {audio_id(f): f for f in files}
 
     if mode == "longestText":
-        usable = {audio_id(f) for f in files if is_speech(mapping.get(audio_id(f), ""))}
+        usable = {fid for fid, _f, text in _speech_rows(files, mapping) if is_speech(text)}
         return [by_id[k] for k in mapping if k in usable]
 
     if mode == "longestAudio":
@@ -107,7 +115,7 @@ def ordered_pool(files, mapping, mode, pinned_ids, durations):
         return [by_id[k] for k in mapping if k in usable]
 
     if mode == "alphabeticalText":
-        usable = [f for f in files if is_speech(mapping.get(audio_id(f), ""))]
+        usable = [f for _fid, f, text in _speech_rows(files, mapping) if is_speech(text)]
         return sorted(usable, key=lambda f: f.name)
 
     if mode == "alphabeticalAudio":

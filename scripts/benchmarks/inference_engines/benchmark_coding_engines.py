@@ -157,30 +157,23 @@ def request_body(
 
 def task_rows(session: EngineSession, args: argparse.Namespace, context: str) -> dict[str, Any]:
     model = session.model or "default"
-    stream_chat(
-        session.connection,
-        request_body(
-            model, conversation("Reply with the word ready.", ""), 8, temperature=args.temperature, seed=args.seed
-        ),
-        timeout=args.timeout,
-    )
+    prompt = conversation("Reply with the word ready.", "")
+    body = request_body(model, prompt, 8, temperature=args.temperature, seed=args.seed)
+    stream_chat(session.connection, body, timeout=args.timeout)
     cold: dict[str, dict[str, Any]] = {}
     warm: dict[str, list[dict[str, Any]]] = {}
     for index, (label, task) in enumerate(CODING_TASKS.items()):
         prompt = conversation(task, context)
-        cold[label] = stream_chat(
-            session.connection,
-            # the nonce leads the context, not the task: a tail-only change leaves the shared
-            #   prefix cached, so tasks after the first would report a cache hit as cold prefill
-            request_body(
-                model,
-                conversation(task, NONCE.format(index=index) + context),
-                8,
-                temperature=args.temperature,
-                seed=args.seed,
-            ),
-            timeout=args.timeout,
+        # the nonce leads the context, not the task: a tail-only change leaves the shared
+        #   prefix cached, so tasks after the first would report a cache hit as cold prefill
+        body = request_body(
+            model,
+            conversation(task, NONCE.format(index=index) + context),
+            8,
+            temperature=args.temperature,
+            seed=args.seed,
         )
+        cold[label] = stream_chat(session.connection, body, timeout=args.timeout)
         cold_rate = (cold[label].get("native_timings") or {}).get("prompt_per_second")
         print(f"  {label}: cold prefill {cold_rate} tok/s", flush=True)
         # one unmeasured request warms the shared prefix and the draft model. Without it the
@@ -192,13 +185,8 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
         )
         warm[label] = []
         for sample in range(args.repeats):
-            warm[label].append(
-                stream_chat(
-                    session.connection,
-                    request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed),
-                    timeout=args.timeout,
-                )
-            )
+            body = request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed)
+            warm[label].append(stream_chat(session.connection, body, timeout=args.timeout))
             metrics = stream_metrics(warm[label])
             print(
                 f"  {label} sample {sample + 1}/{args.repeats}: "

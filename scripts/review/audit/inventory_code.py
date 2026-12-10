@@ -587,7 +587,8 @@ def report(
         "| --- | --- | ---: |",
     ]
     if totals is not None:
-        lines.extend(workspace_report(totals, len(tracked_files())))
+        report_lines = workspace_report(totals, len(tracked_files()))
+        lines.extend(report_lines)
     lines.extend(f"| {item['path']} | {item['type']} | {item['lines']} |" for item in source_files[:100])
     lines.extend(folder_inventory_report(folders, single_folders, small_folders, crowded_folders))
     lines.extend(group_prompt_report(groups))

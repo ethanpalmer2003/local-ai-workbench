@@ -122,7 +122,8 @@ def _read_only_actions(a) -> bool:
     if a.transcribe_top:
         a.transcribe = True
     if a.dry_run:
-        print_plan(_planned(a, duration_targets_for_args(a)), a.transcribe_top)
+        planned = _planned(a, duration_targets_for_args(a))
+        print_plan(planned, a.transcribe_top)
     return a.cleanup or a.validate or a.dry_run
 
 
@@ -191,7 +192,8 @@ def main():
     if _read_only_actions(a):
         return
 
-    print_summary(_prepare_all(a, duration_targets_for_args(a)))
+    targets = duration_targets_for_args(a)
+    print_summary(_prepare_all(a, targets))
 
 
 if __name__ == "__main__":

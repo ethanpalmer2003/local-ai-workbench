@@ -75,7 +75,8 @@ class StreamingAdapters(unittest.TestCase):
         def handler(data):
             return SimpleNamespace(headers={"Transfer-Encoding": "chunked"}, rfile=io.BytesIO(data))
 
-        self.assertEqual(list(chunks(handler(b"2\r\nab\r\n0\r\n\r\n"))), [b"ab"])
+        response = handler(b"2\r\nab\r\n0\r\n\r\n")
+        self.assertEqual(list(chunks(response)), [b"ab"])
         for data in (b"1\r\na\r\n", b"2\r\na", b"-1\r\n", b"200000\r\n"):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 list(chunks(handler(data)))

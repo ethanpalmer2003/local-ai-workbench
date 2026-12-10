@@ -253,7 +253,8 @@ def main():
     print(f"[OUTPUT] {run.root}", flush=True)
     try:
         with BenchmarkVram(run, context) as memory:
-            exercise(run, server, multipart(Path(clip["file"]).read_bytes(), model="benchmark-asr"), report, memory)
+            payload = multipart(Path(clip["file"]).read_bytes(), model="benchmark-asr")
+            exercise(run, server, payload, report, memory)
     except Exception as error:
         report.update(status="failed", error=str(error))
     finally:

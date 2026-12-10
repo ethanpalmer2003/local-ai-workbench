@@ -116,7 +116,8 @@ def vulkan_peer_index() -> int:
 
 def rocm_peer_index() -> int:
     """The discrete adapter's HIP index, for a build that hides the iGPU with HIP_VISIBLE_DEVICES."""
-    return _device_index(discrete_device_id(_llamacpp_peer("rocm-lemonade")))
+    peer = _llamacpp_peer("rocm-lemonade")
+    return _device_index(discrete_device_id(peer))
 
 
 def resolve_env(env: Mapping[str, str | None]) -> dict[str, str]:

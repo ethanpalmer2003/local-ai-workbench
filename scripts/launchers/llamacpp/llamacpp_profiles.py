@@ -59,9 +59,10 @@ INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
 # its chat template rejects the server-wide `reasoning-effort medium`, and rejects thinking on with
 #   effort off, so this profile states both: high effort with thinking enabled, the pair the template
 #   checks against each other
+_QWEN4_BASE = model_base("strata/Qwen4-35B-A3B-UD-IQ4_XS", "qwen4.ini")
 QWEN4_DEFAULTS = with_flags(
     with_extra(
-        model_base("strata/Qwen4-35B-A3B-UD-IQ4_XS", "qwen4.ini"),
+        _QWEN4_BASE,
         **{
             # the global table sets --load-mode none. This model mmaps its 36.2 GB from SSD
             "load-mode": "mmap",

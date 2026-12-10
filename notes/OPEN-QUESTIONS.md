@@ -19,8 +19,3 @@ Agreed work lives in [TODO](TODO.md).
   which entries apply. Options: record the condition each entry is parked against (OS, GPU vendor or class, memory)
   and resolve it at run time. Probe the machine when a launcher starts (`nvidia-smi`/`rocm-smi`, free VRAM). Or keep
   the static registry and document its host, which is today. No work starts without a second host.
-- **Whether the nested-calls screen should ever fail.** It is report-only today: candidates are measured
-  repo-wide for direct argument nesting at least 3 deep with at least 2 repo-defined calls, and builder
-  patterns legitimately chain calls this repo defines. Options: keep report-only and review candidates by
-  hand, fail the gate on new candidates over a stated depth, or drop the screen.
-  [Nested calls](../scripts/review/checks/nested_calls.py).

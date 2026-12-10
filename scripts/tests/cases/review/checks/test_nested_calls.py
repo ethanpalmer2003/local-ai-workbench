@@ -1,4 +1,4 @@
-"""Deep call chains of repo-defined functions are listed. Idiomatic wrappers never count."""
+"""Deep call chains of repo-defined functions fail the gate. Idiomatic wrappers never count."""
 
 import contextlib
 import io
@@ -43,7 +43,7 @@ class NestedCallTests(unittest.TestCase):
         with _sample(source)[0] as folder:
             self.assertEqual(candidates(Path(folder) / "sample.py"), [])
 
-    def test_main_reports_without_failing(self):
+    def test_main_fails_on_a_candidate(self):
         source = (
             "def innermost(value):\n    return value\n"
             "def middle(value):\n    return value\n"
@@ -54,5 +54,6 @@ class NestedCallTests(unittest.TestCase):
         with _sample(source)[0] as folder:
             path = Path(folder) / "sample.py"
             with contextlib.redirect_stdout(output):
-                self.assertEqual(main([str(path)]), 0)
-        self.assertIn("report only", output.getvalue())
+                self.assertEqual(main([str(path)]), 1)
+        self.assertIn("candidate", output.getvalue())
+        self.assertIn("[FAIL]", output.getvalue())
