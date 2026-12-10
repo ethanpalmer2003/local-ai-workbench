@@ -12,14 +12,10 @@ Engines, models and tools already in the set that failed when last tried. Diagno
 
 - [ ] Take the Loom device failure upstream once confirmed, then retry the comparison: reproduce with `loom_probe`, finish the CPU `task` path first to prove package and server, then try an explicit device document. Symptom and recorded evidence: [roster](../scripts/config/shared/inference_engines.yaml). ~2 h
 
-- [ ] Validate Handy microphone selection, dictation and paste. `selected_microphone` is null and the last attempt captured 0 samples in 17 ms, so the device is the suspect. Model, VAD and hotkey are configured. ~30-45 min
-
-- [ ] Finish live voice-practice checks on both chat consumers: pipelining, capture, playback and echo. Saved-PCM path passes. The browser mic returns audio requests but no transcript. [Scenario matrix](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~45-60 min
+- [ ] One live microphone session: validate Handy selection, dictation and paste (device suspect, 0 samples on the last attempt), finish live voice-practice on both chat consumers (pipelining, capture, playback, echo), and measure microphone latency in the same sitting. [Scenario matrix](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live with you
 
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
-
-- [ ] Run the full resident leaderboard screen for audiocpp-cohere2 and audiocpp-cohere2-nano over all 80 pinned clips: the 12-clip screen and resident latencies are recorded in the evaluation, and the 2.0 is the practice default. [Evaluation](asr/ASR-EVALUATION.md), [leaderboard](../scripts/config/asr/leaderboard_group.json). ~1 h
 
 - [ ] Add a comparison row for RustingStrata and LexiEngine. Neither is installed: RustingStrata needs a Vulkan 1.3 driver with subgroup 32 (or fixed 64), device-coherent memory for CPU-resident experts, and tunable `STRATA_VK_*` switches. LexiEngine ships as a USB image or a Linux/WSL install, so Windows means WSL2 with GPU passthrough. Both speak an OpenAI-compatible API, so the `--engine endpoint` arm of `benchmark_coding_engines` is the one to point at them. Their caveats are in [the engine notes](../scripts/benchmarks/inference_engines/README.md). ~2 h
 
@@ -34,13 +30,11 @@ New engines and models entering the set, screened before they earn a place.
 ## Measure engines and models
 Working engines and models measured for quality, speed, or accuracy. Not failures.
 
-- [ ] Measure multilingual/noisy accuracy and microphone latency: capture produced no transcript, and only the English clips have been scored although the pinned corpus carries twenty each of English, Spanish, French and Japanese. [Evaluation](asr/ASR-EVALUATION.md), [coverage inventory](../scripts/benchmarks/asr/coverage.py). ~45-60 min
+- [ ] Score the full 80-clip corpus per language: Cohere 2.0 and Nano resident leaderboard over all pinned clips (20 each en/es/fr/ja), ending the English-only scoring. [Evaluation](asr/ASR-EVALUATION.md). ~1 h
 
 - [ ] Judge the Q2_K and Q4_K_M encoder pair on quality: both 5 s clips were saved with effectively equal timing and peak, so watch the two and record which keeps. ~15 min
 
-- [ ] Measure the combined `draft-mtp,ngram-mod` drafter now enabled on `qwen4` on ngram-heavy code: the 32K fresh-prose pair picked llama.cpp (45.4 against Strata's 40.7 warm decode), but ngram made no drafts there. [Model memory](../scripts/config/notes/MODEL-MEMORY.md), [coding agents](../scripts/benchmarks/coding_agents/README.md). ~30 min
-
-- [ ] Re-measure Qwen4 `qwen4-repo` now that IQ4_XS is the shared model: the 32768 step is gone, so the repo-work arm's context may be usable rather than a representation check. ~30 min
+- [ ] Measure Qwen4 at repo context with the combined drafter: `qwen4-repo` (128K) on ngram-heavy code, `draft-mtp,ngram-mod` on against off, both engines. The 32768 step is gone, and the 32K fresh-prose pair picked llama.cpp (45.4 against 40.7) with ngram making no drafts there. [Model memory](../scripts/config/notes/MODEL-MEMORY.md). ~45 min
 
 ## Work on my own code
 This repo's own tooling, checks, and screens.
