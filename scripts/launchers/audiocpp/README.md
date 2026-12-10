@@ -14,7 +14,7 @@ nothing selects them.
 Nemotron and the practice TTS model share one server.
 
 - Speech test: [launcher](../../../bat/browser/launch_test.bat). ASR, LLM and TTS are optional. The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
-- ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m scripts.tests.cases.audiocpp.audiocpp_backend_compare`. [evidence](../../../notes/NATIVE-VALIDATION.md).
+- ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m scripts.tests.cases.audiocpp.audiocpp_backend_compare`. [test status](../../tests/notes/STATUS-INDEX.md).
 - Both release executables live directly in `frameworks/audiocpp/{vulkan,rocm}/`. Updater flattens vendor build folders. Older ROCm variants stay under `additions/rocm/`.
 - Brief tests: `python -m scripts.tests.cases.audiocpp.audiocpp_backend_compare --case breeze2` `--case supertonic` and `--case ming3-tts` cover the remaining families. [Audio model setup](../../config/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
 - Editable native modes/models/session options: `config/audiocpp/server.json`. Python service/playback selection: `AUDIOCPP_SERVICE`. Supertonic presets: `SUPERTONIC_TTS`. Request defaults: `AUDIOCPP_SPEECH`.

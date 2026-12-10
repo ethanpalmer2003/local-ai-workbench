@@ -18,4 +18,4 @@
 - Optional selections cover images and the AudioCpp TTS cases. The default batch now runs only a brief Breeze comparison. Expect several minutes. Execution-context and long-run rules apply.
 - Gemma unit checks cover empty/exactly-30/over-limit input, stereo resampling, malformed audio, response formats and invalid/truncated transcripts.
 - Synthetic English clips establish compatibility and bounded timing. Fair multilingual/noisy/cold-versus-cached evaluation needs controlled inputs/settings.
-- Output mirrors source via `CasePaths`. Historical output stays in place. [Current evidence](../../../../notes/NATIVE-VALIDATION.md), [test rules](../../README.md).
+- Output mirrors source via `CasePaths`. Historical output stays in place. [test status](../../../tests/notes/STATUS-INDEX.md), [test rules](../../README.md).

@@ -74,7 +74,7 @@ RUNNING_LISTS = frozenset(
 )
 # indexes that grow with every decision are lists and take no cap. They are read for one row, not one rule
 RUNNING_LIST_PATHS = (
-    r"notes/(?:TODO|OPEN-QUESTIONS|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX|GROUPINGS-INDEX|NATIVE-VALIDATION)\.md",
+    r"notes/(?:TODO|OPEN-QUESTIONS|OPEN-QUESTIONS-RESOLVED|UPSTREAM-INDEX|GROUPINGS-INDEX)\.md",
     r"scripts/tests/notes/(?:STATUS-INDEX|STATUS-EVIDENCE-INDEX|OUTCOMES|ESTIMATES)\.md",
 )
 # a generated page says so in its name and in its first lines: the name warns a browser, the header the reader
