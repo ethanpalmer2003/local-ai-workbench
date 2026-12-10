@@ -9,8 +9,9 @@
 - Short lines. State each essential detail once. Explain non-obvious behavior, required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing.
 - Targeted question, targeted answer: only what was asked. No background or adjacent topics.
 - Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list options, mark the recommended one. Keep undone work out of body and summary. A failure names its cause.
-- Every reply ends finished or unfinished, never silent. `Done:` opens the summary only when nothing remains. Anything left undone, blocked or awaiting a choice goes in `#### Questions` with the next step named, so a reply without questions is a claim that the work is finished.
-- Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, and what to do next.
+- Every reply ends finished or unfinished, never silent. `Done:` opens the summary only when nothing remains. Anything left undone, blocked or awaiting a choice goes in `#### Questions` with the next step named, so omitting Questions claims finished.
+- A section with nothing for the user is omitted, never filled.
+- Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, next step.
 - Caveats are one `#### Caveats` block after the summary, items prefixed `C`, never prose in the body. Questions and caveats each end with a pointer `-> [#n]` to the body line carrying the detail, and that line ends with the same tag. Tags number from 1 per reply, in body order. A pointer that resolves to no tag is a defect.
 - Use text-safe `[OK]`, `[WARN]`, `[FAIL]`, `->`. Bound searches and truncation.
 
