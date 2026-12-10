@@ -1,17 +1,12 @@
 {
   "usecuda": null,
-  "usevulkan": [
-    0
-  ],
   "usecpu": false,
   "model": [],
   "model_param": "{AI_ROOT}/data/huggingface/models/llms/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
-  "contextsize": 16384,
   "gpulayers": -1,
   "host": "",
   "launch": false,
   "tensor_split": null,
-  "threads": 5,
   "port": 5001,
   "port_param": 5001,
   "autofit": false,
@@ -72,10 +67,8 @@
   "password": "",
   "preloadstory": null,
   "prompt": "",
-  "quantkv": "q8_0",
   "quiet": false,
   "ratelimit": 0,
-  "reasoningeffort": "none",
   "remotetunnel": false,
   "ropeconfig": [
     0.0,
@@ -85,7 +78,6 @@
   "singleinstance": false,
   "smartcache": 0,
   "smartcontext": false,
-  "splitmode": "layer",
   "ssl": null,
   "swapadding": 0,
   "usemtp": false,
