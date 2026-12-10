@@ -21,7 +21,6 @@ when none was recorded.
 
 | Upstream | Tested on | Symptom on this machine | Local response | Owner |
 | --- | --- | --- | --- | --- |
-| llama.cpp web UI | 2026-12-09 static | No workspace speech panel in the local UI build | Two patches add the panel in a local UI directory | [UI patches](../scripts/launchers/llamacpp/speech-ui/README.md) |
 | Lemonade Server | 2026-12-09 static | Loading `qwen4-35b-a3b` returns 500 `llama-server failed to start` and its backend never reports ready. The catalog checkpoint is the Strata pack directory, not a GGUF file | Qwen4 stays on the direct llama.cpp launchers. Lemonade serves single-file GGUF models normally, loaded at 32768 only with `ctx_size` on the load request | [deferred](../scripts/config/shared/deferred.yaml), [Lemonade launcher](../scripts/launchers/lemonade_server.py) |
 
 ### Installers and the ROCm stack
