@@ -37,6 +37,9 @@ class RefreshPlanTests(unittest.TestCase):
         item = refresh_index.plan([".agents/CODE-SEARCH.md", "notes/TODO.md"], ROOT, resolve=present)
         self.assertEqual(item.graphify, ())
         self.assertEqual(item.graphify_skip, "no extracted file in this commit")
+        self.assertEqual(item.memory.commands, ())
+        self.assertEqual(item.memory.skip, "no extracted file in this commit")
+        self.assertEqual(len(item.qmd), 2)
 
     def test_unknown_change_set_refreshes_everything(self):
         self.assertTrue(refresh_index.needs_graphify([]))
@@ -159,6 +162,8 @@ class RefreshReportTests(unittest.TestCase):
 
 class RefreshBackgroundTests(unittest.TestCase):
     def _refresh(self, item: Plan, **patched) -> tuple[str, int]:
+        patched.setdefault("_recently_started", lambda name, root: False)
+        patched.setdefault("_record_start", lambda name, root: None)
         buffer = io.StringIO()
         with (
             contextlib.redirect_stdout(buffer),
@@ -181,6 +186,18 @@ class RefreshBackgroundTests(unittest.TestCase):
             start_graphify=lambda root, lock: "graph.log",
         )
         self.assertIn("[START] background: codebase-memory (memory.log), graphify (graph.log)", output)
+
+    def test_a_recently_started_indexer_is_skipped(self):
+        output, _ = self._refresh(
+            code_plan(),
+            acquire=lambda lock: True,
+            start_memory=lambda root, lock: "memory.log",
+            start_graphify=lambda root, lock: "graph.log",
+            _recently_started=lambda name, root: name == "graphify",
+        )
+        self.assertIn("[SKIP] graphify: started recently", output)
+        self.assertNotIn("graphify (graph.log)", output)
+        self.assertIn("codebase-memory (memory.log)", output)
 
     def test_a_free_lock_starts_the_qmd_background_run(self):
         item = Plan(Step("codebase-memory", (("cbm",),)), (), "graphify not installed", (("bun", "qmd.js", "update"),))

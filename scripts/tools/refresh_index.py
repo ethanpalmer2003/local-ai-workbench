@@ -5,8 +5,9 @@ symbol added after the last run reads as missing and an answer about moved code 
 wrong, and the embedding server does not notice deleted documents by itself. The commit that
 moves code is what refreshes them, and the rebuilds start detached so the commit returns first:
 the call graph takes 2 to 5 s, the architecture graph about 25 s, and QMD update plus embed
-seconds to about a minute depending on the change. A docs-only commit skips the architecture
-graph. A commit is never failed by an indexer: a missing binary prints `[SKIP]`, and each
+seconds to about a minute depending on the change. A commit with no extracted or indexed file skips
+the rebuilds it cannot affect, and starts inside three minutes coalesce into the one already running.
+A commit is never failed by an indexer: a missing binary prints `[SKIP]`, and each
 background run writes its exit code to the run log.
 
 `--labels` names the graph's communities from the folder taxonomy instead of an LLM, which is the
@@ -98,6 +99,9 @@ SHIMS = {"codebase-memory-mcp": "codebase-memory-mcp.exe", "graphify": "graphify
 # a background run that outlives this bound was killed, so the next refresh may take the lock
 LOCK_STALE_SECONDS = 900
 
+# commits landing inside this window share one rebuild: the last start already covers their inputs
+COALESCE_SECONDS = 180
+
 # the background run needs no console at all, and its own process group so a Ctrl-C misses it
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -187,15 +191,20 @@ def qmd_commands(bun: str, entry: str) -> tuple[tuple[str, ...], ...]:
 def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binary) -> Plan:
     """The rebuilds this change set calls for."""
     memory = resolve("codebase-memory-mcp")
-    step = Step(
-        "codebase-memory",
-        memory_commands(memory, root) if memory else (),
-        "" if memory else "codebase-memory-mcp not installed",
-        root.as_posix(),
-    )
+    if not memory:
+        step = Step("codebase-memory", (), "codebase-memory-mcp not installed", root.as_posix())
+    elif not needs_graphify(paths):
+        step = Step("codebase-memory", (), "no extracted file in this commit", root.as_posix())
+    else:
+        step = Step("codebase-memory", memory_commands(memory, root), "", root.as_posix())
     bun, entry = qmd_tool()
-    qmd = qmd_commands(bun, entry) if bun and entry else ()
-    qmd_skip = "" if qmd else ("bun not installed" if not bun else "qmd not installed")
+    indexed = not paths or any(Path(path).suffix.lower() in {".md", ".py"} for path in paths)
+    qmd = qmd_commands(bun, entry) if bun and entry and indexed else ()
+    qmd_skip = ""
+    if not qmd:
+        qmd_skip = (
+            "bun not installed" if not bun else "qmd not installed" if not entry else "no indexed file in this commit"
+        )
     tool = resolve("graphify")
     if not tool:
         return Plan(step, (), "graphify not installed", qmd, qmd_skip)
@@ -264,6 +273,33 @@ def memory_lock_path(root: Path) -> Path:
 
 def qmd_lock_path(root: Path) -> Path:
     return project_cfg.STATE_DIR / "cache" / "shared" / "qmd-refresh.lock"
+
+
+def _state_path(root: Path) -> Path:
+    return project_cfg.STATE_DIR / "cache" / "shared" / "index-refresh-state.json"
+
+
+def _recently_started(name: str, root: Path) -> bool:
+    """Whether this indexer started inside the coalesce window, so rapid commits share one rebuild."""
+    try:
+        data = json.loads(_state_path(root).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    value = data.get(name, 0) if isinstance(data, dict) else 0
+    return isinstance(value, (int, float)) and time.time() - float(value) < COALESCE_SECONDS
+
+
+def _record_start(name: str, root: Path) -> None:
+    path = _state_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    data[name] = time.time()
+    path.write_text(json.dumps(data), encoding="utf-8")
 
 
 def start_background(name: str, flags: Sequence[str], root: Path, lock: Path) -> str:
@@ -353,37 +389,29 @@ def default_paths(root: Path) -> list[str]:
     return sorted(set(changes.committed_paths(root)) | set(uncommitted))
 
 
+def _start_one(step: Step, lock: Path, start: Callable[[Path, Path], str], root: Path, started: list[str]) -> None:
+    """Report, coalesce, or start one detached rebuild, recording its display name when it launches."""
+    if step.skip:
+        report(step)
+    elif _recently_started(step.name, root):
+        report(Step(step.name, skip="started recently"))
+    elif not acquire(lock):
+        report(Step(step.name, skip="a refresh is already running"))
+    else:
+        _record_start(step.name, root)
+        started.append(f"{step.name} ({start(root, lock)})")
+
+
 def refresh(paths: list[str] | None = None, root: Path | None = None) -> int:
     """Start both rebuilds detached and report how each was started. A commit is never failed."""
     base = project_cfg.BASE_DIR if root is None else root
     for_commit = plan(default_paths(base) if paths is None else paths, base)
     started: list[str] = []
-    if for_commit.memory.skip:
-        report(for_commit.memory)
-    else:
-        lock = memory_lock_path(base)
-        if not acquire(lock):
-            report(Step("codebase-memory", skip="a refresh is already running"))
-        else:
-            started.append(f"codebase-memory ({start_memory(base, lock)})")
-    if not for_commit.qmd:
-        report(Step("qmd", skip=for_commit.qmd_skip or "qmd not installed"))
-    else:
-        qlock = qmd_lock_path(base)
-        if not acquire(qlock):
-            report(Step("qmd", skip="a refresh is already running"))
-        else:
-            started.append(f"qmd ({start_qmd(base, qlock)})")
-    if not for_commit.graphify:
-        report(Step("graphify", skip=for_commit.graphify_skip))
-        if started:
-            print(f"[START] background: {', '.join(started)}", flush=True)
-        return 0
-    lock = lock_path(base)
-    if not acquire(lock):
-        report(Step("graphify", skip="a refresh is already running"))
-    else:
-        started.append(f"graphify ({start_graphify(base, lock)})")
+    _start_one(for_commit.memory, memory_lock_path(base), start_memory, base, started)
+    qmd_step = Step("qmd", skip=for_commit.qmd_skip or "qmd not installed") if not for_commit.qmd else Step("qmd")
+    _start_one(qmd_step, qmd_lock_path(base), start_qmd, base, started)
+    graphify_step = Step("graphify", skip=for_commit.graphify_skip) if not for_commit.graphify else Step("graphify")
+    _start_one(graphify_step, lock_path(base), start_graphify, base, started)
     if started:
         print(f"[START] background: {', '.join(started)}", flush=True)
     return 0
