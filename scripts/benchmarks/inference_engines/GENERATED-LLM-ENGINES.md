@@ -8,7 +8,7 @@ an engine stands on this host. A build or flag stays in the owning guide.
 | --- | --- | --- | --- | --- | --- | --- |
 | llama.cpp | working |  | Vulkan (default), ROCm (Lemonade build) | both serve. ROCm loses prefill above 64K |  |  |
 | KoboldCpp | working |  | CPU (nocuda) | serves language practice |  |  |
-| Lemonade Server | working |  | wraps llama.cpp | passed the recorded practice comparison. The row is stale, so re-run it before quoting |  | a re-run of the practice comparison |
+| Lemonade Server | working |  | wraps llama.cpp | passed the recorded practice comparison, stale so re-run before quoting. Qwen4 returns 500 on load because its catalog checkpoint is the Strata pack directory, not a GGUF file, so Qwen4 stays on the direct llama.cpp launchers |  | a re-run of the practice comparison |
 | Strata | working | 2026-12-08, app 0.2.18 | ROCm app | serves the 27B arm and Qwen4 IQ4_XS. On Qwen4 at 128K it decoded 69.1 tok/s against llama.cpp at 45.6 |  |  |
 | Avalon | parked |  | ROCm/HIP (local build), CUDA upstream | paired screen at 27.6-34.1 tok/s decode, 61-65 prefill, behind stable llama.cpp | trails stable llama.cpp and lost the paired screen | it earns another look |
 | HRX llama.cpp build | parked |  | source build | HRX work is paused by the user. Its runtime stays installed and selectable, and nothing schedules a probe or a paired screen | unplanned | HRX returns |

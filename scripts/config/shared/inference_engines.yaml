@@ -17,7 +17,10 @@
 - engine: Lemonade Server
   status: working
   backends: wraps llama.cpp
-  evidence: passed the recorded practice comparison. The row is stale, so re-run it before quoting
+  evidence: >-
+    passed the recorded practice comparison, stale so re-run before quoting. Qwen4 returns 500 on
+    load because its catalog checkpoint is the Strata pack directory, not a GGUF file, so Qwen4
+    stays on the direct llama.cpp launchers
   revisit: a re-run of the practice comparison
 - engine: Strata
   status: working

@@ -17,12 +17,6 @@ when none was recorded.
 | Lemonade Kokoro | 2026-12-09 reproduced | Recipe maps French and Japanese wrongly although its espeak data ships both | Needs a corrected recipe in its own config. No rebuild planned, revisit with one | Lemonade config |
 | KoboldCpp Kokoro | 2026-11-08 status report | Empty Japanese WAV, English fallback elsewhere: the build embeds one phonemizer | Needs a build embedding another phonemizer. Revisit with one | KoboldCpp build |
 
-### Serving and models
-
-| Upstream | Tested on | Symptom on this machine | Local response | Owner |
-| --- | --- | --- | --- | --- |
-| Lemonade Server | 2026-12-09 static | Loading `qwen4-35b-a3b` returns 500 `llama-server failed to start` and its backend never reports ready. The catalog checkpoint is the Strata pack directory, not a GGUF file | Qwen4 stays on the direct llama.cpp launchers. Lemonade serves single-file GGUF models normally, loaded at 32768 only with `ctx_size` on the load request | [deferred](../scripts/config/shared/deferred.yaml), [Lemonade launcher](../scripts/launchers/lemonade_server.py) |
-
 ### Installers and the ROCm stack
 
 | Upstream | Tested on | Symptom on this machine | Local response | Owner |
