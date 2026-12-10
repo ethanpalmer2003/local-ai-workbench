@@ -46,7 +46,7 @@ def options(flag: str, values: dict[str, object]) -> tuple[str, ...]:
 
 
 ASR_FILE_PROFILES = {
-    "audiocpp-cohere": FileAsrProfile(
+    "audiocpp-cohere-03-2026": FileAsrProfile(
         "asr/audiocpp",
         binary("audiocpp", "vulkan/audiocpp_cli.exe"),
         (

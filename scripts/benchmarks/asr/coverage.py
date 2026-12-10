@@ -40,7 +40,7 @@ def coverage() -> list[dict[str, str]]:
             "resident-validated",
             "Granite Speech 2B plus projector; brief synthetic-English resident check, 2026-10-29",
         ),
-        "audiocpp-cohere": (
+        "audiocpp-cohere-03-2026": (
             "resident_compare",
             "resident-validated",
             "Cohere Transcribe 2B; brief synthetic-English resident check, 2026-10-29",

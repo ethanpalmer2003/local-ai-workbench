@@ -18,7 +18,7 @@ ASR_CHUNKED = (
     "speechcpp-qwen-0.6b",
     "whisper-vulkan",
     "parakeetcpp-v3",
-    "audiocpp-cohere",
+    "audiocpp-cohere2",
     "granite-audio",
 )
 _LOCK = threading.RLock()

@@ -30,7 +30,7 @@ class AsrStartupEngine(str, Enum):
     QWEN3_AUDIOCPP = "audiocpp-qwen3"
     GEMMA_AUDIO = "gemma-audio"
     GEMMA_KOBOLD = "gemma-kobold"
-    COHERE = "audiocpp-cohere"
+    COHERE = "audiocpp-cohere2"
     GRANITE = "granite-audio"
 
 
