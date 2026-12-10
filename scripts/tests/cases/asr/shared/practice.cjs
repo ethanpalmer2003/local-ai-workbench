@@ -65,8 +65,8 @@ const context = vm.createContext({
         if (url === '/practice/models') {
             if (options.method === 'POST') selectedModels = JSON.parse(options.body);
             value = {asr: [{id: 'audiocpp-nemotron', framework: 'AudioCpp', label: 'Nemotron', available: true},
-                {id: 'nemo-nemotron', framework: 'NeMo-Speech.cpp', label: 'Nemotron', available: true},
-                {id: 'parakeetcpp-nemotron-cpu', framework: 'parakeet.cpp CPU', label: 'Nemotron', available: false}],
+                {id: 'nemo-speechcpp', framework: 'NeMo-Speech.cpp', label: 'Nemotron', available: true},
+                {id: 'parakeetcpp-nemotron-streaming', framework: 'parakeet.cpp CPU', label: 'Nemotron', available: false}],
             llm: [{id: 'llamacpp/gemma', label: 'Gemma', available: true}, {id: 'llamacpp/alternate', label: 'Alternate', available: true}],
             tts: [{id: 'kokoro', label: 'Kokoro', available: true}, {id: 'compact', label: 'Compact', available: true}], selected: selectedModels, test_tts: 'compact'};
         }
@@ -140,14 +140,14 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(elements['asr-model'].options.length, 1, 'One model across runtime conversions');
     assert.equal(elements['asr-framework'].value, 'auto');
     assert.equal(vm.runInContext('resolvedAsr().id', context), 'audiocpp-nemotron');
-    elements['asr-framework'].value = 'nemo-nemotron'; elements['asr-framework'].onchange();
-    assert.equal(vm.runInContext('resolvedAsr().id', context), 'nemo-nemotron');
+    elements['asr-framework'].value = 'nemo-speechcpp'; elements['asr-framework'].onchange();
+    assert.equal(vm.runInContext('resolvedAsr().id', context), 'nemo-speechcpp');
     await vm.runInContext('loadModelChoices()', context);
-    assert.equal(elements['asr-framework'].value, 'nemo-nemotron', 'Manual override survives refresh');
+    assert.equal(elements['asr-framework'].value, 'nemo-speechcpp', 'Manual override survives refresh');
     elements['enable-asr'].checked = true; elements['enable-llm'].checked = true;
     await vm.runInContext('applyModels()', context);
-    assert.equal(selectedModels.asr, 'nemo-nemotron', 'Apply sends the resolved runtime profile');
-    vm.runInContext("modelCatalog.asr.find(row => row.id === 'nemo-nemotron').available = false; fillAsrRuntimes()", context);
+    assert.equal(selectedModels.asr, 'nemo-speechcpp', 'Apply sends the resolved runtime profile');
+    vm.runInContext("modelCatalog.asr.find(row => row.id === 'nemo-speechcpp').available = false; fillAsrRuntimes()", context);
     assert.equal(elements['asr-framework'].value, 'auto', 'Unavailable override falls back to Auto');
     elements['asr-framework'].onchange();
     await vm.runInContext('applyModels()', context);

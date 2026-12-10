@@ -20,18 +20,18 @@ class KoboldcppSpeechStartupEngine(str, Enum):
 
 class AsrStartupEngine(str, Enum):
     AUDIOCPP = "audiocpp-nemotron"
-    NEMO = "nemo-nemotron"
-    PARAKEET_STREAM = "parakeetcpp-nemotron-cpu"
-    SPEECHCPP = "speechcpp-qwen-0.6b"
+    NEMO = "nemo-speechcpp"
+    PARAKEET_STREAM = "parakeetcpp-nemotron-streaming"
+    SPEECHCPP = "speechcpp"
     PARAKEET_V3 = "parakeetcpp-v3"
     EMBEDDED = "embedded"
-    WHISPER_VULKAN = "whisper-vulkan"
-    QWEN3_ASR = "qwen3-asr"
+    WHISPER_VULKAN = "whispercpp-vulkan-fa"
+    QWEN3_ASR = "llamacpp-qwen-1.7b"
     QWEN3_AUDIOCPP = "audiocpp-qwen3"
-    GEMMA_AUDIO = "gemma-audio"
-    GEMMA_KOBOLD = "gemma-kobold"
+    GEMMA_AUDIO = "llamacpp-gemma-audio"
+    GEMMA_KOBOLD = "koboldcpp-gemma-audio"
     COHERE = "audiocpp-cohere2"
-    GRANITE = "granite-audio"
+    GRANITE = "llamacpp-granite-5-2b"
 
 
 # Engines whose recognizer runs inside the practice AudioCpp server beside TTS

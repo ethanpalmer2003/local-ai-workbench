@@ -11,11 +11,11 @@ Choose English/Spanish/French for the corresponding Kokoro voice. Auto detection
 currently uses the English voice. Uploads and manual text remain available.
 
 `ASR_SERVICE.engine` selects the Cohere default. The Kobold practice batch passes
-`--transcription-engine audiocpp-nemotron`. Alternatives `speechcpp-qwen-0.6b`,
-`whisper-vulkan` and `parakeetcpp-v3` use the same Silero settings and completed
+`--transcription-engine audiocpp-nemotron`. Alternatives `speechcpp`,
+`whispercpp-vulkan-fa` and `parakeetcpp-v3` use the same Silero settings and completed
 turns, with separate resident ASR and Vulkan Kokoro servers. Parakeet v3 detects
-language automatically. `qwen3-asr` and `gemma-audio` retain manual turns.
-`nemo-nemotron` and `parakeetcpp-nemotron-cpu` retain incremental recognition
+language automatically. `llamacpp-qwen-1.7b` and `llamacpp-gemma-audio` retain manual turns.
+`nemo-speechcpp` and `parakeetcpp-nemotron-streaming` retain incremental recognition
 with shared Silero. See [streaming alternatives](../asr/NEMOTRON-STREAMING.md).
 The shared controller is `asr/shared/turns.py`. Reuse it for new adapters.
 

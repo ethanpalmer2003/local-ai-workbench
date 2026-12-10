@@ -22,7 +22,7 @@ PROBES = {
     "practice-whisper": ("scripts.tests.cases.asr.shared.language_practice_whisper", [], 240),
     "practice-qwen": (
         "scripts.tests.cases.asr.shared.language_practice_whisper",
-        ["--transcription-engine", "qwen3-asr"],
+        ["--transcription-engine", "llamacpp-qwen-1.7b"],
         240,
     ),
     "gemma": ("scripts.benchmarks.asr.gemma_audio_compare", ["--engines", "llamacpp", "--repeats", "1"], 300),

@@ -32,7 +32,7 @@ class WhisperProfiles(unittest.TestCase):
             patch.object(whisper, "start") as start,
             self.assertRaisesRegex(RuntimeError, "occupied"),
         ):
-            kobold.main(["--transcription-engine", "whisper-vulkan"])
+            kobold.main(["--transcription-engine", "whispercpp-vulkan-fa"])
         start.assert_not_called()
 
     def test_external_profile_omits_embedded_model_and_selects_current_vulkan_flash(self):

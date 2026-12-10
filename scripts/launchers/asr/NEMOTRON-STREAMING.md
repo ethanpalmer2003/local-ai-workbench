@@ -9,12 +9,12 @@ by assumption. No streaming option silently falls back to offline decoding.
 | Engine option | Settings | Transport |
 | --- | --- | --- |
 | `audiocpp-nemotron` | `AUDIOCPP_VAD`, port 8894 | Chunked PCM/SSE. One ASR/Kokoro server |
-| `nemo-nemotron` | `NEMO_SPEECHCPP_ASR`, port 8899 | Realtime WebSocket. Separate Kokoro server |
-| `parakeetcpp-nemotron-cpu` | `PARAKEETCPP_STREAM_ASR`, port 8900 | CPU C API behind owned chunked PCM/SSE server. Separate Kokoro |
+| `nemo-speechcpp` | `NEMO_SPEECHCPP_ASR`, port 8899 | Realtime WebSocket. Separate Kokoro server |
+| `parakeetcpp-nemotron-streaming` | `PARAKEETCPP_STREAM_ASR`, port 8900 | CPU C API behind owned chunked PCM/SSE server. Separate Kokoro |
 
 Launch a language-practice browser launcher (`bat/browser/launch_language.bat`
 or `bat/browser/launch_language_kobold.bat`) with `--transcription-engine`
-(`nemo-nemotron` or `parakeetcpp-nemotron-cpu`). Press **Start listening**.
+(`nemo-speechcpp` or `parakeetcpp-nemotron-streaming`). Press **Start listening**.
 
 NeMo uses an owned Node helper with built-in WebSocket support. No npm packages.
 The helper starts with microphone setup, before turn timing. Native endpointing

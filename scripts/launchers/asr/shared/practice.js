@@ -147,7 +147,7 @@ function modelOption(label, value, available = true, reason = '') {
     option.disabled = !available; option.title = reason; return option;
 }
 // Explicit Auto policy for the shared Nemotron model; never depend on catalog order.
-const nemotronRuntimes = ['audiocpp-nemotron', 'nemo-nemotron', 'parakeetcpp-nemotron-cpu'];
+const nemotronRuntimes = ['audiocpp-nemotron', 'nemo-speechcpp', 'parakeetcpp-nemotron-streaming'];
 function asrFamily(row) { return nemotronRuntimes.includes(row.id) ? 'nemotron-3.5-streaming-0.6b' : row.id; }
 function asrChoices() {
     const row = modelCatalog.asr.find(row => row.id === $('asr-model').value);

@@ -34,7 +34,7 @@
 <repo>/bat/browser/launch_test.bat
 ```
 
-- Select alternatives with `--transcription-engine` (streaming: `audiocpp-nemotron`, `audiocpp-qwen3`, `nemo-nemotron`, `parakeetcpp-nemotron-cpu`. Completed-turn: `speechcpp-qwen-0.6b`, `whisper-vulkan`, `parakeetcpp-v3`, `embedded` for KoboldCpp's own Whisper). The practice TTS stays Vulkan. The practice page and `ASR_SERVICE` both default to Cohere Transcribe 2.0 (`audiocpp-cohere2` resident profile).
+- Select alternatives with `--transcription-engine` (streaming: `audiocpp-nemotron`, `audiocpp-qwen3`, `nemo-speechcpp`, `parakeetcpp-nemotron-streaming`. Completed-turn: `speechcpp`, `whispercpp-vulkan-fa`, `parakeetcpp-v3`, `embedded` for KoboldCpp's own Whisper). The practice TTS stays Vulkan. The practice page and `ASR_SERVICE` both default to Cohere Transcribe 2.0 (`audiocpp-cohere2` resident profile).
 - Kobold Gemma audio profile shares its loaded model. Standalone Gemma ASR plus Kobold chat loads two instances. Direct llama.cpp Gemma can share one server for chat/audio.
 - Common `/practice` page: automatic microphone turns with the default backend, WAV upload, transcript editing, Gemma chat and Supertonic playback. AudioCpp Nemotron and Qwen3, NeMo, Parakeet CPU Nemotron, Qwen 0.6B, Whisper and Parakeet v3 support automatic turns. `--practice-ui` selects it for Kobold.
 - External API, language options and service limits: [ASR language options, external API and limits](README-LANGUAGES-API-LIMITS.md).

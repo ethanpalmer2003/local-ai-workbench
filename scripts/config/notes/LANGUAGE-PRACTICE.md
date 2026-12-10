@@ -1,6 +1,6 @@
 # Language practice
 
-- Chat: Gemma 4 E4B IQ4_XS. Default ASR: AudioCpp Qwen3-ASR 1.7B (`audiocpp-qwen3`), which streams partial captions through the Silero turns. The shared transcription gateway keeps llama.cpp's `qwen3-asr` for one-shot files and voice-reference transcripts. Default TTS: Supertonic 3, voice `F1`, no cloning. These follow the `LANGUAGE_PRACTICE` and `ASR_SERVICE` profiles in [launcher_config.py](../../launchers/launcher_config.py).
+- Chat: Gemma 4 E4B IQ4_XS. Default ASR: AudioCpp Qwen3-ASR 1.7B (`audiocpp-qwen3`), which streams partial captions through the Silero turns. The shared transcription gateway defaults to Cohere Transcribe 2.0 for one-shot files and voice-reference transcripts. Default TTS: Supertonic 3, voice `F1`, no cloning. These follow the `LANGUAGE_PRACTICE` and `ASR_SERVICE` profiles in [launcher_config.py](../../launchers/launcher_config.py).
 - Why llama.cpp serves Qwen3-ASR: it answers one request 1.8x faster, and AudioCpp is the only one of the two that emits text before the utterance ends.
 - Language lists put the target languages first (`en`, `es`, `fr`, `ja`, `de`) and keep the model's own order after them. The pinned corpus covers the first four. German has only live synthesis checks.
 - Canonical commands, implementations and limits: [ASR guide](../../launchers/asr/README.md).

@@ -12,14 +12,14 @@ from scripts.config import project_config as project_cfg
 # through, and a saved per-model override (runs/state/shared/speech_delivery.json) replaces the default.
 MODES = ("streaming", "chunked", "whole")
 # True incremental streaming backends. ASR_CHUNKED adds VAD/segment backends that must never be called streaming.
-ASR_STREAMING = ("audiocpp-nemotron", "audiocpp-qwen3", "nemo-nemotron", "parakeetcpp-nemotron-cpu")
+ASR_STREAMING = ("audiocpp-nemotron", "audiocpp-qwen3", "nemo-speechcpp", "parakeetcpp-nemotron-streaming")
 ASR_CHUNKED = (
     *ASR_STREAMING,
-    "speechcpp-qwen-0.6b",
-    "whisper-vulkan",
+    "speechcpp",
+    "whispercpp-vulkan-fa",
     "parakeetcpp-v3",
     "audiocpp-cohere2",
-    "granite-audio",
+    "llamacpp-granite-5-2b",
 )
 _LOCK = threading.RLock()
 
