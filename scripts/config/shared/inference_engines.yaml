@@ -52,15 +52,14 @@
 - engine: HRX
   status: broken
   backends: llama.cpp currently
-  as_of: 2026-12-10, sources e405e153/bef4039, unbuilt
+  as_of: 2026-12-10, sources e405e153/bef4039, built
   evidence: >-
-    The 2026-12-10 full framework update moved hrx-system to e405e153 and cloned rocm-systems at
-    928cad34 (both BUILD REQUIRED). Llama.cpp stays bef4039 and the three fixes still report
-    drifted/needed/needed. The staged candidate is still the pre-update build: its
-    hrx-info --device=gpu:0 reports amdgpu 0 devices. Discovery on the updated source is
-    unmeasured until built upstream alone.
-  cause: HRX's Windows runtime path is the gap (ROCr/HAL enumeration)
-  revisit: build upstream alone first, then discovery on the new source
+    The updated source builds end to end with the four registry fixes (ROCr device-lib-path
+    required, math-defines and op-params-fallback needed, api-port ported). Discovery on the
+    new candidate still reports amdgpu 0 devices and rdna 0 devices while task lists 1, and
+    rdna://1 creation returns NOT_FOUND from the IREE HAL amd driver. Nothing installed.
+  cause: HRX Windows runtime enumeration is the gap (shared IREE amd HAL/libamdf family with Loom)
+  revisit: file the zero-device evidence upstream with the Loom evidence, or park until upstream Windows validation lands
   source: scripts/config/llamacpp/HRX.md
 - engine: HRX llama.cpp build
   status: parked

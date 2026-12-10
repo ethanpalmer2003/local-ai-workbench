@@ -8,7 +8,7 @@
 ## Fix broken engines and models
 Engines, models and tools already in the set that failed when last tried. Diagnosis before new comparisons.
 
-- [ ] Make the latest HRX stack see the GPU: build upstream alone (the registry now carries the ROCr device-lib-path fix the build requires), then run discovery on the new source. Llama.cpp fixes still drifted/needed for a later patched attempt. [HRX limits](../scripts/config/llamacpp/HRX.md). ~3 h
+- [ ] Take the HRX zero-device enumeration upstream: the updated stack builds with all four registry fixes, but the new candidate lists amdgpu 0 and rdna 0 devices (task 1) and rdna://1 creation is NOT_FOUND in the IREE HAL amd driver. File it with the Loom evidence, or park until upstream Windows validation lands. [HRX limits](../scripts/config/llamacpp/HRX.md). ~2 h
 
 - [ ] Take the two Loom faults upstream, then retry the comparison: (1) `amdf-info` sees `rdna://1` with `Activation: OK` but 0 queue families, so `--list_devices=amdgpu` is empty and `loom-serve rdna://1` dies `NOT_FOUND`. (2) The cached Qwen2.5 0.5B port fails `LOWERING/045` on `task` and `vulkan` alike, proving package and server while isolating port lowering. Evidence: [roster](../scripts/config/shared/inference_engines.yaml). ~2 h
 
