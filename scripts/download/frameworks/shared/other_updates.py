@@ -89,9 +89,8 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
 TOOLS = [
     # Avalon is an unmodified llama.cpp fork cloned and compiled by hand with cmake.
     #   The catalog records the upstream so the install is covered. A newer commit is
-    #   fast-forwarded, then reported as still needing a build, never as merged patches.
-    #   Deferred: the fork trails stable llama.cpp and lost the paired screen, so it is
-    #   not checked until it earns another look.
+    #   fast-forwarded with its local commit replayed, then reported as still needing
+    #   a build. Compiling stays manual: the updater pulls and reports, never builds.
     ToolSpec(
         "avalon",
         "build/bin/llama-server.exe",
@@ -99,8 +98,6 @@ TOOLS = [
         repo="freriadoc/Avalon",
         rebuild_required=True,
         rebase_local=True,
-        in_use=False,
-        deferred_reason="trails stable llama.cpp and lost the paired screen; revisit only if it earns another look",
         build_command=("cmake", "--build", "build", "--target", "llama-server"),
     ),
     *benchmark_tools(),

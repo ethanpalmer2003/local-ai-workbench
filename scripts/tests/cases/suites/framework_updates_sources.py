@@ -228,7 +228,6 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(
             {tool.name for tool in cfg.TOOLS if not tool.in_use},
             {
-                "avalon",
                 "llamacpp/source",
                 "coding_agents/littlecoder",
                 "coding_agents/nanocoder",
