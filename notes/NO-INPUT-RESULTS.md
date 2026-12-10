@@ -31,6 +31,13 @@ wall-clock for the work described, not the TODO estimates.
   256-token cap instead of returning only the function, so decode stands
   but correctness does not. Strata 128K standing is the existing ladder
   (69.1 tok/s) in llamacpp TUNING.
+- 2026-12-10 speech workspace unification: scoped, not built. The workspace has
+  ASR and TTS arms only (speech.html fieldsets, PracticeRuntime llm/asr/tts
+  services, chat starter injected by the llamacpp practice entry). An image arm
+  needs a start callable injected beside start_chat, an image service in the
+  runtime, an image fieldset under the same settings contract, and a wiring
+  case beside audiocpp_comparison.cjs. First slice should be sd.cpp only, with
+  the ComfyUI arm after it. TODO item stands at 4-6 h.
 - 2026-12-10 suite input cache design: do not build. Hashing each class source
   plus its imported modules and skipping unchanged classes would save mainly
   full-suite runs (54 s measured), which the scoped selector plus push reuse
