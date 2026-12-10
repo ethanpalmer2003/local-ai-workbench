@@ -36,6 +36,8 @@ class QwenAsrProfiles(unittest.TestCase):
             ("--mmproj", cfg.QWEN3_ASR.mmproj),
             ("--port", cfg.QWEN3_ASR.port),
             ("--device", "Vulkan0"),
+            ("--cache-type-k", "q8_0"),
+            ("--cache-type-v", "q8_0"),
             ("-np", 1),
         ):
             self.assertEqual(command[command.index(flag) + 1], str(value))

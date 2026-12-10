@@ -5,6 +5,8 @@
     "{AI_ROOT}/data/huggingface/models/llms/coding_models/Inkling-2-Mini-UD-IQ3_XXS.gguf",
     "--max-context",
     "32768",
+    "--kv",
+    "int8",
     "--draft",
     "off",
     "--vram-experts-gb",

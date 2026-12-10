@@ -274,8 +274,7 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
 def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
     log_file = output.logs / "avalon-server.log"
     argv = avalon.command(log_file)
-    # the benchmark matches Strata's int8 KV and takes draft depth from its own argument
-    argv[argv.index("-ctv") + 1] = "q8_0"
+    # the benchmark takes draft depth from its own argument
     argv[argv.index("--spec-draft-n-max") + 1] = str(args.draft_n_max)
     process = launch_util.launch_process(
         argv,

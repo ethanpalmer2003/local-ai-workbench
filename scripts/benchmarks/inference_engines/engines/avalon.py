@@ -79,7 +79,7 @@ def command(log_file: Path) -> list[str]:
         "-ctk",
         "q8_0",
         "-ctv",
-        "q4_0",
+        "q8_0",
         "--spec-type",
         "draft-mtp",
         "--spec-draft-n-max",
