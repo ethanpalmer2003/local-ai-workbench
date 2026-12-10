@@ -8,9 +8,9 @@
 ## Fix broken engines and models
 Engines, models and tools already in the set that failed when last tried. Diagnosis before new comparisons.
 
-- [ ] Take the HRX zero-device enumeration upstream: the updated stack builds with all four registry fixes, but the new candidate lists amdgpu 0 and rdna 0 devices (task 1) and rdna://1 creation is NOT_FOUND in the IREE HAL amd driver. File it with the Loom evidence, or park until upstream Windows validation lands. [HRX limits](../scripts/config/llamacpp/HRX.md). ~2 h
+- [ ] Parked: HRX zero-device enumeration. The updated stack builds with all four registry fixes, but the new candidate lists amdgpu 0 and rdna 0 devices (task 1) and rdna://1 creation is NOT_FOUND in the IREE HAL amd driver. File only on instruction, with the Loom evidence, or when upstream Windows validation lands. [HRX limits](../scripts/config/llamacpp/HRX.md). ~2 h
 
-- [ ] Take the two Loom faults upstream, then retry the comparison: (1) `amdf-info` sees `rdna://1` with `Activation: OK` but 0 queue families, so `--list_devices=amdgpu` is empty and `loom-serve rdna://1` dies `NOT_FOUND`. (2) The cached Qwen2.5 0.5B port fails `LOWERING/045` on `task` and `vulkan` alike, proving package and server while isolating port lowering. Evidence: [roster](../scripts/config/shared/inference_engines.yaml). ~2 h
+- [ ] Parked: two Loom faults. (1) `amdf-info` sees `rdna://1` with `Activation: OK` but 0 queue families, so `--list_devices=amdgpu` is empty and `loom-serve rdna://1` dies `NOT_FOUND`. (2) The cached Qwen2.5 0.5B port fails `LOWERING/045` on `task` and `vulkan` alike, proving package and server while isolating port lowering. File only on instruction, then retry the comparison. Evidence: [roster](../scripts/config/shared/inference_engines.yaml). ~2 h
 
 - [ ] One live microphone session: validate Handy selection, dictation and paste (device suspect, 0 samples on the last attempt), finish live voice-practice on both chat consumers (pipelining, capture, playback, echo), and measure microphone latency in the same sitting. [Scenario matrix](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live with you
 
