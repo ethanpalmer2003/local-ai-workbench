@@ -3,9 +3,11 @@
 > Status: public for visibility only. This repository is not published for external use: no support,
 > compatibility promise or stable interface. Expect breaking changes.
 
-A Windows-first workbench for local AI frameworks: installation, weights, configuration, launching and
-recorded evidence per engine. It serves two jobs: comparing frameworks that offer similar capabilities,
-and tuning one framework for a single device and memory budget.
+A workbench for testing local AI frameworks across environments and factors: operating systems (Windows
+and Linux among them), GPUs and runtimes, build variants, quantization, context and offload settings,
+and batch size, with installation, weights, configuration, launching and recorded evidence kept per
+engine. It serves two jobs: comparing frameworks that offer similar capabilities, and tuning one
+framework for a given device and memory budget.
 
 ## Workbench
 
@@ -31,7 +33,7 @@ agent harness. A workflow states what a stack must provide, and a stack that can
 launch. Similar functions are compared across engines. The comparable set, its weights and its workflows
 are the ones configured in the repository, for example the [model catalog](scripts/config/models/catalog.json).
 
-Tuning keeps the workload fixed and changes one variable for this machine: the GPU runtime and build
+Tuning keeps the workload fixed and changes one variable for the machine under test: the GPU runtime and build
 variant, context and offload settings, quantization and batch size. The engines, runtimes and builds
 tuned here are the configured ones, for example the [component configuration](scripts/config/project_config.py)
 a component's own guide carries its settings. Both jobs follow the same evidence rule.
