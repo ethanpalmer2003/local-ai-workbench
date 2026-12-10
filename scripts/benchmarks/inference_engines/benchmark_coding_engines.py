@@ -92,7 +92,7 @@ def llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSessio
         args.profile,
         build_name=args.build,
         profiles=profiles,
-        # the quick/meaningful/deep choice is applied here, so the profile keeps its own default
+        # the ladder choice is applied here, so the profile keeps its own default
         context_size=args.context_size,
     )
     log_file = output.logs / "llama-server.log"
@@ -305,7 +305,7 @@ def main() -> None:
         type=int,
         choices=contexts.LADDER,
         default=contexts.QUICK,
-        help="Prompt context: 32768 quick, 65536 meaningful, 98304 deep",
+        help="Prompt context: 32768 quick, 131072 repo-light, 262144 repo-medium, 524288 repo-heavy",
     )
     parser.add_argument("--context", choices=("prefix", "none"), default="prefix", help="Code context before each task")
     parser.add_argument("--startup-timeout", type=float, default=180)

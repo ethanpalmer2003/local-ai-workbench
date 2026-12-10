@@ -38,7 +38,7 @@ Working engines and models measured for quality, speed, or accuracy. Not failure
 
 - [ ] Judge the Q2_K and Q4_K_M encoder pair on quality: both 5 s clips were saved with effectively equal timing and peak, so watch the two and record which keeps. ~15 min
 
-- [ ] Measure the combined `draft-mtp,ngram-mod` drafter now enabled on `qwen4` on ngram-heavy code and at 64K: the 32K fresh-prose pair picked llama.cpp (45.4 against Strata's 40.7 warm decode), but ngram made no drafts there and the 64K arms are unmeasured. [Model memory](../scripts/config/notes/MODEL-MEMORY.md), [coding agents](../scripts/benchmarks/coding_agents/README.md). ~30 min
+- [ ] Measure the combined `draft-mtp,ngram-mod` drafter now enabled on `qwen4` on ngram-heavy code: the 32K fresh-prose pair picked llama.cpp (45.4 against Strata's 40.7 warm decode), but ngram made no drafts there. [Model memory](../scripts/config/notes/MODEL-MEMORY.md), [coding agents](../scripts/benchmarks/coding_agents/README.md). ~30 min
 
 - [ ] Re-measure Qwen4 `qwen4-repo` now that IQ4_XS is the shared model: the 32768 step is gone, so the repo-work arm's context may be usable rather than a representation check. ~30 min
 

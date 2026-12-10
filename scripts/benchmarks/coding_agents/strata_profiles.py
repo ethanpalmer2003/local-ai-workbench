@@ -232,7 +232,7 @@ def main() -> None:
                 "Filesystem/pagefile caches not reset",
                 "Different profile settings bundled",
                 "Expression smoke is not coding quality",
-                "Fresh backends; common text-only requests, temperature 0, seed 42; 64K capacity, short actual input",
+                "Fresh backends; common text-only requests, temperature 0, seed 42; short actual input",
             ],
         },
     ) as report:

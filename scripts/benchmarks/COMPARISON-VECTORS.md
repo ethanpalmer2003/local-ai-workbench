@@ -18,7 +18,7 @@ MoE offload and the memory envelope are now named here as first-class axes.
 | Weight layout | mainline GGUF, vendor looped layout, `Mainline_Support` copy, matching drafter | catalog notes |
 | MoE offload | expert layers resident on GPU, CPU-resident experts, mmap on or off | profile session options |
 | Memory envelope | 16 GB VRAM on the pinned discrete adapter, 32 GB RAM. Measured model, context and compute rather than file size | [tuning](../config/llamacpp/TUNING.md) |
-| Context and KV | 32K/64K/96K occupancy and capacity, q8_0 or f16 KV, flash attention, slot count | profile plus INI |
+| Context and KV | 32K/128K/256K/512K ladder occupancy and capacity, q8_0 or f16 KV, flash attention, slot count | profile plus INI |
 | Speculation | MTP depth, ngram-mod, DSpark drafter, draft acceptance | profile plus INI |
 | Reasoning and sampling | thinking effort and budget, temperature, top-p, top-k, min-p, seed | request settings |
 | Tasks and repeats | `whitespace`, `duration`, `ledger`, `proverb`, polyglot suite. One or more repeats | task suite |

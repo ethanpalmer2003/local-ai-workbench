@@ -9,7 +9,7 @@ artifacts under `runs/benchmarks/coding_agents/`.
 
 1. Default coding engine: llama.cpp `vulkan`, the rolling build. It wins the 27B median and supports the widest set
    of models.
-2. Long context at 64K and beyond: the same build, since ROCm collapses above 64K.
+2. Long context at the 128K tier and beyond: the same build, since ROCm collapses above 64K.
 3. Inkling 2 Mini: `vulkan` b12651, which runs the `Mainline_Support` copy on every task. The `unsloth` arm is
    retired, so its decode-rate numbers are history.
 4. Flash Next: Strata. Avalon is the fallback if Strata fails.

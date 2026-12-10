@@ -382,7 +382,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         choices=contexts.LADDER,
         default=contexts.QUICK,
-        help="Prompt context: 32768 quick, 65536 meaningful, 98304 deep",
+        help="Prompt context: 32768 quick, 131072 repo-light, 262144 repo-medium, 524288 repo-heavy",
     )
     parser.add_argument("--max-output-tokens", type=int, default=16384)
     parser.add_argument(
