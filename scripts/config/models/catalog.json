@@ -407,30 +407,6 @@
     },
     {
       "category": "images",
-      "group": "comfyui",
-      "label": "comfyui/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0",
-      "filename": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
-      "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
-      "in_use": true,
-      "notes": "",
-      "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "images",
-      "group": "comfyui",
-      "label": "comfyui/ltx-2.5-video-vae-bf16",
-      "filename": "vae/ltx-2.5-video-vae-bf16.safetensors",
-      "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-video-vae-bf16.safetensors",
-      "in_use": true,
-      "notes": "",
-      "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "images",
       "group": "sdcpp",
       "label": "sdcpp/Nova-3DCG-XL-ilV90-Q4_K_M",
       "filename": "Nova-3DCG-XL-ilV90-Q4_K_M.gguf",
@@ -566,6 +542,30 @@
       "in_use": true,
       "notes": "Unsloth repack of the Lightricks audio VAE. Byte-identical to the official file (same Hub oid 08403b5a).",
       "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+      "roles": [],
+      "source_page": null
+    },
+    {
+      "category": "images",
+      "group": "comfyui",
+      "label": "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
+      "filename": "vae/ltx-2.5-video-vae-conv-bf16-unsloth.safetensors",
+      "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+      "in_use": true,
+      "notes": "Unsloth conv video VAE, byte-identical to the Lightricks conv file (oid 2905ee1b). Replaces the non-conv Lightricks VAE per user direction; variant change, generation untested.",
+      "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+      "roles": [],
+      "source_page": null
+    },
+    {
+      "category": "images",
+      "group": "comfyui",
+      "label": "comfyui/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth",
+      "filename": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth.safetensors",
+      "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+      "in_use": true,
+      "notes": "Unsloth repack of the Lightricks latent upscaler. Byte-identical to the official file (same Hub oid cec7bee6).",
+      "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
       "roles": [],
       "source_page": null
     }

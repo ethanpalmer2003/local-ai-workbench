@@ -198,7 +198,7 @@ class LTXWorkflowOverrides:
     def video_vae_filename(self) -> str | None:
         if self.video_vae == VideoVAE.SAVED:
             return None
-        return "ltx-2.5-video-vae-bf16.safetensors"
+        return "ltx-2.5-video-vae-conv-bf16-unsloth.safetensors"
 
     def _apply_loaders(self, graph: dict[str, Any]) -> None:
         for node in graph.values():
