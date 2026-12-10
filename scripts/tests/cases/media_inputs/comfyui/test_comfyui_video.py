@@ -77,7 +77,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(len(tile_cases("spatial")), 6)
         self.assertEqual(len(tile_cases("temporal")), 3)
         self.assertEqual(len({name for name, _ in cases}), 9)
-        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_default.json").read_text())
+        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
         for name, settings in cases:
             self.assertEqual(settings.video_vae, VideoVAE.DIFFUSION)
             self.assertEqual(settings.vae_decode, VAEDecode.TILED)
@@ -91,19 +91,30 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(settings.resolution, 480)
 
     def test_prompt_overrides_replace_only_conditioning_text(self) -> None:
-        saved = json.loads(
-            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_upstream-original.json").read_text()
-        )
-        graph = workflow(saved, LTXWorkflowOverrides(prompt="sunset", negative="bad"))
+        graph: dict[str, Any] = {
+            "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "a sunset"}},
+            "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "blurry"}},
+            "16": {"class_type": "LTXVDualCFGGuider", "inputs": {"positive": ["6", 0], "negative": ["7", 0]}},
+        }
+        workflow_overrides.patch_graph_prompts(graph, positive="sunset", negative="bad")
         texts = {
             node["inputs"].get("text") for node in graph.values() if str(node["class_type"]).endswith("TextEncode")
         }
         self.assertEqual(texts, {"sunset", "bad"})
 
     def test_prompt_appends_keep_the_workflow_text(self) -> None:
-        saved = json.loads(
-            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_upstream-original.json").read_text()
-        )
+        saved: dict[str, Any] = {
+            "links": [[1, 6, 0, 16, "positive"], [2, 7, 0, 16, "negative"]],
+            "nodes": [
+                {"id": 6, "type": "CLIPTextEncode", "widgets_values_named": {"text": "a sunset"}},
+                {"id": 7, "type": "CLIPTextEncode", "widgets_values_named": {"text": "shaky, bad anatomy, blurry"}},
+                {
+                    "id": 16,
+                    "type": "LTXVDualCFGGuider",
+                    "inputs": [{"name": "positive", "link": 1}, {"name": "negative", "link": 2}],
+                },
+            ],
+        }
         workflow_overrides.patch_prompts(saved, negative_append="watermark")
         negatives = [
             node["widgets_values_named"]["text"]
@@ -116,7 +127,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("bad anatomy", negatives[0])
 
     def test_a_shared_text_node_is_only_written_once(self) -> None:
-        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_default.json").read_text())
+        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
         graph = workflow(saved, LTXWorkflowOverrides(negative="bad"))
         texts = {
             node["inputs"].get("text") for node in graph.values() if str(node["class_type"]).endswith("TextEncode")
@@ -125,7 +136,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("bad", texts)
 
     def test_vae_and_loader_choices_do_not_mutate_saved_workflow(self) -> None:
-        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_default.json").read_text())
+        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
         original = json.dumps(saved)
         settings = LTXWorkflowOverrides(dynamic_vram=False, video_vae=VideoVAE.DIFFUSION, vae_decode=VAEDecode.UNTILED)
         graph = workflow(saved, settings)
@@ -200,9 +211,7 @@ class WorkflowTests(unittest.TestCase):
                 check_ports(8190)
 
     def test_saved_links_and_settings_are_preserved(self) -> None:
-        saved = json.loads(
-            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_upstream-original.json").read_text()
-        )
+        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
         fps_node = next(node for node in saved["nodes"] if node["id"] == 42)
         self.assertEqual(fps_node["type"], "PrimitiveFloat")
         self.assertEqual(fps_node["outputs"][0]["type"], "FLOAT")
@@ -226,9 +235,7 @@ class WorkflowTests(unittest.TestCase):
                     self.assertIn(value[0], graph)
 
     def test_seconds_fps_and_resolution_overrides(self) -> None:
-        saved = json.loads(
-            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_upstream-original.json").read_text()
-        )
+        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
 
         def evaluate(graph: dict[str, Any], key: str, slot: int = 0) -> int | float:
             if key == "24":
@@ -252,7 +259,8 @@ class WorkflowTests(unittest.TestCase):
             )
             self.assertEqual(evaluate(graph, "41"), seconds)
             self.assertEqual(evaluate(graph, "40"), resolution)
-            for key, expected in (("50", 512), ("51", 64), ("52", 64), ("53", 16)):
+            temporal = (128, 32) if mode == 2 else (64, 16)
+            for key, expected in (("50", 512), ("51", 64), ("52", temporal[0]), ("53", temporal[1])):
                 self.assertEqual(evaluate(graph, key, 1), expected)
             self.assertEqual(evaluate(graph, "43", 1), 1 + 8 * round(seconds * 24 / 8))
         targets = {node["id"]: node for node in saved["nodes"]}

@@ -25,8 +25,6 @@ def installed_node() -> Path:
 def comfyui_files() -> dict[Path, bytes]:
     source = project_cfg.CONFIG_DIR / "comfyui"
     target = project_cfg.COMFYUI_ROCM_DIR
-    if not (source / "workflows").is_dir():
-        raise FileNotFoundError(f"Tracked workflow folder missing: {source / 'workflows'}")
     files = {
         target / "extra_model_paths.yaml": paths.load_text(source / "extra_model_paths.yaml").encode("utf-8"),
         installed_node(): (source / NODE_SOURCE).read_bytes(),
@@ -35,15 +33,13 @@ def comfyui_files() -> dict[Path, bytes]:
     negative = local_overlay.setting("video.negative", "") or None
     prompt_append = local_overlay.setting("video.prompt_append", "") or None
     negative_append = local_overlay.setting("video.negative_append", "") or None
-    workflows = {}
-    for path in (source / "workflows").glob("*.json"):
-        content = path.read_bytes()
-        if prompt or negative or prompt_append or negative_append:
-            saved = json.loads(content.decode("utf-8"))
-            workflow_overrides.patch_prompts(saved, prompt, negative, prompt_append, negative_append)
-            content = json.dumps(saved, indent=2, ensure_ascii=False).encode("utf-8")
-        workflows[target / "user/default/workflows" / path.name] = content
-    files.update(workflows)
+    workflow = source / "video_ltx2_5_i2v_default.json"
+    content = workflow.read_bytes()
+    if prompt or negative or prompt_append or negative_append:
+        saved = json.loads(content.decode("utf-8"))
+        workflow_overrides.patch_prompts(saved, prompt, negative, prompt_append, negative_append)
+        content = json.dumps(saved, indent=2, ensure_ascii=False).encode("utf-8")
+    files[target / "user/default/workflows" / workflow.name] = content
     return files
 
 

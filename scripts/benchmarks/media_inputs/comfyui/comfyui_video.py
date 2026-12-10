@@ -369,9 +369,6 @@ def _select_sources(args: argparse.Namespace, comfy: Path, model_root: Path, pat
     if args.validate_findings:
         presets = ("all-on-1111", "smart-memory-off-0111", "all-off-0000")
     sources = {"selected": args.workflow}
-    if args.compare_workflows:
-        presets = ("original", "default")
-        sources = {"original": args.workflow, "default": comfy / "user/default/workflows/video_ltx2_5_i2v_default.json"}
     saved_workflows = {name: json.loads(source.read_text(encoding="utf-8")) for name, source in sources.items()}
     selected_vae = LTXWorkflowOverrides(video_vae=VideoVAE(args.video_vae)).video_vae_filename
     for name, saved in saved_workflows.items():
@@ -440,17 +437,6 @@ def _server_command(args: argparse.Namespace, python: Path, paths: RunPaths, fla
     ]
 
 
-def _align_reference_graph(graph: dict[str, Any], original: dict[str, Any], settings: LTXWorkflowOverrides) -> None:
-    reference = workflow(original, settings)
-    for key in ("46", "47"):
-        if reference[key]["inputs"]["value"] != 1:
-            raise ValueError("Workflow comparison requires baseline video/audio CFG 1")
-    shared = (1, 2, 35, 14, 15, 17, 40, 41, 42, 45, 48, 49, 54, 55, 56, 57, 58, 59, 60, 61, 62)
-    for key in map(str, shared):
-        graph[key]["inputs"] = dict(reference[key]["inputs"])
-    graph["6"]["inputs"]["text"] = reference["6"]["inputs"]["text"]
-
-
 def _launch_plan(
     args: argparse.Namespace,
     preset: str,
@@ -463,11 +449,10 @@ def _launch_plan(
     case_settings: LTXWorkflowOverrides,
     saved: dict[str, Any],
     source: dict[str, Any],
-    saved_workflows: dict[str, Any],
 ) -> LaunchPlan:
     if args.launch_case:
         flags, overrides = isolated_launch_options(args.launch_case)
-    elif args.compare_workflows or args.tile_sweep:
+    elif args.tile_sweep:
         flags, overrides = validation_options("smart-memory-off-0111")
     else:
         flags, overrides = validation_options(preset) if args.validate_findings else launch_options(preset)
@@ -480,8 +465,6 @@ def _launch_plan(
         dynamic_vram=False if "--disable-dynamic-vram" in flags else True if "--enable-dynamic-vram" in flags else None,
     )
     graph = workflow(saved, settings)
-    if args.compare_workflows and preset == "default":
-        _align_reference_graph(graph, saved_workflows["original"], settings)
     (paths.artifacts / f"{label}-prompt.json").write_text(json.dumps(graph, indent=2), encoding="utf-8")
     metadata = {
         "preset": preset,
@@ -608,10 +591,10 @@ async def _run_configuration(
     import aiohttp
 
     label = _configuration_label(args, preset, model, encoder, case_name)
-    saved = saved_workflows[preset if args.compare_workflows else "selected"]
-    source = sources[preset if args.compare_workflows else "selected"]
+    saved = saved_workflows["selected"]
+    source = sources["selected"]
     command, graph, metadata, overrides = _launch_plan(
-        args, preset, label, model, encoder, case_name, python, paths, case_settings, saved, source, saved_workflows
+        args, preset, label, model, encoder, case_name, python, paths, case_settings, saved, source
     )
     if args.dry_run:
         overall.update(args.repeat)
@@ -692,11 +675,6 @@ def _build_parser() -> argparse.ArgumentParser:
         "--validate-findings", action="store_true", help="Three-case 1111/0111/0000 comparison; encoder 1"
     )
     parser.add_argument(
-        "--compare-workflows",
-        action="store_true",
-        help="Original versus default at fixed 0111; encoder 1, two clips each",
-    )
-    parser.add_argument(
         "--tile-sweep",
         nargs="?",
         const="all",
@@ -712,8 +690,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _resolve_tile_sweep(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    if args.validate_findings or args.compare_workflows:
-        parser.error("tile sweep cannot be combined with launcher/workflow comparisons")
+    if args.validate_findings:
+        parser.error("tile sweep cannot be combined with validate-findings")
     if args.vae_decode == "untiled":
         parser.error("tile sweep uses only the original VAE with tiled decoding")
     if any(getattr(args, name) is not None for name in CONTROL_NAMES):
@@ -726,11 +704,11 @@ def _resolve_tile_sweep(parser: argparse.ArgumentParser, args: argparse.Namespac
 
 def _resolve_repeat(args: argparse.Namespace) -> None:
     if args.repeat is None:
-        args.repeat = 2 if args.validate_findings or args.compare_workflows or args.tile_sweep else 1
+        args.repeat = 2 if args.validate_findings or args.tile_sweep else 1
 
 
 def _pin_single_model(args: argparse.Namespace) -> None:
-    if not (args.validate_findings or args.compare_workflows):
+    if not args.validate_findings:
         return
     if args.model == "all":
         args.model = "1"
@@ -739,17 +717,12 @@ def _pin_single_model(args: argparse.Namespace) -> None:
 
 
 def _resolve_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    if args.launch_case and (args.validate_findings or args.compare_workflows or args.tile_sweep):
-        parser.error("launch-case cannot be combined with launcher/workflow/tile comparisons")
+    if args.launch_case and (args.validate_findings or args.tile_sweep):
+        parser.error("launch-case cannot be combined with launcher/tile comparisons")
     if args.workflow is None:
-        filename = (
-            "video_ltx2_5_i2v_upstream-original.json" if args.compare_workflows else "video_ltx2_5_i2v_default.json"
-        )
-        args.workflow = project_cfg.FRAMEWORKS_DIR / "comfyui/rocm/user/default/workflows" / filename
+        args.workflow = project_cfg.FRAMEWORKS_DIR / "comfyui/rocm/user/default/workflows/video_ltx2_5_i2v_default.json"
     if args.tile_sweep:
         _resolve_tile_sweep(parser, args)
-    if args.validate_findings and args.compare_workflows:
-        parser.error("choose --validate-findings or --compare-workflows")
     _resolve_repeat(args)
     _pin_single_model(args)
 

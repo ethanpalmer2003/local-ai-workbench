@@ -94,7 +94,7 @@ class ConfigSyncTests(unittest.TestCase):
                 patch.object(sync.project_cfg, "CONFIG_DIR", root / "missing"),
                 patch.object(sync, "archive_path") as archive,
             ):
-                with self.assertRaisesRegex(FileNotFoundError, "workflow folder"):
+                with self.assertRaisesRegex(FileNotFoundError, "extra_model_paths.yaml"):
                     sync.sync_comfyui(True)
                 archive.assert_not_called()
 

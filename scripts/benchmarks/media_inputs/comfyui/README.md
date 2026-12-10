@@ -7,8 +7,7 @@
 
 ## Workflow comparison and simplification
 
-- `--compare-workflows` compares the default workflow against the upstream-original template at fixed 0111, encoder 1, two clips each, with runner overrides applied to both.
-- The fixed480 pair was retired: baked 97-frame settings the default MODE presets now cover. Untiled decode remains available through `--vae-decode untiled` on the default graph.
+- The fixed480 pair and the upstream-original template were retired. The default workflow is the only saved LTX I2V workflow. Untiled decode remains available through `--vae-decode untiled` on the default graph.
 - Historical completed smoke corrected FPS output to FLOAT. Partial/interrupted comparisons remain incomplete.
 
 ## Original-VAE tile sweep
