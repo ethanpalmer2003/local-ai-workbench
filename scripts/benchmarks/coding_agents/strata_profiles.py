@@ -22,9 +22,9 @@ from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.strata import strata_pi
-from scripts.shared import benchmark_config as benchmark_cfg
 from scripts.shared import consent
 from scripts.shared.backends import listening
+from scripts.shared.resources import MINIMUM_FREE_RAM_GIB
 from scripts.shared.wait import wait_ready
 
 PREFIX = "\n".join(
@@ -208,7 +208,7 @@ def main() -> None:
     parser.add_argument("--tokens", type=int, default=128)
     parser.add_argument("--budget-seconds", type=int, default=270)
     parser.add_argument("--startup-timeout", type=int, default=110)
-    parser.add_argument("--minimum-ram-gib", type=float, default=benchmark_cfg.MINIMUM_FREE_RAM_GIB)
+    parser.add_argument("--minimum-ram-gib", type=float, default=MINIMUM_FREE_RAM_GIB)
     args = parser.parse_args()
     context = dict(require_native_execution("Strata profile benchmark"))
     if launch_util.llama_server_running():

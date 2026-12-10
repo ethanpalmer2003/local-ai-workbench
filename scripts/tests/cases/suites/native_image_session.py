@@ -18,9 +18,8 @@ from scripts.launchers.runtime import shared_gpu
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared import backends
-from scripts.shared import benchmark_config as benchmark_cfg
 from scripts.shared.http_server import request
-from scripts.shared.resources import summarize_resources, watch_resources
+from scripts.shared.resources import MINIMUM_FREE_RAM_GIB, summarize_resources, watch_resources
 from scripts.tests.cases.koboldcpp.kobold_image_swap import SPEECH
 from scripts.tests.shared.paths import CasePaths
 
@@ -46,7 +45,7 @@ class NativeSessionProbe:
             "status": "running",
             "execution_context": context,
             "guards": {
-                "minimum_free_ram_gib": benchmark_cfg.MINIMUM_FREE_RAM_GIB,
+                "minimum_free_ram_gib": MINIMUM_FREE_RAM_GIB,
                 "whole_run_seconds": RUN_SECONDS,
                 "request_seconds": 90,
             },

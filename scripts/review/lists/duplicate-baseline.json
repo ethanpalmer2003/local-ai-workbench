@@ -16,7 +16,7 @@
   "scripts/benchmarks/coding_agents/shared/benchmark_backends.py|scripts/benchmarks/inference_engines/benchmark_strata_reference.py": 1,
   "scripts/benchmarks/coding_agents/shared/benchmark_requests.py|scripts/benchmarks/inference_engines/benchmark_strata_avalon.py": 1,
   "scripts/benchmarks/coding_agents/strata_profiles.py|scripts/benchmarks/inference_engines/benchmark_strata_avalon.py": 2,
-  "scripts/benchmarks/coding_agents/strata_profiles.py|scripts/benchmarks/inference_engines/benchmark_strata_reference.py": 1,
+  "scripts/benchmarks/coding_agents/strata_profiles.py|scripts/benchmarks/inference_engines/benchmark_strata_reference.py": 2,
   "scripts/benchmarks/inference_engines/benchmark_coding_engines.py|scripts/benchmarks/llamacpp/benchmark_context_stream.py": 1,
   "scripts/benchmarks/inference_engines/benchmark_strata_avalon.py|scripts/benchmarks/inference_engines/engines/avalon.py": 1,
   "scripts/benchmarks/inference_engines/engines/avalon.py|scripts/benchmarks/llamacpp/benchmark_context_stream.py": 1,

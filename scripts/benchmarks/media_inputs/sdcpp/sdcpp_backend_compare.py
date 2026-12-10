@@ -27,10 +27,9 @@ from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.backend_readiness import ready_url
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.shared import benchmark_config as benchmark_cfg
 from scripts.shared import consent
 from scripts.shared.backends import listening
-from scripts.shared.resources import summarize_resources, watch_resources
+from scripts.shared.resources import MINIMUM_FREE_RAM_GIB, summarize_resources, watch_resources
 from scripts.shared.wait import http_ready, wait_ready
 
 PORT = 18889
@@ -149,7 +148,7 @@ def arm(
         "version": subprocess.check_output([str(directory / "sd-cli.exe"), "--version"], text=True, env=env).strip(),
         "samples": [],
         "status": "running",
-        "guards": {"minimum_free_ram_gib": benchmark_cfg.MINIMUM_FREE_RAM_GIB},
+        "guards": {"minimum_free_ram_gib": MINIMUM_FREE_RAM_GIB},
     }
     samples, stop = [], threading.Event()
     started = time.perf_counter()

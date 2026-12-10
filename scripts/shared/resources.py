@@ -12,7 +12,11 @@ import psutil
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.shared.services.process import owned_module_worker
-from scripts.shared import benchmark_config as benchmark_cfg
+
+# Shared safety floors for runs that own processes: abort when free resources fall below these.
+# Values are absolute available amounts at poll time, shared by benchmarks and launchers alike.
+MINIMUM_FREE_RAM_GIB = 1.0
+MINIMUM_FREE_VRAM_MIB = 1024
 
 
 @contextmanager
@@ -67,7 +71,7 @@ def watch_resources(
     psutil.cpu_percent()
     started = time.monotonic() if clock_origin is None else clock_origin
     previous = None
-    minimum_free_ram_gib = benchmark_cfg.MINIMUM_FREE_RAM_GIB
+    minimum_free_ram_gib = MINIMUM_FREE_RAM_GIB
     while not stop.is_set() and process.poll() is None:
         now = time.monotonic()
         memory = psutil.virtual_memory()

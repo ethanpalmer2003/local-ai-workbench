@@ -31,9 +31,8 @@ from scripts.launchers.runtime import shared_gpu
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, get_gpu_memory_snapshot
 from scripts.shared import backends, consent
-from scripts.shared import benchmark_config as benchmark_cfg
 from scripts.shared.http_server import request
-from scripts.shared.resources import summarize_resources, watch_resources
+from scripts.shared.resources import MINIMUM_FREE_RAM_GIB, summarize_resources, watch_resources
 from scripts.tests.cases.koboldcpp.kobold_audiocpp_modes import speech_request
 
 llm_mode = "kobold"
@@ -396,7 +395,7 @@ def run() -> None:
     stop = Event()
     resource_samples: dict[str, list[dict[str, Any]]] = {}
     watchers: list[Thread] = []
-    minimum_free_ram_gib = benchmark_cfg.MINIMUM_FREE_RAM_GIB
+    minimum_free_ram_gib = MINIMUM_FREE_RAM_GIB
     report: dict[str, Any] = {
         "name": "Kobold + Breeze Q4_0 + optional sd.cpp VRAM",
         "category": "probes",

@@ -61,7 +61,7 @@ class ResourceTests(unittest.TestCase):
         target.memory_info.return_value = SimpleNamespace(rss=100)
         samples = []
         with (
-            patch.object(resources.benchmark_cfg, "MINIMUM_FREE_RAM_GIB", 1.25),
+            patch.object(resources, "MINIMUM_FREE_RAM_GIB", 1.25),
             patch("psutil.Process", return_value=target),
             patch("psutil.virtual_memory", return_value=SimpleNamespace(available=1.5 * 2**30, percent=95)),
             patch("psutil.disk_io_counters", return_value=None),
@@ -111,6 +111,6 @@ class ResourceTests(unittest.TestCase):
             resources.watch_resources(process, threading.Event(), samples, time.monotonic() + 60, lambda: "startup")
         kill.assert_called_once_with(123)
         self.assertIn("abort", samples[0])
-        self.assertEqual(samples[0]["guard_minimum_free_ram_gib"], resources.benchmark_cfg.MINIMUM_FREE_RAM_GIB)
+        self.assertEqual(samples[0]["guard_minimum_free_ram_gib"], resources.MINIMUM_FREE_RAM_GIB)
         self.assertIsNone(samples[0]["process_cpu_percent_machine"])
         self.assertIsNone(samples[0]["system_disk_read_bytes"])
