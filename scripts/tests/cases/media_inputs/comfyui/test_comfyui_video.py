@@ -92,7 +92,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_prompt_overrides_replace_only_conditioning_text(self) -> None:
         saved = json.loads(
-            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_fixed480-untiled.json").read_text()
+            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_upstream-original.json").read_text()
         )
         graph = workflow(saved, LTXWorkflowOverrides(prompt="sunset", negative="bad"))
         texts = {
@@ -102,7 +102,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_prompt_appends_keep_the_workflow_text(self) -> None:
         saved = json.loads(
-            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_fixed480-untiled.json").read_text()
+            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_upstream-original.json").read_text()
         )
         workflow_overrides.patch_prompts(saved, negative_append="watermark")
         negatives = [

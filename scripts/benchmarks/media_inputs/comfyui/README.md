@@ -7,8 +7,8 @@
 
 ## Workflow comparison and simplification
 
-- `--compare-workflows` compares fixed saved alternatives. Original `fast480` is 97 frames/24 fps, while `fast480_v3` uses 241 video / 240 audio frames and a larger pixel area.
-- These workloads differ. Do not report their total-time difference as an isolated workflow optimization.
+- `--compare-workflows` compares the default workflow against the upstream-original template at fixed 0111, encoder 1, two clips each, with runner overrides applied to both.
+- The fixed480 pair was retired: baked 97-frame settings the default MODE presets now cover. Untiled decode remains available through `--vae-decode untiled` on the default graph.
 - Historical completed smoke corrected FPS output to FLOAT. Partial/interrupted comparisons remain incomplete.
 
 ## Original-VAE tile sweep
