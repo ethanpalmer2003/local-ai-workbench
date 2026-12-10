@@ -2,21 +2,6 @@
   "version": 1,
   "models": [
     {
-      "category": "llms",
-      "group": "llamacpp",
-      "label": "llamacpp/gemma-4-E4B-it-mmproj-q8_0",
-      "filename": "multilingual_models/mmproj-gemma-4-E4B-it-Q8_0.gguf",
-      "url": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/mmproj-gemma-4-E4B-it-Q8_0.gguf",
-      "in_use": true,
-      "notes": "Matching Gemma 4 E4B multimodal projector; enables audio input for the existing chat weights.",
-      "sha256": "9257f21a0f5358204b4a612cff83fad2e56412f4f607f0049331ce60c0cf9d34",
-      "roles": [
-        "projector",
-        "multilingual"
-      ],
-      "source_page": null
-    },
-    {
       "category": "asr",
       "group": "asr/audiocpp",
       "label": "asr/audiocpp/cohere-transcribe-03-2026-q8_0",
@@ -567,6 +552,21 @@
       "notes": "Unsloth repack of the Lightricks latent upscaler. Byte-identical to the official file (same Hub oid cec7bee6).",
       "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
       "roles": [],
+      "source_page": null
+    },
+    {
+      "category": "llms",
+      "group": "llamacpp",
+      "label": "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16",
+      "filename": "multilingual_models/mmproj-BF16.gguf",
+      "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/mmproj-BF16.gguf",
+      "in_use": true,
+      "notes": "Unsloth BF16 projector for Gemma-4 E4B, replacing the ggml-org Q8_0 projector per user direction to point everything feasible at Unsloth. File differs: BF16 991552320 bytes vs Q8_0 559874848.",
+      "sha256": "ee01cba03fd9c71ea2ea722225d24a84f72e7197714367e550ef705ef8851bc6",
+      "roles": [
+        "projector",
+        "multilingual"
+      ],
       "source_page": null
     }
   ]

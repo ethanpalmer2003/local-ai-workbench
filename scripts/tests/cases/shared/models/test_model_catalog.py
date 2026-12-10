@@ -26,7 +26,7 @@ class ModelCatalogTests(unittest.TestCase):
         self.assertTrue(any(key.startswith("koboldcpp/") for key in expected))
         self.assertFalse(any("mmproj" in key.lower() for key in expected))
         with self.assertRaises(ValueError):
-            chat_models.path("llamacpp/gemma-4-E4B-it-mmproj-q8_0")
+            chat_models.path("llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16")
 
     def test_audit_and_metadata_keep_registry_coverage(self):
         from scripts.config import project_config as project_cfg

@@ -139,7 +139,7 @@ QWEN3_ASR = Qwen3AsrStartupRequestSettings()
 class GemmaAudioAsrStartupRequestSettings:
     build: str = "vulkan"
     model: Path = model_cfg.path(LANGUAGE_PRACTICE.llm_model)
-    mmproj: Path = model_cfg.path(model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_MMPROJ_Q8_0)
+    mmproj: Path = model_cfg.path(model_cfg.ModelId.LLAMACPP_UNSLOTH_GEMMA_4_E4B_IT_MMPROJ_BF16)
     port: int = 8892
     context_size: int = contexts.ASR_LITE
     threads: int = 4
