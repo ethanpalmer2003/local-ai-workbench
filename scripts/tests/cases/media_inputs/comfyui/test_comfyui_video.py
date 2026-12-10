@@ -91,7 +91,9 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(settings.resolution, 480)
 
     def test_prompt_overrides_replace_only_conditioning_text(self) -> None:
-        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_fast480.json").read_text())
+        saved = json.loads(
+            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_fixed480-untiled.json").read_text()
+        )
         graph = workflow(saved, LTXWorkflowOverrides(prompt="sunset", negative="bad"))
         texts = {
             node["inputs"].get("text") for node in graph.values() if str(node["class_type"]).endswith("TextEncode")
@@ -99,7 +101,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(texts, {"sunset", "bad"})
 
     def test_prompt_appends_keep_the_workflow_text(self) -> None:
-        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_fast480.json").read_text())
+        saved = json.loads(
+            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_fixed480-untiled.json").read_text()
+        )
         workflow_overrides.patch_prompts(saved, negative_append="watermark")
         negatives = [
             node["widgets_values_named"]["text"]
@@ -196,7 +200,9 @@ class WorkflowTests(unittest.TestCase):
                 check_ports(8190)
 
     def test_saved_links_and_settings_are_preserved(self) -> None:
-        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_original.json").read_text())
+        saved = json.loads(
+            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_upstream-original.json").read_text()
+        )
         fps_node = next(node for node in saved["nodes"] if node["id"] == 42)
         self.assertEqual(fps_node["type"], "PrimitiveFloat")
         self.assertEqual(fps_node["outputs"][0]["type"], "FLOAT")
@@ -220,7 +226,9 @@ class WorkflowTests(unittest.TestCase):
                     self.assertIn(value[0], graph)
 
     def test_seconds_fps_and_resolution_overrides(self) -> None:
-        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_original.json").read_text())
+        saved = json.loads(
+            (project_cfg.CONFIG_DIR / "comfyui/workflows/video_ltx2_5_i2v_upstream-original.json").read_text()
+        )
 
         def evaluate(graph: dict[str, Any], key: str, slot: int = 0) -> int | float:
             if key == "24":

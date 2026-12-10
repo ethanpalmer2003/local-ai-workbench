@@ -742,7 +742,9 @@ def _resolve_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace
     if args.launch_case and (args.validate_findings or args.compare_workflows or args.tile_sweep):
         parser.error("launch-case cannot be combined with launcher/workflow/tile comparisons")
     if args.workflow is None:
-        filename = "video_ltx2_5_i2v_original.json" if args.compare_workflows else "video_ltx2_5_i2v_default.json"
+        filename = (
+            "video_ltx2_5_i2v_upstream-original.json" if args.compare_workflows else "video_ltx2_5_i2v_default.json"
+        )
         args.workflow = project_cfg.FRAMEWORKS_DIR / "comfyui/rocm/user/default/workflows" / filename
     if args.tile_sweep:
         _resolve_tile_sweep(parser, args)
