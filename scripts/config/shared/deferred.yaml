@@ -3,6 +3,8 @@
 # `cause` is the one question a reader asks first: `capacity` when this machine's raw numbers are
 # short, `os` when another operating system is needed, `vendor` when the GPU vendor is, `performance`
 # when a measured screen put it behind what is selected, and `unplanned` when no work is scheduled.
+# `wait` optionally names what must change first upstream: `broken` for a fault on supported inputs,
+# `support` for a missing model or route on this host. Omitted when the cause already says it.
 # A capability row names the same thing by its subject, so the matrix reads its reason here.
 # Inference engines are not here: their membership and status are in `inference_engines.yaml`.
 # Table view: python -m scripts.tools.reporting.yaml_table scripts/config/shared/deferred.yaml
@@ -56,3 +58,10 @@
   reason: Handy has no validated microphone and no multilingual corpus is configured, so these checks wait for an instruction
   revisit: an explicit instruction
   source: scripts/tests/cases/asr/README.md
+- thing: GAIA gaiacpp agent harness
+  kind: work
+  cause: performance
+  wait: broken
+  reason: screened 2026-12-09 on Lemonade-served models, gaiacpp made zero tool calls on the 12B character model and two calls with Gemma 4 E4B but changed no file both times, while Pi passed the same task in 17.6 s. Lemonade also cannot load Qwen4 from its Strata pack directory
+  revisit: gaiacpp passes the whitespace screen on a supported model, and Lemonade loads Qwen4 from a single-file GGUF
+  source: notes/UPSTREAM-INDEX.md

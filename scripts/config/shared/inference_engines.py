@@ -27,6 +27,13 @@ class EngineStatus(str, Enum):
     PARKED = "parked"
 
 
+class EngineWait(str, Enum):
+    """What must change first upstream: a fix, or support for this host's model or route."""
+
+    BROKEN = "broken"
+    SUPPORT = "support"
+
+
 @dataclass(frozen=True)
 class Engine:
     """One inference engine project, its status here, and the evidence for that status."""
@@ -40,6 +47,7 @@ class Engine:
     cause: str | None = None
     revisit: str | None = None
     source: str | None = None
+    wait: EngineWait | None = None
 
 
 def _entry(raw: object, index: int) -> Engine:
@@ -53,6 +61,9 @@ def _entry(raw: object, index: int) -> Engine:
         raise ValueError(f"Engine {index} has an undeclared status: {status}")
     if status in PARKED and not (raw.get("cause") and raw.get("revisit")):
         raise ValueError(f"Engine {index} is {status}, so it needs both cause and revisit")
+    wait = str(raw["wait"]) if raw.get("wait") else None
+    if wait is not None and wait not in {item.value for item in EngineWait}:
+        raise ValueError(f"Engine {index} has an undeclared wait: {wait}")
     return Engine(
         engine=str(raw["engine"]),
         status=EngineStatus(status),
@@ -63,6 +74,7 @@ def _entry(raw: object, index: int) -> Engine:
         cause=str(raw["cause"]) if raw.get("cause") else None,
         revisit=str(raw["revisit"]) if raw.get("revisit") else None,
         source=str(raw["source"]) if raw.get("source") else None,
+        wait=EngineWait(wait) if wait else None,
     )
 
 

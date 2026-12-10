@@ -2,7 +2,8 @@
 # owner. Statuses: `working` serves here, `broken` is a fault in a moving engine or its device layer,
 # `blocked` is excluded by the GPU vendor or the OS, `untested` has a route this host has not run,
 # `trial` is queued and not installed, and `parked` measured behind what is selected. A parked, broken
-# or blocked engine also states `cause` and `revisit`.
+# or blocked engine also states `cause` and `revisit`. `wait` optionally names what must change first:
+# `broken` for a fault on supported inputs, `support` for a missing model or route here.
 - engine: llama.cpp
   status: working
   backends: Vulkan (default), ROCm (Lemonade build)
@@ -77,6 +78,7 @@
   source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - engine: hipfire
   status: parked
+  wait: support
   backends: HIP (Rust runtime), Windows native or Linux
   as_of: 2026-12-09, v0.4.8
   evidence: >-

@@ -24,6 +24,11 @@ Agreed work lives in [TODO](TODO.md).
   run locally beside Pi or remotely as DeepSeek V4.1 Flash under DeepSeek Harness. Local keeps the loop offline
   but shares the GPU. Remote reaches a stronger model at no VRAM cost and adds a network call per decision.
   Neither is measured.
+- **Whether the nested-calls screen should ever fail.** It is report-only today: candidates are measured
+  repo-wide for direct argument nesting at least 3 deep with at least 2 repo-defined calls, and builder
+  patterns legitimately chain calls this repo defines. Options: keep report-only and review candidates by
+  hand, fail the gate on new candidates over a stated depth, or drop the screen.
+  [Nested calls](../scripts/review/checks/nested_calls.py).
 - A decision that would change work is added here with its options.
 
 ## Superseded

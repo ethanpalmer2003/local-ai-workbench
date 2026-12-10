@@ -434,6 +434,26 @@ class GateScopeTests(unittest.TestCase):
             gate.TIMES[:] = saved
         self.assertNotIn("slow:", output.getvalue())
 
+    def test_a_skipped_section_is_passing_but_not_named_clean(self):
+        from scripts.review import __main__ as gate
+
+        saved = list(gate.TIMES)
+        gate.TIMES[:] = [
+            {"section": "lint", "seconds": 0.3, "status": 0},
+            {"section": "private data", "seconds": 0.1, "status": 0},
+        ]
+        try:
+            with redirect_stdout(StringIO()) as output:
+                result = gate.report_sections(
+                    {"lint": "", "private data": "[SKIP] no local overlay on this machine, so nothing was screened\n"}
+                )
+        finally:
+            gate.TIMES[:] = saved
+        text = output.getvalue()
+        self.assertEqual(result, 0)
+        self.assertIn("clean: lint", text)
+        self.assertNotIn("private data", text)
+
     def test_the_summary_names_each_section_its_verdict_and_the_totals(self):
         from scripts.review import __main__ as gate
 

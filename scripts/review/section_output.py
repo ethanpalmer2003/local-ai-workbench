@@ -26,6 +26,11 @@ def clean_line(stripped: str) -> bool:
     )
 
 
+def skipped(output: str) -> bool:
+    """Whether a section reported a skip instead of running: a skip screens nothing, so it is never clean."""
+    return any(ANSI.sub("", line).strip().startswith("[SKIP]") for line in output.splitlines())
+
+
 def actionable_lines(output: str) -> list[str]:
     """The lines of a passing section that carry information beyond a clean verdict.
 

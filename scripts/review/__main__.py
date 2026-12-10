@@ -41,7 +41,7 @@ from scripts.review.checks import (
 )
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
-from scripts.review.section_output import actionable_lines, emit_section, slow_sections, verdict_line
+from scripts.review.section_output import actionable_lines, emit_section, skipped, slow_sections, verdict_line
 from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
@@ -378,6 +378,7 @@ def report_sections(printed: dict[str, str] | None = None) -> int:
     The code comes from the recorded sections and nothing else, so a nonzero exit cannot happen
     without a `[FAIL]` line beside it. Sections that ran and found nothing are named in one
     closing list, so what a run contains stays visible without printing per-section noise.
+    A section that reported a skip is not named clean: it screened nothing.
     Sections over the slow floor are named after that list, so a bottleneck is visible without
     opening the timing log.
     """
@@ -386,7 +387,9 @@ def report_sections(printed: dict[str, str] | None = None) -> int:
         clean_set = {
             str(item["section"])
             for item in TIMES
-            if not item["status"] and not actionable_lines(printed.get(str(item["section"]), ""))
+            if not item["status"]
+            and not actionable_lines(printed.get(str(item["section"]), ""))
+            and not skipped(printed.get(str(item["section"]), ""))
         }
         clean = [name for name in printed if name in clean_set]
         if clean:

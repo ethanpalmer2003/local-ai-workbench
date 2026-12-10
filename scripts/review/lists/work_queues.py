@@ -80,9 +80,12 @@ def _states(path: str) -> str:
     if path.endswith("deferred.yaml"):
         kinds = ", ".join(item.value for item in parked.DeferredKind)
         causes = ", ".join(item.value for item in parked.DeferredCause)
-        return f"kind: {kinds}; cause: {causes}"
+        waits = ", ".join(item.value for item in parked.DeferredWait)
+        return f"kind: {kinds}; cause: {causes}; wait: {waits}"
     if path.endswith("inference_engines.yaml"):
-        return ", ".join(item.value for item in inference_engines.EngineStatus)
+        statuses = ", ".join(item.value for item in inference_engines.EngineStatus)
+        waits = ", ".join(item.value for item in inference_engines.EngineWait)
+        return f"{statuses}; wait: {waits}"
     return _headings(project_cfg.BASE_DIR / path)
 
 

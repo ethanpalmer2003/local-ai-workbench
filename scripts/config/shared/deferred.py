@@ -31,6 +31,13 @@ class DeferredCause(str, Enum):
     UNPLANNED = "unplanned"
 
 
+class DeferredWait(str, Enum):
+    """What must change first upstream: a fix, or support for this host's model or route."""
+
+    BROKEN = "broken"
+    SUPPORT = "support"
+
+
 @dataclass(frozen=True)
 class ParkedWork:
     """One thing that cannot start yet, why this host parks it, and what would change that."""
@@ -42,6 +49,7 @@ class ParkedWork:
     revisit: str
     source: str
     subject: str | None = None
+    wait: DeferredWait | None = None
 
 
 def _entry(raw: object, index: int) -> ParkedWork:
@@ -56,6 +64,9 @@ def _entry(raw: object, index: int) -> ParkedWork:
     cause = str(raw["cause"])
     if cause not in {item.value for item in DeferredCause}:
         raise ValueError(f"Parked work {index} has an undeclared cause: {cause}")
+    wait = str(raw["wait"]) if raw.get("wait") else None
+    if wait is not None and wait not in {item.value for item in DeferredWait}:
+        raise ValueError(f"Parked work {index} has an undeclared wait: {wait}")
     return ParkedWork(
         thing=str(raw["thing"]),
         kind=DeferredKind(kind),
@@ -64,6 +75,7 @@ def _entry(raw: object, index: int) -> ParkedWork:
         revisit=str(raw["revisit"]),
         source=str(raw["source"]),
         subject=str(raw["subject"]) if raw.get("subject") else None,
+        wait=DeferredWait(wait) if wait else None,
     )
 
 
