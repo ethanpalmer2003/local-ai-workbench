@@ -5,6 +5,7 @@ import io
 import os
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -39,6 +40,12 @@ class RefreshPlanTests(unittest.TestCase):
         self.assertEqual(item.graphify_skip, "no extracted file in this commit")
         self.assertEqual(item.memory.commands, ())
         self.assertEqual(item.memory.skip, "no extracted file in this commit")
+        self.assertEqual(len(item.qmd), 2)
+
+    def test_force_plans_everything_on_a_docs_change(self):
+        item = refresh_index.plan(["README.md"], ROOT, resolve=present, force=True)
+        self.assertTrue(item.memory.commands)
+        self.assertEqual(len(item.graphify), 3)
         self.assertEqual(len(item.qmd), 2)
 
     def test_unknown_change_set_refreshes_everything(self):
@@ -161,15 +168,15 @@ class RefreshReportTests(unittest.TestCase):
 
 
 class RefreshBackgroundTests(unittest.TestCase):
-    def _refresh(self, item: Plan, **patched) -> tuple[str, int]:
+    def _refresh(self, item: Plan, force: bool = False, **patched) -> tuple[str, int]:
         patched.setdefault("_recently_started", lambda name, root: False)
         patched.setdefault("_record_start", lambda name, root: None)
         buffer = io.StringIO()
         with (
             contextlib.redirect_stdout(buffer),
-            patch.multiple(refresh_index, plan=lambda paths, root: item, **patched),
+            patch.multiple(refresh_index, plan=lambda paths, root, force=False: item, **patched),
         ):
-            code = refresh_index.refresh(["scripts/x.py"], ROOT)
+            code = refresh_index.refresh(["scripts/x.py"], ROOT, force=force)
         return buffer.getvalue(), code
 
     def test_a_running_refresh_is_skipped_rather_than_duplicated(self):
@@ -198,6 +205,26 @@ class RefreshBackgroundTests(unittest.TestCase):
         self.assertIn("[SKIP] graphify: started recently", output)
         self.assertNotIn("graphify (graph.log)", output)
         self.assertIn("codebase-memory (memory.log)", output)
+
+    def test_force_ignores_recent_starts(self):
+        output, _ = self._refresh(
+            code_plan(),
+            force=True,
+            acquire=lambda lock: True,
+            start_memory=lambda root, lock: "memory.log",
+            start_graphify=lambda root, lock: "graph.log",
+            _recently_started=lambda name, root: True,
+        )
+        self.assertIn("[START] background: codebase-memory (memory.log), graphify (graph.log)", output)
+
+    def test_wait_turn_waits_for_the_predecessor_lock(self):
+        with tempfile.TemporaryDirectory() as folder:
+            locks = {name: Path(folder) / f"{name}.lock" for name in ("codebase-memory", "qmd", "graphify")}
+            locks["codebase-memory"].touch()
+            threading.Timer(0.3, locks["codebase-memory"].unlink).start()
+            started = time.monotonic()
+            refresh_index._wait_turn("graphify", ROOT, timeout=5, lock_paths=locks)
+            self.assertGreaterEqual(time.monotonic() - started, 0.3)
 
     def test_a_free_lock_starts_the_qmd_background_run(self):
         item = Plan(Step("codebase-memory", (("cbm",),)), (), "graphify not installed", (("bun", "qmd.js", "update"),))

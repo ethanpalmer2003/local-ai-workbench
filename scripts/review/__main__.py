@@ -62,9 +62,9 @@ SPELL_EXCLUDED = tuple(
     for path in (project_cfg.DATA_DIR, project_cfg.FRAMEWORKS_DIR, trash.trash_root(), *project_cfg.EVIDENCE_DIRS)
 )
 TIMES: list[dict[str, Any]] = []
-# basedpyright threads on the whole project: six measured fastest on this 12-core box, at about two thirds
-#   of one thread
-TYPE_THREADS = 6
+# basedpyright threads on the whole project: two is the fan cap, measured about half again slower than six
+#   (7.7 s against 12.3 s whole-project on this box) in exchange for a lower instantaneous core draw
+TYPE_THREADS = 2
 # wall clock from the first section to the last, since concurrent sections sum to more than the wait
 _started_at = 0.0
 # which stage wrote this run: a section costs more over every unpushed change than over one commit

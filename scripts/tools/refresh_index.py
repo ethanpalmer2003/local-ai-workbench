@@ -188,17 +188,17 @@ def qmd_commands(bun: str, entry: str) -> tuple[tuple[str, ...], ...]:
     return ((bun, entry, "update"), (bun, entry, "embed"))
 
 
-def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binary) -> Plan:
-    """The rebuilds this change set calls for."""
+def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binary, force: bool = False) -> Plan:
+    """The rebuilds this change set calls for. Force plans everything, for a manual test run."""
     memory = resolve("codebase-memory-mcp")
     if not memory:
         step = Step("codebase-memory", (), "codebase-memory-mcp not installed", root.as_posix())
-    elif not needs_graphify(paths):
+    elif not force and not needs_graphify(paths):
         step = Step("codebase-memory", (), "no extracted file in this commit", root.as_posix())
     else:
         step = Step("codebase-memory", memory_commands(memory, root), "", root.as_posix())
     bun, entry = qmd_tool()
-    indexed = not paths or any(Path(path).suffix.lower() in {".md", ".py"} for path in paths)
+    indexed = force or not paths or any(Path(path).suffix.lower() in {".md", ".py"} for path in paths)
     qmd = qmd_commands(bun, entry) if bun and entry and indexed else ()
     qmd_skip = ""
     if not qmd:
@@ -208,7 +208,7 @@ def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binar
     tool = resolve("graphify")
     if not tool:
         return Plan(step, (), "graphify not installed", qmd, qmd_skip)
-    if not needs_graphify(paths):
+    if not force and not needs_graphify(paths):
         return Plan(step, (), "no extracted file in this commit", qmd, qmd_skip)
     return Plan(step, graphify_commands(tool, root), "", qmd, qmd_skip)
 
@@ -348,8 +348,35 @@ def start_qmd(root: Path, lock: Path) -> str:
     return start_background("qmd", ("--qmd-only",), root, lock)
 
 
+_STEP_ORDER = ("codebase-memory", "qmd", "graphify")
+_STEP_LOCKS = {"codebase-memory": memory_lock_path, "qmd": qmd_lock_path, "graphify": lock_path}
+
+
+def _wait_turn(name: str, root: Path, timeout: float = 600, lock_paths: dict[str, Path] | None = None) -> None:
+    """Wait until every earlier rebuild's lock is gone, so detached jobs run one at a time.
+
+    The parent takes all three locks before spawning, and each child releases its own at the end,
+    so lock absence is the turn signal. A stale lock counts as abandoned after LOCK_STALE_SECONDS.
+    """
+    locks = lock_paths or {key: fn(root) for key, fn in _STEP_LOCKS.items()}
+    deadline = time.monotonic() + timeout
+    earlier = _STEP_ORDER[: _STEP_ORDER.index(name)] if name in _STEP_ORDER else ()
+    for predecessor in earlier:
+        lock = locks[predecessor]
+        while lock.is_file() and time.monotonic() < deadline:
+            try:
+                age = time.time() - lock.stat().st_mtime
+            except OSError:
+                break
+            if age >= LOCK_STALE_SECONDS:
+                break
+            time.sleep(1)
+
+
 def run_background_step(name: str, commands: Sequence[Sequence[str]], root: Path, lock: Path | None = None) -> int:
     """Run one rebuild in this process and release the lock whoever ends it."""
+    if lock is not None:
+        _wait_turn(name, root)
     started = time.monotonic()
     try:
         code, tail = _run_commands(commands, root.as_posix())
@@ -389,11 +416,13 @@ def default_paths(root: Path) -> list[str]:
     return sorted(set(changes.committed_paths(root)) | set(uncommitted))
 
 
-def _start_one(step: Step, lock: Path, start: Callable[[Path, Path], str], root: Path, started: list[str]) -> None:
+def _start_one(
+    step: Step, lock: Path, start: Callable[[Path, Path], str], root: Path, started: list[str], force: bool = False
+) -> None:
     """Report, coalesce, or start one detached rebuild, recording its display name when it launches."""
     if step.skip:
         report(step)
-    elif _recently_started(step.name, root):
+    elif not force and _recently_started(step.name, root):
         report(Step(step.name, skip="started recently"))
     elif not acquire(lock):
         report(Step(step.name, skip="a refresh is already running"))
@@ -402,16 +431,16 @@ def _start_one(step: Step, lock: Path, start: Callable[[Path, Path], str], root:
         started.append(f"{step.name} ({start(root, lock)})")
 
 
-def refresh(paths: list[str] | None = None, root: Path | None = None) -> int:
+def refresh(paths: list[str] | None = None, root: Path | None = None, force: bool = False) -> int:
     """Start both rebuilds detached and report how each was started. A commit is never failed."""
     base = project_cfg.BASE_DIR if root is None else root
-    for_commit = plan(default_paths(base) if paths is None else paths, base)
+    for_commit = plan(default_paths(base) if paths is None else paths, base, force=force)
     started: list[str] = []
-    _start_one(for_commit.memory, memory_lock_path(base), start_memory, base, started)
+    _start_one(for_commit.memory, memory_lock_path(base), start_memory, base, started, force)
     qmd_step = Step("qmd", skip=for_commit.qmd_skip or "qmd not installed") if not for_commit.qmd else Step("qmd")
-    _start_one(qmd_step, qmd_lock_path(base), start_qmd, base, started)
+    _start_one(qmd_step, qmd_lock_path(base), start_qmd, base, started, force)
     graphify_step = Step("graphify", skip=for_commit.graphify_skip) if not for_commit.graphify else Step("graphify")
-    _start_one(graphify_step, lock_path(base), start_graphify, base, started)
+    _start_one(graphify_step, lock_path(base), start_graphify, base, started, force)
     if started:
         print(f"[START] background: {', '.join(started)}", flush=True)
     return 0
@@ -500,6 +529,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--memory-only", action="store_true", help="run the call graph rebuild here")
     parser.add_argument("--qmd-only", action="store_true", help="run the embedding rebuild here")
     parser.add_argument("--labels", action="store_true", help="name communities from the folder taxonomy, no LLM")
+    parser.add_argument(
+        "--force", action="store_true", help="run every rebuild regardless of changed files or recent starts"
+    )
     parser.add_argument("--lock", help="lock file this process removes when the rebuild ends")
     parser.add_argument("root", nargs="?", help="repository root; defaults to this checkout")
     args = parser.parse_args(argv)
@@ -524,7 +556,7 @@ def main(argv: list[str] | None = None) -> int:
                 lock.unlink(missing_ok=True)
             return 0
         return run_qmd(qmd_commands(bun, entry), base, lock)
-    return refresh(args.paths, root)
+    return refresh(args.paths, root, force=args.force)
 
 
 if __name__ == "__main__":
