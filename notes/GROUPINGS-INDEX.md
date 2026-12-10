@@ -37,7 +37,7 @@ external condition.
 
 - `notes/TODO.md` holds decided work, and its states are its four section headings.
 - `.agents/FAILURES.md` holds process failures, and its states are Guarded and Unguarded.
-- `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its three section headings.
+- `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its two section headings.
 - `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `DeferredCause`.
 - `scripts/config/shared/inference_engines.yaml` holds engine standings, and its states are `EngineStatus`.
 

@@ -26,12 +26,6 @@ response that followed. Split by whether a local build is involved.
 The ComfyUI install self-updates and is never edited locally. See its
 [configuration](../scripts/config/comfyui/README.md). Partner and API nodes stay off as policy.
 
-## Rebuild, implemented
-
-| Upstream | Symptom on this machine | Local response | Owner |
-| --- | --- | --- | --- |
-| Avalon | `close()` in `ggml/src/ggml-cuda/moe-cache.cu` does not compile with MSVC | One local commit, replayed with `pull --rebase --autostash`. A pulled commit still needs a build | [maintenance](../scripts/download/frameworks/UPDATES-COMPONENTS.md) |
-
 ## Rebuild, deferred
 
 | Upstream | Symptom on this machine | Why deferred |

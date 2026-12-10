@@ -45,7 +45,7 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
         "Work on my own code": SELF,
     },
     ".agents/FAILURES.md": {"Guarded": SELF, "Unguarded": SELF},
-    "notes/UPSTREAM-INDEX.md": {"No rebuild": SELF, "Rebuild, implemented": SELF, "Rebuild, deferred": EXTERNAL},
+    "notes/UPSTREAM-INDEX.md": {"No rebuild": SELF, "Rebuild, deferred": EXTERNAL},
 }
 # the two data files park on a revisit condition, never on a request made to the user
 FILE_NEEDS = {"scripts/config/shared/deferred.yaml": EXTERNAL, "scripts/config/shared/inference_engines.yaml": EXTERNAL}
