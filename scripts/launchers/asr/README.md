@@ -9,7 +9,7 @@
 | Backend | Code / settings | Scope |
 | --- | --- | --- |
 | AudioCpp Nemotron + Silero | `audiocpp/asr.py`, `AUDIOCPP_VAD` | Streaming alternative. Shares the practice TTS server |
-| AudioCpp Qwen3-ASR 1.7B | `audiocpp/asr_qwen3.py`, `AUDIOCPP_VAD` | Default practice ASR. Streaming partials from 3 s windows. Shares the practice TTS server |
+| AudioCpp Qwen3-ASR 1.7B | `audiocpp/asr_qwen3.py`, `AUDIOCPP_VAD` | Former practice default, replaced by Cohere Transcribe 2.0 on 2026-12-09. Shares the practice TTS server |
 | NeMo Nemotron Vulkan | `NEMO_SPEECHCPP_ASR` | Stateful streaming, shared Silero turns |
 | Parakeet Nemotron CPU | `PARAKEETCPP_STREAM_ASR` | Stateful C API streaming. [setup](NEMOTRON-STREAMING.md) |
 | speech.cpp Qwen 0.6B | `SPEECHCPP_ASR` | Automatic Silero turns, resident Vulkan decoder |
@@ -34,7 +34,7 @@
 <repo>/bat/browser/launch_test.bat
 ```
 
-- Select alternatives with `--transcription-engine` (streaming: `audiocpp-nemotron`, `audiocpp-qwen3`, `nemo-nemotron`, `parakeetcpp-nemotron-cpu`. Completed-turn: `speechcpp-qwen-0.6b`, `whisper-vulkan`, `parakeetcpp-v3`, `embedded` for KoboldCpp's own Whisper). The practice TTS stays Vulkan. The practice page defaults to `audiocpp-qwen3`, while `ASR_SERVICE` keeps `qwen3-asr` for one-shot transcription.
+- Select alternatives with `--transcription-engine` (streaming: `audiocpp-nemotron`, `audiocpp-qwen3`, `nemo-nemotron`, `parakeetcpp-nemotron-cpu`. Completed-turn: `speechcpp-qwen-0.6b`, `whisper-vulkan`, `parakeetcpp-v3`, `embedded` for KoboldCpp's own Whisper). The practice TTS stays Vulkan. The practice page and `ASR_SERVICE` both default to Cohere Transcribe 2.0 (`audiocpp-cohere2` resident profile).
 - Kobold Gemma audio profile shares its loaded model. Standalone Gemma ASR plus Kobold chat loads two instances. Direct llama.cpp Gemma can share one server for chat/audio.
 - Common `/practice` page: automatic microphone turns with the default backend, WAV upload, transcript editing, Gemma chat and Supertonic playback. AudioCpp Nemotron and Qwen3, NeMo, Parakeet CPU Nemotron, Qwen 0.6B, Whisper and Parakeet v3 support automatic turns. `--practice-ui` selects it for Kobold.
 - External API, language options and service limits: [ASR language options, external API and limits](README-LANGUAGES-API-LIMITS.md).

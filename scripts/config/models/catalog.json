@@ -544,6 +544,30 @@
         "multilingual"
       ],
       "source_page": null
+    },
+    {
+      "category": "asr",
+      "group": "asr/audiocpp",
+      "label": "asr/audiocpp/cohere-transcribe-2.0-q8_0",
+      "filename": "cohere-transcribe-2.0-q8_0.gguf",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+      "in_use": true,
+      "notes": "Cohere Transcribe 2.0 2B AudioCpp conversion; screened 2026-12-09 at or ahead of Qwen3-ASR 1.7B on first 3 FLEURS clips per language.",
+      "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4",
+      "roles": [],
+      "source_page": null
+    },
+    {
+      "category": "asr",
+      "group": "asr/audiocpp",
+      "label": "asr/audiocpp/cohere-transcribe-2.0-nano-q8_0",
+      "filename": "cohere-transcribe-2.0-nano-q8_0.gguf",
+      "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf",
+      "in_use": true,
+      "notes": "Cohere Transcribe 2.0 Nano 450M AudioCpp conversion; screened 2026-12-09 alongside 2.0 at similar pooled quality and lower CLI latency.",
+      "sha256": "c2df7d2113cb12d230e04153ffc3610284f69d5eeb7b7f9735492ce5ef039fbe",
+      "roles": [],
+      "source_page": null
     }
   ]
 }

@@ -12,7 +12,7 @@ def asr_models() -> list[dict[str, Any]]:
 
     rows = []
     labels = {
-        cfg.AsrStartupEngine.COHERE: ("AudioCpp", "Cohere Transcribe 2B"),
+        cfg.AsrStartupEngine.COHERE: ("AudioCpp", "Cohere Transcribe 2.0"),
         cfg.AsrStartupEngine.GRANITE: ("llama.cpp", "Granite Speech 5.0 2B"),
         cfg.AsrStartupEngine.AUDIOCPP: ("AudioCpp", "Nemotron 3.5 Streaming 0.6B"),
         cfg.AsrStartupEngine.NEMO: ("NeMo-Speech.cpp", "Nemotron 3.5 Streaming 0.6B"),

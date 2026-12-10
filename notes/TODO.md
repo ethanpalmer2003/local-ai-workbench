@@ -19,7 +19,7 @@ Engines, models and tools already in the set that failed when last tried. Diagno
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
 
-- [ ] Add Cohere Transcribe 2.0 and Nano to the ASR roster: AudioCpp GGUF conversions downloaded and CLI-screened 2026-12-09 against existing Qwen1.7B results (see evaluation). Remaining: catalog entries, file profiles, leaderboard rows, then a resident latency and quality run. [Evaluation](asr/ASR-EVALUATION.md), [profiles](../scripts/config/asr/file_profiles.py). ~1-2 h
+- [ ] Run the full resident leaderboard screen for audiocpp-cohere2 and audiocpp-cohere2-nano over all 80 pinned clips: the 12-clip screen and resident latencies are recorded in the evaluation, and the 2.0 is the practice default. [Evaluation](asr/ASR-EVALUATION.md), [leaderboard](../scripts/config/asr/leaderboard_group.json). ~1 h
 
 - [ ] Add a comparison row for RustingStrata and LexiEngine. Neither is installed: RustingStrata needs a Vulkan 1.3 driver with subgroup 32 (or fixed 64), device-coherent memory for CPU-resident experts, and tunable `STRATA_VK_*` switches. LexiEngine ships as a USB image or a Linux/WSL install, so Windows means WSL2 with GPU passthrough. Both speak an OpenAI-compatible API, so the `--engine endpoint` arm of `benchmark_coding_engines` is the one to point at them. Their caveats are in [the engine notes](../scripts/benchmarks/inference_engines/README.md). ~2 h
 

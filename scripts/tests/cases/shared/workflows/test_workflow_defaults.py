@@ -31,7 +31,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         # Practice needs microphone turns and captions, so it streams from AudioCpp. The shared
         #   transcription gateway keeps llama.cpp, whose one-shot request is faster on the same model.
         self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.AsrStartupEngine.QWEN3_AUDIOCPP)
-        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.QWEN3_ASR)
+        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.COHERE)
         self.assertEqual(chat_models.default_id(), cfg.LANGUAGE_PRACTICE.llm_model)
         with patch.object(practice_models, "active_tts_id", None):
             self.assertEqual(practice_models.tts_id(), cfg.LANGUAGE_PRACTICE.tts_model)

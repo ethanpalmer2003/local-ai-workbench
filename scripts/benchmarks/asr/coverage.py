@@ -45,6 +45,16 @@ def coverage() -> list[dict[str, str]]:
             "resident-validated",
             "Cohere Transcribe 2B; brief synthetic-English resident check, 2026-10-29",
         ),
+        "audiocpp-cohere2": (
+            "resident_compare",
+            "resident-validated",
+            "Cohere Transcribe 2.0 Q8; FLEURS screen and resident medians ahead of Qwen1.7B, 2026-12-09",
+        ),
+        "audiocpp-cohere2-nano": (
+            "resident_compare",
+            "resident-validated",
+            "Cohere Transcribe 2.0 Nano Q8; same screen at lower resident latency, 2026-12-09",
+        ),
         "koboldcpp-gemma-audio": ("gemma_audio_compare", "migrated-not-rerun", "Gemma E4B audio prompting"),
         "audiocpp-ming-audio-tiny": (
             "resident_compare",

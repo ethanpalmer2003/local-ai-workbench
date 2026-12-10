@@ -1206,6 +1206,74 @@
       "tasks": [
         "asr"
       ],
+      "notes": "AudioCpp conversion screened 2026-12-09 against Qwen3-ASR 1.7B; high-ranking ASR comparison group.",
+      "distribution": "cohere-transcribe-2.0",
+      "name": "Cohere Transcribe 2.0",
+      "model_ids": [
+        "asr/audiocpp/cohere-transcribe-2.0-q8_0"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "nl",
+        "pl",
+        "el",
+        "ar",
+        "ja",
+        "zh",
+        "vi",
+        "ko"
+      ],
+      "sources": [
+        {
+          "url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
+        }
+      ]
+    },
+    {
+      "locales": [],
+      "dialects": [],
+      "tasks": [
+        "asr"
+      ],
+      "notes": "AudioCpp conversion screened 2026-12-09 alongside 2.0; high-ranking ASR comparison group.",
+      "distribution": "cohere-transcribe-2.0-nano",
+      "name": "Cohere Transcribe 2.0 Nano",
+      "model_ids": [
+        "asr/audiocpp/cohere-transcribe-2.0-nano-q8_0"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "nl",
+        "pl",
+        "el",
+        "ar",
+        "ja",
+        "zh",
+        "vi",
+        "ko"
+      ],
+      "sources": [
+        {
+          "url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+        }
+      ]
+    },
+    {
+      "locales": [],
+      "dialects": [],
+      "tasks": [
+        "asr"
+      ],
       "notes": "Native conversion parity not verified; high-ranking ASR comparison group.",
       "distribution": "granite-speech-5-2b",
       "name": "Granite Speech 5.0 2B",

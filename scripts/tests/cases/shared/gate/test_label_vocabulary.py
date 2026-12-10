@@ -44,7 +44,7 @@ class LabelVocabularyTests(unittest.TestCase):
         for stack in (cfg.KOBOLD_CHAT, cfg.LANGUAGE_PRACTICE):
             with self.subTest(stack=stack.profile):
                 self.assertIn(stack.profile, cfg.PROFILE_REQUIREMENTS)
-        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.QWEN3_ASR)
+        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.COHERE)
 
     def test_profile_requirements_match_the_defaults_they_claim(self):
         agent_profiles = {name for name, row in cfg.PROFILE_REQUIREMENTS.items() if row.agent}

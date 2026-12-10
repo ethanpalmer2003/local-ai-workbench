@@ -10,7 +10,7 @@ self-transcription. This is sequential conversation, without voice interruption.
 Choose English/Spanish/French for the corresponding Kokoro voice. Auto detection
 currently uses the English voice. Uploads and manual text remain available.
 
-`ASR_SERVICE.engine` selects the llama.cpp default. The Kobold practice batch passes
+`ASR_SERVICE.engine` selects the Cohere default. The Kobold practice batch passes
 `--transcription-engine audiocpp-nemotron`. Alternatives `speechcpp-qwen-0.6b`,
 `whisper-vulkan` and `parakeetcpp-v3` use the same Silero settings and completed
 turns, with separate resident ASR and Vulkan Kokoro servers. Parakeet v3 detects

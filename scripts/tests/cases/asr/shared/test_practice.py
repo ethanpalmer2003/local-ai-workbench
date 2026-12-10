@@ -508,7 +508,7 @@ class PracticeTests(unittest.TestCase):
         )
         self.assertFalse(config["lazy_load"])
         self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.AsrStartupEngine.QWEN3_AUDIOCPP)
-        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.QWEN3_ASR)
+        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.COHERE)
 
     def test_both_audiocpp_recognizers_share_the_server_that_speaks(self):
         for engine in cfg.AUDIOCPP_ASR_ENGINES:

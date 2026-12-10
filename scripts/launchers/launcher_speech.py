@@ -63,9 +63,9 @@ class SharedTtsStreamingRequestSettings:
 
 @dataclass
 class SharedAsrStartupServiceSettings:
-    # Transcription gateway: one-shot files and voice-reference transcripts stay on llama.cpp,
-    #   whose request is 1.8x faster than AudioCpp on the same model and needs no streaming.
-    engine: AsrStartupEngine = AsrStartupEngine.QWEN3_ASR
+    # Transcription gateway default: AudioCpp Cohere Transcribe 2.0 resident, measured 2026-12-09
+    #   ahead of Qwen3-ASR resident medians on the same clips in every language.
+    engine: AsrStartupEngine = AsrStartupEngine.COHERE
     host: str = "127.0.0.1"
     port: int = 8895
 
@@ -80,7 +80,7 @@ class ResidentAsrStartupSettings:
 
 
 SPEECHCPP_ASR = ResidentAsrStartupSettings("speechcpp", 8897)
-COHERE_ASR = ResidentAsrStartupSettings("audiocpp-cohere", 8901)
+COHERE_ASR = ResidentAsrStartupSettings("audiocpp-cohere2", 8901)
 NEMO_SPEECHCPP_ASR = ResidentAsrStartupSettings("nemo-speechcpp", 8899)
 PARAKEETCPP_STREAM_ASR = ResidentAsrStartupSettings("parakeetcpp-nemotron-streaming", 8900)
 PARAKEETCPP_STREAM_LIBRARY = project_cfg.component("asr/parakeetcpp").framework_dir / "cpu-stream/parakeet.dll"
