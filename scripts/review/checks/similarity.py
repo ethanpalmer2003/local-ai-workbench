@@ -24,7 +24,7 @@ from scripts.launchers import embeddings as server
 from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
 
-LABEL = "embeddings/embeddinggemma-2-Q8_0"
+LABEL = model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0.value
 DEFAULT_THRESHOLD = 0.90
 CODE_THRESHOLD = 0.95
 CODE_MIN_LINES = 3
