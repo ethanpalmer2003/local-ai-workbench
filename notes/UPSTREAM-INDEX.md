@@ -23,11 +23,12 @@ when none was recorded.
 | --- | --- | --- | --- | --- |
 | ComfyUI requirements | 2026-12-09 static | Plain `torch` would replace the ROCm build | Updater filters torch before installing | vendor updater |
 | ComfyUI custom node fetch | 2026-11-15 retry | A large node repository stops mid-transfer: `RPC failed; curl 18`, `early EOF`, `fetch-pack: invalid index-pack output`, so the update does not land | Rerun the updater. It runs attached now and reports a failure as `CHECK FAILED`. A shallow clone or a larger `http.postBuffer` is the fallback | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
+| ComfyUI Gemma4 tokenizer | 2026-12-10 | CLIPLoaderGGUFDynamicVRAM fails on the LTX clip: `tokenizer_json` arrives as an I16 quantized tensor, so `.tolist()` is unsupported and I16 dequantize is unimplemented | Installed `gemma4.py` unwraps the quantized storage as uint8-cast bytes. Reapply after a ComfyUI update | [configuration](../scripts/config/comfyui/README.md) |
 | rocm-sdk wheels | 2026-12-09 SDK 10.2 | A DLL moves between packages. Some targets lack MIOpen/rocBLAS | Installer copies the DLL. Launch skips absent paths | vendor installer, [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | ROCm torch | torch 2.13.0+rocm10.1, 2026-12-09 basic ops clean | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | sageattention wheel | 2026-12-09 static | Rebuilt wheels keep one version, so pip skips them | Updater force-reinstalls | vendor updater |
 
-The ComfyUI install self-updates and is never edited locally. See its
+The ComfyUI install self-updates. The tokenizer patch above is the one local edit, reapplied after updates. See its
 [configuration](../scripts/config/comfyui/README.md). Partner and API nodes stay off as policy.
 
 Rules that keep this honest:

@@ -10,10 +10,11 @@ cache off, flash-attention Triton autotune on, Triton backend off, dynamic VRAM 
 
 - Change one flag at a time through `--launch-case` (`smart-on`, `autotune-off`, `triton-on`,
   `dynamic-off`) and keep the default until a comparison shows a gain.
-- Smart memory stays off. The other three flags have isolated runs only, not a settled default.
+- Smart memory stays off. Autotune and dynamic-VRAM flags have isolated runs only, not a settled default.
 
 ## What the screens measured
 
+- Triton backend on against baseline, matched 480p 5 s clips (2 per arm, 2026-12-10): warm clip sampler 53.84 s against 53.94 s, total 66.01 s against 66.12 s, VRAM peaks 13.33 against 13.40 GiB. No gain at 480, so the default stays Triton backend off. Cold-clip totals differ by prompt-cache warmth, not the flag.
 - Screen at square-equivalent 480, then confirm at 640: a low-resolution gain has not survived the 640 check. The number behind that is owned by the [benchmark note](../../benchmarks/media_inputs/comfyui/README.md), which has no dated report linked yet. [TODO](../../../notes/TODO.md) owns that gap.
 - Record decode and total time separately. Sampled VRAM is a lower bound, and prompt-cache warmth and
   GPU-monitor overhead are separate factors.

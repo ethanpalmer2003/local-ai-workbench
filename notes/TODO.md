@@ -29,7 +29,7 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Try a decision model that grades answers for both setups: locally beside Pi on Qwen4, which keeps the loop offline but shares the GPU, and remotely under OpenChamber with a non-local model, which costs a network call per decision and no VRAM. [Coding agents](../scripts/benchmarks/coding_agents/README.md). ~1-2 h to screen
 
-- [ ] Try ComfyUI with the Triton backend and INT8-Fast-ROCM enabled: startup is clean on gfx1101 as of 2026-12-09, but executing an INT8 workflow and its speed against native attention are untested. [Bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat). ~1-2 h
+- [ ] Execute an INT8-Fast-ROCM workflow: the Triton backend matched baseline at 480 with no gain on 2026-12-10 ([TUNING](../scripts/config/comfyui/TUNING.md)), but the INT8 loader needs a safetensors LTX UNET and only the GGUF UNET is local. ~1-2 h once a safetensors UNET is local
 
 ## Measure engines and models
 Working engines and models measured for quality, speed, or accuracy. Not failures.
