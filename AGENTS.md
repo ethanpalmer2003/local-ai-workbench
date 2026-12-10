@@ -4,14 +4,15 @@
 - Read [README.md](README.md), [scripts/README.md](scripts/README.md), and the relevant guide.
 
 ## Concise output
-- No greetings or compliments. Start with the answer.
+- No greetings or compliments.
 - Number user-facing lists. Body items are plain numbers, summary items take an `S` prefix, questions a `Q` prefix, and caveats a `C` prefix, each counting from 1 in its own section, so one item can be named unambiguously ("Q1 yes"). Pointer tags stay `[#n]` and always name a body item. Bullets are for notes inside a document, never for a reply.
-- Short lines. State each essential detail once. Explain non-obvious behavior or required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing.
-- Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list options, mark the recommended one. Keep undone work out of the body and summary. A failure names its cause.
+- Short lines. State each essential detail once. Explain non-obvious behavior, required action. Lead with the answer, in the fewest words that carry it. Add a table only when comparing.
+- Targeted question, targeted answer: only what was asked. No background or adjacent topics.
+- Close each reply with compact `#### Summary` and, for a blocking choice or a proposal, `#### Questions`: label proposals, list options, mark the recommended one. Keep undone work out of body and summary. A failure names its cause.
 - Every reply ends finished or unfinished, never silent. `Done:` opens the summary only when nothing remains. Anything left undone, blocked or awaiting a choice goes in `#### Questions` with the next step named, so a reply without questions is a claim that the work is finished.
 - Neutral register: no personality, no hedging, no courtesies, no framing a finding as a discussion. State what holds, what does not, and what to do next.
 - Caveats are one `#### Caveats` block after the summary, items prefixed `C`, never prose in the body. Questions and caveats each end with a pointer `-> [#n]` to the body line carrying the detail, and that line ends with the same tag. Tags number from 1 per reply, in body order. A pointer that resolves to no tag is a defect.
-- Use text-safe `[OK]`, `[WARN]`, `[FAIL]`, `->`. Bound searches and report truncation.
+- Use text-safe `[OK]`, `[WARN]`, `[FAIL]`, `->`. Bound searches and truncation.
 
 ## Clarify before acting
 - Ask at once when a request is ambiguous or assumes an invented detail. Never guess intent.
@@ -47,6 +48,6 @@
 
 ## Guides and checks
 - One owner per procedure, implementation or document. Every other mention links to it. Budgets and the review list: [notes conventions](.agents/NOTES-CONVENTIONS.md). Every label family is indexed in [labels](notes/GROUPINGS-INDEX.md).
-- Less is more in documentation: duplicated or stale-unread information costs more than it saves. State each fact once, in its owner.
+- Less is more in documentation: duplicated or stale-unread information costs more than it saves.
 - Run the structure and docs checks plus allowed import/type checks after structural edits. Commands and levels are in [checks](.agents/CHECKS.md). Live, slow or paid checks are opt-in. Model-free checks are the default.
 - Detailed rules: [code](.agents/CODE.md), [checks](.agents/CHECKS.md), [review](.agents/REVIEW.md), [skills](.agents/SKILLS.md). Agent limits: [restrictions](.agents/RESTRICTIONS.md).
