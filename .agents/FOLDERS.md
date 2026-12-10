@@ -25,7 +25,7 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 | Path | Holds |
 | --- | --- |
 | `data/` | Weights, video-gen media, SDKs, generated audio/image/video, local overlay. `data/huggingface/hub/` is the Hugging Face cache for benchmark datasets and transient tool downloads only. Installed model weights live under `data/huggingface/models/`. |
-| `frameworks/` | Installed engines |
+| `frameworks/` | Installed engines and build outputs. Four nested git checkouts live inside it (`llamacpp/source`, `audiocpp/additions/source`, `avalon`, `comfyui/rocm`), each on its own branch |
 | `trash/` | Moved-out files. The only removal path for nonempty data |
 | `.venv/` | The interpreter |
 | `state/` | Logs, caches, generated reports, app state |
@@ -33,6 +33,7 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 | `scripts/.env` | Local credentials |
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool caches live under `runs/state/cache/pytest` and `runs/state/cache/ruff` `__pycache__/` stays beside sources.
+- Outside the repo: `~/.cache/lemonade`, `~/.cache/qmd`, and `~/.cache/codebase-memory-mcp` hold tool caches and downloaded models. `~/.bun`, the npm global root, and `~/.local/bin` hold Bun, Pi, and indexer shims. Cleanup does not own them.
 - Cited evidence stays here, with one curated public subset: the [default stack page](../notes/reviews/GENERATED-DEFAULT-STACK.md).
 
 ## Naming and grouping
