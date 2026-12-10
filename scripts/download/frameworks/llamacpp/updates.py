@@ -60,17 +60,9 @@ def hrx_tools() -> tuple[ToolSpec, ...]:
             repo="AMD-Ecosystem/llama.cpp",
             branch="hrx-graph-develop-v2",
             rebuild_required=True,
-            in_use=False,
-            deferred_reason="HRX work is paused by the user, so its checkouts stay out of routine updates",
         ),
         ToolSpec(
-            "llamacpp/additions/hrx/hrx-system",
-            "",
-            ReleaseType.SOURCE,
-            repo="ROCm/hrx-system",
-            rebuild_required=True,
-            in_use=False,
-            deferred_reason="HRX work is paused by the user, so its checkouts stay out of routine updates",
+            "llamacpp/additions/hrx/hrx-system", "", ReleaseType.SOURCE, repo="ROCm/hrx-system", rebuild_required=True
         ),
         ToolSpec(
             "llamacpp/additions/hrx/rocm-systems",
@@ -79,8 +71,6 @@ def hrx_tools() -> tuple[ToolSpec, ...]:
             repo="ROCm/rocm-systems",
             branch="develop",
             rebuild_required=True,
-            in_use=False,
-            deferred_reason="HRX work is paused by the user, so its checkouts stay out of routine updates",
         ),
     )
 

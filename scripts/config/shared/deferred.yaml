@@ -29,12 +29,6 @@
   reason: tuning runs were never started because no measured reason for them has appeared
   revisit: a measured reason appears
   source: scripts/benchmarks/media_inputs/comfyui/README.md
-- thing: AudioCpp build against the installed ROCm 10.2
-  kind: build
-  cause: unplanned
-  reason: the Vulkan and ROCm release zips are the two tested arms, so compiling audio.cpp locally is only a later test
-  revisit: the release arms are measured again and a local build has a reason to exist
-  source: scripts/download/frameworks/UPDATES-COMPONENTS.md
 - thing: RDNA-boosts llama.cpp builds (ROCm and Vulkan)
   kind: build
   cause: performance

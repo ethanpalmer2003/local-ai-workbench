@@ -34,6 +34,7 @@ CATEGORY_HEADINGS = (
     ("asr", "ASR"),
     ("loom", "LOOM"),
     ("other", "OTHER"),
+    ("broken", "BROKEN BUT UPDATING"),
 )
 # these name the exact entry. Collapsing them would hide which one broke
 EXPANDED_STATUSES = ("CHECK FAILED", "SKIPPED BY OPTION")

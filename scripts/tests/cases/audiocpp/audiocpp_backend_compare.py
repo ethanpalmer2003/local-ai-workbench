@@ -71,21 +71,15 @@ PROFILES = {
         {"language": "en", "voice_id": "US_James"},
     ),
 }
-PORTS = {"vulkan": 18881, "hip": 18882, "hip-7.1-old": 18883, "rocm-release": 18884}
-ROCM_RUNTIME_DIRS = {"hip": project_cfg.ROCM_SDK_BIN_DIR, "rocm-release": project_cfg.ROCM_SDK_BIN_DIR}
+PORTS = {"vulkan": 18881, "rocm-release": 18884}
+ROCM_RUNTIME_DIRS = {"rocm-release": project_cfg.ROCM_SDK_BIN_DIR}
 BUILDS = {
     "vulkan": project_cfg.AUDIOCPP_VULKAN_BIN_DIR / "audiocpp_server.exe",
     "rocm-release": project_cfg.AUDIOCPP_ROCM_BIN_DIR / "audiocpp_server.exe",
-    "hip": project_cfg.AUDIOCPP_ROCM_BUILD_DIR / "audiocpp_server.exe",
-    "hip-7.1-old": project_cfg.AUDIOCPP_ROCM_LEGACY_DIR / "audiocpp_server.exe",
 }
-SERVER_BACKENDS = {"vulkan": "vulkan", "hip": "hip", "hip-7.1-old": "hip", "rocm-release": "hip"}
-BUILD_COMMITS = {"vulkan": "50749561", "hip": "50749561", "hip-7.1-old": "77186d9"}
-BUILD_RELEASES = {
-    "vulkan": "v0.9.2-drama3-base-small",
-    "hip": "v0.9.2-drama3-base-small",
-    "hip-7.1-old": "ROCm 7.1 package (2026-10-03)",
-}
+SERVER_BACKENDS = {"vulkan": "vulkan", "rocm-release": "hip"}
+BUILD_COMMITS = {"vulkan": "50749561"}
+BUILD_RELEASES = {"vulkan": "v0.9.2-drama3-base-small"}
 
 
 def provenance(name: str) -> dict[str, Any]:

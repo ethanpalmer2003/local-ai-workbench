@@ -32,7 +32,6 @@ update_shared.MANAGED_HANDLERS.update(
         ReleaseType.NPM: other_updates.process_tool,
         ReleaseType.BAT: other_updates.process_tool,
         ReleaseType.DESKTOP: other_updates.process_tool,
-        ReleaseType.BUILD: audiocpp_updates.process_tool,
         ReleaseType.PATCHES: rdna_release.process_tool,
     }
 )
@@ -46,5 +45,4 @@ update_shared.SOURCE_PATCH_WRITER = llamacpp_updates.snapshot_source_patches
 update_shared.SOURCE_DIRTY_CHECK = llamacpp_updates.source_dirty
 update_shared.SOURCE_AHEAD_CHECK = llamacpp_updates.source_ahead
 update_shared.SNAPSHOT_MODIFIERS["benchmarks/specspeed"] = other_updates.modify_specspeed
-update_shared.ASSET_FALLBACKS["audiocpp/additions/rocm/7.1-old"] = audiocpp_updates.legacy_asset
 update_shared.RELEASE_NOTES["llamacpp/rocm/lemonade"] = llamacpp_updates.release_notes

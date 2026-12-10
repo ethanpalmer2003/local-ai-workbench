@@ -1,10 +1,13 @@
 """Update framework categories. Check every selected tool before applying changes."""
 
 import argparse
+import re
 import time
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.config.shared import deferred as parked_records
+from scripts.config.shared import inference_engines
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import toolchains
 from scripts.download.frameworks import update_shared as updater
@@ -13,6 +16,27 @@ from scripts.shared import consent
 
 # a check plus the installs it decides on is minutes of network and unpacking
 UPDATE_SECONDS = 600
+
+
+def _tokens(text: str) -> set[str]:
+    return {token for token in re.split(r"[^a-z0-9]+", text.lower()) if len(token) >= 3}
+
+
+def broken_tools(tools: list[cfg.ToolSpec]) -> set[str]:
+    """Labels of active tools marked broken in the roster or parked wait-broken, still updated to check for a fix."""
+    tokens: set[str] = set()
+    for engine in inference_engines.engines():
+        if engine.status.value == "broken":
+            tokens.update(_tokens(engine.engine))
+    for record in parked_records.records():
+        if record.wait is not None and record.wait.value == "broken":
+            tokens.update(_tokens(record.thing))
+    return {updater.tool_label(tool) for tool in tools if tokens & _tokens(tool.name)}
+
+
+def mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> None:
+    for label in broken_tools(tools):
+        summary.categories[label] = "broken"
 
 
 def main() -> int:
@@ -61,6 +85,7 @@ def main() -> int:
         log_path.open("w", encoding="utf-8", buffering=1) as log,
     ):
         updater.check_tools(tools, Path(folder), summary, log)
+        mark_broken(summary, tools)
         summary.print()
         failed = bool(summary.failures)
         toolchain_rows: list[toolchains.Row] = []

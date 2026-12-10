@@ -342,6 +342,20 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertIn("| benchmarks/speed-bench", text)
         self.assertIn("check failed", text)
 
+    def test_broken_but_updating_tools_get_their_own_category(self):
+        from scripts.download.frameworks import update_frameworks
+
+        hrx = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/additions/hrx/hrx-system")
+        summary = updater.UpdateSummary()
+        summary.record(hrx, "current")
+        for label in update_frameworks.broken_tools([hrx]):
+            summary.categories[label] = "broken"
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            summary.print()
+        text = output.getvalue()
+        broken = text.split("=== BROKEN BUT UPDATING ===", 1)[1]
+        self.assertIn("llamacpp/additions/hrx/hrx-system", broken)
+
     def test_custom_node_behind_its_origin_is_detected(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
@@ -472,14 +486,6 @@ class FrameworkUpdates(unittest.TestCase):
         snapshot.assert_called_once_with(tool, Path("source"), "fresh-head", "upstream", " M local.cpp\n")
         self.assertEqual(run.call_count, 2)
         self.assertFalse(any("pull" in call.args[0] for call in run.call_args_list))
-
-    def test_legacy_audiocpp_asset_is_recognized(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/additions/rocm/7.1-old")
-        with CasePaths(__file__).temporary_directory() as folder:
-            destination = Path(folder) / tool.name
-            destination.mkdir(parents=True)
-            (destination / "README-HIP.txt").write_text("audio.cpp Windows HIP package (rocm6.4)", encoding="utf-8")
-            self.assertEqual(updater.installed_release_asset(tool, destination), "audiocpp-bin-win-hip-rocm6.4-x64.zip")
 
     def test_asset_checksum_mismatch_prevents_replacement(self):
         response = http_response(b"wrong content")

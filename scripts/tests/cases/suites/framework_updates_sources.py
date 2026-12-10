@@ -229,12 +229,7 @@ class FrameworkUpdateSources(unittest.TestCase):
             {tool.name for tool in cfg.TOOLS if not tool.in_use},
             {
                 "avalon",
-                "audiocpp/additions/rocm/7.1-old",
-                "audiocpp/additions/rocm/therock-10.2-hip-7.17-gfx1101",
                 "asr/whispercpp/vulkan",
-                "llamacpp/additions/hrx/llama.cpp",
-                "llamacpp/additions/hrx/hrx-system",
-                "llamacpp/additions/hrx/rocm-systems",
                 "llamacpp/source",
                 "coding_agents/littlecoder",
                 "coding_agents/nanocoder",
@@ -373,12 +368,12 @@ class FrameworkUpdateSources(unittest.TestCase):
             all(tool.category == "loom" and tool.in_use for tool in cfg.TOOLS if tool.name.startswith("loom/"))
         )
 
-    def test_hrx_sources_are_parked_and_keep_the_fix_registry_separate(self):
+    def test_hrx_sources_update_while_local_work_stays_parked(self):
         tools = [tool for tool in cfg.TOOLS if tool.name.startswith("llamacpp/additions/hrx/")]
         self.assertEqual(len(tools), 3)
-        # HRX is paused, so a routine update skips it instead of cloning the checkout back
-        self.assertFalse(any(tool.in_use for tool in tools))
-        self.assertTrue(all(tool.deferred_reason for tool in tools))
+        # local HRX work is paused, but the checkouts still update so progress toward working shows
+        self.assertTrue(all(tool.in_use for tool in tools))
+        self.assertFalse(any(tool.deferred_reason for tool in tools))
         self.assertTrue(all(tool.rebuild_required for tool in tools))
 
     def test_an_incomplete_release_falls_back_to_the_last_one_with_the_asset(self):

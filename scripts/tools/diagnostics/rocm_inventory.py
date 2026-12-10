@@ -108,8 +108,6 @@ def references() -> dict[Path, str]:
     """Project paths that load from a ROCm install, with the component that uses them."""
     return {
         project_cfg.ROCM_SDK_BIN_DIR.parent: "sd.cpp and AudioCpp rocm-release",
-        project_cfg.AUDIOCPP_ROCM_BUILD_DIR: "AudioCpp hip build",
-        project_cfg.AUDIOCPP_ROCM_LEGACY_DIR: "AudioCpp legacy hip build",
         project_cfg.AUDIOCPP_ROCM_DIR: "AudioCpp release zip",
         project_cfg.SDCPP_ROCM_DIR: "sd.cpp runtime folder",
         project_cfg.LLAMACPP_ROCM_LEMONADE_DIR: "llama.cpp rocm-lemonade build",
