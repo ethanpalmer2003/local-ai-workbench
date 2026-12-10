@@ -40,7 +40,7 @@ LOCAL_API_KEY = "notanapikey"
 
 
 def _config_entries(file: Path, data: dict[str, Any]) -> list[tuple[Path, dict[str, Any]]]:
-    """One connection per entry: a merged file expands to generated per-model files beside it."""
+    """One connection per entry: a merged file expands to generated per-model files in state."""
     if not isinstance(data.get("models"), dict):
         return [(file, data)]
     shared_value = data.get("shared")
@@ -52,7 +52,8 @@ def _config_entries(file: Path, data: dict[str, Any]) -> list[tuple[Path, dict[s
         merged: dict[str, Any] = dict(shared)
         merged.update(entry)
         merged.setdefault("api_key", LOCAL_API_KEY)
-        generated = file.parent / f"{model_key}.json"
+        generated = project_cfg.component("strata").generated_dir / "profiles" / f"{model_key}.json"
+        generated.parent.mkdir(parents=True, exist_ok=True)
         text = json.dumps(merged, indent=1) + "\n"
         if not generated.is_file() or generated.read_text(encoding="utf-8") != text:
             generated.write_text(text, encoding="utf-8")

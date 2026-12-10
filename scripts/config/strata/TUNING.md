@@ -1,6 +1,6 @@
 # Strata tuning
 
-- Default profile: the `qwen4` entry in [strata.json](strata.json), Qwen4-35B-A3B UD-IQ4_XS through the `strata-q4-lite` shape engine. The `inkling` entry stays selectable with `--config` on its generated file.
+- Default profile: the `qwen4` entry in [strata.json](strata.json), Qwen4-35B-A3B UD-IQ4_XS through the `strata-q4-lite` shape engine. The `inkling` entry stays selectable with `--config` on its generated file in state.
 - Context: 131072, the `REPO_LIGHT` tier in use, and the ladder is 131072/262144/524288 as decode 69.1/71.2/64.5 with prefill 537/336/303. 1M allocates but collapses to 4.5, so 512K is the upper tier.
 - Inkling expert split: `--vram-experts-gb 10.48` and `--ram-experts-gb 2.46`, carried from the working 16K profile. The 32K probe did not need a different split. Recheck VRAM before raising the context.
 - Inkling speculation is off (`--draft off`). The earlier Flash Next MTP profile is retired with its pack.
