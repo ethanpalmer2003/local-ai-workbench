@@ -420,18 +420,6 @@
     {
       "category": "images",
       "group": "comfyui",
-      "label": "comfyui/ltx-2.5-audio-vae-bf16",
-      "filename": "vae/ltx-2.5-audio-vae-bf16.safetensors",
-      "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
-      "in_use": true,
-      "notes": "",
-      "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "images",
-      "group": "comfyui",
       "label": "comfyui/ltx-2.5-video-vae-bf16",
       "filename": "vae/ltx-2.5-video-vae-bf16.safetensors",
       "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/main/vae/ltx-2.5-video-vae-bf16.safetensors",
@@ -567,6 +555,18 @@
       "roles": [
         "embedding"
       ],
+      "source_page": null
+    },
+    {
+      "category": "images",
+      "group": "comfyui",
+      "label": "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
+      "filename": "vae/ltx-2.5-audio-vae-bf16-unsloth.safetensors",
+      "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
+      "in_use": true,
+      "notes": "Unsloth repack of the Lightricks audio VAE. Byte-identical to the official file (same Hub oid 08403b5a).",
+      "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+      "roles": [],
       "source_page": null
     }
   ]
