@@ -4,6 +4,7 @@
 """
 
 import contextlib
+import ctypes
 import json
 import re
 import statistics
@@ -11,8 +12,10 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
+from _ctypes import CFuncPtr
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, NamedTuple, TypedDict
 
@@ -454,6 +457,65 @@ def parse_windows_memory(
     return GpuMemorySnapshot(adapter_mb[selected], None, process_mb, other_ai_mb, other_non_ai_mb, selected)
 
 
+class _AdapterDesc(ctypes.Structure):
+    _fields_ = [
+        ("description", ctypes.c_wchar * 128),
+        ("vendor_id", ctypes.c_uint),
+        ("device_id", ctypes.c_uint),
+        ("subsys_id", ctypes.c_uint),
+        ("revision", ctypes.c_uint),
+        ("dedicated_video", ctypes.c_size_t),
+        ("dedicated_system", ctypes.c_size_t),
+        ("shared_system", ctypes.c_size_t),
+        ("flags", ctypes.c_uint),
+    ]
+
+
+_DXGI_TOTAL_MB: dict[str, float | None] = {}
+
+
+def _com_method(obj: ctypes.c_void_p, index: int, prototype: type[CFuncPtr]) -> Callable[..., int]:
+    vtable = ctypes.cast(obj, ctypes.POINTER(ctypes.c_void_p)).contents
+    table = ctypes.cast(vtable, ctypes.POINTER(ctypes.c_void_p))
+    return prototype(table[index])
+
+
+def _dxgi_total_mb() -> float | None:
+    """Dedicated total of the largest DXGI adapter. The Windows counters report usage only."""
+    if "value" in _DXGI_TOTAL_MB:
+        return _DXGI_TOTAL_MB["value"]
+    total: float | None = None
+    try:
+        dxgi = ctypes.WinDLL("dxgi.dll")
+        factory = ctypes.c_void_p()
+        iid = ctypes.create_string_buffer(uuid.UUID("7b7166ec-21c7-44ae-b21a-c9ae321ae369").bytes_le)
+        if dxgi.CreateDXGIFactory(ctypes.byref(iid), ctypes.byref(factory)) == 0 and factory:
+            enum_adapters = _com_method(
+                factory,
+                7,
+                ctypes.CFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)),
+            )
+            index = 0
+            while True:
+                adapter = ctypes.c_void_p()
+                if enum_adapters(factory, index, ctypes.byref(adapter)) != 0 or not adapter:
+                    break
+                desc = _AdapterDesc()
+                get_desc = _com_method(
+                    adapter, 8, ctypes.CFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_AdapterDesc))
+                )
+                if get_desc(adapter, ctypes.byref(desc)) == 0 and desc.dedicated_video:
+                    mb = desc.dedicated_video / 2**20
+                    total = mb if total is None else max(total, mb)
+                _com_method(adapter, 2, ctypes.CFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p))(adapter)
+                index += 1
+            _com_method(factory, 2, ctypes.CFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p))(factory)
+    except (AttributeError, OSError, ValueError):
+        total = None
+    _DXGI_TOTAL_MB["value"] = total
+    return total
+
+
 def _get_rocm_memory() -> tuple[float, float | None] | None:
     try:
         result = subprocess.run(
@@ -535,6 +597,8 @@ def _get_process_vram(pid: int) -> float | None:
 
 def get_gpu_memory_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
     if snapshot := _get_windows_memory(pid):
+        if snapshot.total_mb is None and (total := _dxgi_total_mb()) is not None:
+            snapshot = replace(snapshot, total_mb=total)
         return snapshot
 
     memory = _get_rocm_memory()

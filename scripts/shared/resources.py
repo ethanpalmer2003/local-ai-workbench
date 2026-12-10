@@ -13,8 +13,11 @@ from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.shared.services.process import owned_module_worker
 
-# Shared safety floors for runs that own processes: abort when free resources fall below these.
-# Values are absolute available amounts at poll time, shared by benchmarks and launchers alike.
+# Shared safety floors for runs that own processes, shared by benchmarks and launchers alike.
+# RAM is absolute at poll time: applications greedily expand into free RAM but also work under
+#   pressure, so a live floor only protects the host's last GiB. VRAM allocations are fixed-size,
+#   and the Windows desktop baseline (about 1-2 GiB) is already spent at entry, so the VRAM
+#   floor is the same reserve checked once against free adapter memory at entry.
 MINIMUM_FREE_RAM_GIB = 1.0
 MINIMUM_FREE_VRAM_MIB = 1024
 
