@@ -517,19 +517,11 @@ SDCPP_PROXY_ACCEPTED_MODELS = list(SDCPP_MODELS.keys())
 
 @dataclass
 class SdcppProxyRequestPromptSettings:
-    # Style scaffolding around the subject. Matches the reference prompt for this model
-    prefix: str = (
-        "masterpiece, best quality, amazing quality, 4k, very aesthetic, high resolution, ultra-detailed, "
-        "absurdres, newest, esthetic, scenery, 3d, rendered, dispersion \\(optics\\), prism, anaglyph"
-    )
-    suffix: str = (
-        "dramatic shadow, depth of field, vignetting, dappled sunlight, lens flare, backlighting, volumetric lighting"
-    )
-
-    # Fallback subject when the request carries no prompt. The overlay may replace it
-    default_inner_prompt: str = local_overlay.setting(
-        "image.prompt", "a person standing outdoors in soft daylight, full body"
-    )
+    # Style scaffolding and fallback subject come from the overlay, like the LoRAs below.
+    # The tracked defaults are empty, matching the ComfyUI workflow placeholder behavior.
+    prefix: str = local_overlay.setting("image.prefix", "")
+    suffix: str = local_overlay.setting("image.suffix", "")
+    default_inner_prompt: str = local_overlay.setting("image.prompt", "")
 
     # Comma-joined lora tags prepended to every prompt, e.g. "<lora:style:0.6>"
     #   Personal LoRAs live in the overlay. The repository default selects none.
