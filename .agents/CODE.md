@@ -13,6 +13,7 @@
 - Suppressions live in `pyproject.toml` with a reason. An inline `# noqa` is rejected, so restructure and narrow the glob.
 - HTTP: `requests` is the client, probes included `httpx` for HTTP/2 or an async fan-out `urllib.request` is legacy and shrinks as files are touched. One way per job: static imports, with `dynamic_imports.py` refusing an unlisted loader. Uv and `uv.lock` are the only package manager and resolution.
 - Shared path/model/proxy defaults live in configuration. Orchestration switches stay local.
+- General and specific code stay apart, in modules and inside functions alike. A shared mechanism (lifecycle, transport, generation plumbing, a benchmark runner) lives at the general owner and names no domain. Domain specifics (model files, vocabularies, sampler or profile names) live in the domain module that calls it, isolated in named builders or constants at the edge, never interleaved through the general logic. The same split applies to helpers, restrictions, and benchmark tools: promote a specific helper to the general owner on its second domain, and keep a general helper free of domain nouns from the start.
 - Signatures and calls stay single-line up to 120 characters, pass-through arguments last.
 - No line exceeds 120 characters: `checks/line_length.py` accepts template and token-like strings and flags prose and code. `python -m scripts.review.lists.limits` prints every numeric rule with its limit and exceptions.
 - Trash is grouped by day (`trash/YYYY-MM-DD`, `config/trash.py`). Empty directories are deleted.
