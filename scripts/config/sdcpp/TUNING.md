@@ -25,6 +25,12 @@ Screens recorded 2026-10-26 for the quantized checkpoint. The full-precision scr
   against 2,988 MiB, and peak total 10,378 against 5,002 MiB, so the faster arm costs about 5.4 GiB.
   Each arm reproduced its own image bit-for-bit. The two backends differ, which is backend numerics, not
   a quality finding. One ROCm-then-Vulkan order, OS caches not reset.
+- Three-way image comparison, 2026-12-11: ComfyUI, sd.cpp ROCm and sd.cpp Vulkan at the shared defaults
+  (Nova3D Q4_K, 832x1216, 20 steps, cfg 4.5, euler ancestral), warmup plus two measured each. Medians:
+  ROCm 15.5 s, Vulkan 21.4 s, ComfyUI 24.2 s. Adapter peak VRAM 5,643 MiB on ROCm, 6,595 MiB on Vulkan,
+  and 7,470 MiB on ComfyUI. Vulkan stays the default build. Run `1797015420622074900` under
+  `data/benchmarks/media_inputs/sdcpp/image_backend_compare/unreviewed/2026-12-11/`. A resident-Vulkan
+  versus on-demand-ROCm mode split is possible later and is not adopted.
 
 ## Not measured yet
 
