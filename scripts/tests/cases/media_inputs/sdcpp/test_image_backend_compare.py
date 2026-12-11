@@ -15,13 +15,13 @@ class ImageBackendCompareTests(unittest.TestCase):
         self.assertEqual(request["height"], defaults["height"])
         self.assertEqual(request["steps"], defaults["steps"])
         self.assertEqual(request["cfg_scale"], defaults["cfg_scale"])
-        self.assertEqual(request["sampler_name"], defaults["sampler_name"])
+        self.assertEqual(request["sampler_name"], "euler_ancestral")
         self.assertEqual(request["negative"], defaults["negative_prompt"])
         self.assertEqual(request["seed"], 43)
 
-    def test_the_comfy_graph_carries_the_shared_sampler(self):
+    def test_the_comfy_graph_carries_the_mapped_sampler(self):
         graph = comfyui_generation.image_graph(compare.comfy_request("a cabin", 43))
-        self.assertEqual(graph["10"]["inputs"]["sampler_name"], cfg.SDCPP_REQUEST_DEFAULTS["sampler_name"])
+        self.assertEqual(graph["10"]["inputs"]["sampler_name"], "euler_ancestral")
         self.assertEqual(graph["10"]["inputs"]["cfg"], cfg.SDCPP_REQUEST_DEFAULTS["cfg_scale"])
 
 

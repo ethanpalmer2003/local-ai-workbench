@@ -20,7 +20,7 @@ from scripts.shared.backends import listening
 from scripts.shared.wait import http_ready, wait_ready
 
 COMFY_PORT = 18188
-COMFY_DIR = project_cfg.component("comfyui").framework_dir
+COMFY_DIR = project_cfg.COMFYUI_ROCM_DIR
 COMFY_PYTHON = COMFY_DIR / "python_env" / "python.exe"
 PROMPT = backend_compare.PROMPT
 
@@ -36,7 +36,8 @@ def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
         "steps": defaults["steps"],
         "cfg_scale": defaults["cfg_scale"],
         "seed": seed,
-        "sampler_name": defaults["sampler_name"],
+        # sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
+        "sampler_name": {"euler_a": "euler_ancestral"}.get(defaults["sampler_name"], defaults["sampler_name"]),
     }
 
 
