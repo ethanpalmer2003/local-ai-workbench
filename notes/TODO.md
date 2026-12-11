@@ -19,8 +19,6 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Execute an INT8-Fast-ROCM workflow: the Triton backend matched baseline at 480 with no gain on 2026-12-10 ([TUNING](../scripts/config/comfyui/TUNING.md)), but the INT8 loader needs a safetensors LTX UNET and only the GGUF UNET is local. ~1-2 h once a safetensors UNET is local
 
-- [ ] Speech-to-speech: no current options as of 2026-12-10. [Deferred](../scripts/config/shared/deferred.yaml) records why and what would unpark it. ~30 min to recheck
-
 ## Measure engines and models
 Working engines and models measured for quality, speed, or accuracy. Not failures.
 
@@ -36,8 +34,6 @@ This repo's own tooling, checks, and screens.
 - [ ] Add the ComfyUI arm to the speech workspace image generation: the sd.cpp arm shipped on 2026-12-10 behind the same settings contract (Image fieldset, lifecycle stage, wired generation case), so ComfyUI joins as a second image service beside it. [Speech page](../scripts/tests/ui/speech.html), [launcher](../scripts/launchers/launcher_speech.py). ~3 h
 
 - [ ] Paused: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](LINUX-SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
-
-- [ ] Fix the rename scan pruning any folder named `frameworks`: it skips `scripts/download/frameworks`, so references there need a hand fix after a rename (the platform matrix link on 2026-12-10). Prune workspace trees at the root only and rework the scan-scope test to match. [rename_path](../scripts/tools/maintenance/rename_path.py). ~1 h
 
 - [ ] Deferred, low priority: give the deep-scan rule an operating-system backstop. The profile guard binds only harnesses that load it, so another harness can still walk `data/` and `frameworks/`. Options are an ACL denying the agent process read access there, or one allowing only named subpaths, each proved in a fresh shell as the agent user. [Deep scan guard](../harness/policies/deep_scan.js). ~2 h plus the decision
 
