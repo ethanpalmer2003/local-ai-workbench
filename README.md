@@ -10,9 +10,12 @@ weights, configuration, launching and evidence beside its own guide.
 
 ## Workbench
 
-[launch_workbench.bat](bat/browser/launch_workbench.bat) opens the local dashboard: services, catalog
-models, GPU state, recent runs and logs, with start, stop, load and unload for the services it owns. The
-Speech tab embeds the speech test page. [Guide](scripts/launchers/workbench/README.md).
+[launch_workbench.bat](bat/browser/launch_workbench.bat) opens the local dashboard.
+[Guide](scripts/launchers/workbench/README.md).
+
+- Shows services, catalog models, GPU state, recent runs and logs.
+- Actions: start, stop, load and unload for the services it owns.
+- Speech tab embeds the speech test page.
 
 ## Areas
 
@@ -36,6 +39,8 @@ Pending work lives in five places, registered in [work_queues.py](scripts/review
 
 ## Layout
 
-Code and configuration in [scripts/](scripts/README.md), routine launchers in [bat/](bat/README.md), notes
-in [notes/](notes/). The `data/`, `frameworks/` and `trash/` folders are untracked. Placement rules:
-[folder rules](.agents/FOLDERS.md).
+- Code and configuration: [scripts/](scripts/README.md)
+- Routine launchers: [bat/](bat/README.md)
+- Notes: [notes/](notes/)
+- Untracked: `data/`, `frameworks/` and `trash/`
+- Placement rules: [folder rules](.agents/FOLDERS.md)
