@@ -51,6 +51,16 @@ def run_session(args, controls, start_chat, start_image=None) -> bool:
         runtime.close()
 
 
+def _saved_engine(requested: str) -> tuple[cfg.AsrStartupEngine, str | None]:
+    """The saved transcription engine when the enum still carries it, else the default with a correction note."""
+    try:
+        return cfg.AsrStartupEngine(requested), None
+    except ValueError:
+        engine = cfg.ASR_SERVICE.engine
+        note = f"Saved asr selection '{requested}' is no longer a transcription engine. Using default '{engine.value}'."
+        return engine, note
+
+
 def main(start_chat, start_image=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -91,11 +101,11 @@ def main(start_chat, start_image=None) -> None:
     launch_util.prepare_service_port(cfg.LLAMACPP_PRACTICE.port, "speech workspace")
     state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
     saved = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}
-    controls = Selection(
-        cfg.AsrStartupEngine(args.transcription_engine or saved.get("asr", cfg.ASR_SERVICE.engine.value)),
-        saved.get("tts"),
-        saved.get("llm"),
-    )
+    requested = args.transcription_engine or saved.get("asr", cfg.ASR_SERVICE.engine.value)
+    engine, engine_error = _saved_engine(requested)
+    controls = Selection(engine, saved.get("tts"), saved.get("llm"))
+    if engine_error:
+        controls.error = f"{controls.error}; {engine_error}" if controls.error else engine_error
     practice_models.active_tts_id = controls.tts
     try:
         restart = run_session(args, controls, start_chat, start_image)

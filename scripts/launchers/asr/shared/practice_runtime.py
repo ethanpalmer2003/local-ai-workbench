@@ -56,6 +56,9 @@ class PracticeRuntime:
         folder.mkdir(parents=True, exist_ok=True)
         self.log = folder / f"practice-lifecycle-{time.time_ns()}.jsonl"
         self.lifecycle = self.build()
+        if self.controls.error:
+            print(f"Saved speech selection refreshed: {self.controls.error}", flush=True)
+            self.persist()
 
     def save(self, event):
         with self.log.open("a", encoding="utf-8") as file:

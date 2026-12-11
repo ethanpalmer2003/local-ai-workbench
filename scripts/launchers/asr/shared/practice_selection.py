@@ -15,14 +15,30 @@ class Selection:
         #   annotation fits both that caller and the plain-id callers
         self.engine, self.tts = engine, tts or practice_models.tts_id()
         self.llm = llm or chat_models.default_id()
-        # a saved selection can name a model the catalog no longer carries (a renamed quant, say).
-        #   Falling back to the default keeps a stale state file from making the workspace unstartable.
-        if not any(row["id"] == self.llm for row in chat_models.catalog()):
-            self.llm = chat_models.default_id()
         self.pending = None
         self.lock = threading.RLock()
         self.active = 0
         self.error: str | None = None
+        # A saved selection can name a model the catalog no longer carries (a renamed quant, say).
+        #   Refresh it from the current catalog defaults, loudly: the correction rides in `error`
+        #   to the page catalog and the launcher logs it, and startup persists the corrected
+        #   values so the stale ids do not survive to the next launch.
+        corrections: list[str] = []
+        if not any(row["id"] == self.llm for row in chat_models.catalog()):
+            corrections.append(
+                f"Saved llm selection '{self.llm}' is no longer in the catalog. "
+                f"Using default '{chat_models.default_id()}'."
+            )
+            self.llm = chat_models.default_id()
+        available_tts = {row["id"] for row in practice_models.tts_models() if row["available"]}
+        if self.tts not in available_tts:
+            default_tts = practice_models.tts_id()
+            corrections.append(
+                f"Saved tts selection '{self.tts}' is not an installed catalog model. Using default '{default_tts}'."
+            )
+            self.tts = default_tts
+        if corrections:
+            self.error = "; ".join(corrections)
 
     def catalog(self) -> dict[str, Any]:
         return {
