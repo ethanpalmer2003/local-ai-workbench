@@ -33,11 +33,13 @@ Screens recorded 2026-10-26 for the quantized checkpoint. The full-precision scr
   versus on-demand-ROCm mode split is possible later and is not adopted.
 - Three-way image-to-video comparison, 2026-12-11: ComfyUI, sd.cpp Vulkan and sd.cpp ROCm from one shared
   first frame at 640x352, 121 frames at 24 fps, 8 steps, euler ancestral, strength 0.7. Vulkan median
-  140.0 s from repetitions at 138.99 s and 141.08 s, adapter peak 15,443 MiB. ComfyUI median 242.1 s from
-  repetitions at 142.8 s and 341.5 s, adapter peak 15,976 MiB. ROCm was canceled by decision after one
+  140.0 s from repetitions at 138.99 s and 141.08 s, adapter peak 15,443 MiB. ComfyUI median 124.7 s from
+  repetitions at 106.6 s and 142.8 s with one constant prompt so the conditioning cache hits after warmup,
+  adapter peak 15,902 MiB, superseding an earlier 242.1 s median taken with a fresh prompt per repetition
+  that forced a text-encoder reload between them. ROCm was canceled by decision after one
   measured repetition at 437.1 s in an earlier attempt at the same settings, with sampling at roughly
   55 s per step against Vulkan at 8.6 s per step despite flash attention and 8 threads, and no VRAM
-  figure recorded. Runs `1797019739078629100` and `1797017787331883200` under
+  figure recorded. Runs `1797019739078629100`, `1797023790913922600` and `1797017787331883200` under
   `data/benchmarks/media_inputs/sdcpp/video_backend_compare/unreviewed/2026-12-11/`.
 
 ## Not measured yet
