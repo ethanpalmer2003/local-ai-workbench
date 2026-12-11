@@ -47,6 +47,14 @@ class HostToolsTests(unittest.TestCase):
             project_cfg.WINDOWS_KITS_ROOT / "bin" / project_cfg.WINDOWS_SDK_VERSION / "x64" / "rc.exe",
         )
         self.assertEqual(project_cfg.MSVC_ROOT.name, project_cfg.MSVC_VERSION)
+        self.assertEqual(rdna_build.BUILD_DEFAULTS.rocm_path, str(project_cfg.ROCM_DIST_DIR))
+
+    def test_the_visual_studio_environment_refuses_off_windows(self):
+        with (
+            patch.object(project_cfg, "IS_WINDOWS", False),
+            self.assertRaisesRegex(native_build.updater.UpdateError, "Windows-only"),
+        ):
+            native_build.visual_studio_environment()
 
     def test_consumers_read_the_bindings_instead_of_their_own_literals(self):
         self.assertIs(rocm_inventory.AMD_ROOT, project_cfg.AMD_ROCM_PROGRAM_ROOT)
@@ -112,9 +120,14 @@ class PlatformDerivationTests(unittest.TestCase):
     @fixture_processes()
     def test_a_fresh_linux_import_derives_linux_paths(self):
         completed = self._fresh_linux(
+            "import os\n"
+            "os.environ.pop('AMD_ROCM_ROOT', None)\n"
             "from scripts.config import project_config as c\n"
             "from scripts.benchmarks.shared.provenance import ENGINE_BINARIES\n"
             "assert not c.IS_WINDOWS and c.EXE_SUFFIX == ''\n"
+            "assert c.ROCM_DIST_DIR.as_posix() == '/opt/rocm'\n"
+            "assert c.ROCM_SDK_BIN_DIR.as_posix() == '/opt/rocm/bin'\n"
+            "assert c.AMD_ROCM_PROGRAM_ROOT.as_posix() == '/opt/rocm'\n"
             "assert c.VENV_BIN_DIR.name == 'bin' and c.VENV_PYTHON.name == 'python'\n"
             "assert c.exe_name('llama-server') == 'llama-server'\n"
             "assert 'llama-server' in ENGINE_BINARIES\n"

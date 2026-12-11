@@ -268,13 +268,21 @@ SDCPP_FRAMEWORK_DIR = component("sdcpp").framework_dir
 SDCPP_MODELS_DIR = component("sdcpp").models_dir
 SDCPP_ROCM_DIR = SDCPP_FRAMEWORK_DIR / "rocm"
 SDCPP_VULKAN_DIR = SDCPP_FRAMEWORK_DIR / "vulkan"
-# shared TheRock ROCm runtime: sd.cpp and the AudioCpp ROCm release both load their HIP libraries from it
-ROCM_SDK_BIN_DIR = DATA_DIR / "ROCm" / "therock-dist-windows-gfx110X-all-10.2.0a20260927" / "bin"
+# shared ROCm runtime: sd.cpp and the AudioCpp ROCm release both load their HIP libraries from it.
+# Windows uses the downloaded TheRock dist. Linux uses the system ROCm install root.
+ROCM_DIST_DIR = (
+    DATA_DIR / "ROCm" / "therock-dist-windows-gfx110X-all-10.2.0a20260927"
+    if IS_WINDOWS
+    else Path(os.environ.get("AMD_ROCM_ROOT") or "/opt/rocm")
+)
+ROCM_SDK_BIN_DIR = ROCM_DIST_DIR / "bin"
 
 # --- WINDOWS HOST TOOLS (machine-local installs, never model weights) ---
 # Each binding reads an env override first so a tester's machine stops being baked into code.
 # The .env file loads at import, so these can live there alongside HF_TOKEN.
-AMD_ROCM_PROGRAM_ROOT = Path(os.environ.get("AMD_ROCM_ROOT") or r"C:\Program Files\AMD\ROCm")
+AMD_ROCM_PROGRAM_ROOT = Path(
+    os.environ.get("AMD_ROCM_ROOT") or (r"C:\Program Files\AMD\ROCm" if IS_WINDOWS else "/opt/rocm")
+)
 VSWHERE_EXE = Path(
     os.environ.get("VSWHERE_PATH") or r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
 )

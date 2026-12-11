@@ -35,7 +35,7 @@ class RdnaSourceConfig:
 @dataclass(frozen=True)
 class BuildDefaults:
     gpu_target: str = "gfx1101"
-    rocm_path: str = str(project_cfg.DATA_DIR / "ROCm" / "therock-dist-windows-gfx110X-all-10.2.0a20260927")
+    rocm_path: str = str(project_cfg.ROCM_DIST_DIR)
     rc_compiler: str = str(project_cfg.RC_EXE)
     jobs: int = 12
     skip_patch_setup: bool = False
@@ -226,7 +226,7 @@ def build_rdna(
     env["HIP_PLATFORM"] = "amd"
     # the link step embeds a manifest and calls mt.exe, which ships beside rc.exe rather than on PATH
     sdk_bin = Path(defaults.rc_compiler).parent
-    env["PATH"] = f"{rocm_path}\\bin;{llvm_path}\\bin;{sdk_bin};" + env.get("PATH", "")
+    env["PATH"] = os.pathsep.join([str(rocm_path / "bin"), str(llvm_path / "bin"), str(sdk_bin), env.get("PATH", "")])
     env["SCCACHE_DIR"] = str(source.sccache_dir)
 
     configure_cmd = [
@@ -239,12 +239,12 @@ def build_rdna(
         "Ninja",
         f"-DGPU_TARGETS={gpu_target}",
         "-DGGML_HIP=ON",
-        f"-DCMAKE_C_COMPILER={llvm_path / 'bin' / 'amdclang.exe'}",
-        f"-DCMAKE_CXX_COMPILER={llvm_path / 'bin' / 'amdclang++.exe'}",
-        f"-DCMAKE_RC_COMPILER={defaults.rc_compiler}",
-        f"-DCMAKE_MT={sdk_bin / 'mt.exe'}",
-        "-DCMAKE_BUILD_TYPE=Release",
+        f"-DCMAKE_C_COMPILER={llvm_path / 'bin' / project_cfg.exe_name('amdclang')}",
+        f"-DCMAKE_CXX_COMPILER={llvm_path / 'bin' / project_cfg.exe_name('amdclang++')}",
     ]
+    if project_cfg.IS_WINDOWS:
+        configure_cmd.extend([f"-DCMAKE_RC_COMPILER={defaults.rc_compiler}", f"-DCMAKE_MT={sdk_bin / 'mt.exe'}"])
+    configure_cmd.append("-DCMAKE_BUILD_TYPE=Release")
 
     # GGML_HIP_ROCWMMA_FATTN is intentionally NOT passed: upstream removed the
     #   rocWMMA FA kernel (PR #26046) as obsolete. Fattn-mma-f16.cuh supersedes

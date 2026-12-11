@@ -1,6 +1,7 @@
 """Build targets: which entries compile, how a build starts, and the records that describe them."""
 
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -45,6 +46,23 @@ class FrameworkBuilds(unittest.TestCase):
             os.utime(newer, (1_000_100, 1_000_100))
             with patch.object(whisper_build.project_cfg, "framework_install_dir", return_value=additions):
                 self.assertEqual(whisper_build.newest_checkout(tool), newer)
+
+    def test_the_whisper_linux_toolchain_takes_the_sdk_from_the_environment(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sdk = Path(folder)
+            (sdk / "bin").mkdir()
+            (sdk / "bin" / "glslc").write_text("", encoding="utf-8")
+            (sdk / "lib").mkdir()
+            (sdk / "lib" / "libvulkan.so").write_text("", encoding="utf-8")
+            with (
+                patch.object(whisper_build.project_cfg, "IS_WINDOWS", False),
+                patch.object(whisper_build.project_cfg, "EXE_SUFFIX", ""),
+                patch.dict(os.environ, {"VULKAN_SDK": str(sdk)}),
+                patch.object(whisper_build.shutil, "which", return_value="tool"),
+            ):
+                _, cmake, ninja, found = whisper_build._toolchain()
+            self.assertEqual(found, sdk)
+            self.assertEqual((cmake, ninja), ("tool", "tool"))
 
     def test_a_build_target_may_name_its_own_commit(self):
         target = build_all.BuildTarget(

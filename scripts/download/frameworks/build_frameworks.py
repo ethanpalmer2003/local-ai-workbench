@@ -181,6 +181,24 @@ def _record(target: BuildTarget, commit: str, seconds: float) -> None:
     _save_state(state)
 
 
+def _launch_detached(target: BuildTarget, command: str) -> None:
+    if project_cfg.IS_WINDOWS:
+        titled = (
+            f"title {project_cfg.BASE_DIR.as_posix()} build: {target.name} && echo [BUILD] {target.name} && {command}"
+        )
+        subprocess.Popen(["cmd.exe", "/k", titled], cwd=target.cwd, creationflags=subprocess.CREATE_NEW_CONSOLE)
+    else:
+        subprocess.Popen(list(target.command), cwd=target.cwd, start_new_session=True)
+
+
+def _build_env() -> dict[str, str]:
+    env = os.environ.copy()
+    if project_cfg.IS_WINDOWS:
+        # lld-link finds mt.exe on PATH when it embeds a server manifest (the Avalon final link)
+        env["PATH"] = str(project_cfg.RC_EXE.parent) + os.pathsep + env.get("PATH", "")
+    return env
+
+
 def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: bool = False) -> int:
     """Build each target where its source exists. Returns how many failed."""
     failed = 0
@@ -200,15 +218,12 @@ def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: 
             print(f"[SETUP] {target.name}: checkout missing; the build command creates it", flush=True)
         if not foreground:
             print(f"[BUILD] {target.name}: new terminal -> {command}", flush=True)
-            titled = f"title {project_cfg.BASE_DIR.as_posix()} build: {target.name} && echo [BUILD] {target.name} && {command}"
-            subprocess.Popen(["cmd.exe", "/k", titled], cwd=target.cwd, creationflags=subprocess.CREATE_NEW_CONSOLE)
+            _launch_detached(target, command)
             rows.append((target.name, "detached", "-"))
             continue
         print(f"\n=== {target.name} ===\n{command}", flush=True)
         started = time.perf_counter()
-        # lld-link finds mt.exe on PATH when it embeds a server manifest (the Avalon final link)
-        env = os.environ.copy()
-        env["PATH"] = str(project_cfg.RC_EXE.parent) + os.pathsep + env.get("PATH", "")
+        env = _build_env()
         try:
             subprocess.run(list(target.command), cwd=target.cwd, check=True, timeout=BUILD_LIMIT_SECONDS, env=env)
         except subprocess.TimeoutExpired:

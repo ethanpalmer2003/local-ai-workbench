@@ -1,8 +1,9 @@
-"""Build the current upstream Whisper release for Windows Vulkan."""
+"""Build the current upstream Whisper release for Vulkan."""
 
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -44,6 +45,17 @@ def _install_is_current(marker: Path, commit: str, destination: Path, force: boo
 
 
 def _toolchain() -> tuple[dict[str, str], str, str, Path]:
+    if not project_cfg.IS_WINDOWS:
+        # Linux takes the Vulkan SDK and compiler chain from the environment as-is
+        env = dict(os.environ)
+        sdk = Path(env.get("VULKAN_SDK", ""))
+        if not (sdk / "bin" / project_cfg.exe_name("glslc")).is_file() or not (sdk / "lib" / "libvulkan.so").is_file():
+            raise UpdateError("Set VULKAN_SDK to an installed Vulkan SDK with bin/glslc and lib/libvulkan.so")
+        cmake = shutil.which("cmake", path=env.get("PATH"))
+        ninja = shutil.which("ninja", path=env.get("PATH"))
+        if not cmake or not ninja:
+            raise UpdateError("CMake and Ninja are required on PATH")
+        return env, cmake, ninja, sdk
     env = visual_studio_environment()
     sdk = Path(env.get("VULKAN_SDK", ""))
     if not (sdk / "Bin/glslc.exe").is_file() or not (sdk / "Lib/vulkan-1.lib").is_file():

@@ -8,6 +8,11 @@ from scripts.download.frameworks import update_shared as updater
 
 
 def visual_studio_environment(component_key: str = "shared") -> dict[str, str]:
+    if not project_cfg.IS_WINDOWS:
+        raise updater.UpdateError(
+            "The Visual Studio build environment is Windows-only. "
+            "Linux builds take the compiler and SDK from the environment"
+        )
     vswhere = project_cfg.VSWHERE_EXE
     installation = subprocess.check_output(
         [
