@@ -11,7 +11,6 @@ from typing import Any
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backend_compare
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.benchmarks.shared.reporting import report_run
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import comfyui_generation
@@ -109,19 +108,43 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float) -> dic
     )
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--arm", action="append", choices=["comfyui", "rocm", "vulkan"], help="run only this arm (repeatable)"
+    )
+    parser.add_argument("--resume", help="reuse completed arms from this existing run folder")
+    consent.flag(parser)
+    args = parser.parse_args(argv)
+    print(
+        "[PLAN] selected arms x (startup + warmup + 2 measured) at the sd.cpp request defaults: "
+        "all three together estimate roughly 6 to 10 minutes total",
+        flush=True,
+    )
+    consent.require(BENCHMARK_SECONDS)
     context = backend_compare.preflight()
     if listening(COMFY_PORT):
         raise RuntimeError("Existing ComfyUI detected on the comparison port; no process stopped")
     require_native_execution("image backend comparison")
-    output = BenchmarkPaths(__file__).new_run()
+    output = RunPaths(Path(args.resume)) if args.resume else BenchmarkPaths(__file__).new_run()
+    if args.resume:
+        output.create()
     print(f"[OUTPUT] {output.root}", flush=True)
     deadline = time.monotonic() + 1500
-    with report_run(
+    arms = [
+        ("comfyui", lambda folder: comfy_arm(folder, context, deadline)),
+        ("rocm", lambda folder: backend_compare.arm("rocm", folder, context, deadline, warmup_budget_seconds=120.0)),
+        (
+            "vulkan",
+            lambda folder: backend_compare.arm("vulkan", folder, context, deadline, warmup_budget_seconds=120.0),
+        ),
+    ]
+    selected = [(name, run) for name, run in arms if not args.arm or name in args.arm]
+    backend_compare.run_named_arms(
         output,
         "sdcpp/image_backend_compare",
         "image",
-        settings={
+        {
             "execution_context": context,
             "controls": "same Nova3D model, prompt, seed sequence, sampler, steps, cfg and dimensions "
             "(the sd.cpp request defaults) on every arm; full-workload warmup per arm",
@@ -131,38 +154,10 @@ def main() -> None:
             "and usage distributions; no broad image-quality claim",
             "env_passthrough": "comfyui arm inherits the shell environment via subprocess defaults",
         },
-    ) as report:
-        arms = (
-            ("comfyui", lambda folder: comfy_arm(folder, context, deadline)),
-            (
-                "rocm",
-                lambda folder: backend_compare.arm("rocm", folder, context, deadline, warmup_budget_seconds=120.0),
-            ),
-            (
-                "vulkan",
-                lambda folder: backend_compare.arm("vulkan", folder, context, deadline, warmup_budget_seconds=120.0),
-            ),
-        )
-        for name, run in arms:
-            folder = RunPaths(output.root / name)
-            folder.create()
-            result = run(folder)
-            report.results.append(result)
-            report.save(output)
-            if result["status"] != "completed":
-                report.status = "failed"
-                raise RuntimeError(f"{name} failed; inspect saved logs before continuing")
-    print(f"[RESULTS] {output.artifacts}", flush=True)
+        selected,
+        resume=bool(args.resume),
+    )
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    consent.flag(parser)
-    parser.parse_args()
-    print(
-        "[PLAN] 3 arms (comfyui, sd.cpp rocm, sd.cpp vulkan) x (startup + warmup + 2 measured) "
-        "at the sd.cpp request defaults: estimate roughly 6 to 10 minutes total",
-        flush=True,
-    )
-    consent.require(BENCHMARK_SECONDS)
     main()

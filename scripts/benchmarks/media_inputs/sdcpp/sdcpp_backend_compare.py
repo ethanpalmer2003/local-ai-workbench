@@ -307,16 +307,47 @@ def preflight() -> dict[str, Any]:
     return context
 
 
+def run_named_arms(
+    output: RunPaths,
+    title: str,
+    kind: str,
+    settings: dict[str, Any],
+    arms: list[tuple[str, Callable]],
+    *,
+    resume: bool = False,
+) -> None:
+    """Run each named arm in order, stopping at the first failure. Resume keeps completed arms."""
+    with report_run(output, title, kind, settings=settings) as report:
+        for name, run in arms:
+            folder = RunPaths(output.root / name)
+            saved = folder.artifacts / "results.json"
+            if resume and saved.is_file():
+                loaded = json.loads(saved.read_text(encoding="utf-8"))
+                if loaded.get("status") == "completed":
+                    print(f"[REUSE] {name}: completed result kept from {saved}", flush=True)
+                    report.results.append(loaded)
+                    report.save(output)
+                    continue
+            folder.create()
+            result = run(folder)
+            report.results.append(result)
+            report.save(output)
+            if result["status"] != "completed":
+                report.status = "failed"
+                raise RuntimeError(f"{name} failed; inspect saved logs before continuing")
+    print(f"[RESULTS] {output.artifacts}", flush=True)
+
+
 def main():
     context = preflight()
     output = BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {output.root}", flush=True)
     deadline = time.monotonic() + 480
-    with report_run(
+    run_named_arms(
         output,
         "sdcpp/sdcpp_backend_compare",
         "image",
-        settings={
+        {
             "execution_context": context,
             "seed": 42,
             "rng": "cpu",
@@ -326,17 +357,8 @@ def main():
             "limits": "single ROCm-then-Vulkan order; OS caches not reset; sampled RAM/VRAM; no broad image-quality "
             "claim",
         },
-    ) as report:
-        for build in ("rocm", "vulkan"):
-            folder = RunPaths(output.root / build)
-            folder.create()
-            result = arm(build, folder, context, deadline)
-            report.results.append(result)
-            report.save(output)
-            if result["status"] != "completed":
-                report.status = "failed"
-                raise RuntimeError(f"{build} failed; inspect saved logs before continuing")
-    print(f"[RESULTS] {output.artifacts}", flush=True)
+        [(build, lambda folder, build=build: arm(build, folder, context, deadline)) for build in ("rocm", "vulkan")],
+    )
 
 
 if __name__ == "__main__":

@@ -39,5 +39,36 @@ class WarmupBudgetTests(unittest.TestCase):
         self.assertIn("probe took", result["error"])
 
 
+class ResumeTests(unittest.TestCase):
+    def test_completed_arms_are_reused_and_missing_arms_still_run(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            output = RunPaths(Path(folder) / "run")
+            output.create()
+            kept = output.root / "vulkan"
+            kept_artifacts = kept / "artifacts"
+            kept_artifacts.mkdir(parents=True)
+            (kept_artifacts / "results.json").write_text(
+                json.dumps({"build": "vulkan", "status": "completed", "median_seconds": 42.0}), encoding="utf-8"
+            )
+            calls: list[str] = []
+
+            def fake_run(name):
+                def run(_folder):
+                    calls.append(name)
+                    return {"build": name, "status": "completed"}
+
+                return run
+
+            compare.run_named_arms(
+                output,
+                "test/compare",
+                "image",
+                {},
+                [("vulkan", fake_run("vulkan")), ("rocm", fake_run("rocm"))],
+                resume=True,
+            )
+            self.assertEqual(calls, ["rocm"])
+
+
 if __name__ == "__main__":
     unittest.main()

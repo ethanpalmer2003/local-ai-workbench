@@ -15,7 +15,6 @@ from scripts.benchmarks.media_inputs.sdcpp import image_backend_compare
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backend_compare
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
@@ -177,56 +176,53 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame:
     )
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--arm", action="append", choices=["comfyui", "vulkan", "rocm"], help="run only this arm (repeatable)"
+    )
+    parser.add_argument("--resume", help="reuse completed arms from this existing run folder")
+    consent.flag(parser)
+    args = parser.parse_args(argv)
+    print(
+        f"[PLAN] selected arms x (warmup + 2 measured) image-to-video at {WIDTH}x{HEIGHT}, {FRAMES} frames, "
+        f"{STEPS} steps: all three together estimate roughly 15 to 25 minutes total",
+        flush=True,
+    )
+    consent.require(BENCHMARK_SECONDS)
     context = backend_compare.preflight()
     if listening(COMFY_PORT):
         raise RuntimeError("Existing ComfyUI detected on the comparison port; no process stopped")
-    output = BenchmarkPaths(__file__).new_run()
+    output = RunPaths(Path(args.resume)) if args.resume else BenchmarkPaths(__file__).new_run()
+    if args.resume:
+        output.create()
     print(f"[OUTPUT] {output.root}", flush=True)
     frame = first_frame(output.artifacts / "first_frame.png")
     deadline = time.monotonic() + 2400
-    with report_run(
+    arms = [
+        ("vulkan", lambda folder: cli_arm("vulkan", folder, context, deadline, frame)),
+        ("rocm", lambda folder: cli_arm("rocm", folder, context, deadline, frame)),
+        ("comfyui", lambda folder: comfy_arm(folder, context, deadline, frame)),
+    ]
+    selected = [(name, run) for name, run in arms if not args.arm or name in args.arm]
+    backend_compare.run_named_arms(
         output,
         "sdcpp/video_backend_compare",
         "video",
-        settings={
+        {
             "execution_context": context,
             "controls": f"same LTX-2.5 distilled GGUF, Gemma conditioner, shared first frame, prompt, "
             f"{WIDTH}x{HEIGHT}, {FRAMES} frames at {FPS} fps, {STEPS} steps, euler ancestral, strength "
             f"{STRENGTH} and seed sequence 41-43 per arm; ComfyUI saved i2v workflow, sd.cpp by sd-cli vid_gen",
             "repetitions": 2,
             "limits": "single arm order vulkan, rocm, comfyui; OS caches not reset; sd.cpp CLI arms reload "
-            "models every repetition while the ComfyUI arm stays resident with a 16-frame temporal decode tile "
-            "so it fits the RAM guard; sampled RAM/VRAM with stage peaks and usage distributions; "
-            "no motion-quality claim",
+            "models every repetition while the ComfyUI arm stays resident with a 16-frame temporal decode tile; "
+            "sampled RAM/VRAM with stage peaks and usage distributions; no motion-quality claim",
         },
-    ) as report:
-        arms = (
-            ("vulkan", lambda folder: cli_arm("vulkan", folder, context, deadline, frame)),
-            ("rocm", lambda folder: cli_arm("rocm", folder, context, deadline, frame)),
-            ("comfyui", lambda folder: comfy_arm(folder, context, deadline, frame)),
-        )
-        for name, run in arms:
-            folder = RunPaths(output.root / name)
-            folder.create()
-            result = run(folder)
-            report.results.append(result)
-            report.save(output)
-            if result["status"] != "completed":
-                report.status = "failed"
-                raise RuntimeError(f"{name} failed; inspect saved logs before continuing")
-    print(f"[RESULTS] {output.artifacts}", flush=True)
+        selected,
+        resume=bool(args.resume),
+    )
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    consent.flag(parser)
-    parser.parse_args()
-    print(
-        f"[PLAN] 3 arms (comfyui, sd.cpp vulkan, sd.cpp rocm) x (warmup + 2 measured) "
-        f"image-to-video at {WIDTH}x{HEIGHT}, {FRAMES} frames, {STEPS} steps: "
-        "estimate roughly 15 to 25 minutes total",
-        flush=True,
-    )
-    consent.require(BENCHMARK_SECONDS)
     main()
