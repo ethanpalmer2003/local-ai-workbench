@@ -18,9 +18,9 @@ from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.runtime.execution_context import execution_context
 
 
-def run_session(args, controls, start_chat) -> bool:
+def run_session(args, controls, start_chat, start_image=None) -> bool:
 
-    runtime = PracticeRuntime(controls, start_chat, execution_context(), args.no_tts)
+    runtime = PracticeRuntime(controls, start_chat, execution_context(), args.no_tts, start_image)
     try:
 
         def on_server(_server):
@@ -51,7 +51,7 @@ def run_session(args, controls, start_chat) -> bool:
         runtime.close()
 
 
-def main(start_chat) -> None:
+def main(start_chat, start_image=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--transcription-engine",
@@ -98,7 +98,7 @@ def main(start_chat) -> None:
     )
     practice_models.active_tts_id = controls.tts
     try:
-        restart = run_session(args, controls, start_chat)
+        restart = run_session(args, controls, start_chat, start_image)
     except KeyboardInterrupt:
         return
     if restart:

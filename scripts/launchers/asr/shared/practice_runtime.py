@@ -42,10 +42,16 @@ def start_tts_proxy() -> subprocess.Popen[Any] | None:
 
 class PracticeRuntime:
     def __init__(
-        self, controls: Selection, start_chat: Callable[[str], Any], context: ExecutionContext, no_tts: bool = False
+        self,
+        controls: Selection,
+        start_chat: Callable[[str], Any],
+        context: ExecutionContext,
+        no_tts: bool = False,
+        start_image: Callable[[], Any] | None = None,
     ):
         self.controls, self.start_chat, self.context = controls, start_chat, context
         self.no_tts = no_tts
+        self.start_image = start_image
         folder = project_cfg.component("asr/shared").logs_dir
         folder.mkdir(parents=True, exist_ok=True)
         self.log = folder / f"practice-lifecycle-{time.time_ns()}.jsonl"
@@ -61,6 +67,7 @@ class PracticeRuntime:
                         "asr_model": self.controls.engine.value,
                         "tts_model": self.controls.tts,
                         "llm_model": str(self.llm_path()),
+                        "image_model": self.lifecycle.models.get("image"),
                     }
                 )
                 + "\n"
@@ -92,12 +99,12 @@ class PracticeRuntime:
             "tts": Service(start_tts_proxy),
         }
         groups = {"asr": "audio" if shared else "asr", "tts": "tts", "llm": "asr" if gemma else "llm"}
-        return ServiceLifecycle(
-            services,
-            groups,
-            self.save,
-            {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name},
-        )
+        models = {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name}
+        if self.start_image is not None:
+            services["image"] = Service(lambda: self.start_image())
+            groups["image"] = "image"
+            models["image"] = cfg.SDCPP_SERVICE.model
+        return ServiceLifecycle(services, groups, self.save, models)
 
     def stage_for(self, method, path):
         if method != "POST":
@@ -110,12 +117,19 @@ class PracticeRuntime:
             return "tts"
         if path in ("/v1/chat/completions", "/completion", "/v1/completions"):
             return "llm"
+        if path == "/v1/images/generations" and getattr(self, "start_image", None) is not None:
+            return "image"
         return None
 
     def load(self, stage):
         if stage == "tts" and self.no_tts:
             raise ValueError("TTS is disabled by --no-tts")
         self.lifecycle.ensure(stage)
+
+    def image_url(self):
+        if getattr(self, "start_image", None) is None:
+            return None
+        return f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}"
 
     def speech_url(self):
         # one TTS route for the practice turns and the test view: the AudioCpp proxy

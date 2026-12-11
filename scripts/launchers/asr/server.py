@@ -38,6 +38,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
     sessions: ClassVar[Any] = None
     chat_upstream: ClassVar[str | None] = None
     speech_upstream: ClassVar[str | None] = None
+    image_upstream: ClassVar[str | None] = None
     restart_requested: ClassVar[bool] = False
 
     def _forward(self, method: str) -> None:
@@ -64,6 +65,9 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         selected_engine = self.runtime.controls.engine if self.runtime else self.engine
         speech_url = self.runtime.speech_url() if self.runtime else self.speech_upstream
         chat_url = self.runtime.chat_url() if self.runtime else self.chat_upstream
+        image_url = (
+            self.runtime.image_url() if self.runtime and hasattr(self.runtime, "image_url") else self.image_upstream
+        )
         if speech_ui.route(self, method, self.runtime):
             return
         if self._runtime_routes(method, path, selected_engine):
@@ -74,7 +78,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             return
         if self._static_get(method, path, selected_engine, chat_url):
             return
-        self._relay(method, path, selected_engine, speech_url, chat_url)
+        self._relay(method, path, selected_engine, speech_url, chat_url, image_url)
 
     def _runtime_routes(self, method: str, path: str, selected_engine: cfg.AsrStartupEngine) -> bool:
         if not self.runtime:
@@ -138,6 +142,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         selected_engine: cfg.AsrStartupEngine,
         speech_url: str | None,
         chat_url: str | None,
+        image_url: str | None = None,
     ) -> None:
         body = read_request_body(self)
         if method == "POST" and path in ("/v1/audio/transcriptions", "/api/extra/transcribe"):
@@ -155,6 +160,9 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             return
         if path == "/v1/audio/speech" and speech_url:
             self._relay_speech(method, body, speech_url)
+            return
+        if path == "/v1/images/generations" and image_url:
+            relay_stream(self, method, image_url + self.path, build_forward_headers(self.headers, body), body, "image")
             return
         if chat_url:
             relay_stream(
@@ -195,6 +203,7 @@ def run_proxy(
     port: int,
     chat_upstream: str | None = None,
     speech_upstream: str | None = None,
+    image_upstream: str | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     controls: Selection | None = None,
     # the route tests pass their own runtime double, so this stays the shape run_proxy itself needs
@@ -211,6 +220,7 @@ def run_proxy(
             "sessions": sessions,
             "chat_upstream": chat_upstream,
             "speech_upstream": speech_upstream,
+            "image_upstream": image_upstream,
         },
     )
     try:

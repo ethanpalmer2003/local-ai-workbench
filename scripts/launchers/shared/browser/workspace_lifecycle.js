@@ -17,7 +17,7 @@
             finally { control.disabled = false; }
         };
     }
-    for (const stage of ['asr', 'llm', 'tts']) bind(stage);
+    for (const stage of ['asr', 'llm', 'tts', 'image']) bind(stage);
     function showControl(stage, state, busy) {
         const control = $(`load-${stage}`);
         if (!control) return;
@@ -54,7 +54,7 @@
             if (response.status === 404) {
                 // - a page served by a plain TTS proxy has no workspace behind it: the stages are not
                 //   broken, so the badges go away instead of reporting each one as unavailable
-                for (const stage of ['asr', 'tts', 'llm']) {
+                for (const stage of ['asr', 'tts', 'llm', 'image']) {
                     const node = $(`residency-${stage}`);
                     node.hidden = true;
                     node.textContent = '';
@@ -68,7 +68,7 @@
             $('lifecycle-note').textContent = 'Lifecycle controls unavailable.';
             $('load-active-models').disabled = true;
             $('unload-all').disabled = true;
-            for (const stage of ['asr', 'tts', 'llm']) {
+            for (const stage of ['asr', 'tts', 'llm', 'image']) {
                 const node = $(`residency-${stage}`);
                 node.hidden = false;
                 node.dataset.state = 'failed';
@@ -160,7 +160,7 @@
     }
     initialize().catch(error => {
         $('lifecycle-note').textContent = `Lifecycle unavailable: ${error.message}`;
-        for (const stage of ['asr', 'llm', 'tts']) {
+        for (const stage of ['asr', 'llm', 'tts', 'image']) {
             const node = $(`residency-${stage}`);
             node.dataset.state = 'failed';
             node.textContent = `${stage.toUpperCase()} status unavailable`;

@@ -35,9 +35,12 @@ def change(path, body, runtime, sessions):
         sessions.engine = runtime.controls.engine
         return value
     stage, action = body.get("stage"), body.get("action")
-    if stage not in ("asr", "tts", "llm", "all") or action not in ("load", "unload"):
-        raise ValueError("Choose an ASR/LLM/TTS stage and load/unload action")
-    stages = ("asr", "tts", "llm") if stage == "all" else (stage,)
+    if stage not in ("asr", "tts", "llm", "image", "all") or action not in ("load", "unload"):
+        raise ValueError("Choose an ASR, LLM, TTS or image stage and load/unload action")
+    stages = ("asr", "tts", "llm", "image") if stage == "all" else (stage,)
+    groups = getattr(runtime.lifecycle, "groups", None)
+    if isinstance(groups, dict):
+        stages = tuple(selected for selected in stages if selected in groups)
     if action == "unload" and stage in ("asr", "all"):
         sessions.reset(runtime.controls.engine)
     for selected in stages:

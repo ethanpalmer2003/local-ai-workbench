@@ -74,6 +74,35 @@ class PracticeTests(unittest.TestCase):
                     controls.select({"asr": "asr", "tts": "tts", "llm": key})
             self.assertEqual(controls.select({"asr": "asr", "tts": "tts", "llm": "allowed"})["llm"], "allowed")
 
+    def test_image_stage_maps_generation_requests_only_when_an_image_service_exists(self):
+        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
+
+        runtime = PracticeRuntime.__new__(PracticeRuntime)
+        runtime.start_image = None
+        self.assertIsNone(runtime.stage_for("POST", "/v1/images/generations"))
+        runtime.start_image = Mock()
+        self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
+        self.assertIsNone(runtime.stage_for("GET", "/v1/images/generations"))
+        self.assertEqual(runtime.image_url(), f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}")
+
+    def test_the_image_service_joins_the_lifecycle_only_when_supplied(self):
+        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
+        from scripts.launchers.asr.shared.practice_selection import Selection
+
+        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        runtime = PracticeRuntime.__new__(PracticeRuntime)
+        runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
+        runtime.start_image = None
+        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
+            plain = runtime.build()
+        self.assertNotIn("image", plain.groups)
+        runtime.start_image = Mock()
+        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
+            with_image = runtime.build()
+        self.assertEqual(with_image.groups["image"], "image")
+        self.assertEqual(with_image.models["image"], cfg.SDCPP_SERVICE.model)
+        with_image.close()
+
     def test_http_entry_runs_lifecycle_before_forwarding_a_cold_request(self):
         from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle

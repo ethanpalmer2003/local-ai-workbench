@@ -98,7 +98,13 @@ class StreamingPatch(unittest.TestCase):
 
     @fixture_processes()
     def test_shared_player_and_browser_integrations(self):
-        for name in ("pcm_audio.cjs", "kobold_streaming.cjs", "audiocpp_test_page.cjs", "audiocpp_comparison.cjs"):
+        for name in (
+            "pcm_audio.cjs",
+            "kobold_streaming.cjs",
+            "audiocpp_test_page.cjs",
+            "audiocpp_comparison.cjs",
+            "image_generation.cjs",
+        ):
             with self.subTest(name=name):
                 owner = "koboldcpp" if name == "kobold_streaming.cjs" else "audiocpp"
                 path = Path(__file__).parent.parent / owner / name

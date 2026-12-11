@@ -2,8 +2,10 @@
 
 import argparse
 import subprocess
+import sys
 from typing import Any
 
+from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
@@ -44,6 +46,24 @@ def start_chat(model_id: str | None = None) -> subprocess.Popen[Any] | None:
     )
 
 
+def start_image():
+    """The one image service: reuse a healthy sd.cpp proxy, otherwise start it."""
+    port = cfg.SDCPP_SERVICE.port
+    command = [sys.executable, "-m", "scripts.launchers.sdcpp.proxy"]
+    proxy = project_cfg.component("sdcpp").launcher_dir / "proxy.py"
+    server = cfg.SDCPP_BUILDS[cfg.SDCPP_SERVICE.build] / project_cfg.exe_name("sd-server")
+    return native.start_server(
+        command,
+        (proxy, server),
+        port,
+        "SdCpp image",
+        lambda: launch_util.port_listening(port),
+        lambda: native.matches(command),
+        component_key="sdcpp",
+        cwd=str(project_cfg.BASE_DIR),
+    )
+
+
 def start_tts():
     """Legacy opt-in smoke entry. Production stages use the lifecycle manager."""
 
@@ -55,7 +75,7 @@ def start_tts():
 
 def main() -> None:
 
-    workspace.main(start_chat)
+    workspace.main(start_chat, start_image)
 
 
 if __name__ == "__main__":

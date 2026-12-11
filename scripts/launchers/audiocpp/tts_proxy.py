@@ -66,6 +66,10 @@ def _test_asset(path: str) -> tuple[bytes, str] | None:
             project_cfg.component("shared").launcher_dir / "browser/workspace_lifecycle.js",
             "text/javascript",
         ),
+        "/launchers/shared/browser/image_generation.js": (
+            project_cfg.component("shared").launcher_dir / "browser/image_generation.js",
+            "text/javascript",
+        ),
         "/launchers/shared/browser/speech_tools.js": (
             project_cfg.component("shared").launcher_dir / "browser/speech_tools.js",
             "text/javascript",

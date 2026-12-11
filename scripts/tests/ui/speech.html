@@ -173,6 +173,15 @@
       <label>Guidance scale<input id="gs" type="number" inputmode="decimal" min="0" step="0.05" placeholder="Proxy default"></label>
       <label class="test-only direct-tts-only">Direct TTS delivery<select id="mode"><option value="" selected>Launcher default</option><option value="stream">Stream while generating</option><option value="buffered">Complete WAV after generation</option></select></label>
       </fieldset>
+    <fieldset id="image-choice"><legend>Image <button type="button" class="lifecycle-toggle" id="load-image" hidden>Load</button><span id="residency-image" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading image...</span></legend>
+      <label class="model-option">Runtime<div class="framework-display">sd.cpp</div></label>
+      <label>Prompt<textarea id="image-prompt" rows="3" placeholder="Describe the image"></textarea></label>
+      <label>Width<input id="image-width" type="number" min="64" step="64" placeholder="Server default"></label>
+      <label>Height<input id="image-height" type="number" min="64" step="64" placeholder="Server default"></label>
+      <label>Steps<input id="image-steps" type="number" min="1" placeholder="Server default"></label>
+      <label>Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Server default"></label>
+      <label>Seed<input id="image-seed" type="number" min="0" placeholder="Server default"></label>
+      <button type="button" id="image-generate">Generate image</button></fieldset>
   </div>
   <p id="lifecycle-note" class="hint test-only"></p>
   <div class="toolbar model-option"><button type="button" id="load-active-models" disabled>Load all active</button><button type="button" id="unload-all" disabled>Unload all</button><span id="model-status" class="hint">Loading model choices...</span></div>
@@ -260,6 +269,7 @@
       </div>
     </div>
   </form>
+  <figure id="image-result-figure" hidden><img id="image-result" alt="Generated image"><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
   </main>
   <div class="test-only">
   <details id="measurements"><summary>Measurements</summary><p class="hint">Server times split startup, model loading and requests. Browser times include network; ASR includes capture/VAD.</p>
@@ -750,6 +760,7 @@
 <script src="/tests/ui/audiocpp_comparison.js"></script>
 <script src="/practice.js"></script>
 <script src="/launchers/shared/browser/workspace_lifecycle.js"></script>
+<script src="/launchers/shared/browser/image_generation.js"></script>
 </body>
 </html>
 
