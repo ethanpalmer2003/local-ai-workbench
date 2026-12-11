@@ -8,6 +8,7 @@ from typing import Any
 import requests
 
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
+from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.wait import http_ready, wait_ready
@@ -39,7 +40,10 @@ class ResidentHttp:
         return f"{process.pid}:{self.model_identity}" if process and process.poll() is None else ""
 
     def start(self) -> None:
-        if Path(self.command[0]).name.lower() == "llama-server.exe" and launch_util.llama_server_running():
+        if (
+            Path(self.command[0]).name.lower() == project_cfg.exe_name("llama-server")
+            and launch_util.llama_server_running()
+        ):
             raise RuntimeError("Existing llama.cpp session retained; isolated benchmark not started")
         if launch_util.port_listening(self.port):
             raise RuntimeError(f"Port {self.port} occupied; existing session retained")

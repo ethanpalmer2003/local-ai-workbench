@@ -13,7 +13,7 @@ from scripts.shared.tables import render_fields
 TOOLS = [
     ToolSpec(
         "audiocpp/vulkan",
-        "audiocpp_server.exe",
+        project_cfg.exe_name("audiocpp_server"),
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
         # If the default Vulkan build fails on this CPU, switch to the portable asset pattern.
@@ -21,7 +21,7 @@ TOOLS = [
     ),
     ToolSpec(
         "audiocpp/rocm",
-        "audiocpp_server.exe",
+        project_cfg.exe_name("audiocpp_server"),
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
         # the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them

@@ -94,7 +94,10 @@ DOMINANT_SHARE = 0.6
 GRAPHIFY_SUFFIXES = frozenset({".py", ".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx"})
 
 # the shims the two installers write, before PATH is consulted
-SHIMS = {"codebase-memory-mcp": "codebase-memory-mcp.exe", "graphify": "graphify.exe"}
+SHIMS = {
+    "codebase-memory-mcp": project_cfg.exe_name("codebase-memory-mcp"),
+    "graphify": project_cfg.exe_name("graphify"),
+}
 
 # a background run that outlives this bound was killed, so the next refresh may take the lock
 LOCK_STALE_SECONDS = 900
@@ -167,8 +170,8 @@ def bun_exe() -> str:
     """The real Bun executable, preferring the layouts the installs write over the npm shim."""
     home = Path.home()
     for candidate in (
-        home / "AppData" / "Roaming" / "npm" / "node_modules" / "bun" / "bin" / "bun.exe",
-        home / ".bun" / "bin" / "bun.exe",
+        home / "AppData" / "Roaming" / "npm" / "node_modules" / "bun" / "bin" / project_cfg.exe_name("bun"),
+        home / ".bun" / "bin" / project_cfg.exe_name("bun"),
     ):
         if candidate.is_file():
             return str(candidate)

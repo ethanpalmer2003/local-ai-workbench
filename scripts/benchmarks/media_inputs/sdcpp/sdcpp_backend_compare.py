@@ -84,7 +84,7 @@ def _launch_context(build: str, extra_args: tuple[str, ...]) -> tuple[Path, list
     """Return the build directory, server command and environment for one backend."""
     directory = sdcpp.build_dir(build)
     command = [
-        str(directory / "sd-server.exe"),
+        str(directory / project_cfg.exe_name("sd-server")),
         *launch_util.build_cli_args(cfg.SDCPP_SERVER_ARGS),
         "--listen-ip",
         "127.0.0.1",
@@ -145,7 +145,9 @@ def arm(
         "build": build,
         "command": command,
         "release_asset": (directory / ".release_asset").read_text().strip(),
-        "version": subprocess.check_output([str(directory / "sd-cli.exe"), "--version"], text=True, env=env).strip(),
+        "version": subprocess.check_output(
+            [str(directory / project_cfg.exe_name("sd-cli")), "--version"], text=True, env=env
+        ).strip(),
         "samples": [],
         "status": "running",
         "guards": {"minimum_free_ram_gib": MINIMUM_FREE_RAM_GIB},
@@ -212,12 +214,8 @@ def preflight() -> dict[str, Any]:
     if launch_util.llama_server_running() or any(listening(p) for p in (1234, 1235, PORT)):
         raise RuntimeError("Existing backend detected; no process stopped")
     names = {
-        "sd-cli.exe",
-        "sd-server.exe",
-        "strata.exe",
-        "audiocpp_server.exe",
-        "koboldcpp.exe",
-        "koboldcpp-nocuda.exe",
+        project_cfg.exe_name(name)
+        for name in ("sd-cli", "sd-server", "strata", "audiocpp_server", "koboldcpp", "koboldcpp-nocuda")
     }
     if any((p.info["name"] or "").lower() in names for p in psutil.process_iter(["name"])):
         raise RuntimeError("Existing native model process detected; no process stopped")

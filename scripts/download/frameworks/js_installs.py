@@ -12,6 +12,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
+
 FIX_HINT = (
     "Bun install failed; the usual causes are a native install script or a package expecting "
     "npm's resolution. Check `bun --version` and the registry, or install with npm and report "
@@ -20,13 +22,13 @@ FIX_HINT = (
 
 
 def bun_exe() -> str:
-    """The real bun.exe: standalone install first, then the npm-layout sibling of the shim."""
-    standalone = Path.home() / ".bun" / "bin" / "bun.exe"
+    """The real Bun executable: standalone install first, then the npm-layout sibling of the shim."""
+    standalone = Path.home() / ".bun" / "bin" / project_cfg.exe_name("bun")
     if standalone.is_file():
         return str(standalone)
     shim = shutil.which("bun")
     if shim:
-        installed = Path(shim).parent / "node_modules" / "bun" / "bin" / "bun.exe"
+        installed = Path(shim).parent / "node_modules" / "bun" / "bin" / project_cfg.exe_name("bun")
         if installed.is_file():
             return str(installed)
     return shim or "bun"

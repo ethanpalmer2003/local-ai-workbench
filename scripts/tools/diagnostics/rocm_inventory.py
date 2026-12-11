@@ -41,7 +41,9 @@ def is_rocm(root: Path) -> bool:
 
 
 def kind_of(root: Path) -> str:
-    if (root / "bin" / "clang++.exe").is_file() or (root / "lib" / "llvm" / "bin" / "clang++.exe").is_file():
+    if (root / "bin" / project_cfg.exe_name("clang++")).is_file() or (
+        root / "lib" / "llvm" / "bin" / project_cfg.exe_name("clang++")
+    ).is_file():
         return "sdk install"
     if (root / "BUILD.json").is_file() or (root / ".release_asset").is_file():
         return "bundled build"

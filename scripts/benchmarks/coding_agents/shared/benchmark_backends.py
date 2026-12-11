@@ -14,6 +14,7 @@ import requests
 
 from scripts.benchmarks.inference_engines.engines import avalon
 from scripts.benchmarks.shared.paths import RunPaths
+from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
@@ -168,7 +169,7 @@ def strata_endpoint(
     # Runtime paths are scoped to this run. Normal Pi/Strata launcher state is not rewritten.
     control = cfg.STRATA_SERVICE.control_dir
     command = [
-        str(control / "python" / "python.exe"),
+        str(control / "python" / project_cfg.exe_name("python")),
         str(control / "serve" / "server.py"),
         "--engine",
         "strata",

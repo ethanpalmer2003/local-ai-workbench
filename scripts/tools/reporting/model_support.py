@@ -155,11 +155,15 @@ def supported_architectures(source: str) -> list[str]:
 
 def llama_build_commit(bin_dir: Path) -> str:
     result = subprocess.run(
-        [str(bin_dir / "llama-server.exe"), "--version"], capture_output=True, text=True, timeout=30, check=False
+        [str(bin_dir / project_cfg.exe_name("llama-server")), "--version"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
     )
     match = re.search(r"commit ([0-9a-f]{7,40})", (result.stdout or "") + (result.stderr or ""))
     if not match:
-        raise ValueError(f"no build commit in {bin_dir / 'llama-server.exe'} --version")
+        raise ValueError(f"no build commit in {bin_dir / project_cfg.exe_name('llama-server')} --version")
     return match.group(1)
 
 

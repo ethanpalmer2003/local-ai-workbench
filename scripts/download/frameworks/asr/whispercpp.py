@@ -36,7 +36,10 @@ def _install_is_current(marker: Path, commit: str, destination: Path, force: boo
     return (
         not force
         and installed.get("source_commit") == commit
-        and all((destination / name).is_file() for name in ("whisper-cli.exe", "whisper-server.exe"))
+        and all(
+            (destination / name).is_file()
+            for name in (project_cfg.exe_name("whisper-cli"), project_cfg.exe_name("whisper-server"))
+        )
     )
 
 
@@ -98,7 +101,7 @@ def _staged_package(build: Path, temporary: Path, logs: Path) -> Path:
     for file in (build / "bin").iterdir():
         if file.suffix.lower() in (".exe", ".dll"):
             shutil.copy2(file, staged / file.name)
-    for name in ("whisper-cli.exe", "whisper-server.exe", "ggml-vulkan.dll"):
+    for name in (project_cfg.exe_name("whisper-cli"), project_cfg.exe_name("whisper-server"), "ggml-vulkan.dll"):
         if not (staged / name).is_file():
             raise UpdateError(f"Build is missing {name}; see {logs}")
     return staged

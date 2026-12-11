@@ -78,15 +78,15 @@ def native_metadata(path: Path, groups: list[str]) -> NativeMetadata:
     command = None
     if any(group in ("audiocpp", "asr/audiocpp") for group in groups) and path.suffix == ".gguf":
         command = [
-            str(project_cfg.AUDIOCPP_SERVER_EXE.with_name("audiocpp_cli.exe")),
+            str(project_cfg.AUDIOCPP_SERVER_EXE.with_name(project_cfg.exe_name("audiocpp_cli"))),
             "--model",
             str(path),
             "--inspect",
         ]
     for group, relative, args in (
-        ("asr/speechcpp", "vulkan/speech.exe", ["info", str(path), "--json"]),
-        ("asr/nemo-speechcpp", "vulkan/bin/nemo-speech.exe", ["model", "info", str(path)]),
-        ("asr/parakeetcpp", "cpu/parakeet-cli.exe", ["info", str(path)]),
+        ("asr/speechcpp", "vulkan/" + project_cfg.exe_name("speech"), ["info", str(path), "--json"]),
+        ("asr/nemo-speechcpp", "vulkan/bin/" + project_cfg.exe_name("nemo-speech"), ["model", "info", str(path)]),
+        ("asr/parakeetcpp", "cpu/" + project_cfg.exe_name("parakeet-cli"), ["info", str(path)]),
     ):
         if group in groups and path.suffix == ".gguf":
             command = [str(project_cfg.component(group).framework_dir / relative), *args]

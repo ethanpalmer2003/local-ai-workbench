@@ -163,7 +163,10 @@ def main() -> None:
     context = dict(require_native_execution("Gemma audio runtime comparison"))
     if launch_util.llama_server_running():
         raise RuntimeError("Existing llama.cpp session retained; close it before this isolated comparison")
-    names = {"koboldcpp-nocuda.exe", "llama-server.exe", "whisper-server.exe", "audiocpp_server.exe", "sd-server.exe"}
+    names = {
+        project_cfg.exe_name(name)
+        for name in ("koboldcpp-nocuda", "llama-server", "whisper-server", "audiocpp_server", "sd-server")
+    }
     active = [p.info for p in psutil.process_iter(["pid", "name"]) if (p.info["name"] or "").lower() in names]
     if active or any(launch_util.port_listening(port) for port in (18891, 18892)):
         raise RuntimeError(f"Existing native sessions/test ports; nothing was stopped: {active}")

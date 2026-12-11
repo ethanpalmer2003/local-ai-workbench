@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.asr import handy, whispercpp
 from scripts.download.frameworks.update_shared import UpdateSummary
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
@@ -39,14 +40,14 @@ TOOLS = [
     ),
     ToolSpec(
         "asr/parakeetcpp/vulkan",
-        "parakeet-cli.exe",
+        project_cfg.exe_name("parakeet-cli"),
         ReleaseType.DATE,
         repo="mudler/parakeet.cpp",
         asset_pattern=r"^parakeet-v.*-bin-win-vulkan-x64\.zip$",
     ),
     ToolSpec(
         "asr/parakeetcpp/cpu",
-        "parakeet-cli.exe",
+        project_cfg.exe_name("parakeet-cli"),
         ReleaseType.DATE,
         repo="mudler/parakeet.cpp",
         asset_pattern=r"^parakeet-v.*-bin-win-cpu-x64\.zip$",
@@ -61,7 +62,7 @@ TOOLS = [
     ),
     ToolSpec(
         "asr/whispercpp/vulkan-build",
-        "whisper-cli.exe",
+        project_cfg.exe_name("whisper-cli"),
         ReleaseType.NATIVE_BUILD,
         repo="ggml-org/whisper.cpp",
         source_checkout="asr/whispercpp/additions",
@@ -69,21 +70,21 @@ TOOLS = [
     # Official prebuilt packages. Preserve NeMo's bin/lib layout.
     ToolSpec(
         "asr/nemo-speechcpp/vulkan",
-        "bin/nemo-speech.exe",
+        "bin/" + project_cfg.exe_name("nemo-speech"),
         ReleaseType.DATE,
         repo="NVIDIA/NeMo-Speech.cpp",
         asset_pattern=r"^nemo-speech-(?!nightly-)[\d.]+-windows-x86_64-vulkan\.zip$",
     ),
     ToolSpec(
         "asr/speechcpp/vulkan",
-        "speech.exe",
+        project_cfg.exe_name("speech"),
         ReleaseType.DATE,
         repo="nyosegawa/speech.cpp",
         asset_pattern=r"^speech-[\d.]+-windows-x64-vulkan\.zip$",
     ),
     ToolSpec(
         "asr/funasr/vulkan",
-        "llama-funasr-sensevoice.exe",
+        project_cfg.exe_name("llama-funasr-sensevoice"),
         ReleaseType.DATE,
         repo="modelscope/FunASR",
         asset_pattern=r"^funasr-llamacpp-windows-x64-vulkan\.zip$",

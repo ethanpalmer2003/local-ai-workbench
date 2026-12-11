@@ -92,9 +92,9 @@ def _export_env(
         env.get("LITTLE_CODER_BASH_ALLOW", ""),
         cfg.VENV_PYTHON.as_posix(),
         "uv",
-        "where.exe",
+        "where.exe" if project_cfg.IS_WINDOWS else "which",
         "sleep",
-        "taskkill",
+        "taskkill" if project_cfg.IS_WINDOWS else "kill",
         "cd",
     ]
     env["LITTLE_CODER_BASH_ALLOW"] = ",".join(prefix for prefix in allowed if prefix)

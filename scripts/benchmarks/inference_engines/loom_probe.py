@@ -25,8 +25,8 @@ POLL_SECONDS = 0.5
 def serve_exe() -> Path:
     """The wheel's server links the C++ importer. The standalone archive answers `input format 'cxx'`."""
     candidates = (
-        project_cfg.FRAMEWORKS_DIR / "loom" / "sdk" / "bin" / "loom-serve.exe",
-        project_cfg.FRAMEWORKS_DIR / "loom" / "serve" / "loom-serve.exe",
+        project_cfg.FRAMEWORKS_DIR / "loom" / "sdk" / "bin" / project_cfg.exe_name("loom-serve"),
+        project_cfg.FRAMEWORKS_DIR / "loom" / "serve" / project_cfg.exe_name("loom-serve"),
     )
     for candidate in candidates:
         if candidate.is_file():

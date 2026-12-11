@@ -66,7 +66,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
         #   parked row could never be installed.
         ToolSpec(
             "benchmarks/jscpd",
-            "jscpd.exe",
+            project_cfg.exe_name("jscpd"),
             ReleaseType.RELEASE,
             repo="kucherenko/jscpd",
             asset_pattern=r"^jscpd-windows-x64-msvc\.tar\.gz$",
@@ -74,7 +74,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
         ),
         ToolSpec(
             "benchmarks/codecharta",
-            "codecharta-visualization.exe",
+            project_cfg.exe_name("codecharta-visualization"),
             ReleaseType.RELEASE,
             repo="MaibornWolff/codecharta",
             asset_pattern=r"^codecharta-visualization-win32-x64\.zip$",
@@ -93,7 +93,7 @@ TOOLS = [
     #   a build. Compiling stays manual: the updater pulls and reports, never builds.
     ToolSpec(
         "avalon",
-        "build/bin/llama-server.exe",
+        "build/bin/" + project_cfg.exe_name("llama-server"),
         ReleaseType.SOURCE,
         repo="freriadoc/Avalon",
         rebuild_required=True,
@@ -130,7 +130,7 @@ TOOLS = [
     # The standalone gaiacpp binary is a release zip. The GAIA desktop installer is larger and updates itself.
     ToolSpec(
         name="gaia/gaiacpp",
-        exe="gaiacpp.exe",
+        exe=project_cfg.exe_name("gaiacpp"),
         release_type=ReleaseType.DATE,
         repo="amd/gaia",
         asset_pattern=r"^gaiacpp-windows-x64\.zip$",
@@ -138,21 +138,21 @@ TOOLS = [
     ToolSpec(
         name=project_cfg.SDCPP_ROCM_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
-        exe="sd-cli.exe",
+        exe=project_cfg.exe_name("sd-cli"),
         asset_pattern=r"sd-master-.*-bin-win-rocm-\d+\.\d+(?:\.\d+)?-x64\.zip",
         release_type=ReleaseType.DATE,
     ),
     ToolSpec(
         name=project_cfg.SDCPP_VULKAN_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
-        exe="sd-cli.exe",
+        exe=project_cfg.exe_name("sd-cli"),
         asset_pattern=r"^sd-master-.*-bin-win-vulkan-x64\.zip$",
         release_type=ReleaseType.DATE,
     ),
     ToolSpec(
         name="koboldcpp",
         repo="LostRuins/koboldcpp",
-        exe="koboldcpp-nocuda.exe",
+        exe=project_cfg.exe_name("koboldcpp-nocuda"),
         asset_pattern=r"koboldcpp-nocuda\.exe",
         release_type=ReleaseType.RELEASE,
         version_regex=r"(\d+\.\d+(?:\.\d+)*)",

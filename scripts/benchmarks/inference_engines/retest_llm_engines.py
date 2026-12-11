@@ -92,7 +92,7 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
     started = time.perf_counter()
     logs = run_dir / "logs"
     logs.mkdir(parents=True, exist_ok=True)
-    info_exe = project_cfg.FRAMEWORKS_DIR / "loom" / "tools" / "amdf-info.exe"
+    info_exe = project_cfg.FRAMEWORKS_DIR / "loom" / "tools" / project_cfg.exe_name("amdf-info")
     serve_exe = loom_probe.serve_exe()
     if not info_exe.is_file() or not serve_exe.is_file():
         return {

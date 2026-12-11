@@ -8,7 +8,7 @@ from scripts.config.models import api as model_cfg
 
 def app_missing() -> bool:
     """True while the portable app has not been installed yet."""
-    return not (project_cfg.HANDY_APP_DIR / "handy.exe").is_file()
+    return not (project_cfg.HANDY_APP_DIR / project_cfg.exe_name("handy")).is_file()
 
 
 def prepare_model() -> None:
@@ -36,6 +36,6 @@ def install_app() -> None:
         raise RuntimeError("Handy installer missing; update the installer first")
     app.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(installer), "/S", "/PORTABLE", f"/D={app}"], check=True)
-    if not (app / "handy.exe").is_file():
-        raise RuntimeError("Handy portable setup did not create handy.exe")
+    if not (app / project_cfg.exe_name("handy")).is_file():
+        raise RuntimeError(f"Handy portable setup did not create {project_cfg.exe_name('handy')}")
     prepare_model()

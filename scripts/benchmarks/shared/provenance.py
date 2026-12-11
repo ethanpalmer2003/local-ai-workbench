@@ -69,7 +69,9 @@ class ProvenanceBlock(TypedDict):
 
 
 # The executable each engine actually runs. A release zip replaces these first
-ENGINE_BINARIES = ("llama-server.exe", "llama-bench.exe", "audiocpp_server.exe", "sd-server.exe")
+ENGINE_BINARIES = tuple(
+    project_cfg.exe_name(name) for name in ("llama-server", "llama-bench", "audiocpp_server", "sd-server")
+)
 
 
 def git_state(path: Path) -> GitState:

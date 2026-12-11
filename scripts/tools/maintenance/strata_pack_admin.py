@@ -67,7 +67,7 @@ def references(name: str) -> tuple[Path, ...]:
 def app_mtp(control: Path | None = None) -> dict[str, Any]:
     """The app's own MTP constants, read from its module so an app update moves them with it."""
     control = control or launcher_cfg.STRATA_SERVICE.control_dir
-    python = control / "python" / "python.exe"
+    python = control / "python" / project_cfg.exe_name("python")
     if not python.is_file():
         raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
     snippet = (
@@ -182,7 +182,7 @@ def page_hub(repo: str, revision: str) -> str:
 def refresh_steps(
     control: Path, facts: dict[str, Any], work: Path, staging: Path, repo_url: str
 ) -> list[tuple[str, list[str]]]:
-    python = str(control / "python" / "python.exe")
+    python = str(control / "python" / project_cfg.exe_name("python"))
     fetch, pack, make = (str(control / name) for name in facts["chain"])
     packed = str(work / facts["packed"])
     return [

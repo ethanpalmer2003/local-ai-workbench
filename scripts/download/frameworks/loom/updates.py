@@ -23,8 +23,8 @@ INFO_ASSET = r"^amdf-info-.*-win_amd64\.zip$"
 
 TOOLS = [
     ToolSpec("loom/sdk", "loom/__init__.py", ReleaseType.SDK, repo=REPO, asset_pattern=SDK_ASSET),
-    ToolSpec("loom/serve", "loom-serve.exe", ReleaseType.DATE, repo=REPO, asset_pattern=SERVE_ASSET),
-    ToolSpec("loom/tools", "amdf-info.exe", ReleaseType.DATE, repo=REPO, asset_pattern=INFO_ASSET),
+    ToolSpec("loom/serve", project_cfg.exe_name("loom-serve"), ReleaseType.DATE, repo=REPO, asset_pattern=SERVE_ASSET),
+    ToolSpec("loom/tools", project_cfg.exe_name("amdf-info"), ReleaseType.DATE, repo=REPO, asset_pattern=INFO_ASSET),
 ]
 
 
@@ -54,7 +54,7 @@ def install_sdk(asset: shared.Asset, destination: Path, temporary: Path, exe_nam
     )
     if not (staged / exe_name).is_file():
         raise shared.UpdateError(f"Loom SDK wheel does not install {exe_name}")
-    console = next((path for path in sorted(staged.rglob("loom-serve.exe"))), None)
+    console = next((path for path in sorted(staged.rglob(project_cfg.exe_name("loom-serve")))), None)
     # pip writes console scripts beside the packages on Windows and into bin/ elsewhere, so the marker
     #   records whichever path this install produced: a launcher has to name the executable
     installed = {"asset": asset["name"], "console_script": console.relative_to(staged).as_posix() if console else ""}

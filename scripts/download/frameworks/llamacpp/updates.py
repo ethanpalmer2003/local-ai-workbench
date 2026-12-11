@@ -100,7 +100,7 @@ TOOLS = [
     *hrx_tools(),
     ToolSpec(
         "llamacpp/vulkan",
-        "llama-cli.exe",
+        project_cfg.exe_name("llama-cli"),
         ReleaseType.PRERELEASE,
         repo="ggml-org/llama.cpp",
         asset_pattern=r"llama-.*-bin-win-vulkan-x64\.zip",
@@ -111,7 +111,7 @@ TOOLS = [
     *rdna_tools(),
     ToolSpec(
         "llamacpp/additions/sccache",
-        "sccache.exe",
+        project_cfg.exe_name("sccache"),
         ReleaseType.RELEASE,
         repo="mozilla/sccache",
         asset_pattern=r"^sccache-v.*-x86_64-pc-windows-msvc\.zip$",
@@ -122,7 +122,7 @@ TOOLS = [
     ToolSpec(
         name="llamacpp/rocm/lemonade",
         repo="lemonade-sdk/llamacpp-rocm",
-        exe="llama-cli.exe",
+        exe=project_cfg.exe_name("llama-cli"),
         asset_pattern=r"llama-.*-windows-rocm-gfx110X-x64\.zip",
         release_type=ReleaseType.DATE,
     ),

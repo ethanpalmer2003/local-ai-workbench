@@ -1,5 +1,8 @@
 """Config text resolves the repository root, and a config that is not an object fails where it is named."""
 
+import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,8 +12,10 @@ from unittest.mock import patch
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe as probe
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
+from scripts.config.asr.file_profiles import binary
 from scripts.download.frameworks import native_build
 from scripts.download.frameworks.llamacpp import rdna_build
+from scripts.tests.shared.model_free import fixture_processes
 from scripts.tools.diagnostics import rocm_inventory
 
 
@@ -70,6 +75,48 @@ class HostToolsTests(unittest.TestCase):
             self.assertEqual(check.call_args_list[0].args[0][0], str(Path(folder) / "vswhere.exe"))
             self.assertEqual(env, {"A": "1"})
             self.assertTrue((Path(folder) / "build-environment.cmd").is_file())
+
+
+class PlatformDerivationTests(unittest.TestCase):
+    def test_exe_name_follows_the_suffix(self):
+        self.assertEqual(project_cfg.exe_name("llama-server"), f"llama-server{project_cfg.EXE_SUFFIX}")
+        with patch.object(project_cfg, "EXE_SUFFIX", ""):
+            self.assertEqual(project_cfg.exe_name("llama-server"), "llama-server")
+
+    def test_asr_binary_name_follows_the_suffix(self):
+        with patch.object(project_cfg, "EXE_SUFFIX", ".exe"):
+            self.assertEqual(binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli.exe")
+        with patch.object(project_cfg, "EXE_SUFFIX", ""):
+            self.assertEqual(binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli")
+
+    @fixture_processes()
+    def test_a_fresh_linux_import_derives_linux_paths(self):
+        # sys.platform is set before the first project import, so the import-time
+        # constants take the Linux derivation on any host. No Linux machine needed
+        script = (
+            "import sys\n"
+            "sys.platform = 'linux'\n"
+            "from scripts.config import project_config as c\n"
+            "from scripts.benchmarks.shared.provenance import ENGINE_BINARIES\n"
+            "assert not c.IS_WINDOWS and c.EXE_SUFFIX == ''\n"
+            "assert c.VENV_BIN_DIR.name == 'bin' and c.VENV_PYTHON.name == 'python'\n"
+            "assert c.exe_name('llama-server') == 'llama-server'\n"
+            "assert 'llama-server' in ENGINE_BINARIES\n"
+            "assert all(not name.endswith('.exe') for name in ENGINE_BINARIES)\n"
+            "print('ok')\n"
+        )
+        env = {**os.environ, "PYTHONPATH": str(project_cfg.BASE_DIR)}
+        completed = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=project_cfg.BASE_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("ok", completed.stdout)
 
 
 if __name__ == "__main__":

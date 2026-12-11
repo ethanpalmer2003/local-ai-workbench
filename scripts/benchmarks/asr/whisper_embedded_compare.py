@@ -247,12 +247,8 @@ def main() -> None:
     args = parser.parse_args()
     context = dict(require_native_execution("Whisper embedded/standalone comparison"))
     names = {
-        "koboldcpp-nocuda.exe",
-        "koboldcpp.exe",
-        "whisper-server.exe",
-        "audiocpp_server.exe",
-        "sd-server.exe",
-        "llama-server.exe",
+        project_cfg.exe_name(name)
+        for name in ("koboldcpp-nocuda", "koboldcpp", "whisper-server", "audiocpp_server", "sd-server", "llama-server")
     }
     active = [
         process.info["name"]
