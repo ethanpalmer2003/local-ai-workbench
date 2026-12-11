@@ -8,7 +8,8 @@ from unittest.mock import patch
 from scripts.benchmarks.coding_agent.shared import benchmark_agents as benchmark
 from scripts.benchmarks.coding_agent.shared.framework_tasks import TASKS
 from scripts.launchers import launcher_config as cfg
-from scripts.launchers.llamacpp import coding_clients, llamacpp, llamacpp_coding
+from scripts.launchers.coding_agent import coding_clients
+from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.shared.timing import timed
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths, RunPaths

@@ -9,7 +9,8 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent.pi import packages as pi_packages
 from scripts.launchers import launcher_config as cfg
-from scripts.launchers.llamacpp import coding_clients, llamacpp, llamacpp_proxy
+from scripts.launchers.coding_agent import coding_clients
+from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 
 
 def _previous_agent_dir(

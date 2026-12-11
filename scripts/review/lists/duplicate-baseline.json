@@ -42,7 +42,7 @@
   "scripts/launchers/asr/shared/resident_backend.py|scripts/launchers/asr/shared/resident_profiles.py": 1,
   "scripts/launchers/asr/shared/workspace.py": 1,
   "scripts/launchers/audiocpp/tts_proxy.py|scripts/launchers/proxy_util.py": 1,
-  "scripts/launchers/llamacpp/coding_clients.py": 1,
+  "scripts/launchers/coding_agent/coding_clients.py": 1,
   "scripts/launchers/runtime/gpu_memory.py": 1,
   "scripts/review/__main__.py": 1,
   "scripts/review/audit/inventory_code.py|scripts/tools/maintenance/state_cleanup.py": 1,

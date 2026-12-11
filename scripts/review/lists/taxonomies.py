@@ -161,13 +161,22 @@ def overlapping(taxonomies: dict[str, Taxonomy]) -> list[tuple[str, str, frozens
 
 
 def index_families(path: Path = GROUPINGS_INDEX) -> set[str]:
-    """The Family column of the groupings index, which the label taxonomies must match exactly."""
+    """The Family column of the groupings index, which the label taxonomies must match exactly.
+
+    Only tables headed by a Family column count. Other tables on the page (mechanisms, specific
+    scopes) carry their own first columns and are not label families.
+    """
     families = set()
+    in_family_table = False
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.startswith("| "):
+            in_family_table = False
             continue
         first = line.split("|")[1].strip()
-        if first and first != "Family" and not set(first) <= set("-: "):
+        if first == "Family":
+            in_family_table = True
+            continue
+        if in_family_table and first and not set(first) <= set("-: "):
             families.add(first)
     return families
 
