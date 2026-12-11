@@ -11,23 +11,6 @@ A label is a closed set of values that a second file reads, so the two must agre
 crosses folders: `run outcome` stays inside one benchmark helper that every writer calls, and `catalog role` never
 leaves the catalog. What makes either a family is that another file would otherwise restate the values.
 
-A new family adds a row here and a constant beside its owner, and the
-[vocabulary test](../scripts/tests/cases/shared/gate/test_label_vocabulary.py) keeps both honest.
-
-| Family | Applies to | Decides | Owner |
-| --- | --- | --- | --- |
-| Catalog category | catalog entries | Which model family an entry belongs to, and so which lookup and download scope reads it | `CATEGORIES` in [catalog.py](../scripts/config/models/catalog.py). The values are in [catalog.json](../scripts/config/models/catalog.json) |
-| Catalog role | weight files | What a file is for | [catalog.json](../scripts/config/models/catalog.json) |
-| Deferred | anything parked: a model, a framework, a build, a row, a runtime, a piece of work | What kind of thing it is, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind` and `DeferredCause` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
-| Delivery mode | speech clients | How text arrives: incremental, per segment, or once | [speech_delivery.py](../scripts/config/shared/speech_delivery.py) |
-| Engine status | LLM inference engines | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
-| Language tier | checkpoints | Which languages a model handles well | [model_languages.json](../scripts/config/models/model_languages.json) |
-| Run outcome | saved run folders | Whether the evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
-| Speech class | TTS weights and profiles | The speech floor a profile needs and a model declares | `SpeechClass` in [catalog.py](../scripts/config/models/catalog.py) |
-| Test readiness | ASR profiles | What evidence a profile has | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
-| Test runner | ASR profiles | Which harness would test it | same |
-| Workflow profile | defaults and benchmarks | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_config.py](../scripts/launchers/launcher_config.py) |
-
 ## Choosing where a label lives
 
 Four mechanisms carry labels here, and the choice follows what the label does rather than where it is
@@ -50,6 +33,53 @@ with controlled vocabularies so items can be described along several dimensions 
   stable facets earn a level, and a new level must justify itself against the fields already recorded.
 - A facet field costs every author of every record. Keep facets few, fill the mandatory ones from the
   owner where possible, and drop fields nothing filters on.
+
+## Label families
+
+The families fall into three scopes. Each family answers one question, and its owner holds the values.
+
+### Models and weights
+
+| Family | Decides | Owner |
+| --- | --- | --- |
+| Catalog category | Which model family an entry belongs to, and so which lookup and download scope reads it | `CATEGORIES` in [catalog.py](../scripts/config/models/catalog.py). The values are in [catalog.json](../scripts/config/models/catalog.json) |
+| Catalog role | What a weight file is for | [catalog.json](../scripts/config/models/catalog.json) |
+| Language tier | Which languages a model handles well | [model_languages.json](../scripts/config/models/model_languages.json) |
+| Speech class | The speech floor a profile needs and a model declares | `SpeechClass` in [catalog.py](../scripts/config/models/catalog.py) |
+
+### Engines and serving
+
+| Family | Decides | Owner |
+| --- | --- | --- |
+| Engine status | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
+| Workflow profile | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_config.py](../scripts/launchers/launcher_config.py) |
+| Delivery mode | How text arrives at a speech client: incremental, per segment, or once | [speech_delivery.py](../scripts/config/shared/speech_delivery.py) |
+
+### Evidence and work
+
+| Family | Decides | Owner |
+| --- | --- | --- |
+| Run outcome | Whether saved evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
+| Test readiness | What evidence a profile under test already has (today: an ASR adapter) | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
+| Test runner | Which harness would test a profile (today: an ASR adapter) | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
+| Deferred | What kind of thing is parked, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind` and `DeferredCause` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
+
+## Specifics today
+
+The general families above are instanced in a few concrete scopes. Anything not listed here uses the general
+family directly at its owner.
+
+| Specific scope | General families it instances |
+| --- | --- |
+| ASR profiles in [coverage.py](../scripts/benchmarks/asr/coverage.py) | Test readiness and Test runner, as per-engine runner and status strings |
+| Model catalog entries | Catalog category, Catalog role, Language tier, and Speech class |
+| LLM engines | Engine status |
+| Speech clients | Delivery mode |
+| Saved benchmark runs | Run outcome |
+| Parked work | Deferred |
+
+A new family adds a row to its scope group above and a constant beside its owner, and the
+[vocabulary test](../scripts/tests/cases/shared/gate/test_label_vocabulary.py) keeps both honest.
 
 ## Work queues
 
@@ -84,7 +114,7 @@ external condition.
 - **Run status** (`completed`, `failed`, `passed`). Each writer sets its own today, so there is no agreed vocabulary
   to point at. Outcome is the label that carries meaning.
 
-## Principles
+## Boundary calls
 
 - A budget class is not a suite: capability rows are opt-in work with recorded evidence, while every test belongs to
   a suite by what it is allowed to start. Both are check/run, not labels.
