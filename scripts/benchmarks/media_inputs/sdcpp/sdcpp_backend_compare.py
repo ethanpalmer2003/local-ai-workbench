@@ -219,6 +219,7 @@ def run_cli_arm(
     with BenchmarkVram(output, context) as vram:
         try:
             lifecycle = BenchmarkLifecycle(lambda: f"sd-cli:{name}")
+            lifecycle.adopt_prepared(0.0)
             vram.stage = "warmup"
             lifecycle.warmup(
                 lambda: result.update(warmup=warmup(41, output.artifacts / "warmup.mp4", vram)),
