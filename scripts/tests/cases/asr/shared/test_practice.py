@@ -157,6 +157,7 @@ class PracticeTests(unittest.TestCase):
 
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
         from scripts.launchers.asr.shared.practice_selection import Selection
+        from scripts.launchers.runtime.execution_context import execution_context
         from scripts.launchers.shared.services import service_lifecycle as owner
 
         controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
@@ -167,7 +168,7 @@ class PracticeTests(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         runtime.log = Path(folder.name) / "lifecycle.jsonl"
-        runtime.context = {}
+        runtime.context = execution_context()
         with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
             runtime.lifecycle = runtime.build()
             runtime.preload_image()
