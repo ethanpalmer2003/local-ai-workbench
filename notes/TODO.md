@@ -37,4 +37,3 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Deferred, low priority: give the deep-scan rule an operating-system backstop. The profile guard binds only harnesses that load it, so another harness can still walk `data/` and `frameworks/`. Options are an ACL denying the agent process read access there, or one allowing only named subpaths, each proved in a fresh shell as the agent user. [Deep scan guard](../harness/policies/deep_scan.js). ~2 h plus the decision
 
-- [ ] Decide the POSIX kill-on-close equivalent for owned split launches. Windows Job Objects die with the launcher, while split sessions on Linux survive a SIGKILLed launcher, although every explicit stop path kills the process group. Options are PR_SET_PDEATHSIG at spawn (preexec_fn is unsafe around threads), a small supervisor process, or accepting the gap. [launch_util](../scripts/launchers/launch_util.py). ~1 h plus the decision

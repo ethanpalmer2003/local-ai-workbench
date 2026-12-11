@@ -171,6 +171,38 @@ class PosixProcessTests(unittest.TestCase):
             if expected:
                 self.assertNotIn("creationflags", spawn.call_args.kwargs)
 
+    def test_posix_bound_launches_die_with_the_launcher_and_independent_ones_do_not(self):
+        from scripts.launchers import launch_util
+
+        cases = (
+            ("split-dependent", False, True),
+            ("merge", False, True),
+            ("split-independent", False, False),
+            ("split-independent", True, True),
+        )
+        for mode, bind_job, expected in cases:
+            with (
+                self.subTest(mode=mode, bind_job=bind_job),
+                patch.object(launch_util.sys, "platform", "linux"),
+                patch.object(launch_util.subprocess, "Popen", return_value=running_process(pid=4242)) as spawn,
+                patch.object(launch_util, "_clear_requested_ports"),
+                patch.object(launch_util, "get_gpu_memory_snapshot"),
+                patch.object(launch_util, "_child_environment", return_value={}),
+                patch.object(launch_util, "assign_process_to_job"),
+                patch.object(launch_util, "prune_stale_temp"),
+            ):
+                launch_util.launch_process(["exe"], "title", mode=mode, bind_job=bind_job)
+            if expected:
+                self.assertIs(spawn.call_args.kwargs.get("preexec_fn"), launch_util._set_parent_death_signal)
+            else:
+                self.assertNotIn("preexec_fn", spawn.call_args.kwargs)
+
+    def test_the_parent_death_signal_is_a_noop_without_libc(self):
+        from scripts.launchers import launch_util
+
+        with patch.object(launch_util, "_libc", None):
+            launch_util._set_parent_death_signal()
+
     def test_posix_listening_pids_reads_psutil_connections(self):
         from scripts.launchers import launch_util
 

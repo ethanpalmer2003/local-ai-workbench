@@ -115,10 +115,24 @@ if sys.platform == "win32":
         return _job_handle
 
 
+# POSIX kill-on-close for bound launches: PR_SET_PDEATHSIG makes the kernel kill the child when
+#   its parent exits. The handle loads at import so the preexec callable stays a bare syscall
+_libc = ctypes.CDLL("libc.so.6", use_errno=True) if sys.platform != "win32" else None
+
+
+def _set_parent_death_signal() -> None:
+    """Run in the forked child before exec. Syscall only, because other threads may hold locks."""
+    if _libc is None:
+        return
+    _libc.prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
+    if os.getppid() == 1:
+        os._exit(1)
+
+
 def assign_process_to_job(pid: int) -> None:
     """Attach pid to the launcher's kill-on-close job object.
 
-    - No-op on non-Windows
+    - No-op on non-Windows. POSIX bound launches set the equivalent at spawn instead
     - Skip exited PIDs. Surface permission and job-assignment failures.
     """
     if sys.platform != "win32":
@@ -519,6 +533,7 @@ def _bind_job(proc: subprocess.Popen[Any], mode: ConsoleTerminalLaunchMode, bind
 
     - SPLIT_INDEPENDENT: no job object, so the process outlives this launcher and every other terminal by
       design. An owned launch passes `bind_job=True` and joins it anyway
+    - On POSIX the binding happens at spawn through a parent-death signal, so the assignment here is a no-op
     """
     if mode == ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT and not bind_job:
         return
@@ -553,6 +568,9 @@ def launch_process(
     - bind_job: an owned launch is bound to the launcher even in
       SPLIT_INDEPENDENT, so it is stopped with the launcher's services. Leave
       it off for services the user starts and expects to outlive the launcher.
+      On POSIX a bound launch dies with the launcher through a parent-death
+      signal set at spawn, matching the Windows job. Independent launches
+      carry no such signal on either OS
     """
     resolved = _launch_mode(mode)
     full_cmd = [*cmd, *(extra_args or [])]
@@ -575,11 +593,14 @@ def launch_process(
         if resolved == ConsoleTerminalLaunchMode.MERGE and log_file:
             capture = stack.enter_context(open(log_file, "w", encoding="utf-8"))
         output, error_output = _merge_streams(resolved, capture)
-        session_kwargs: dict[str, Any] = (
-            {"start_new_session": True}
-            if separate_session
-            else {"creationflags": subprocess.CREATE_NEW_CONSOLE if new_console else 0}
-        )
+        bound = resolved != ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT or bind_job
+        session_kwargs: dict[str, Any] = {}
+        if separate_session:
+            session_kwargs["start_new_session"] = True
+        elif sys.platform == "win32":
+            session_kwargs["creationflags"] = subprocess.CREATE_NEW_CONSOLE if new_console else 0
+        if sys.platform != "win32" and bound:
+            session_kwargs["preexec_fn"] = _set_parent_death_signal
         proc = subprocess.Popen(
             launch_cmd, cwd=cwd, env=child_env, stdout=output, stderr=error_output, **session_kwargs
         )
