@@ -24,7 +24,7 @@ class VideoBackendCompareTests(unittest.TestCase):
         joined = " ".join(command)
         self.assertIn("vid_gen", command)
         self.assertIn(str(compare.FRAMES), command)
-        self.assertIn("euler_ancestral", joined)
+        self.assertIn("euler_a", command)
         self.assertIn("--init-img", command)
         self.assertIn("ltx-2.5-video-vae-conv-bf16-unsloth.safetensors", joined)
         self.assertIn("gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf", joined)

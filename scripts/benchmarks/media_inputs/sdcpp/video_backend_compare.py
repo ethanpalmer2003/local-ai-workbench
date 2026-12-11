@@ -97,7 +97,8 @@ def sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Pat
         "--cfg-scale",
         "1.0",
         "--sampling-method",
-        "euler_ancestral",
+        # sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
+        "euler_a",
         "-s",
         str(seed),
         "-o",
