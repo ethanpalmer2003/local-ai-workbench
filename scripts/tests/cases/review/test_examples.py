@@ -24,6 +24,7 @@ CHECKS: dict[str, str | None] = {
     "frontend_wiring": "frontend_wiring",
     "inventory_code": "inventory_code",
     "typography": "typography",
+    "yaml_style": "yaml_style",
     "semicolons": "semicolons",
     "comments": "comments",
     "spellings": "spellings",

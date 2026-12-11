@@ -38,6 +38,7 @@ from scripts.review.checks import (
     spellings,
     typography,
     walrus,
+    yaml_style,
 )
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
@@ -508,6 +509,7 @@ def touched_gate(
         ("formatting", "\n=== PYTHON FORMATTING ===", lambda: format_check(python_files)),
         ("inventory", "", lambda: inventory_check({}, python_files)),
         ("typography", "\n=== TYPOGRAPHIC PUNCTUATION ===", lambda: typography.main(existing)),
+        ("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main(existing)),
         ("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main(existing)),
         ("comments", "\n=== COMMENTS ===", lambda: comments.main(python_files)),
         ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
@@ -695,6 +697,7 @@ def full_gate(
     sections.extend(
         [
             Section("typography", "\n=== TYPOGRAPHIC PUNCTUATION ===", lambda: typography.main([])),
+            Section("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main([])),
             Section("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main([])),
             Section("comments", "\n=== COMMENTS ===", lambda: comments.main([])),
             Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main([])),

@@ -19,6 +19,7 @@ template has its message in that tool.
 | line_length | a wrappable line over 120 characters | `characters (` | wrap prose and code. Templates and long tokens are exempt |
 | inventory_code | an inline `# noqa`, or a folder over 20 direct files | `Inline suppression: ...` | move the suppression into `pyproject.toml`, or split the folder by purpose |
 | typography | an em dash or curly quote in shipped text | `em-dash` | use a comma or a plain hyphen |
+| yaml_style | a quoted YAML scalar plain YAML reads the same, or a `.yml` name no tool owns | `unnecessary double quotes` | write it plain, double quotes only where syntax requires them, `.yaml` unless a tool owns the name |
 | semicolons | a semicolon in prose or a docstring | `prose semicolon line(s), baseline` | split it into two sentences |
 | comments | a TODO marker or commented-out code | `... marker comment (...)` | delete it and explain the work in the commit |
 | spellings | a British spelling | `... -> ...` | use the American form |

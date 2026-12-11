@@ -68,6 +68,8 @@ def touched_sections(paths: list[str]) -> set[str]:
         sections.add("model references")
     if any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in paths):
         sections.add("dead code")
+    if suffixes & {".yaml", ".yml"}:
+        sections.add("yaml style")
     if any(path.startswith("scripts/config/comfyui/") and path.endswith(".json") for path in paths) or suffixes & {
         ".jinja",
         ".bat",

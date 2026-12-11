@@ -42,6 +42,7 @@ ALL: dict[str, str] = {
     "scripts.review.lists.taxonomies": "check",
     "scripts.review.checks.typography": "check",
     "scripts.review.checks.walrus": "check",
+    "scripts.review.checks.yaml_style": "check",
     "scripts.review.format_py": "act",
     "scripts.review.lists.gate_times": "report",
     "scripts.review.handoff": "generate",
