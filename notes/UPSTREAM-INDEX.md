@@ -6,18 +6,26 @@ Symptom entries record what this machine saw, not confirmed upstream defects. Ea
 response that followed. Grouped by fix status. Tested on names the version first observed, or undated
 when none was recorded.
 
-Split by whether a tracked local patch, proxy, installer or updater change, or edited install
-resolves the symptom. Fixed locally means the symptom is gone without disabling the feature.
-No local fix means the feature stays disabled, the response is a procedural rerun, a build fix
-covers only part of the symptom, or the entry waits on upstream.
+Split by whether a tracked local change resolves the symptom without disabling the feature.
+Fixed locally splits in two: real fixes patch or proxy the upstream code itself, while installer
+and updater guards prevent the symptom in local tooling. No local fix means the feature stays
+disabled, the response is a procedural rerun, a build fix covers only part of the symptom, or
+the entry waits on upstream.
 
 ## Fixed locally
+
+### Real fixes
 
 | Upstream | Tested on | Symptom on this machine | Local response | Owner |
 | --- | --- | --- | --- | --- |
 | KoboldCpp Lite | 1.125.1, 2026-11-25 | Speech arrives whole, so audio cannot play while the reply generates | Proxy patches the Lite page at request time. Two reviewable variants, no pull request | [patch guide](../scripts/launchers/koboldcpp/patches/README.md), [proxies](../scripts/launchers/PROXIES.md) |
-| ComfyUI requirements | 2026-12-09 static | Plain `torch` would replace the ROCm build | Updater filters torch before installing | vendor updater |
 | ComfyUI Gemma4 tokenizer | 2026-12-10 | CLIPLoaderGGUFDynamicVRAM fails on the LTX clip: `tokenizer_json` arrives as an I16 quantized tensor, so `.tolist()` is unsupported and I16 dequantize is unimplemented | Installed `gemma4.py` unwraps the quantized storage as uint8-cast bytes. Reapply after a ComfyUI update | [configuration](../scripts/config/comfyui/README.md) |
+
+### Installer and updater guards
+
+| Upstream | Tested on | Symptom on this machine | Local response | Owner |
+| --- | --- | --- | --- | --- |
+| ComfyUI requirements | 2026-12-09 static | Plain `torch` would replace the ROCm build | Updater filters torch before installing | vendor updater |
 | rocm-sdk wheels | 2026-12-09 SDK 10.2 | A DLL moves between packages. Some targets lack MIOpen/rocBLAS | Installer copies the DLL. Launch skips absent paths | vendor installer, [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | sageattention wheel | 2026-12-09 static | Rebuilt wheels keep one version, so pip skips them | Updater force-reinstalls | vendor updater |
 
