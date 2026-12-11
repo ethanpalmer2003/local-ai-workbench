@@ -165,12 +165,13 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame:
     shutil.copyfile(frame, project_cfg.COMFYUI_ROCM_DIR / "input" / INPUT_NAME)
 
     def warmup() -> dict[str, Any]:
-        return comfy_video_request(PROMPT + " Warmup view: sunset.", 41, output.artifacts / "warmup.mp4")
+        return comfy_video_request(PROMPT, 41, output.artifacts / "warmup.mp4")
 
     def measured(index: int) -> dict[str, Any]:
-        prompt = PROMPT + f" View {index + 1}: gentle clouds."
-        row = comfy_video_request(prompt, 42 + index, output.artifacts / f"video-{index}.mp4")
-        row["request"] = comfy_request(prompt, 42 + index)
+        # one constant prompt: the LTX conditioning cache then hits after warmup instead of
+        # reloading the text encoder between repetitions
+        row = comfy_video_request(PROMPT, 42 + index, output.artifacts / f"video-{index}.mp4")
+        row["request"] = comfy_request(PROMPT, 42 + index)
         return row
 
     return image_backend_compare.comfy_server_arm(
@@ -218,8 +219,9 @@ def main(argv: list[str] | None = None) -> None:
             f"{STRENGTH} and seed sequence 41-43 per arm; ComfyUI saved i2v workflow, sd.cpp by sd-cli vid_gen",
             "repetitions": 2,
             "limits": "single arm order vulkan, rocm, comfyui; OS caches not reset; sd.cpp CLI arms reload "
-            "models every repetition while the ComfyUI arm stays resident with a 16-frame temporal decode tile; "
-            "sampled RAM/VRAM with stage peaks and usage distributions; no motion-quality claim",
+            "models every repetition while the ComfyUI arm stays resident with a 16-frame temporal decode tile "
+            "and one constant prompt so its conditioning cache hits after warmup; sampled RAM/VRAM with stage "
+            "peaks and usage distributions; no motion-quality claim",
         },
         selected,
         resume=bool(args.resume),
