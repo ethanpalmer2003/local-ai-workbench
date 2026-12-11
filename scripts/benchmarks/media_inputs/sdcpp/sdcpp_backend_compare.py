@@ -201,6 +201,49 @@ def run_server_arm(
     return result
 
 
+def run_cli_arm(
+    name: str,
+    output: RunPaths,
+    context: dict[str, Any],
+    warmup: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
+    measured: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
+) -> dict[str, Any]:
+    """One one-shot CLI arm: a fresh process per repetition, model load included every time."""
+    result: dict[str, Any] = {
+        "build": name,
+        "samples": [],
+        "status": "running",
+        "guards": {"minimum_free_ram_gib": MINIMUM_FREE_RAM_GIB},
+    }
+    started = time.perf_counter()
+    with BenchmarkVram(output, context) as vram:
+        try:
+            lifecycle = BenchmarkLifecycle(lambda: f"sd-cli:{name}")
+            vram.stage = "warmup"
+            lifecycle.warmup(
+                lambda: result.update(warmup=warmup(41, output.artifacts / "warmup.mp4", vram)),
+                includes_model_load=True,
+            )
+            vram.stage = "measured"
+            for index in range(2):
+                row, timing = lifecycle.measure(
+                    lambda index=index: measured(42 + index, output.artifacts / f"video-{index}.mp4", vram)
+                )
+                row.update(timing)
+                result["samples"].append(row)
+                print(f"[{name}] measured {index + 1}/2: {row['seconds']:.2f}s", flush=True)
+            result["median_seconds"] = statistics.median(row["seconds"] for row in result["samples"])
+            result["status"] = "completed"
+            result["benchmark"] = lifecycle.record()
+        except Exception as error:
+            result["status"], result["error"] = "failed", str(error)
+        finally:
+            vram.stage = "cleanup"
+            result["total_seconds"] = time.perf_counter() - started
+    (output.artifacts / "results.json").write_text(json.dumps(result, indent=2))
+    return result
+
+
 def arm(
     build: str,
     output: RunPaths,
