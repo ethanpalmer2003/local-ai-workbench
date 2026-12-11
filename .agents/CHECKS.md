@@ -16,16 +16,17 @@
 
 - A commit checks what it is recording: `--commit` reads the index against `HEAD`, so unstaged edits cannot widen it and earlier commits do not rerun. The scoped gate and scoped suite follow ruff, codespell and the punctuation pass. `types`, `dead code` and the environment sections defer to push. Five seconds for a code change, seconds for prose.
 - Both stages run fast to slow: lint, format, codespell and punctuation, then the gate, then the suite, and pre-commit stops at the first failing hook. Inside the gate the measured-slowest sections start first in parallel, so a green run costs one batch. A cheap failure does not cancel work already running. Medians: `python -m scripts.review.lists.gate_times`.
-- To collect every finding, commit and push: the hooks run the full gate and suite and report every failing section. `python -m scripts.tests.validate --yes` runs the native and live stages through a failure and prints one summary. The hooks stay fail-fast.
+- To collect every finding, commit and push: the hooks run the full gate and suite and report every failing section. The validate runner `--yes` mode runs native and live stages through failure into one summary. The hooks stay fail-fast.
 - When the commit is meant to land straight away, `bat/land.bat -m "message"` (or `python -m scripts.tools.land -m "message"`) stages, commits with the commit-level gate and suite deferred, and pushes, so those two run once instead of twice. A registry or suite-file change still selects every class, which is why such a commit is closer to a minute than five seconds.
 - A push checks the unpushed delta: composed reuse drops green sections, types, dead code and inventory scope to the range, the environment runs full, and the suite follows the change.
-- Full gate and suite runs ignore `--yes`. Only hook stages and scoped suite modes (`--staged`, `--uncommitted`, `--unpushed`) select them by hand. The deny list derives from `consent.MANUAL_ENTRIES`, removing an entry lets `--yes` unlock it. Single test files are exempt. There is no separate edit stage.
+- Full gate and suite runs ignore `--yes`. Only hook stages and scoped suite modes (`--staged`, `--uncommitted`, `--unpushed`) select them by hand. The deny list derives from `consent.MANUAL_ENTRIES`, removing an entry lets `--yes` unlock it. Single test files are exempt.
 - The suite is a feedback loop: one import hop from the change. No Python path runs none. Comments and docstrings too, and the three manifest files ([registry](../scripts/tests/registry.py), runner, selection) keep every class.
 - The type check covers the changed modules plus their direct importers. `--commit` reads the index against `HEAD`, `--push` adds unpushed commits, and an empty set runs every section. `--local` runs the machine gate, and `--all` runs both. Each section records its seconds under `runs/state/logs/shared/review/`.
 - Staleness has one owner per question: which files to read and what moved since upstream is [file sets](../scripts/shared/file_sets.py), git only. Whether inputs still match a recorded run is [staleness](../scripts/shared/staleness.py), content only, backing the live-suite stamps and the validation cache. Evidence age is an age rule beside the evidence.
 - Live and measure work is scheduled from [TODO](../notes/TODO.md), never part of a code change. Levels: [tool inventory](../scripts/review/TOOLS.md#levels).
+- Periodic audits run by hand, never in the gate: [tool inventory](../scripts/review/TOOLS.md#periodic-audits).
 - Prove a live configuration in seconds first: paths, ports, mode flags, one short request. A misconfiguration must fail immediately.
-- Slow speech tests run in a console that stays open (`launch_module(..., mode=SPLIT_INDEPENDENT)`). Wait for the user before another.
+- Slow speech tests run in a staying-open console. Wait for the user before another.
 - GPU metrics are sampled lower bounds. Missing PIDs or counters are not zero.
 - Performance runners use `BenchmarkLifecycle`, separating setup/load/warmup/cleanup and ranking only completed resident requests. Owner: [benchmark contract](../scripts/benchmarks/README.md).
 

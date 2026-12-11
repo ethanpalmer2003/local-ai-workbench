@@ -4,7 +4,7 @@ What runs today.
 
 ## Levels
 
-Measured on this machine. Only the last two open a model or service. When to run which is [checks policy](../../.agents/CHECKS.md).
+Measured on this machine. The periodic, live and measure levels can open a model or service. When to run which is [checks policy](../../.agents/CHECKS.md).
 
 | Level | Scope | Typical time |
 | --- | --- | --- |
@@ -13,8 +13,21 @@ Measured on this machine. Only the last two open a model or service. When to run
 | fast | no separate level. See `--commit`, which defers the slow sections | about 5 s |
 | gate | `python -m scripts.review --commit` or `--push` `--yes` is denied by `consent.YES_BLOCKED`, and sections log to `runs/state/logs/shared/review/` | see `gate_times` |
 | suite | `python -m scripts.tests.run --commit` or `--push`, model-free | about 50 s total |
+| periodic | slow audits run by hand on a cadence, never in the commit or push hooks (see Periodic audits) | minutes, sometimes a model |
 | live | `bat/checks/test_live_launchers.bat`, `test_live_backends.bat` | minutes |
 | measure | a benchmark runner | minutes to hours |
+
+## Periodic audits
+
+Slow or informational audits that never join the commit or push gate. Their findings are a review list, not a verdict, and their cost is minutes or a model, so they run by hand when a redundancy or staleness pass is wanted.
+
+- `bat/checks/review_code_similarity.bat`: semantic duplicate pairs across Python sources. Needs the embedding model.
+- `bat/checks/review_document_similarity.bat`: semantic duplicate pairs across Markdown.
+- `bat/checks/review_codecharta.bat`: regenerates the CodeCharta architecture map.
+- `bat/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
+- `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
+
+Not periodic: jscpd duplicates and dead code stay gated, at commit and push respectively, because both are fast token or reference scans. Handoff bundles and server-args reports are on-demand actions, not audits on a cadence.
 
 ## Entry points
 
