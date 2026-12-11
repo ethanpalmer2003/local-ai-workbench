@@ -171,6 +171,24 @@ class ReferenceRewriteTests(unittest.TestCase):
         self.assertIn("b/README.md", doc)
         self.assertEqual(doc.count("RETIRED"), 1, "only the moved file's own path changes")
 
+    def test_a_nested_frameworks_folder_is_rewritten_but_the_root_one_is_not(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            (root / "notes").mkdir()
+            (root / "notes" / "OLD-INDEX.md").write_text("", encoding="utf-8")
+            nested = root / "scripts" / "download" / "frameworks"
+            nested.mkdir(parents=True)
+            page = nested / "page.md"
+            page.write_text("See notes/OLD-INDEX.md.\n", encoding="utf-8")
+            (root / "frameworks").mkdir()
+            junk = root / "frameworks" / "junk.md"
+            junk.write_text("See notes/OLD-INDEX.md.\n", encoding="utf-8")
+            rename_path.rewrite_references({"notes/OLD-INDEX.md": "notes/NEW-INDEX.md"}, dry_run=False, root=root)
+            self.assertIn("notes/NEW-INDEX.md", page.read_text(encoding="utf-8"))
+            self.assertIn(
+                "notes/OLD-INDEX.md", junk.read_text(encoding="utf-8"), "the root workspace tree stays out of the scan"
+            )
+
 
 class PreviewTests(unittest.TestCase):
     def test_a_preview_counts_references_without_writing(self):
@@ -238,10 +256,15 @@ class CollapseTests(unittest.TestCase):
 
 class ScanScopeTests(unittest.TestCase):
     def test_the_scan_never_enters_a_workspace_tree(self):
-        watched = {"data", "frameworks", "trash", "state", "output", ".venv"}
+        root_level = {"data", "frameworks", "trash", "runs", ".qmd", "graphify-out"}
         scanned = [path.relative_to(rename_path.ROOT) for path in rename_path.text_files(rename_path.ROOT)]
         self.assertFalse(
-            [str(path) for path in scanned if watched & set(path.parts)], "a workspace tree is never a source"
+            [str(path) for path in scanned if path.parts and path.parts[0] in root_level],
+            "a workspace tree at the root is never a source",
+        )
+        self.assertTrue(
+            any("frameworks" in path.parts for path in scanned),
+            "a nested frameworks folder is source, not a workspace tree",
         )
         # a whole-workspace walk is the way this tool goes from a fifth of a second to minutes
         self.assertLess(len(scanned), 10_000, "scan grew past the maintained source tree")

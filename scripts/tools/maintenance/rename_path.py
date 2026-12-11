@@ -27,8 +27,10 @@ from typing import NamedTuple
 from scripts.shared import consent
 from scripts.tools.maintenance import rewrite_imports
 
-# the workspace and generated trees this repository does not own, so a source path is never a reference there
-PRUNE = rewrite_imports.EXCLUDED | {"data", "frameworks", "trash", "graphify-out", "runs", ".qmd"}
+# Workspace trees this repository does not own, pruned only at the scan root: a source folder that
+#   merely shares a name deeper in the tree (scripts/download/frameworks) is still scanned source.
+ROOT_PRUNE = {"data", "frameworks", "trash", "graphify-out", "runs", ".qmd"}
+PRUNE = rewrite_imports.EXCLUDED | ROOT_PRUNE
 TEXT_SUFFIXES = {".md", ".py", ".bat", ".sh", ".ps1", ".yaml", ".yml", ".json", ".js", ".cjs", ".mjs"}
 
 # one planned rewrite, and the bare basenames a move may repoint beside it
@@ -124,10 +126,16 @@ def move_paths(moves: dict[str, str], *, dry_run: bool, root: Path = ROOT) -> No
             (root / old).rename(root / new)
 
 
+def _kept_subfolders(folder: Path, root: Path, subfolders: list[str]) -> list[str]:
+    """Subfolders a walk may enter: workspace trees drop out only at the scan root."""
+    blocked = PRUNE if folder == root else rewrite_imports.EXCLUDED
+    return [name for name in subfolders if name not in blocked]
+
+
 def text_files(root: Path) -> Iterable[Path]:
     """Prune the excluded trees while walking. A workspace walk through 700k files takes minutes."""
     for folder, subfolders, files in os.walk(root):
-        subfolders[:] = [name for name in subfolders if name not in PRUNE]
+        subfolders[:] = _kept_subfolders(Path(folder), root, subfolders)
         for name in files:
             path = Path(folder) / name
             if path.suffix in TEXT_SUFFIXES:
@@ -137,8 +145,8 @@ def text_files(root: Path) -> Iterable[Path]:
 def _name_counts(root: Path) -> dict[str, int]:
     """How many files bear each basename under root, pruned like the text scan."""
     counts: dict[str, int] = {}
-    for _folder, subfolders, files in os.walk(root):
-        subfolders[:] = [name for name in subfolders if name not in PRUNE]
+    for folder, subfolders, files in os.walk(root):
+        subfolders[:] = _kept_subfolders(Path(folder), root, subfolders)
         for name in files:
             counts[name] = counts.get(name, 0) + 1
     return counts
