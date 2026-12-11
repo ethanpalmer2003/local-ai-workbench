@@ -14,7 +14,6 @@ from scripts.benchmarks.shared.reporting import report_run
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import gpu_selection, shared_gpu
 from scripts.shared import consent
-from scripts.shared.resources import MINIMUM_FREE_RAM_GIB
 
 # the variant names only the text-encoder switch and its flags. The device is resolved per run
 VARIANTS = {
@@ -78,7 +77,7 @@ def main():
         "image",
         settings={
             "execution_context": context,
-            "guards": {"minimum_free_ram_gib": MINIMUM_FREE_RAM_GIB, "whole_run_seconds": BENCHMARK_SECONDS},
+            "guards": {"whole_run_seconds": BENCHMARK_SECONDS},
             "model_profile": cfg.SDCPP_SERVICE.model,
             "model_path": cfg.SDCPP_SERVER_ARGS["m"],
             "variants": {name: VARIANTS[name] for name in args.variants},

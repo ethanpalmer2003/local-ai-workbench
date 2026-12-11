@@ -7,7 +7,6 @@ from typing import Any, TypedDict
 
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, MonitorSummary, get_gpu_memory_snapshot
-from scripts.shared.resources import MINIMUM_FREE_VRAM_MIB
 
 MEMORY_SOURCE = "Windows dedicated-memory counters; per-process allocations and whole-adapter usage are distinct"
 
@@ -66,10 +65,6 @@ class BenchmarkVram:
     def __enter__(self) -> "BenchmarkVram":
         snapshot = get_gpu_memory_snapshot()
         self.baseline = None if snapshot is None else asdict(snapshot)
-        if snapshot is not None and snapshot.available_mb is not None and snapshot.available_mb < MINIMUM_FREE_VRAM_MIB:
-            raise RuntimeError(
-                f"Free VRAM {snapshot.available_mb:.0f} MiB is below the {MINIMUM_FREE_VRAM_MIB} MiB benchmark floor"
-            )
         self.adapter.__enter__()
         return self
 
@@ -115,7 +110,7 @@ class BenchmarkVram:
                 for name, processes in self.processes.items()
             },
             "limits": [
-                f"Runs refuse to start below {MINIMUM_FREE_VRAM_MIB} MiB free VRAM at baseline; unavailable counters do not gate.",
+                "Baseline is recorded for context only; no VRAM floor gates the run.",
                 "Sampled peaks can miss transients; polling adds overhead.",
                 "Process values include descendants; overlapping trees must not be added together.",
                 "Windows process allocations can exceed physical dedicated-memory use.",

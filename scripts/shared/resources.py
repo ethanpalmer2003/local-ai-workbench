@@ -13,13 +13,10 @@ from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.shared.services.process import owned_module_worker
 
-# Shared safety floors for runs that own processes, shared by benchmarks and launchers alike.
-# RAM is absolute at poll time: applications greedily expand into free RAM but also work under
-#   pressure, so a live floor only protects the host's last GiB. VRAM allocations are fixed-size,
-#   and the Windows desktop baseline (about 1-2 GiB) is already spent at entry, so the VRAM
-#   floor is the same reserve checked once against free adapter memory at entry.
-MINIMUM_FREE_RAM_GIB = 1.0
-MINIMUM_FREE_VRAM_MIB = 1024
+# Sampling only records. Runs are never aborted for RAM or VRAM levels, because applications
+#   greedily expand into free RAM yet still work under pressure, and memory caps belong inside
+#   the frameworks themselves (offload, tiling, DynamicVRAM), not in an external watcher. The
+#   whole-run deadline is the one abort that remains.
 
 
 @contextmanager
@@ -74,7 +71,6 @@ def watch_resources(
     psutil.cpu_percent()
     started = time.monotonic() if clock_origin is None else clock_origin
     previous = None
-    minimum_free_ram_gib = MINIMUM_FREE_RAM_GIB
     while not stop.is_set() and process.poll() is None:
         now = time.monotonic()
         memory = psutil.virtual_memory()
@@ -85,7 +81,6 @@ def watch_resources(
             "phase": phase(),
             "logical_cpus": logical,
             "available_gib": memory.available / 2**30,
-            "guard_minimum_free_ram_gib": minimum_free_ram_gib,
             "system_ram_used_percent": memory.percent,
             "system_cpu_percent": psutil.cpu_percent() if previous else None,
             "process_rss_bytes": None,
@@ -122,8 +117,8 @@ def watch_resources(
         sample["_monotonic"] = now
         samples.append(sample)
         previous = sample
-        if sample["available_gib"] < minimum_free_ram_gib or now > deadline:
-            sample["abort"] = f"Available RAM below {minimum_free_ram_gib} GiB or whole-run budget exhausted"
+        if now > deadline:
+            sample["abort"] = "whole-run budget exhausted"
             launch_util.kill_process_tree(process.pid)
             return
         stop.wait(0.5)
@@ -156,12 +151,7 @@ def summarize_resources(samples: list[dict[str, Any]]) -> dict[str, Any]:
         return data
 
     return {
-        "guards": {
-            "minimum_free_ram_gib": sorted(
-                {row["guard_minimum_free_ram_gib"] for row in samples if "guard_minimum_free_ram_gib" in row}
-            ),
-            "whole_run_deadline_enforced": any("guard_minimum_free_ram_gib" in row for row in samples),
-        },
+        "guards": {"whole_run_deadline_enforced": any("abort" in row for row in samples)},
         "whole_run": summary(samples),
         "phases": {
             phase: summary([row for row in samples if row["phase"] == phase])

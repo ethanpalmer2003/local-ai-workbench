@@ -40,20 +40,22 @@ class BenchmarkVramTests(unittest.TestCase):
             for monitor in monitors:
                 monitor.__exit__.assert_called_once()
 
-    def test_low_free_vram_refuses_before_sampling(self):
+    def test_low_free_vram_still_records_without_refusing(self):
         snapshot = GpuMemorySnapshot(15500, 16000, None)
         monitor = MagicMock()
+        monitor.summary.return_value = {"status": "sampled", "peak_total_used_mb": 15500}
         with (
             CasePaths(__file__).temporary_directory() as folder,
             patch.object(vram, "get_gpu_memory_snapshot", return_value=snapshot),
             patch.object(vram, "GpuMemoryMonitor", return_value=monitor),
-            self.assertRaisesRegex(RuntimeError, "Free VRAM 500 MiB is below the 1024 MiB benchmark floor"),
         ):
             run = RunPaths(Path(folder))
             run.create()
             with vram.BenchmarkVram(run, {}):
                 pass
-        monitor.__enter__.assert_not_called()
+            saved = json.loads((run.artifacts / "vram.json").read_text())
+        monitor.__enter__.assert_called_once()
+        self.assertEqual(saved["baseline"]["used_mb"], 15500)
 
     def test_missing_counter_and_process_are_explicit(self):
         monitor = MagicMock()

@@ -53,7 +53,7 @@ class ResourceTests(unittest.TestCase):
             resources.watch_resources(running_process(pid=123), threading.Event(), samples, time.monotonic() + 1)
         self.assertEqual(samples, [])
 
-    def test_free_ram_above_configured_floor_does_not_abort(self):
+    def test_low_free_ram_never_aborts_the_owned_process(self):
         process, target, stop = running_process(pid=123), MagicMock(), MagicMock()
         stop.is_set.side_effect = [False, True]
         target.cpu_times.return_value = SimpleNamespace(user=1, system=0)
@@ -61,15 +61,15 @@ class ResourceTests(unittest.TestCase):
         target.memory_info.return_value = SimpleNamespace(rss=100)
         samples = []
         with (
-            patch.object(resources, "MINIMUM_FREE_RAM_GIB", 1.25),
             patch("psutil.Process", return_value=target),
-            patch("psutil.virtual_memory", return_value=SimpleNamespace(available=1.5 * 2**30, percent=95)),
+            patch("psutil.virtual_memory", return_value=SimpleNamespace(available=2**29, percent=99)),
             patch("psutil.disk_io_counters", return_value=None),
             patch.object(resources.launch_util, "kill_process_tree") as kill,
         ):
             resources.watch_resources(process, stop, samples, time.monotonic() + 60)
         kill.assert_not_called()
-        self.assertEqual(resources.summarize_resources(samples)["guards"]["minimum_free_ram_gib"], [1.25])
+        self.assertNotIn("abort", samples[0])
+        self.assertNotIn("minimum_free_ram_gib", resources.summarize_resources(samples)["guards"])
 
     def test_phase_summary_keeps_missing_data_and_counter_reset_unknown(self):
         rows = [
@@ -93,7 +93,7 @@ class ResourceTests(unittest.TestCase):
         self.assertIsNone(result["process_io_read_bytes_delta"])
         self.assertIsNone(result["process_rss_bytes"]["maximum"])
 
-    def test_ram_guard_stops_only_owned_process_and_does_not_invent_cpu_sample(self):
+    def test_the_deadline_stops_only_the_owned_process_and_does_not_invent_cpu_sample(self):
         process, target = running_process(pid=123), MagicMock()
         target.cpu_times.return_value = SimpleNamespace(user=1, system=0.5)
         target.io_counters.return_value = SimpleNamespace(read_bytes=10, write_bytes=5)
@@ -108,9 +108,8 @@ class ResourceTests(unittest.TestCase):
             patch("psutil.disk_io_counters", return_value=None),
             patch.object(resources.launch_util, "kill_process_tree") as kill,
         ):
-            resources.watch_resources(process, threading.Event(), samples, time.monotonic() + 60, lambda: "startup")
+            resources.watch_resources(process, threading.Event(), samples, time.monotonic() - 1, lambda: "startup")
         kill.assert_called_once_with(123)
         self.assertIn("abort", samples[0])
-        self.assertEqual(samples[0]["guard_minimum_free_ram_gib"], resources.MINIMUM_FREE_RAM_GIB)
         self.assertIsNone(samples[0]["process_cpu_percent_machine"])
         self.assertIsNone(samples[0]["system_disk_read_bytes"])

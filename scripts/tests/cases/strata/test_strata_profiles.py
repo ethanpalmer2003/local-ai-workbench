@@ -20,10 +20,10 @@ class StrataProfileTests(unittest.TestCase):
         for value in ("explanation", "[]", json.dumps(screen.EXPECTED + [0])):
             self.assertEqual(screen.grade(value)["passed"], 0)
 
-    def test_low_ram_guard_only_stops_the_owned_process(self):
+    def test_the_deadline_guard_only_stops_the_owned_process(self):
         process = running_process(pid=123)
         with CasePaths(__file__).temporary_directory() as folder:
-            guard = screen.MemoryGuard(process, time.monotonic() + 60, 3, Path(folder) / "ram.jsonl")
+            guard = screen.MemoryGuard(process, time.monotonic() - 1, Path(folder) / "ram.jsonl")
             with (
                 patch("psutil.virtual_memory", return_value=SimpleNamespace(available=2**30, percent=96)),
                 patch.object(screen.launch_util, "kill_process_tree") as stop,
@@ -31,7 +31,7 @@ class StrataProfileTests(unittest.TestCase):
                 guard.run()
             stop.assert_called_once_with(123)
             assert guard.reason is not None
-            self.assertIn("RAM", guard.reason)
+            self.assertIn("time budget", guard.reason)
 
     def test_streamed_request_preserves_native_usage_and_first_token_time(self):
         chunks = [

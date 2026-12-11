@@ -18,7 +18,6 @@ import psutil
 import requests
 from PIL import Image
 
-from scripts.benchmarks.shared import preflight as benchmark_preflight
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -31,7 +30,7 @@ from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared import consent
 from scripts.shared.backends import listening
-from scripts.shared.resources import MINIMUM_FREE_RAM_GIB, summarize_resources, watch_resources
+from scripts.shared.resources import summarize_resources, watch_resources
 from scripts.shared.wait import http_ready, wait_ready
 
 PORT = 18889
@@ -149,13 +148,7 @@ def run_server_arm(
     fast_adapter_sampling: bool = False,
 ) -> dict[str, Any]:
     """One server arm end to end: process, VRAM watch, warmup, measured repetitions, cleanup."""
-    result: dict[str, Any] = {
-        "build": name,
-        "command": command,
-        "samples": [],
-        "status": "running",
-        "guards": {"minimum_free_ram_gib": MINIMUM_FREE_RAM_GIB},
-    }
+    result: dict[str, Any] = {"build": name, "command": command, "samples": [], "status": "running"}
     if extra:
         result.update(extra)
     if request is not None:
@@ -210,12 +203,7 @@ def run_cli_arm(
     measured: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
 ) -> dict[str, Any]:
     """One one-shot CLI arm: a fresh process per repetition, model load included every time."""
-    result: dict[str, Any] = {
-        "build": name,
-        "samples": [],
-        "status": "running",
-        "guards": {"minimum_free_ram_gib": MINIMUM_FREE_RAM_GIB},
-    }
+    result: dict[str, Any] = {"build": name, "samples": [], "status": "running"}
     started = time.perf_counter()
     with BenchmarkVram(output, context) as vram:
         try:
@@ -290,7 +278,6 @@ def arm(
 
 
 def preflight() -> dict[str, Any]:
-    benchmark_preflight.require_free_ram(8.0)
     context = dict(require_native_execution("sd.cpp backend comparison"))
     if launch_util.llama_server_running() or any(listening(p) for p in (1234, 1235, PORT)):
         raise RuntimeError("Existing backend detected; no process stopped")

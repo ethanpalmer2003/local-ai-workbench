@@ -32,7 +32,7 @@ from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, get_gpu_memory_snapshot
 from scripts.shared import backends, consent
 from scripts.shared.http_server import request
-from scripts.shared.resources import MINIMUM_FREE_RAM_GIB, summarize_resources, watch_resources
+from scripts.shared.resources import summarize_resources, watch_resources
 from scripts.tests.cases.koboldcpp.kobold_audiocpp_modes import speech_request
 
 llm_mode = "kobold"
@@ -334,13 +334,11 @@ def _watch_backend(
     thread.start()
 
 
-def _ram_guard(
-    stop: Event, started: float, minimum_free_ram_gib: float, owned: list[subprocess.Popen[Any]], report: dict[str, Any]
-) -> None:
+def _ram_guard(stop: Event, started: float, owned: list[subprocess.Popen[Any]], report: dict[str, Any]) -> None:
 
     while not stop.wait(0.5):
-        if time.monotonic() > started + 600 or psutil.virtual_memory().available < minimum_free_ram_gib * 2**30:
-            report["guard_abort"] = f"600-second deadline or available RAM below {minimum_free_ram_gib} GiB"
+        if time.monotonic() > started + 600:
+            report["guard_abort"] = "600-second deadline exhausted"
             for process in reversed(owned):
                 if process.poll() is None:
                     launch_util.kill_process_tree(process.pid)
@@ -395,14 +393,13 @@ def run() -> None:
     stop = Event()
     resource_samples: dict[str, list[dict[str, Any]]] = {}
     watchers: list[Thread] = []
-    minimum_free_ram_gib = MINIMUM_FREE_RAM_GIB
     report: dict[str, Any] = {
         "name": "Kobold + Breeze Q4_0 + optional sd.cpp VRAM",
         "category": "probes",
         "status": "running",
         "reasoning": "Configured Kobold model and native settings",
         "execution_context": context,
-        "guards": {"minimum_free_ram_gib": minimum_free_ram_gib, "whole_run_seconds": 600},
+        "guards": {"whole_run_seconds": 600},
     }
 
     def start_backend(backend: str) -> None:
@@ -414,7 +411,7 @@ def run() -> None:
         (paths.artifacts / "settings.json").write_text(json.dumps(settings, indent=2, default=str), encoding="utf-8")
         if get_gpu_memory_snapshot() is None:
             raise RuntimeError("GPU counters unavailable; run from a normal host terminal")
-        Thread(target=_ram_guard, args=(stop, started, minimum_free_ram_gib, owned, report), daemon=True).start()
+        Thread(target=_ram_guard, args=(stop, started, owned, report), daemon=True).start()
         preflight()
         models = {
             "chat": cfg.kobold_chat_model_path() if llm_mode != "external" else external_llm.model_path(),

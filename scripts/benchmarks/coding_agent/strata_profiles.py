@@ -24,7 +24,6 @@ from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.strata import strata_pi
 from scripts.shared import consent
 from scripts.shared.backends import listening
-from scripts.shared.resources import MINIMUM_FREE_RAM_GIB
 from scripts.shared.wait import wait_ready
 
 PREFIX = "\n".join(
@@ -60,8 +59,8 @@ def grade(text: str) -> dict[str, Any]:
 
 
 class MemoryGuard:
-    def __init__(self, process: subprocess.Popen[Any], deadline: float, minimum_gib: float, path: Path):
-        self.process, self.deadline, self.minimum_gib, self.path = process, deadline, minimum_gib, path
+    def __init__(self, process: subprocess.Popen[Any], deadline: float, path: Path):
+        self.process, self.deadline, self.path = process, deadline, path
         self.reason: str | None = None
         self.samples: list[dict[str, Any]] = []
         self.stop = threading.Event()
@@ -88,9 +87,7 @@ class MemoryGuard:
                 self.samples.append(sample)
                 stream.write(json.dumps(sample) + "\n")
                 stream.flush()
-                if sample["available_gib"] < self.minimum_gib:
-                    self.reason = f"Available RAM below {self.minimum_gib} GiB"
-                elif time.monotonic() >= self.deadline:
+                if time.monotonic() >= self.deadline:
                     self.reason = "Whole-run time budget reached"
                 if self.reason:
                     launch_util.kill_process_tree(self.process.pid)
@@ -144,7 +141,7 @@ def run_arm(
     started = time.perf_counter()
     process = strata_pi.start_backend(connection, output.logs / "server.log")
     process_started = launch_util.process_start_time(process.pid)
-    guard = MemoryGuard(process, deadline, args.minimum_ram_gib, output.logs / "ram.jsonl")
+    guard = MemoryGuard(process, deadline, output.logs / "ram.jsonl")
     try:
         with guard, BenchmarkVram(output, context) as vram:
             wait_ready(
@@ -208,7 +205,6 @@ def main() -> None:
     parser.add_argument("--tokens", type=int, default=128)
     parser.add_argument("--budget-seconds", type=int, default=270)
     parser.add_argument("--startup-timeout", type=int, default=110)
-    parser.add_argument("--minimum-ram-gib", type=float, default=MINIMUM_FREE_RAM_GIB)
     args = parser.parse_args()
     context = dict(require_native_execution("Strata profile benchmark"))
     if launch_util.llama_server_running():
