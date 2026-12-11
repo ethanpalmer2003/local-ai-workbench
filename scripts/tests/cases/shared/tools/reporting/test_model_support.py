@@ -31,8 +31,7 @@ class ModelSupportTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             config = Path(folder) / "qwen4.json"
             config.write_text(
-                json.dumps({"model_name": "qwen4-a3b", "args": ["--native", r"C:\missing\qwen4.gguf"]}),
-                encoding="utf-8",
+                json.dumps({"model_name": "qwen4-a3b", "args": ["--native", "C:/missing/qwen4.gguf"]}), encoding="utf-8"
             )
             rows = list(model_support.strata_rows("qwen4", [config]))
             self.assertEqual(rows[0][1], "qwen4")

@@ -11,7 +11,7 @@ and naming: [folder rules](../.agents/FOLDERS.md).
 [_root.bat](_root.bat) owns the one other shared step: it resolves the checkout from its own folder, stops
 with the path named when that folder holds no `pyproject.toml`, and leaves the caller at the root with
 `REPO_ROOT` set. The batches the runner cannot host call it directly instead of repeating the check:
-`call "<repo>\bat\_root.bat" "%~dp0.." %~nx0`.
+`call "<repo>/bat/_root.bat" "%~dp0.." %~nx0`.
 
 Every batch has a shell mirror beside it with the same name and `.sh` suffix.
 [_run.sh](_run.sh) and [_root.sh](_root.sh) own the same steps on POSIX systems, with two differences: the

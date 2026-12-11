@@ -13,7 +13,7 @@ const LONG_RUN =
 export const REASON =
   'Progress-hiding pipe refused: `Select-Object -Last` keeps every line until the run exits, so a long ' +
   'run shows no progress and a crash loses its own explanation. Send the output to a log and tail it, ' +
-  'for example `python -m <module> *> runs\\state\\temp\\<name>.log`, then `Get-Content <log> -Tail 20`; ' +
+  'for example `python -m <module> *> runs/state/temp/<name>.log`, then `Get-Content <log> -Tail 20`; ' +
   'keep the pipe for output that is already complete.';
 
 /** Why a shell call hides a long run's progress, or '' when the call is fine. */

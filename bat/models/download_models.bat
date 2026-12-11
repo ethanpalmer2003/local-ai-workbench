@@ -4,5 +4,5 @@ rem Never looks for newer versions. Update_models does that. Arbitrary repo/url/
 
 set "RUN_TITLE=Model Downloads"
 set "RUN_MODULE=scripts.download.models.download_models"
-call "%~dp0..\_run.bat" %*
+call "%~dp0../_run.bat" %*
 exit /b %ERRORLEVEL%

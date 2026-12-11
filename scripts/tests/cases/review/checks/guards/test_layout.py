@@ -85,7 +85,7 @@ class PolicyTests(unittest.TestCase):
     def test_a_batch_hands_its_run_to_the_shared_runner(self):
         self.assertEqual(
             layout._batch_runner_issue(
-                "bat/checks/test_full.bat", 'set "RUN_MODULE=scripts.tests.validate"\ncall "%~dp0..\\_run.bat" %*\n'
+                "bat/checks/test_full.bat", 'set "RUN_MODULE=scripts.tests.validate"\ncall "%~dp0../_run.bat" %*\n'
             ),
             [],
         )
@@ -96,7 +96,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(
             layout._batch_runner_issue(
                 "bat/checks/test_full.bat",
-                'call "%~dp0..\\_run.bat" %*\n".venv\\Scripts\\python.exe" -m scripts.tests.validate\n',
+                'call "%~dp0../_run.bat" %*\n".venv/Scripts/python.exe" -m scripts.tests.validate\n',
             ),
             ["Batch runs the venv python itself instead of only _run.bat: bat/checks/test_full.bat"],
         )
@@ -129,21 +129,21 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(
             layout._batch_runner_issue(
                 "bat/checks/test_full.bat",
-                'rem calls .venv\\Scripts\\python.exe -m scripts.tests.validate\ncall "%~dp0..\\_run.bat" %*\n',
+                'rem calls .venv/Scripts/python.exe -m scripts.tests.validate\ncall "%~dp0../_run.bat" %*\n',
             ),
             [],
         )
 
     def test_the_runner_and_the_batches_that_cannot_delegate_run_alone(self):
         for relative in sorted(layout.BATCH_RUNS_ALONE):
-            self.assertEqual(layout._batch_runner_issue(relative, '".venv\\Scripts\\python.exe" -m x\n'), [])
+            self.assertEqual(layout._batch_runner_issue(relative, '".venv/Scripts/python.exe" -m x\n'), [])
 
     def test_a_batch_that_skips_the_runner_must_call_the_root_check(self):
         self.assertEqual(layout._root_check_issue("bat/models/x.bat", 'call "bat\\_root.bat" "%~dp0.." %~nx0\n'), [])
-        self.assertEqual(layout._root_check_issue("bat/models/x.bat", 'call "%~dp0..\\_run.bat" %*\n'), [])
+        self.assertEqual(layout._root_check_issue("bat/models/x.bat", 'call "%~dp0../_run.bat" %*\n'), [])
         self.assertEqual(layout._root_check_issue("bat/_root.bat", ""), [])
         self.assertEqual(
-            layout._root_check_issue("bat/models/x.bat", '".venv\\Scripts\\python.exe" -m x\n'),
+            layout._root_check_issue("bat/models/x.bat", '".venv/Scripts/python.exe" -m x\n'),
             ["Batch neither calls _run.bat nor bat/_root.bat, so it never checks its root: bat/models/x.bat"],
         )
 

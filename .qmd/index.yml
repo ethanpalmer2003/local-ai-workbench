@@ -1,26 +1,26 @@
 collections:
   notes:
-    path: C:\AI\notes
+    path: notes
     pattern: "**/*.md"
     context:
       "": Repository notes
   agents:
-    path: C:\AI\.agents
+    path: .agents
     pattern: "**/*.md"
     context:
       "": Agent rules, harness contracts, and repo conventions
   code:
-    path: C:\AI\scripts
+    path: scripts
     pattern: "**/*.py"
     context:
       "": Repository Python source code
   guides:
-    path: C:\AI\scripts
+    path: scripts
     pattern: "**/*.md"
     context:
       "": Repository guides beside code for tuning, launchers, benchmarks and config
 models:
   # catalog embeddings/embeddinggemma-2-Q8_0, the same file the embeddings server and similarity check use
-  embed: 'C:\AI\data\huggingface\models\embeddings\embeddinggemma-2-Q8_0.gguf'
+  embed: 'data/huggingface/models/embeddings/embeddinggemma-2-Q8_0.gguf'
   generate: hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf
   rerank: hf:ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF/qwen3-reranker-0.6b-q8_0.gguf

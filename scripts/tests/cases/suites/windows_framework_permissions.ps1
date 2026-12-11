@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Continue'
 whoami /all
 
 # the checkout this script sits in, three folders above scripts/tests/cases/suites
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path.Replace('\', '/')
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path.Replace('/', '/')
 
 foreach ($name in @('llamacpp', 'pi', 'littlecoder', 'ohmypi')) {
     $root = "$repo/frameworks/$name"

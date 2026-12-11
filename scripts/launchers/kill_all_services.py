@@ -211,7 +211,7 @@ def report_context() -> int | None:
 def collect_candidates(
     args: argparse.Namespace, configured: set[int], roots: list[Path], keep_ports: set[int]
 ) -> CandidateScan:
-    """C\\AI-owned listeners to stop, plus configured ports whose owner could not be read."""
+    """Checkout-owned listeners to stop, plus configured ports whose owner could not be read."""
     try:
         before = listener_map()
     except psutil.AccessDenied as error:

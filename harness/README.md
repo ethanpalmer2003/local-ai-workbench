@@ -31,7 +31,7 @@ dsh is deferred, so these bundles and the [overlay](overlay) copy are kept as th
    back to the index at most twice.
 3. [guard-launcher-scripts](guard-launcher-scripts/index.js) refuses an ad-hoc script that starts or stops a stack.
 
-The profile links each bundle by path, so this folder is a live dependency: `%USERPROFILE%\.dsh\profiles\desktop\package.json`
+The profile links each bundle by path, so this folder is a live dependency: `%USERPROFILE%/.dsh/profiles/desktop/package.json`
 carries `"@local/guard-deep-scan": "link:<repo>/harness/guard-deep-scan"`, with `<repo>` the checkpoint's own
 absolute path, and the same form for the other two. `pnpm install` in that profile recreates the links. A harness
 start imports it. An edit reaches the next start, not the running one.

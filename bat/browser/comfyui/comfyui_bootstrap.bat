@@ -4,12 +4,12 @@ setlocal enabledelayedexpansion
 :: ============================================================
 :: Install location (script can live anywhere)
 :: ============================================================
-call "%~dp0..\..\..\bat\_root.bat" "%~dp0..\..\.." %~nx0
+call "%~dp0../../../bat/_root.bat" "%~dp0../../.." %~nx0
 if errorlevel 1 exit /b 2
-for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)"') do set "COMFYUI_ROCM_DIR=%%I"
-for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)"') do set "COMFYUI_OUTPUT_DIR=%%I"
-for /f "delims=" %%I in ('.venv\Scripts\python.exe -c "from scripts.config import sync_configs as s; print(s.installed_node())"') do set "COMFYUI_NODE_FILE=%%I"
-.venv\Scripts\python.exe -m scripts.config.sync_configs --only comfyui --apply
+for /f "delims=" %%I in ('.venv/Scripts/python.exe -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)"') do set "COMFYUI_ROCM_DIR=%%I"
+for /f "delims=" %%I in ('.venv/Scripts/python.exe -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)"') do set "COMFYUI_OUTPUT_DIR=%%I"
+for /f "delims=" %%I in ('.venv/Scripts/python.exe -c "from scripts.config import sync_configs as s; print(s.installed_node())"') do set "COMFYUI_NODE_FILE=%%I"
+.venv/Scripts/python.exe -m scripts.config.sync_configs --only comfyui --apply
 if errorlevel 1 (
     echo [FAIL] ComfyUI configuration sync failed. Startup stopped.
     popd
@@ -40,17 +40,17 @@ set "CYAN=%ESC%[36m"
 set "RESET=%ESC%[0m"
 
 :: read installed version from hash file
-set "HASH_FILE=%COMFYUI_ROCM_DIR%\.last_update_hash"
+set "HASH_FILE=%COMFYUI_ROCM_DIR%/.last_update_hash"
 set "VERSION=unknown"
 if exist "!HASH_FILE!" set /p VERSION=<"!HASH_FILE!"
 set "VERSION=!VERSION:~0,10!"
 
 :: paths
-set "PYTHON_DIR=%COMFYUI_ROCM_DIR%\python_env"
-set "PATH=%PYTHON_DIR%;%PYTHON_DIR%\Scripts;%PATH%"
+set "PYTHON_DIR=%COMFYUI_ROCM_DIR%/python_env"
+set "PATH=%PYTHON_DIR%;%PYTHON_DIR%/Scripts;%PATH%"
 
-if not exist "%PYTHON_DIR%\python.exe" (
-    echo [ERROR] python.exe not found at %PYTHON_DIR%\python.exe
+if not exist "%PYTHON_DIR%/python.exe" (
+    echo [ERROR] python.exe not found at %PYTHON_DIR%/python.exe
     popd
     pause
     exit /b 1
@@ -64,7 +64,7 @@ if not defined COMFYUI_NODE_FILE (
     exit /b 1
 )
 echo %GREEN%[INFO]%RESET% Checking the installed ComfyUI node...
-"%PYTHON_DIR%\python.exe" "scripts\config\comfyui\verify_node.py" "!COMFYUI_NODE_FILE!"
+"%PYTHON_DIR%/python.exe" "scripts/config/comfyui/verify_node.py" "!COMFYUI_NODE_FILE!"
 if errorlevel 1 (
     echo [FAIL] The installed ComfyUI node does not load under this interpreter. Startup stopped.
     popd
@@ -73,19 +73,19 @@ if errorlevel 1 (
 )
 
 echo %GREEN%[INFO]%RESET% Initializing rocm-sdk...
-"%PYTHON_DIR%\python.exe" -m rocm_sdk init >nul 2>&1
+"%PYTHON_DIR%/python.exe" -m rocm_sdk init >nul 2>&1
 if errorlevel 1 (
     echo %YELLOW%[WARN]%RESET% rocm-sdk init failed. ROCm may not be set up correctly.
 )
 
 set "HIP_PATH="
-for /f "delims=" %%i in ('"%PYTHON_DIR%\python.exe" -m rocm_sdk path --root') do set "HIP_PATH=%%i"
+for /f "delims=" %%i in ('"%PYTHON_DIR%/python.exe" -m rocm_sdk path --root') do set "HIP_PATH=%%i"
 set "ROCM_PATH=%HIP_PATH%"
 
 :: ------------------- detect GPU architecture ---------------- ::
 echo %GREEN%[INFO]%RESET% Detecting GPU architecture...
 set "GPU_ARCH="
-for /f "delims=" %%A in ('"%PYTHON_DIR%\python.exe" "%COMFYUI_ROCM_DIR%\detect_gpu.py" 2^>nul') do set "GPU_ARCH=%%A"
+for /f "delims=" %%A in ('"%PYTHON_DIR%/python.exe" "%COMFYUI_ROCM_DIR%/detect_gpu.py" 2^>nul') do set "GPU_ARCH=%%A"
 set "IS_LEGACY_GPU=0"
 if /I "!GPU_ARCH:~0,6!"=="gfx101" set "IS_LEGACY_GPU=1"
 if /I "!GPU_ARCH:~0,6!"=="gfx103" set "IS_LEGACY_GPU=1"
@@ -110,17 +110,17 @@ if "!IS_LEGACY_GPU!"=="1" (
 )
 
 :: ------------------------- cache and database paths ------------------------ ::
-set "PYTORCH_TUNABLEOP_CACHE_DIR=%COMFYUI_ROCM_DIR%\tunableop-cache"
-set "TRITON_CACHE_DIR=%COMFYUI_ROCM_DIR%\triton-cache"
+set "PYTORCH_TUNABLEOP_CACHE_DIR=%COMFYUI_ROCM_DIR%/tunableop-cache"
+set "TRITON_CACHE_DIR=%COMFYUI_ROCM_DIR%/triton-cache"
 
 if not exist "%TRITON_CACHE_DIR%" mkdir "%TRITON_CACHE_DIR%"
 if not exist "%PYTORCH_TUNABLEOP_CACHE_DIR%" mkdir "%PYTORCH_TUNABLEOP_CACHE_DIR%"
 
 :: Skip MIOpen and ROCBlas paths for gfx1100 (RDNA3) - not present atm
 if /I NOT "!GPU_ARCH!"=="gfx1100" (
-    set "MIOPEN_SYSTEM_DB_PATH=%PYTHON_DIR%\Lib\site-packages\_rocm_sdk_devel\bin"
-    set "ROCBLAS_TENSILE_DB_PATH=%PYTHON_DIR%\Lib\site-packages\_rocm_sdk_devel\bin\rocblas"
-    set "ROCBLAS_TENSILE_LIBPATH=%PYTHON_DIR%\Lib\site-packages\_rocm_sdk_devel\bin\rocblas\library"
+    set "MIOPEN_SYSTEM_DB_PATH=%PYTHON_DIR%/Lib/site-packages/_rocm_sdk_devel/bin"
+    set "ROCBLAS_TENSILE_DB_PATH=%PYTHON_DIR%/Lib/site-packages/_rocm_sdk_devel/bin/rocblas"
+    set "ROCBLAS_TENSILE_LIBPATH=%PYTHON_DIR%/Lib/site-packages/_rocm_sdk_devel/bin/rocblas/library"
 )
 
 :: ---------------------- advanced settings (miopen, triton etc.) ------------- ::
@@ -174,12 +174,12 @@ if "!IS_LEGACY_GPU!"=="1" set "PARAMS=!PARAMS! --use-quad-cross-attention"
 :: --------------------------- keep tracked packages up to date ---------------- ::
 echo %GREEN%[INFO]%RESET% Syncing tracked packages from requirements.txt...
 for %%P in (comfyui-frontend-package comfyui-workflow-templates comfyui-embedded-docs comfy-kitchen comfy-aimdo av) do (
-    for /f "tokens=1,2 delims==" %%A in ('findstr /i "^%%P==" "%COMFYUI_ROCM_DIR%\requirements.txt"') do (
-        "%PYTHON_DIR%\python.exe" -m pip show %%A 2>nul | findstr /i "^Version:" > "%TEMP%\pkgver.txt"
+    for /f "tokens=1,2 delims==" %%A in ('findstr /i "^%%P==" "%COMFYUI_ROCM_DIR%/requirements.txt"') do (
+        "%PYTHON_DIR%/python.exe" -m pip show %%A 2>nul | findstr /i "^Version:" > "%TEMP%/pkgver.txt"
         set INSTALLED=
-        for /f "tokens=2" %%V in (%TEMP%\pkgver.txt) do set INSTALLED=%%V
+        for /f "tokens=2" %%V in (%TEMP%/pkgver.txt) do set INSTALLED=%%V
         if not "!INSTALLED!"=="%%B" (
-            "%PYTHON_DIR%\python.exe" -m pip install "%%A==%%B" --quiet 2>nul
+            "%PYTHON_DIR%/python.exe" -m pip install "%%A==%%B" --quiet 2>nul
             echo %YELLOW%[UPDATED]%RESET% %%A  !INSTALLED! ^> %%B
         )
     )
@@ -189,7 +189,7 @@ for %%P in (comfyui-frontend-package comfyui-workflow-templates comfyui-embedded
 set "DISPLAY_PARAMS=!PARAMS:--=!"
 echo %GREEN%[INFO]%RESET% [comfyui-rocm] %CYAN%!VERSION!%RESET% starting with: [ %CYAN%!DISPLAY_PARAMS!%RESET% ]
 echo.
-"%PYTHON_DIR%\python.exe" main.py !PARAMS! %*
+"%PYTHON_DIR%/python.exe" main.py !PARAMS! %*
 set "LAUNCH_EXIT=!ERRORLEVEL!"
 popd
 

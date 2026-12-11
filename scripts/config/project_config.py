@@ -289,15 +289,15 @@ VULKAN_SDK_DIR = WINDOWS_DATA_DIR / "VulkanSDK" / "1.4.357.0"
 # Each binding reads an env override first so a tester's machine stops being baked into code.
 # The .env file loads at import, so these can live there alongside HF_TOKEN.
 AMD_ROCM_PROGRAM_ROOT = Path(
-    os.environ.get("AMD_ROCM_ROOT") or (r"C:\Program Files\AMD\ROCm" if IS_WINDOWS else "/opt/rocm")
+    os.environ.get("AMD_ROCM_ROOT") or ("C:/Program Files/AMD/ROCm" if IS_WINDOWS else "/opt/rocm")
 )
 VSWHERE_EXE = Path(
-    os.environ.get("VSWHERE_PATH") or r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
+    os.environ.get("VSWHERE_PATH") or "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
 )
-WINDOWS_KITS_ROOT = Path(os.environ.get("WINDOWS_KITS_ROOT") or r"C:\Program Files (x86)\Windows Kits\10")
+WINDOWS_KITS_ROOT = Path(os.environ.get("WINDOWS_KITS_ROOT") or "C:/Program Files (x86)/Windows Kits/10")
 WINDOWS_SDK_VERSION = os.environ.get("WINDOWS_SDK_VERSION") or "10.0.26100.0"
 VS_BUILDTOOLS_ROOT = Path(
-    os.environ.get("VS_BUILDTOOLS_ROOT") or r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools"
+    os.environ.get("VS_BUILDTOOLS_ROOT") or "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools"
 )
 MSVC_VERSION = os.environ.get("MSVC_VERSION") or "14.44.35207"
 MSVC_ROOT = Path(os.environ.get("MSVC_ROOT") or VS_BUILDTOOLS_ROOT / "VC" / "Tools" / "MSVC" / MSVC_VERSION)
