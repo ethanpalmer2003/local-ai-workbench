@@ -1,13 +1,14 @@
 """Shared launcher plumbing.
 
-- Shared launcher plumbing: process spawning, the Windows kill-on-close job
-  object, GPU telemetry triggers, and CLI arg building.
+- Shared launcher plumbing: process spawning, kill-on-close ownership,
+  GPU telemetry triggers, and CLI arg building.
 """
 
 import contextlib
 import ctypes
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -223,6 +224,15 @@ def wait_for_backend(
 
 
 def _pid_alive(pid: int) -> bool:
+    if sys.platform != "win32":
+        if not psutil.pid_exists(pid):
+            return False
+        try:
+            return psutil.Process(pid).status() != psutil.STATUS_ZOMBIE
+        except psutil.NoSuchProcess:
+            return False
+        except psutil.Error:
+            return True
     handle = _kernel32.OpenProcess(_PROCESS_QUERY_LIMITED, False, pid)
     if not handle:
         return False
@@ -321,12 +331,12 @@ def descendant_pids(pid: int) -> set[int]:
 def sweep_escaped_children(ports: int | list[int], since: float | None, known: set[int] | None = None) -> list[int]:
     """Kill listeners on `ports` that started at or after `since`.
 
-    - A descendant launched with CREATE_NEW_CONSOLE escapes `taskkill /T`, so the
+    - A descendant in its own console or session escapes a tree kill, so the
       tree kill cannot reach it. The port it holds is the only reliable handle
     - `since` is the create time of the process we just killed: anything older
       predates this run and is left alone, so a user's own server is never taken
     """
-    if sys.platform != "win32" or since is None:
+    if since is None:
         return []
     targets = [ports] if isinstance(ports, int) else list(ports)
     killed: list[int] = []
@@ -345,23 +355,52 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
     return killed
 
 
+def _kill_tree_posix(pid: int, known: set[int]) -> None:
+    """Kill a POSIX tree by process group when pid leads one, else by the sampled descendants.
+
+    The group kill also reaches grandchildren whose intermediate parent already
+    died and which a tree walk can no longer see. Absent group primitives (a
+    patched platform on Windows) fall through to the per-pid kills.
+    """
+    sigkill = getattr(signal, "SIGKILL", 9)
+    killpg = getattr(os, "killpg", None)
+    getpgid = getattr(os, "getpgid", None)
+    if killpg is not None and getpgid is not None:
+        try:
+            if getpgid(pid) == pid:
+                killpg(pid, sigkill)
+                return
+        except OSError:
+            pass
+    for child_pid in sorted(known, reverse=True):
+        with contextlib.suppress(OSError):
+            os.kill(child_pid, sigkill)
+    with contextlib.suppress(OSError):
+        os.kill(pid, sigkill)
+
+
 def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
     """Force-kill pid and its full descendant tree.
 
     - Used for explicit shutdown (e.g. Ctrl+C)
-    - The Job Object above is the backstop for cases where this code never
-      runs at all
+    - On Windows the Job Object above is the backstop for cases where this
+      code never runs at all
     - taskkill reports access denied on stderr while still exiting, so the
       pid is re-read afterwards. A refused kill falls back to a direct
       TerminateProcess instead of leaving an orphan holding the port and VRAM
     - ports: also sweep these service ports for descendants that escaped the
-      tree (a CREATE_NEW_CONSOLE child cannot be reached by taskkill /T).
+      tree (a child in its own console or session escapes a tree kill)
     """
-    if sys.platform != "win32":
-        return
-
     started = process_start_time(pid)
     known = descendant_pids(pid)
+
+    if sys.platform != "win32":
+        _kill_tree_posix(pid, known)
+        if ports:
+            sweep_escaped_children(ports, started, known)
+        if _pid_alive(pid):
+            print(f"[launcher] WARN: pid {pid} survived the kill")
+        return
 
     result = subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, text=True, check=False)
     detail = f"{result.stdout or ''}{result.stderr or ''}".strip()
@@ -511,10 +550,9 @@ def launch_process(
       modes mirror them through PowerShell Tee-Object in their own window
     - the child's TEMP/TMP/TMPDIR point inside the project, so a sandboxed
       shell that denies the system temp directory cannot abort the child
-    - bind_job: an owned launch joins the launcher's kill-on-close job even in
-      SPLIT_INDEPENDENT, so a descendant spawned after the kill snapshot cannot
-      escape. Leave it off for services the user starts and expects to outlive
-      the launcher.
+    - bind_job: an owned launch is bound to the launcher even in
+      SPLIT_INDEPENDENT, so it is stopped with the launcher's services. Leave
+      it off for services the user starts and expects to outlive the launcher.
     """
     resolved = _launch_mode(mode)
     full_cmd = [*cmd, *(extra_args or [])]
@@ -522,6 +560,9 @@ def launch_process(
 
     vram_before = get_gpu_memory_snapshot() if report_vram else None
     new_console = sys.platform == "win32" and resolved != ConsoleTerminalLaunchMode.MERGE
+    # the POSIX counterpart of a new console: split modes lead their own session
+    #   and process group, which is also what the group kill later targets
+    separate_session = sys.platform != "win32" and resolved != ConsoleTerminalLaunchMode.MERGE
 
     cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
     prune_stale_temp()
@@ -534,13 +575,13 @@ def launch_process(
         if resolved == ConsoleTerminalLaunchMode.MERGE and log_file:
             capture = stack.enter_context(open(log_file, "w", encoding="utf-8"))
         output, error_output = _merge_streams(resolved, capture)
+        session_kwargs: dict[str, Any] = (
+            {"start_new_session": True}
+            if separate_session
+            else {"creationflags": subprocess.CREATE_NEW_CONSOLE if new_console else 0}
+        )
         proc = subprocess.Popen(
-            launch_cmd,
-            cwd=cwd,
-            env=child_env,
-            stdout=output,
-            stderr=error_output,
-            creationflags=subprocess.CREATE_NEW_CONSOLE if new_console else 0,
+            launch_cmd, cwd=cwd, env=child_env, stdout=output, stderr=error_output, **session_kwargs
         )
 
     _bind_job(proc, resolved, bind_job)
@@ -558,7 +599,17 @@ def launch_module(
 
 
 def _listening_pids(targets: set[str]) -> list[tuple[str, str]]:
-    """(port, pid) for every listener netstat reports on one of `targets`."""
+    """(port, pid) for every listener on one of `targets`, from netstat on Windows and psutil elsewhere."""
+    if sys.platform != "win32":
+        found = []
+        for connection in psutil.net_connections(kind="inet"):
+            if connection.pid is None or not connection.laddr:
+                continue
+            if connection.type != socket.SOCK_STREAM or connection.status != psutil.CONN_LISTEN:
+                continue
+            if str(connection.laddr.port) in targets:
+                found.append((str(connection.laddr.port), str(connection.pid)))
+        return found
     result = subprocess.run(["netstat", "-ano"], capture_output=True, text=True, check=False)
     return [
         (line.split()[1].rsplit(":", 1)[-1], line.split()[-1])
@@ -572,12 +623,12 @@ def listening_process_ids(port: int) -> list[int]:
 
 
 def kill_processes_on_ports(ports: int | list[int]) -> None:
-    if sys.platform != "win32":
-        return
-
     targets = {str(port) for port in ([ports] if isinstance(ports, int) else ports)}
 
     for pid in {pid for _, pid in _listening_pids(targets)}:
+        if sys.platform != "win32":
+            kill_process_tree(int(pid))
+            continue
         _ = subprocess.run(["taskkill", "/F", "/PID", pid], capture_output=True, check=False)
         if _pid_alive(int(pid)):
             handle = _kernel32.OpenProcess(_PROCESS_TERMINATE, False, int(pid))
@@ -587,9 +638,9 @@ def kill_processes_on_ports(ports: int | list[int]) -> None:
                 finally:
                     _kernel32.CloseHandle(handle)
 
-    # taskkill reports access denied on stderr while still exiting for the
-    #   caller, so the port has to be re-read: claiming a clear that did not
-    #   happen sends the next launch into a silent port share
+    # a refused kill can still exit cleanly for the caller, so the port has to
+    #   be re-read: claiming a clear that did not happen sends the next launch
+    #   into a silent port share
     still = {port for port, _ in _listening_pids(targets)}
     for port in sorted(targets):
         if port in still:
@@ -612,11 +663,9 @@ def describe_process(pid: int) -> str:
 def kill_owned_processes_on_ports(ports: int | list[int], owned_pids: set[int] | list[int]) -> None:
     """Stop listeners only when this run spawned them. Refuse unowned ones.
 
-    Tests must never taskkill a server the user started (for example a Pi or
+    Tests must never stop a server the user started (for example a Pi or
     Strata session). Unknown listeners are left running and reported.
     """
-    if sys.platform != "win32":
-        return
     owned = {int(pid) for pid in owned_pids}
     targets = [ports] if isinstance(ports, int) else list(ports)
     refused: list[str] = []

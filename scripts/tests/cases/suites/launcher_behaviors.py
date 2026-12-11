@@ -148,6 +148,21 @@ class LauncherBehaviors(unittest.TestCase):
         }
         self.assertFalse(shutdown.is_agent_process(audio, roots))
 
+    def test_service_shutdown_terminate_reports_killed_and_survived(self):
+        from scripts.launchers import kill_all_services as shutdown
+
+        candidate = {4242: shutdown.Listener("svc", {("TCP", 9931)})}
+        for alive, marker in ((False, "[KILLED]"), (True, "[FAIL]")):
+            with (
+                self.subTest(alive=alive),
+                patch.object(shutdown.launch_util, "kill_process_tree") as kill,
+                patch.object(shutdown, "_still_running", return_value=alive),
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                shutdown.terminate(candidate)
+            kill.assert_called_once_with(4242)
+            self.assertIn(marker, output.getvalue())
+
     def test_new_terminals_apply_supplied_title_with_safe_powershell_quoting(self):
         for log_file in (None, "C:/logs/it's audio.log"):
             with (

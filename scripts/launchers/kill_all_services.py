@@ -1,9 +1,7 @@
 r"""Stop checkout-owned processes listening on project service ports."""
 
 import argparse
-import os
 import socket
-import subprocess
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 from pathlib import Path
@@ -12,6 +10,7 @@ from typing import NamedTuple
 import psutil
 
 from scripts.config import project_config as project_cfg
+from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.execution_context import execution_context
 from scripts.shared import consent
@@ -20,7 +19,7 @@ ROOT = project_cfg.BASE_DIR.resolve()
 EXTRA_SERVICE_PORTS = {5551, 8080, 8188}  # Kobold RPC, Strata config, ComfyUI default.
 # Only interpreter/runtime wrappers can run project code while living outside
 #   the checkout. A document argument in a third-party app is not ownership.
-PROJECT_RUNTIMES = {"python.exe", "pythonw.exe", "node.exe", "uv.exe"}
+PROJECT_RUNTIMES = {project_cfg.exe_name(name).casefold() for name in ("python", "pythonw", "node", "uv")}
 AGENT_MARKERS = (
     "coding_agents",
     "command-code",
@@ -127,9 +126,9 @@ def in_workspace(value: str | None) -> bool:
         Path(value).resolve().relative_to(ROOT)
         return True
     except (OSError, RuntimeError, ValueError):
-        root = str(ROOT).replace("/", "\\").rstrip("\\").casefold()
-        text = value.strip('"').replace("/", "\\").casefold()
-        return root + "\\" in text
+        root = str(ROOT).replace("\\", "/").rstrip("/").casefold()
+        text = value.strip('"').replace("\\", "/").casefold()
+        return root + "/" in text
 
 
 def listener_map() -> ListenerMap:
@@ -245,15 +244,22 @@ def collect_candidates(
     return CandidateScan(candidates, unknown)
 
 
+def _still_running(pid: int) -> bool:
+    try:
+        process = psutil.Process(pid)
+        return process.is_running() and process.status() != psutil.STATUS_ZOMBIE
+    except psutil.Error:
+        return False
+
+
 def terminate(candidates: dict[int, Listener]) -> None:
     for pid, listener in sorted(candidates.items()):
         detail = format_ports(listener.ports)
-        result = subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, text=True, check=False)
-        if result.returncode == 0:
-            print(f"[KILLED] {listener.name} PID {pid} · {detail}")
+        launch_util.kill_process_tree(pid)
+        if _still_running(pid):
+            print(f"[FAIL] {listener.name} PID {pid} · {detail}")
         else:
-            message = (result.stderr or result.stdout).strip().splitlines()
-            print(f"[FAIL] {listener.name} PID {pid} · {detail}" + (f" · {message[-1]}" if message else ""))
+            print(f"[KILLED] {listener.name} PID {pid} · {detail}")
 
 
 def remaining_listeners(args: argparse.Namespace, roots: list[Path], keep_ports: set[int]) -> RemainingMap:
@@ -301,9 +307,6 @@ def report_remaining(ports: list[int], remaining: RemainingMap, unknown: Ports) 
 
 def main() -> int:
     args = parse_args()
-    if os.name != "nt":
-        print("[FAIL] This shutdown launcher supports Windows only.")
-        return 2
     context_failure = report_context()
     if context_failure is not None:
         return context_failure

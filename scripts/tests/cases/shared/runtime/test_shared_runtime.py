@@ -3,11 +3,15 @@
 import contextlib
 import ctypes
 import io
+import socket
 import unittest
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
+import psutil
 
 from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
@@ -87,6 +91,106 @@ class OwnedLaunchTests(unittest.TestCase):
 
     def test_a_user_launched_service_is_left_out_of_the_job(self):
         self.assertFalse(self._launch(False).called)
+
+
+class PosixProcessTests(unittest.TestCase):
+    """POSIX branches reached by patching the platform, so they run on any host."""
+
+    def test_posix_tree_kill_uses_the_group_when_pid_leads_it(self):
+        from scripts.launchers import launch_util
+
+        with (
+            patch.object(launch_util.sys, "platform", "linux"),
+            patch.object(launch_util, "process_start_time", return_value=100.0),
+            patch.object(launch_util, "descendant_pids", return_value={4300}),
+            patch.object(launch_util.os, "getpgid", return_value=4242, create=True),
+            patch.object(launch_util.os, "killpg", create=True) as killpg,
+            patch.object(launch_util.os, "kill") as kill,
+            patch.object(launch_util, "_pid_alive", return_value=False),
+        ):
+            launch_util.kill_process_tree(4242)
+        killpg.assert_called_once_with(4242, 9)
+        kill.assert_not_called()
+
+    def test_posix_tree_kill_walks_descendants_without_a_group(self):
+        from scripts.launchers import launch_util
+
+        with (
+            patch.object(launch_util.sys, "platform", "linux"),
+            patch.object(launch_util, "process_start_time", return_value=100.0),
+            patch.object(launch_util, "descendant_pids", return_value={4300, 4301}),
+            patch.object(launch_util.os, "getpgid", return_value=1, create=True),
+            patch.object(launch_util.os, "killpg", create=True) as killpg,
+            patch.object(launch_util.os, "kill") as kill,
+            patch.object(launch_util, "_pid_alive", return_value=False),
+        ):
+            launch_util.kill_process_tree(4242)
+        killpg.assert_not_called()
+        self.assertEqual([call.args for call in kill.call_args_list], [(4301, 9), (4300, 9), (4242, 9)])
+
+    def test_posix_owned_port_kill_refuses_unowned_listeners(self):
+        from scripts.launchers import launch_util
+
+        with (
+            patch.object(launch_util.sys, "platform", "linux"),
+            patch.object(launch_util, "listening_process_ids", return_value=[4242]),
+            patch.object(launch_util, "describe_process", return_value="svc"),
+            patch.object(launch_util, "kill_process_tree") as kill,
+            self.assertRaisesRegex(RuntimeError, "unowned listeners"),
+        ):
+            launch_util.kill_owned_processes_on_ports([18501], owned_pids=set())
+        kill.assert_not_called()
+
+    def test_posix_owned_port_kill_stops_only_owned_pids(self):
+        from scripts.launchers import launch_util
+
+        with (
+            patch.object(launch_util.sys, "platform", "linux"),
+            patch.object(launch_util, "listening_process_ids", return_value=[4242]),
+            patch.object(launch_util, "kill_process_tree") as kill,
+        ):
+            launch_util.kill_owned_processes_on_ports([9931], owned_pids={4242})
+        kill.assert_called_once_with(4242, ports=9931)
+
+    def test_posix_split_launch_starts_a_new_session_and_merge_does_not(self):
+        from scripts.launchers import launch_util
+
+        for mode, expected in (("split-dependent", True), ("merge", False)):
+            with (
+                self.subTest(mode=mode),
+                patch.object(launch_util.sys, "platform", "linux"),
+                patch.object(launch_util.subprocess, "Popen", return_value=running_process(pid=4242)) as spawn,
+                patch.object(launch_util, "_clear_requested_ports"),
+                patch.object(launch_util, "get_gpu_memory_snapshot"),
+                patch.object(launch_util, "_child_environment", return_value={}),
+                patch.object(launch_util, "assign_process_to_job"),
+                patch.object(launch_util, "prune_stale_temp"),
+            ):
+                launch_util.launch_process(["exe"], "title", mode=mode)
+            self.assertEqual(spawn.call_args.kwargs.get("start_new_session", False), expected)
+            if expected:
+                self.assertNotIn("creationflags", spawn.call_args.kwargs)
+
+    def test_posix_listening_pids_reads_psutil_connections(self):
+        from scripts.launchers import launch_util
+
+        connections = [
+            SimpleNamespace(
+                pid=4242, type=socket.SOCK_STREAM, status=psutil.CONN_LISTEN, laddr=SimpleNamespace(port=9931)
+            ),
+            SimpleNamespace(pid=4300, type=socket.SOCK_STREAM, status="ESTABLISHED", laddr=SimpleNamespace(port=9931)),
+            SimpleNamespace(
+                pid=None, type=socket.SOCK_STREAM, status=psutil.CONN_LISTEN, laddr=SimpleNamespace(port=9931)
+            ),
+            SimpleNamespace(
+                pid=4400, type=socket.SOCK_DGRAM, status=psutil.CONN_NONE, laddr=SimpleNamespace(port=9931)
+            ),
+        ]
+        with (
+            patch.object(launch_util.sys, "platform", "linux"),
+            patch.object(launch_util.psutil, "net_connections", return_value=connections),
+        ):
+            self.assertEqual(launch_util._listening_pids({"9931"}), [("9931", "4242")])
 
 
 class ExitReportTests(unittest.TestCase):
