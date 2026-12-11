@@ -98,6 +98,7 @@ class NgramWorkloads(unittest.TestCase):
         source = benchmark.source_block(9000)
         expected = source.replace("negative amount", "invalid amount")
         self.assertTrue(benchmark.rewrite_correct(expected, expected))
+        self.assertTrue(benchmark.rewrite_correct(expected + "\nI changed the message.\n" + expected, expected))
         self.assertFalse(benchmark.rewrite_correct(source, expected))
         self.assertFalse(benchmark.rewrite_correct(expected + benchmark.source_block(9001), expected))
         self.assertFalse(benchmark.rewrite_correct("not python !", expected))

@@ -94,22 +94,36 @@ def first_parsable_block(content: str) -> str | None:
     """The code the model wrote, without an echoed instruction above it or prose after it.
 
     A raw completion repeats the prompt and then rambles, so the answer is read as: skip leading
-    non-code lines, take the longest run that parses, and refuse when a further top-level block follows
-    it. Refusing the second block keeps an appended extra function a wrong answer.
+    non-code lines, take the longest run that parses, and refuse when a different top-level block
+    follows it. Refusing a different second block keeps an appended extra function a wrong answer.
+    An exact repetition of the same block is the same answer repeated, so it still counts.
     """
     lines = content.strip().splitlines()
-    for start in range(len(lines)):
-        if not CODE_START.match(lines[start]):
-            continue
+
+    def parsable_from(start: int) -> tuple[str, int] | None:
         for end in range(len(lines), start, -1):
             block = "\n".join(lines[start:end]).rstrip()
             try:
                 ast.parse(block)
             except SyntaxError:
                 continue
-            if any(CODE_START.match(line) for line in lines[end:]):
-                return None
+            return block, end
+        return None
+
+    for start in range(len(lines)):
+        if not CODE_START.match(lines[start]):
+            continue
+        found = parsable_from(start)
+        if found is None:
+            continue
+        block, end = found
+        following = next((index for index in range(end, len(lines)) if CODE_START.match(lines[index])), None)
+        if following is None:
             return block
+        repeated = parsable_from(following)
+        if repeated is not None and ast.dump(ast.parse(repeated[0])) == ast.dump(ast.parse(block)):
+            return block
+        return None
     return None
 
 
@@ -288,6 +302,13 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--context-tokens", type=int, default=1024)
     parser.add_argument("--output-tokens", type=int, default=128)
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=600,
+        help="Per-request timeout in seconds. Long-context prompts need more: prefill here runs about 163 tokens/s, "
+        "so a 130k-token prompt needs roughly 900 s before decode starts",
+    )
     parser.add_argument("--candidates", nargs="+", choices=[candidate.name for candidate in CANDIDATES])
     parser.add_argument("--profile", default="inkling", help="llama.cpp profile to run under")
     # a profile is a model contract. The build is the engine, so the two are chosen apart
@@ -295,7 +316,7 @@ def main() -> None:
     parser.add_argument("--mtp-depths", nargs="+", type=int, help="sweep spec-draft-n-max over these depths")
     parser.add_argument("--mtp-p-mins", nargs="+", type=float, help="sweep spec-draft-p-min over these gates")
     args = parser.parse_args()
-    settings = Settings(args.repeats, args.context_tokens, args.output_tokens)
+    settings = Settings(args.repeats, args.context_tokens, args.output_tokens, args.timeout)
     if args.mtp_depths or args.mtp_p_mins:
         depths = args.mtp_depths or [2]
         gates = args.mtp_p_mins or [0.0]
