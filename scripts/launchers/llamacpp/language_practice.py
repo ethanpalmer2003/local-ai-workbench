@@ -1,5 +1,6 @@
 """Language practice with llama.cpp chat and independent ASR/TTS services."""
 
+import os
 import subprocess
 import sys
 from typing import Any
@@ -10,6 +11,7 @@ from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.llamacpp import gemma_audio
 from scripts.launchers.asr.shared import practice_models, workspace
+from scripts.launchers.asr.shared.practice_runtime import COMFYUI_PORT
 from scripts.launchers.audiocpp import model_management
 from scripts.launchers.llamacpp import chat_models
 from scripts.launchers.shared.services import native
@@ -63,6 +65,41 @@ def start_image():
     )
 
 
+def start_comfyui():
+    """The ComfyUI service: reuse a healthy server, otherwise start it headless on its default port."""
+    comfy = project_cfg.COMFYUI_ROCM_DIR
+    candidates = (
+        comfy / "python_env" / project_cfg.exe_name("python"),
+        comfy / "python_env" / "bin" / project_cfg.exe_name("python"),
+        comfy / "venv" / ("Scripts" if project_cfg.IS_WINDOWS else "bin") / project_cfg.exe_name("python"),
+    )
+    python = next((candidate for candidate in candidates if candidate.is_file()), None)
+    if python is None:
+        raise FileNotFoundError(f"ComfyUI python missing under {comfy}")
+    env = dict(os.environ)
+    venv_bin = python.parent / ("Scripts" if project_cfg.IS_WINDOWS else "bin")
+    env["PATH"] = str(python.parent) + os.pathsep + str(venv_bin) + os.pathsep + env.get("PATH", "")
+    env["PYTORCH_TUNABLEOP_CACHE_DIR"] = str(comfy / "tunableop-cache")
+    env["TRITON_CACHE_DIR"] = str(comfy / "triton-cache")
+    subprocess.run([str(python), "-m", "rocm_sdk", "init"], cwd=str(comfy), env=env, capture_output=True, check=True)
+    sdk = subprocess.check_output(
+        [str(python), "-m", "rocm_sdk", "path", "--root"], cwd=str(comfy), env=env, text=True
+    ).strip()
+    env.update(HIP_PATH=sdk, ROCM_PATH=sdk)
+    command = [str(python), "main.py", "--listen", "127.0.0.1", "--port", str(COMFYUI_PORT), "--disable-auto-launch"]
+    return native.start_server(
+        command,
+        (comfy / "main.py", python),
+        COMFYUI_PORT,
+        "ComfyUI",
+        lambda: launch_util.port_listening(COMFYUI_PORT),
+        lambda: native.matches(command),
+        env=env,
+        component_key="comfyui",
+        cwd=str(comfy),
+    )
+
+
 def start_tts():
     """Legacy opt-in smoke entry. Production stages use the lifecycle manager."""
 
@@ -74,7 +111,7 @@ def start_tts():
 
 def main() -> None:
 
-    workspace.main(start_chat, start_image)
+    workspace.main(start_chat, start_image, start_comfyui)
 
 
 if __name__ == "__main__":

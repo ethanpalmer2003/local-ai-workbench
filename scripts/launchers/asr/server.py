@@ -9,10 +9,11 @@ from http.server import ThreadingHTTPServer
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
+from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector
-from scripts.launchers.asr.shared import delivery, http_api, lifecycle_http, practice_models
+from scripts.launchers.asr.shared import comfyui_generation, delivery, http_api, lifecycle_http, practice_models
 from scripts.launchers.asr.shared.practice_selection import Selection
 from scripts.launchers.asr.shared.streaming import live
 from scripts.launchers.llamacpp import speech_ui
@@ -91,6 +92,11 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             type(self).restart_requested = True
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return True
+        if path == "/workspace/generate":
+            if method != "POST":
+                send_json_error(self, 405, "Use POST", "invalid_request_error")
+                return True
+            return self._generate()
         if method == "GET" and path == "/":
             http_api.static_get(self, "/practice", selected_engine, "llama.cpp", True)
             return True
@@ -98,6 +104,25 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             lifecycle_http.route(self, method, path, self.runtime, self.sessions)
             or delivery.route(self, method, path, self.controls)
         )
+
+    def _generate(self) -> bool:
+        url = self.runtime.comfyui_url() if hasattr(self.runtime, "comfyui_url") else None
+        if not url:
+            send_json_error(self, 503, "ComfyUI generation is not part of this workspace", "service_start_error")
+            return True
+        try:
+            body = json.loads(read_request_body(self))
+            if not isinstance(body, dict):
+                raise ValueError("Generation request must be a JSON object")
+            with self.runtime.lifecycle.use("comfyui", "request"):
+                value = comfyui_generation.generate(
+                    url, body, cfg.SDCPP_OUTPUT_DIR.parent / "comfyui", project_cfg.OUTPUT_DIR / "video" / "comfyui"
+                )
+        except ValueError as error:
+            send_json_error(self, 400, str(error), "invalid_request_error")
+            return True
+        send_bytes(self, 200, json.dumps(value).encode(), "application/json")
+        return True
 
     def _practice_models(self, method: str, path: str) -> bool:
         if path != "/practice/models" or not self.controls:

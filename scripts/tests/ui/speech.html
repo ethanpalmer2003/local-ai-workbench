@@ -175,12 +175,15 @@
       </fieldset>
     <fieldset id="image-choice"><legend>Image <button type="button" class="lifecycle-toggle" id="load-image" hidden>Load</button><span id="residency-image" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading image...</span></legend>
       <label class="model-option">Runtime<div class="framework-display">sd.cpp</div></label>
+      <label>Backend<select id="image-backend"><option value="sdcpp">sd.cpp image</option><option value="comfyui-image">ComfyUI image (Nova3D)</option><option value="comfyui-video">ComfyUI video (LTX)</option></select></label>
       <label>Prompt<textarea id="image-prompt" rows="3" placeholder="Describe the image"></textarea></label>
       <label>Width<input id="image-width" type="number" min="64" step="64" placeholder="Server default"></label>
       <label>Height<input id="image-height" type="number" min="64" step="64" placeholder="Server default"></label>
       <label>Steps<input id="image-steps" type="number" min="1" placeholder="Server default"></label>
       <label>Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Server default"></label>
       <label>Seed<input id="image-seed" type="number" min="0" placeholder="Server default"></label>
+      <label>Duration (s)<input id="image-seconds" type="number" min="1" step="0.5" placeholder="Workflow default"></label>
+      <label>FPS<input id="image-fps" type="number" min="1" placeholder="Workflow default"></label>
       <button type="button" id="image-generate">Generate image</button></fieldset>
   </div>
   <p id="lifecycle-note" class="hint test-only"></p>
@@ -269,7 +272,7 @@
       </div>
     </div>
   </form>
-  <figure id="image-result-figure" hidden><img id="image-result" alt="Generated image"><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
+  <figure id="image-result-figure" hidden><img id="image-result" alt="Generated image"><video id="generation-video" controls hidden></video><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
   </main>
   <div class="test-only">
   <details id="measurements"><summary>Measurements</summary><p class="hint">Server times split startup, model loading and requests. Browser times include network; ASR includes capture/VAD.</p>

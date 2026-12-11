@@ -18,9 +18,11 @@ from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.runtime.execution_context import execution_context
 
 
-def run_session(args, controls, start_chat, start_image=None, image_mode="on-demand") -> bool:
+def run_session(args, controls, start_chat, start_image=None, image_mode="on-demand", start_comfyui=None) -> bool:
 
-    runtime = PracticeRuntime(controls, start_chat, execution_context(), args.no_tts, start_image, image_mode)
+    runtime = PracticeRuntime(
+        controls, start_chat, execution_context(), args.no_tts, start_image, image_mode, start_comfyui
+    )
     try:
 
         def on_server(_server):
@@ -61,7 +63,7 @@ def _saved_engine(requested: str) -> tuple[cfg.AsrStartupEngine, str | None]:
         return engine, note
 
 
-def main(start_chat, start_image=None) -> None:
+def main(start_chat, start_image=None, start_comfyui=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--transcription-engine",
@@ -115,7 +117,9 @@ def main(start_chat, start_image=None) -> None:
         controls.error = f"{controls.error}; {engine_error}" if controls.error else engine_error
     practice_models.active_tts_id = controls.tts
     try:
-        restart = run_session(args, controls, start_chat, start_image, args.image_mode or cfg.LANGUAGE_PRACTICE.image)
+        restart = run_session(
+            args, controls, start_chat, start_image, args.image_mode or cfg.LANGUAGE_PRACTICE.image, start_comfyui
+        )
     except KeyboardInterrupt:
         return
     if restart:

@@ -137,6 +137,40 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(forwarded[2], "http://127.0.0.1:1234/v1/images/generations")
         self.assertFalse(any(key.lower() == "origin" for key in forwarded[3]))
 
+    def test_the_comfyui_graphs_carry_the_workspace_prompt(self):
+        from pathlib import Path as _Path
+
+        from scripts.launchers.asr.shared import comfyui_generation
+
+        image = comfyui_generation.image_graph({"prompt": "a lighthouse", "width": 512})
+        self.assertEqual(image["1"]["inputs"]["ckpt_name"], _Path(cfg.SDCPP_MODELS["nova3d-q4"]).name)
+        self.assertIn("a lighthouse", image["2"]["inputs"]["text"])
+        self.assertEqual(image["4"]["inputs"]["width"], 512)
+        video = comfyui_generation.video_graph({"prompt": "waves rolling in", "seconds": 5})
+        self.assertIn("waves rolling in", json.dumps(video))
+        self.assertTrue(any(node["class_type"] == "SaveVideo" for node in video.values()))
+
+    def test_the_comfyui_service_joins_the_lifecycle_only_when_supplied(self):
+        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
+        from scripts.launchers.asr.shared.practice_selection import Selection
+
+        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        runtime = PracticeRuntime.__new__(PracticeRuntime)
+        runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
+        runtime.start_image = None
+        runtime.image_mode = "on-demand"
+        runtime.start_comfyui = None
+        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
+            plain = runtime.build()
+        self.assertNotIn("comfyui", plain.groups)
+        runtime.start_comfyui = Mock()
+        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
+            with_comfyui = runtime.build()
+        self.assertEqual(with_comfyui.groups["comfyui"], "comfyui")
+        self.assertIsNotNone(runtime.comfyui_url())
+        runtime.image_mode = "off"
+        self.assertIsNone(runtime.comfyui_url())
+
     def test_image_off_mode_keeps_the_service_out_of_the_lifecycle(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
         from scripts.launchers.asr.shared.practice_selection import Selection

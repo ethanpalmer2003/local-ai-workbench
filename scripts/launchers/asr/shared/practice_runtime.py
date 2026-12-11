@@ -24,6 +24,9 @@ from scripts.launchers.shared.services.service_lifecycle import Service, Service
 #   and voice transforms, and the per-model defaults. Nothing else serves TTS.
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
 
+# ComfyUI's own default port, named once for the starter and the generation endpoint
+COMFYUI_PORT = 8188
+
 
 def start_tts_proxy() -> subprocess.Popen[Any] | None:
     """The one TTS service: reuse a healthy proxy, otherwise start it."""
@@ -49,11 +52,13 @@ class PracticeRuntime:
         no_tts: bool = False,
         start_image: Callable[[], Any] | None = None,
         image_mode: str = "on-demand",
+        start_comfyui: Callable[[], Any] | None = None,
     ):
         self.controls, self.start_chat, self.context = controls, start_chat, context
         self.no_tts = no_tts
         self.start_image = start_image
         self.image_mode = image_mode
+        self.start_comfyui = start_comfyui
         folder = project_cfg.component("asr/shared").logs_dir
         folder.mkdir(parents=True, exist_ok=True)
         self.log = folder / f"practice-lifecycle-{time.time_ns()}.jsonl"
@@ -106,17 +111,26 @@ class PracticeRuntime:
         }
         groups = {"asr": "audio" if shared else "asr", "tts": "tts", "llm": "asr" if gemma else "llm"}
         models = {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name}
+        image_off = getattr(self, "image_mode", "on-demand") == "off"
         start_image = self.start_image
-        if start_image is not None and getattr(self, "image_mode", "on-demand") != "off":
+        if start_image is not None and not image_off:
             services["image"] = Service(start_image)
             groups["image"] = "image"
             models["image"] = cfg.SDCPP_SERVICE.model
+        start_comfyui = getattr(self, "start_comfyui", None)
+        if start_comfyui is not None and not image_off:
+            services["comfyui"] = Service(start_comfyui)
+            groups["comfyui"] = "comfyui"
+            models["comfyui"] = "ComfyUI"
         return ServiceLifecycle(services, groups, self.save, models)
 
     def preload_image(self):
-        """Permanent image mode: load alongside the workspace at startup instead of on first request."""
-        if getattr(self, "image_mode", "on-demand") == "with" and getattr(self, "start_image", None) is not None:
-            self.lifecycle.ensure("image")
+        """Permanent image mode: load generation services alongside the workspace instead of on first request."""
+        if getattr(self, "image_mode", "on-demand") != "with":
+            return
+        for stage in ("image", "comfyui"):
+            if stage in self.lifecycle.groups:
+                self.lifecycle.ensure(stage)
 
     def stage_for(self, method, path):
         if method != "POST":
@@ -141,6 +155,11 @@ class PracticeRuntime:
         if stage == "tts" and self.no_tts:
             raise ValueError("TTS is disabled by --no-tts")
         self.lifecycle.ensure(stage)
+
+    def comfyui_url(self):
+        if getattr(self, "start_comfyui", None) is None or getattr(self, "image_mode", "on-demand") == "off":
+            return None
+        return f"http://127.0.0.1:{COMFYUI_PORT}"
 
     def image_url(self):
         if getattr(self, "start_image", None) is None or getattr(self, "image_mode", "on-demand") == "off":
