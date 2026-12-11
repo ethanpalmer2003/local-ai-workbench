@@ -28,6 +28,29 @@ A new family adds a row here and a constant beside its owner, and the
 | Test runner | ASR profiles | Which harness would test it | same |
 | Workflow profile | defaults and benchmarks | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_config.py](../scripts/launchers/launcher_config.py) |
 
+## Choosing where a label lives
+
+Four mechanisms carry labels here, and the choice follows what the label does rather than where it is
+convenient to write it. This matches the established split between folders and faceted metadata: a folder
+holds one exclusive value and can drive settings inheritance, while independent facets belong in fields
+with controlled vocabularies so items can be described along several dimensions at once.
+
+| Mechanism | Use it when |
+| --- | --- |
+| Folder structure | The value is exclusive (one per item), stable, and placement or settings ride on it, such as retention per outcome or component ownership. Keep the tree shallow and give the top levels to the most stable facets only. |
+| Field with a controlled vocabulary | The label describes the item and facets combine independently, or the record travels between owners. One preferred term per concept, enforced by the owner enum. |
+| Registry mapping | The label joins two owners, such as a section heading classified by what starting it needs, where neither side should restate the other. |
+| Filename or discovery convention | Tooling finds items by scanning names, as with `test_*.py` discovery and `GENERATED-` pages. The name is the lookup, so no second record may restate it. |
+
+- One facet per mechanism. A folder level that also has to encode a second independent facet is the
+  signal to move that facet into a field.
+- Derive, do not duplicate. When the same label would sit in both a folder and a field, one side derives
+  from the other and the derivation is stated once, as run outcome derives from its folder.
+- Folder names are the expensive rename, because paths live in history, links, and external state. Only
+  stable facets earn a level, and a new level must justify itself against the fields already recorded.
+- A facet field costs every author of every record. Keep facets few, fill the mandatory ones from the
+  owner where possible, and drop fields nothing filters on.
+
 ## Work queues
 
 Pending work is recorded in five places. [work_queues.py](../scripts/review/lists/work_queues.py) is the registry
