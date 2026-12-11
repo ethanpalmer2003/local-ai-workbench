@@ -25,7 +25,7 @@ def no_model_config() -> Path:
 
 def server_exe(build: str | None = None) -> Path:
     build = build or cfg.LLAMACPP_DEFAULT_BUILD
-    exe = cfg.LLAMACPP_BUILDS[build].bin_dir / "llama-server.exe"
+    exe = cfg.LLAMACPP_BUILDS[build].bin_dir / project_cfg.exe_name("llama-server")
     if not exe.is_file():
         raise FileNotFoundError(f"llama.cpp server not found: {exe}")
     return exe

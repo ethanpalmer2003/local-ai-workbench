@@ -41,7 +41,7 @@ def install_sdk(asset: shared.Asset, destination: Path, temporary: Path, exe_nam
             "pip",
             "install",
             "--python",
-            str(project_cfg.VENV_DIR / "Scripts" / "python.exe"),
+            str(project_cfg.VENV_PYTHON),
             "--target",
             str(staged),
             "--only-binary",

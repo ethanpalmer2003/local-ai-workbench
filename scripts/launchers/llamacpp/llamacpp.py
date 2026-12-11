@@ -97,7 +97,7 @@ class LlamaConfig:
         self.unsupported_server_args = build.unsupported_server_args
         # the profile names a catalog label. A CLI override may still pass a basename or a raw path
         self.model: Path = _model_path(self.profile.model)
-        self.exe: Path = self.build_dir / "llama-server.exe"
+        self.exe: Path = self.build_dir / project_cfg.exe_name("llama-server")
         self.ini_path: Path = cfg.LLAMACPP_INI_DIR / self.profile.ini
         self.skip_ini: bool = skip_ini
         self.ini_overrides: dict[str, str] = ini_overrides or {}

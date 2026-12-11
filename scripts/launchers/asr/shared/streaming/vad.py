@@ -17,7 +17,7 @@ from scripts.launchers.shared.services.process import stop_owned
 def command(settings: cfg.AudiocppVadSettings | None = None):
     settings = cfg.AUDIOCPP_VAD if settings is None else settings
     return [
-        str(project_cfg.AUDIOCPP_SERVER_EXE.with_name("audiocpp_cli.exe")),
+        str(project_cfg.AUDIOCPP_SERVER_EXE.with_name(project_cfg.exe_name("audiocpp_cli"))),
         "--family",
         "silero_vad",
         "--task",

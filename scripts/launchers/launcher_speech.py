@@ -90,7 +90,9 @@ PARAKEETCPP_V3_ASR = ResidentAsrStartupSettings("parakeetcpp-v3", 8898)
 
 @dataclass
 class WhispercppAsrStartupRequestSettings:
-    exe: Path = project_cfg.component("asr/whispercpp").framework_dir / "vulkan-build/whisper-server.exe"
+    exe: Path = (
+        project_cfg.component("asr/whispercpp").framework_dir / "vulkan-build" / project_cfg.exe_name("whisper-server")
+    )
     model: Path = model_cfg.path(model_cfg.ModelId.ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)
     port: int = 8890
     threads: int = 4
@@ -111,7 +113,7 @@ class ParakeetcppAsrStartupRequestSettings:
     threads: int = 4
 
     def executable(self, build: str) -> Path:
-        return project_cfg.component("asr/parakeetcpp").framework_dir / build / "parakeet-cli.exe"
+        return project_cfg.component("asr/parakeetcpp").framework_dir / build / project_cfg.exe_name("parakeet-cli")
 
 
 PARAKEETCPP_ASR = ParakeetcppAsrStartupRequestSettings()
@@ -129,7 +131,7 @@ class Qwen3AsrStartupRequestSettings:
 
     @property
     def exe(self) -> Path:
-        return LLAMACPP_BUILDS[self.build].bin_dir / "llama-server.exe"
+        return LLAMACPP_BUILDS[self.build].bin_dir / project_cfg.exe_name("llama-server")
 
 
 QWEN3_ASR = Qwen3AsrStartupRequestSettings()
@@ -148,7 +150,7 @@ class GemmaAudioAsrStartupRequestSettings:
 
     @property
     def exe(self) -> Path:
-        return LLAMACPP_BUILDS[self.build].bin_dir / "llama-server.exe"
+        return LLAMACPP_BUILDS[self.build].bin_dir / project_cfg.exe_name("llama-server")
 
 
 GEMMA_AUDIO_ASR = GemmaAudioAsrStartupRequestSettings()
@@ -233,7 +235,7 @@ AUDIOCPP_VAD = AudiocppVadSettings()
 
 @dataclass
 class KoboldcppStartupServiceSettings:
-    exe: Path = project_cfg.KOBOLDCPP_FRAMEWORK_DIR / "koboldcpp-nocuda.exe"
+    exe: Path = project_cfg.KOBOLDCPP_FRAMEWORK_DIR / project_cfg.exe_name("koboldcpp-nocuda")
     config: Path = project_cfg.component("koboldcpp").config_dir / "kobold_external_stack.kcpps"
     model: str = KOBOLD_CHAT.llm_model
     speech_engine: KoboldcppSpeechStartupEngine = KoboldcppSpeechStartupEngine.CONFIGURED
@@ -551,7 +553,7 @@ class LemonadeStartupServiceSettings:
 
     @property
     def exe(self) -> Path:
-        return self.framework_dir / "bin/LemonadeServer.exe"
+        return self.framework_dir / "bin" / project_cfg.exe_name("LemonadeServer")
 
 
 LEMONADE_SERVICE = LemonadeStartupServiceSettings()

@@ -45,7 +45,7 @@ def launch(
     selection, native_args = parser.parse_known_args(extra_args or [])
     cfg.SDCPP_SERVICE.model = selection.model_profile
     directory = build_dir(selection.build)
-    server_exe = str(directory / "sd-server.exe")
+    server_exe = str(directory / project_cfg.exe_name("sd-server"))
     if selection.usage_profile == "shared":
         native_args = [*shared_gpu.image_args(Path(server_exe)), *native_args]
     port = port if port is not None else cfg.SDCPP_SERVICE.port

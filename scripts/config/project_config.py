@@ -5,6 +5,7 @@
 """
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +23,12 @@ BENCHMARK_TOOLS_DIR = FRAMEWORKS_DIR / "benchmarks"
 SCRIPTS_DIR = BASE_DIR / "scripts"
 # the one environment every command runs from. Uv's default location, so no env var is needed
 VENV_DIR = BASE_DIR / ".venv"
+# the one platform detection. Executable names and the venv layout derive from these
+# here, so call sites spell a stem (``llama-server``) and never an OS suffix or folder
+IS_WINDOWS = sys.platform == "win32"
+EXE_SUFFIX = ".exe" if IS_WINDOWS else ""
+VENV_BIN_DIR = VENV_DIR / ("Scripts" if IS_WINDOWS else "bin")
+VENV_PYTHON = VENV_BIN_DIR / f"python{EXE_SUFFIX}"
 BAT_DIR = BASE_DIR / "bat"
 ENV_FILE = DATA_DIR / ".env"
 
@@ -211,6 +218,11 @@ def model_destination(key: str, filename: str) -> str:
     return (component(key).models_dir.relative_to(DATA_DIR) / filename).as_posix()
 
 
+def exe_name(stem: str) -> str:
+    """Executable file name for this OS: ``llama-server.exe`` on Windows, ``llama-server`` elsewhere."""
+    return f"{stem}{EXE_SUFFIX}"
+
+
 COMFYUI_FRAMEWORK_DIR = component("comfyui").framework_dir
 COMFYUI_ROCM_DIR = COMFYUI_FRAMEWORK_DIR / "rocm"
 COMFYUI_MODELS_DIR = component("comfyui").models_dir
@@ -224,12 +236,12 @@ AUDIOCPP_ROCM_BIN_DIR = AUDIOCPP_ROCM_DIR
 AUDIOCPP_VULKAN_DIR = AUDIOCPP_FRAMEWORK_DIR / "vulkan"
 AUDIOCPP_VULKAN_BIN_DIR = AUDIOCPP_VULKAN_DIR
 AUDIOCPP_BIN_DIR = AUDIOCPP_VULKAN_BIN_DIR
-AUDIOCPP_SERVER_EXE = AUDIOCPP_BIN_DIR / "audiocpp_server.exe"
+AUDIOCPP_SERVER_EXE = AUDIOCPP_BIN_DIR / exe_name("audiocpp_server")
 
 # --- avalon (llama.cpp fork for Qwen3.8-Flash-Next, benchmark engine) ---
 AVALON_FRAMEWORK_DIR = component("avalon").framework_dir
 AVALON_BIN_DIR = AVALON_FRAMEWORK_DIR / "build" / "bin"
-AVALON_SERVER_EXE = AVALON_BIN_DIR / "llama-server.exe"
+AVALON_SERVER_EXE = AVALON_BIN_DIR / exe_name("llama-server")
 AVALON_MODELS_DIR = component("avalon").models_dir
 AVALON_MTP_GGUF = AVALON_MODELS_DIR / "mtp" / "mtp-Qwen3.8-Flash-Next-shared-IQ3K-IQ4NL-FR65k.gguf"
 

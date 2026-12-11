@@ -82,7 +82,13 @@ def whisper_command(engine: str, port: int) -> list[str]:
             str(model),
         ]
     return server_command(
-        whisper_frameworks()[engine] / "whisper-server.exe", model, port, 4, 0, engine == "vulkan-fa", "en"
+        whisper_frameworks()[engine] / project_cfg.exe_name("whisper-server"),
+        model,
+        port,
+        4,
+        0,
+        engine == "vulkan-fa",
+        "en",
     )
 
 
@@ -94,7 +100,7 @@ def profiles(port: int) -> dict[str, tuple[list[str], Path]]:
     }
     model = model_cfg.path("asr/parakeetcpp/parakeet-tdt-ctc-110m-q8_0")
     for backend in ("cpu", "vulkan"):
-        exe = project_cfg.component("asr/parakeetcpp").framework_dir / backend / "parakeet-server.exe"
+        exe = project_cfg.component("asr/parakeetcpp").framework_dir / backend / project_cfg.exe_name("parakeet-server")
         result["parakeetcpp-" + backend] = (
             [str(exe), "--model", str(model), "--port", str(port), "--threads", "4"],
             model,

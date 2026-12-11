@@ -128,12 +128,15 @@ def ensure_native_catalog() -> Path:
         raise ValueError("Native image catalog requires the configured model beneath HF_MODELS_DIR")
     alias = root / "checkpoints"
     if not alias.exists():
-        subprocess.run(
-            ["cmd.exe", "/d", "/c", "mklink", "/J", str(alias), str(model.parent)],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        if project_cfg.IS_WINDOWS:
+            subprocess.run(
+                ["cmd.exe", "/d", "/c", "mklink", "/J", str(alias), str(model.parent)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        else:
+            alias.symlink_to(model.parent, target_is_directory=True)
     candidate = alias / model.name
     if not candidate.is_file() or not candidate.samefile(model):
         raise ValueError(f"Existing {alias} does not expose the configured checkpoint; no files were replaced")

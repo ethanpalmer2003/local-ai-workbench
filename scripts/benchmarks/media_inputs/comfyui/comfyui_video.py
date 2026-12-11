@@ -495,7 +495,8 @@ def _server_env(python: Path, comfy: Path, overrides: dict[str, str]) -> dict[st
         "PYTORCH_TUNABLEOP_CACHE_DIR": str(comfy / "tunableop-cache"),
         "TRITON_CACHE_DIR": str(comfy / "triton-cache"),
     }
-    env["PATH"] = str(python.parent) + os.pathsep + str(python.parent / "Scripts") + os.pathsep + env["PATH"]
+    venv_bin = python.parent / ("Scripts" if project_cfg.IS_WINDOWS else "bin")
+    env["PATH"] = str(python.parent) + os.pathsep + str(venv_bin) + os.pathsep + env["PATH"]
     return env
 
 
@@ -624,7 +625,7 @@ async def benchmark(args: argparse.Namespace, paths: RunPaths, results: list[dic
     from tqdm import tqdm
 
     comfy = project_cfg.FRAMEWORKS_DIR / "comfyui" / "rocm"
-    python = comfy / "python_env/python.exe"
+    python = comfy / "python_env" / project_cfg.exe_name("python")
     model_root = project_cfg.DATA_DIR / "videogen"
     models, encoders, presets, sources, saved_workflows = _select_sources(args, comfy, model_root, paths)
     base = f"http://127.0.0.1:{args.port}"

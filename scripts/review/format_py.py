@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[FORMAT] {len(targets)} target(s)", flush=True)
     completed = subprocess.run(
         [
-            str(project_cfg.VENV_DIR / "Scripts" / "ruff.exe"),
+            str(project_cfg.VENV_BIN_DIR / project_cfg.exe_name("ruff")),
             "format",
             "--config",
             str(project_cfg.BASE_DIR / "pyproject.toml"),

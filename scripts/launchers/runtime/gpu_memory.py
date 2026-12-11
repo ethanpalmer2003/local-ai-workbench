@@ -21,6 +21,8 @@ from typing import Any, NamedTuple, TypedDict
 
 import psutil
 
+from scripts.config import project_config as project_cfg
+
 
 class WindowsProcess(NamedTuple):
     """The name and command line one Windows process reports for itself."""
@@ -322,11 +324,8 @@ def _get_windows_processes(pid: int) -> tuple[set[int], dict[int, WindowsProcess
 
 
 _AI_PROCESS_NAMES = {
-    "koboldcpp.exe",
-    "koboldcpp-nocuda.exe",
-    "audiocpp_server.exe",
-    "llama-server.exe",
-    "sd-server.exe",
+    project_cfg.exe_name(name)
+    for name in ("koboldcpp", "koboldcpp-nocuda", "audiocpp_server", "llama-server", "sd-server")
 }
 
 
@@ -334,7 +333,8 @@ def _is_ai_process(details: WindowsProcess) -> bool:
     name, command_line = details
     name = name.lower()
     command_line = command_line.lower()
-    return name in _AI_PROCESS_NAMES or (name in {"python.exe", "pythonw.exe"} and "scripts" in command_line)
+    python_names = {project_cfg.exe_name("python"), project_cfg.exe_name("pythonw")}
+    return name in _AI_PROCESS_NAMES or (name in python_names and "scripts" in command_line)
 
 
 def _adapter_key(path: str) -> str | None:

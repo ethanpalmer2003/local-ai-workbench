@@ -147,7 +147,7 @@ def ruff_max_complexity() -> dict[Path, int]:
     """
     result = subprocess.run(
         [
-            str(project_cfg.VENV_DIR / "Scripts" / "ruff.exe"),
+            str(project_cfg.VENV_BIN_DIR / project_cfg.exe_name("ruff")),
             "check",
             "--select",
             "C901",

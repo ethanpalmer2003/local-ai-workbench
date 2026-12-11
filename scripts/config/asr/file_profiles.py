@@ -33,7 +33,9 @@ def weight(label: str) -> str:
 
 
 def binary(component: str, relative: str) -> Path:
-    return project_cfg.component(component).framework_dir / relative
+    # call sites spell the Windows name. The suffix follows this OS
+    name = relative.removesuffix(".exe") + project_cfg.EXE_SUFFIX
+    return project_cfg.component(component).framework_dir / name
 
 
 def options(flag: str, values: dict[str, object]) -> tuple[str, ...]:

@@ -18,7 +18,7 @@ AUDIO_SESSION_OPTIONS = {
 def server_exe(build: str | None = None) -> Path:
     """The sd.cpp server for the selected build. The launcher and the evidence recorders share it."""
 
-    return cfg.SDCPP_BUILDS[cfg.SDCPP_SERVICE.build if build is None else build] / "sd-server.exe"
+    return cfg.SDCPP_BUILDS[cfg.SDCPP_SERVICE.build if build is None else build] / project_cfg.exe_name("sd-server")
 
 
 def image_args(binary: Path | None = None) -> tuple[str, ...]:

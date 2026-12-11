@@ -402,7 +402,7 @@ BATCH_RUNS_ALONE = frozenset(
     }
 )
 RUNNER_CALL = re.compile(r'call\s+"%~dp0[^"]*_run\.bat"', re.IGNORECASE)
-VENV_PYTHON = re.compile(r"\.venv[\\/]Scripts[\\/]python\.exe", re.IGNORECASE)
+VENV_PYTHON = re.compile(r"\.venv[\\/](?:Scripts[\\/]python\.exe|bin[\\/]python)", re.IGNORECASE)
 COMMENT_LINE = re.compile(r"^\s*(?:rem\b|::)", re.IGNORECASE)
 # every batch resolves its root through one check. The runner and the ComfyUI bootstrap already call
 #   it, so a batch only needs to name the check when it skips both

@@ -12,7 +12,7 @@ def main() -> int:
     args, native_args = parser.parse_known_args()
     if args.install:
         parser.error("Installation moved to `update_frameworks --only asr/handy`")
-    executable = project_cfg.HANDY_APP_DIR / "handy.exe"
+    executable = project_cfg.HANDY_APP_DIR / project_cfg.exe_name("handy")
     if not executable.is_file():
         raise FileNotFoundError("Run bat/update_frameworks.bat --only asr/handy first")
     # the desktop app outlives this launcher, so it is deliberately not bound to the kill-on-close job

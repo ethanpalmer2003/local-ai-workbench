@@ -86,7 +86,7 @@ def _spelling_targets() -> list[str]:
 
 def spelling_check(paths: list[str] | None = None) -> int:
     """Codespell over the change at edit time and the whole tree at push."""
-    checker = project_cfg.VENV_DIR / "Scripts" / "codespell.exe"
+    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("codespell")
     # the same suffix vocabulary as the text checks: an imported patch keeps the upstream spelling
     targets = [path for path in paths if file_sets.is_text(path)] if paths else _spelling_targets()
     status = 0
@@ -111,7 +111,7 @@ def privacy_check(paths: list[str]) -> int:
 
 def security_audit() -> tuple[int, str]:
     """Advisory count for the installed environment. An unreachable feed is a warning, not a defect."""
-    checker = project_cfg.VENV_DIR / "Scripts" / "pip-audit.exe"
+    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("pip-audit")
     result = subprocess.run(
         [str(checker), "--local", "--progress-spinner", "off", "--format", "json"],
         cwd=project_cfg.BASE_DIR,
@@ -131,7 +131,7 @@ def security_audit() -> tuple[int, str]:
 
 def declaration_check() -> int:
     """deptry: every import is covered by a declared dependency, and no declaration is unused."""
-    checker = project_cfg.VENV_DIR / "Scripts" / "deptry.exe"
+    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("deptry")
     result = subprocess.run(
         [str(checker), "scripts"], cwd=project_cfg.BASE_DIR, capture_output=True, text=True, check=False
     )
@@ -160,7 +160,7 @@ def timing_contract_check() -> int:
 
 def lint_check(paths: list[str] | None = None) -> int:
     """ruff lint: the configured rule set, including the McCabe limit."""
-    checker = project_cfg.VENV_DIR / "Scripts" / "ruff.exe"
+    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("ruff")
     result = subprocess.run(
         [str(checker), "check", "--config", str(project_cfg.BASE_DIR / "pyproject.toml"), *(paths or ["."])],
         cwd=project_cfg.BASE_DIR,
@@ -174,7 +174,7 @@ def lint_check(paths: list[str] | None = None) -> int:
 
 def format_check(paths: list[str] | None = None) -> int:
     """ruff format --check over the tree, or over the change when the edit level passes paths."""
-    checker = project_cfg.VENV_DIR / "Scripts" / "ruff.exe"
+    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("ruff")
     targets = list(paths) if paths else ["."]
     result = subprocess.run(
         [str(checker), "format", "--check", "--config", str(project_cfg.BASE_DIR / "pyproject.toml"), *targets],
@@ -189,7 +189,7 @@ def format_check(paths: list[str] | None = None) -> int:
 
 def _basedpyright(targets: list[str]) -> int:
     """Run basedpyright captured, so its output lands in the section buffer for emit filtering."""
-    checker = project_cfg.VENV_DIR / "Scripts" / "basedpyright.exe"
+    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("basedpyright")
     try:
         result = subprocess.run(
             [str(checker), "--level", "error", "--threads", str(TYPE_THREADS), *targets],

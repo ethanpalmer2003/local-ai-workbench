@@ -196,7 +196,7 @@ def prepare_backend(connection: StrataConnection) -> StrataConnection:
 def start_backend(connection: StrataConnection, log_file: Path | None = None) -> subprocess.Popen[Any]:
 
     control = cfg.STRATA_SERVICE.control_dir
-    python = control / "python" / "python.exe"
+    python = control / "python" / project_cfg.exe_name("python")
     if not python.is_file():
         raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
     # the config's own engine switches (WMMA, PREFILL_MMQ, ...) reach the engine

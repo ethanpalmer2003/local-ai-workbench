@@ -21,7 +21,8 @@ from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES as LL
 # --- GENERIC PATHS AND LAUNCH SETTINGS ---
 
 
-VENV_PYTHON = project_cfg.VENV_DIR / "Scripts" / "python.exe"
+# owned by project_config beside the venv layout. Re-exported here for cfg.VENV_PYTHON readers
+VENV_PYTHON = project_cfg.VENV_PYTHON
 
 
 class ServiceMode(str, Enum):
@@ -180,7 +181,7 @@ class EmbeddingsServerSettings:
 
     @property
     def exe(self) -> Path:
-        return LLAMACPP_BUILDS[self.build].bin_dir / "llama-server.exe"
+        return LLAMACPP_BUILDS[self.build].bin_dir / project_cfg.exe_name("llama-server")
 
     @property
     def env(self) -> dict[str, str | None]:
@@ -293,12 +294,12 @@ def _runtime_command() -> str:
     start, so resolve the real `bun.exe` beside it. A standalone install keeps the same name
     under the user profile.
     """
-    standalone = Path.home() / ".bun" / "bin" / "bun.exe"
+    standalone = Path.home() / ".bun" / "bin" / project_cfg.exe_name("bun")
     if standalone.is_file():
         return str(standalone)
     shim = shutil.which("bun")
     if shim:
-        installed = Path(shim).parent / "node_modules" / "bun" / "bin" / "bun.exe"
+        installed = Path(shim).parent / "node_modules" / "bun" / "bin" / project_cfg.exe_name("bun")
         if installed.is_file():
             return str(installed)
     return "bun"

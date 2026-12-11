@@ -25,7 +25,7 @@ template has its message in that tool.
 | dead_code | a function nothing references | vulture names the definition, its line and the confidence | delete it |
 | package_audit | an import with no declaration, or a stale lock | deptry names the package and the rule | declare it and run `uv lock` |
 | network_timeouts | an HTTP call without `timeout=` | `... HTTP call without a timeout` | pass a timeout |
-| overlay_access | a module resolves the overlay path itself | `... call local_overlay instead` | call `local_overlay` |
+| overlay_access | a module resolves the overlay path itself | `... Call local_overlay instead` | call `local_overlay` |
 | similarity | a renamed copy of a function | names the pair, the score and the function names | fold both into one owner |
 
 Each check runs alone, for example `python -m scripts.review.checks.layout`. The gate runs every one. A new check
