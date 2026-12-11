@@ -146,6 +146,7 @@ def run_server_arm(
     extra: dict[str, Any] | None = None,
     request: dict[str, Any] | None = None,
     fast_adapter_sampling: bool = False,
+    warmup_budget_seconds: float | None = None,
 ) -> dict[str, Any]:
     """One server arm end to end: process, VRAM watch, warmup, measured repetitions, cleanup."""
     result: dict[str, Any] = {"build": name, "command": command, "samples": [], "status": "running"}
@@ -172,6 +173,7 @@ def run_server_arm(
             lifecycle.adopt_prepared(result["startup_seconds"])
             vram.stage = "warmup"
             lifecycle.warmup(lambda: result.update(warmup=warmup()), includes_model_load=True)
+            _check_warmup_budget(result, name, warmup_budget_seconds)
             vram.stage = "measured"
             for index in range(2):
                 row, timing = lifecycle.measure(lambda index=index: measured(index))
@@ -195,12 +197,24 @@ def run_server_arm(
     return result
 
 
+def _check_warmup_budget(result: dict[str, Any], name: str, budget: float | None) -> None:
+    """The warmup is the probe rep: a blowout means broken settings, so stop before measured reps."""
+    if budget is None:
+        return
+    seconds = (result.get("warmup") or {}).get("seconds")
+    if isinstance(seconds, (int, float)) and seconds > budget:
+        raise RuntimeError(
+            f"{name} probe took {seconds:.1f}s over the {budget:.0f}s warmup budget; fix settings before a full run"
+        )
+
+
 def run_cli_arm(
     name: str,
     output: RunPaths,
     context: dict[str, Any],
     warmup: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
     measured: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
+    warmup_budget_seconds: float | None = None,
 ) -> dict[str, Any]:
     """One one-shot CLI arm: a fresh process per repetition, model load included every time."""
     result: dict[str, Any] = {"build": name, "samples": [], "status": "running"}
@@ -214,6 +228,7 @@ def run_cli_arm(
                 lambda: result.update(warmup=warmup(41, output.artifacts / "warmup.mp4", vram)),
                 includes_model_load=True,
             )
+            _check_warmup_budget(result, name, warmup_budget_seconds)
             vram.stage = "measured"
             for index in range(2):
                 row, timing = lifecycle.measure(
@@ -242,6 +257,7 @@ def arm(
     extra_args: tuple[str, ...] = (),
     fresh_prompts: bool = False,
     fast_adapter_sampling: bool = False,
+    warmup_budget_seconds: float | None = None,
 ) -> dict[str, Any]:
     directory, command, env = _launch_context(build, extra_args)
     warmup_body = request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
@@ -274,6 +290,7 @@ def arm(
         },
         request=warmup_body,
         fast_adapter_sampling=fast_adapter_sampling,
+        warmup_budget_seconds=warmup_budget_seconds,
     )
 
 

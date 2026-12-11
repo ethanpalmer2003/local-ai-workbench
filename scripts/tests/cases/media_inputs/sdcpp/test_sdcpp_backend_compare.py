@@ -2,9 +2,13 @@
 
 import json
 import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as compare
+from scripts.benchmarks.shared.paths import RunPaths
 from scripts.launchers import launcher_config as cfg
+from scripts.tests.shared.paths import CasePaths
 
 
 class SdcppBackendCompareTests(unittest.TestCase):
@@ -18,6 +22,21 @@ class SdcppBackendCompareTests(unittest.TestCase):
         self.assertEqual(native["clip_skip"], defaults["clip_skip"])
         self.assertEqual(native["sample_params"]["sample_steps"], defaults["steps"])
         self.assertEqual(native["sample_params"]["guidance"]["txt_cfg"], defaults["cfg_scale"])
+
+
+class WarmupBudgetTests(unittest.TestCase):
+    def test_a_blown_warmup_budget_fails_before_measured_repetitions(self):
+        measured = MagicMock()
+        with CasePaths(__file__).temporary_directory() as folder, patch.object(compare, "BenchmarkVram") as vram_type:
+            vram_type.return_value.__enter__.return_value = MagicMock()
+            output = RunPaths(Path(folder))
+            output.create()
+            result = compare.run_cli_arm(
+                "rocm", output, {}, lambda seed, path, vram: {"seconds": 999.0}, measured, warmup_budget_seconds=10.0
+            )
+        measured.assert_not_called()
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("probe took", result["error"])
 
 
 if __name__ == "__main__":

@@ -62,6 +62,7 @@ def comfy_server_arm(
     warmup: Callable[[], dict[str, Any]],
     measured: Callable[[int], dict[str, Any]],
     request: dict[str, Any],
+    warmup_budget_seconds: float | None = None,
 ) -> dict[str, Any]:
     """One resident ComfyUI server arm through the shared server runner."""
     command = [str(COMFY_PYTHON), "main.py", "--listen", "127.0.0.1", "--port", str(COMFY_PORT)]
@@ -87,6 +88,7 @@ def comfy_server_arm(
         warmup,
         measured,
         request=request,
+        warmup_budget_seconds=warmup_budget_seconds,
     )
 
 
@@ -102,7 +104,9 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float) -> dic
         row["request"] = body
         return row
 
-    return comfy_server_arm(output, context, deadline, warmup, measured, comfy_request(PROMPT, 42))
+    return comfy_server_arm(
+        output, context, deadline, warmup, measured, comfy_request(PROMPT, 42), warmup_budget_seconds=120.0
+    )
 
 
 def main() -> None:
@@ -130,8 +134,14 @@ def main() -> None:
     ) as report:
         arms = (
             ("comfyui", lambda folder: comfy_arm(folder, context, deadline)),
-            ("rocm", lambda folder: backend_compare.arm("rocm", folder, context, deadline)),
-            ("vulkan", lambda folder: backend_compare.arm("vulkan", folder, context, deadline)),
+            (
+                "rocm",
+                lambda folder: backend_compare.arm("rocm", folder, context, deadline, warmup_budget_seconds=120.0),
+            ),
+            (
+                "vulkan",
+                lambda folder: backend_compare.arm("vulkan", folder, context, deadline, warmup_budget_seconds=120.0),
+            ),
         )
         for name, run in arms:
             folder = RunPaths(output.root / name)

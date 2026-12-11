@@ -142,7 +142,7 @@ def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: flo
             "command": command,
         }
 
-    return backend_compare.run_cli_arm(build, output, context, run_once, run_once)
+    return backend_compare.run_cli_arm(build, output, context, run_once, run_once, warmup_budget_seconds=300.0)
 
 
 def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
@@ -173,7 +173,7 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame:
         return row
 
     return image_backend_compare.comfy_server_arm(
-        output, context, deadline, warmup, measured, comfy_request(PROMPT, 42)
+        output, context, deadline, warmup, measured, comfy_request(PROMPT, 42), warmup_budget_seconds=300.0
     )
 
 

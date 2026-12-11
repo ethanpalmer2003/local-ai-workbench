@@ -25,7 +25,10 @@ resource-counter scope. Never replace missing memory counters with file size.
    when startup and loading cannot be separated. `adopt_prepared` imports a measured
    setup interval from an existing runner. Never estimate or subtract loading costs.
 3. Run `warmup`. For lazy loading use `includes_model_load=True`. That phase is
-   explicitly loading plus first inference, never pure loading.
+   explicitly loading plus first inference, never pure loading. Treat warmup as the probe:
+   the shared server and CLI arm runners abort before measured repetitions when the warmup
+   blows its budget, because a settings pathology such as missing flash attention shows
+   there first and costs minutes, not a full run.
 4. Wrap requests with `measure` or `request`. Keep input preparation and artifact
    writing outside the timed callback where possible. Record the boundary when an
    adapter includes serialization, decoding or saving.
