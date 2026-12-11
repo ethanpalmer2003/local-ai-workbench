@@ -26,7 +26,7 @@
 - Live and measure work is scheduled from [TODO](../notes/TODO.md), never part of a code change. Levels: [tool inventory](../scripts/review/TOOLS.md#levels).
 - Periodic audits run by hand, never in the gate: [tool inventory](../scripts/review/TOOLS.md#periodic-audits).
 - Prove a live configuration in seconds first: paths, ports, mode flags, one short request. A misconfiguration must fail immediately.
-- Slow speech tests run in a staying-open console. Wait for the user before another.
+- Slow live tests run in a staying-open console. Wait for the user before another.
 - GPU metrics are sampled lower bounds. Missing PIDs or counters are not zero.
 - Performance runners use `BenchmarkLifecycle`, separating setup/load/warmup/cleanup and ranking only completed resident requests. Owner: [benchmark contract](../scripts/benchmarks/README.md).
 

@@ -127,3 +127,9 @@ external condition.
   machine-readable copy would drift from the constant that enforces it, and the owners are already importable.
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited. A
   page that merely explains the values is prose over the data, not a copy of it.
+- General before specific. Every helper, restriction, benchmark tool, and document should first be asked
+  whether its mechanism applies across domains or only inside one. Mechanisms that name no domain live at
+  the general owner (a role-shared folder, `scripts/shared/`, or a general guide), and domain guides and
+  folders carry only their specifics below that. A concept instanced in one domain today, such as test
+  readiness in ASR coverage, stays with that domain and is promoted to a general owner when a second
+  domain needs the same mechanism, not before. General documents state rules without domain examples.
