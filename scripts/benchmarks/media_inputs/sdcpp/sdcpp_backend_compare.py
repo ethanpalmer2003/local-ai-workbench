@@ -34,6 +34,7 @@ from scripts.shared.resources import summarize_resources, watch_resources
 from scripts.shared.wait import http_ready, wait_ready
 
 PORT = 18889
+ArmRunner = Callable[[RunPaths], dict[str, Any]]
 PROMPT = (
     "A small wooden cabin beside a calm mountain lake, pine trees, morning sunlight, detailed landscape, no people."
 )
@@ -312,7 +313,7 @@ def run_named_arms(
     title: str,
     kind: str,
     settings: dict[str, Any],
-    arms: list[tuple[str, Callable]],
+    arms: list[tuple[str, ArmRunner]],
     *,
     resume: bool = False,
 ) -> None:
