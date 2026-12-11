@@ -80,8 +80,8 @@ class PracticeTests(unittest.TestCase):
 
         controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts", "llamacpp/gemma-4-E4B-it-Q4_0")
         self.assertEqual(controls.llm, chat_models.default_id())
-        self.assertIn("llamacpp/gemma-4-E4B-it-Q4_0", controls.error)
-        self.assertIn(chat_models.default_id(), controls.error)
+        self.assertIn("llamacpp/gemma-4-E4B-it-Q4_0", controls.error or "")
+        self.assertIn(chat_models.default_id(), controls.error or "")
 
     def test_a_saved_tts_the_catalog_no_longer_carries_falls_back_to_the_default(self):
         from scripts.launchers.asr.shared import practice_models
@@ -89,7 +89,7 @@ class PracticeTests(unittest.TestCase):
 
         controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "audiocpp/removed-tts")
         self.assertEqual(controls.tts, practice_models.tts_id())
-        self.assertIn("audiocpp/removed-tts", controls.error)
+        self.assertIn("audiocpp/removed-tts", controls.error or "")
 
     def test_image_stage_maps_generation_requests_only_when_an_image_service_exists(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
