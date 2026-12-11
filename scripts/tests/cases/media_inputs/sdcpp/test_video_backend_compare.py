@@ -23,6 +23,7 @@ class VideoBackendCompareTests(unittest.TestCase):
         _directory, command, _env = compare.sdcli_command("vulkan", 42, Path("out.mp4"), Path("frame.png"))
         joined = " ".join(command)
         self.assertIn("vid_gen", command)
+        self.assertIn("off,diffusion=flash", command)
         self.assertIn(str(compare.FRAMES), command)
         self.assertIn("euler_a", command)
         self.assertIn("--init-img", command)

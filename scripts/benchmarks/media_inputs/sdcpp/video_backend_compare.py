@@ -71,6 +71,10 @@ def sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Pat
         str(directory / project_cfg.exe_name("sd-cli")),
         "-M",
         "vid_gen",
+        # flash attention matches the server launches
+        # without it ROCm sampling runs about 6x slower
+        "--attn-type",
+        "off,diffusion=flash",
         "--diffusion-model",
         str(models.path("comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL")),
         "--clip_g",
