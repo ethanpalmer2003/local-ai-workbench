@@ -444,18 +444,11 @@ def _batch_runner_issue(relative: str, text: str) -> list[str]:
     return []
 
 
-# every batch except the ComfyUI pair has a shell mirror beside it. The pair is deferred because
-#   the bootstrap owns ComfyUI interpreter setup and ports only with a Linux ComfyUI environment
-SHELL_MIRROR_DEFERRED = frozenset(
-    {"bat/browser/comfyui/comfyui_bootstrap.bat", "bat/browser/comfyui/launch_comfyui.bat"}
-)
 RUN_MODULE_VALUE = re.compile(r'RUN_MODULE="?([A-Za-z_][\w.]*(?:[ \t]+[^\s"]+)*)"?', re.MULTILINE)
 
 
 def _shell_mirror_issue(path: Path, relative: str, text: str) -> list[str]:
     """The shell mirror exists and names the same RUN_MODULE as its batch."""
-    if relative in SHELL_MIRROR_DEFERRED:
-        return []
     mirror = path.with_suffix(".sh")
     if not mirror.is_file():
         return [f"Batch has no shell mirror: {relative}"]

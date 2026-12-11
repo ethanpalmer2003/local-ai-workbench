@@ -118,8 +118,12 @@ class PolicyTests(unittest.TestCase):
                 layout._shell_mirror_issue(bat, relative, text),
                 [f"Shell mirror RUN_MODULE differs from its batch: {relative}"],
             )
-            # the deferred ComfyUI pair needs no mirror until its Linux port exists
-            self.assertEqual(layout._shell_mirror_issue(bat, "bat/browser/comfyui/launch_comfyui.bat", text), [])
+            # the ComfyUI pair needs a mirror like every other batch
+            mirror.unlink()
+            self.assertEqual(
+                layout._shell_mirror_issue(bat, "bat/browser/comfyui/launch_comfyui.bat", text),
+                ["Batch has no shell mirror: bat/browser/comfyui/launch_comfyui.bat"],
+            )
 
     def test_a_comment_mentioning_the_venv_is_not_an_invocation(self):
         self.assertEqual(

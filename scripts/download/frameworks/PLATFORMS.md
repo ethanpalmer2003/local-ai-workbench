@@ -27,7 +27,7 @@ before relying on it. LLM engine status and verdict:
 | KoboldCpp | Windows and Linux, CPU | none (the `nocuda` build) | Language practice |
 | sd.cpp ROCm | Windows and Linux, AMD | AMD | Image generation |
 | sd.cpp Vulkan | Windows and Linux, any GPU | Vulkan | Image generation |
-| ComfyUI ROCm | Windows, AMD | AMD | Media generation |
+| ComfyUI ROCm | Windows and Linux, AMD | AMD | Media generation |
 | Avalon | Windows, AMD (HIP) or NVIDIA (CUDA) | RX 7800 XT HIP build | Parked on performance. The fork trails stable llama.cpp |
 | Pi, Little Coder, Nanocoder | any, CPU | none | Coding clients over HTTP |
 | oh-my-pi | Windows, CPU | none | Coding client over HTTP |

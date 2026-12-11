@@ -13,11 +13,10 @@ with the path named when that folder holds no `pyproject.toml`, and leaves the c
 `REPO_ROOT` set. The batches the runner cannot host call it directly instead of repeating the check:
 `call "<repo>\bat\_root.bat" "%~dp0.." %~nx0`.
 
-Every batch except the ComfyUI pair has a shell mirror beside it with the same name and `.sh` suffix.
+Every batch has a shell mirror beside it with the same name and `.sh` suffix.
 [_run.sh](_run.sh) and [_root.sh](_root.sh) own the same steps on POSIX systems, with two differences: the
 venv python is `.venv/bin/python` and there is no pause. The layout check fails a batch whose mirror is
-missing or names a different `RUN_MODULE`. The ComfyUI bootstrap has no mirror yet because it owns ComfyUI
-interpreter setup and ports only with a Linux ComfyUI environment.
+missing or names a different `RUN_MODULE`.
 
 - [Generated batch index](GENERATED-BATCHES.md) lists every tracked batch with its title and purpose,
   grouped by folder, derived from each batch and its module.
