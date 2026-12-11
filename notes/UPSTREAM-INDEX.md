@@ -28,6 +28,13 @@ when none was recorded.
 | ROCm torch | torch 2.13.0+rocm10.1, 2026-12-09 basic ops clean | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | sageattention wheel | 2026-12-09 static | Rebuilt wheels keep one version, so pip skips them | Updater force-reinstalls | vendor updater |
 
+### LLM engines and runtimes
+
+| Upstream | Tested on | Symptom on this machine | Local response | Owner |
+| --- | --- | --- | --- | --- |
+| HRX (hrx-system llama.cpp fork) | sources e405e153 / bef4039, 2026-12-10, built | The updated stack builds end to end with the four registry fixes, but discovery on the new candidate finds `amdgpu: 0` and `rdna: 0` devices (`task: 1`), and `rdna://1` creation returns `NOT_FOUND` from the IREE HAL amd driver. Nothing installed | Parked. A local rebuild cannot clear a runtime-path gap. File only on instruction, or retest when upstream Windows validation lands. Linux uses the prebuilt tarball route instead | [HRX limits](../scripts/config/llamacpp/HRX.md) |
+| Loom | 0.3.0, 2026-12-10 | Two faults. `amdf-info` sees `rdna://1` (RX 7800 XT, Activation OK) with 0 queue families, so `--list_devices=amdgpu` is empty and `loom-serve rdna://1` dies `NOT_FOUND`. Separately the cached Qwen2.5 0.5B port fails `LOWERING/045` select-templates `target_mismatch` on task and vulkan alike, so package and server work and the port lowering is its own fault | Parked. File both faults only on instruction, then retest after a Loom update | [engine roster](../scripts/config/shared/inference_engines.yaml) |
+
 The ComfyUI install self-updates. The tokenizer patch above is the one local edit, reapplied after updates. See its
 [configuration](../scripts/config/comfyui/README.md). Partner and API nodes stay off as policy.
 
