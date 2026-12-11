@@ -131,7 +131,11 @@ def _users(root: Path, known: dict[Path, str]) -> str:
 
 def candidate_roots() -> list[Path]:
     candidates: list[Path] = []
-    for container in (AMD_ROOT, project_cfg.DATA_DIR / "ROCm", project_cfg.AUDIOCPP_FRAMEWORK_DIR / "additions/rocm"):
+    for container in (
+        AMD_ROOT,
+        project_cfg.WINDOWS_DATA_DIR / "ROCm",
+        project_cfg.AUDIOCPP_FRAMEWORK_DIR / "additions/rocm",
+    ):
         if container.is_dir():
             candidates.extend(sorted(item for item in container.iterdir() if item.is_dir()))
     frameworks = project_cfg.FRAMEWORKS_DIR

@@ -269,14 +269,19 @@ SDCPP_FRAMEWORK_DIR = component("sdcpp").framework_dir
 SDCPP_MODELS_DIR = component("sdcpp").models_dir
 SDCPP_ROCM_DIR = SDCPP_FRAMEWORK_DIR / "rocm"
 SDCPP_VULKAN_DIR = SDCPP_FRAMEWORK_DIR / "vulkan"
+# Windows-only data sits under data/windows, so the rest of the shared data folder stays
+#   operating-system neutral and one copy serves both operating systems on this machine
+WINDOWS_DATA_DIR = DATA_DIR / "windows"
 # shared ROCm runtime: sd.cpp and the AudioCpp ROCm release both load their HIP libraries from it.
 # Windows uses the downloaded TheRock dist. Linux uses the system ROCm install root.
 ROCM_DIST_DIR = (
-    DATA_DIR / "ROCm" / "therock-dist-windows-gfx110X-all-10.2.0a20260927"
+    WINDOWS_DATA_DIR / "ROCm" / "therock-dist-windows-gfx110X-all-10.2.0a20260927"
     if IS_WINDOWS
     else Path(os.environ.get("AMD_ROCM_ROOT") or "/opt/rocm")
 )
 ROCM_SDK_BIN_DIR = ROCM_DIST_DIR / "bin"
+# the downloaded Windows Vulkan SDK, used when VULKAN_SDK does not point at an install
+VULKAN_SDK_DIR = WINDOWS_DATA_DIR / "VulkanSDK" / "1.4.357.0"
 
 # --- WINDOWS HOST TOOLS (machine-local installs, never model weights) ---
 # Each binding reads an env override first so a tester's machine stops being baked into code.

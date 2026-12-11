@@ -42,7 +42,8 @@ shares too, except two Windows SDK folders.
 
 Shared: weights, benchmark corpora and outputs, voices, `data/.env`.
 Per operating system: `.venv`, `frameworks/` installs (Windows binaries against Linux ELF),
-`data/ROCm` (a 9.5 GiB Windows dist, against the system ROCm on Linux) and `data/VulkanSDK`.
+`data/windows/ROCm` (a 9.5 GiB Windows dist, against the system ROCm on Linux) and
+`data/windows/VulkanSDK`.
 
 A shared NTFS partition works for both operating systems. Linux loses exec bits and symlinks there,
 which weights do not need. In WSL2, clone inside the Linux home and link `data/` to the shared

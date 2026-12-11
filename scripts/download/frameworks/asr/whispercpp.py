@@ -58,6 +58,8 @@ def _toolchain() -> tuple[dict[str, str], str, str, Path]:
         return env, cmake, ninja, sdk
     env = visual_studio_environment()
     sdk = Path(env.get("VULKAN_SDK", ""))
+    if not (sdk / "Bin/glslc.exe").is_file():
+        sdk = project_cfg.VULKAN_SDK_DIR
     if not (sdk / "Bin/glslc.exe").is_file() or not (sdk / "Lib/vulkan-1.lib").is_file():
         raise UpdateError("Set VULKAN_SDK to an installed Windows Vulkan SDK")
     cmake = shutil.which("cmake", path=env.get("PATH"))
