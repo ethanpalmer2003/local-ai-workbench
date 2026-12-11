@@ -1605,11 +1605,11 @@
         "Node name for S&R": "CLIPLoaderGGUF"
       },
       "widgets_values": [
-        "gemma4-12b-with-proj-ltx-2.5-Q2_K.gguf",
+        "gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
         "ltxv"
       ],
       "widgets_values_named": {
-        "clip_name": "gemma4-12b-with-proj-ltx-2.5-Q2_K.gguf",
+        "clip_name": "gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
         "type": "ltxv"
       }
     },

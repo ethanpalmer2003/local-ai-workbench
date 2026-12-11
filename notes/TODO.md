@@ -19,11 +19,6 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Execute an INT8-Fast-ROCM workflow: the Triton backend matched baseline at 480 with no gain on 2026-12-10 ([TUNING](../scripts/config/comfyui/TUNING.md)), but the INT8 loader needs a safetensors LTX UNET and only the GGUF UNET is local. ~1-2 h once a safetensors UNET is local
 
-## Measure engines and models
-Working engines and models measured for quality, speed, or accuracy. Not failures.
-
-- [ ] Judge the Q2_K against Q4_K_M encoder clips in `data/output/video/judgment/encoder-pair/2026-12-10/` (regenerated 2026-12-10, sampler 53.9 s against 53.6 s) and say which keeps. ~15 min
-
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
