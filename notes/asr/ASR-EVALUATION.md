@@ -24,8 +24,8 @@ learner accents or multilingual accuracy.
 | Model/setup | Decision and reason |
 | --- | --- |
 | AudioCpp Cohere Transcribe 2B | Unranked: brief English resident check passes. Multilingual/noisy quality and resources unmeasured. |
-| Cohere Transcribe 2.0 (AudioCpp Q8) | Default practice ASR since 2026-12-09. Resident medians on the first 3 FLEURS clips per language beat Qwen1.7B resident on every language (en 0.151 vs 0.258 s, es 0.183 vs 0.325, fr 0.194 vs 0.356, ja 0.275 vs 0.452) at similar or better pooled error. |
-| Cohere Transcribe 2.0 Nano (AudioCpp Q8) | Screened 2026-12-09, same clips: matches 2.0 on en/es/fr, ja CER 2.3%. Resident medians 0.09-0.17 s by language, ahead of Qwen1.7B. Fast alternative to the 2.0 default. |
+| Cohere Transcribe 2.0 (AudioCpp Q8) | Default practice ASR since 2026-12-09. Full pinned corpus 2026-12-10 (20 clips per language en/es/fr/ja, 2 repeats, FLEURS revision 70bb2e84): pooled WER/CER en 2.4/1.8%, es 2.1/0.5%, fr 4.4/1.6%, ja CER 3.8% (ja WER 46% is word-segmentation bound, CER is the comparable rate). Resident p50 0.16-0.24 s by language. The earlier 3-clip screen beat Qwen1.7B resident on every language at similar or better pooled error. |
+| Cohere Transcribe 2.0 Nano (AudioCpp Q8) | Screened 2026-12-09, full corpus 2026-12-10 on the same 80 clips: pooled WER/CER en 4.6/3.0%, es 3.3/1.4%, fr 5.1/1.7%, ja CER 4.9%. About 1.8x faster than 2.0 (p50 0.09-0.13 s) at worse accuracy in every language. Fast alternative where latency beats accuracy. |
 | Granite Speech 2B | Unranked: brief English resident check passes. Multilingual/noisy quality and resources unmeasured. |
 | Qwen3-ASR 0.6B / speech.cpp | Keep: fast multilingual completed-turn option. Quality versus Nemotron ungraded. |
 | Parakeet v3 0.6B | Keep: fast multilingual European-language comparator. Current practice path decodes completed VAD segments. |
