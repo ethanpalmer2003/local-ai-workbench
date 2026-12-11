@@ -144,6 +144,16 @@ class PracticeTests(unittest.TestCase):
         self.assertIn("waves rolling in", json.dumps(video))
         self.assertTrue(any(node["class_type"] == "SaveVideo" for node in video.values()))
 
+    def test_the_comfyui_image_graph_loads_nova_with_separate_clips(self):
+        from scripts.launchers.asr.shared import comfyui_generation
+
+        graph = comfyui_generation.image_graph({"prompt": "a cube", "width": 512, "steps": 12})
+        types = {node["class_type"] for node in graph.values()}
+        self.assertTrue({"UnetLoaderGGUF", "DualCLIPLoaderGGUF", "VAELoader"} <= types)
+        self.assertEqual(graph["1"]["inputs"]["unet_name"], comfyui_generation.NOVA_UNET)
+        self.assertEqual(graph["10"]["inputs"]["steps"], 12)
+        self.assertEqual(graph["9"]["inputs"]["width"], 512)
+
     def test_a_video_output_is_read_from_the_images_key(self):
         from scripts.launchers.asr.shared import comfyui_generation
 

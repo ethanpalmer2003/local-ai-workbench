@@ -22,8 +22,6 @@ New engines and models entering the set, screened before they earn a place.
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
-- [ ] ComfyUI image generation with the Nova3D model: the ComfyUI video arm shipped on 2026-12-10, but this GGUF pack registers no all-in-one SDXL checkpoint loader and the Nova folder carries no separate clip files for a three-loader graph. Revisit if the pack gains CheckpointLoaderGGUF or separate clip artifacts land. [Speech page](../scripts/tests/ui/speech.html), [launcher](../scripts/launchers/launcher_speech.py). ~1 h once unblocked
-
 - [ ] Paused: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](LINUX-SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
 
 - [ ] Deferred, low priority: give the deep-scan rule an operating-system backstop. The profile guard binds only harnesses that load it, so another harness can still walk `data/` and `frameworks/`. Options are an ACL denying the agent process read access there, or one allowing only named subpaths, each proved in a fresh shell as the agent user. [Deep scan guard](../harness/policies/deep_scan.js). ~2 h plus the decision

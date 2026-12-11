@@ -115,7 +115,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             if not isinstance(body, dict):
                 raise ValueError("Generation request must be a JSON object")
             with self.runtime.lifecycle.use("comfyui", "request"):
-                value = comfyui_generation.generate(url, body, project_cfg.OUTPUT_DIR / "video" / "comfyui")
+                value = comfyui_generation.generate(url, body, project_cfg.OUTPUT_DIR)
         except ValueError as error:
             send_json_error(self, 400, str(error), "invalid_request_error")
             return True

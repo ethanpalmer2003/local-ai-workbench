@@ -324,8 +324,8 @@
       "label": "sdcpp/clip_g",
       "filename": "nova3d/clip_g.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/clip/clip_g.safetensors",
-      "in_use": false,
-      "notes": "Optional override; bundled Nova checkpoints already include this component.",
+      "in_use": true,
+      "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
       "sha256": null,
       "roles": [],
       "source_page": null
@@ -336,8 +336,8 @@
       "label": "sdcpp/clip_l",
       "filename": "nova3d/clip_l.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/clip/clip_l.safetensors",
-      "in_use": false,
-      "notes": "Optional override; bundled Nova checkpoints already include this component.",
+      "in_use": true,
+      "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
       "sha256": null,
       "roles": [],
       "source_page": null
@@ -360,8 +360,8 @@
       "label": "sdcpp/xlVAEC_c91",
       "filename": "nova3d/xlVAEC_c91.safetensors",
       "url": "https://huggingface.co/hum-ma/SDXL-models-GGUF/blob/main/vae/xlVAEC_c91.safetensors",
-      "in_use": false,
-      "notes": "Optional override; bundled Nova checkpoints already include this component.",
+      "in_use": true,
+      "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
       "sha256": null,
       "roles": [],
       "source_page": null

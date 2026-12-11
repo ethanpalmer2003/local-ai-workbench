@@ -7,3 +7,8 @@ local_ai:
     vae: vae
     loras: lora
     latent_upscale_models: latent_upscale_models
+sdxl:
+    base_path: "{AI_ROOT}/data/huggingface/models/sdcpp"
+    diffusion_models: .
+    clip: nova3d
+    vae: nova3d
