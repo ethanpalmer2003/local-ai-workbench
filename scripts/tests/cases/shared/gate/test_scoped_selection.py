@@ -460,6 +460,19 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(chosen.kept, (target,))
         self.assertIn("bug target change runs the bug-hunt test", chosen.reason)
 
+    def test_an_entry_edit_selects_the_entry_help_test(self):
+        # a class standing in for that module, because importing it here would add an edge to the graph
+        target = type("EntryHelp", (unittest.TestCase,), {"__module__": scoped_selection.ENTRY_HELP_TEST})
+        with (
+            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
+            patch.object(scoped_selection, "import_graph", return_value=_graph({scoped_selection.ENTRY_HELP_TEST: ()})),
+        ):
+            chosen = scoped_selection.select_test_classes(
+                (target,), change_set=["scripts/launchers/llamacpp/language_practice.py"]
+            )
+        self.assertEqual(chosen.kept, (target,))
+        self.assertIn("entry edit runs the entry-help test", chosen.reason)
+
     def test_a_document_beside_a_code_change_still_scopes_and_counts_as_ignored(self):
         from scripts.tests.cases.review.checks.test_docs import PointerTests
 
