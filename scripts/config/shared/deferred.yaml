@@ -60,3 +60,9 @@
   reason: screened 2026-12-09 on Lemonade-served models, gaiacpp made zero tool calls on the 12B character model and two calls with Gemma 4 E4B but changed no file both times, while Pi passed the same task in 17.6 s. Lemonade also cannot load Qwen4 from its Strata pack directory
   revisit: gaiacpp passes the whitespace screen on a supported model, and Lemonade loads Qwen4 from a single-file GGUF
   source: notes/UPSTREAM-INDEX.md
+- thing: Speech-to-speech models
+  kind: model
+  cause: capacity
+  reason: no current open-weight option fits this host as of 2026-12-10. Sophon-Realtime, the only true full-duplex family found, needs an 80 GB GPU under vLLM-Omni, and its 4B Flash build still needs that serving stack with ROCm unverified. Everything current otherwise is TTS or ASR, which the practice stack already covers separately
+  revisit: a speech-to-speech build runs on a 16 GiB ROCm card
+  source: notes/TODO.md

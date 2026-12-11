@@ -23,12 +23,16 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Execute an INT8-Fast-ROCM workflow: the Triton backend matched baseline at 480 with no gain on 2026-12-10 ([TUNING](../scripts/config/comfyui/TUNING.md)), but the INT8 loader needs a safetensors LTX UNET and only the GGUF UNET is local. ~1-2 h once a safetensors UNET is local
 
+- [ ] Speech-to-speech: no current options as of 2026-12-10. [Deferred](../scripts/config/shared/deferred.yaml) records why and what would unpark it. ~30 min to recheck
+
 ## Measure engines and models
 Working engines and models measured for quality, speed, or accuracy. Not failures.
 
 - [ ] Score the full 80-clip corpus per language: Cohere 2.0 and Nano resident leaderboard over all pinned clips (20 each en/es/fr/ja), ending the English-only scoring. [Evaluation](asr/ASR-EVALUATION.md). ~1 h
 
 - [ ] Regenerate the Q2_K and Q4_K_M encoder clip pair into `data/output/video/judgment/encoder-pair/` as a new generation folder (cleanup keeps the newest two generations per judgment case and trashes the rest), then judge which keeps. ~15 min to judge once clips exist
+
+- [ ] Make Qwen4 rewrite correctness measurable: on 2026-12-10 every arm graded failed because the model echoes reference files past the 256-token workload cap, while decode measured +11-13% over MTP-only. Fix the workload cap or grading so correctness can be judged. [TUNING](../scripts/config/llamacpp/TUNING.md). ~1 h
 
 ## Work on my own code
 This repo's own tooling, checks, and screens.
