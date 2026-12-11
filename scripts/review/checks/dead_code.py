@@ -179,18 +179,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--orphans", action="store_true", help="also report data files no reader names")
     args = parser.parse_args(argv)
     paths = [Path(item) for item in args.paths] or [path for path in maintained_files() if path.suffix == ".py"]
-    result = subprocess.run(
-        [sys.executable, "-m", "vulture", *(str(path) for path in paths), "--min-confidence", MIN_CONFIDENCE],
-        cwd=project_cfg.BASE_DIR,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    # vulture: 0 nothing found, 3 dead code found, 1 invalid input, 2 bad arguments
-    if result.returncode not in (0, 3):
-        print(f"[FAIL] vulture could not scan: {(result.stderr or '').strip()[:400] or result.returncode}")
-        return 1
-    found = findings(result.stdout or "")
+    # one invocation for the whole tree crosses the Windows command-line limit, so scan in chunks
+    output = []
+    for start in range(0, len(paths), 200):
+        chunk = paths[start : start + 200]
+        result = subprocess.run(
+            [sys.executable, "-m", "vulture", *(str(path) for path in chunk), "--min-confidence", MIN_CONFIDENCE],
+            cwd=project_cfg.BASE_DIR,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        # vulture: 0 nothing found, 3 dead code found, 1 invalid input, 2 bad arguments
+        if result.returncode not in (0, 3):
+            print(f"[FAIL] vulture could not scan: {(result.stderr or '').strip()[:400] or result.returncode}")
+            return 1
+        output.append(result.stdout or "")
+    found = findings("\n".join(output))
     for line in found[:MAX_REPORTED]:
         print(f"[FAIL] {line}")
     if not found:

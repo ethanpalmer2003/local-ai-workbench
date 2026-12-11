@@ -3,6 +3,7 @@
 import ast
 import contextlib
 import io
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -89,6 +90,19 @@ class VerdictTests(unittest.TestCase):
             (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
             with patch.object(dead_code, "git_text_or_none", return_value=None):
                 self.assertFalse(dead_code.verdict_cannot_change(["scripts/a.py"], root))
+
+
+class ChunkTests(unittest.TestCase):
+    def test_the_scan_chunks_below_the_windows_command_line_limit(self):
+        paths = [f"scripts/chunked/module{index}.py" for index in range(201)]
+        done = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+        with (
+            patch.object(dead_code.subprocess, "run", return_value=done) as run,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(dead_code.main(paths), 0)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(len(run.call_args_list[0].args[0]), 205)
 
 
 class ScopedTests(unittest.TestCase):
