@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.benchmarks.shared import language_corpus
+from scripts.benchmarks.language import language_corpus
 from scripts.shared import staleness
 from scripts.tools.reporting import capability_matrix as matrix
 

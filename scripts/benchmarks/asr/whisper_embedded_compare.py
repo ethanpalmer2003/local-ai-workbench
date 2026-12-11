@@ -20,6 +20,7 @@ from scripts.benchmarks.asr.corpus import prepare_corpus
 from scripts.benchmarks.asr.metrics import word_errors
 from scripts.benchmarks.asr.requests import multipart
 from scripts.benchmarks.shared import reporting
+from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -30,7 +31,6 @@ from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared.resident_profiles import whisper_command, whisper_frameworks, whisper_model
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
-from scripts.shared.backends import listening
 from scripts.shared.resources import summarize_resources, watch_resources
 
 PORT = 18883

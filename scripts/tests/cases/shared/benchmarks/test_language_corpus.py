@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.benchmarks.shared import language_corpus
+from scripts.benchmarks.language import language_corpus
 from scripts.download import benchmarks as fleurs
 
 LANGUAGES = ("en", "es", "fr", "ja")

@@ -13,6 +13,7 @@ from PIL import Image
 
 from scripts.benchmarks.media_inputs.sdcpp import image_backend_compare
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backend_compare
+from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.vram import BenchmarkVram
@@ -23,7 +24,6 @@ from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import comfyui_generation
 from scripts.launchers.sdcpp import server as sdcpp_server
 from scripts.shared import consent
-from scripts.shared.backends import listening
 
 COMFY_PORT = 18188
 PROMPT = "a small red cube on a table, studio light"

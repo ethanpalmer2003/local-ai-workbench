@@ -95,7 +95,7 @@ def start(
             [
                 sys.executable,
                 "-m",
-                "scripts.shared.backends",
+                "scripts.benchmarks.shared.backends",
                 "--worker",
                 backend,
                 "--usage-profile",

@@ -3,7 +3,7 @@
 import unittest
 
 from scripts.benchmarks.coding_agent.shared import benchmark_agents
-from scripts.benchmarks.shared import framework_compare
+from scripts.benchmarks.language import framework_compare
 
 
 class ParkedDefaultsTests(unittest.TestCase):

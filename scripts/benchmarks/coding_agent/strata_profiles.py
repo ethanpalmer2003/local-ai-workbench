@@ -14,6 +14,7 @@ from typing import Any
 import psutil
 
 from scripts.benchmarks.coding_agent.shared.benchmark_requests import stream_chat
+from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -23,7 +24,6 @@ from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.strata import strata_pi
 from scripts.shared import consent
-from scripts.shared.backends import listening
 from scripts.shared.wait import wait_ready
 
 PREFIX = "\n".join(

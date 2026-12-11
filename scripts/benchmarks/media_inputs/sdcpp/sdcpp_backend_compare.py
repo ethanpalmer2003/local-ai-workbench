@@ -18,6 +18,7 @@ import psutil
 import requests
 from PIL import Image
 
+from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -29,7 +30,6 @@ from scripts.launchers.runtime.backend_readiness import ready_url
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared import consent
-from scripts.shared.backends import listening
 from scripts.shared.resources import summarize_resources, watch_resources
 from scripts.shared.wait import http_ready, wait_ready
 

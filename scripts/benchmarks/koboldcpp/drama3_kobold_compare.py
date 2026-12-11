@@ -12,6 +12,7 @@ from typing import Any
 import psutil
 
 from scripts.benchmarks.asr import audiocpp_drama3_offload as drama3_offload
+from scripts.benchmarks.shared import backends
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.config import project_config as project_cfg
@@ -24,7 +25,7 @@ from scripts.launchers.runtime.gpu_memory import (
     MonitorSummary,
     get_gpu_memory_snapshot,
 )
-from scripts.shared import backends, consent
+from scripts.shared import consent
 from scripts.tests.cases.koboldcpp.kobold_audiocpp_modes import kobold_reply, split_text
 
 

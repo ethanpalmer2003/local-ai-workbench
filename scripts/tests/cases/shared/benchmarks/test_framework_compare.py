@@ -6,8 +6,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.benchmarks.shared import framework_compare as compare
-from scripts.benchmarks.shared import framework_compare_serving as serving
+from scripts.benchmarks.language import framework_compare as compare
+from scripts.benchmarks.language import framework_compare_serving as serving
 
 
 class FakeResponse:

@@ -15,7 +15,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.shared import language_corpus, provenance, reporting
+from scripts.benchmarks.language import language_corpus
+from scripts.benchmarks.shared import provenance, reporting
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import deferred as parked
 from scripts.shared.generated_page import publish
@@ -50,7 +51,7 @@ CAPABILITIES = (
     ("llamacpp/gemma_breeze", "Gemma with Breeze speech"),
     ("probes/hrx_updates", "HRX build and benchmark"),
     ("shared/drama3_offload", "Drama offload screen"),
-    ("shared/framework_compare", "Language practice versus Lemonade"),
+    ("language/framework_compare", "Language practice versus Lemonade"),
 )
 
 # how much work one row is, which decides the runner budget: smoke 90 s, probe 300 s, benchmark 900 s
@@ -79,7 +80,7 @@ CATEGORY = {
     "llamacpp/gemma_breeze": "probe",
     "probes/hrx_updates": "probe",
     "shared/drama3_offload": "benchmark",
-    "shared/framework_compare": "benchmark",
+    "language/framework_compare": "benchmark",
 }
 DEFAULT_CATEGORY = "probe"
 
@@ -110,7 +111,7 @@ SECTION = {
     "llamacpp/benchmark_speedbench": "alternatives",
     "probes/hrx_updates": "alternatives",
     "shared/drama3_offload": "alternatives",
-    "shared/framework_compare": "alternatives",
+    "language/framework_compare": "alternatives",
 }
 DEFAULT_SECTION = "defaults"
 

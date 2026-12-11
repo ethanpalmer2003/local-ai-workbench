@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO
 
 import requests
 
+from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.vram import snapshot_dict
@@ -32,7 +33,6 @@ from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartC
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared import consent
-from scripts.shared.backends import listening
 from scripts.tests.cases.audiocpp.audiocpp_backend_compare import (
     BUILDS,
     SERVER_BACKENDS,

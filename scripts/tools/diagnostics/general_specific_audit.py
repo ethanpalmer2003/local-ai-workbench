@@ -1,9 +1,10 @@
 """Report domain specifics sitting in general docs and general code, for the general-before-specific rule.
 
 General documents and the shared code roots should name no domain. A hit is a prompt to move the
-specific sentence or import down to its domain owner, or to record why it belongs here. The audit
-only reports. It never fails a gate, because some general files legitimately name domains as
-explicit exceptions.
+specific sentence or import down to its domain owner, or to record why it belongs here. Markdown
+link targets do not count: a pointer to a domain owner is navigation, not prose. An unclassified
+hit, or a recorded exemption that no longer fires, fails the audit. Classify a hit by moving it to
+its domain owner, or by adding it to the known exemptions below with the reason it belongs here.
 """
 
 import argparse
@@ -15,6 +16,7 @@ from scripts.config import project_config as project_cfg
 
 DOMAIN_TERMS = ("asr", "audiocpp", "sdcpp", "comfyui", "kobold", "llamacpp", "llama.cpp", "strata", "whisper")
 TERM_PATTERN = re.compile(r"\b(" + "|".join(re.escape(term) for term in DOMAIN_TERMS) + r")\b", re.IGNORECASE)
+LINK_TARGET = re.compile(r"\]\([^)]*\)")
 DOMAIN_MODULES = (
     "scripts.launchers.asr",
     "scripts.launchers.audiocpp",
@@ -44,6 +46,61 @@ GENERAL_CODE_ROOTS = (
     "scripts/review/lists",
 )
 
+# (path, term) -> why the mention belongs in a general document. An entry that stops firing is stale.
+KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
+    ("notes/GROUPINGS-INDEX.md", "asr"): "the Specifics table names the ASR coverage scope it indexes",
+    (".agents/FAILURES.md", "llama.cpp"): "failure records name the domain each failure happened in",
+    (".agents/FOLDERS.md", "llamacpp"): "the folder map inventories the nested checkouts by name",
+    (".agents/FOLDERS.md", "llama.cpp"): "the exceptions sentence names the shared installs it excepts",
+    (".agents/SKILLS.md", "strata"): "the skill index names the skills it lists",
+    ("scripts/README.md", "llama.cpp"): "the task index names the domain guides it points to",
+    ("scripts/README.md", "strata"): "the task index names the domain guides it points to",
+    ("scripts/README.md", "asr"): "the task index names the domain guides it points to",
+    ("scripts/README.md", "comfyui"): "the task index names the domain guides it points to",
+    ("scripts/README.md", "llamacpp"): "the update categories are the downloader's own keys",
+    ("scripts/benchmarks/README.md", "strata"): "the area index names the runners it lists",
+    ("scripts/benchmarks/README.md", "asr"): "the area index names the runners it lists",
+    ("scripts/benchmarks/README.md", "whisper"): "the comparison note names the recogniser arm it describes",
+    ("scripts/benchmarks/README.md", "llama.cpp"): "the retired sweep note is history, kept dated",
+    ("scripts/benchmarks/README.md", "sdcpp"): "the layout note names the media areas it places",
+}
+
+# (path, module) -> why the import belongs in a general code root. An entry that stops firing is stale.
+KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
+    (
+        "scripts/benchmarks/shared/backends.py",
+        "scripts.launchers.audiocpp",
+    ): "this module owns starting the native benchmark backends; the registry is its domain edge",
+    (
+        "scripts/benchmarks/shared/backends.py",
+        "scripts.launchers.koboldcpp",
+    ): "this module owns starting the native benchmark backends; the registry is its domain edge",
+    (
+        "scripts/benchmarks/shared/backends.py",
+        "scripts.launchers.sdcpp",
+    ): "this module owns starting the native benchmark backends; the registry is its domain edge",
+    (
+        "scripts/review/checks/frontend_wiring.py",
+        "scripts.launchers.audiocpp",
+    ): "the check reads the audiocpp streaming defaults it verifies the front end against",
+    (
+        "scripts/review/checks/model_references.py",
+        "scripts.config.audiocpp",
+    ): "the check resolves the audiocpp server's selected models against the catalog",
+    (
+        "scripts/review/checks/overlay_access.py",
+        "scripts.config.comfyui.workflow_overrides",
+    ): "the check imports the placeholder constant whose workflow use it scans for",
+    (
+        "scripts/review/lists/taxonomies.py",
+        "scripts.benchmarks.asr.coverage",
+    ): "the registry reads the coverage ledger's values from their owner, ASR coverage",
+    (
+        "scripts/review/lists/taxonomies.py",
+        "scripts.config.asr.file_profiles",
+    ): "the registry reads the ASR file profiles from their owner",
+}
+
 
 def general_docs() -> list[Path]:
     """The general documents whose sentences should name no domain.
@@ -58,13 +115,26 @@ def general_docs() -> list[Path]:
 
 
 def doc_hits(path: Path, text: str) -> list[tuple[int, str, str]]:
-    """Line, matched term, and line text for every domain term in one general document."""
+    """Line, matched term, and line text for every domain term in one general document.
+
+    Link targets are stripped first, so a pointer at a domain owner is not a prose mention.
+    """
     found = []
     for number, line in enumerate(text.splitlines(), 1):
-        match = TERM_PATTERN.search(line)
+        match = TERM_PATTERN.search(LINK_TARGET.sub("]()", line))
         if match:
             found.append((number, match.group(1).lower(), line.strip()))
     return found
+
+
+def known_doc(relative: str, term: str) -> str | None:
+    """Why a document hit is exempt, or None when it still needs classifying."""
+    return KNOWN_DOC_EXEMPTIONS.get((relative, term))
+
+
+def known_code(relative: str, module: str) -> str | None:
+    """Why a code hit is exempt, or None when it still needs classifying."""
+    return KNOWN_CODE_EXEMPTIONS.get((relative, module))
 
 
 def _imported_modules(node: ast.AST) -> list[str]:
@@ -106,15 +176,37 @@ def code_hits() -> list[tuple[str, int, str]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args(argv)
-    total = 0
+    unknown = 0
+    known = 0
+    used_doc: set[tuple[str, str]] = set()
+    used_code: set[tuple[str, str]] = set()
     for path in general_docs():
+        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         for number, term, line in doc_hits(path, path.read_text(encoding="utf-8", errors="ignore")):
-            print(f"DOC {path.relative_to(project_cfg.BASE_DIR).as_posix()}:{number} [{term}] {line[:120]}")
-            total += 1
+            reason = known_doc(relative, term)
+            if reason is None:
+                print(f"DOC {relative}:{number} [{term}] {line[:120]}")
+                unknown += 1
+            else:
+                print(f"DOC {relative}:{number} [{term}] known: {reason}")
+                used_doc.add((relative, term))
+                known += 1
     for relative, number, module in code_hits():
-        print(f"CODE {relative}:{number} imports {module}")
-        total += 1
-    print(f"{total} general-specific hit(s); move each to its domain owner or record why it belongs here")
+        reason = known_code(relative, module)
+        if reason is None:
+            print(f"CODE {relative}:{number} imports {module}")
+            unknown += 1
+        else:
+            print(f"CODE {relative}:{number} imports {module} known: {reason}")
+            used_code.add((relative, module))
+            known += 1
+    stale = sorted(set(KNOWN_DOC_EXEMPTIONS) - used_doc) + sorted(set(KNOWN_CODE_EXEMPTIONS) - used_code)
+    for relative, name in stale:
+        print(f"STALE exemption {relative} [{name}]: no longer fires, remove it")
+    if unknown or stale:
+        print(f"{unknown} unclassified, {known} known, {len(stale)} stale; move each to its domain owner or record why")
+        return 1
+    print(f"clean: 0 unclassified, {known} known exemption(s) recorded with reasons")
     return 0
 
 

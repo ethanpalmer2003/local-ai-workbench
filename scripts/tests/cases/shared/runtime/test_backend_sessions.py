@@ -5,7 +5,8 @@ from unittest.mock import Mock, call, patch
 
 import requests
 
-from scripts.shared import backends, wait
+from scripts.benchmarks.shared import backends
+from scripts.shared import wait
 from scripts.tests.shared.process_fixtures import running_process
 
 

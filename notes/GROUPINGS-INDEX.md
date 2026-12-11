@@ -60,8 +60,8 @@ The families fall into three scopes. Each family answers one question, and its o
 | Family | Decides | Owner |
 | --- | --- | --- |
 | Run outcome | Whether saved evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
-| Test readiness | What evidence a profile under test already has (today: an ASR adapter) | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
-| Test runner | Which harness would test a profile (today: an ASR adapter) | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
+| Test readiness | What evidence a profile under test already has | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
+| Test runner | Which harness would test a profile | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
 | Deferred | What kind of thing is parked, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind` and `DeferredCause` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
 
 ## Specifics today
@@ -130,6 +130,6 @@ external condition.
 - General before specific. Every helper, restriction, benchmark tool, and document should first be asked
   whether its mechanism applies across domains or only inside one. Mechanisms that name no domain live at
   the general owner (a role-shared folder, `scripts/shared/`, or a general guide), and domain guides and
-  folders carry only their specifics below that. A concept instanced in one domain today, such as test
-  readiness in ASR coverage, stays with that domain and is promoted to a general owner when a second
-  domain needs the same mechanism, not before. General documents state rules without domain examples.
+  folders carry only their specifics below that. A concept instanced in one domain today stays with
+  that domain and is promoted to a general owner when a second domain needs the same mechanism, not
+  before. General documents state rules without domain examples.

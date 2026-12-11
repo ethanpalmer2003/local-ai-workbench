@@ -56,7 +56,7 @@ RETESTS = (
         "lemonade-kobold",
         "Lemonade and KoboldCpp",
         "working",
-        _python("scripts.benchmarks.shared.framework_compare", "--backend", "all", "--requests", "1", "--clips", "1"),
+        _python("scripts.benchmarks.language.framework_compare", "--backend", "all", "--requests", "1", "--clips", "1"),
     ),
     Retest("hrx", "HRX", "broken", _python("scripts.download.frameworks.llamacpp.hrx.build", "--validate-only")),
     Retest("loom", "Loom", "broken", (), probe="loom"),

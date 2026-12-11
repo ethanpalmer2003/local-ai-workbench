@@ -57,7 +57,7 @@ backend error responses without ranking them as successful requests.
 `measure_cold_process` records only a process total. Unobservable startup/loading/
 inference fields remain null. It never qualifies as resident speed.
 `workflow_timing` similarly records pipeline totals when runtime offloading/loading
-cannot be isolated. ComfyUI uses this scope rather than claiming resident inference.
+cannot be isolated, rather than claiming resident inference.
 
 Run `python -m scripts.benchmarks.audit_timing` to review timed sources. Model-free correctness and functional smoke tests stay in `scripts/tests`. They do not belong to performance rankings.
 Historical evidence is immutable. Cold CLI probes remain useful compatibility checks, but cannot establish resident speed rankings.
