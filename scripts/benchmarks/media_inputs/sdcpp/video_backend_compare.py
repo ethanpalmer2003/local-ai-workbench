@@ -141,7 +141,9 @@ def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: flo
             "command": command,
         }
 
-    return backend_compare.run_cli_arm(build, output, context, run_once, run_once, warmup_budget_seconds=300.0)
+    # ROCm sampling measured about 55 s per step at this size, so its probe budget is honestly larger
+    budget = 600.0 if build == "rocm" else 300.0
+    return backend_compare.run_cli_arm(build, output, context, run_once, run_once, warmup_budget_seconds=budget)
 
 
 def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
