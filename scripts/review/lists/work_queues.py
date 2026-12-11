@@ -41,11 +41,10 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
     "notes/TODO.md": {
         "Fix broken engines and models": AUTHORIZATION,
         "Add or screen engines and models": AUTHORIZATION,
-        "Measure engines and models": AUTHORIZATION,
         "Work on my own code": SELF,
     },
     ".agents/FAILURES.md": {"Guarded": SELF, "Unguarded": SELF},
-    "notes/UPSTREAM-INDEX.md": {"No rebuild": SELF},
+    "notes/UPSTREAM-INDEX.md": {"Fixed locally": SELF, "No local fix": SELF},
 }
 # the two data files park on a revisit condition, never on a request made to the user
 FILE_NEEDS = {"scripts/config/shared/deferred.yaml": EXTERNAL, "scripts/config/shared/inference_engines.yaml": EXTERNAL}

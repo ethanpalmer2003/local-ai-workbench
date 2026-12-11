@@ -3,40 +3,38 @@
 Index only: one symptom and the local response per entry, with the component guide owning the fix.
 
 Symptom entries record what this machine saw, not confirmed upstream defects. Each names the local
-response that followed. Grouped by kind. Tested on names the version first observed, or undated
+response that followed. Grouped by fix status. Tested on names the version first observed, or undated
 when none was recorded.
 
-## No rebuild
+Split by whether a tracked local patch, proxy, installer or updater change, or edited install
+resolves the symptom. Fixed locally means the symptom is gone without disabling the feature.
+No local fix means the feature stays disabled, the response is a procedural rerun, a build fix
+covers only part of the symptom, or the entry waits on upstream.
 
-### Speech and voice
+## Fixed locally
 
 | Upstream | Tested on | Symptom on this machine | Local response | Owner |
 | --- | --- | --- | --- | --- |
 | KoboldCpp Lite | 1.125.1, 2026-11-25 | Speech arrives whole, so audio cannot play while the reply generates | Proxy patches the Lite page at request time. Two reviewable variants, no pull request | [patch guide](../scripts/launchers/koboldcpp/patches/README.md), [proxies](../scripts/launchers/PROXIES.md) |
-| Parakeet.cpp | 0.6.1, 2026-12-09 | Vulkan streaming crashes here | Streaming disabled. The CPU adapter carries paced capture. Retest after a build change | [guide](../scripts/launchers/asr/PARAKEET.md) |
-| Lemonade Kokoro | 2026-12-09 reproduced | Recipe maps French and Japanese wrongly although its espeak data ships both | Needs a corrected recipe in its own config. No rebuild planned, revisit with one | Lemonade config |
-| KoboldCpp Kokoro | 2026-11-08 status report | Empty Japanese WAV, English fallback elsewhere: the build embeds one phonemizer | Needs a build embedding another phonemizer. Revisit with one | KoboldCpp build |
-
-### Installers and the ROCm stack
-
-| Upstream | Tested on | Symptom on this machine | Local response | Owner |
-| --- | --- | --- | --- | --- |
 | ComfyUI requirements | 2026-12-09 static | Plain `torch` would replace the ROCm build | Updater filters torch before installing | vendor updater |
-| ComfyUI custom node fetch | 2026-11-15 retry | A large node repository stops mid-transfer: `RPC failed; curl 18`, `early EOF`, `fetch-pack: invalid index-pack output`, so the update does not land | Rerun the updater. It runs attached now and reports a failure as `CHECK FAILED`. A shallow clone or a larger `http.postBuffer` is the fallback | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | ComfyUI Gemma4 tokenizer | 2026-12-10 | CLIPLoaderGGUFDynamicVRAM fails on the LTX clip: `tokenizer_json` arrives as an I16 quantized tensor, so `.tolist()` is unsupported and I16 dequantize is unimplemented | Installed `gemma4.py` unwraps the quantized storage as uint8-cast bytes. Reapply after a ComfyUI update | [configuration](../scripts/config/comfyui/README.md) |
 | rocm-sdk wheels | 2026-12-09 SDK 10.2 | A DLL moves between packages. Some targets lack MIOpen/rocBLAS | Installer copies the DLL. Launch skips absent paths | vendor installer, [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
-| ROCm torch | torch 2.13.0+rocm10.1, 2026-12-09 basic ops clean | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
 | sageattention wheel | 2026-12-09 static | Rebuilt wheels keep one version, so pip skips them | Updater force-reinstalls | vendor updater |
-
-### LLM engines and runtimes
-
-| Upstream | Tested on | Symptom on this machine | Local response | Owner |
-| --- | --- | --- | --- | --- |
-| HRX (hrx-system llama.cpp fork) | sources e405e153 / bef4039, 2026-12-10, built | The updated stack builds end to end with the four registry fixes, but discovery on the new candidate finds `amdgpu: 0` and `rdna: 0` devices (`task: 1`), and `rdna://1` creation returns `NOT_FOUND` from the IREE HAL amd driver. Nothing installed | Parked. A local rebuild cannot clear a runtime-path gap. File only on instruction, or retest when upstream Windows validation lands. Linux uses the prebuilt tarball route instead | [HRX limits](../scripts/config/llamacpp/HRX.md) |
-| Loom | 0.3.0, 2026-12-10 | Two faults. `amdf-info` sees `rdna://1` (RX 7800 XT, Activation OK) with 0 queue families, so `--list_devices=amdgpu` is empty and `loom-serve rdna://1` dies `NOT_FOUND`. Separately the cached Qwen2.5 0.5B port fails `LOWERING/045` select-templates `target_mismatch` on task and vulkan alike, so package and server work and the port lowering is its own fault | Parked. File both faults only on instruction, then retest after a Loom update | [engine roster](../scripts/config/shared/inference_engines.yaml) |
 
 The ComfyUI install self-updates. The tokenizer patch above is the one local edit, reapplied after updates. See its
 [configuration](../scripts/config/comfyui/README.md). Partner and API nodes stay off as policy.
+
+## No local fix
+
+| Upstream | Tested on | Symptom on this machine | Local response | Owner |
+| --- | --- | --- | --- | --- |
+| Parakeet.cpp | 0.6.1, 2026-12-09 | Vulkan streaming crashes here | Streaming disabled. The CPU adapter carries paced capture. Retest after a build change | [guide](../scripts/launchers/asr/PARAKEET.md) |
+| Lemonade Kokoro | 2026-12-09 reproduced | Recipe maps French and Japanese wrongly although its espeak data ships both | Needs a corrected recipe in its own config. No rebuild planned, revisit with one | Lemonade config |
+| KoboldCpp Kokoro | 2026-11-08 status report | Empty Japanese WAV, English fallback elsewhere: the build embeds one phonemizer | Needs a build embedding another phonemizer. Revisit with one | KoboldCpp build |
+| ComfyUI custom node fetch | 2026-11-15 retry | A large node repository stops mid-transfer: `RPC failed; curl 18`, `early EOF`, `fetch-pack: invalid index-pack output`, so the update does not land | Rerun the updater. It runs attached now and reports a failure as `CHECK FAILED`. A shallow clone or a larger `http.postBuffer` is the fallback | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
+| ROCm torch | torch 2.13.0+rocm10.1, 2026-12-09 basic ops clean | Invalid kernel file error on one device | `HIP_VISIBLE_DEVICES` escape hatch stays commented | [bootstrap](../bat/browser/comfyui/comfyui_bootstrap.bat) |
+| HRX (hrx-system llama.cpp fork) | sources e405e153 / bef4039, 2026-12-10, built | The updated stack builds end to end with the four registry fixes, but discovery on the new candidate finds `amdgpu: 0` and `rdna: 0` devices (`task: 1`), and `rdna://1` creation returns `NOT_FOUND` from the IREE HAL amd driver. Nothing installed | Parked. A local rebuild cannot clear a runtime-path gap. File only on instruction, or retest when upstream Windows validation lands. Linux uses the prebuilt tarball route instead | [HRX limits](../scripts/config/llamacpp/HRX.md) |
+| Loom | 0.3.0, 2026-12-10 | Two faults. `amdf-info` sees `rdna://1` (RX 7800 XT, Activation OK) with 0 queue families, so `--list_devices=amdgpu` is empty and `loom-serve rdna://1` dies `NOT_FOUND`. Separately the cached Qwen2.5 0.5B port fails `LOWERING/045` select-templates `target_mismatch` on task and vulkan alike, so package and server work and the port lowering is its own fault | Parked. File both faults only on instruction, then retest after a Loom update | [engine roster](../scripts/config/shared/inference_engines.yaml) |
 
 Rules that keep this honest:
 

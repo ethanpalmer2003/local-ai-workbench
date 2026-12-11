@@ -29,7 +29,7 @@ class WorkQueueRegistryTests(unittest.TestCase):
     def test_needs_classifies_every_section(self):
         by_path = {queue.path: queue for queue in work_queues.queues()}
         self.assertIn("Work on my own code: self", by_path["notes/TODO.md"].needs)
-        self.assertIn("Measure engines and models: authorization", by_path["notes/TODO.md"].needs)
+        self.assertIn("Add or screen engines and models: authorization", by_path["notes/TODO.md"].needs)
         self.assertEqual(by_path["scripts/config/shared/deferred.yaml"].needs, "external condition")
         for queue in work_queues.queues():
             sections = work_queues.SECTION_NEEDS.get(queue.path)
