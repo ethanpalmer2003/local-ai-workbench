@@ -30,18 +30,6 @@
                 image.src = `data:image/png;base64,${result.b64_json}`;
                 image.hidden = false;
                 video.hidden = true;
-            } else if (backend === 'comfyui-image') {
-                const payload = {backend, prompt, ...numbers};
-                delete payload.seconds;
-                delete payload.fps;
-                const response = await SpeechTools.checked(await fetch('/workspace/generate', {
-                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload),
-                }));
-                result = (await response.json()).data?.[0];
-                if (!result?.b64_json) throw new Error('ComfyUI returned no image.');
-                image.src = `data:image/png;base64,${result.b64_json}`;
-                image.hidden = false;
-                video.hidden = true;
             } else {
                 const payload = {backend: 'comfyui-video', prompt, resolution: numbers.width, seconds: numbers.seconds, fps: numbers.fps};
                 Object.keys(payload).forEach(key => { if (payload[key] === undefined) delete payload[key]; });

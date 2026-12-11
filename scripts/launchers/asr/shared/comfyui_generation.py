@@ -1,4 +1,4 @@
-"""ComfyUI image and video generation for the speech workspace, over its HTTP API."""
+"""ComfyUI video generation for the speech workspace, over its HTTP API."""
 
 import base64
 import json
@@ -13,7 +13,6 @@ import requests
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
-from scripts.launchers import launcher_config as cfg
 
 DEFAULT_WORKFLOW = project_cfg.SCRIPTS_DIR / "config/comfyui/video_ltx2_5_i2v_default.json"
 SUBMIT_TIMEOUT = 30
@@ -29,37 +28,6 @@ def video_graph(request: dict[str, Any]) -> dict[str, Any]:
         prompt=prompt, seconds=request.get("seconds"), fps=request.get("fps"), resolution=request.get("resolution")
     )
     return workflow(saved, overrides)
-
-
-def image_graph(request: dict[str, Any]) -> dict[str, Any]:
-    """A Nova3D SDXL txt2img graph through the GGUF checkpoint loader, with the sd.cpp proxy defaults."""
-    defaults = cfg.SDCPP_REQUEST_DEFAULTS
-    prompt = cfg.SDCPP_PROXY_PROMPT.build(request.get("prompt") or None)
-    width = int(request.get("width") or defaults["width"])
-    height = int(request.get("height") or defaults["height"])
-    return {
-        "1": {"class_type": "CheckpointLoaderGGUF", "inputs": {"ckpt_name": Path(cfg.SDCPP_MODELS["nova3d-q4"]).name}},
-        "2": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["1", 1]}},
-        "3": {"class_type": "CLIPTextEncode", "inputs": {"text": str(defaults["negative_prompt"]), "clip": ["1", 1]}},
-        "4": {"class_type": "EmptyLatentImage", "inputs": {"width": width, "height": height, "batch_size": 1}},
-        "5": {
-            "class_type": "KSampler",
-            "inputs": {
-                "seed": int(request.get("seed") or defaults["seed"]),
-                "steps": int(request.get("steps") or defaults["steps"]),
-                "cfg": float(request.get("cfg_scale") or defaults["cfg_scale"]),
-                "sampler_name": str(defaults["sampler_name"]),
-                "scheduler": "normal",
-                "denoise": 1.0,
-                "model": ["1", 0],
-                "positive": ["2", 0],
-                "negative": ["3", 0],
-                "latent_image": ["4", 0],
-            },
-        },
-        "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
-        "7": {"class_type": "SaveImage", "inputs": {"filename_prefix": "workspace/comfyui-nova", "images": ["6", 0]}},
-    }
 
 
 def _submit(base: str, graph: dict[str, Any]) -> str:
@@ -88,9 +56,14 @@ def _wait(base: str, prompt_id: str) -> dict[str, Any]:
 
 
 def _output_file(entry: dict[str, Any], kind: str) -> dict[str, Any]:
+    # SaveVideo reports its file under the images key with video metadata, not a videos key
+    keys = (kind, "images") if kind == "videos" else (kind,)
     for node in entry.get("outputs", {}).values():
-        for item in node.get(kind, []):
-            return item
+        for key in keys:
+            for item in node.get(key, []):
+                if kind == "videos" and not str(item.get("filename", "")).lower().endswith((".mp4", ".webm", ".mov")):
+                    continue
+                return item
     raise RuntimeError(f"ComfyUI produced no {kind} output: {entry}")
 
 
@@ -108,24 +81,18 @@ def _fetch(base: str, item: dict[str, Any]) -> bytes:
     return response.content
 
 
-def generate(base: str, request: dict[str, Any], image_dir: Path, video_dir: Path) -> dict[str, Any]:
-    """Generate one image or video through ComfyUI, save the output like the sd.cpp proxy does, and describe it."""
-    backend = request.get("backend")
-    if backend == "comfyui-video":
-        graph, kind, folder, key = video_graph(request), "videos", video_dir, "video"
-    elif backend == "comfyui-image":
-        graph, kind, folder, key = image_graph(request), "images", image_dir, "data"
-    else:
-        raise ValueError("Choose the ComfyUI image or video backend")
-    entry = _wait(base, _submit(base, graph))
-    item = _output_file(entry, kind)
+def generate(base: str, request: dict[str, Any], video_dir: Path) -> dict[str, Any]:
+    """Generate one video through ComfyUI, save the output like the sd.cpp proxy does, and describe it."""
+    if request.get("backend") != "comfyui-video":
+        raise ValueError("Choose the ComfyUI video backend")
+    graph = video_graph(request)
+    prompt_id = _submit(base, graph)
+    entry = _wait(base, prompt_id)
+    item = _output_file(entry, "videos")
     raw = _fetch(base, item)
-    folder.mkdir(parents=True, exist_ok=True)
+    video_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
-    suffix = Path(str(item["filename"])).suffix or (".mp4" if kind == "videos" else ".png")
-    saved = folder / f"comfyui_{stamp}{suffix}"
+    suffix = Path(str(item["filename"])).suffix or ".mp4"
+    saved = video_dir / f"comfyui_{stamp}{suffix}"
     saved.write_bytes(raw)
-    encoded = base64.b64encode(raw).decode()
-    if kind == "images":
-        return {"data": [{"b64_json": encoded}], "saved": saved.name}
-    return {"video": {"filename": saved.name, "b64": encoded}, "saved": saved.name, "key": key}
+    return {"video": {"filename": saved.name, "b64": base64.b64encode(raw).decode()}, "saved": saved.name}

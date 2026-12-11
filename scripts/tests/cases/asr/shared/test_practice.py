@@ -137,18 +137,18 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(forwarded[2], "http://127.0.0.1:1234/v1/images/generations")
         self.assertFalse(any(key.lower() == "origin" for key in forwarded[3]))
 
-    def test_the_comfyui_graphs_carry_the_workspace_prompt(self):
-        from pathlib import Path as _Path
-
+    def test_the_comfyui_video_graph_carries_the_workspace_prompt(self):
         from scripts.launchers.asr.shared import comfyui_generation
 
-        image = comfyui_generation.image_graph({"prompt": "a lighthouse", "width": 512})
-        self.assertEqual(image["1"]["inputs"]["ckpt_name"], _Path(cfg.SDCPP_MODELS["nova3d-q4"]).name)
-        self.assertIn("a lighthouse", image["2"]["inputs"]["text"])
-        self.assertEqual(image["4"]["inputs"]["width"], 512)
         video = comfyui_generation.video_graph({"prompt": "waves rolling in", "seconds": 5})
         self.assertIn("waves rolling in", json.dumps(video))
         self.assertTrue(any(node["class_type"] == "SaveVideo" for node in video.values()))
+
+    def test_a_video_output_is_read_from_the_images_key(self):
+        from scripts.launchers.asr.shared import comfyui_generation
+
+        entry = {"outputs": {"23": {"images": [{"filename": "clip.mp4", "subfolder": "", "type": "output"}]}}}
+        self.assertEqual(comfyui_generation._output_file(entry, "videos")["filename"], "clip.mp4")
 
     def test_the_comfyui_service_joins_the_lifecycle_only_when_supplied(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
