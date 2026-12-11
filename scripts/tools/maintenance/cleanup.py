@@ -24,7 +24,7 @@ from scripts.tools.maintenance import state_cleanup
 
 # the two evidence roots, and the run-directory name shape they both use
 OUTPUT_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
-MAX_DEPTH = 6
+MAX_DEPTH = 7
 # a run that took minutes to produce keeps more history than one that took seconds: a benchmark or a
 #   live probe is expensive to repeat, while a fast suite run is cheap
 EXPENSIVE = (

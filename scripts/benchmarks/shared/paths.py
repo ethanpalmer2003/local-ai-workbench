@@ -1,16 +1,30 @@
 """Shared paths and evidence layout for benchmark runs."""
 
 import json
+import platform
 import time
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
+from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 
 MEDIA_INPUT_AREAS = frozenset({"sdcpp", "comfyui"})
+
+
+@lru_cache(maxsize=1)
+def platform_segment() -> str:
+    """The OS and adapter-size folder every new run sorts under, so cross-OS evidence never mixes.
+
+    Recorded execution context and VRAM baselines inside each report carry the fuller hardware picture.
+    """
+    snapshot = get_gpu_memory_snapshot()
+    size = "nogpu" if snapshot is None or snapshot.total_mb is None else f"{round(snapshot.total_mb / 1024)}gb"
+    return f"{platform.system().lower()}-{size}"
 
 
 def dated_run(base: Path, stamp: str | None = None) -> Path:
@@ -96,9 +110,10 @@ class BenchmarkPaths:
 
     def new_run(self, outcome: Outcome = Outcome.UNREVIEWED) -> RunPaths:
         relative = self.relative_source.with_suffix("")
-        run = RunPaths(dated_run(self.output / outcome))
+        platform_root = self.output / platform_segment()
+        run = RunPaths(dated_run(platform_root / outcome))
         run.create()
-        guide = self.output / outcome / "README.md"
+        guide = platform_root / outcome / "README.md"
         if not guide.exists():
             guide.write_text(
                 f"# {relative.stem}: {outcome}\n\nRuns in this folder have outcome `{outcome}`.\n\n"

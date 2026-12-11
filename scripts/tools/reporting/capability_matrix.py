@@ -9,6 +9,7 @@ installed. A check that never ran is listed as never run instead of being hidden
 import argparse
 import json
 import os
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -123,18 +124,23 @@ class Row:
 
 
 def _latest_evidence(root: Path, subject: str) -> Path | None:
-    """The newest run of one registered capability, ignoring the wider output history beside it."""
+    """The newest run of one registered capability, ignoring the wider output history beside it.
+
+    Depth tolerant: benchmark runs carry an OS-and-adapter segment above the outcome folder.
+    """
     folder = root / subject
     if not folder.is_dir():
         return None
     newest: Path | None = None
-    for outcome in folder.iterdir():
-        if not outcome.is_dir():
-            continue
-        for run in outcome.iterdir():
-            report = run / REPORT
-            if report.is_file() and (newest is None or run.name > newest.parent.parent.name):
-                newest = report
+    newest_key = ""
+    for report in folder.rglob(REPORT):
+        parts = report.parts
+        key = ""
+        for index, part in enumerate(parts[:-2]):
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", part):
+                key = f"{part}/{parts[index + 1]}"
+        if newest is None or key > newest_key:
+            newest, newest_key = report, key
     return newest
 
 
