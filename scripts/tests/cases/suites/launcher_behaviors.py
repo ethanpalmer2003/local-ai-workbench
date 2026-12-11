@@ -51,6 +51,7 @@ class LauncherBehaviors(unittest.TestCase):
         from scripts.launchers import kill_all_services as shutdown
 
         root = str(project_cfg.BASE_DIR)
+        llama_exe = str(project_cfg.component("llamacpp").framework_dir / "llama-server.exe")
         cases = (
             (
                 "adobe with workspace document",
@@ -74,12 +75,7 @@ class LauncherBehaviors(unittest.TestCase):
             ),
             (
                 "project executable",
-                {
-                    "name": "llama-server.exe",
-                    "exe": root + r"\frameworks\llamacpp\llama-server.exe",
-                    "cwd": r"C:\Windows\System32",
-                    "cmdline": [root + r"\frameworks\llamacpp\llama-server.exe"],
-                },
+                {"name": "llama-server.exe", "exe": llama_exe, "cwd": r"C:\Windows\System32", "cmdline": [llama_exe]},
                 True,
             ),
             (
@@ -88,7 +84,7 @@ class LauncherBehaviors(unittest.TestCase):
                     "name": "python.exe",
                     "exe": r"C:\Program Files\Python\python.exe",
                     "cwd": r"C:\Windows\System32",
-                    "cmdline": [r"C:\Program Files\Python\python.exe", root + r"\scripts\launcher.py"],
+                    "cmdline": [r"C:\Program Files\Python\python.exe", str(project_cfg.SCRIPTS_DIR / "launcher.py")],
                 },
                 True,
             ),
@@ -112,6 +108,10 @@ class LauncherBehaviors(unittest.TestCase):
         from scripts.launchers import kill_all_services as shutdown
 
         root = str(project_cfg.BASE_DIR)
+        pi_cli = str(project_cfg.component("coding_agent/pi").framework_dir / "dist" / "cli.js")
+        llama_exe = str(project_cfg.component("llamacpp").framework_dir / "llama-server.exe")
+        strata_exe = str(project_cfg.component("strata").framework_dir / "engine" / "strata.exe")
+        audio_exe = str(project_cfg.component("audiocpp").framework_dir / "vulkan" / "audiocpp_server.exe")
         roots = shutdown.agent_roots()
         ports = shutdown.agent_ports()
         self.assertIn(shutdown.cfg.LLAMACPP_SERVICE.port, ports)
@@ -122,30 +122,15 @@ class LauncherBehaviors(unittest.TestCase):
                 "name": "node.exe",
                 "exe": r"C:\Program Files\nodejs\node.exe",
                 "cwd": root,
-                "cmdline": [r"C:\Program Files\nodejs\node.exe", root + r"\frameworks\coding_agent\pi\dist\cli.js"],
+                "cmdline": [r"C:\Program Files\nodejs\node.exe", pi_cli],
             },
-            {
-                "name": "llama-server.exe",
-                "exe": root + r"\frameworks\llm\llamacpp\llama-server.exe",
-                "cwd": r"C:\Windows\System32",
-                "cmdline": [root + r"\frameworks\llm\llamacpp\llama-server.exe"],
-            },
-            {
-                "name": "strata.exe",
-                "exe": root + r"\frameworks\llm\strata\engine\strata.exe",
-                "cwd": r"C:\Windows\System32",
-                "cmdline": [root + r"\frameworks\llm\strata\engine\strata.exe"],
-            },
+            {"name": "llama-server.exe", "exe": llama_exe, "cwd": r"C:\Windows\System32", "cmdline": [llama_exe]},
+            {"name": "strata.exe", "exe": strata_exe, "cwd": r"C:\Windows\System32", "cmdline": [strata_exe]},
         )
         for info in agents:
             with self.subTest(info["name"]):
                 self.assertTrue(shutdown.is_agent_process(info, roots))
-        audio = {
-            "name": "audiocpp_server.exe",
-            "exe": root + r"\frameworks\audiocpp\vulkan\audiocpp_server.exe",
-            "cwd": root,
-            "cmdline": [root + r"\frameworks\audiocpp\vulkan\audiocpp_server.exe"],
-        }
+        audio = {"name": "audiocpp_server.exe", "exe": audio_exe, "cwd": root, "cmdline": [audio_exe]}
         self.assertFalse(shutdown.is_agent_process(audio, roots))
 
     def test_service_shutdown_terminate_reports_killed_and_survived(self):
