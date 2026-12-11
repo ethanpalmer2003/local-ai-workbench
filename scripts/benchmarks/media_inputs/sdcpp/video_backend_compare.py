@@ -53,7 +53,11 @@ def comfy_i2v_graph(prompt: str, seed: int) -> dict[str, Any]:
     """The saved LTX workflow as image-to-video with the benchmark first frame patched in."""
     saved = json.loads(comfyui_generation.DEFAULT_WORKFLOW.read_text(encoding="utf-8"))
     patch_image(saved, INPUT_NAME)
-    graph = workflow(saved, LTXWorkflowOverrides(prompt=prompt, seconds=5, fps=FPS, resolution=480))
+    # the saved mode decodes all 121 frames in one temporal tile, which spikes RAM past the guard
+    overrides = LTXWorkflowOverrides(
+        prompt=prompt, seconds=5, fps=FPS, resolution=480, temporal_tile=16, temporal_overlap=4
+    )
+    graph = workflow(saved, overrides)
     noise = next(node for node in graph.values() if node["class_type"] == "RandomNoise")
     noise["inputs"]["noise_seed"] = seed
     return graph
@@ -174,15 +178,16 @@ def main() -> None:
             f"{WIDTH}x{HEIGHT}, {FRAMES} frames at {FPS} fps, {STEPS} steps, euler ancestral, strength "
             f"{STRENGTH} and seed sequence 41-43 per arm; ComfyUI saved i2v workflow, sd.cpp by sd-cli vid_gen",
             "repetitions": 2,
-            "limits": "single arm order comfyui, vulkan, rocm; OS caches not reset; sd.cpp CLI arms reload "
-            "models every repetition while the ComfyUI arm stays resident; sampled RAM/VRAM with stage peaks "
-            "and usage distributions; no motion-quality claim",
+            "limits": "single arm order vulkan, rocm, comfyui; OS caches not reset; sd.cpp CLI arms reload "
+            "models every repetition while the ComfyUI arm stays resident with a 16-frame temporal decode tile "
+            "so it fits the RAM guard; sampled RAM/VRAM with stage peaks and usage distributions; "
+            "no motion-quality claim",
         },
     ) as report:
         arms = (
-            ("comfyui", lambda folder: comfy_arm(folder, context, deadline, frame)),
             ("vulkan", lambda folder: cli_arm("vulkan", folder, context, deadline, frame)),
             ("rocm", lambda folder: cli_arm("rocm", folder, context, deadline, frame)),
+            ("comfyui", lambda folder: comfy_arm(folder, context, deadline, frame)),
         )
         for name, run in arms:
             folder = RunPaths(output.root / name)

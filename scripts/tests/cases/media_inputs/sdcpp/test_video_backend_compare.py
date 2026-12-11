@@ -15,6 +15,9 @@ class VideoBackendCompareTests(unittest.TestCase):
         self.assertEqual(load["inputs"]["image"], compare.INPUT_NAME)
         noise = next(node for node in graph.values() if node["class_type"] == "RandomNoise")
         self.assertEqual(noise["inputs"]["noise_seed"], 43)
+        decode = next(node for node in graph.values() if node["class_type"] == "VAEDecodeTiled")
+        temporal = graph[str(decode["inputs"]["temporal_size"][0])]
+        self.assertEqual(temporal["inputs"]["values.a"], 16)
 
     def test_the_sdcli_command_carries_the_same_workload(self):
         _directory, command, _env = compare.sdcli_command("vulkan", 42, Path("out.mp4"), Path("frame.png"))
