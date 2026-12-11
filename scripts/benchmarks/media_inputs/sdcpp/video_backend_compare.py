@@ -118,13 +118,20 @@ def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: flo
 
     def run_once(seed: int, path: Path, vram: BenchmarkVram) -> dict[str, Any]:
         directory, command, env = sdcli_command(build, seed, path, frame)
+        start = time.perf_counter()
         with (output.logs / f"{build}-{seed}.log").open("wb") as log:
             process = subprocess.Popen(command, cwd=directory, env=env, stdout=log, stderr=subprocess.STDOUT)
             vram.watch_backend(f"sdcpp-{build}", [process.pid])
             code = process.wait(timeout=max(1.0, deadline - time.monotonic()))
         if code != 0 or not path.is_file():
             raise RuntimeError(f"sd-cli {build} exited {code}; see logs/{build}-{seed}.log")
-        return {"output": str(path), "bytes": path.stat().st_size, "seed": seed, "command": command}
+        return {
+            "seconds": time.perf_counter() - start,
+            "output": str(path),
+            "bytes": path.stat().st_size,
+            "seed": seed,
+            "command": command,
+        }
 
     return backend_compare.run_cli_arm(build, output, context, run_once, run_once)
 
