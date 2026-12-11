@@ -18,6 +18,7 @@ import psutil
 import requests
 from PIL import Image
 
+from scripts.benchmarks.shared import preflight as benchmark_preflight
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -289,7 +290,7 @@ def arm(
 
 
 def preflight() -> dict[str, Any]:
-
+    benchmark_preflight.require_free_ram(8.0)
     context = dict(require_native_execution("sd.cpp backend comparison"))
     if launch_util.llama_server_running() or any(listening(p) for p in (1234, 1235, PORT)):
         raise RuntimeError("Existing backend detected; no process stopped")

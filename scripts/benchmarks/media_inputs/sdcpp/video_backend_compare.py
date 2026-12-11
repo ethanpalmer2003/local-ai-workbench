@@ -13,6 +13,7 @@ from PIL import Image
 
 from scripts.benchmarks.media_inputs.sdcpp import image_backend_compare
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backend_compare
+from scripts.benchmarks.shared import preflight as benchmark_preflight
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -20,6 +21,7 @@ from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
 from scripts.config.models import api as models
+from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import comfyui_generation
 from scripts.launchers.sdcpp import server as sdcpp_server
 from scripts.shared import consent
@@ -122,7 +124,11 @@ def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: flo
         with (output.logs / f"{build}-{seed}.log").open("wb") as log:
             process = subprocess.Popen(command, cwd=directory, env=env, stdout=log, stderr=subprocess.STDOUT)
             vram.watch_backend(f"sdcpp-{build}", [process.pid])
-            code = process.wait(timeout=max(1.0, deadline - time.monotonic()))
+            try:
+                code = process.wait(timeout=max(1.0, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired as error:
+                launch_util.kill_process_tree(process.pid)
+                raise RuntimeError(f"sd-cli {build} exceeded its deadline and was killed") from error
         if code != 0 or not path.is_file():
             raise RuntimeError(f"sd-cli {build} exited {code}; see logs/{build}-{seed}.log")
         return {
@@ -170,6 +176,7 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame:
 
 def main() -> None:
     context = backend_compare.preflight()
+    benchmark_preflight.require_free_ram(16.0)
     if listening(COMFY_PORT):
         raise RuntimeError("Existing ComfyUI detected on the comparison port; no process stopped")
     output = BenchmarkPaths(__file__).new_run()

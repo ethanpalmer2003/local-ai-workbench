@@ -2,6 +2,7 @@
 
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from scripts.benchmarks.shared import preflight
@@ -23,6 +24,19 @@ class PreflightTests(unittest.TestCase):
             self.assertRaisesRegex(RuntimeError, "Ports already in use: audio: 8888"),
         ):
             preflight.require_free_ports({"kobold": 5002, "audio": 8888})
+
+    def test_low_free_ram_stops_the_run_before_any_model_loads(self):
+        memory = SimpleNamespace(available=int(4 * 2**30))
+        with (
+            patch.object(preflight.psutil, "virtual_memory", return_value=memory),
+            self.assertRaisesRegex(RuntimeError, "needs 16 GiB free to start"),
+        ):
+            preflight.require_free_ram(16.0)
+
+    def test_enough_free_ram_passes(self):
+        memory = SimpleNamespace(available=int(20 * 2**30))
+        with patch.object(preflight.psutil, "virtual_memory", return_value=memory):
+            self.assertIsNone(preflight.require_free_ram(16.0))
 
     def test_idle_ports_pass_without_output(self):
         with patch.object(launch_util, "port_listening", return_value=False):

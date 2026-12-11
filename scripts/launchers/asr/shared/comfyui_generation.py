@@ -75,9 +75,12 @@ def image_graph(request: dict[str, Any]) -> dict[str, Any]:
 
 
 def _submit(base: str, graph: dict[str, Any]) -> str:
-    response = requests.post(
-        base + "/prompt", json={"prompt": graph, "client_id": uuid.uuid4().hex}, timeout=SUBMIT_TIMEOUT
-    )
+    try:
+        response = requests.post(
+            base + "/prompt", json={"prompt": graph, "client_id": uuid.uuid4().hex}, timeout=SUBMIT_TIMEOUT
+        )
+    except requests.RequestException as error:
+        raise RuntimeError(f"ComfyUI refused the prompt submission: {error}") from error
     submitted = response.json()
     if response.status_code != 200:
         raise RuntimeError(f"ComfyUI rejected the workflow: {submitted}")
@@ -87,7 +90,10 @@ def _submit(base: str, graph: dict[str, Any]) -> str:
 def _wait(base: str, prompt_id: str) -> dict[str, Any]:
     deadline = time.monotonic() + POLL_TIMEOUT
     while time.monotonic() < deadline:
-        entry = requests.get(base + "/history/" + prompt_id, timeout=SUBMIT_TIMEOUT).json().get(prompt_id)
+        try:
+            entry = requests.get(base + "/history/" + prompt_id, timeout=SUBMIT_TIMEOUT).json().get(prompt_id)
+        except requests.RequestException as error:
+            raise RuntimeError(f"ComfyUI stopped answering while polling prompt {prompt_id}: {error}") from error
         if entry:
             status = entry.get("status", {})
             if status.get("status_str") == "success":

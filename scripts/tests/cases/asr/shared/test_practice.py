@@ -154,6 +154,16 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(graph["10"]["inputs"]["steps"], 12)
         self.assertEqual(graph["9"]["inputs"]["width"], 512)
 
+    def test_a_dead_comfyui_fails_the_poll_loudly(self):
+        from scripts.launchers.asr.shared import comfyui_generation
+
+        refused = comfyui_generation.requests.ConnectionError("refused")
+        with (
+            patch.object(comfyui_generation.requests, "get", side_effect=refused),
+            self.assertRaisesRegex(RuntimeError, "stopped answering while polling"),
+        ):
+            comfyui_generation._wait("http://127.0.0.1:18188", "prompt-1")
+
     def test_a_video_output_is_read_from_the_images_key(self):
         from scripts.launchers.asr.shared import comfyui_generation
 
