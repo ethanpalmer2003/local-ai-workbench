@@ -48,8 +48,14 @@ with its manifest. Synthesized speech is checked against the requested text. Met
 
 ## In progress
 
-[TODO](notes/TODO.md) holds local work that can start, and [upstream fixes](notes/UPSTREAM-INDEX.md) potential
-framework issues found during limited testing.
+Pending work lives in five places, registered in [work_queues.py](scripts/review/lists/work_queues.py):
+
+- [TODO](notes/TODO.md): decided local work awaiting its turn.
+- [Deferred](scripts/config/shared/deferred.yaml): parked things, joined by subject, each with its cause and
+  what would unpark it.
+- [Inference engines](scripts/config/shared/inference_engines.yaml): where each inference engine stands here.
+- [Upstream](notes/UPSTREAM-INDEX.md): upstream symptoms and the local response.
+- [Failure modes](.agents/FAILURES.md): process failures and their guards.
 
 ## Layout
 
