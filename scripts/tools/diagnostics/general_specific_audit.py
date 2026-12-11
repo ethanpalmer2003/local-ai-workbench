@@ -97,7 +97,9 @@ def code_hits() -> list[tuple[str, int, str]]:
             for node in ast.walk(tree):
                 for module in _imported_modules(node):
                     if _is_domain(module):
-                        found.append((path.relative_to(project_cfg.BASE_DIR).as_posix(), node.lineno, module))
+                        found.append(
+                            (path.relative_to(project_cfg.BASE_DIR).as_posix(), getattr(node, "lineno", 0), module)
+                        )
     return found
 
 
