@@ -8,11 +8,12 @@ import { newRun, writeReport } from "../../../shared/paths.mjs";
 const started = performance.now();
 const output = await newRun(import.meta.url);
 const root = fileURLToPath(new URL("../../../../../", import.meta.url));
+const venvPython = join(root, ".venv", process.platform === "win32" ? "Scripts" : "bin", process.platform === "win32" ? "python.exe" : "python");
 const workspace = join(output.temp, "workspace");
 const agentDir = join(output.temp, "agent");
 await mkdir(workspace, { recursive: true });
 await mkdir(agentDir, { recursive: true });
-const manifest = JSON.parse(execFileSync(join(root, ".venv/Scripts/python.exe"),
+const manifest = JSON.parse(execFileSync(venvPython,
   ["-m", "scripts.config.coding_agents.pi.packages"], { cwd: root, encoding: "utf8" }));
 for (const extension of manifest.extensions.filter(item => item.enabled !== false)) {
   for (const [name, value] of Object.entries(extension.environment || {})) {

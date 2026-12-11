@@ -2,7 +2,7 @@
 
 ## Environment
 
-- Interpreter `<repo>/.venv/Scripts/python.exe`. A restricted uv cache needs `UV_CACHE_DIR=<repo>/runs/state/cache/shared/uv`.
+- Interpreter `uv run --no-sync python`. A restricted uv cache needs `UV_CACHE_DIR=<repo>/runs/state/cache/shared/uv`.
 - Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. CPU torch/torchaudio use the PyTorch CPU index.
 
 ## Commands

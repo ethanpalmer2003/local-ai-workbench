@@ -4,10 +4,10 @@ One local model, one injected defect, one hidden repair check. The runner copies
 directory, applies an exact source edit, captures the failure, gives the model only that failure, and grades the
 result with a check the model never sees. Deleting the copy is the revert.
 
-```powershell
-<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --list
-<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --prepare-only --allow-dirty
-<repo>/.venv/Scripts/python.exe -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --base-url http://127.0.0.1:8091/v1 --model qwen4-35b-a3b --yes
+```sh
+uv run --no-sync python -m scripts.benchmarks.bug_hunt.runner --list
+uv run --no-sync python -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --prepare-only --allow-dirty
+uv run --no-sync python -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --base-url http://127.0.0.1:8091/v1 --model qwen4-35b-a3b --yes
 ```
 
 `--base-url` names an already running OpenAI-compatible server. The runner does not start or stop a model. Pass

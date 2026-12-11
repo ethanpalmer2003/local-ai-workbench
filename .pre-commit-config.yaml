@@ -1,4 +1,5 @@
-# Local hooks: the project venv's binaries, so no clone and no second copy of the config.
+# Local hooks through uv: `uv run --no-sync` resolves the project venv in either OS layout, so one
+# config serves Windows and Linux with no activation step and no second copy of the tools.
 # Two levels, each with a natural trigger: `--commit` judges what is about to be recorded, and `--push`
 # judges everything unreviewed. Both are content gates over tracked files. `local state` joins every
 # commit, the environment sections join push, and `python -m scripts.review --local` runs both by hand.
@@ -7,19 +8,19 @@ repos:
     hooks:
       - id: ruff-check
         name: ruff check
-        entry: .venv/Scripts/ruff.exe check --fix --config pyproject.toml
+        entry: uv run --no-sync ruff check --fix --config pyproject.toml
         language: system
         pass_filenames: false
         files: \.pyi?$
       - id: ruff-format
         name: ruff format
-        entry: .venv/Scripts/ruff.exe format --config pyproject.toml
+        entry: uv run --no-sync ruff format --config pyproject.toml
         language: system
         pass_filenames: false
         files: \.pyi?$
       - id: codespell
         name: codespell
-        entry: .venv/Scripts/codespell.exe
+        entry: uv run --no-sync codespell
         language: system
         pass_filenames: true
         types_or: [python, markdown]
@@ -27,7 +28,7 @@ repos:
         args: ["--ignore-words=.codespell-ignore.txt"]
       - id: ascii-punctuation
         name: ASCII punctuation only
-        entry: .venv/Scripts/python.exe -m scripts.review.checks.typography
+        entry: uv run --no-sync python -m scripts.review.checks.typography
         language: system
         pass_filenames: true
         types: [text]
@@ -35,7 +36,7 @@ repos:
       # the commit level checks what the change reaches. The push level checks everything
       - id: gate-scoped
         name: review gate (scoped)
-        entry: .venv/Scripts/python.exe -m scripts.review --commit
+        entry: uv run --no-sync python -m scripts.review --commit
         language: system
         pass_filenames: false
         always_run: true
@@ -45,7 +46,7 @@ repos:
       #   omits deletions, so a files filter would skip exactly that case
       - id: suite-scoped
         name: model-free suite (scoped)
-        entry: .venv/Scripts/python.exe -m scripts.tests.run --commit
+        entry: uv run --no-sync python -m scripts.tests.run --commit
         language: system
         pass_filenames: false
         always_run: true
@@ -54,7 +55,7 @@ repos:
       # the push level: every section and every class when Python changed, prose only when it did not
       - id: gate-full
         name: review gate (push)
-        entry: .venv/Scripts/python.exe -m scripts.review --push
+        entry: uv run --no-sync python -m scripts.review --push
         language: system
         pass_filenames: false
         always_run: true
@@ -62,7 +63,7 @@ repos:
         stages: [pre-push]
       - id: suite-full
         name: model-free suite (push)
-        entry: .venv/Scripts/python.exe -m scripts.tests.run --push
+        entry: uv run --no-sync python -m scripts.tests.run --push
         language: system
         pass_filenames: false
         always_run: true
@@ -72,7 +73,7 @@ repos:
       # is what refreshes them. A docs-only commit rebuilds the call graph and skips graphify.
       - id: refresh-indexes
         name: refresh code indexes
-        entry: .venv/Scripts/python.exe -m scripts.tools.refresh_index
+        entry: uv run --no-sync python -m scripts.tools.refresh_index
         language: system
         pass_filenames: false
         always_run: true
@@ -81,7 +82,7 @@ repos:
       # scratch probes are regenerable state, so a commit is when the old loose files leave
       - id: prune-scratch
         name: prune scratch files
-        entry: .venv/Scripts/python.exe -m scripts.tools.maintenance.state_cleanup --scratch --days 1
+        entry: uv run --no-sync python -m scripts.tools.maintenance.state_cleanup --scratch --days 1
         language: system
         pass_filenames: false
         always_run: true
