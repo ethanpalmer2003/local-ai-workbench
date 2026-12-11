@@ -28,6 +28,7 @@ PROMPT = backend_compare.PROMPT
 def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
     """The shared defaults as a workspace image request, so all three arms sample identically."""
     defaults = cfg.SDCPP_REQUEST_DEFAULTS
+    sampler = str(defaults["sampler_name"])
     return {
         "prompt": prompt,
         "negative": defaults["negative_prompt"],
@@ -37,7 +38,7 @@ def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
         "cfg_scale": defaults["cfg_scale"],
         "seed": seed,
         # sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
-        "sampler_name": {"euler_a": "euler_ancestral"}.get(defaults["sampler_name"], defaults["sampler_name"]),
+        "sampler_name": {"euler_a": "euler_ancestral"}.get(sampler, sampler),
     }
 
 
@@ -57,7 +58,7 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float) -> dic
     """The ComfyUI arm: same prompt, defaults and repetitions as the sd.cpp arms."""
     command = [str(COMFY_PYTHON), "main.py", "--listen", "127.0.0.1", "--port", str(COMFY_PORT)]
 
-    def ready(process: subprocess.Popen, limit: float) -> None:
+    def ready(process: subprocess.Popen[bytes], limit: float) -> None:
         wait_ready(
             lambda: http_ready(f"http://127.0.0.1:{COMFY_PORT}/system_stats"),
             max(0.0, min(limit - time.monotonic(), 180)),
