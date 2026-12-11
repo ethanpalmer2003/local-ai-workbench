@@ -14,10 +14,24 @@ per-family platform claims, and each catalog entry owns its asset pattern and de
   stay generic elsewhere (llama.cpp, Lemonade).
 - ROCm supports the RX 7800 XT on Ubuntu 24.04.4 in both the 7.2.x line and 7.14.x.
 
-Mint 27 "Adrien" (Ubuntu 26.04 base) reached beta on 2026-11-27 with stable expected at Christmas
-2026. Recheck it as a second target once stable: ROCm 7.14.1 already lists Ubuntu 26.04 for the
-RX 7000 series, so the open questions are upstream assets naming 26.04 and a clean install. Until
-then 22.3 is the target, because validation should prove this repo's Linux paths, not the newest base.
+Mint 27 "Adrien" (Ubuntu 26.04 base) reached beta on 2026-11-27 with stable expected in late Dec
+2026 - early Jan 2027. Recheck it as a second target once stable. ROCm 7.14.1 already lists Ubuntu
+26.04 for the RX 7000 series, so the open questions are upstream assets naming 26.04 and a clean
+install. Until then 22.3 is the target, because validation should prove this repo's Linux paths, not
+the newest base.
+
+## Where to run it
+
+WSL2 first, native Mint for the GPU items. WSL2 (Ubuntu 24.04) proves the shells, gate, downloads
+and process modes cheaply, and ROCm 7.2.1 supports this card there through the librocdxg translation
+layer over DXCore. It does not prove the Linux GPU stack. WSL2 has no `/dev/kfd`, so KFD-dependent
+tooling is unavailable, DXG reserves VRAM before any workload starts, and Vulkan there is Mesa's
+Dozen driver translating to D3D12 at Vulkan 1.2, below the Vulkan 1.3 plus buffer device address
+this repo's Vulkan builds require. Numbers from WSL2 are evidence about WSL2, not about Linux.
+
+Native Mint 22.3 (dual boot, or a spare SSD booted from the UEFI menu) is where checklist items 4, 5
+and 6 run and where anything measured is recorded. It is also the only place the system ROCm at
+`/opt/rocm`, RADV Vulkan and the apt eSpeak NG package exist as they would for a Linux user.
 
 ## Checklist
 
