@@ -131,6 +131,7 @@ KOBOLD_CHAT = SpeechWorkflowDefaults(
     tts_voice=_CHAT_TTS_VOICE,
     image=_CHAT_IMAGE if _CHAT_IMAGE in IMAGE_MODES else "off",
 )
+_PRACTICE_IMAGE: str = local_overlay.setting("practice.image", "on-demand")
 # Language practice: Gemma chat, Supertonic TTS without cloning, and Qwen3-ASR served by AudioCpp.
 #   The practice page needs automatic microphone turns and interim captions, which only a streaming
 #   engine provides. AudioCpp's Qwen3 emits its first partial 3.2 s into speech and its final 0.10 s
@@ -142,4 +143,5 @@ LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
     llm_model=model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value,
     tts_model=SUPERTONIC_MODEL,
     tts_voice="F1",
+    image=_PRACTICE_IMAGE if _PRACTICE_IMAGE in IMAGE_MODES else "on-demand",
 )

@@ -137,6 +137,48 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(forwarded[2], "http://127.0.0.1:1234/v1/images/generations")
         self.assertFalse(any(key.lower() == "origin" for key in forwarded[3]))
 
+    def test_image_off_mode_keeps_the_service_out_of_the_lifecycle(self):
+        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
+        from scripts.launchers.asr.shared.practice_selection import Selection
+
+        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        runtime = PracticeRuntime.__new__(PracticeRuntime)
+        runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
+        runtime.start_image = Mock()
+        runtime.image_mode = "off"
+        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
+            lifecycle = runtime.build()
+        self.assertNotIn("image", lifecycle.groups)
+        self.assertIsNone(runtime.stage_for("POST", "/v1/images/generations"))
+        self.assertIsNone(runtime.image_url())
+
+    def test_permanent_image_mode_preloads_on_demand_does_not(self):
+        from tempfile import TemporaryDirectory
+
+        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
+        from scripts.launchers.asr.shared.practice_selection import Selection
+        from scripts.launchers.shared.services import service_lifecycle as owner
+
+        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        runtime = PracticeRuntime.__new__(PracticeRuntime)
+        runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
+        runtime.start_image = Mock(return_value=running_process(pid=123))
+        runtime.image_mode = "on-demand"
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        runtime.log = Path(folder.name) / "lifecycle.jsonl"
+        runtime.context = {}
+        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
+            runtime.lifecycle = runtime.build()
+            runtime.preload_image()
+            runtime.start_image.assert_not_called()
+            runtime.image_mode = "with"
+            runtime.preload_image()
+            runtime.start_image.assert_called_once()
+            self.assertEqual(runtime.lifecycle.states["image"], "loaded")
+            with patch.object(owner, "stop_owned"):
+                runtime.lifecycle.close()
+
     def test_http_entry_runs_lifecycle_before_forwarding_a_cold_request(self):
         from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle

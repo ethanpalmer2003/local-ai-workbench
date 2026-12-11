@@ -18,9 +18,9 @@ from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.runtime.execution_context import execution_context
 
 
-def run_session(args, controls, start_chat, start_image=None) -> bool:
+def run_session(args, controls, start_chat, start_image=None, image_mode="on-demand") -> bool:
 
-    runtime = PracticeRuntime(controls, start_chat, execution_context(), args.no_tts, start_image)
+    runtime = PracticeRuntime(controls, start_chat, execution_context(), args.no_tts, start_image, image_mode)
     try:
 
         def on_server(_server):
@@ -72,6 +72,13 @@ def main(start_chat, start_image=None) -> None:
         ],
     )
     parser.add_argument("--no-tts", action="store_true")
+    parser.add_argument(
+        "--image-mode",
+        choices=cfg.IMAGE_MODES,
+        default=None,
+        help="Image residency: on-demand loads per request, with loads at startup, off disables it "
+        "(default from the practice profile)",
+    )
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--ui", choices=("workspace", "llama", "test"), default="workspace")
     parser.add_argument(
@@ -108,7 +115,7 @@ def main(start_chat, start_image=None) -> None:
         controls.error = f"{controls.error}; {engine_error}" if controls.error else engine_error
     practice_models.active_tts_id = controls.tts
     try:
-        restart = run_session(args, controls, start_chat, start_image)
+        restart = run_session(args, controls, start_chat, start_image, args.image_mode or cfg.LANGUAGE_PRACTICE.image)
     except KeyboardInterrupt:
         return
     if restart:
