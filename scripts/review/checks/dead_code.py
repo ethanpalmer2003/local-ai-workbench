@@ -178,13 +178,19 @@ def main(argv: list[str] | None = None) -> int:
     # the orphan half needs the tracked list, which starts a git process. It is opt-in for that reason
     parser.add_argument("--orphans", action="store_true", help="also report data files no reader names")
     args = parser.parse_args(argv)
-    paths = [Path(item) for item in args.paths] or [path for path in maintained_files() if path.suffix == ".py"]
-    # one invocation for the whole tree crosses the Windows command-line limit, so scan in chunks
+    if args.paths:
+        # an explicit list still chunks, because the Windows command-line limit caps one invocation
+        paths = [Path(item) for item in args.paths]
+        invocations = [[str(path) for path in paths[start : start + 200]] for start in range(0, len(paths), 200)]
+    else:
+        # the whole tree goes as one directory argument: per-file chunks hide cross-file readers from
+        # vulture, and one argument per file crosses the Windows command-line limit
+        paths = [path for path in maintained_files() if path.suffix == ".py"]
+        invocations = [[str(project_cfg.SCRIPTS_DIR)]]
     output = []
-    for start in range(0, len(paths), 200):
-        chunk = paths[start : start + 200]
+    for invocation in invocations:
         result = subprocess.run(
-            [sys.executable, "-m", "vulture", *(str(path) for path in chunk), "--min-confidence", MIN_CONFIDENCE],
+            [sys.executable, "-m", "vulture", *invocation, "--min-confidence", MIN_CONFIDENCE],
             cwd=project_cfg.BASE_DIR,
             capture_output=True,
             text=True,

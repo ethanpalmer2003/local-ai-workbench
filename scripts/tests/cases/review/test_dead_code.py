@@ -105,6 +105,18 @@ class ChunkTests(unittest.TestCase):
         self.assertEqual(len(run.call_args_list[0].args[0]), 205)
 
 
+class DefaultScanTests(unittest.TestCase):
+    def test_the_whole_tree_scan_is_one_directory_argument(self):
+        done = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+        with (
+            patch.object(dead_code.subprocess, "run", return_value=done) as run,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(dead_code.main([]), 0)
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args_list[0].args[0][3], str(dead_code.project_cfg.SCRIPTS_DIR))
+
+
 class ScopedTests(unittest.TestCase):
     def test_an_unchanging_change_reports_the_skip_instead_of_scanning(self):
         with (
