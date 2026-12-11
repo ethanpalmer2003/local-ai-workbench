@@ -47,7 +47,7 @@ BUG_HUNT_TEST = "scripts.tests.cases.shared.benchmarks.test_bug_hunt"
 # A bug-hunt target is named by a path string in bugs.py and edited in a copy by exact text, so the import
 # graph cannot see it. An edit to a target also selects the bug-hunt test. test_bug_hunt holds this table
 # equal to the Bug.path values it runs, so a new target cannot drift from the table.
-BUG_TARGET_PATHS = frozenset({"scripts/shared/staleness.py"})
+BUG_TARGET_PATHS = frozenset({"scripts/shared/staleness.py", "scripts/launchers/shared/services/service_lifecycle.py"})
 
 # The walk keeps adding hops while the classes in reach stay under this cap: measured over the tree, a hop
 # adds a median of 0 and a mean of about 1 class, so the cap is what keeps a hub from costing a full run.

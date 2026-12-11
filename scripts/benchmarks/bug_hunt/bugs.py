@@ -165,6 +165,126 @@ finally:
 print("all checks passed")
 """
 
+LIFECYCLE_OLD = """            self.states[stage] = "loading"
+            try:"""
+
+LIFECYCLE_NEW = """            self.states[stage] = "loading"
+            # mark the stage resident before the load so overlapping callers share one attempt
+            service.residents.add(stage)
+            try:"""
+
+LIFECYCLE_REPRO = """
+import sys
+import types
+
+stub = types.ModuleType("scripts.launchers.shared.services.process")
+stub.stop_owned = lambda process, **kwargs: None
+sys.modules[stub.__name__] = stub
+
+from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+
+
+class FakeProcess:
+    pid = 4242
+
+    def poll(self):
+        return None
+
+
+attempts = []
+
+
+def load(stage):
+    attempts.append(stage)
+    if len(attempts) == 1:
+        raise RuntimeError("the model download is still running")
+
+
+manager = ServiceLifecycle({"svc": Service(start=lambda: FakeProcess(), load=load)}, {"llm": "svc"})
+try:
+    manager.ensure("llm")
+except RuntimeError:
+    pass
+manager.ensure("llm")
+assert attempts == ["llm", "llm"], f"a failed first load was never retried: {attempts}"
+"""
+
+LIFECYCLE_CHECK = """
+import sys
+import types
+
+stub = types.ModuleType("scripts.launchers.shared.services.process")
+stopped = []
+stub.stop_owned = lambda process, **kwargs: stopped.append(process.pid)
+sys.modules[stub.__name__] = stub
+
+from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+
+
+class FakeProcess:
+    def __init__(self, pid):
+        self.pid = pid
+
+    def poll(self):
+        return None
+
+
+def manager_with(service):
+    return ServiceLifecycle({"svc": service}, {"llm": "svc"})
+
+
+attempts = []
+
+
+def flaky_load(stage):
+    attempts.append(stage)
+    if len(attempts) == 1:
+        raise RuntimeError("transient")
+
+
+manager = manager_with(Service(start=lambda: FakeProcess(1), load=flaky_load))
+try:
+    manager.ensure("llm")
+except RuntimeError:
+    pass
+manager.ensure("llm")
+assert attempts == ["llm", "llm"], f"load failure was not retried: {attempts}"
+assert manager.states["llm"] == "loaded"
+manager.ensure("llm")
+assert attempts == ["llm", "llm"], "a resident stage loaded again"
+
+starts = []
+
+
+def flaky_start():
+    starts.append(1)
+    if len(starts) == 1:
+        raise RuntimeError("binary missing")
+    return FakeProcess(2)
+
+
+manager = manager_with(Service(start=flaky_start))
+try:
+    manager.ensure("llm")
+except RuntimeError:
+    pass
+manager.ensure("llm")
+assert len(starts) == 2, f"start failure was not retried: {starts}"
+manager.release("llm")
+assert stopped == [2], f"release did not stop the owned process: {stopped}"
+manager.ensure("llm")
+assert len(starts) == 3, "a released stage did not start again"
+
+external_loads = []
+manager = manager_with(Service(start=lambda: None, load=lambda stage: external_loads.append(stage)))
+manager.ensure("llm")
+manager.ensure("llm")
+assert external_loads == [], "an external service was made to load its model"
+assert manager.states["llm"] == "external"
+print("all checks passed")
+"""
+
+
 BUGS = {
     "staleness-size": Bug(
         name="staleness-size",
@@ -183,5 +303,17 @@ BUGS = {
         new=STALENESS_LARGE_NEW,
         repro=STALENESS_LARGE_REPRO,
         check=STALENESS_LARGE_CHECK,
+    ),
+    "lifecycle-poison": Bug(
+        name="lifecycle-poison",
+        summary=(
+            "A failed first load leaves the stage marked resident, so every later request skips the retry "
+            "and runs against a model that never loaded."
+        ),
+        path="scripts/launchers/shared/services/service_lifecycle.py",
+        old=LIFECYCLE_OLD,
+        new=LIFECYCLE_NEW,
+        repro=LIFECYCLE_REPRO,
+        check=LIFECYCLE_CHECK,
     ),
 }

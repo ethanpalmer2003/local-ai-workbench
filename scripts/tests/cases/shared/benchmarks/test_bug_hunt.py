@@ -35,13 +35,14 @@ class BugHuntSandboxTests(unittest.TestCase):
                 (root / "scripts" / "__init__.py").write_text("", encoding="utf-8")
                 (root / "scripts" / "shared" / "__init__.py").write_text("", encoding="utf-8")
                 target = root / bug.path
+                target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(project_cfg.BASE_DIR / bug.path, target)
 
                 sandbox.apply_bug(root, bug)
                 with fixture_processes():
                     failed = sandbox.run_python(root, bug.repro)
                 self.assertNotEqual(failed.returncode, 0)
-                self.assertIn("same-length edit", failed.stdout + failed.stderr)
+                self.assertIn("AssertionError", failed.stdout + failed.stderr)
 
                 shutil.copy2(project_cfg.BASE_DIR / bug.path, target)
                 with fixture_processes():
