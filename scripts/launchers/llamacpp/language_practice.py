@@ -1,6 +1,5 @@
 """Language practice with llama.cpp chat and independent ASR/TTS services."""
 
-import argparse
 import subprocess
 import sys
 from typing import Any
@@ -79,5 +78,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    argparse.ArgumentParser(description=__doc__).parse_args()
     main()

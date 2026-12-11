@@ -162,7 +162,9 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             self._relay_speech(method, body, speech_url)
             return
         if path == "/v1/images/generations" and image_url:
-            relay_stream(self, method, image_url + self.path, build_forward_headers(self.headers, body), body, "image")
+            # the browser origin names the workspace port while the image server accepts only its own
+            headers = {k: v for k, v in build_forward_headers(self.headers, body).items() if k.lower() != "origin"}
+            relay_stream(self, method, image_url + self.path, headers, body, "image")
             return
         if chat_url:
             relay_stream(

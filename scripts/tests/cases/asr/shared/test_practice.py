@@ -74,6 +74,13 @@ class PracticeTests(unittest.TestCase):
                     controls.select({"asr": "asr", "tts": "tts", "llm": key})
             self.assertEqual(controls.select({"asr": "asr", "tts": "tts", "llm": "allowed"})["llm"], "allowed")
 
+    def test_a_saved_llm_the_catalog_no_longer_carries_falls_back_to_the_default(self):
+        from scripts.launchers.asr.shared.practice_selection import Selection
+        from scripts.launchers.llamacpp import chat_models
+
+        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts", "llamacpp/gemma-4-E4B-it-Q4_0")
+        self.assertEqual(controls.llm, chat_models.default_id())
+
     def test_image_stage_maps_generation_requests_only_when_an_image_service_exists(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
 
@@ -102,6 +109,23 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(with_image.groups["image"], "image")
         self.assertEqual(with_image.models["image"], cfg.SDCPP_SERVICE.model)
         with_image.close()
+
+    def test_the_image_relay_strips_the_browser_origin_before_forwarding(self):
+        handler = server._AsrProxyHandler.__new__(server._AsrProxyHandler)
+        handler.headers = Message()
+        handler.headers["Origin"] = "http://127.0.0.1:5003"
+        handler.headers["Content-Type"] = "application/json"
+        handler.path = "/v1/images/generations"
+        with (
+            patch.object(server, "read_request_body", return_value=b"{}"),
+            patch.object(server, "relay_stream") as relay,
+        ):
+            handler._relay(
+                "POST", "/v1/images/generations", cfg.AsrStartupEngine.AUDIOCPP, None, None, "http://127.0.0.1:1234"
+            )
+        forwarded = relay.call_args.args
+        self.assertEqual(forwarded[2], "http://127.0.0.1:1234/v1/images/generations")
+        self.assertFalse(any(key.lower() == "origin" for key in forwarded[3]))
 
     def test_http_entry_runs_lifecycle_before_forwarding_a_cold_request(self):
         from scripts.launchers.shared.services import service_lifecycle as owner

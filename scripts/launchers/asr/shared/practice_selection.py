@@ -15,6 +15,10 @@ class Selection:
         #   annotation fits both that caller and the plain-id callers
         self.engine, self.tts = engine, tts or practice_models.tts_id()
         self.llm = llm or chat_models.default_id()
+        # a saved selection can name a model the catalog no longer carries (a renamed quant, say).
+        #   Falling back to the default keeps a stale state file from making the workspace unstartable.
+        if not any(row["id"] == self.llm for row in chat_models.catalog()):
+            self.llm = chat_models.default_id()
         self.pending = None
         self.lock = threading.RLock()
         self.active = 0
