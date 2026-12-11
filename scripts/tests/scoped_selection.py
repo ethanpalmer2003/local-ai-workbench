@@ -18,6 +18,11 @@ Edges come from parsing source with `ast`. Nothing is imported. The graph only k
 `.json`, template or config change selects nothing on its own, and dynamic imports and files reached
 through `subprocess`, `runpy` or `open` are not tracked. An `--all` run covers all of these, and a
 manifest change or a deleted Python file runs every class in either stage.
+
+A per-class input-hash cache was considered and rejected on 2026-12-10. It would save mainly the
+full-suite run, which this selector plus push reuse already bound, while dynamic imports, fixture
+reads, ports and environment stay invisible to the graph and risk false green skips. Revisit only
+if a full suite passes about 3-4 minutes or this selector misses a class in practice.
 """
 
 import unittest

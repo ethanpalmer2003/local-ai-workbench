@@ -37,7 +37,7 @@ Working engines and models measured for quality, speed, or accuracy. Not failure
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
-- [ ] Grow the speech workspace into the one screen for every default stack: add image generation (ComfyUI, sd.cpp) in the same shape as the ASR and TTS arms, keep one settings contract, and cover the new controls with the front-end wiring check plus a comparison case beside [audiocpp_comparison.cjs](../scripts/tests/cases/audiocpp/audiocpp_comparison.cjs). [Speech page](../scripts/tests/ui/speech.html), [launcher](../scripts/launchers/launcher_speech.py). ~4-6 h
+- [ ] Add the ComfyUI arm to the speech workspace image generation: the sd.cpp arm shipped on 2026-12-10 behind the same settings contract (Image fieldset, lifecycle stage, wired generation case), so ComfyUI joins as a second image service beside it. [Speech page](../scripts/tests/ui/speech.html), [launcher](../scripts/launchers/launcher_speech.py). ~3 h
 
 - [ ] Paused: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](LINUX-SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
 
