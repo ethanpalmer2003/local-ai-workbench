@@ -11,5 +11,5 @@ needs from here.
 - [framework_updates.py](framework_updates.py) checks for framework releases and is not run
   automatically. [shared_contracts.py](shared_contracts.py) holds the contracts the suites share.
 - Supporting modules: `launcher_behaviors.py`, `gemma_runtime_screen.py`, `gpu_memory.py`,
-  `native_image_session.py`, `framework_permissions.ps1`.
+  `native_image_session.py`, `windows_framework_permissions.ps1`.
 - Commands and levels: [test guide](../../README.md), [checks policy](../../../../.agents/CHECKS.md).

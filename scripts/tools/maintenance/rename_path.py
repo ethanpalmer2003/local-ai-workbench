@@ -28,8 +28,8 @@ from scripts.shared import consent
 from scripts.tools.maintenance import rewrite_imports
 
 # the workspace and generated trees this repository does not own, so a source path is never a reference there
-PRUNE = rewrite_imports.EXCLUDED | {"data", "frameworks", "trash", "graphify-out"}
-TEXT_SUFFIXES = {".md", ".py", ".bat", ".sh", ".yaml", ".yml", ".json", ".js", ".cjs", ".mjs"}
+PRUNE = rewrite_imports.EXCLUDED | {"data", "frameworks", "trash", "graphify-out", "runs", ".qmd"}
+TEXT_SUFFIXES = {".md", ".py", ".bat", ".sh", ".ps1", ".yaml", ".yml", ".json", ".js", ".cjs", ".mjs"}
 
 # one planned rewrite, and the bare basenames a move may repoint beside it
 PathPair = tuple[str, str]
@@ -55,7 +55,7 @@ class CollapsedRename(NamedTuple):
 
 # `from package import module` names the module by its last component, so it needs its own rewrite
 FROM_IMPORT = re.compile(r"^(?P<head>\s*from\s+(?P<package>[\w.]+)\s+import\s+)(?P<names>[^\n]+)$", re.MULTILINE)
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def parse_moves(values: list[str]) -> dict[str, str]:
@@ -164,6 +164,34 @@ def rename_collapsed_imports(text: str, forms: list[CollapsedRename]) -> str:
     return FROM_IMPORT.sub(replace, text)
 
 
+def _follow_from_imports(updated: str, original: str, moves: dict[str, str]) -> tuple[str, int]:
+    """Rename usages bound by an unaliased from-import of a moved module.
+
+    The import line already names the new module after the import rewrite, so usages spelled
+    with the old leaf name follow it. An alias keeps its usages spelled with the alias.
+    """
+    try:
+        tree = ast.parse(original)
+    except SyntaxError:
+        return updated, 0
+    bound = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ImportFrom) or node.module is None:
+            continue
+        for alias in node.names:
+            if alias.asname is not None:
+                continue
+            for old_dotted, new_dotted in moves.items():
+                old_package, _, old_leaf = old_dotted.rpartition(".")
+                if node.module == old_package and alias.name == old_leaf:
+                    bound[old_leaf] = new_dotted.rpartition(".")[2]
+    hits = 0
+    for old_leaf, new_leaf in bound.items():
+        updated, count = re.subn(rf"(?<![\w.]){re.escape(old_leaf)}(?![\w])", new_leaf, updated)
+        hits += count
+    return updated, hits
+
+
 def rewrite_text(
     text: str,
     pairs: list[tuple[str, str]],
@@ -197,6 +225,8 @@ def rewrite_text(
     moves = {pair.old: pair.new for pair in dotted}
     if path.suffix == ".py":
         updated, imported = rewrite_imports.rewrite_source(updated, path, moves)
+        updated, hits = _follow_from_imports(updated, text, moves)
+        imported += hits
     else:
         updated, imported = rewrite_imports.rewrite_dotted(updated, moves)
     return updated, changes + imported

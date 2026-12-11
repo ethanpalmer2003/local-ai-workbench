@@ -71,7 +71,7 @@ ALL: dict[str, str] = {
     "scripts.tools.diagnostics.trash_inventory": "report",
     "scripts.tools.land": "act",
     "scripts.tools.reporting.model_support": "report",
-    "scripts.tools.diagnostics.low_integrity": "check",
+    "scripts.tools.diagnostics.windows_low_integrity": "check",
     "scripts.tools.maintenance.model_admin": "act",
     "scripts.tools.maintenance.strata_pack_admin": "act",
     "scripts.tools.probe_runner": "act",
@@ -83,7 +83,7 @@ ALL: dict[str, str] = {
     "scripts.tools.reporting.sample_code": "generate",
     "scripts.tools.stage_runner": "act",
     "scripts.tools.maintenance.state_cleanup": "act",
-    "scripts.tools.diagnostics.strata_profile": "check",
+    "scripts.tools.diagnostics.windows_strata_profile": "check",
     "scripts.tools.reporting.yaml_table": "report",
 }
 

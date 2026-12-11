@@ -67,6 +67,16 @@ class ImportRewriteTests(unittest.TestCase):
         rewritten = self._rewritten("from scripts.old import a\n", "scripts/old/a.py", "scripts/new/b.py")
         self.assertEqual(rewritten, "from scripts.new import b\n")
 
+    def test_usages_of_a_renamed_from_import_follow_the_new_name(self):
+        text = "from scripts.tests import scoping\nvalue = scoping.select()\n"
+        rewritten = self._rewritten(text, "scripts/tests/scoping.py", "scripts/tests/selection.py")
+        self.assertEqual(rewritten, "from scripts.tests import selection\nvalue = selection.select()\n")
+
+    def test_an_aliased_import_keeps_its_usages(self):
+        text = "from scripts.tests import scoping as scope\nvalue = scope.select()\n"
+        rewritten = self._rewritten(text, "scripts/tests/scoping.py", "scripts/tests/selection.py")
+        self.assertEqual(rewritten, "from scripts.tests import selection as scope\nvalue = scope.select()\n")
+
     def test_another_package_and_a_longer_name_are_untouched(self):
         text = "from scripts.other import scoping\nfrom scripts.tests import scoping_extras\n"
         self.assertEqual(self._rewritten(text, "scripts/tests/scoping.py", "scripts/tests/selection.py"), text)
