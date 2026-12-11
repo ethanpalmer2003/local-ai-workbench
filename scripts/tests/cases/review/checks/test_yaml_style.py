@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.review.checks import yaml_style
+from scripts.review.audit import yaml_style
 
 
 class YamlStyleTests(unittest.TestCase):

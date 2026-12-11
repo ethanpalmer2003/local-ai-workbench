@@ -16,7 +16,7 @@ from scripts.benchmarks import audit_timing
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import output_lines
-from scripts.review.audit import inventory_code, package_audit, package_markers
+from scripts.review.audit import inventory_code, package_audit, package_markers, yaml_style
 from scripts.review.audit.private_scan import run_private_audit
 from scripts.review.checks import (
     annotations,
@@ -38,7 +38,6 @@ from scripts.review.checks import (
     spellings,
     typography,
     walrus,
-    yaml_style,
 )
 from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
