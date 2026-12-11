@@ -20,7 +20,10 @@ def pcm_wav(frames: int, rate: int = 16000, channels: int = 1, *, sample: int = 
     return output.getvalue()
 
 
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS3sAAAAASUVORK5CYII=")
+# 68-byte 1x1 transparent PNG. Mock image services return it so callers exercise real PNG bytes.
+PLACEHOLDER_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS3sAAAAASUVORK5CYII="
+)
 
 
 def wav_fixture() -> bytes:

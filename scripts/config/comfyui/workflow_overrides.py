@@ -103,8 +103,11 @@ def patch_prompts(
     return saved
 
 
+PLACEHOLDER_IMAGE = "input.png"
+
+
 def patch_image(saved: dict[str, Any], image: str | None) -> dict[str, Any]:
-    """Name the local input image in a synced copy. The tracked workflow keeps the placeholder."""
+    """Name the local input image in a synced copy. The tracked workflow keeps PLACEHOLDER_IMAGE."""
     if not image:
         return saved
     for node in saved.get("nodes") or []:

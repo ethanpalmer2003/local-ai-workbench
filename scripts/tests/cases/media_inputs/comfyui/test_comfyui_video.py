@@ -128,12 +128,21 @@ class WorkflowTests(unittest.TestCase):
 
     def test_patch_image_names_the_local_input(self) -> None:
         saved: dict[str, Any] = {
-            "nodes": [{"id": 9, "type": "LoadImage", "widgets_values_named": {"image": "input.png"}}]
+            "nodes": [
+                {"id": 9, "type": "LoadImage", "widgets_values_named": {"image": workflow_overrides.PLACEHOLDER_IMAGE}}
+            ]
         }
         workflow_overrides.patch_image(saved, "real.jpg")
         self.assertEqual(saved["nodes"][0]["widgets_values_named"]["image"], "real.jpg")
         workflow_overrides.patch_image(saved, None)
         self.assertEqual(saved["nodes"][0]["widgets_values_named"]["image"], "real.jpg")
+
+    def test_tracked_workflow_keeps_the_placeholder_image(self) -> None:
+        saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
+        images = [node for node in saved["nodes"] if node.get("type") == "LoadImage"]
+        self.assertEqual(len(images), 1)
+        self.assertEqual(images[0]["widgets_values"][0], workflow_overrides.PLACEHOLDER_IMAGE)
+        self.assertEqual(images[0]["widgets_values_named"]["image"], workflow_overrides.PLACEHOLDER_IMAGE)
 
     def test_a_shared_text_node_is_only_written_once(self) -> None:
         saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())

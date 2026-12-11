@@ -1,5 +1,6 @@
 """Overlay paths resolve in one module. A direct read anywhere else is a finding."""
 
+import json
 import unittest
 from pathlib import Path
 
@@ -39,13 +40,30 @@ class OverlayAccessTests(unittest.TestCase):
         self.assertIn("private.jpg", found[0])
 
     def test_workflow_placeholder_image_is_allowed(self):
-        self.assertEqual(
-            self._scan(
-                "scripts/config/comfyui/workflow.json",
-                '{"nodes": [{"type": "LoadImage", "widgets_values_named": {"image": "input.png"}}]}',
-            ),
-            [],
-        )
+        workflow = {
+            "nodes": [
+                {
+                    "type": "LoadImage",
+                    "widgets_values": [overlay_access.PLACEHOLDER_IMAGE, "image"],
+                    "widgets_values_named": {"image": overlay_access.PLACEHOLDER_IMAGE},
+                }
+            ]
+        }
+        self.assertEqual(self._scan("scripts/config/comfyui/workflow.json", json.dumps(workflow)), [])
+
+    def test_workflow_positional_placeholder_mismatch_is_reported(self):
+        workflow = {
+            "nodes": [
+                {
+                    "type": "LoadImage",
+                    "widgets_values": ["private.jpg", "image"],
+                    "widgets_values_named": {"image": overlay_access.PLACEHOLDER_IMAGE},
+                }
+            ]
+        }
+        found = self._scan("scripts/config/comfyui/workflow.json", json.dumps(workflow))
+        self.assertEqual(len(found), 1)
+        self.assertIn("private.jpg", found[0])
 
     def test_batch_env_read_is_reported(self):
         found = self._scan("bat/example.bat", "set X=%AI_LOCAL_OVERLAY_DIR%\n")

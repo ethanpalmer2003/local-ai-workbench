@@ -11,7 +11,7 @@ from scripts.benchmarks.koboldcpp import kobold_stack_vram as probe
 from scripts.launchers.koboldcpp import kobold
 from scripts.launchers.runtime import gpu_selection, shared_gpu
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.tests.shared.media_fixtures import PNG
+from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -52,7 +52,7 @@ class StackProbeTests(unittest.TestCase):
             self.assertEqual(result["response"]["usage"]["completion_tokens"], 40)
 
     def test_audio_and_image_kinds_report_no_reply_text(self):
-        image = {"data": [{"b64_json": base64.b64encode(PNG).decode("ascii")}]}
+        image = {"data": [{"b64_json": base64.b64encode(PLACEHOLDER_PNG).decode("ascii")}]}
         with CasePaths(__file__).temporary_directory() as folder:
             paths = probe.RunPaths(Path(folder))
             paths.create()

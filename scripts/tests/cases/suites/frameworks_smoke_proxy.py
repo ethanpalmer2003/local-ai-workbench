@@ -23,7 +23,7 @@ from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, audiocpp_prox
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared.http_server import request, server
-from scripts.tests.shared.media_fixtures import PNG, wav_fixture
+from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG, wav_fixture
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -130,7 +130,7 @@ class ProxyHTTP(unittest.TestCase):
                 elif self.path == "/v1/audio/speech":
                     proxy_util.send_bytes(self, 200, wav_fixture(), "audio/wav")
                 else:
-                    image = {"data": [{"b64_json": base64.b64encode(PNG).decode("ascii")}]}
+                    image = {"data": [{"b64_json": base64.b64encode(PLACEHOLDER_PNG).decode("ascii")}]}
                     proxy_util.send_bytes(self, 200, json.dumps(image).encode(), "application/json")
 
             def log_message(self, format: str, *args: object):
@@ -169,7 +169,7 @@ class ProxyHTTP(unittest.TestCase):
         self.assertEqual(forwarded["negative_prompt"], cfg.SDCPP_REQUEST_DEFAULTS["negative_prompt"])
         files = list(self.image_dir.glob("*.png"))
         self.assertEqual(len(files), 1)
-        self.assertEqual(files[0].read_bytes(), PNG)
+        self.assertEqual(files[0].read_bytes(), PLACEHOLDER_PNG)
 
     def test_image_preload_is_not_saved_or_forwarded(self):
         self.assertEqual(

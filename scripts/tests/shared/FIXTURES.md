@@ -14,9 +14,10 @@ Extend these helpers before adding another copy. Production helpers belong in
 - `http_server.py`: temporary loopback server and HTTP client for integration
   fixtures. Requires a context that permits loopback. Record the token before
   running outside the sandbox. Servers use ephemeral ports and are shut down.
-- `media_fixtures.py`: configurable PCM WAV generation and small PNG/speech
-  fixtures. Encoders are independent of production audio code so regressions
-  cannot pass merely because fixture and implementation share the same bug.
+- `media_fixtures.py`: configurable PCM WAV generation and the placeholder PNG
+  (`PLACEHOLDER_PNG`) and speech fixtures. Encoders are independent of production
+  audio code so regressions cannot pass merely because fixture and implementation
+  share the same bug.
 - `backend_fixtures.py`: adapter startup setup with temporary assets/configuration
   and mocked lifecycle operations. Shared ASR contract tests cover reuse, mismatch,
   occupied ports, startup failure and owned cleanup. Isolated servers have their

@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.config.comfyui.workflow_overrides import PLACEHOLDER_IMAGE
 from scripts.review.lists.sources import check_targets
 from scripts.shared.file_sets import read_text, tracked_files
 
@@ -19,7 +20,6 @@ SELF_REFERENTIAL = {
     "scripts/tests/cases/review/checks/test_overlay_access.py",
     "scripts/tests/cases/shared/tools/test_local_overlay.py",
 }
-PLACEHOLDER_IMAGE = "input.png"
 TEXT_SUFFIXES = frozenset({".bat", ".sh", ".yaml", ".yml", ".toml", ".ini", ".js", ".cjs", ".ts", ".txt", ".kcpps"})
 ENV_READS = ("AI_LOCAL_OVERLAY_DIR", "AI_VOICES_DIR")
 ATTRIBUTE_READS = (".LOCAL_OVERLAY_DIR", ".VOICES_DIR")
@@ -48,9 +48,11 @@ def _workflow_issues(base: Path, path: str) -> list[str]:
     for node in saved.get("nodes") or []:
         named = node.get("widgets_values_named") or {}
         if node.get("type") == "LoadImage":
-            image = named.get("image") or ""
-            if image and image != PLACEHOLDER_IMAGE:
-                found.append(f"{path}: names local input image {image!r}. Use the placeholder instead")
+            positional = node.get("widgets_values") or []
+            placed = positional[0] if isinstance(positional, list) and positional else ""
+            for image in {named.get("image") or "", placed if isinstance(placed, str) else ""}:
+                if image and image != PLACEHOLDER_IMAGE:
+                    found.append(f"{path}: names local input image {image!r}. Use the placeholder instead")
         if str(node.get("type")).endswith("TextEncode") and named.get("text"):
             found.append(f"{path}: names a real prompt. Keep the text empty and set video.prompt in the overlay")
     return found

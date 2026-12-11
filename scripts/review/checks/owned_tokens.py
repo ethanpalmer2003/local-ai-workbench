@@ -41,6 +41,12 @@ RULES: tuple[Rule, ...] = (
         "the unattended answer lives in consent.flag/take/forward; validate forwards it to staged runs and a "
         "double-clicked batch is the request it carries",
     ),
+    Rule(
+        "input.png",
+        frozenset({"scripts/config/comfyui/workflow_overrides.py", "scripts/review/checks/owned_tokens.py"}),
+        "the tracked workflow placeholder input name lives in workflow_overrides.PLACEHOLDER_IMAGE, the overlay "
+        "check imports it, and the saved workflow JSON is checked against it",
+    ),
 )
 
 
