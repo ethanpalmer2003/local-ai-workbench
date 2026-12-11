@@ -203,11 +203,11 @@ def run_proxy(
     port: int,
     chat_upstream: str | None = None,
     speech_upstream: str | None = None,
-    image_upstream: str | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     controls: Selection | None = None,
     # the route tests pass their own runtime double, so this stays the shape run_proxy itself needs
     runtime: object | None = None,
+    image_upstream: str | None = None,
 ) -> bool:
     sessions = live.Sessions(engine)
     handler = type(

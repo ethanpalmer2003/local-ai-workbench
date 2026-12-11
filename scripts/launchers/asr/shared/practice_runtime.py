@@ -100,8 +100,9 @@ class PracticeRuntime:
         }
         groups = {"asr": "audio" if shared else "asr", "tts": "tts", "llm": "asr" if gemma else "llm"}
         models = {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name}
-        if self.start_image is not None:
-            services["image"] = Service(lambda: self.start_image())
+        start_image = self.start_image
+        if start_image is not None:
+            services["image"] = Service(start_image)
             groups["image"] = "image"
             models["image"] = cfg.SDCPP_SERVICE.model
         return ServiceLifecycle(services, groups, self.save, models)
