@@ -73,6 +73,7 @@ ALL: dict[str, str] = {
     "scripts.tools.land": "act",
     "scripts.tools.reporting.model_support": "report",
     "scripts.tools.diagnostics.windows_low_integrity": "check",
+    "scripts.tools.diagnostics.general_specific_audit": "report",
     "scripts.tools.maintenance.model_admin": "act",
     "scripts.tools.maintenance.strata_pack_admin": "act",
     "scripts.tools.probe_runner": "act",
