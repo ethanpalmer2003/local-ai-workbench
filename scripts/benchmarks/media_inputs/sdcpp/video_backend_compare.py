@@ -195,7 +195,7 @@ def main(argv: list[str] | None = None) -> None:
     context = backend_compare.preflight()
     if listening(COMFY_PORT):
         raise RuntimeError("Existing ComfyUI detected on the comparison port; no process stopped")
-    output = RunPaths(Path(args.resume)) if args.resume else BenchmarkPaths(__file__).new_run()
+    output = RunPaths(Path(args.resume).resolve()) if args.resume else BenchmarkPaths(__file__).new_run()
     if args.resume:
         output.create()
     print(f"[OUTPUT] {output.root}", flush=True)
