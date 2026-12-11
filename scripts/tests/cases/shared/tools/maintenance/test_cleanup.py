@@ -121,6 +121,21 @@ class CleanupTests(unittest.TestCase):
                 cleanup.main(list(arguments))
             self.assertEqual(raised.exception.code, 2)
 
+    def test_judgment_generations_keep_only_the_newest_two_per_case(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary) / "judgment"
+            case = root / "encoder-pair"
+            generations = []
+            for index, age in enumerate((30, 20, 10)):
+                generation = case / f"gen{index}"
+                generation.mkdir(parents=True)
+                old = time.time() - age * 86_400
+                os.utime(generation, (old, old))
+                generations.append(generation)
+            (case / "notes.txt").write_text("loose files are not generations", encoding="utf-8")
+            stale = cleanup.judgment_generations(root)
+        self.assertEqual(stale, [generations[0]])
+
     def test_an_unreadable_directory_does_not_abort_the_walk(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)

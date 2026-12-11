@@ -36,6 +36,8 @@ ENV_FILE = DATA_DIR / ".env"
 LOCAL_OVERLAY_DIR = DATA_DIR / "local_overlay"
 VOICES_DIR = DATA_DIR / "voices"
 OUTPUT_DIR = Path(os.environ.get("AI_OUTPUT_DIR") or DATA_DIR / "output")
+# clips that wait on a human judgment call live here, apart from run evidence cleanup prunes
+JUDGMENT_DIR = OUTPUT_DIR / "video" / "judgment"
 TESTS_DIR = SCRIPTS_DIR / "tests"
 CONFIG_DIR = SCRIPTS_DIR / "config"
 # run evidence and runtime state live under one root, apart from source and from the weight/install

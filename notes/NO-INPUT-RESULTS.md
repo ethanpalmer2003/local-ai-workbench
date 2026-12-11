@@ -3,6 +3,13 @@
 Concise outcomes from the no-input TODO batch, newest first. Durations are
 wall-clock for the work described, not the TODO estimates.
 
+- 2026-12-10 encoder judge area: `data/output/video/judgment/` now holds clips
+  that wait on a viewing judgment, protected from run-evidence pruning. Cleanup
+  keeps the newest two generation folders per case and trashes the rest, so a
+  regenerated pair replaces older generations instead of accumulating. The
+  encoder clips still need regenerating into `encoder-pair/`, then the user
+  judges. The earlier blocked entry for this pair stays below as the record of
+  why the area exists.
 - 2026-12-10 encoder pair judge: blocked. The two 5 s clips are not in retained
   runs, ComfyUI output, or trash (retention pruned them). Regenerating the pair
   is one benchmark arm per encoder, but the keep/remove call is a viewing

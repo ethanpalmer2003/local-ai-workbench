@@ -28,7 +28,7 @@ Working engines and models measured for quality, speed, or accuracy. Not failure
 
 - [ ] Score the full 80-clip corpus per language: Cohere 2.0 and Nano resident leaderboard over all pinned clips (20 each en/es/fr/ja), ending the English-only scoring. [Evaluation](asr/ASR-EVALUATION.md). ~1 h
 
-- [ ] Regenerate the Q2_K and Q4_K_M encoder clip pair (the saved 5 s clips were pruned, timing and peak effectively equal), then judge which keeps. ~15 min to judge once clips exist
+- [ ] Regenerate the Q2_K and Q4_K_M encoder clip pair into `data/output/video/judgment/encoder-pair/` as a new generation folder (cleanup keeps the newest two generations per judgment case and trashes the rest), then judge which keeps. ~15 min to judge once clips exist
 
 ## Work on my own code
 This repo's own tooling, checks, and screens.

@@ -2,7 +2,9 @@
 
 `python -m scripts.tools.maintenance.cleanup --dry-run` says what would move. `--apply` moves it. Run evidence keeps the
 newest run per case and outcome and anything a tracked file cites, so a superseded run leaves while the
-evidence behind a written decision stays. Output and state move under `trash_root()`. `empty_trash` here is the
+evidence behind a written decision stays. Judgment generations keep the newest two per case, because
+a clip waiting on a viewing call must survive run pruning while older generations trash out instead
+of accumulating. Output and state move under `trash_root()`. `empty_trash` here is the
 one owner of deleting what the trash holds, and the gate calls it with `TRASH_DAYS`.
 """
 
@@ -31,6 +33,9 @@ EXPENSIVE = (
 )
 EXPENSIVE_KEEP, EXPENSIVE_DAYS = 5, 90
 CHEAP_KEEP, CHEAP_DAYS = 1, 7
+# a judgment case keeps its newest and second newest generation, so a regeneration replaces history
+#   instead of accumulating, and the pair on hand always includes the previous take for comparison
+JUDGMENT_KEEP = 2
 # a suite writes a run per invocation, so an area needs a ceiling of its own
 MAX_RUNS_PER_AREA = 20
 # a moved item stays recoverable for two days before the next cleanup deletes it
@@ -202,13 +207,32 @@ def prune_trash() -> int:
     return empty_trash(TRASH_DAYS)
 
 
+def judgment_generations(root: Path | None = None) -> list[Path]:
+    """Generation folders beyond the newest two in each judgment case. Loose files are not generations."""
+    root = project_cfg.JUDGMENT_DIR if root is None else root
+    if not root.is_dir():
+        return []
+
+    def changed(path: Path) -> tuple[float, str]:
+        try:
+            return path.stat().st_mtime, path.name
+        except OSError:
+            return 0.0, path.name
+
+    stale: list[Path] = []
+    for case in root.iterdir():
+        if not case.is_dir():
+            continue
+        generations = sorted((item for item in case.iterdir() if item.is_dir()), key=changed, reverse=True)
+        stale.extend(generations[JUDGMENT_KEEP:])
+    return stale
+
+
 def prune_outputs(dry_run: bool, *, keep: int | None = None, older_days: int | None = None) -> tuple[int, float]:
-    """Move superseded run evidence to trash. Returns the count and the bytes it covers."""
+    """Move superseded run evidence and old judgment generations to trash. Returns count and bytes."""
     runs = [run for root in OUTPUT_ROOTS if root.is_dir() for run in run_directories(root)]
-    if not runs:
-        return 0, 0.0
-    cited = cited_runs()
-    stale = superseded(runs, cited, keep=keep, older_days=older_days)
+    stale = superseded(runs, cited_runs(), keep=keep, older_days=older_days) if runs else []
+    stale += judgment_generations()
     if not stale:
         return 0, 0.0
     freed = sum(state_cleanup.path_size(run) for run in stale)
