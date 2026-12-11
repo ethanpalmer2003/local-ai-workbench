@@ -57,7 +57,7 @@ class ConfigSyncTests(unittest.TestCase):
                 sync.sync_comfyui(True)
                 owned.write_bytes(b"local edits")
                 sources.return_value = {}
-                record = root / "state/comfyui/workflow-sync.json"
+                record = sync.project_cfg.component("comfyui").state_dir / "workflow-sync.json"
                 before = record.read_bytes()
                 self.assertEqual(sync.sync_comfyui(), [owned])
                 self.assertEqual(owned.read_bytes(), b"local edits")

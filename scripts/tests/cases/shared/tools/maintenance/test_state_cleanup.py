@@ -138,7 +138,7 @@ class StateCleanupTests(unittest.TestCase):
         self.assertFalse(surviving.exists())
 
     def _suite_case(self, root: Path, runs: int) -> Path:
-        """The layout a suite writes: runs/<suite>/<case>/unreviewed/<date>/<epoch>/{artifacts,logs,temp}."""
+        """The layout a suite writes under the runs root: <suite>/<case>/unreviewed/<date>/<epoch>/{artifacts,logs,temp}."""
         case = root / "temp" / "runs" / "suites" / "frameworks_smoke" / "unreviewed" / "2026-11-24"
         for index in range(runs):
             run = case / str(1795578000000000000 + index)

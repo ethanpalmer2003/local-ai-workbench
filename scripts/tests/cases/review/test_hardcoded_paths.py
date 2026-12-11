@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.review.lists import hardcoded_paths
 
 
@@ -58,6 +59,15 @@ class HardcodedPathTests(unittest.TestCase):
     def test_a_machine_path_in_prose_or_a_python_file_passes(self):
         self.assertEqual(self._findings("notes.md", "a scan of C:/work/repo is refused\n"), [])
         self.assertEqual(self._findings("module.py", 'DEFAULT = "C:/work/repo"\n'), [])
+
+    def test_a_windows_spelled_owned_tree_fails(self):
+        found = self._findings("module.py", 'A = r"\\frameworks\\llamacpp\\x.exe"\n')
+        self.assertEqual([item.line for item in found], [1])
+
+    def test_a_named_scenario_subject_is_exempt(self):
+        subject = project_cfg.BASE_DIR / "scripts/tests/cases/shared/tools/test_trash_inventory.py"
+        self.assertEqual(hardcoded_paths.findings([subject]), [])
+        self.assertEqual(hardcoded_paths.findings([Path(__file__)]), [])
 
     def test_a_js_fixture_may_spell_the_hostile_path_it_proves_is_refused(self):
         self.assertEqual(self._findings("guards.test.js", "const bad = 'C:/work/repo';\n"), [])

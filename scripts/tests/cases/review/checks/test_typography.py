@@ -118,8 +118,8 @@ class SuffixTests(unittest.TestCase):
         self.assertTrue(file_sets.is_text("scripts/config/benchmarks/language_corpus.json"))
         self.assertTrue(file_sets.is_text("scripts/tests/ui/speech.html"))
         self.assertTrue(file_sets.is_text("scripts/tests/notes/asr/leaderboards-2026-10-29/table-15.csv"))
-        self.assertFalse(file_sets.is_text("data/huggingface/models/llm/character_models/x.gguf"))
-        self.assertFalse(file_sets.is_text("frameworks/llm/llamacpp/llama-server.exe"))
+        self.assertFalse(file_sets.is_text("weights/character_models/x.gguf"))
+        self.assertFalse(file_sets.is_text("installs/llama-server.exe"))
 
 
 if __name__ == "__main__":

@@ -49,7 +49,7 @@ class WorkspaceTests(unittest.TestCase):
             top = str(project_config.BASE_DIR) if "--show-toplevel" in command else ""
             return subprocess.CompletedProcess(command, 0, stdout=top + "\n")
 
-        install = Path(project_config.BASE_DIR) / "frameworks" / "llamacpp"
+        install = project_config.component("llamacpp").framework_dir
         with patch.object(provenance.subprocess, "run", side_effect=nested_git):
             self.assertEqual(provenance.git_state(install), {"commit": None, "dirty": None})
 

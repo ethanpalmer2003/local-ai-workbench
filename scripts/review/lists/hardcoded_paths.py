@@ -3,7 +3,8 @@
 `project_config` owns where runtime data lives, and every reader imports it. A literal copy of a
 config-owned path is how the same move had to be repeated across five files: the write stayed correct
 until the owner changed, then silently kept writing the old place. The check reads joined path literals
-(`root / "scripts" / "state"`) as well as hyphen-free strings, so both spellings fail.
+(`root / "scripts" / "state"`) as well as plain and Windows-spelled strings, so both separators fail.
+Test cases are scanned like any other file, except the named scenario subjects whose literals are inputs.
 """
 
 import argparse
@@ -18,12 +19,13 @@ from scripts.shared.file_sets import maintained_files, tracked_files
 # config-owned trees: a literal naming one of these, at any depth, belongs in project_config
 OWNED_ROOTS = ("state", "runs", "data", "frameworks", "trash", "graphify-out")
 # a literal that BEGINS with a config-owned tree and a path segment: a component name that merely
-#   contains one (`download/frameworks/...`) is not a repo path
+#   contains one (`download/frameworks/...`) is not a repo path. Both separators count, because a
+#   Windows-spelled copy is the same hand-spelled path
 OWNED_NAMES = "|".join(OWNED_ROOTS)
-OWNED_PATH = re.compile(rf"^(?:\./)?(?:{OWNED_NAMES})/[^\s\"'`)]")
+OWNED_PATH = re.compile(rf"^(?:\./)?[\\/]?(?:{OWNED_NAMES})[\\/][^\s\"'`)]")
 # in a comment or a data file the path sits mid-line, so any token boundary counts, but a longer
 #   component name that merely contains one (`download/frameworks/...`) still does not
-TEXT_OWNED = re.compile(rf"(?<![\w/.-])(?:{OWNED_NAMES})/[^\s\"'`)]")
+TEXT_OWNED = re.compile(rf"(?<![\w/.-])[\\/]?(?:{OWNED_NAMES})[\\/][^\s\"'`)]")
 # a checkout's absolute root, or a home directory, spelled inside code: the scripts read these from
 #   project_config, and the JavaScript adapters derive them from their own file location
 CODE_SUFFIXES = frozenset({".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"})
@@ -32,9 +34,43 @@ MACHINE_PATH = re.compile(
     rf"(?:[\"'`])(?:[A-Za-z]:[\\/]|/Users/|/home/)|[\"'`]{re.escape(project_cfg.BASE_DIR.as_posix())}(?:[\"'`]|/)"
 )
 # a file that may name the paths: the owner itself, and this check's own fixtures
-OWNERS = frozenset({"scripts/config/project_config.py", "scripts/review/lists/hardcoded_paths.py"})
-# a data file whose rows ARE paths, and a test that asserts a resolved path: both spell one on purpose
-ALLOWED = frozenset({"scripts/config/models/model_languages.json"})
+OWNERS = frozenset(
+    {
+        "scripts/config/project_config.py",
+        "scripts/review/lists/hardcoded_paths.py",
+        "scripts/tests/cases/review/test_hardcoded_paths.py",
+    }
+)
+# a data file whose rows ARE paths, and a test that asserts a resolved path: both spell one on purpose.
+# The jscpd report names the trees it ignores, which is its subject.
+ALLOWED = frozenset({"scripts/config/models/model_languages.json", "scripts/review/lists/jscpd_report.py"})
+# scenario subjects: these tests build fake trees under temp roots or feed a scanner the very strings
+# it scans. Their literals are inputs, not copies of an owner path, so each file is named on purpose
+# instead of every test case being exempt at once.
+TEST_SUBJECTS = frozenset(
+    {
+        "scripts/tests/cases/coding_agent/pi/background_smoke.mjs",
+        "scripts/tests/cases/coding_agent/pi/lens_smoke.mjs",
+        "scripts/tests/cases/coding_agent/pi/test_pi_packages.py",
+        "scripts/tests/cases/review/test_dead_code.py",
+        "scripts/tests/cases/review/checks/test_bare_any.py",
+        "scripts/tests/cases/review/checks/test_docs.py",
+        "scripts/tests/cases/review/checks/test_handoff.py",
+        "scripts/tests/cases/review/checks/test_overlay_access.py",
+        "scripts/tests/cases/review/checks/guards/test_folder_rule.py",
+        "scripts/tests/cases/review/checks/guards/test_layout.py",
+        "scripts/tests/cases/shared/benchmarks/test_bug_hunt.py",
+        "scripts/tests/cases/shared/gate/test_code_changes.py",
+        "scripts/tests/cases/shared/gate/test_scoped_selection.py",
+        "scripts/tests/cases/shared/tools/test_trash_inventory.py",
+        "scripts/tests/cases/shared/tools/maintenance/test_cleanup.py",
+        "scripts/tests/cases/shared/tools/maintenance/test_rename_path.py",
+        "scripts/tests/cases/suites/framework_updates.py",
+        "scripts/tests/cases/suites/framework_updates_sources.py",
+    }
+)
+# dated evidence records spell paths as they were recorded, so a later move does not rewrite history
+EVIDENCE_PREFIXES = ("scripts/tests/notes/",)
 
 
 @dataclass(frozen=True)
@@ -96,7 +132,7 @@ def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Find
     for joined, line in joined_path_literals(tree):
         if line in seen:
             continue
-        segments = joined.split("/")
+        segments = [part for part in re.split(r"[\\/]+", joined) if part]
         if len(segments) >= 2 and (segments[0] in OWNED_ROOTS or segments[0] == "scripts"):
             found.append(Finding(relative, line, f"spells {joined!r}; import the owning constant"))
             seen.add(line)
@@ -111,12 +147,11 @@ def findings(paths: list[Path] | None = None) -> list[Finding]:
             continue
         relative = _relative(path)
         # a guard's own test spells the hostile path it proves is refused. That is the subject, not a copy
-        if relative in OWNERS or relative in ALLOWED or relative.endswith(".test.js"):
+        if relative in OWNERS or relative in ALLOWED or relative in TEST_SUBJECTS or relative.endswith(".test.js"):
             continue
         if path.name in {"project_config.py", "hardcoded_paths.py"}:
             continue
-        if relative.startswith("scripts/tests/cases/"):
-            # a test spells the path to assert what the owner returns. That is not a second copy
+        if relative.startswith(EVIDENCE_PREFIXES):
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
