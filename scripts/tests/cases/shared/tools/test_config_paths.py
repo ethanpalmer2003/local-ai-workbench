@@ -128,6 +128,7 @@ class PlatformDerivationTests(unittest.TestCase):
             "assert c.ROCM_DIST_DIR.as_posix() == '/opt/rocm'\n"
             "assert c.ROCM_SDK_BIN_DIR.as_posix() == '/opt/rocm/bin'\n"
             "assert c.AMD_ROCM_PROGRAM_ROOT.as_posix() == '/opt/rocm'\n"
+            "assert c.LIBHSA_NAME == 'hsa-runtime64.so.1'\n"
             "assert c.VENV_BIN_DIR.name == 'bin' and c.VENV_PYTHON.name == 'python'\n"
             "assert c.exe_name('llama-server') == 'llama-server'\n"
             "assert 'llama-server' in ENGINE_BINARIES\n"

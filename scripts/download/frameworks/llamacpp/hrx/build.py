@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import time
 import urllib.request
 from pathlib import Path
@@ -16,16 +17,21 @@ from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.paths import dated_run
 from scripts.config import project_config as project_cfg
-from scripts.download.frameworks import native_build
+from scripts.download.frameworks import github, native_build
 from scripts.download.frameworks.framework_catalog import hrx_tools
 from scripts.download.frameworks.llamacpp.hrx import fixes
 from scripts.download.frameworks.llamacpp.hrx import prepare as prepare_hrx
+from scripts.download.frameworks.update_shared import Asset, download_asset
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.tests.cases.llamacpp.hrx import hrx_update_validation
 from scripts.tests.shared.paths import RunPaths
 
 HRX_ROOT = project_cfg.FRAMEWORKS_DIR / "llamacpp" / "additions" / "hrx"
+# the Linux prebuilt route: upstream HRX is developed on Linux and publishes nightly tarballs
+#   from the fork, flat layout with bundled ROCm libraries. The source chain below stays Windows-only
+PREBUILT_REPO = "AMD-Ecosystem/llama.cpp"
+PREBUILT_ASSET = re.compile(r"^llama-gfx11-rocm-.*-ubuntu-rocm-multiarch-x64\.tar\.gz$")
 WKMI_LIB = HRX_ROOT / "rocm-systems/shared/amdgpu-windows-interop/wkmi/win/lib/wkmi.lib"
 WKMI_POINTER = WKMI_LIB.parent / "wkmi.lib.dvc"
 DVC_CONFIG = HRX_ROOT / "rocm-systems/.dvc/config"
@@ -165,6 +171,50 @@ def configure(cmake: str, paths: RunPaths) -> None:
         paths,
         native_build.visual_studio_environment(),
     )
+
+
+def latest_prebuilt_asset() -> tuple[str, Asset]:
+    releases = github.get_json(f"{github.API}/repos/{PREBUILT_REPO}/releases", params={"per_page": "10"})
+    for release in releases:
+        for asset in release.get("assets", []):
+            if PREBUILT_ASSET.match(asset["name"]):
+                return release.get("tag_name", ""), asset
+    raise RuntimeError(
+        f"No HRX prebuilt asset matching {PREBUILT_ASSET.pattern} in the latest {PREBUILT_REPO} releases"
+    )
+
+
+def fetch_prebuilt(paths: RunPaths) -> tuple[Path, dict[str, str]]:
+    """Download the upstream HRX Linux tarball and unpack it as the candidate runtime."""
+    tag, asset = latest_prebuilt_asset()
+    print(f"[BUILD] hrx-prebuilt: {asset['name']} ({asset.get('size', 0) / 1_000_000:.0f} MB)", flush=True)
+    archive = download_asset(asset, paths.temp)
+    candidate = paths.temp / "prebuilt"
+    candidate.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, "r:gz") as tar:
+        tar.extractall(candidate, filter="data")
+    server = candidate / project_cfg.exe_name("llama-server")
+    if not server.is_file():
+        raise RuntimeError(f"HRX prebuilt tarball did not install {server.name} at its root")
+    hashes = {}
+    for path in sorted(candidate.iterdir()):
+        if path.is_file():
+            with path.open("rb") as stream:
+                hashes[path.name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    info = {"asset": asset["name"], "tag": tag, "sha256": hashes}
+    (paths.artifacts / "prebuilt.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    print(f"[OK] HRX prebuilt candidate unpacked: {candidate}", flush=True)
+    return candidate, hashes
+
+
+def verify_prebuilt_discovery(paths: RunPaths, candidate: Path) -> None:
+    env = os.environ.copy()
+    env["LD_LIBRARY_PATH"] = str(candidate) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+    env["ROCR_VISIBLE_DEVICES"] = "1"
+    run_step("discovery", [str(candidate / project_cfg.exe_name("llama-server")), "--list-devices"], paths, env)
+    log = (paths.logs / "discovery.log").read_text(encoding="utf-8", errors="replace")
+    if "HRX" not in log:
+        raise RuntimeError(f"HRX discovery listed no HRX device; see {paths.logs / 'discovery.log'}")
 
 
 def build(paths: RunPaths, jobs: int) -> None:
@@ -337,6 +387,25 @@ def write_checkpoint_report(paths: RunPaths) -> None:
     )
 
 
+def _prebuilt_main(paths: RunPaths, args: argparse.Namespace) -> None:
+    if args.validate_only:
+        raise RuntimeError("--validate-only stages the Windows source build. Linux uses the prebuilt fetch flow")
+    if args.merge or args.with_fixes:
+        print("[INFO] the Linux prebuilt flow ignores source merge and local fixes", flush=True)
+    candidate, hashes = fetch_prebuilt(paths)
+    verify_prebuilt_discovery(paths, candidate)
+    run_step(
+        "performance",
+        [sys.executable, "-m", "scripts.benchmarks.llamacpp.hrx.hrx_performance", "--runtime", str(candidate)],
+        paths,
+    )
+    if args.install:
+        prepare_hrx.install_runtime(candidate, hashes, paths.root)
+        print(f"[OK] Installed HRX prebuilt runtime from {candidate}", flush=True)
+    else:
+        print("[NEXT] Use --install to install the validated prebuilt runtime.", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, help="Evidence directory; defaults to a fresh HRX update run")
@@ -367,6 +436,9 @@ def main() -> None:
     )
     paths = RunPaths(run_dir)
     paths.create()
+    if not project_cfg.IS_WINDOWS:
+        _prebuilt_main(paths, args)
+        return
     if args.merge:
         merge_sources(paths)
         if args.with_fixes:

@@ -12,6 +12,7 @@ from typing import Any
 from scripts.benchmarks.llamacpp.trial import await_http, post_json, stop_server
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
@@ -98,8 +99,11 @@ def _configure(conf: LlamaConfig, args: argparse.Namespace, paths: RunPaths) -> 
     )
     if args.runtime is not None:
         conf.build_dir = args.runtime.resolve()
-        conf.exe = conf.build_dir / "llama-server.exe"
-        conf.build_env["IREE_HAL_AMDGPU_LIBHSA_PATH"] = str(conf.build_dir / "hsa-runtime64.dll")
+        conf.exe = conf.build_dir / project_cfg.exe_name("llama-server")
+        conf.build_env["IREE_HAL_AMDGPU_LIBHSA_PATH"] = str(conf.build_dir / project_cfg.LIBHSA_NAME)
+        if not project_cfg.IS_WINDOWS:
+            existing = conf.build_env.get("LD_LIBRARY_PATH") or os.environ.get("LD_LIBRARY_PATH", "")
+            conf.build_env["LD_LIBRARY_PATH"] = str(conf.build_dir) + (os.pathsep + existing if existing else "")
     if args.device_profile:
         conf.build_env["HRX_PROFILE_FILE"] = str(paths.artifacts / "device.hrxprofile")
         conf.build_env["HRX_PROFILE_MODE"] = "dispatch"
@@ -138,7 +142,7 @@ def main() -> None:
         "hashes": {
             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
             for p in conf.build_dir.iterdir()
-            if p.suffix in {".dll", ".exe"}
+            if p.suffix in {".dll", ".exe", ".so"}
         },
         "inherited_diagnostics": {
             k: v for k, v in os.environ.items() if k.startswith(("GGML_", "HRX_", "HSA_", "ROCR_", "IREE_", "LOOM_"))

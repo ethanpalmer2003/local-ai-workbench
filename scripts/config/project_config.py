@@ -29,6 +29,7 @@ IS_WINDOWS = sys.platform == "win32"
 EXE_SUFFIX = ".exe" if IS_WINDOWS else ""
 VENV_BIN_DIR = VENV_DIR / ("Scripts" if IS_WINDOWS else "bin")
 VENV_PYTHON = VENV_BIN_DIR / f"python{EXE_SUFFIX}"
+LIBHSA_NAME = "hsa-runtime64.dll" if IS_WINDOWS else "hsa-runtime64.so.1"
 BAT_DIR = BASE_DIR / "bat"
 ENV_FILE = DATA_DIR / ".env"
 

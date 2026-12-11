@@ -106,17 +106,17 @@ class LlamacppStartupBuild:
 #   ACTIVE_LLAMACPP_BUILD) resolves its dir plus build-specific server args
 #   (e.g. spec-decoding flags only the custom build supports)
 # A raw --llama-cpp-dir bypasses extra_args unless it matches one of these dirs
+_HRX_RUNTIME_DIR = project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx/runtime"
 LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
     "hrx": LlamacppStartupBuild(
-        bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx/runtime",
+        bin_dir=_HRX_RUNTIME_DIR,
         extra_args={"device": "HRX0"},
         env={
             "ROCR_VISIBLE_DEVICES": "1",
             "ROCR_USE_PM4": "1",
             "HSA_OVERRIDE_GFX_VERSION": None,
-            "IREE_HAL_AMDGPU_LIBHSA_PATH": str(
-                project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx/runtime/hsa-runtime64.dll"
-            ),
+            "IREE_HAL_AMDGPU_LIBHSA_PATH": str(_HRX_RUNTIME_DIR / project_cfg.LIBHSA_NAME),
+            **({} if project_cfg.IS_WINDOWS else {"LD_LIBRARY_PATH": str(_HRX_RUNTIME_DIR)}),
         },
         default_profile="inkling",
         unsupported_server_args=("reasoning-effort",),

@@ -55,6 +55,7 @@ TABLE_COLUMNS = ("tool", "source", "status", "detail")
 class Asset(TypedDict):
     name: str
     browser_download_url: str
+    size: NotRequired[int]
     digest: NotRequired[str | None]
 
 
