@@ -44,6 +44,7 @@ TEXT_SUFFIXES = {
     ".md",
     ".ps1",
     ".py",
+    ".sh",
     ".toml",
     ".ts",
     ".txt",

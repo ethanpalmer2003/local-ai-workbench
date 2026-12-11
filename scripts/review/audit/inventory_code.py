@@ -225,13 +225,19 @@ def repository_inventory(root: Path) -> FolderInventory:
         python_modules = sum(
             Path(name).suffix.lower() == ".py" and name.lower() != "__init__.py" for name in visible_names
         )
+        # a shell mirror beside its batch is the same entry point in another shell, not a second one
+        batch_stems = {Path(name).stem for name in visible_names if Path(name).suffix.lower() == ".bat"}
+        mirrors = sum(
+            1 for name in visible_names if Path(name).suffix.lower() == ".sh" and Path(name).stem in batch_stems
+        )
+        rule_files = len(visible_names) - sum(name == "__init__.py" for name in visible_names) - mirrors
         folders.append(
             {
                 "directory": "." if parent == root else parent.relative_to(root).as_posix(),
                 "files": len(visible_names),
-                "rule_files": len(visible_names) - sum(name == "__init__.py" for name in visible_names),
+                "rule_files": rule_files,
                 "subdirectories": len(children),
-                "items": len(visible_names) + len(children),
+                "items": rule_files + len(children),
                 "markdown_files": markdown_files,
                 "python_modules": python_modules,
             }
@@ -403,7 +409,8 @@ def folder_inventory_report(
             f"## Folder rule: at most {MAX_FOLDER_ITEMS} direct files, fewer than {MIN_FOLDER_ITEMS + 1} is a "
             f"candidate",
             "",
-            "Counts exclude `__init__.py`, so a package holding one module counts as one file. They are prompts at the",
+            "Counts exclude `__init__.py`, so a package holding one module counts as one file. A `.sh` mirror beside",
+            "its `.bat` counts as the same entry point. They are prompts at the",
             "low end and a gate at both hard ends: split a crowded folder by purpose; a small one stays when it",
             "carries an owner, a native layout or an output identity; a folder holding one file and nothing else",
             "fails, because that file belongs to its parent.",

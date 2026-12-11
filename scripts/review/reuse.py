@@ -71,6 +71,7 @@ def touched_sections(paths: list[str]) -> set[str]:
     if any(path.startswith("scripts/config/comfyui/") and path.endswith(".json") for path in paths) or suffixes & {
         ".jinja",
         ".bat",
+        ".sh",
         ".yaml",
         ".yml",
         ".toml",

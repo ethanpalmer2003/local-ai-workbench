@@ -48,6 +48,20 @@ class FolderRuleTests(unittest.TestCase):
         ends = inventory_code.folder_validation([folder("scripts/tests/cases/review", 21, 0)])
         self.assertEqual([item["directory"] for item in ends.crowded], ["scripts/tests/cases/review"])
 
+    def test_a_shell_mirror_counts_as_the_same_entry_point_as_its_batch(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder) / "workspace"
+            checks = root / "bat" / "checks"
+            checks.mkdir(parents=True)
+            for index in range(12):
+                (checks / f"entry{index}.bat").write_text("@echo off\n", encoding="utf-8")
+                (checks / f"entry{index}.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+            (checks / "lonely.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+            rows = {item["directory"]: item for item in inventory_code.repository_inventory(root).folders}
+            self.assertEqual(rows["bat/checks"]["files"], 25)
+            self.assertEqual(rows["bat/checks"]["rule_files"], 13)
+            self.assertEqual(inventory_code.folder_validation(list(rows.values())).crowded, [])
+
 
 class WorkspaceTotalTests(unittest.TestCase):
     def test_the_evidence_tree_is_named_apart_from_source(self):

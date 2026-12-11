@@ -92,6 +92,11 @@ def batch_lines(text: str) -> list[int]:
     ]
 
 
+def shell_lines(text: str) -> list[int]:
+    """Line numbers of a `.sh` comment. Shell code itself never carries a prose semicolon."""
+    return [number for number, line in enumerate(text.split("\n"), 1) if ";" in line and re.match(r"^\s*#", line)]
+
+
 def yaml_lines(text: str) -> list[int]:
     """Line numbers of a YAML prose value, leaving inline code and quoted data alone."""
     numbers: list[int] = []
@@ -113,6 +118,8 @@ def findings(path: str, text: str) -> list[int]:
         return python_lines(text)
     if path.endswith(".bat"):
         return batch_lines(text)
+    if path.endswith(".sh"):
+        return shell_lines(text)
     if path.endswith((".yaml", ".yml")):
         return yaml_lines(text)
     return []

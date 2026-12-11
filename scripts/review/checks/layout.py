@@ -205,7 +205,11 @@ PLACEMENT_NAMES: dict[Path, frozenset[str]] = {
         }
     ),
     project_cfg.SCRIPTS_DIR: frozenset({"__init__.py", "README.md", "AGENTS.md", ".env", ".gitignore"}),
-    project_cfg.BAT_DIR: frozenset(ROOT_BATCHES | {"README.md", "GENERATED-BATCHES.md", "_run.bat"}),
+    project_cfg.BAT_DIR: frozenset(
+        ROOT_BATCHES
+        | {name.removesuffix(".bat") + ".sh" for name in ROOT_BATCHES}
+        | {"README.md", "GENERATED-BATCHES.md"}
+    ),
 }
 
 PLACEMENT_SUFFIXES: dict[Path, frozenset[str]] = {
@@ -220,9 +224,9 @@ PLACEMENT_ROOTS: dict[Path, frozenset[str]] = {
     ),
     project_cfg.SCRIPTS_DIR / "launchers": frozenset({".py", ".md", ".js", ".patch", ".diff", ".mjs"}),
     project_cfg.SCRIPTS_DIR / "tools": frozenset({".py", ".md", ".ps1"}),
-    project_cfg.SCRIPTS_DIR / "review": frozenset({".py", ".md", ".bat"}),
+    project_cfg.SCRIPTS_DIR / "review": frozenset({".py", ".md", ".bat", ".sh"}),
     project_cfg.SCRIPTS_DIR / "download": frozenset({".py", ".md"}),
-    project_cfg.BAT_DIR: frozenset({".bat", ".md"}),
+    project_cfg.BAT_DIR: frozenset({".bat", ".md", ".sh"}),
 }
 
 
@@ -425,6 +429,7 @@ def batch_runner_issues() -> list[str]:
         text = path.read_text(encoding="utf-8-sig")
         issues += _batch_runner_issue(relative, text)
         issues += _root_check_issue(relative, text)
+        issues += _shell_mirror_issue(path, relative, text)
     return issues
 
 
@@ -436,6 +441,30 @@ def _batch_runner_issue(relative: str, text: str) -> list[str]:
         return [f"Batch hands no run to _run.bat: {relative}"]
     if VENV_PYTHON.search(executed):
         return [f"Batch runs the venv python itself instead of only _run.bat: {relative}"]
+    return []
+
+
+# every batch except the ComfyUI pair has a shell mirror beside it. The pair is deferred because
+#   the bootstrap owns ComfyUI interpreter setup and ports only with a Linux ComfyUI environment
+SHELL_MIRROR_DEFERRED = frozenset(
+    {"bat/browser/comfyui/comfyui_bootstrap.bat", "bat/browser/comfyui/launch_comfyui.bat"}
+)
+RUN_MODULE_VALUE = re.compile(r'RUN_MODULE="?([A-Za-z_][\w.]*(?:[ \t]+[^\s"]+)*)"?', re.MULTILINE)
+
+
+def _shell_mirror_issue(path: Path, relative: str, text: str) -> list[str]:
+    """The shell mirror exists and names the same RUN_MODULE as its batch."""
+    if relative in SHELL_MIRROR_DEFERRED:
+        return []
+    mirror = path.with_suffix(".sh")
+    if not mirror.is_file():
+        return [f"Batch has no shell mirror: {relative}"]
+    expected = RUN_MODULE_VALUE.search(text)
+    if expected is None:
+        return []
+    actual = RUN_MODULE_VALUE.search(mirror.read_text(encoding="utf-8"))
+    if actual is None or actual.group(1).strip() != expected.group(1).strip():
+        return [f"Shell mirror RUN_MODULE differs from its batch: {relative}"]
     return []
 
 

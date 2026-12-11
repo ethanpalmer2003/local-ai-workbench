@@ -97,12 +97,12 @@ def select_test_classes(
         return Selection((), test_classes, "no paths changed, nothing ran")
     # Two questions, kept apart. `python_code_changes` answers whether any Python tree changed, judged by
     # `paths_with_code_changes` over the Python paths alone. Batch paths are routed from the change set
-    # itself, because a `.bat` edit names its module in text and the graph cannot see it. A document or
+    # itself, because a batch or shell mirror edit names its module in text and the graph cannot see it. A document or
     # config path answers neither question and runs nothing on its own. A commit compares `HEAD` against
     # the index, so an unstaged edit to the same file cannot change the verdict.
     python_paths = [path for path in changed if path.endswith(".py")]
     python_code_changes = paths_with_code_changes(python_paths, root, staged=staged)
-    batches = [path for path in changed if path.endswith(".bat")]
+    batches = [path for path in changed if path.endswith((".bat", ".sh"))]
     if not python_code_changes and not batches:
         return _nothing_ran(changed, python_paths, test_classes)
 

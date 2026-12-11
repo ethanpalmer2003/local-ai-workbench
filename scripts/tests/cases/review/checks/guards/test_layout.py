@@ -101,6 +101,26 @@ class PolicyTests(unittest.TestCase):
             ["Batch runs the venv python itself instead of only _run.bat: bat/checks/test_full.bat"],
         )
 
+    def test_a_batch_shell_mirror_must_exist_and_name_the_same_module(self):
+        relative = "bat/checks/test_full.bat"
+        text = 'set "RUN_MODULE=scripts.tests.validate"\n'
+        with tempfile.TemporaryDirectory() as folder:
+            bat = Path(folder) / "test_full.bat"
+            bat.write_text(text, encoding="utf-8")
+            self.assertEqual(
+                layout._shell_mirror_issue(bat, relative, text), [f"Batch has no shell mirror: {relative}"]
+            )
+            mirror = bat.with_suffix(".sh")
+            mirror.write_text('RUN_MODULE="scripts.tests.validate"\n', encoding="utf-8")
+            self.assertEqual(layout._shell_mirror_issue(bat, relative, text), [])
+            mirror.write_text('RUN_MODULE="scripts.other"\n', encoding="utf-8")
+            self.assertEqual(
+                layout._shell_mirror_issue(bat, relative, text),
+                [f"Shell mirror RUN_MODULE differs from its batch: {relative}"],
+            )
+            # the deferred ComfyUI pair needs no mirror until its Linux port exists
+            self.assertEqual(layout._shell_mirror_issue(bat, "bat/browser/comfyui/launch_comfyui.bat", text), [])
+
     def test_a_comment_mentioning_the_venv_is_not_an_invocation(self):
         self.assertEqual(
             layout._batch_runner_issue(

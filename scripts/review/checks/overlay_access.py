@@ -20,7 +20,7 @@ SELF_REFERENTIAL = {
     "scripts/tests/cases/shared/tools/test_local_overlay.py",
 }
 PLACEHOLDER_IMAGE = "input.png"
-TEXT_SUFFIXES = frozenset({".bat", ".yaml", ".yml", ".toml", ".ini", ".js", ".cjs", ".ts", ".txt", ".kcpps"})
+TEXT_SUFFIXES = frozenset({".bat", ".sh", ".yaml", ".yml", ".toml", ".ini", ".js", ".cjs", ".ts", ".txt", ".kcpps"})
 ENV_READS = ("AI_LOCAL_OVERLAY_DIR", "AI_VOICES_DIR")
 ATTRIBUTE_READS = (".LOCAL_OVERLAY_DIR", ".VOICES_DIR")
 

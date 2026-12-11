@@ -29,7 +29,7 @@ from scripts.tools.maintenance import rewrite_imports
 
 # the workspace and generated trees this repository does not own, so a source path is never a reference there
 PRUNE = rewrite_imports.EXCLUDED | {"data", "frameworks", "trash", "graphify-out"}
-TEXT_SUFFIXES = {".md", ".py", ".bat", ".yaml", ".yml", ".json", ".js", ".cjs", ".mjs"}
+TEXT_SUFFIXES = {".md", ".py", ".bat", ".sh", ".yaml", ".yml", ".json", ".js", ".cjs", ".mjs"}
 
 # one planned rewrite, and the bare basenames a move may repoint beside it
 PathPair = tuple[str, str]
