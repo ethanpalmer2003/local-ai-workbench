@@ -17,14 +17,17 @@ weights, configuration, launching and evidence beside its own guide.
 - Actions: start, stop, load and unload for the services it owns.
 - Speech tab embeds the speech test page.
 
-## Areas
+## Map
 
-- Engines, launchers and per-engine settings: [scripts index](scripts/README.md)
+- New machine setup: [onboarding](notes/ONBOARDING.md)
+- Code and configuration: [scripts/](scripts/README.md), covering engines, launchers and per-engine settings
+- Routine launchers: [bat/](bat/README.md)
+- Notes: [notes/](notes/)
+- Untracked: `data/`, `frameworks/` and `trash/`
 - Models and downloads: [model catalog](scripts/config/models/catalog.json), [download guide](scripts/download/README.md)
 - Benchmarks, tuning and evidence: [benchmark guide](scripts/benchmarks/README.md)
 - Tests: [test guide](scripts/tests/README.md)
-- New machine setup: [onboarding](notes/ONBOARDING.md)
-- Working rules: [AGENTS.md](AGENTS.md), [rules index](.agents/README.md)
+- Working rules: [AGENTS.md](AGENTS.md), [rules index](.agents/README.md), [folder rules](.agents/FOLDERS.md)
 
 ## In progress
 
@@ -36,11 +39,3 @@ Pending work lives in five places, registered in [work_queues.py](scripts/review
 - [Inference engines](scripts/config/shared/inference_engines.yaml): where each inference engine stands here.
 - [Upstream](notes/UPSTREAM-INDEX.md): upstream symptoms and the local response.
 - [Failure modes](.agents/FAILURES.md): process failures and their guards.
-
-## Layout
-
-- Code and configuration: [scripts/](scripts/README.md)
-- Routine launchers: [bat/](bat/README.md)
-- Notes: [notes/](notes/)
-- Untracked: `data/`, `frameworks/` and `trash/`
-- Placement rules: [folder rules](.agents/FOLDERS.md)
