@@ -118,6 +118,9 @@ class NgramWorkloads(unittest.TestCase):
         self.assertEqual(rows[1].requested_depth, 100)
         self.assertIn("invalid amount", rows[1].expected or "")
         self.assertNotEqual(rows[0].prompt, rows[1].prompt)
+        self.assertTrue(rows[1].prompt.endswith("Rewritten function:\n"))
+        self.assertEqual(rows[1].stop, ("\n# File:",))
+        self.assertEqual(rows[0].stop, ())
 
 
 if __name__ == "__main__":

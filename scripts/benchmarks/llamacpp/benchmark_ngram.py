@@ -82,6 +82,9 @@ class Workload:
     expected: str | None = None
     # a rewrite reproduces a function, so it needs room the shared output budget does not give
     output_tokens: int = 0
+    # stop sequences for the raw completion. A rewrite stops at the next reference file header so
+    #   a correct function is not failed for spilling into the file dump that follows it
+    stop: tuple[str, ...] = ()
 
 
 CODE_START = re.compile(r"^(?:def |class |@)")
@@ -158,10 +161,11 @@ def workloads(base: str, settings: Settings, round_index: int, cache: dict[int, 
             f"Rewrite the function at the end of this file, changing negative amount to invalid amount. "
             f"Return only the complete function, without fences or commentary.\n\n"
             f"Reference module for style only:\n{context}\n\n"
-            f"Function to rewrite:\n{target}",
+            f"Function to rewrite:\n{target}\n\nRewritten function:\n",
             settings.context_tokens,
             target.replace("negative amount", "invalid amount"),
             output_tokens=256,
+            stop=("\n# File:",),
         ),
     ]
 
@@ -207,10 +211,10 @@ def measure_workload(
                 "seed": 42,
                 "cache_prompt": False,
                 "ignore_eos": workload.expected is None,
-                # no stop sequence: a raw completion echoes the instruction, so a stop on code shape
-                #   cuts before the function. The grader reads only the function and the token budget
-                #   bounds the rest.
-                "stop": [],
+                # Generation keeps no stop sequence: a raw completion echoes the instruction, so a stop
+                #   on code shape would cut before the answer. The rewrite stops at the next reference
+                #   file header instead, which only follows a completed function.
+                "stop": list(workload.stop),
             },
             settings.timeout,
         )
