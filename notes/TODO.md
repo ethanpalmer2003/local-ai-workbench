@@ -22,7 +22,7 @@ New engines and models entering the set, screened before they earn a place.
 ## Measure engines and models
 Working engines and models measured for quality, speed, or accuracy. Not failures.
 
-- [ ] Regenerate the Q2_K and Q4_K_M encoder clip pair into `data/output/video/judgment/encoder-pair/` as a new generation folder (cleanup keeps the newest two generations per judgment case and trashes the rest), then judge which keeps. ~15 min to judge once clips exist
+- [ ] Judge the Q2_K against Q4_K_M encoder clips in `data/output/video/judgment/encoder-pair/2026-12-10/` (regenerated 2026-12-10, sampler 53.9 s against 53.6 s) and say which keeps. ~15 min
 
 ## Work on my own code
 This repo's own tooling, checks, and screens.
