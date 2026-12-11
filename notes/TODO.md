@@ -24,12 +24,10 @@ Working engines and models measured for quality, speed, or accuracy. Not failure
 
 - [ ] Regenerate the Q2_K and Q4_K_M encoder clip pair into `data/output/video/judgment/encoder-pair/` as a new generation folder (cleanup keeps the newest two generations per judgment case and trashes the rest), then judge which keeps. ~15 min to judge once clips exist
 
-- [ ] Make Qwen4 rewrite correctness measurable: on 2026-12-10 every arm graded failed because the model echoes reference files past the 256-token workload cap, while decode measured +11-13% over MTP-only. Fix the workload cap or grading so correctness can be judged. [TUNING](../scripts/config/llamacpp/TUNING.md). ~1 h
-
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
-- [ ] Add the ComfyUI arm to the speech workspace image generation: the sd.cpp arm shipped on 2026-12-10 behind the same settings contract (Image fieldset, lifecycle stage, wired generation case), so ComfyUI joins as a second image service beside it. [Speech page](../scripts/tests/ui/speech.html), [launcher](../scripts/launchers/launcher_speech.py). ~3 h
+- [ ] ComfyUI image generation with the Nova3D model: the ComfyUI video arm shipped on 2026-12-10, but this GGUF pack registers no all-in-one SDXL checkpoint loader and the Nova folder carries no separate clip files for a three-loader graph. Revisit if the pack gains CheckpointLoaderGGUF or separate clip artifacts land. [Speech page](../scripts/tests/ui/speech.html), [launcher](../scripts/launchers/launcher_speech.py). ~1 h once unblocked
 
 - [ ] Paused: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](LINUX-SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
 
