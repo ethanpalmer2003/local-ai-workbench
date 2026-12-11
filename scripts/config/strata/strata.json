@@ -1,6 +1,6 @@
 {
   "shared": {
-    "cwd": "{AI_ROOT}/frameworks/Strata/control",
+    "cwd": "{AI_ROOT}/frameworks/llm/strata/control",
     "log": "{AI_ROOT}/runs/state/strata/pi-engine.log",
     "lib_dirs": [],
     "port": 18501,

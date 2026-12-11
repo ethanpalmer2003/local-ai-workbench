@@ -48,7 +48,7 @@
     under 0.5 s, so package and server work and the port lowering is its own fault.
   cause: two faults - AMDF publishes no queue families for rdna://1, and the cached port fails template lowering on every target
   revisit: file both faults upstream and retest after a Loom update
-  note: console scripts need PYTHONPATH at frameworks/loom/sdk, and loom-fetch needs --cache data/huggingface/hub
+  note: console scripts need PYTHONPATH at frameworks/llm/loom/sdk, and loom-fetch needs --cache data/huggingface/hub
 - engine: HRX
   status: broken
   backends: llama.cpp currently

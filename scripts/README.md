@@ -29,7 +29,7 @@
 
 ## Storage
 
-- `frameworks/<component>/`: third-party installations, grouped under `model_servers/` when the component wraps other engines `data/huggingface/models/<component>/`: weights.
+- `frameworks/<component>/`: third-party installations, grouped under `llm/` for language-model engines and `asr/` for speech recognition. `data/huggingface/models/<component>/`: weights.
 - `scripts/{config,launchers}/<component>/`: owned configuration/code. See [folder rules](../.agents/FOLDERS.md) for shared and role-wide placement.
 - `scripts/shared/`: helpers a launcher, a benchmark and a test all call. A helper one role owns stays with that role.
 - `scripts/tests/{cases,ui}/<component>/`: test sources/assets. New results mirror cases under `runs/tests/`. Historical output stays in place.

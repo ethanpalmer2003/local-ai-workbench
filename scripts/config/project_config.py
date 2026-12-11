@@ -173,28 +173,30 @@ COMPONENTS = {
 }
 COMPONENTS.update(
     {
-        "llamacpp": ComponentPaths("llamacpp", models_override="huggingface/models/llm"),
+        "llamacpp": ComponentPaths(
+            "llamacpp", framework_override="llm/llamacpp", models_override="huggingface/models/llm"
+        ),
+        "avalon": ComponentPaths("avalon", framework_override="llm/avalon"),
+        "loom": ComponentPaths("loom", framework_override="llm/loom"),
         # model servers share one root: they all wrap other engines rather than being one themselves
         "koboldcpp": ComponentPaths(
-            "koboldcpp",
-            framework_override="model_servers/koboldcpp",
-            models_override="huggingface/models/llm/character_models",
+            "koboldcpp", framework_override="llm/koboldcpp", models_override="huggingface/models/llm/character_models"
         ),
-        "lemonade_server": ComponentPaths("lemonade_server", framework_override="model_servers/lemonade_server"),
-        "localai": ComponentPaths("localai", framework_override="model_servers/LocalAI"),
+        "lemonade_server": ComponentPaths("lemonade_server", framework_override="llm/lemonade_server"),
+        "localai": ComponentPaths("localai", framework_override="llm/LocalAI"),
         "text-generation-webui": ComponentPaths(
-            "text-generation-webui", framework_override="model_servers/text-generation-webui"
+            "text-generation-webui", framework_override="llm/text-generation-webui"
         ),
         "asr/handy": ComponentPaths("asr/handy", state_in_framework="app/Data", models_in_state="models"),
         "asr/llamacpp": ComponentPaths("asr/llamacpp", framework_override="llamacpp"),
-        "asr/koboldcpp": ComponentPaths("asr/koboldcpp", framework_override="model_servers/koboldcpp"),
+        "asr/koboldcpp": ComponentPaths("asr/koboldcpp", framework_override="llm/koboldcpp"),
         "asr/audiocpp": ComponentPaths("asr/audiocpp", framework_override="audiocpp"),
         "comfyui": ComponentPaths("comfyui", models_override="videogen"),
         # embedding weights serve the duplicate check, not a chat runtime
         "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding"),
         # benchmark corpora are downloaded reference audio, not model weights
         "benchmarks": ComponentPaths("benchmarks", models_override="benchmarks"),
-        "strata": ComponentPaths("strata", framework_override="Strata"),
+        "strata": ComponentPaths("strata", framework_override="llm/strata"),
     }
 )
 # App-managed weights not represented by individual download entries.

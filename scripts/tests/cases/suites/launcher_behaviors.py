@@ -126,15 +126,15 @@ class LauncherBehaviors(unittest.TestCase):
             },
             {
                 "name": "llama-server.exe",
-                "exe": root + r"\frameworks\llamacpp\llama-server.exe",
+                "exe": root + r"\frameworks\llm\llamacpp\llama-server.exe",
                 "cwd": r"C:\Windows\System32",
-                "cmdline": [root + r"\frameworks\llamacpp\llama-server.exe"],
+                "cmdline": [root + r"\frameworks\llm\llamacpp\llama-server.exe"],
             },
             {
                 "name": "strata.exe",
-                "exe": root + r"\frameworks\Strata\engine\strata.exe",
+                "exe": root + r"\frameworks\llm\strata\engine\strata.exe",
                 "cwd": r"C:\Windows\System32",
-                "cmdline": [root + r"\frameworks\Strata\engine\strata.exe"],
+                "cmdline": [root + r"\frameworks\llm\strata\engine\strata.exe"],
             },
         )
         for info in agents:
