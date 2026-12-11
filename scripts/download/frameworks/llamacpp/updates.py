@@ -103,7 +103,11 @@ TOOLS = [
         project_cfg.exe_name("llama-cli"),
         ReleaseType.PRERELEASE,
         repo="ggml-org/llama.cpp",
-        asset_pattern=r"llama-.*-bin-win-vulkan-x64\.zip",
+        asset_pattern=(
+            r"llama-.*-bin-win-vulkan-x64\.zip"
+            if project_cfg.IS_WINDOWS
+            else r"llama-.*-bin-ubuntu-vulkan-x64\.tar\.gz$"
+        ),
         version_regex=r"build (\d+)",
         version_prefix="b",
     ),
@@ -114,7 +118,11 @@ TOOLS = [
         project_cfg.exe_name("sccache"),
         ReleaseType.RELEASE,
         repo="mozilla/sccache",
-        asset_pattern=r"^sccache-v.*-x86_64-pc-windows-msvc\.zip$",
+        asset_pattern=(
+            r"^sccache-v.*-x86_64-pc-windows-msvc\.zip$"
+            if project_cfg.IS_WINDOWS
+            else r"^sccache-v.*-x86_64-unknown-linux-musl\.tar\.gz$"
+        ),
         version_regex=r"sccache (\d+\.\d+\.\d+)",
         version_prefix="v",
         install_subdir="bin",
@@ -123,7 +131,11 @@ TOOLS = [
         name="llamacpp/rocm/lemonade",
         repo="lemonade-sdk/llamacpp-rocm",
         exe=project_cfg.exe_name("llama-cli"),
-        asset_pattern=r"llama-.*-windows-rocm-gfx110X-x64\.zip",
+        asset_pattern=(
+            r"llama-.*-windows-rocm-gfx110X-x64\.zip"
+            if project_cfg.IS_WINDOWS
+            else r"llama-.*-ubuntu-rocm-gfx110X-x64\.zip$"
+        ),
         release_type=ReleaseType.DATE,
     ),
 ]

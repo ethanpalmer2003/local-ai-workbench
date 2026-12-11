@@ -11,6 +11,8 @@ from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.tables import render_fields
 
 TOOLS = [
+    # upstream published Windows release assets only through the releases checked on 2026-12-10.
+    #   A Linux AudioCpp needs a source build path, so both entries defer off Windows
     ToolSpec(
         "audiocpp/vulkan",
         project_cfg.exe_name("audiocpp_server"),
@@ -18,6 +20,8 @@ TOOLS = [
         repo="0xShug0/audio.cpp",
         # If the default Vulkan build fails on this CPU, switch to the portable asset pattern.
         asset_pattern=r"audio-.*-bin-windows-x64-vulkan\.zip$",
+        in_use=project_cfg.IS_WINDOWS,
+        deferred_reason=None if project_cfg.IS_WINDOWS else "upstream publishes Windows release assets only",
     ),
     ToolSpec(
         "audiocpp/rocm",
@@ -26,6 +30,8 @@ TOOLS = [
         repo="0xShug0/audio.cpp",
         # the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them
         asset_pattern=r"^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$",
+        in_use=project_cfg.IS_WINDOWS,
+        deferred_reason=None if project_cfg.IS_WINDOWS else "upstream publishes Windows release assets only",
     ),
     ToolSpec(
         "audiocpp/additions/espeak-ng",
@@ -34,8 +40,19 @@ TOOLS = [
         repo="espeak-ng/espeak-ng",
         # the project publishes one Windows package. Msiexec unpacks it without installing anything
         asset_pattern=r"^espeak-ng\.msi$",
+        in_use=project_cfg.IS_WINDOWS,
+        deferred_reason=None
+        if project_cfg.IS_WINDOWS
+        else "the MSI unpack is Windows-only. Linux uses the system eSpeak NG package",
     ),
-    ToolSpec("audiocpp/additions/mecab", "libmecab.dll", ReleaseType.PYPI, package="mecab-python3"),
+    ToolSpec(
+        "audiocpp/additions/mecab",
+        "libmecab.dll",
+        ReleaseType.PYPI,
+        package="mecab-python3",
+        in_use=project_cfg.IS_WINDOWS,
+        deferred_reason=None if project_cfg.IS_WINDOWS else "portable provisioning reads the Windows wheel only",
+    ),
 ]
 
 

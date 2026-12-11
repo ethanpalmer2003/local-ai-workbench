@@ -37,28 +37,48 @@ TOOLS = [
         ReleaseType.DATE,
         repo="cjpais/Handy",
         asset_pattern=r"^Handy_.*_x64-setup\.exe$",
+        in_use=project_cfg.IS_WINDOWS,
+        deferred_reason=(
+            None
+            if project_cfg.IS_WINDOWS
+            else "the portable install runs a Windows setup executable. "
+            "Linux ships an AppImage, which has no silent portable install here"
+        ),
     ),
     ToolSpec(
         "asr/parakeetcpp/vulkan",
         project_cfg.exe_name("parakeet-cli"),
         ReleaseType.DATE,
         repo="mudler/parakeet.cpp",
-        asset_pattern=r"^parakeet-v.*-bin-win-vulkan-x64\.zip$",
+        asset_pattern=(
+            r"^parakeet-v.*-bin-win-vulkan-x64\.zip$"
+            if project_cfg.IS_WINDOWS
+            else r"^parakeet-v.*-bin-linux-vulkan-x64\.tar\.gz$"
+        ),
     ),
     ToolSpec(
         "asr/parakeetcpp/cpu",
         project_cfg.exe_name("parakeet-cli"),
         ReleaseType.DATE,
         repo="mudler/parakeet.cpp",
-        asset_pattern=r"^parakeet-v.*-bin-win-cpu-x64\.zip$",
+        asset_pattern=(
+            r"^parakeet-v.*-bin-win-cpu-x64\.zip$"
+            if project_cfg.IS_WINDOWS
+            else r"^parakeet-v.*-bin-linux-cpu-x64\.tar\.gz$"
+        ),
     ),
-    # the streaming adapter loads this DLL in-process. Upstream publishes it as the `lib-win-cpu` asset
+    # the streaming adapter loads this library in-process. Upstream publishes it as the `lib-win-cpu`
+    #   asset on Windows and the `lib-linux-cpu` tarball, which carries libparakeet.so, on Linux
     ToolSpec(
         "asr/parakeetcpp/cpu-stream",
-        "parakeet.dll",
+        "parakeet.dll" if project_cfg.IS_WINDOWS else "libparakeet.so",
         ReleaseType.DATE,
         repo="mudler/parakeet.cpp",
-        asset_pattern=r"^parakeet-v.*-lib-win-cpu-x64\.zip$",
+        asset_pattern=(
+            r"^parakeet-v.*-lib-win-cpu-x64\.zip$"
+            if project_cfg.IS_WINDOWS
+            else r"^parakeet-v.*-lib-linux-cpu-x64\.tar\.gz$"
+        ),
     ),
     ToolSpec(
         "asr/whispercpp/vulkan-build",
@@ -73,20 +93,32 @@ TOOLS = [
         "bin/" + project_cfg.exe_name("nemo-speech"),
         ReleaseType.DATE,
         repo="NVIDIA/NeMo-Speech.cpp",
-        asset_pattern=r"^nemo-speech-(?!nightly-)[\d.]+-windows-x86_64-vulkan\.zip$",
+        asset_pattern=(
+            r"^nemo-speech-(?!nightly-)[\d.]+-windows-x86_64-vulkan\.zip$"
+            if project_cfg.IS_WINDOWS
+            else r"^nemo-speech-(?!nightly-)[\d.]+-linux-x86_64-vulkan\.tar\.gz$"
+        ),
     ),
     ToolSpec(
         "asr/speechcpp/vulkan",
         project_cfg.exe_name("speech"),
         ReleaseType.DATE,
         repo="nyosegawa/speech.cpp",
-        asset_pattern=r"^speech-[\d.]+-windows-x64-vulkan\.zip$",
+        asset_pattern=(
+            r"^speech-[\d.]+-windows-x64-vulkan\.zip$"
+            if project_cfg.IS_WINDOWS
+            else r"^speech-[\d.]+-linux-x64-vulkan\.zip$"
+        ),
     ),
     ToolSpec(
         "asr/funasr/vulkan",
         project_cfg.exe_name("llama-funasr-sensevoice"),
         ReleaseType.DATE,
         repo="modelscope/FunASR",
-        asset_pattern=r"^funasr-llamacpp-windows-x64-vulkan\.zip$",
+        asset_pattern=(
+            r"^funasr-llamacpp-windows-x64-vulkan\.zip$"
+            if project_cfg.IS_WINDOWS
+            else r"^funasr-llamacpp-linux-x64-vulkan\.tar\.gz$"
+        ),
     ),
 ]

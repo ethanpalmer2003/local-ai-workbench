@@ -17,9 +17,17 @@ from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 
 REPO = "ROCm/hrx-system"
 # the release-profile wheel: a `+tag` or `dev0` version would name another build profile
-SDK_ASSET = r"^hrx_loom-\d[^-+]*-py3-none-win_amd64\.whl$"
-SERVE_ASSET = r"^loom-serve-.*-win_amd64\.zip$"
-INFO_ASSET = r"^amdf-info-.*-win_amd64\.zip$"
+SDK_ASSET = (
+    r"^hrx_loom-\d[^-+]*-py3-none-win_amd64\.whl$"
+    if project_cfg.IS_WINDOWS
+    else r"^hrx_loom-\d[^-+]*-py3-none-manylinux_2_39_x86_64\.whl$"
+)
+SERVE_ASSET = (
+    r"^loom-serve-.*-win_amd64\.zip$" if project_cfg.IS_WINDOWS else r"^loom-serve-.*-manylinux_2_39_x86_64\.zip$"
+)
+INFO_ASSET = (
+    r"^amdf-info-.*-win_amd64\.zip$" if project_cfg.IS_WINDOWS else r"^amdf-info-.*-manylinux_2_39_x86_64\.zip$"
+)
 
 TOOLS = [
     ToolSpec("loom/sdk", "loom/__init__.py", ReleaseType.SDK, repo=REPO, asset_pattern=SDK_ASSET),

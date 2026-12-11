@@ -69,7 +69,9 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             project_cfg.exe_name("jscpd"),
             ReleaseType.RELEASE,
             repo="kucherenko/jscpd",
-            asset_pattern=r"^jscpd-windows-x64-msvc\.tar\.gz$",
+            asset_pattern=(
+                r"^jscpd-windows-x64-msvc\.tar\.gz$" if project_cfg.IS_WINDOWS else r"^jscpd-linux-x64-gnu\.tar\.gz$"
+            ),
             group="review",
         ),
         ToolSpec(
@@ -77,7 +79,11 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             project_cfg.exe_name("codecharta-visualization"),
             ReleaseType.RELEASE,
             repo="MaibornWolff/codecharta",
-            asset_pattern=r"^codecharta-visualization-win32-x64\.zip$",
+            asset_pattern=(
+                r"^codecharta-visualization-win32-x64\.zip$"
+                if project_cfg.IS_WINDOWS
+                else r"^codecharta-visualization-linux-x64\.zip$"
+            ),
             # the Electron bundle opens a window instead of answering --version, and its own `version`
             #   file is the Electron version, so the release recorded at install is the comparable value
             marker_version=True,
@@ -109,10 +115,10 @@ TOOLS = [
     ToolSpec("coding_agents/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
     ToolSpec(
         "coding_agents/ohmypi",
-        "omp-windows-x64.exe",
+        "omp-windows-x64.exe" if project_cfg.IS_WINDOWS else "omp-linux-x64",
         ReleaseType.RELEASE,
         repo="can1357/oh-my-pi",
-        asset_pattern=r"^omp-windows-x64\.exe$",
+        asset_pattern=(r"^omp-windows-x64\.exe$" if project_cfg.IS_WINDOWS else r"^omp-linux-x64$"),
         version_regex=r"(\d+\.\d+\.\d+)",
         version_prefix="v",
         in_use=False,
@@ -124,6 +130,7 @@ TOOLS = [
         feed="https://download.deepseek.com/dsh-desk/feeds/win-x64",
         channel="nightly",
         in_use=False,
+        deferred_reason=None if project_cfg.IS_WINDOWS else "the desktop feed is Windows x64 only",
     ),
     # Lemonade Server is installed with its own launcher. LocalAI and Text generation WebUI are not.
     #   All three stay unmanaged: each ships its own launcher, and [inference_engines.yaml] records why.
@@ -133,27 +140,35 @@ TOOLS = [
         exe=project_cfg.exe_name("gaiacpp"),
         release_type=ReleaseType.DATE,
         repo="amd/gaia",
-        asset_pattern=r"^gaiacpp-windows-x64\.zip$",
+        asset_pattern=(r"^gaiacpp-windows-x64\.zip$" if project_cfg.IS_WINDOWS else r"^gaiacpp-linux-x64\.tar\.gz$"),
     ),
     ToolSpec(
         name=project_cfg.SDCPP_ROCM_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
         exe=project_cfg.exe_name("sd-cli"),
-        asset_pattern=r"sd-master-.*-bin-win-rocm-\d+\.\d+(?:\.\d+)?-x64\.zip",
+        asset_pattern=(
+            r"sd-master-.*-bin-win-rocm-\d+\.\d+(?:\.\d+)?-x64\.zip"
+            if project_cfg.IS_WINDOWS
+            else r"sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-rocm-[\d.]+\.zip$"
+        ),
         release_type=ReleaseType.DATE,
     ),
     ToolSpec(
         name=project_cfg.SDCPP_VULKAN_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
         exe=project_cfg.exe_name("sd-cli"),
-        asset_pattern=r"^sd-master-.*-bin-win-vulkan-x64\.zip$",
+        asset_pattern=(
+            r"^sd-master-.*-bin-win-vulkan-x64\.zip$"
+            if project_cfg.IS_WINDOWS
+            else r"^sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-vulkan\.zip$"
+        ),
         release_type=ReleaseType.DATE,
     ),
     ToolSpec(
         name="koboldcpp",
         repo="LostRuins/koboldcpp",
         exe=project_cfg.exe_name("koboldcpp-nocuda"),
-        asset_pattern=r"koboldcpp-nocuda\.exe",
+        asset_pattern=(r"koboldcpp-nocuda\.exe" if project_cfg.IS_WINDOWS else r"^koboldcpp-linux-x64-nocuda$"),
         release_type=ReleaseType.RELEASE,
         version_regex=r"(\d+\.\d+(?:\.\d+)*)",
         version_prefix="v",
@@ -165,6 +180,8 @@ TOOLS = [
         repo="patientx-cfz/comfyui-rocm",
         branch="master",
         tracked_checkouts="custom_nodes",
+        in_use=project_cfg.IS_WINDOWS,
+        deferred_reason=None if project_cfg.IS_WINDOWS else "the vendor updater is a Windows batch script",
     ),
 ]
 

@@ -89,22 +89,13 @@ class PlatformDerivationTests(unittest.TestCase):
         with patch.object(project_cfg, "EXE_SUFFIX", ""):
             self.assertEqual(binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli")
 
-    @fixture_processes()
-    def test_a_fresh_linux_import_derives_linux_paths(self):
-        # sys.platform is set before the first project import, so the import-time
-        # constants take the Linux derivation on any host. No Linux machine needed
-        script = (
-            "import sys\n"
-            "sys.platform = 'linux'\n"
-            "from scripts.config import project_config as c\n"
-            "from scripts.benchmarks.shared.provenance import ENGINE_BINARIES\n"
-            "assert not c.IS_WINDOWS and c.EXE_SUFFIX == ''\n"
-            "assert c.VENV_BIN_DIR.name == 'bin' and c.VENV_PYTHON.name == 'python'\n"
-            "assert c.exe_name('llama-server') == 'llama-server'\n"
-            "assert 'llama-server' in ENGINE_BINARIES\n"
-            "assert all(not name.endswith('.exe') for name in ENGINE_BINARIES)\n"
-            "print('ok')\n"
-        )
+    def _fresh_linux(self, script: str, *, spoof_platform: bool = True) -> subprocess.CompletedProcess[str]:
+        # With the platform spoof, sys.platform is set before the first project
+        # import, so import-time constants take the Linux derivation on any host.
+        # Without it the script patches the config values itself, for imports whose
+        # own dependencies branch on the real platform (psutil inside the catalogs)
+        if spoof_platform:
+            script = "import sys\nsys.platform = 'linux'\n" + script
         env = {**os.environ, "PYTHONPATH": str(project_cfg.BASE_DIR)}
         completed = subprocess.run(
             [sys.executable, "-c", script],
@@ -116,6 +107,56 @@ class PlatformDerivationTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
+        return completed
+
+    @fixture_processes()
+    def test_a_fresh_linux_import_derives_linux_paths(self):
+        completed = self._fresh_linux(
+            "from scripts.config import project_config as c\n"
+            "from scripts.benchmarks.shared.provenance import ENGINE_BINARIES\n"
+            "assert not c.IS_WINDOWS and c.EXE_SUFFIX == ''\n"
+            "assert c.VENV_BIN_DIR.name == 'bin' and c.VENV_PYTHON.name == 'python'\n"
+            "assert c.exe_name('llama-server') == 'llama-server'\n"
+            "assert 'llama-server' in ENGINE_BINARIES\n"
+            "assert all(not name.endswith('.exe') for name in ENGINE_BINARIES)\n"
+            "print('ok')\n"
+        )
+        self.assertIn("ok", completed.stdout)
+
+    @fixture_processes()
+    def test_a_fresh_linux_import_selects_linux_assets(self):
+        # mocked release asset names, checked against each catalog pattern the way
+        # the downloader's asset search checks them
+        completed = self._fresh_linux(
+            "import re\n"
+            "from scripts.config import project_config as c\n"
+            "c.IS_WINDOWS = False\n"
+            "c.EXE_SUFFIX = ''\n"
+            "from scripts.download.frameworks.framework_catalog import TOOLS\n"
+            "by_name = {tool.name: tool for tool in TOOLS}\n"
+            "def matches(name, asset):\n"
+            "    return re.search(by_name[name].asset_pattern, asset) is not None\n"
+            "assert matches('llamacpp/vulkan', 'llama-b1-bin-ubuntu-vulkan-x64.tar.gz')\n"
+            "assert not matches('llamacpp/vulkan', 'llama-b1-bin-win-vulkan-x64.zip')\n"
+            "assert matches('llamacpp/rocm/lemonade', 'llama-b1-ubuntu-rocm-gfx110X-x64.zip')\n"
+            "assert matches('llamacpp/additions/sccache', 'sccache-v1-x86_64-unknown-linux-musl.tar.gz')\n"
+            "assert matches('loom/serve', 'loom-serve-0.3.0-manylinux_2_39_x86_64.zip')\n"
+            "assert matches('loom/sdk', 'hrx_loom-0.3.0-py3-none-manylinux_2_39_x86_64.whl')\n"
+            "assert not matches('loom/sdk', 'hrx_loom-0.3.0+asan-py3-none-manylinux_2_39_x86_64.whl')\n"
+            "assert matches('koboldcpp', 'koboldcpp-linux-x64-nocuda')\n"
+            "assert matches('asr/parakeetcpp/vulkan', 'parakeet-v1-bin-linux-vulkan-x64.tar.gz')\n"
+            "assert by_name['asr/parakeetcpp/cpu-stream'].exe == 'libparakeet.so'\n"
+            "assert matches('asr/nemo-speechcpp/vulkan', 'nemo-speech-0.3.1-linux-x86_64-vulkan.tar.gz')\n"
+            "assert matches('benchmarks/jscpd', 'jscpd-linux-x64-gnu.tar.gz')\n"
+            "assert not by_name['audiocpp/vulkan'].in_use\n"
+            "assert 'Windows' in by_name['audiocpp/vulkan'].deferred_reason\n"
+            "assert not by_name['audiocpp/additions/espeak-ng'].in_use\n"
+            "assert not by_name['asr/handy/installer'].in_use\n"
+            "comfy = next(tool for tool in TOOLS if tool.exe == 'comfyui-rocm-updater.bat')\n"
+            "assert not comfy.in_use\n"
+            "print('ok')\n",
+            spoof_platform=False,
+        )
         self.assertIn("ok", completed.stdout)
 
 

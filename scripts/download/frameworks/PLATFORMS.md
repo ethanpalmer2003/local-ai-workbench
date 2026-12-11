@@ -2,30 +2,31 @@
 
 What each installed family targets, and what this machine actually ran. This workspace runs Windows x64
 only, so `Windows` means the installed artifact is a Windows binary `any` means the package itself is not
-bound to an OS. A row marked `not established` is a claim nobody here tested: read the component guide
+bound to an OS. `Windows and Linux` means the catalog selects the matching upstream asset per OS.
+A row marked `not established` is a claim nobody here tested: read the component guide
 before relying on it. LLM engine status and verdict:
 [GENERATED-LLM-ENGINES.md](../../benchmarks/inference_engines/GENERATED-LLM-ENGINES.md).
 
 | Family | Class | GPU / accelerator | Tested here |
 | --- | --- | --- | --- |
-| llama.cpp Vulkan | Windows, any GPU | A Vulkan 1.3 device with buffer device address | RX 7800 XT (gfx1102). B12363 is the last build that survives long prefill |
-| llama.cpp ROCm (Lemonade) | Windows, AMD | AMD `gfx110X`. A visible Ryzen iGPU must be hidden | RX 7800 XT at 51-56 tok/s |
+| llama.cpp Vulkan | Windows and Linux, any GPU | A Vulkan 1.3 device with buffer device address | RX 7800 XT (gfx1102). B12363 is the last build that survives long prefill |
+| llama.cpp ROCm (Lemonade) | Windows and Linux, AMD | AMD `gfx110X`. A visible Ryzen iGPU must be hidden | RX 7800 XT at 51-56 tok/s |
 | llama.cpp RDNA build with rdna-boosts | Windows, AMD | RDNA3/RDNA4 compiled with ROCm and MSVC, `gfx1101` by default | Built for ROCm and Vulkan 2026-11-20. Both slower than the plain Vulkan default, so parked and archived |
 | HRX (hrx-system, HRX llama.cpp fork, rocm-systems) | Windows, AMD | AMD, source trees compiled by hand | Deferred. See [upstream](../../../notes/UPSTREAM-INDEX.md) |
-| sccache | Windows, CPU | none | Compiler cache for the RDNA build |
+| sccache | Windows and Linux, CPU | none | Compiler cache for the RDNA build |
 | AudioCpp Vulkan | Windows, any GPU | Vulkan 1.3 | Active speech runtime |
 | AudioCpp ROCm | Windows, AMD | AMD `gfx1101` | Active speech runtime |
 | eSpeak NG, MeCab | any, CPU | none | Text processing for speech |
 | Handy | Windows, CPU | Microphone input | Manual dictation validation pending |
-| Parakeet CPU | Windows, CPU | none | Streaming passes |
-| Parakeet Vulkan | Windows, any GPU | Vulkan | Streaming Vulkan crashes upstream |
+| Parakeet CPU | Windows and Linux, CPU | none | Streaming passes |
+| Parakeet Vulkan | Windows and Linux, any GPU | Vulkan | Streaming Vulkan crashes upstream |
 | Whisper Vulkan (built) | Windows, any GPU | Vulkan | Source build in use. The prebuilt entry is parked |
-| NeMo-Speech.cpp, speech.cpp, FunASR | Windows, any GPU | Vulkan | Candidate engines |
+| NeMo-Speech.cpp, speech.cpp, FunASR | Windows and Linux, any GPU | Vulkan | Candidate engines |
 | Loom SDK, `loom-serve`, `amdf-info` | Windows and Linux, AMD or Vulkan | AMD through libamdf (`rdna`), or a Vulkan 1.3 device | 0.3.0 on 2026-12-10: `amdf-info` activates `rdna://0` and `rdna://1` (RX 7800 XT, gfx1102, 15.8 GiB), `loom-run --list_devices=amdgpu` lists none while `=vulkan` lists two, so `loom-serve` finds no AMD endpoint |
 | Strata | Windows app, AMD | RX 7000/9000 series or Ryzen AI Max | Serves the 27B benchmark arm on ROCm |
-| KoboldCpp | Windows, CPU | none (the `nocuda` build) | Language practice |
-| sd.cpp ROCm | Windows, AMD | AMD | Image generation |
-| sd.cpp Vulkan | Windows, any GPU | Vulkan | Image generation |
+| KoboldCpp | Windows and Linux, CPU | none (the `nocuda` build) | Language practice |
+| sd.cpp ROCm | Windows and Linux, AMD | AMD | Image generation |
+| sd.cpp Vulkan | Windows and Linux, any GPU | Vulkan | Image generation |
 | ComfyUI ROCm | Windows, AMD | AMD | Media generation |
 | Avalon | Windows, AMD (HIP) or NVIDIA (CUDA) | RX 7800 XT HIP build | Parked on performance. The fork trails stable llama.cpp |
 | Pi, Little Coder, Nanocoder | any, CPU | none | Coding clients over HTTP |
