@@ -34,4 +34,7 @@ scripts/config/strata/run-*.bat
 /.qmd/index.sqlite-wal
 /.qmd/index.sqlite-shm
 /.qmd/*.lock.sqlite
+/.qmd/*.sqlite-shm
+/.qmd/*.sqlite-wal
+/.qmd/*.sqlite-journal
 /.qmd/*.pending-rename.json

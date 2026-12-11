@@ -110,6 +110,12 @@ class NgramWorkloads(unittest.TestCase):
         self.assertEqual(context_category(16497), "medium-context")
         self.assertEqual(context_category(32768), "high-context")
 
+    def test_mini_mode_selects_the_smoke_settings(self):
+        args = benchmark._build_parser().parse_args(["--mini"])
+        settings = benchmark._settings_from_args(args)
+        self.assertEqual((settings.rounds, settings.context_tokens, settings.timeout), (1, 1024, 600))
+        self.assertEqual(args.candidates, ["current"])
+
     def test_reference_context_is_token_sized_without_launching(self):
         with patch.object(
             benchmark, "post_json", side_effect=[{"tokens": list(range(200))}, {"content": "code"}]

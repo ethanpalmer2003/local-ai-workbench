@@ -297,7 +297,7 @@ def run_candidate(
             )
 
 
-def main() -> None:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--context-tokens", type=int, default=1024)
@@ -315,8 +315,27 @@ def main() -> None:
     parser.add_argument("--build", help="llama.cpp build name, for example rocm-lemonade; default is the rolling one")
     parser.add_argument("--mtp-depths", nargs="+", type=int, help="sweep spec-draft-n-max over these depths")
     parser.add_argument("--mtp-p-mins", nargs="+", type=float, help="sweep spec-draft-p-min over these gates")
+    parser.add_argument(
+        "--mini",
+        action="store_true",
+        help="Smoke settings: 1024-token context, current candidate only, 1 repeat. "
+        "Exercises every code path in seconds",
+    )
+    return parser
+
+
+def _settings_from_args(args: argparse.Namespace) -> Settings:
+    if args.mini:
+        args.context_tokens = 1024
+        args.repeats = 1
+        args.candidates = args.candidates or ["current"]
+    return Settings(args.repeats, args.context_tokens, args.output_tokens, args.timeout)
+
+
+def main() -> None:
+    parser = _build_parser()
     args = parser.parse_args()
-    settings = Settings(args.repeats, args.context_tokens, args.output_tokens, args.timeout)
+    settings = _settings_from_args(args)
     if args.mtp_depths or args.mtp_p_mins:
         depths = args.mtp_depths or [2]
         gates = args.mtp_p_mins or [0.0]
@@ -325,6 +344,14 @@ def main() -> None:
         )
     else:
         selected = tuple(c for c in CANDIDATES if not args.candidates or c.name in args.candidates)
+    # 163 tok/s is the measured prefill rate on this machine at 130k depth (2026-12-10 server log),
+    #   and 134 tokens is the measured prompt overhead beyond the context slice
+    prefill_seconds = (settings.context_tokens + 134) / 163
+    print(
+        f"[PLAN] {len(selected)} candidate(s) x {settings.rounds} round(s) at {settings.context_tokens} context tokens: "
+        f"rewrite prefill about {prefill_seconds:.0f} s each at the measured 163 tok/s, plus decode and server starts",
+        flush=True,
+    )
     require_free_session()
     conf = LlamaConfig(profile_name=args.profile, build_name=args.build, profiles=ALL_LLAMACPP_PROFILES)
     output = BenchmarkPaths(__file__).new_run()
