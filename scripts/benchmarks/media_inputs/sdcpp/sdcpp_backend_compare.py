@@ -10,6 +10,7 @@ import statistics
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -131,66 +132,58 @@ def _finalize_resources(
     result["total_seconds"] = time.perf_counter() - started
 
 
-def arm(
-    build: str,
+def run_server_arm(
+    name: str,
     output: RunPaths,
     context: dict[str, Any],
     deadline: float,
-    extra_args: tuple[str, ...] = (),
-    fresh_prompts: bool = False,
+    command: list[str],
+    cwd: Path,
+    env: dict[str, str],
+    ready: Callable[[subprocess.Popen[bytes], float], None],
+    warmup: Callable[[], dict[str, Any]],
+    measured: Callable[[int], dict[str, Any]],
+    extra: dict[str, Any] | None = None,
+    request: dict[str, Any] | None = None,
     fast_adapter_sampling: bool = False,
 ) -> dict[str, Any]:
-    directory, command, env = _launch_context(build, extra_args)
+    """One server arm end to end: process, VRAM watch, warmup, measured repetitions, cleanup."""
     result: dict[str, Any] = {
-        "build": build,
+        "build": name,
         "command": command,
-        "release_asset": (directory / ".release_asset").read_text().strip(),
-        "version": subprocess.check_output(
-            [str(directory / project_cfg.exe_name("sd-cli")), "--version"], text=True, env=env
-        ).strip(),
         "samples": [],
         "status": "running",
         "guards": {"minimum_free_ram_gib": MINIMUM_FREE_RAM_GIB},
     }
+    if extra:
+        result.update(extra)
+    if request is not None:
+        result["request"] = request
     samples, stop = [], threading.Event()
     started = time.perf_counter()
     with (
         (output.logs / "server.log").open("wb") as log,
         BenchmarkVram(output, context, fast_adapter_sampling=fast_adapter_sampling) as vram,
     ):
-        process = subprocess.Popen(command, cwd=directory, env=env, stdout=log, stderr=subprocess.STDOUT)
+        process = subprocess.Popen(command, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT)
         watcher = threading.Thread(
             target=watch_resources, args=(process, stop, samples, deadline, lambda: vram.stage, started), daemon=True
         )
         watcher.start()
         try:
-            vram.watch_backend(build, [process.pid])
-            _await_ready(process, deadline)
+            vram.watch_backend(name, [process.pid])
+            ready(process, deadline)
             result["startup_seconds"] = time.perf_counter() - started
-
-            lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{build}" if process.poll() is None else "")
+            lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{name}" if process.poll() is None else "")
             lifecycle.adopt_prepared(result["startup_seconds"])
-            body = request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
-            result["request"] = body
             vram.stage = "warmup"
-            lifecycle.warmup(
-                lambda: result.update(
-                    warmup=image_request(body, output.artifacts / "warmup.png", min(150, deadline - time.monotonic()))
-                ),
-                includes_model_load=True,
-            )
+            lifecycle.warmup(lambda: result.update(warmup=warmup()), includes_model_load=True)
             vram.stage = "measured"
             for index in range(2):
-                body = request_body(PROMPT + f" View {index + 1}: gentle clouds." if fresh_prompts else PROMPT)
-                row, timing = lifecycle.measure(
-                    lambda body=body, index=index: image_request(
-                        body, output.artifacts / f"image-{index}.png", min(150, deadline - time.monotonic())
-                    )
-                )
+                row, timing = lifecycle.measure(lambda index=index: measured(index))
                 row.update(timing)
-                row["request"] = body
                 result["samples"].append(row)
-                print(f"[{build}] measured {index + 1}/2: {row['seconds']:.2f}s", flush=True)
+                print(f"[{name}] measured {index + 1}/2: {row['seconds']:.2f}s", flush=True)
             result["median_seconds"] = statistics.median(row["seconds"] for row in result["samples"])
             result["status"] = "completed"
             result["benchmark"] = lifecycle.record()
@@ -206,6 +199,49 @@ def arm(
             _finalize_resources(result, samples, output, started)
     (output.artifacts / "results.json").write_text(json.dumps(result, indent=2))
     return result
+
+
+def arm(
+    build: str,
+    output: RunPaths,
+    context: dict[str, Any],
+    deadline: float,
+    extra_args: tuple[str, ...] = (),
+    fresh_prompts: bool = False,
+    fast_adapter_sampling: bool = False,
+) -> dict[str, Any]:
+    directory, command, env = _launch_context(build, extra_args)
+    warmup_body = request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
+
+    def warmup() -> dict[str, Any]:
+        return image_request(warmup_body, output.artifacts / "warmup.png", min(150, deadline - time.monotonic()))
+
+    def measured(index: int) -> dict[str, Any]:
+        body = request_body(PROMPT + f" View {index + 1}: gentle clouds." if fresh_prompts else PROMPT)
+        row = image_request(body, output.artifacts / f"image-{index}.png", min(150, deadline - time.monotonic()))
+        row["request"] = body
+        return row
+
+    return run_server_arm(
+        build,
+        output,
+        context,
+        deadline,
+        command,
+        directory,
+        env,
+        lambda process, limit: _await_ready(process, limit),
+        warmup,
+        measured,
+        extra={
+            "release_asset": (directory / ".release_asset").read_text().strip(),
+            "version": subprocess.check_output(
+                [str(directory / project_cfg.exe_name("sd-cli")), "--version"], text=True, env=env
+            ).strip(),
+        },
+        request=warmup_body,
+        fast_adapter_sampling=fast_adapter_sampling,
+    )
 
 
 def preflight() -> dict[str, Any]:

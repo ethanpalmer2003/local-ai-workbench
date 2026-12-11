@@ -64,7 +64,7 @@ def image_graph(request: dict[str, Any]) -> dict[str, Any]:
                 "seed": int(request.get("seed") or 42),
                 "steps": int(request.get("steps") or 20),
                 "cfg": float(request.get("cfg_scale") or request.get("cfg") or 7.0),
-                "sampler_name": "euler",
+                "sampler_name": request.get("sampler_name") or "euler",
                 "scheduler": "normal",
                 "denoise": 1.0,
             },
