@@ -57,7 +57,7 @@ class FrameworkUpdateSources(unittest.TestCase):
         return next(tool for tool in cfg.TOOLS if tool.name == "comfyui/rocm")
 
     def _desktop_tool(self):
-        return next(tool for tool in cfg.TOOLS if tool.name == "coding_agents/deepseek")
+        return next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/deepseek")
 
     def test_local_commit_in_a_dirty_tree_still_reports_a_merge(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "avalon")
@@ -206,7 +206,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 update.assert_not_called()
 
     def test_installed_desktop_version_reads_the_packaged_manifest(self):
-        tool = cfg.ToolSpec("coding_agents/demo", "Demo.exe", cfg.ReleaseType.DESKTOP)
+        tool = cfg.ToolSpec("coding_agent/demo", "Demo.exe", cfg.ReleaseType.DESKTOP)
         with CasePaths(__file__).temporary_directory() as folder:
             dest = Path(folder)
             (dest / "resources" / "app").mkdir(parents=True)
@@ -229,10 +229,10 @@ class FrameworkUpdateSources(unittest.TestCase):
             {tool.name for tool in cfg.TOOLS if not tool.in_use},
             {
                 "llamacpp/source",
-                "coding_agents/littlecoder",
-                "coding_agents/nanocoder",
-                "coding_agents/ohmypi",
-                "coding_agents/deepseek",
+                "coding_agent/littlecoder",
+                "coding_agent/nanocoder",
+                "coding_agent/ohmypi",
+                "coding_agent/deepseek",
             },
         )
 
@@ -411,8 +411,8 @@ class FrameworkUpdateSources(unittest.TestCase):
                 (dest / updater.ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
                 self.assertFalse(updater._needs_update(tool, release, asset, dest, exe))
 
-    def test_the_gaia_catalog_tracks_the_standalone_windows_zip(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "gaia/gaiacpp")
+    def test_the_gaiacpp_catalog_tracks_the_standalone_windows_zip(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/gaiacpp")
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         self.assertEqual(tool.asset_pattern, r"^gaiacpp-windows-x64\.zip$")
         self.assertEqual(tool.exe, "gaiacpp.exe")

@@ -17,7 +17,7 @@ not as a claim about later builds.
 
 1. **Pi is the harness.** It is the only coding client benchmarked by default, with the
    other harnesses wired but disabled, per the [coding agents
-   guide](../scripts/benchmarks/coding_agents/README.md) and [comparison
+   guide](../scripts/benchmarks/coding_agent/README.md) and [comparison
    vectors](../scripts/benchmarks/COMPARISON-VECTORS.md). The 2026-11-21 run below
    solved both tasks through Pi on each backend. Externally, Pi's author ran it on
    Terminal-Bench 2.0 against Codex, Cursor, and Windsurf with their native models in a

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.coding_agents.shared.benchmark_requests import stream_chat
+from scripts.benchmarks.coding_agent.shared.benchmark_requests import stream_chat
 from scripts.benchmarks.shared import preflight as preflight_check
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths

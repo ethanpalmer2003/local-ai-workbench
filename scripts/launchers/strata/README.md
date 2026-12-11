@@ -9,8 +9,8 @@
 - Reuse a ready backend from saved native settings. Model/auth/context/image capability come from that server.
 - Otherwise launch with Strata's bundled Python and the selected native JSON. New backend starts reject inherited MCP servers. Explicit `strata_mcp` access is separate.
 - `STRATA_SERVICE` owns launcher selection/port/timeouts. [native configuration](../../config/strata/README.md).
-- Pi owns prompts/tools/extensions/sessions under `runs/state/coding_agents/pi/agent`. Provider route is added beside llama.cpp. Credentials come from environment, not source literals.
+- Pi owns prompts/tools/extensions/sessions under `runs/state/coding_agent/pi/agent`. Provider route is added beside llama.cpp. Credentials come from environment, not source literals.
 - A reused backend remains running. A task-owned backend stops with Pi, including failed startup. Occupied ports are refused.
 - New launcher logs: `runs/state/logs/strata/`. Native desktop/engine state remains app-managed.
 - The registered native `frameworks/Strata` casing is an explicit path-map exception.
-- [Strata tuning](../../config/strata/TUNING.md), [comparisons](../../benchmarks/coding_agents/README.md).
+- [Strata tuning](../../config/strata/TUNING.md), [comparisons](../../benchmarks/coding_agent/README.md).

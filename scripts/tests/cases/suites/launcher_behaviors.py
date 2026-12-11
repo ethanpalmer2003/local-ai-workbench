@@ -122,7 +122,7 @@ class LauncherBehaviors(unittest.TestCase):
                 "name": "node.exe",
                 "exe": r"C:\Program Files\nodejs\node.exe",
                 "cwd": root,
-                "cmdline": [r"C:\Program Files\nodejs\node.exe", root + r"\frameworks\coding_agents\pi\dist\cli.js"],
+                "cmdline": [r"C:\Program Files\nodejs\node.exe", root + r"\frameworks\coding_agent\pi\dist\cli.js"],
             },
             {
                 "name": "llama-server.exe",

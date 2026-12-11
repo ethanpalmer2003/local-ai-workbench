@@ -10,7 +10,7 @@ MoE offload and the memory envelope are now named here as first-class axes.
 | Inference engine | llama.cpp, Strata, Avalon, Loom serve | [inference engines](inference_engines/README.md) |
 | Engine build | llama.cpp `vulkan` b12602, `rocm-lemonade`, HRX. Strata control 0.1.60 | [builds](../config/llamacpp/BUILDS.md) |
 | Compute backend | Vulkan, ROCm/HIP, HRX, CPU | `LLAMACPP_BUILDS` plus `--device` pin |
-| Coding harness | Pi by default. Littlecoder, ohmypi and nanocoder only on request | [coding agents](coding_agents/README.md) |
+| Coding harness | Pi by default. Littlecoder, ohmypi and nanocoder only on request | [coding agents](coding_agent/README.md) |
 | Model | Swift-1.5 27B, Flash Next, Inkling-2-Mini. Qwen4 27B when released | [catalog](../config/models/catalog.json) |
 | Tokenizer and template | GGUF-embedded chat template, `--jinja`, reasoning tags, vision projector absent or present | model metadata |
 | Model quantization | IQ3_XXS, IQ2_XS, Q4_K_XL, Q8_K_XL, plus the file size it costs | catalog entry |

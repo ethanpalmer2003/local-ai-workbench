@@ -157,15 +157,15 @@ COMPONENTS = {
         "loom",
         "koboldcpp",
         "sdcpp",
-        "coding_agents/pi",
-        "coding_agents/deepseek",
-        "coding_agents/ohmypi",
-        "coding_agents/littlecoder",
-        "coding_agents/nanocoder",
-        "coding_agents/shared",
+        "coding_agent/pi",
+        "coding_agent/deepseek",
+        "coding_agent/ohmypi",
+        "coding_agent/littlecoder",
+        "coding_agent/nanocoder",
+        "coding_agent/shared",
         "shared",
         "workbench",
-        "gaia",
+        "coding_agent/gaiacpp",
         "localai",
         "text-generation-webui",
         "benchmarks",
@@ -173,12 +173,12 @@ COMPONENTS = {
 }
 COMPONENTS.update(
     {
-        "llamacpp": ComponentPaths("llamacpp", models_override="huggingface/models/llms"),
+        "llamacpp": ComponentPaths("llamacpp", models_override="huggingface/models/llm"),
         # model servers share one root: they all wrap other engines rather than being one themselves
         "koboldcpp": ComponentPaths(
             "koboldcpp",
             framework_override="model_servers/koboldcpp",
-            models_override="huggingface/models/llms/character_models",
+            models_override="huggingface/models/llm/character_models",
         ),
         "lemonade_server": ComponentPaths("lemonade_server", framework_override="model_servers/lemonade_server"),
         "localai": ComponentPaths("localai", framework_override="model_servers/LocalAI"),
@@ -191,7 +191,7 @@ COMPONENTS.update(
         "asr/audiocpp": ComponentPaths("asr/audiocpp", framework_override="audiocpp"),
         "comfyui": ComponentPaths("comfyui", models_override="videogen"),
         # embedding weights serve the duplicate check, not a chat runtime
-        "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embeddings"),
+        "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding"),
         # benchmark corpora are downloaded reference audio, not model weights
         "benchmarks": ComponentPaths("benchmarks", models_override="benchmarks"),
         "strata": ComponentPaths("strata", framework_override="Strata"),

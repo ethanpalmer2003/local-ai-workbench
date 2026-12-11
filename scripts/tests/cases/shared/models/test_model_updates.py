@@ -136,9 +136,9 @@ class UpdateModelsTests(unittest.TestCase):
                 SimpleNamespace(
                     label="koboldcpp/Family-v1.1-IQ3_XXS",
                     group="koboldcpp",
-                    category="llms",
+                    category="llm",
                     filename="Family-v1.1-IQ3_XXS.gguf",
-                    destination="huggingface/models/llms/character_models/Family-v1.1-IQ3_XXS.gguf",
+                    destination="huggingface/models/llm/character_models/Family-v1.1-IQ3_XXS.gguf",
                     url="https://huggingface.co/a/Family-v1.1-GGUF/blob/main/Family-v1.1-IQ3_XXS.gguf",
                     in_use=True,
                     notes="",
@@ -161,7 +161,7 @@ class UpdateModelsTests(unittest.TestCase):
                 SimpleNamespace(
                     label="koboldcpp/Family-v1.1-IQ3_XXS",
                     group="koboldcpp",
-                    category="llms",
+                    category="llm",
                     filename="Family-v1.1-IQ3_XXS.gguf",
                     url="https://huggingface.co/a/Family-v1.1-GGUF/blob/main/Family-v1.1-IQ3_XXS.gguf",
                     in_use=True,
@@ -364,7 +364,7 @@ class CatalogOverlayTests(unittest.TestCase):
     def _entry(self, label: str) -> dict[str, Any]:
         group = label.split("/", 1)[0]
         return {
-            "category": "llms",
+            "category": "llm",
             "group": group,
             "label": label,
             "filename": f"folder/{label.split('/', 1)[1]}.gguf",

@@ -18,7 +18,7 @@ Per-component install and update specifics. Commands, categories and the HRX not
 | DeepSeek Harness | Electron app tracking its nightly feed (`download.deepseek.com/dsh-desk`). Compared by the executable's own version and installed silently when the app is closed |
 | ComfyUI | Delegated updater, run attached so its exit code becomes this run's result. Owned config sync is separate |
 | Model servers | `frameworks/model_servers/` groups the engines that wrap other engines. KoboldCpp installs from its GitHub release. Lemonade Server is installed with its own launcher and comparison runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row because each ships its own launcher, so [inference_engines.yaml](../../config/shared/inference_engines.yaml) records why the uninstalled two wait |
-| GAIA / gaiacpp | Official per-OS release asset (`gaiacpp-windows-x64.zip`, `gaiacpp-linux-x64.tar.gz`) into `frameworks/gaia/gaiacpp`. The desktop UI installer is not tracked. The agent calls Lemonade Server for the model. [LLM engines](../../benchmarks/inference_engines/LLM-ENGINES.md) |
+| gaiacpp | Official per-OS release asset (`gaiacpp-windows-x64.zip`, `gaiacpp-linux-x64.tar.gz`) into `frameworks/coding_agent/gaiacpp`. The desktop UI installer is not tracked. The agent calls Lemonade Server for the model. [LLM engines](../../benchmarks/inference_engines/LLM-ENGINES.md) |
 
 ## Review tools
 

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.config.coding_agents.pi import packages as pi_packages
+from scripts.config.coding_agent.pi import packages as pi_packages
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp import coding_clients, llamacpp, llamacpp_proxy
 

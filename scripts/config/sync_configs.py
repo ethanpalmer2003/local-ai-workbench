@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.config import local_overlay, paths
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server
-from scripts.config.coding_agents.pi import packages
+from scripts.config.coding_agent.pi import packages
 from scripts.config.comfyui import workflow_overrides
 from scripts.config.trash import archive_path, trash_root
 

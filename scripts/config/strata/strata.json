@@ -55,7 +55,7 @@
       "exe": "component:strata-inkling",
       "args": [
         "--native",
-        "{AI_ROOT}/data/huggingface/models/llms/coding_models/Inkling-2-Mini-UD-IQ3_XXS.gguf",
+        "{AI_ROOT}/data/huggingface/models/llm/coding_models/Inkling-2-Mini-UD-IQ3_XXS.gguf",
         "--max-context",
         "32768",
         "--kv",

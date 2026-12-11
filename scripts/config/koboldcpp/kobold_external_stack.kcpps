@@ -2,7 +2,7 @@
   "usecuda": null,
   "usecpu": false,
   "model": [],
-  "model_param": "{AI_ROOT}/data/huggingface/models/llms/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
+  "model_param": "{AI_ROOT}/data/huggingface/models/llm/multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
   "gpulayers": -1,
   "host": "",
   "launch": false,

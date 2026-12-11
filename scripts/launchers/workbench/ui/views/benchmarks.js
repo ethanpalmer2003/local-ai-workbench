@@ -31,7 +31,7 @@ export async function render(container) {
         el(
           'div',
           { class: 'grid' },
-          ...['bat/benchmarks/benchmark_framework_compare.bat', 'bat/benchmarks/benchmark_coding_agents.bat'].map(
+          ...['bat/benchmarks/benchmark_framework_compare.bat', 'bat/benchmarks/benchmark_coding_agent.bat'].map(
             (command) => el('code', { class: 'command', text: command }),
           ),
         ),

@@ -48,7 +48,7 @@ reasons:
   - title: "{harness} is the harness"
     text: >-
       It is the only coding client benchmarked by default, with the other harnesses wired but
-      disabled, per the [coding agents guide](../scripts/benchmarks/coding_agents/README.md)
+      disabled, per the [coding agents guide](../scripts/benchmarks/coding_agent/README.md)
       and [comparison vectors](../scripts/benchmarks/COMPARISON-VECTORS.md). The
       {coding_run_date} run below solved both tasks through {harness} on each backend.
       Externally, {harness}'s author ran it on Terminal-Bench 2.0 against Codex, Cursor, and

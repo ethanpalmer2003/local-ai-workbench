@@ -241,7 +241,7 @@ class FrameworkUpdates(unittest.TestCase):
     def test_a_run_prints_where_its_minutes_went(self):
         summary = updater.UpdateSummary()
         summary.timings["benchmarks/demo"] = {"check": 1.5, "update": 2.0}
-        summary.timings["coding_agents/demo"] = {"check": 0.5}
+        summary.timings["coding_agent/demo"] = {"check": 0.5}
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print_timings()
         text = output.getvalue()
@@ -268,17 +268,17 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_summary_collapses_a_component_onto_one_line(self):
         summary = updater.UpdateSummary()
-        app = cfg.ToolSpec("coding_agents/demo-app", "", cfg.ReleaseType.DESKTOP, category="other")
+        app = cfg.ToolSpec("coding_agent/demo-app", "", cfg.ReleaseType.DESKTOP, category="other")
         summary.record(app, "current", "engine: 0.1.57")
         summary.record(app, "current", "app: 0.2.11")
-        pi = next(tool for tool in cfg.TOOLS if tool.name == "coding_agents/pi")
+        pi = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/pi")
         summary.record(pi, "current")
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()
         text = output.getvalue()
-        self.assertIn("| coding_agents/demo-app ", text)
+        self.assertIn("| coding_agent/demo-app ", text)
         self.assertIn("engine: 0.1.57; app: 0.2.11", text)
-        self.assertIn("| coding_agents/pi ", text)
+        self.assertIn("| coding_agent/pi ", text)
         self.assertNotIn("(current)", text)
 
     def test_every_release_type_maps_to_one_reported_update_kind(self):
@@ -291,7 +291,7 @@ class FrameworkUpdates(unittest.TestCase):
     def test_summary_nests_status_under_update_kind_inside_its_category(self):
         summary = updater.UpdateSummary()
         git = cfg.ToolSpec("benchmarks/demo", "", cfg.ReleaseType.SOURCE, category="other")
-        npm = cfg.ToolSpec("coding_agents/demo", "", cfg.ReleaseType.NPM, category="other")
+        npm = cfg.ToolSpec("coding_agent/demo", "", cfg.ReleaseType.NPM, category="other")
         release = cfg.ToolSpec("tts/demo", "", cfg.ReleaseType.DATE, category="speech")
         summary.record(git, "current")
         summary.record(npm, "available")
@@ -302,11 +302,11 @@ class FrameworkUpdates(unittest.TestCase):
         other = text.split("=== OTHER ===", 1)[1]
         speech = text.split("=== TTS / ASR ===", 1)[1].split("=== OTHER ===", 1)[0]
         # the actionable row sorts above the current one, and a current row shows a dash
-        self.assertLess(other.index("coding_agents/demo"), other.index("benchmarks/demo"))
+        self.assertLess(other.index("coding_agent/demo"), other.index("benchmarks/demo"))
         self.assertIn("| benchmarks/demo", other)
         self.assertRegex(other, r"\| benchmarks/demo\s+\| git fast-forward\s+\| - ")
         self.assertIn("| benchmarks/demo", other)
-        self.assertIn("| coding_agents/demo", other)
+        self.assertIn("| coding_agent/demo", other)
         self.assertIn("git fast-forward", other)
         self.assertIn("npm package", other)
         self.assertNotIn("npm package", speech)
@@ -315,17 +315,17 @@ class FrameworkUpdates(unittest.TestCase):
 
     def test_a_component_split_across_update_kinds_is_expanded_not_repeated(self):
         summary = updater.UpdateSummary()
-        cli = cfg.ToolSpec("coding_agents/demo", "", cfg.ReleaseType.NPM, category="other")
+        cli = cfg.ToolSpec("coding_agent/demo", "", cfg.ReleaseType.NPM, category="other")
         app = cfg.ToolSpec(
-            "coding_agents/demo-desktop", "", cfg.ReleaseType.DESKTOP, category="other", group="coding_agents/demo"
+            "coding_agent/demo-desktop", "", cfg.ReleaseType.DESKTOP, category="other", group="coding_agent/demo"
         )
         summary.record(cli, "current")
         summary.record(app, "current")
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()
         text = output.getvalue()
-        self.assertIn("| coding_agents/demo ", text)
-        self.assertIn("| coding_agents/demo-desktop", text)
+        self.assertIn("| coding_agent/demo ", text)
+        self.assertIn("| coding_agent/demo-desktop", text)
 
     def test_a_failure_names_its_own_entry_instead_of_the_collapsed_group(self):
         summary = updater.UpdateSummary()
@@ -448,7 +448,7 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertIn("Status: SOURCE UP TO DATE", log)
 
     def test_pi_package_installation_is_deferred_until_after_all_checks(self):
-        from scripts.download.frameworks.coding_agents.pi import packages as pi_packages
+        from scripts.download.frameworks.coding_agent.pi import packages as pi_packages
 
         events = []
 
@@ -594,7 +594,7 @@ class FrameworkUpdates(unittest.TestCase):
     )
 
     def _desktop_tool(self):
-        return next(tool for tool in cfg.TOOLS if tool.name == "coding_agents/deepseek")
+        return next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/deepseek")
 
 
 class SubmoduleNoiseTests(unittest.TestCase):

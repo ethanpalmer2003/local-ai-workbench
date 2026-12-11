@@ -6,7 +6,7 @@
 | Model identity, source, destination, restore selection | [models/](models/__init__.py) |
 | Active service/client/model defaults | [launcher_config.py](../launchers/launcher_config.py) |
 | llama.cpp profiles / native INI | [profiles](../launchers/llamacpp/llamacpp_profiles.py), [llamacpp/](llamacpp/) |
-| Pi packages/extensions/environment | [coding_agents/pi/](coding_agents/pi/README.md) |
+| Pi packages/extensions/environment | [coding_agent/pi/](coding_agent/pi/README.md) |
 | AudioCpp native model/session options | [audiocpp/server.json](audiocpp/server.json) |
 | Framework update coverage | [framework_catalog.py](../download/frameworks/framework_catalog.py) |
 | ComfyUI paths/workflows/node | [comfyui/](comfyui/README.md) |

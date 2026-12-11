@@ -7,7 +7,7 @@ from typing import Any
 
 import requests
 
-from scripts.benchmarks.coding_agents.shared.benchmark_requests import observe_chunk
+from scripts.benchmarks.coding_agent.shared.benchmark_requests import observe_chunk
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp

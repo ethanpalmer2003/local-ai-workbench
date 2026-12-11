@@ -18,7 +18,7 @@ class ModelDownload:
     roles: tuple[str, ...] = ()
     source_page: str | None = None  # Provenance page. May not be a direct downloadable file.
     filename: str | None = None  # Destination relative to the component's models_dir.
-    category: str = ""  # Catalog module key: llms/asr/tts/images.
+    category: str = ""  # Catalog module key: llm/asr/tts/image/embedding.
     speech_class: str | None = None  # Declared TTS capability: none, fast-multilingual or voice-design.
 
     @property

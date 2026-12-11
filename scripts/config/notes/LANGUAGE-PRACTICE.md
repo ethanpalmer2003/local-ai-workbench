@@ -4,7 +4,7 @@
 - Why llama.cpp serves Qwen3-ASR: it answers one request 1.8x faster, and AudioCpp is the only one of the two that emits text before the utterance ends.
 - Language lists put the target languages first (`en`, `es`, `fr`, `ja`, `de`) and keep the model's own order after them. The pinned corpus covers the first four. German has only live synthesis checks.
 - Canonical commands, implementations and limits: [ASR guide](../../launchers/asr/README.md).
-- Shared weights: Gemma main/projector under `models/llms/multilingual_models`. ASR-specific weights under `models/asr/<framework>`. Kokoro packages under `models/audiocpp`.
+- Shared weights: Gemma main/projector under `models/llm/multilingual_models`. ASR-specific weights under `models/asr/<framework>`. Kokoro packages under `models/audiocpp`.
 
 ## Qwen3-ASR alternative through llama.cpp
 

@@ -319,7 +319,7 @@
       "speech_class": "voice-design"
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "sdcpp",
       "label": "sdcpp/clip_g",
       "filename": "nova3d/clip_g.safetensors",
@@ -331,7 +331,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "sdcpp",
       "label": "sdcpp/clip_l",
       "filename": "nova3d/clip_l.safetensors",
@@ -343,7 +343,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "sdcpp",
       "label": "sdcpp/nova3DCGXL_ilV90_q4_K",
       "filename": "nova3DCGXL_ilV90_q4_K.gguf",
@@ -355,7 +355,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "sdcpp",
       "label": "sdcpp/xlVAEC_c91",
       "filename": "nova3d/xlVAEC_c91.safetensors",
@@ -367,7 +367,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "comfyui",
       "label": "comfyui/gemma4-12b-with-proj-ltx-2.5-Q2_K",
       "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q2_K.gguf",
@@ -379,7 +379,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "comfyui",
       "label": "comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M",
       "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
@@ -391,7 +391,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "sdcpp",
       "label": "sdcpp/Nova-3DCG-XL-ilV90-Q4_K_M",
       "filename": "Nova-3DCG-XL-ilV90-Q4_K_M.gguf",
@@ -415,7 +415,7 @@
       "source_page": null
     },
     {
-      "category": "llms",
+      "category": "llm",
       "group": "llamacpp",
       "label": "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS",
       "filename": "coding_models/Inkling-2-Mini-UD-IQ3_XXS.gguf",
@@ -430,7 +430,7 @@
       "source_page": null
     },
     {
-      "category": "llms",
+      "category": "llm",
       "group": "strata",
       "label": "strata/Qwen4-35B-A3B-UD-IQ4_XS",
       "filename": "models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
@@ -442,7 +442,7 @@
       "source_page": null
     },
     {
-      "category": "llms",
+      "category": "llm",
       "group": "strata",
       "label": "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",
       "filename": "models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
@@ -454,7 +454,7 @@
       "source_page": null
     },
     {
-      "category": "llms",
+      "category": "llm",
       "group": "llamacpp",
       "label": "llamacpp/gemma-4-E4B-it-IQ4_XS",
       "filename": "multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
@@ -493,7 +493,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "comfyui",
       "label": "comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL",
       "filename": "unet/ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf",
@@ -505,7 +505,7 @@
       "source_page": null
     },
     {
-      "category": "embeddings",
+      "category": "embedding",
       "group": "embeddings",
       "label": "embeddings/embeddinggemma-2-Q8_0-unsloth",
       "filename": "embeddinggemma-2-Q8_0-unsloth.gguf",
@@ -519,7 +519,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "comfyui",
       "label": "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
       "filename": "vae/ltx-2.5-audio-vae-bf16-unsloth.safetensors",
@@ -531,7 +531,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "comfyui",
       "label": "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
       "filename": "vae/ltx-2.5-video-vae-conv-bf16-unsloth.safetensors",
@@ -543,7 +543,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "comfyui",
       "label": "comfyui/ltx-2.5-upscaler-x2-unsloth",
       "filename": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth.safetensors",
@@ -555,7 +555,7 @@
       "source_page": null
     },
     {
-      "category": "llms",
+      "category": "llm",
       "group": "llamacpp",
       "label": "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16",
       "filename": "multilingual_models/mmproj-BF16.gguf",
@@ -570,7 +570,7 @@
       "source_page": null
     },
     {
-      "category": "images",
+      "category": "image",
       "group": "comfyui",
       "label": "comfyui/ltx-2.5-video-vae-bf16",
       "filename": "vae/ltx-2.5-video-vae-bf16.safetensors",

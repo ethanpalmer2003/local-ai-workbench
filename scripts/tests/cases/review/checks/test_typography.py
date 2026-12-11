@@ -41,7 +41,7 @@ class ScanTests(unittest.TestCase):
         )
 
     def test_an_indent_tab_passes_because_a_patch_and_a_ts_file_keep_one(self):
-        self.assertEqual(typography.scan_text("scripts/config/coding_agents/pi/x.ts", "\tlet p = 1;\n"), [])
+        self.assertEqual(typography.scan_text("scripts/config/coding_agent/pi/x.ts", "\tlet p = 1;\n"), [])
 
     def test_quoted_corpus_references_are_masked_and_the_rest_of_the_file_is_not(self):
         text = '{"clips": [{"reference": "a \u2014 b"}],\n "note": "kept \u2013 scan"\n}'
@@ -118,7 +118,7 @@ class SuffixTests(unittest.TestCase):
         self.assertTrue(file_sets.is_text("scripts/config/benchmarks/language_corpus.json"))
         self.assertTrue(file_sets.is_text("scripts/tests/ui/speech.html"))
         self.assertTrue(file_sets.is_text("scripts/tests/notes/asr/leaderboards-2026-10-29/table-15.csv"))
-        self.assertFalse(file_sets.is_text("data/huggingface/models/llms/character_models/x.gguf"))
+        self.assertFalse(file_sets.is_text("data/huggingface/models/llm/character_models/x.gguf"))
         self.assertFalse(file_sets.is_text("frameworks/llamacpp/llama-server.exe"))
 
 

@@ -53,7 +53,7 @@
   reason: Handy has no validated microphone and no multilingual corpus is configured, so these checks wait for an instruction
   revisit: an explicit instruction
   source: scripts/tests/cases/asr/README.md
-- thing: GAIA gaiacpp agent harness
+- thing: gaiacpp agent harness
   kind: work
   cause: performance
   wait: broken

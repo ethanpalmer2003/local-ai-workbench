@@ -21,7 +21,7 @@ EXTRA_SERVICE_PORTS = {5551, 8080, 8188}  # Kobold RPC, Strata config, ComfyUI d
 #   the checkout. A document argument in a third-party app is not ownership.
 PROJECT_RUNTIMES = {project_cfg.exe_name(name).casefold() for name in ("python", "pythonw", "node", "uv")}
 AGENT_MARKERS = (
-    "coding_agents",
+    "coding_agent",
     "command-code",
     "@earendil-works/pi-coding-agent",
     "little-coder",
@@ -66,7 +66,7 @@ RemainingMap = dict[int, list[Remaining]]
 def agent_roots() -> list[Path]:
     """Install and state roots that belong to coding agents or their shared LLM."""
     roots = [
-        project_cfg.FRAMEWORKS_DIR / "coding_agents",
+        project_cfg.FRAMEWORKS_DIR / "coding_agent",
         project_cfg.component("llamacpp").framework_dir,
         project_cfg.component("strata").framework_dir,
     ]

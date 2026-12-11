@@ -21,7 +21,7 @@ class YamlStyleTests(unittest.TestCase):
 
     def test_yml_extension_fails_outside_tool_owned_names(self):
         self.assertEqual(yaml_style.scan("config.yml", "key: value\n"), [(1, "yml extension; use .yaml")])
-        self.assertEqual(yaml_style.scan(".qmd/index.yml", "key: value\n"), [])
+        self.assertEqual(yaml_style.scan(".qmd/index.yml", "key: value\n"), [(1, "yml extension; use .yaml")])
         self.assertEqual(yaml_style.scan("harness/auto-rag/cordis.patch.yml", "key: value\n"), [])
 
     def test_unparsable_yaml_is_reported(self):

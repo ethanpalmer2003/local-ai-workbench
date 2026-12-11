@@ -16,7 +16,7 @@ import requests
 import yaml
 
 from scripts.config import project_config as project_cfg
-from scripts.config.coding_agents.pi import packages as pi_packages
+from scripts.config.coding_agent.pi import packages as pi_packages
 from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks import update_types as cfg
 from scripts.download.frameworks.js_installs import install_exact
@@ -111,10 +111,10 @@ TOOLS = [
     # These four harnesses were retired after the coding benchmark compared them with Pi, which is
     #   the only client this host launches. Their launchers stay live so any of them starts by hand
     #   only the update rows and benchmark arms are parked, and `in_use=True` restores the updates.
-    ToolSpec("coding_agents/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
-    ToolSpec("coding_agents/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
+    ToolSpec("coding_agent/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
+    ToolSpec("coding_agent/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
     ToolSpec(
-        "coding_agents/ohmypi",
+        "coding_agent/ohmypi",
         "omp-windows-x64.exe" if project_cfg.IS_WINDOWS else "omp-linux-x64",
         ReleaseType.RELEASE,
         repo="can1357/oh-my-pi",
@@ -124,7 +124,7 @@ TOOLS = [
         in_use=False,
     ),
     ToolSpec(
-        "coding_agents/deepseek",
+        "coding_agent/deepseek",
         "DeepSeek Harness.exe",
         ReleaseType.DESKTOP,
         feed="https://download.deepseek.com/dsh-desk/feeds/win-x64",
@@ -136,7 +136,7 @@ TOOLS = [
     #   All three stay unmanaged: each ships its own launcher, and [inference_engines.yaml] records why.
     # The standalone gaiacpp binary is a release zip. The GAIA desktop installer is larger and updates itself.
     ToolSpec(
-        name="gaia/gaiacpp",
+        name="coding_agent/gaiacpp",
         exe=project_cfg.exe_name("gaiacpp"),
         release_type=ReleaseType.DATE,
         repo="amd/gaia",

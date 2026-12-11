@@ -11,7 +11,7 @@ from scripts.config.shared import inference_engines
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import toolchains
 from scripts.download.frameworks import update_shared as updater
-from scripts.download.frameworks.coding_agents.pi import packages as pi_packages
+from scripts.download.frameworks.coding_agent.pi import packages as pi_packages
 from scripts.shared import consent
 
 # a check plus the installs it decides on is minutes of network and unpacking
@@ -70,7 +70,7 @@ def main() -> int:
     if args.skip_comfyui:
         summary.skipped = [updater.tool_label(tool) for tool in tools if tool.name == "comfyui/rocm"]
         tools = [tool for tool in tools if tool.name != "comfyui/rocm"]
-    pi_selected = any(tool.name == "coding_agents/pi" for tool in tools)
+    pi_selected = any(tool.name == "coding_agent/pi" for tool in tools)
     if pi_selected:
         additions, removals = pi_packages.sync_plan()
         summary.package_sync = [f"Install {name}" for name in additions] + [f"Remove {name}" for name in removals]
@@ -94,7 +94,7 @@ def main() -> int:
         if not args.check_only:
             pi_needs_sync = pi_selected and bool(summary.package_sync)
             if updater.stop_update_services(
-                tools, summary, log, extra_names=("coding_agents/pi",) if pi_needs_sync else ()
+                tools, summary, log, extra_names=("coding_agent/pi",) if pi_needs_sync else ()
             ):
                 print("\n=== UPDATE BLOCKED ===")
                 print("- At least one related service could not be stopped; no updates were started.")

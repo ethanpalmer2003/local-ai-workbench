@@ -218,7 +218,7 @@ class ModelCatalogTests(unittest.TestCase):
             overlay = Path(folder) / "models.overlay.yaml"
             overlay.write_text(
                 "models:\n"
-                "  - category: llms\n"
+                "  - category: llm\n"
                 "    group: llamacpp\n"
                 "    label: llamacpp/overlay-fixture\n"
                 "    filename: overlay-fixture.gguf\n",
@@ -241,11 +241,11 @@ class ModelCatalogTests(unittest.TestCase):
         from scripts.config.models import catalog
 
         entry = {
-            "category": "llms",
+            "category": "llm",
             "group": "llamacpp",
             "label": "llamacpp/mismatched-fixture",
             "filename": "one.gguf",
-            "destination": "huggingface/models/llms/two.gguf",
+            "destination": "huggingface/models/llm/two.gguf",
         }
         with self.assertRaisesRegex(ValueError, "does not match its destination"):
             catalog.validate_entries([entry])

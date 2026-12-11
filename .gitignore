@@ -29,7 +29,7 @@ scripts/config/strata/run-*.bat
 /runs/
 # hipfire's JIT kernel cache when the daemon runs from the repo root
 /.hipfire_kernels/
-# QMD project-local index: index.yml tracked, database and sidecars regenerated from it
+# QMD project-local index: index.yaml tracked, database and sidecars regenerated from it
 /.qmd/index.sqlite
 /.qmd/index.sqlite-wal
 /.qmd/index.sqlite-shm

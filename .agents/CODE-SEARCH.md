@@ -36,7 +36,7 @@ post-commit` writes the hook into a fresh clone.
 2. Graphify: `graphify update <repo> --no-cluster`, then `graphify cluster-only <repo> --no-label --no-viz`
    the full corpus, code only. It re-extracts 40-odd files every run, so the
    cost is flat rather than proportional to the change.
-3. QMD: `qmd update` rescans the collections in `.qmd/index.yml` (notes, agents, code, guides), then
+3. QMD: `qmd update` rescans the collections in `.qmd/index.yaml` (notes, agents, code, guides), then
    `qmd embed` embeds changed chunks. The MCP server does not notice deletions by itself, so the update
    pass matters as much as the embed. Costs scale with the change: a docs-only commit is seconds.
 4. Upgrades are separate from refreshes: `codebase-memory-mcp update -y` replaces the versioned binary the

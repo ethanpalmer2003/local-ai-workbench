@@ -14,11 +14,10 @@ from scripts.review.lists import text_files
 from scripts.shared import file_sets
 
 YAML_SUFFIXES = {".yaml", ".yml"}
-# names an external tool owns: qmd reads its project config as index.yml, and each harness bundle
-# names its cordis patch file with the .yml suffix in package.json
+# names an external tool owns: each harness bundle names its cordis patch file with the .yml
+# suffix in package.json, and the desktop loader that reads it is not ours to probe
 TOOL_OWNED_YML = frozenset(
     {
-        ".qmd/index.yml",
         "harness/auto-rag/cordis.patch.yml",
         "harness/guard-deep-scan/cordis.patch.yml",
         "harness/guard-launcher-scripts/cordis.patch.yml",

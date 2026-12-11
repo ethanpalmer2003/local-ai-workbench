@@ -12,8 +12,8 @@ import requests
 
 from scripts.benchmarks.bug_hunt.bugs import BUGS
 from scripts.benchmarks.bug_hunt.sandbox import Sandbox, changed_paths, prepare_sandbox, run_python, tree_manifest
-from scripts.benchmarks.coding_agents.shared.benchmark_agents import client_command
-from scripts.benchmarks.coding_agents.shared.benchmark_backends import BenchmarkEndpoint
+from scripts.benchmarks.coding_agent.shared.benchmark_agents import client_command
+from scripts.benchmarks.coding_agent.shared.benchmark_backends import BenchmarkEndpoint
 from scripts.benchmarks.shared.benchmark import measure_cold_process
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run

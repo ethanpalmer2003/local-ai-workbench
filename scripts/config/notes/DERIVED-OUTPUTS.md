@@ -9,7 +9,7 @@
 | AudioCpp standalone | `audiocpp/server.json` -> direct native config |
 | Shared AudioCpp | Base JSON + shared policy -> `generated/audiocpp/shared-<port>.json` |
 | External AudioCpp speech | `AUDIOCPP_SPEECH` -> `generated/audiocpp/tts-<port>.json`, CPU, one model |
-| Pi/Lens | `../coding_agents/pi/` -> app-required agent settings/extensions. Preserve user state |
+| Pi/Lens | `../coding_agent/pi/` -> app-required agent settings/extensions. Preserve user state |
 | Strata | `strata/*.json` -> native settings shared with desktop/Pi. Host/credential overrides at launch |
 | ComfyUI | Owned YAML/workflows/node -> required installation copies during sync/startup |
 

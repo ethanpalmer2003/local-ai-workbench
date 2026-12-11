@@ -7,8 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 
-from scripts.benchmarks.coding_agents import strata_profiles as screen
-from scripts.benchmarks.coding_agents.shared import benchmark_requests
+from scripts.benchmarks.coding_agent import strata_profiles as screen
+from scripts.benchmarks.coding_agent.shared import benchmark_requests
 from scripts.launchers.strata.strata_pi import StrataConnection
 from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.process_fixtures import running_process

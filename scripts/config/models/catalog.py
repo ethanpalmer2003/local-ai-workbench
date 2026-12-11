@@ -15,7 +15,7 @@ from scripts.config import project_config as project_cfg
 
 from .types import ModelDownload
 
-CATEGORIES = ("llms", "asr", "tts", "images", "embeddings")
+CATEGORIES = ("llm", "asr", "tts", "image", "embedding")
 
 
 class SpeechClass(str, Enum):

@@ -79,7 +79,7 @@ DISPLAY_NAMES: dict[str, str] = {
     "parakeetcpp": "ParakeetCpp",
     "speechcpp": "SpeechCpp",
     "nemo-speechcpp": "NemoSpeechCpp",
-    "coding_agents": "Coding agents",
+    "coding_agent": "Coding agents",
     "deepseek": "DeepSeek",
     "pi": "Pi",
     "littlecoder": "LittleCoder",

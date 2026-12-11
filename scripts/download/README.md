@@ -17,7 +17,7 @@
 - Curated non-Hub HTTPS assets require a pinned SHA256, and a Hub transfer is hashed against the catalog's recorded digest before it replaces anything. A mismatch keeps the staged file and nothing moves. Failed partials are retained.
 - `--range-download` uses verified authenticated ranges `--resume-file PATH` requires one model and that mode. Preserve partials until validated/retired.
 - Audit compares configured/runtime/catalog paths with installed files. Unreferenced does not mean safe to delete. Shared/app-managed weights and missing optional models require interpretation.
-- LLM weights share `models/llms/{coding_models,multilingual_models,character_models}`. Runtime/model IDs stay stable. Gemma audio projectors stay beside their main weights.
+- LLM weights share `models/llm/{coding_models,multilingual_models,character_models}`. Runtime/model IDs stay stable. Gemma audio projectors stay beside their main weights.
 - ComfyUI typed weights remain in `data/videogen`. Strata keeps its native pack/model layout. These are declared mappings.
 - Downloaded benchmark tools stay in `frameworks/benchmarks`. Owned runners stay in `scripts/benchmarks/`.
 - `bat/models/download_models.bat` with no arguments fetches only the active files that are missing. It never looks for newer versions. Transfers use the Hub client, staged per model so a crashed run cannot leave a lock that blocks the next one.

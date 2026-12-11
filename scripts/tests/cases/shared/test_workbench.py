@@ -23,7 +23,7 @@ class WorkbenchApiTests(unittest.TestCase):
                 SimpleNamespace(
                     label="z/active",
                     group="z",
-                    category="llms",
+                    category="llm",
                     path=installed,
                     in_use=True,
                     roles=("chat",),

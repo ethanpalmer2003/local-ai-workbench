@@ -11,7 +11,7 @@ LEGACY_SCOPES = {
     "llamacpp/hrx/hrx_performance.py": "disabled HRX benchmark, phase import pending",
     "llamacpp/hrx/hrx_tensor_probe.py": "disabled HRX kernel probe",
     "asr/audiocpp_drama3_offload.py": "deferred resource probe",
-    "coding_agents/harness_requests.py": "interactive coding-task request capture",
+    "coding_agent/harness_requests.py": "interactive coding-task request capture",
     "inference_engines/benchmark_strata_avalon.py": "paired native-timing screen; both arms report their own server "
     "timings",
     "inference_engines/benchmark_coding_engines.py": "server-native prefill/decode/TTFT per request; no host-side split "
@@ -22,9 +22,9 @@ LEGACY_SCOPES = {
 }
 
 DELEGATES = {
-    "coding_agents/shared/benchmark_backends.py": "Managed setup imported by the shared coding-agent API benchmark",
-    "coding_agents/shared/framework_tasks.py": "Task definitions shared by benchmark runners and regression checks",
-    "coding_agents/shared/agent_results.py": "Result record and documents; timing values arrive from the shared "
+    "coding_agent/shared/benchmark_backends.py": "Managed setup imported by the shared coding-agent API benchmark",
+    "coding_agent/shared/framework_tasks.py": "Task definitions shared by benchmark runners and regression checks",
+    "coding_agent/shared/agent_results.py": "Result record and documents; timing values arrive from the shared "
     "lifecycle",
     "media_inputs/sdcpp/sdcpp_memory_compare.py": "Delegates setup and requests to the sd.cpp backend comparison",
     "inference_engines/engines/base.py": "Normalized result contract; no timing implementation",

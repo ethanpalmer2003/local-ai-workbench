@@ -3,7 +3,7 @@
 Method: the coding-agent benchmark with Pi, the local `whitespace`, `duration` and `ledger` tasks, one repeat, 32K
 context unless a pick says otherwise. Sampling comes from the arm's profile. Times include harness startup and tools.
 Rows are dated snapshots for their stated build, not claims about later builds. The underlying numbers live in run
-artifacts under `data/benchmarks/coding_agents/`.
+artifacts under `data/benchmarks/coding_agent/`.
 
 ## What to run
 
