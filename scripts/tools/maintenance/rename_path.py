@@ -134,6 +134,16 @@ def text_files(root: Path) -> Iterable[Path]:
                 yield path
 
 
+def _name_counts(root: Path) -> dict[str, int]:
+    """How many files bear each basename under root, pruned like the text scan."""
+    counts: dict[str, int] = {}
+    for _folder, subfolders, files in os.walk(root):
+        subfolders[:] = [name for name in subfolders if name not in PRUNE]
+        for name in files:
+            counts[name] = counts.get(name, 0) + 1
+    return counts
+
+
 def rename_collapsed_imports(text: str, forms: list[CollapsedRename]) -> str:
     """`from old.package import module` becomes `from new.parent import renamed`, because the package is gone."""
     if not forms:
@@ -203,8 +213,9 @@ def rewrite_text(
 ) -> tuple[str, int]:
     """Apply every reference form to one file's text, and count the references that changed.
 
-    `local` holds the bare basenames of the moved files, which only mean something in a file that
-    sits in the moved file's own directory. A name like `README.md` matched elsewhere is a different file.
+    `local` holds the bare basenames of the moved files, for the directories listed in it: the moved
+    file's own directory always, and every text directory when the tree holds one file by that name.
+    A shared name like `README.md` matched elsewhere is a different file.
     Python takes its imports from `rewrite_imports`, the one owner of that syntax, so a module that moved
     to another package is written with the new package rather than the old one and a new name.
     """
@@ -238,14 +249,32 @@ def _moved_forms(moves: dict[str, str]) -> list[DottedPair]:
 
 
 def _pairs(moves: dict[str, str], root: Path = ROOT) -> tuple[list[tuple[str, str]], LocalForms]:
-    """Path pairs, and the bare basenames each move may repoint inside its own directory only."""
+    """Path pairs, and the bare basenames each move may repoint, with the directories for each.
+
+    A basename the tree holds once (the moved file itself before the move, none after it, so zero
+    or one) can only mean the moved file wherever a text file spells it bare, as a
+    parent README does for the files in its subfolders. A shared basename is repointed only beside
+    the moved file, where it cannot mean another file.
+    """
     pairs = [pair for move, target in moves.items() for pair in reference_forms(move, target, bare=False)]
     local: dict[Path, list[tuple[str, str]]] = {}
+    counts: dict[str, int] | None = None
+    directories: set[Path] | None = None
     for move, target in moves.items():
         old_name, new_name = PurePosixPath(move).name, PurePosixPath(target).name
-        if old_name != new_name:
-            directory = root / PurePosixPath(move).parent
-            local.setdefault(directory, []).append((old_name, new_name))
+        if old_name == new_name:
+            continue
+        if PurePosixPath(move).suffix:
+            if counts is None:
+                counts = _name_counts(root)
+            if counts.get(old_name, 0) <= 1:
+                if directories is None:
+                    directories = {path.parent for path in text_files(root)}
+                for directory in directories:
+                    local.setdefault(directory, []).append((old_name, new_name))
+                continue
+        directory = root / PurePosixPath(move).parent
+        local.setdefault(directory, []).append((old_name, new_name))
     return pairs, local
 
 

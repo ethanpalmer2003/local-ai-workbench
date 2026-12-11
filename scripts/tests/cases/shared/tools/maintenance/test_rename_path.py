@@ -101,7 +101,28 @@ class ReferenceRewriteTests(unittest.TestCase):
             self.assertIn("notes/NEW-INDEX.md", (root / "script.py").read_text(encoding="utf-8"))
             self.assertIn("notes\\NEW-INDEX.md", (root / "run.bat").read_text(encoding="utf-8"))
 
-    def test_a_bare_basename_is_not_rewritten_outside_its_directory(self):
+    def test_a_unique_bare_basename_is_rewritten_beyond_its_directory(self):
+        # a parent README lists a subdirectory's files by bare name. When the tree holds one file
+        #   by that name, the bare spelling can only mean the moved one, wherever it appears
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            (root / "tools" / "diagnostics").mkdir(parents=True)
+            (root / "tools" / "diagnostics" / "low.py").write_text("", encoding="utf-8")
+            (root / "tools" / "README.md").write_text(
+                "`low.py` checks labels. `xlow.py` is a different tool.\n", encoding="utf-8"
+            )
+            (root / "notes").mkdir()
+            (root / "notes" / "doc.md").write_text("See low.py.\n", encoding="utf-8")
+            rename_path.rewrite_references(
+                {"tools/diagnostics/low.py": "tools/diagnostics/windows_low.py"}, dry_run=False, root=root
+            )
+            readme = (root / "tools" / "README.md").read_text(encoding="utf-8")
+            doc = (root / "notes" / "doc.md").read_text(encoding="utf-8")
+        self.assertIn("`windows_low.py` checks labels", readme)
+        self.assertIn("`xlow.py` is a different tool", readme, "a longer name sharing the basename is untouched")
+        self.assertIn("windows_low.py", doc)
+
+    def test_a_longer_name_sharing_the_basename_is_untouched(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "suites").mkdir()

@@ -1,8 +1,9 @@
 # Framework platform matrix
 
-What each installed family targets, and what this machine actually ran. This workspace runs Windows x64
-only, so `Windows` means the installed artifact is a Windows binary `any` means the package itself is not
-bound to an OS. `Windows and Linux` means the catalog selects the matching upstream asset per OS.
+What each installed family targets, and what this machine actually ran. Nothing here has run on Linux
+yet. [Linux validation](../../../notes/LINUX-VALIDATION.md) owns the target and the live checks.
+`Windows` means the installed artifact is a Windows binary, `any` means the package itself is not
+bound to an OS, and `Windows and Linux` means the catalog selects the matching upstream asset per OS.
 A row marked `not established` is a claim nobody here tested: read the component guide
 before relying on it. LLM engine status and verdict:
 [GENERATED-LLM-ENGINES.md](../../benchmarks/inference_engines/GENERATED-LLM-ENGINES.md).
