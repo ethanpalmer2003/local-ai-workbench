@@ -48,7 +48,7 @@ def _toolchain() -> tuple[dict[str, str], str, str, Path]:
     if not project_cfg.IS_WINDOWS:
         # Linux takes the Vulkan SDK and compiler chain from the environment as-is
         env = dict(os.environ)
-        sdk = Path(env.get("VULKAN_SDK", ""))
+        sdk = Path(env.get("VULKAN_SDK") or "/usr")
         if not (sdk / "bin" / project_cfg.exe_name("glslc")).is_file() or not (sdk / "lib" / "libvulkan.so").is_file():
             raise UpdateError("Set VULKAN_SDK to an installed Vulkan SDK with bin/glslc and lib/libvulkan.so")
         cmake = shutil.which("cmake", path=env.get("PATH"))
