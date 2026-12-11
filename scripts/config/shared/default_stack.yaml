@@ -1,5 +1,5 @@
 # The default local coding stack: harness pick, backend pick, model, context, and the measured
-# stats the justification cites. This file owns them. The page in notes/reviews is a render of it,
+# stats the justification cites. This file owns them. The page at the notes root is a render of it,
 # produced by `python -m scripts.tools.reporting.default_stack`. Edit numbers and picks here and
 # regenerate, never edit the page. Reason and evidence texts may name any stack field or stat key
 # in {braces}. The loader refuses a name that resolves to nothing, so the justification cannot
@@ -48,8 +48,8 @@ reasons:
   - title: "{harness} is the harness"
     text: >-
       It is the only coding client benchmarked by default, with the other harnesses wired but
-      disabled, per the [coding agents guide](../../scripts/benchmarks/coding_agents/README.md)
-      and [comparison vectors](../../scripts/benchmarks/COMPARISON-VECTORS.md). The
+      disabled, per the [coding agents guide](../scripts/benchmarks/coding_agents/README.md)
+      and [comparison vectors](../scripts/benchmarks/COMPARISON-VECTORS.md). The
       {coding_run_date} run below solved both tasks through {harness} on each backend.
       Externally, {harness}'s author ran it on Terminal-Bench 2.0 against Codex, Cursor, and
       Windsurf with their native models in a leaderboard-eligible run, and reports the whole
@@ -73,17 +73,17 @@ reasons:
   - title: The model is the latest local model that fits this PC
     text: >-
       The {pack_gb} pack runs on the 16 GB RX 7800 XT by mmap with the first 20 layers' experts
-      on the CPU, as [model memory](../../scripts/config/notes/MODEL-MEMORY.md) records. No newer
+      on the CPU, as [model memory](../scripts/config/notes/MODEL-MEMORY.md) records. No newer
       local model in the catalog supersedes it for repo work as of {as_of}.
 evidence:
   - label: "{coding_run_date} coding comparison"
-    path: ../../scripts/benchmarks/CODING-ENGINE-RANKING.md
+    path: ../scripts/benchmarks/CODING-ENGINE-RANKING.md
     text: >-
       {harness} solved whitespace and ledger on the {backend} and {fallback_backend} backends
       ({coding_tasks_solved}/{coding_tasks_total} each). The same run feeds the coding engine
       ranking, whose method and per-build caveats apply to every number in it.
   - label: Qwen4 long context, 2026-12-08
-    path: ../../scripts/config/llamacpp/TUNING.md
+    path: ../scripts/config/llamacpp/TUNING.md
     text: the quant ladder, the 32768 step, and the {backend} context ladder to 768K.
 revisit:
   - a newer local model fits the card

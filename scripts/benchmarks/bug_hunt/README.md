@@ -23,7 +23,7 @@ endpoint serves, stops when a reported context is below that, and warns when the
 
 ## What the model sees
 
-The copy holds every tracked file except `notes/reviews/` and this harness, so the model gets the code and the
+The copy holds every tracked file except the two notes review pages and this harness, so the model gets the code and the
 documentation but not the review records or the defect implementer. Git metadata is deliberately absent. Pi's
 tool policy refuses `git`, network commands and paths outside the copy. The prompt contains the exception line,
 not the repro source, and no hidden check.

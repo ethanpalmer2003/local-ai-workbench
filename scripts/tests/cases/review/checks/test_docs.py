@@ -67,7 +67,7 @@ class RoleTests(unittest.TestCase):
             ".agents/CHECKS.md": "agent rule",
             ".agents/CODE.md": "agent rule",
             "notes/TODO.md": "running list",
-            "notes/reviews/STRUCTURE-REVIEW.md": "review record",
+            "notes/REVIEWS.md": "review record",
             "notes/ONBOARDING.md": "note",
             "scripts/tests/notes/STATUS-INDEX.md": "running list",
             "scripts/tests/notes/GENERATED-CAPABILITY-MATRIX.md": "generated page",
@@ -100,7 +100,7 @@ class RoleTests(unittest.TestCase):
             "AGENTS.md": 1000,
             "scripts/config/comfyui/README.md": 1000,
             "scripts/tests/notes/GENERATED-CAPABILITY-MATRIX.md": 1400,
-            "notes/reviews/STRUCTURE-REVIEW.md": 700,
+            "notes/REVIEWS.md": 700,
             "scripts/config/comfyui/TUNING.md": 700,
             ".agents/CHECKS.md": 700,
         }
@@ -248,7 +248,7 @@ class ModelNameTests(unittest.TestCase):
             path.parent.rmdir()
 
     def test_catalog_and_dated_evidence_are_skipped(self):
-        for relative in ("scripts/config/models/README.md", "notes/reviews/RUN.md", "scripts/tests/notes/OUTCOMES.md"):
+        for relative in ("scripts/config/models/README.md", "notes/REVIEWS.md", "scripts/tests/notes/OUTCOMES.md"):
             with self.subTest(relative=relative):
                 self.assertTrue(docs.model_names_skipped(relative))
         self.assertFalse(docs.model_names_skipped("scripts/launchers/asr/README.md"))

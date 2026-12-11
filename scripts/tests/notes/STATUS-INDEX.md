@@ -16,6 +16,6 @@ Index only: one line per checked area. Run artifacts hold the measurements behin
 
 - Historical evidence and prior scope moved to [evidence](STATUS-EVIDENCE-INDEX.md).
 
-- Current validation: 615 non-live regressions pass (routing, cleanup, drift boundaries, Silero/duplex). Types, structure, punctuation and size pass. [review index](../../../notes/reviews/README.md) owns review status.
+- Current validation: 615 non-live regressions pass (routing, cleanup, drift boundaries, Silero/duplex). Types, structure, punctuation and size pass. [review index](../../../notes/REVIEWS.md) owns review status.
 
 - Report classification and execution-context rules: [test guide](../README.md).

@@ -34,7 +34,7 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool caches live under `runs/state/cache/pytest` and `runs/state/cache/ruff` `__pycache__/` stays beside sources.
 - Outside the repo: `~/.cache/lemonade`, `~/.cache/qmd`, and `~/.cache/codebase-memory-mcp` hold tool caches and downloaded models. `~/.bun`, the npm global root, and `~/.local/bin` hold Bun, Pi, and indexer shims. Cleanup does not own them.
-- Cited evidence stays here, with one curated public subset: the [default stack page](../notes/reviews/GENERATED-DEFAULT-STACK.md).
+- Cited evidence stays here, with one curated public subset: the [default stack page](../notes/GENERATED-DEFAULT-STACK.md).
 
 ## Naming and grouping
 

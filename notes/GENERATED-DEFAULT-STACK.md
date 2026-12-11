@@ -6,9 +6,9 @@ Picks, stats, and justification come from `default_stack.yaml`, which owns them.
 The default for local agent repo work is Pi driving Strata on Unsloth UD-IQ4_XS
 Qwen4-35B-A3B, at the repo-light (128K) context (131072). Both engines read the one
 pack, including its Q8_0 PLE shard, as [model
-memory](../../scripts/config/notes/MODEL-MEMORY.md) records. This page is the curated
+memory](../scripts/config/notes/MODEL-MEMORY.md) records. This page is the curated
 public evidence for that default, decided in [resolved
-questions](../OPEN-QUESTIONS-RESOLVED.md). Numbers elsewhere keep their local-only
+questions](OPEN-QUESTIONS-RESOLVED.md). Numbers elsewhere keep their local-only
 artifacts, because builds and results keep changing and only this decision needs a
 public record. Treat every number here as read on its stated date for its stated build,
 not as a claim about later builds.
@@ -17,8 +17,8 @@ not as a claim about later builds.
 
 1. **Pi is the harness.** It is the only coding client benchmarked by default, with the
    other harnesses wired but disabled, per the [coding agents
-   guide](../../scripts/benchmarks/coding_agents/README.md) and [comparison
-   vectors](../../scripts/benchmarks/COMPARISON-VECTORS.md). The 2026-11-21 run below
+   guide](../scripts/benchmarks/coding_agents/README.md) and [comparison
+   vectors](../scripts/benchmarks/COMPARISON-VECTORS.md). The 2026-11-21 run below
    solved both tasks through Pi on each backend. Externally, Pi's author ran it on
    Terminal-Bench 2.0 against Codex, Cursor, and Windsurf with their native models in a
    leaderboard-eligible run, and reports the whole system prompt plus tool definitions
@@ -40,8 +40,8 @@ not as a claim about later builds.
 
 4. **The model is the latest local model that fits this PC.** The 36.2 GB pack runs on
    the 16 GB RX 7800 XT by mmap with the first 20 layers' experts on the CPU, as [model
-   memory](../../scripts/config/notes/MODEL-MEMORY.md) records. No newer local model in
-   the catalog supersedes it for repo work as of 2026-12-09.
+   memory](../scripts/config/notes/MODEL-MEMORY.md) records. No newer local model in the
+   catalog supersedes it for repo work as of 2026-12-09.
 
 ## Stats
 
@@ -60,11 +60,11 @@ not as a claim about later builds.
 
 ## Evidence
 
-- [2026-11-21 coding comparison](../../scripts/benchmarks/CODING-ENGINE-RANKING.md): Pi
+- [2026-11-21 coding comparison](../scripts/benchmarks/CODING-ENGINE-RANKING.md): Pi
   solved whitespace and ledger on the Strata and llama.cpp backends (2/2 each). The same
   run feeds the coding engine ranking, whose method and per-build caveats apply to every
   number in it.
-- [Qwen4 long context, 2026-12-08](../../scripts/config/llamacpp/TUNING.md): the quant
+- [Qwen4 long context, 2026-12-08](../scripts/config/llamacpp/TUNING.md): the quant
   ladder, the 32768 step, and the Strata context ladder to 768K.
 
 Revisit this default when a newer local model fits the card, a K-quant pack closes the

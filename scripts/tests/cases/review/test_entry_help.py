@@ -17,6 +17,7 @@ DELEGATES = {
     "scripts.launchers.llamacpp.llamacpp_nanocoder": "scripts/launchers/llamacpp/llamacpp_coding.py",
     "scripts.launchers.llamacpp.llamacpp_ohmypi": "scripts/launchers/llamacpp/llamacpp_coding.py",
     "scripts.launchers.llamacpp.llamacpp_pi": "scripts/launchers/llamacpp/llamacpp_coding.py",
+    "scripts.launchers.llamacpp.language_practice": "scripts/launchers/asr/shared/workspace.py",
     "scripts.launchers.workbench": "scripts/launchers/workbench/server.py",
 }
 MARKER = 'if __name__ == "__main__":'

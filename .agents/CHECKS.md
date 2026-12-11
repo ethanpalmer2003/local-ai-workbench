@@ -32,7 +32,7 @@
 ## Review
 
 - Answer the ten [review questions](REVIEW.md) against the change. They are the checklist this section used to describe.
-- Read the latest [checkpoint](../notes/reviews/README.md). Focus on changed contracts.
+- Read the latest [checkpoint](../notes/REVIEWS.md). Focus on changed contracts.
 - Trace startup, readiness, requests, cleanup and process ownership. Check error propagation.
 - Check component keys, directory roles/types and config prefixes against [folder rules](FOLDERS.md). Judge sparse-folder audit findings by ownership.
 - Report findings, checks run and remaining limits.
