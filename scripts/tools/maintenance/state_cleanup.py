@@ -393,6 +393,30 @@ def _prune_graphify(cache_cutoff: float, dry_run: bool) -> tuple[int, float]:
     return (count, freed)
 
 
+def _prune_run_temps(cutoff: float, dry_run: bool) -> tuple[int, float]:
+    """Staging folders inside old evidence runs.
+
+    `temp/` holds run working copies (runtime DLLs staged for a probe, scratch inputs), never the
+    report or logs a decision cites, so an aged run's temp tree is regenerable bulk.
+    """
+    count = 0
+    freed = 0.0
+    cutoff_ns = int(cutoff * 1e9)
+    for root in (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR):
+        if not root.is_dir():
+            continue
+        for temp in root.rglob("temp"):
+            run = temp.parent
+            if not temp.is_dir() or not run.name.isdigit() or len(run.name) < 15 or int(run.name) >= cutoff_ns:
+                continue
+            size = path_size(temp)
+            if not dry_run and not _remove(temp):
+                continue
+            count += 1
+            freed += size
+    return (count, freed)
+
+
 def prune_generated(
     days: int, log_days: int, cache_days: int, dry_run: bool, clear_extractions: bool = False
 ) -> list[str]:
@@ -420,6 +444,7 @@ def prune_generated(
         ),
         ("old cache entries", prune_cache_root(cache_cutoff, dry_run)),
         ("stale graphify cache", _prune_graphify(cache_cutoff, dry_run)),
+        ("stale run staging", _prune_run_temps(cutoff, dry_run)),
         ("old framework updates", prune_update_logs(dry_run)),
     )
     return [f"{label}: {count} item(s), {freed / 1e6:.1f} MB" for label, (count, freed) in steps if count]

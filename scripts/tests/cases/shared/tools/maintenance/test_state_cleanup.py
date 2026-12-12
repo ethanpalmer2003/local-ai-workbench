@@ -35,6 +35,27 @@ class StateCleanupTests(unittest.TestCase):
         self.assertFalse(old.exists())
         self.assertTrue(new.exists())
 
+    def test_old_run_staging_is_pruned_but_recent_staging_and_reports_stay(self):
+        root = self.root()
+        old_run = root / "probes" / "case" / "unreviewed" / "2026-01-01" / "1000000000000000001"
+        new_run = root / "probes" / "case" / "unreviewed" / "2026-01-01" / "1999999999999999999"
+        for run in (old_run, new_run):
+            (run / "temp").mkdir(parents=True)
+            (run / "temp" / "staged.bin").write_bytes(b"x" * 10)
+            (run / "artifacts").mkdir()
+            (run / "artifacts" / "report.json").write_text("{}", encoding="utf-8")
+        empty = self.root()
+        with (
+            unittest.mock.patch.object(state_cleanup.project_cfg, "TEST_OUTPUT_DIR", root),
+            unittest.mock.patch.object(state_cleanup.project_cfg, "BENCHMARK_OUTPUT_DIR", empty),
+        ):
+            count, freed = state_cleanup._prune_run_temps(time.time() - 7 * 86400, dry_run=False)
+        self.assertEqual(count, 1)
+        self.assertGreater(freed, 0)
+        self.assertFalse((old_run / "temp").exists())
+        self.assertTrue((old_run / "artifacts" / "report.json").is_file())
+        self.assertTrue((new_run / "temp" / "staged.bin").is_file())
+
     def test_path_size_counts_a_file_and_a_tree_and_survives_a_missing_path(self):
         root = self.root()
         (root / "one.bin").write_bytes(b"x" * 4)
