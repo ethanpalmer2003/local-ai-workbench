@@ -12,7 +12,7 @@ from scripts.config.models import api as model_cfg
 from scripts.config.models.types import ModelDownload
 from scripts.launchers.llamacpp.llamacpp_profiles import LLMProfile
 from scripts.tests.shared.paths import CasePaths
-from scripts.tools.maintenance import model_admin
+from scripts.tools.maintenance import model_admin, model_evidence
 
 
 class ModelAdminTests(unittest.TestCase):
@@ -308,10 +308,10 @@ class ProfileRetirementTests(unittest.TestCase):
             already = self._evidence_run(
                 benchmarks, "removed/llm/bench/unreviewed/2026-01-01/444", '{"model": "gone-model"}'
             )
-            with patch.object(model_admin, "EVIDENCE_ROOTS", (benchmarks, tests)):
-                runs = model_admin.find_evidence_runs({"gone-model"}, {"active-model"})
+            with patch.object(model_evidence, "EVIDENCE_ROOTS", (benchmarks, tests)):
+                runs = model_evidence.find_evidence_runs({"gone-model"}, {"active-model"})
                 self.assertEqual(runs, [gone])
-                moved = model_admin.move_evidence_runs(runs)
+                moved = model_evidence.move_evidence_runs(runs)
             target = benchmarks / "removed/llm/bench/unreviewed/2026-01-01/111"
             self.assertEqual(moved, [(gone, target)])
             self.assertTrue((target / "artifacts/report.json").is_file())
@@ -327,8 +327,8 @@ class ProfileRetirementTests(unittest.TestCase):
             existing = self._evidence_run(
                 benchmarks, "removed/llm/bench/unreviewed/2026-01-01/111", '{"model": "gone-model"}'
             )
-            with patch.object(model_admin, "EVIDENCE_ROOTS", (benchmarks,)):
-                self.assertEqual(model_admin.move_evidence_runs([run]), [])
+            with patch.object(model_evidence, "EVIDENCE_ROOTS", (benchmarks,)):
+                self.assertEqual(model_evidence.move_evidence_runs([run]), [])
             self.assertTrue(run.exists())
             self.assertTrue(existing.exists())
 
