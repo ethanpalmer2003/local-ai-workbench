@@ -1,6 +1,7 @@
 import contextlib
 import hashlib
 import io
+import tempfile
 import unittest
 import uuid
 from pathlib import Path
@@ -130,6 +131,7 @@ class ModelAdminTests(unittest.TestCase):
                 patch.object(model_admin.catalog, "write_ids") as ids,
                 patch.object(model_admin, "backup_file"),
                 patch.object(model_admin, "move_to_trash") as move,
+                patch.object(model_admin, "find_evidence_runs", return_value=[]),
                 patch.object(model_admin, "run_model_sync", return_value=0),
             ):
                 self.assertEqual(model_admin.command_remove(model, apply=True), 0)
@@ -286,6 +288,49 @@ class ProfileRetirementTests(unittest.TestCase):
         plan = model_admin.retirement_plan(model, text, {})
         self.assertEqual(plan.names, ())
         self.assertEqual(plan.updated_text, text)
+
+    def _evidence_run(self, root: Path, relative: str, report_text: str) -> Path:
+        run = root / relative
+        artifacts = run / "artifacts"
+        artifacts.mkdir(parents=True)
+        (artifacts / "report.json").write_text(report_text, encoding="utf-8")
+        return run
+
+    def test_evidence_sweep_moves_only_runs_naming_no_active_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            benchmarks = Path(folder) / "benchmarks"
+            tests = Path(folder) / "tests"
+            gone = self._evidence_run(benchmarks, "llm/bench/unreviewed/2026-01-01/111", '{"model": "gone-model"}')
+            comparative = self._evidence_run(
+                tests, "llm/bench/unreviewed/2026-01-01/222", '{"models": ["gone-model", "active-model"]}'
+            )
+            active_only = self._evidence_run(benchmarks, "llm/bench/unreviewed/2026-01-01/333", '{"model": "active"}')
+            already = self._evidence_run(
+                benchmarks, "removed/llm/bench/unreviewed/2026-01-01/444", '{"model": "gone-model"}'
+            )
+            with patch.object(model_admin, "EVIDENCE_ROOTS", (benchmarks, tests)):
+                runs = model_admin.find_evidence_runs({"gone-model"}, {"active-model"})
+                self.assertEqual(runs, [gone])
+                moved = model_admin.move_evidence_runs(runs)
+            target = benchmarks / "removed/llm/bench/unreviewed/2026-01-01/111"
+            self.assertEqual(moved, [(gone, target)])
+            self.assertTrue((target / "artifacts/report.json").is_file())
+            self.assertFalse(gone.exists())
+            self.assertTrue(comparative.exists())
+            self.assertTrue(active_only.exists())
+            self.assertTrue(already.exists())
+
+    def test_evidence_target_refuses_to_overwrite_a_run_already_removed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            benchmarks = Path(folder) / "benchmarks"
+            run = self._evidence_run(benchmarks, "llm/bench/unreviewed/2026-01-01/111", '{"model": "gone-model"}')
+            existing = self._evidence_run(
+                benchmarks, "removed/llm/bench/unreviewed/2026-01-01/111", '{"model": "gone-model"}'
+            )
+            with patch.object(model_admin, "EVIDENCE_ROOTS", (benchmarks,)):
+                self.assertEqual(model_admin.move_evidence_runs([run]), [])
+            self.assertTrue(run.exists())
+            self.assertTrue(existing.exists())
 
     def test_remove_retire_profiles_dry_run_prints_the_move_and_writes_nothing(self):
         model = model_admin.model_for(self.label)
