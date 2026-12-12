@@ -37,5 +37,39 @@ class PlatformSegmentTests(unittest.TestCase):
             self.assertEqual(parts[4], "unreviewed")
 
 
+def _run(outcome: Path, day: str, stamp: str) -> Path:
+    run = outcome / day / stamp
+    run.mkdir(parents=True)
+    return run
+
+
+class PruneGroupTests(unittest.TestCase):
+    def test_replacement_keeps_only_the_newest_runs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            outcome = Path(folder) / "unreviewed"
+            oldest = _run(outcome, "2026-01-01", "1000000000000001")
+            middle = _run(outcome, "2026-01-01", "1000000000000002")
+            newer = _run(outcome, "2026-01-02", "1000000000000003")
+            newest = _run(outcome, "2026-01-02", "1000000000000004")
+            with patch.object(paths, "cited_run_ids", return_value=frozenset()):
+                paths.prune_group(outcome, keep=2)
+            self.assertFalse(oldest.exists())
+            self.assertFalse(middle.exists())
+            self.assertTrue(newer.exists())
+            self.assertTrue(newest.exists())
+            self.assertFalse((outcome / "2026-01-01").exists())
+
+    def test_a_cited_run_survives_replacement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            outcome = Path(folder) / "unreviewed"
+            cited = _run(outcome, "2026-01-01", "1000000000000001")
+            _run(outcome, "2026-01-02", "1000000000000002")
+            _run(outcome, "2026-01-02", "1000000000000003")
+            with patch.object(paths, "cited_run_ids", return_value=frozenset({cited.name})):
+                paths.prune_group(outcome, keep=1)
+            self.assertTrue(cited.exists())
+            self.assertEqual(len(list(outcome.rglob("100000000000000*"))), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

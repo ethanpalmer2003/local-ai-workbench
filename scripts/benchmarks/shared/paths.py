@@ -1,7 +1,10 @@
 """Shared paths and evidence layout for benchmark runs."""
 
+import contextlib
 import json
 import platform
+import re
+import shutil
 import time
 from dataclasses import dataclass
 from datetime import date
@@ -12,6 +15,8 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
+from scripts.shared.file_sets import tracked_files
+from scripts.shared.retention import KEEP_BENCHMARK_RUNS
 
 MEDIA_INPUT_AREAS = frozenset({"sdcpp", "comfyui"})
 
@@ -25,6 +30,61 @@ def platform_segment() -> str:
     snapshot = get_gpu_memory_snapshot()
     size = "nogpu" if snapshot is None or snapshot.total_mb is None else f"{round(snapshot.total_mb / 1024)}gb"
     return f"{platform.system().lower()}-{size}"
+
+
+@lru_cache(maxsize=1)
+def cited_run_ids() -> frozenset[str]:
+    """Run ids a tracked file names, so evidence behind a written decision is never auto-replaced.
+
+    Unreadable in a disposable copy with no git history: there the answer is simply none.
+    """
+    cited: set[str] = set()
+    try:
+        paths = tracked_files()
+    except Exception:
+        return frozenset()
+    for path in paths:
+        if path.suffix not in {".md", ".py", ".json", ".yaml", ".txt"}:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        cited.update(re.findall(r"\b1\d{16,19}\b", text))
+    return frozenset(cited)
+
+
+# runs this process created are still being written by their owners, so replacement never touches
+#   them: only runs from earlier processes are superseded by a new run landing
+_PROCESS_START_NS = time.time_ns()
+
+
+def prune_group(outcome: Path, keep: int) -> None:
+    """Replace superseded runs in one outcome folder as a new run lands.
+
+    The newest `keep` epoch runs from earlier processes stay, plus any run a tracked file cites.
+    Empty date folders left behind go too. The push-time cleanup pruner remains the backstop.
+    """
+    try:
+        days = [entry for entry in outcome.iterdir() if entry.is_dir()]
+    except OSError:
+        return
+    runs: list[Path] = []
+    for day in days:
+        try:
+            runs.extend(
+                entry for entry in day.iterdir() if entry.is_dir() and entry.name.isdigit() and len(entry.name) >= 15
+            )
+        except OSError:
+            continue
+    cited = cited_run_ids()
+    previous = [run for run in runs if int(run.name) < _PROCESS_START_NS]
+    for run in sorted(previous, key=lambda path: path.name, reverse=True)[keep:]:
+        if run.name not in cited:
+            shutil.rmtree(run, ignore_errors=True)
+    for day in days:
+        with contextlib.suppress(OSError):
+            day.rmdir()
 
 
 def dated_run(base: Path, stamp: str | None = None) -> Path:
@@ -113,6 +173,7 @@ class BenchmarkPaths:
         platform_root = self.output / platform_segment()
         run = RunPaths(dated_run(platform_root / outcome))
         run.create()
+        prune_group(platform_root / outcome, KEEP_BENCHMARK_RUNS)
         guide = platform_root / outcome / "README.md"
         if not guide.exists():
             guide.write_text(

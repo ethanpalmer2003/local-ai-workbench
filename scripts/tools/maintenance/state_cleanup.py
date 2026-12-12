@@ -14,6 +14,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
+from scripts.shared.retention import KEEP_SUITE_RUNS
 
 
 def path_size(path: Path) -> int:
@@ -79,7 +80,7 @@ MIN_EXTRACTION_AGE_HOURS = 24
 # handled by their own rules above
 SPECIAL_LOG_AREAS = frozenset({"shared/review", "shared/framework_updates"})
 # a suite test that builds paths writes a run folder, so the count bound, not the age window, keeps the root small
-KEEP_SUITE_RUNS = 3
+# KEEP_SUITE_RUNS is imported from shared.retention, the one owner of the keep numbers
 
 
 def prune(pattern: str, root: Path, cutoff: float, dry_run: bool, recursive: bool = True) -> tuple[int, int]:

@@ -10,15 +10,15 @@ one owner of deleting what the trash holds, and the gate calls it with `TRASH_DA
 
 import argparse
 import os
-import re
 import shutil
 import stat
 from datetime import date, datetime
 from pathlib import Path
 
+from scripts.benchmarks.shared.paths import cited_run_ids
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
-from scripts.shared.file_sets import tracked_files
+from scripts.shared.retention import KEEP_BENCHMARK_RUNS, KEEP_TEST_RUNS
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import state_cleanup
 
@@ -31,8 +31,8 @@ EXPENSIVE = (
     f"{project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix()}/",
     f"{(project_cfg.TEST_OUTPUT_DIR / 'probes').relative_to(project_cfg.BASE_DIR).as_posix()}/",
 )
-EXPENSIVE_KEEP, EXPENSIVE_DAYS = 5, 90
-CHEAP_KEEP, CHEAP_DAYS = 1, 7
+EXPENSIVE_KEEP, EXPENSIVE_DAYS = KEEP_BENCHMARK_RUNS, 90
+CHEAP_KEEP, CHEAP_DAYS = KEEP_TEST_RUNS, 7
 # a judgment case keeps its newest and second newest generation, so a regeneration replaces history
 #   instead of accumulating, and the pair on hand always includes the previous take for comparison
 JUDGMENT_KEEP = 2
@@ -62,16 +62,7 @@ def group_of(run: Path) -> Path:
 
 def cited_runs() -> set[str]:
     """The run ids a tracked file names, so the evidence behind a written decision is kept."""
-    cited: set[str] = set()
-    for path in tracked_files():
-        if path.suffix not in {".md", ".py", ".json", ".yaml", ".txt"}:
-            continue
-        try:
-            text = path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            continue
-        cited.update(re.findall(r"\b1\d{16,19}\b", text))
-    return cited
+    return set(cited_run_ids())
 
 
 def superseded(

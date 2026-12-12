@@ -7,8 +7,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.benchmarks.shared.paths import Outcome, RunPaths, dated_run, grouped
+from scripts.benchmarks.shared.paths import Outcome, RunPaths, dated_run, grouped, prune_group
 from scripts.config import project_config as project_cfg
+from scripts.shared.retention import KEEP_PROBE_RUNS, KEEP_SUITE_RUNS, KEEP_TEST_RUNS
 
 # a path whose folder is already gone. Reading it after a `with` block is the mistake this names
 GONE_REASON = "read a temporary path after its block exited, so cleanup had already removed it"
@@ -120,6 +121,14 @@ class CasePaths:
         relative = self.relative_source.with_suffix("")
         run = RunPaths(dated_run(self.output / outcome))
         run.create()
+        # replacement at write time: a fresh run supersedes the older ones in this outcome folder
+        if self.frequent:
+            keep = KEEP_SUITE_RUNS
+        elif relative.parts[0] == "probes":
+            keep = KEEP_PROBE_RUNS
+        else:
+            keep = KEEP_TEST_RUNS
+        prune_group(self.output / outcome, keep)
         guide = self.output / outcome / "README.md"
         if not guide.exists():
             guide.write_text(
