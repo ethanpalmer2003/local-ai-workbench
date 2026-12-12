@@ -34,15 +34,25 @@ ROOTS = (
 )
 SOURCE_EXCLUDED = {".venv", "frameworks", "data", "trash", ".git", "node_modules", "runs"}
 PREFIX_BUCKETS: tuple[tuple[tuple[str, ...], tuple[str, str]], ...] = (
-    (STATE_REL + ("strata",), ("Strata desktop app state", "app")),
-    (STATE_REL + ("coding_agent",), ("coding-client sessions", "app")),
+    (STATE_REL + ("strata", "desktop", "components", "control"), ("Strata control packages (all versions)", "app")),
+    (STATE_REL + ("strata", "desktop", "components", "shapes"), ("Strata shape engines", "app")),
+    (STATE_REL + ("strata", "desktop", "components", "engine"), ("Strata generic engine", "app")),
+    (STATE_REL + ("strata", "desktop", "components"), ("Strata component staging and other", "app")),
+    (STATE_REL + ("strata", "desktop"), ("Strata desktop other", "app")),
+    (STATE_REL + ("strata", "webview"), ("Strata webview cache", "app")),
+    (STATE_REL + ("strata",), ("Strata app config and logs", "app")),
+    (STATE_REL + ("coding_agent", "deepseek"), ("DeepSeek client runtime", "app")),
+    (STATE_REL + ("coding_agent", "pi"), ("Pi client state and sessions", "app")),
+    (STATE_REL + ("coding_agent",), ("other coding-client state", "app")),
     (STATE_REL + ("cache",), ("tool caches", "ours")),
     (TEST_REL, ("test evidence", "ours")),
     (BENCH_REL + ("removed",), ("benchmark evidence (removed models)", "ours")),
     (BENCH_REL, ("benchmark evidence", "ours")),
     (OUTPUT_REL, ("workspace output", "ours")),
     (TRASH_REL, ("trash (moved by our tools, awaiting expiry)", "ours")),
-    (GRAPH_REL, ("graphify index", "ours")),
+    (GRAPH_REL + ("cache",), ("graphify analysis cache", "ours")),
+    (GRAPH_REL + ("wiki",), ("graphify wiki", "ours")),
+    (GRAPH_REL, ("graphify index files", "ours")),
 )
 
 
@@ -59,13 +69,13 @@ def bucket(relative: Path) -> tuple[str, str]:
     return (parts[0], "ours")
 
 
-def summarize(counts: dict[tuple[str, str], int]) -> list[str]:
-    """Per-class lines plus one total per owner, deterministic in name order."""
+def summarize(counts: dict[tuple[str, str], tuple[int, int]]) -> list[str]:
+    """Per-class lines (files and MiB) plus one total per owner, deterministic in name order."""
     lines = []
     totals: dict[str, int] = {}
-    for (label, owner), files in sorted(counts.items()):
+    for (label, owner), (files, size) in sorted(counts.items()):
         if files:
-            lines.append(f"{label}: {files} files [{owner}]")
+            lines.append(f"{label}: {files} files, {size / 1024 / 1024:.1f} MiB [{owner}]")
             totals[owner] = totals.get(owner, 0) + files
     for owner in sorted(totals):
         lines.append(f"total {owner}: {totals[owner]}")
@@ -80,30 +90,51 @@ def _tracked_generated() -> int:
         return 0
 
 
-def _walk_counts() -> dict[tuple[str, str], int]:
-    counts: dict[tuple[str, str], int] = {}
-    for root in ROOTS:
-        if not root.is_dir():
-            continue
-        for dirpath, _dirnames, filenames in os.walk(root):
-            for filename in filenames:
-                try:
-                    relative = (Path(dirpath) / filename).relative_to(BASE)
-                except ValueError:
-                    continue
-                key = bucket(relative)
-                counts[key] = counts.get(key, 0) + 1
-    pycache = ("__pycache__ (Python bytecode)", "ours")
+def _add(counts: dict[tuple[str, str], tuple[int, int]], key: tuple[str, str], size: int) -> None:
+    files, total = counts.get(key, (0, 0))
+    counts[key] = (files + 1, total + size)
+
+
+def _count_root(root: Path, counts: dict[tuple[str, str], tuple[int, int]]) -> None:
+    if not root.is_dir():
+        return
+    for dirpath, _dirnames, filenames in os.walk(root):
+        for filename in filenames:
+            path = Path(dirpath) / filename
+            try:
+                relative = path.relative_to(BASE)
+                size = path.stat().st_size
+            except (ValueError, OSError):
+                continue
+            _add(counts, bucket(relative), size)
+
+
+def _count_pycache(counts: dict[tuple[str, str], tuple[int, int]]) -> None:
+    key = ("__pycache__ (Python bytecode)", "ours")
     for dirpath, dirnames, _filenames in os.walk(BASE):
         dirnames[:] = [d for d in dirnames if d not in SOURCE_EXCLUDED]
-        if "__pycache__" in dirnames:
-            cache = Path(dirpath) / "__pycache__"
-            counts[pycache] = counts.get(pycache, 0) + sum(1 for item in cache.iterdir() if item.is_file())
-            dirnames.remove("__pycache__")
+        if "__pycache__" not in dirnames:
+            continue
+        cache = Path(dirpath) / "__pycache__"
+        for item in cache.iterdir():
+            if item.is_file():
+                try:
+                    _add(counts, key, item.stat().st_size)
+                except OSError:
+                    continue
+        dirnames.remove("__pycache__")
+
+
+def _walk_counts() -> dict[tuple[str, str], tuple[int, int]]:
+    counts: dict[tuple[str, str], tuple[int, int]] = {}
+    for root in ROOTS:
+        _count_root(root, counts)
+    _count_pycache(counts)
     tracked = _tracked_generated()
     if tracked:
         key = ("tracked generated pages", "ours")
-        counts[key] = counts.get(key, 0) + tracked
+        files, total = counts.get(key, (0, 0))
+        counts[key] = (files + tracked, total)
     return counts
 
 
