@@ -393,7 +393,7 @@ def run_live(frameworks: list[str]) -> bool:
 def run_practice(output: RunPaths) -> tuple[bool, Path]:
     """Language/test stack through the saved-PCM gateway (llama.cpp runtime)."""
     log_path = output.logs / f"practice_{time.time_ns()}.log"
-    command = [sys.executable, "-m", "scripts.tests.cases.asr.shared.practice_smoke", "--runtimes", "llamacpp"]
+    command = [sys.executable, "-m", "scripts.tests.cases.probes.practice_smoke", "--runtimes", "llamacpp"]
     with log_path.open("wb") as log:
         process = subprocess.Popen(
             command,

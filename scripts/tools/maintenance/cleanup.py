@@ -18,7 +18,7 @@ from pathlib import Path
 from scripts.benchmarks.shared.paths import cited_run_ids
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
-from scripts.shared.retention import KEEP_BENCHMARK_RUNS, KEEP_TEST_RUNS
+from scripts.shared.retention import KEEP_BENCHMARK_RUNS, KEEP_PROBE_RUNS, KEEP_TEST_RUNS
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import state_cleanup
 
@@ -80,13 +80,24 @@ def superseded(
     for group in by_group.values():
         ordered = sorted(group, key=lambda path: path.name, reverse=True)
         expensive = _expensive(ordered[0])
-        kept = keep if keep is not None else (EXPENSIVE_KEEP if expensive else CHEAP_KEEP)
+        kept = keep if keep is not None else (_keep_for(ordered[0], expensive))
         age = older_days if older_days is not None else (EXPENSIVE_DAYS if expensive else CHEAP_DAYS)
         for run in ordered[kept:]:
             if run.name in cited or _age_days(run) <= age:
                 continue
             stale.append(run)
     return list(dict.fromkeys([*stale, *_over_area_cap(runs, cited)]))
+
+
+def _keep_for(run: Path, expensive: bool) -> int:
+    """Runs kept for one group: probes keep latest and previous, benchmarks keep their ladder."""
+    try:
+        relative = run.relative_to(project_cfg.TEST_OUTPUT_DIR)
+    except ValueError:
+        relative = None
+    if relative is not None and relative.parts and relative.parts[0] == "probes":
+        return KEEP_PROBE_RUNS
+    return EXPENSIVE_KEEP if expensive else CHEAP_KEEP
 
 
 def _over_area_cap(runs: list[Path], cited: set[str]) -> list[Path]:

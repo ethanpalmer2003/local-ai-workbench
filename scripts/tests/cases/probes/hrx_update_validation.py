@@ -1,11 +1,11 @@
 """Repeatable operator, tensor, generation and source checks for an HRX candidate."""
 
 import hashlib
+import html
 import json
 import os
 import re
 import subprocess
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -31,21 +31,28 @@ def build_operator_probe(paths: RunPaths) -> Path:
     patched = paths.temp / "affected-ops.cpp"
     patched.write_text(source[:start] + replacement + source[end:], encoding="utf-8")
     directory = probe.HRX_ROOT / "build/llamacpp/tests"
-    ns = {"m": "http://schemas.microsoft.com/developer/msbuild/2003"}
-    tree = ET.parse(directory / "test-backend-ops.vcxproj")
-    group = next(g for g in tree.findall("m:ItemDefinitionGroup", ns) if "'Release|x64'" in g.get("Condition", ""))
+    # the generated MSVC project is local build output: read the three setting fields as text
+    #   instead of parsing XML, the same posture as the junit counter in the exercise runner
+    project = (directory / "test-backend-ops.vcxproj").read_text(encoding="utf-8", errors="replace")
+    group_match = re.search(
+        r"<ItemDefinitionGroup\b[^>]*Condition=\"[^\"]*'Release\|x64'[^\"]*\"[^>]*>(.*?)</ItemDefinitionGroup>",
+        project,
+        re.DOTALL,
+    )
+    if group_match is None:
+        raise RuntimeError("Missing generated MSVC setting: ItemDefinitionGroup Release|x64")
+    group = group_match.group(1)
 
-    def fields(query: str) -> list[str]:
-        element = group.find(query, ns)
-        if element is None or element.text is None:
-            raise RuntimeError(f"Missing generated MSVC setting: {query}")
-        return [value for value in element.text.split(";") if not value.startswith("%")]
+    def fields(tag: str) -> list[str]:
+        match = re.search(rf"<{tag}[^>]*>(.*?)</{tag}>", group, re.DOTALL)
+        if match is None:
+            raise RuntimeError(f"Missing generated MSVC setting: {tag}")
+        text = html.unescape(match.group(1))
+        return [value for value in text.split(";") if not value.startswith("%")]
 
-    includes = fields("m:ClCompile/m:AdditionalIncludeDirectories")
-    defines = [
-        value for value in fields("m:ClCompile/m:PreprocessorDefinitions") if not value.startswith("CMAKE_INTDIR")
-    ]
-    libraries = fields("m:Link/m:AdditionalDependencies")
+    includes = fields("AdditionalIncludeDirectories")
+    defines = [value for value in fields("PreprocessorDefinitions") if not value.startswith("CMAKE_INTDIR")]
+    libraries = fields("AdditionalDependencies")
     compiler, env = probe.native_build_environment()
     output = paths.temp / "bin/affected-ops.exe"
     command = [

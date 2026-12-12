@@ -18,16 +18,16 @@ from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.progress import ProgressBar
 
 PROBES = {
-    "parakeet": ("scripts.tests.cases.asr.parakeetcpp", [], 240),
-    "practice-whisper": ("scripts.tests.cases.asr.shared.language_practice_whisper", [], 240),
+    "parakeet": ("scripts.tests.cases.probes.parakeetcpp", [], 240),
+    "practice-whisper": ("scripts.tests.cases.probes.language_practice_whisper", [], 240),
     "practice-qwen": (
-        "scripts.tests.cases.asr.shared.language_practice_whisper",
+        "scripts.tests.cases.probes.language_practice_whisper",
         ["--transcription-engine", "llamacpp-qwen-1.7b"],
         240,
     ),
     "gemma": ("scripts.benchmarks.asr.gemma_audio_compare", ["--engines", "llamacpp", "--repeats", "1"], 300),
-    "images": ("scripts.tests.cases.koboldcpp.kobold_embedded_compare", ["--arms", "internal", "--repeats", "1"], 300),
-    "ming3-tts": ("scripts.tests.cases.audiocpp.audiocpp_backend_compare", ["--case", "ming3-tts"], 180),
+    "images": ("scripts.tests.cases.probes.kobold_embedded_compare", ["--arms", "internal", "--repeats", "1"], 300),
+    "ming3-tts": ("scripts.tests.cases.probes.audiocpp_backend_compare", ["--case", "ming3-tts"], 180),
 }
 # these probes reach consent.require, so the answer this stage already has must travel with the command
 NEEDS_CONSENT = frozenset({"gemma"})

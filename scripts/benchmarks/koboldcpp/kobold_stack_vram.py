@@ -33,7 +33,7 @@ from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, get_gpu_memor
 from scripts.shared import consent
 from scripts.shared.http_server import request
 from scripts.shared.resources import summarize_resources, watch_resources
-from scripts.tests.cases.koboldcpp.kobold_audiocpp_modes import speech_request
+from scripts.tests.cases.probes.kobold_audiocpp_modes import speech_request
 
 llm_mode = "kobold"
 SPEECH_TEXT = "Hello there, this is a short voice test."

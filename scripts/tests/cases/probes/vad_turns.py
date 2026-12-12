@@ -18,7 +18,7 @@ from scripts.launchers.audiocpp.asr_turns import Turns, speech_config
 from scripts.launchers.audiocpp.tts_server import audio_environment
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
-from scripts.tests.cases.audiocpp import single_server_speech as shared
+from scripts.tests.cases.probes import single_server_speech as shared
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
 

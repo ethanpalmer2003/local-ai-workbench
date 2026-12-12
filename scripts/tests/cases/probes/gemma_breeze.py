@@ -17,7 +17,7 @@ from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp import chat_models, language_practice
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.services.process import stop_owned
-from scripts.tests.cases.koboldcpp.kobold_audiocpp_modes import MODES, simulated_underruns, speech_request, split_text
+from scripts.tests.cases.probes.kobold_audiocpp_modes import MODES, simulated_underruns, speech_request, split_text
 from scripts.tests.shared.paths import CasePaths
 
 

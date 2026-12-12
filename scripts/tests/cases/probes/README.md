@@ -11,6 +11,7 @@ benchmarks:
   and answer? They are opt-in and expensive to repeat, so the last runs are permanent evidence
   under the test evidence root, bounded by the probe keep count and cited-run protection.
 
-A case filed under a component folder (for example `audiocpp/` or `asr/`) can still be a probe by nature when
-it needs live native work. It keeps its component home for its helpers, but new permanent probe
-cases that name no single component belong here.
+Live cases that used to sit under their component folders (`audiocpp/`, `asr/`, `koboldcpp/`,
+`llamacpp/`, `suites/`) now live here by nature. Component folders keep only model-free unit tests
+and the helpers those imports need. Retention is the latest run plus the one before it, with cited
+runs exempt.

@@ -14,9 +14,9 @@ nothing selects them.
 Nemotron and the practice TTS model share one server.
 
 - Speech test: [launcher](../../../bat/browser/launch_test.bat). ASR, LLM and TTS are optional. The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
-- ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m scripts.tests.cases.audiocpp.audiocpp_backend_compare`. [test status](../../tests/notes/STATUS-INDEX.md).
+- ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m scripts.tests.cases.probes.audiocpp_backend_compare`. [test status](../../tests/notes/STATUS-INDEX.md).
 - Both release executables live directly in `frameworks/audiocpp/{vulkan,rocm}/`. Updater flattens vendor build folders. Older ROCm variants stay under `additions/rocm/`.
-- Brief tests: `python -m scripts.tests.cases.audiocpp.audiocpp_backend_compare --case breeze2` `--case supertonic` and `--case ming3-tts` cover the remaining families. [Audio model setup](../../config/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
+- Brief tests: `python -m scripts.tests.cases.probes.audiocpp_backend_compare --case breeze2` `--case supertonic` and `--case ming3-tts` cover the remaining families. [Audio model setup](../../config/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
 - Editable native modes/models/session options: `config/audiocpp/server.json`. Python service/playback selection: `AUDIOCPP_SERVICE`. Supertonic presets: `SUPERTONIC_TTS`. Request defaults: `AUDIOCPP_SPEECH`.
 - The server links eSpeak NG and MeCab for its own frontends `AUDIOCPP_SPEECH` owns both paths and `AUDIOCPP_ESPEAK_LIBRARY`/`AUDIOCPP_ESPEAK_DATA`/`AUDIOCPP_MECAB_LIBRARY` carry them. Provision the pinned portable DLL/licenses with `python -m scripts.download.frameworks.audiocpp.setup_mecab`. It installs no Python package.
 - Standalone reads native JSON. Shared GPU and CPU speech configs derive in `runs/state/generated/audiocpp/`. [Ownership](../../config/notes/DERIVED-OUTPUTS.md).
