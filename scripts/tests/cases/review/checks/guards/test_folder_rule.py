@@ -39,6 +39,17 @@ class FolderRuleTests(unittest.TestCase):
         ends = inventory_code.folder_validation([folder("scripts/launchers/asr/handy", 1, 0, inits=1)])
         self.assertEqual([item["directory"] for item in ends.single], ["scripts/launchers/asr/handy"])
 
+    def test_a_folder_wrapping_one_subfolder_is_a_chain(self):
+        ends = inventory_code.folder_validation(
+            [
+                folder("scripts/tests/notes/asr", 0, 1),
+                folder("scripts/tests/notes", 3, 1),
+                folder("scripts/tests/cases", 1, 11),
+            ]
+        )
+        self.assertEqual([item["directory"] for item in ends.chained], ["scripts/tests/notes/asr"])
+        self.assertEqual(ends.single, [])
+
     def test_two_to_three_files_stay_a_merge_candidate(self):
         ends = inventory_code.folder_validation([folder("scripts/config/models", 3, 0)])
         self.assertEqual([item["directory"] for item in ends.small], ["scripts/config/models"])

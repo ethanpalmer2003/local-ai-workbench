@@ -71,6 +71,21 @@ class PolicyTests(unittest.TestCase):
                     [f"Empty package shell: {package.relative_to(project_cfg.BASE_DIR).as_posix()}"],
                 )
 
+    def test_an_empty_folder_in_the_tests_tree_is_reported(self):
+        from scripts.tests.shared.paths import CasePaths
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            (root / "tests" / "notes" / "empty").mkdir(parents=True)
+            (root / "tests" / "notes" / "full").mkdir(parents=True)
+            (root / "tests" / "notes" / "full" / "page.md").write_text("x", encoding="utf-8")
+            (root / "notes").mkdir()
+            with (
+                patch.object(layout.project_cfg, "BASE_DIR", root),
+                patch.object(layout.project_cfg, "TESTS_DIR", root / "tests"),
+            ):
+                self.assertEqual(layout._empty_folder_issues(), ["Empty folder: tests/notes/empty"])
+
     def test_a_tools_purpose_folder_is_not_a_component(self):
         self.assertEqual(layout._owner_issue(project_cfg.SCRIPTS_DIR / "tools" / "maintenance" / "cleanup.py"), [])
 

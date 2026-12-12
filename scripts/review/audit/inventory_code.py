@@ -212,6 +212,7 @@ class FolderEnds(NamedTuple):
     single: list[FolderRecord]
     small: list[FolderRecord]
     crowded: list[FolderRecord]
+    chained: list[FolderRecord]
 
 
 def repository_inventory(root: Path) -> FolderInventory:
@@ -388,6 +389,7 @@ def folder_inventory_report(
     single_folders: list[FolderRecord],
     small_folders: list[FolderRecord],
     crowded_folders: list[FolderRecord],
+    chained_folders: list[FolderRecord] | None = None,
 ) -> list[str]:
     lines = [
         "",
@@ -443,6 +445,10 @@ def folder_inventory_report(
     )
     if not small_folders:
         lines.append("| None | - | - | - |")
+    lines.extend(("", "### Single-child chains (collapse into the child)", ""))
+    lines.extend(f"- {item['directory']}" for item in chained_folders or [])
+    if not chained_folders:
+        lines.append("None.")
     return lines
 
 
@@ -483,7 +489,10 @@ def folder_validation(folders: list[FolderRecord]) -> FolderEnds:
     ]
     small = [item for item in folders if 1 < int(item["rule_files"]) <= MIN_FOLDER_ITEMS]
     crowded = [item for item in folders if int(item["rule_files"]) > MAX_FOLDER_ITEMS]
-    return FolderEnds(single, small, crowded)
+    # a folder with no direct files and exactly one subfolder is a wrapper around its child:
+    #   collapsing it changes nothing but the path, so it is always a merge candidate
+    chained = [item for item in folders if int(item["rule_files"]) == 0 and int(item["subdirectories"]) == 1]
+    return FolderEnds(single, small, crowded, chained)
 
 
 class FileLengths(NamedTuple):
@@ -541,6 +550,16 @@ def print_file_lengths(lengths: FileLengths) -> None:
         print(f"[INFO] {len(lengths.long)} file(s) over {WARN_FILE_LINES} lines; split when next touched")
 
 
+def _print_folder_candidates(small_folders: list[FolderRecord], chained_folders: list[FolderRecord]) -> None:
+    """The advisory folder lines: sparse folders and single-child chains are prompts, not failures."""
+    for count, message in (
+        (len(small_folders), f"merge candidate(s) at 2 to {MIN_FOLDER_ITEMS} direct files; see report."),
+        (len(chained_folders), "single-child chain(s); collapse into the child, see report."),
+    ):
+        if count:
+            print(f"[INFO] {count} {message}")
+
+
 def report(
     results: list[FunctionSize],
     files: int,
@@ -551,7 +570,7 @@ def report(
     dependencies: dict[str, int] | None = None,
     totals: list[TreeTotal] | None = None,
 ) -> int:
-    single_folders, small_folders, crowded_folders = folder_validation(folders)
+    single_folders, small_folders, crowded_folders, chained_folders = folder_validation(folders)
     baseline = load_file_baseline()
     lengths = file_lengths(source_files, baseline)
     groups = section_group_prompts(project_cfg.SCRIPTS_DIR)
@@ -566,6 +585,7 @@ def report(
         "sparse_folders": single_folders,
         "small_folder_candidates": small_folders,
         "crowded_folders": crowded_folders,
+        "chained_folders": chained_folders,
         "files_over_cap": lengths.over,
         "files_to_split": lengths.blocked,
         "long_files": lengths.long,
@@ -597,7 +617,7 @@ def report(
         report_lines = workspace_report(totals, len(tracked_files()))
         lines.extend(report_lines)
     lines.extend(f"| {item['path']} | {item['type']} | {item['lines']} |" for item in source_files[:100])
-    lines.extend(folder_inventory_report(folders, single_folders, small_folders, crowded_folders))
+    lines.extend(folder_inventory_report(folders, single_folders, small_folders, crowded_folders, chained_folders))
     lines.extend(group_prompt_report(groups))
     lines.extend(file_length_report(lengths, baseline))
     lines.extend(
@@ -630,8 +650,7 @@ def report(
     print_file_lengths(lengths)
     if groups:
         print(f"[INFO] {len(groups)} file(s) over {GROUP_PROMPT} section groups; split when next touched")
-    if small_folders:
-        print(f"[INFO] {len(small_folders)} merge candidate(s) at 2 to {MIN_FOLDER_ITEMS} direct files; see report.")
+    _print_folder_candidates(small_folders, chained_folders)
     print(f"Review report: {artifacts / 'review.md'}")
     return bool(suppressions or crowded_folders or single_folders or lengths.blocked)
 

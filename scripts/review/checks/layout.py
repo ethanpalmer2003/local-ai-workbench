@@ -361,9 +361,27 @@ def policy_limit_issues() -> list[str]:
     return []
 
 
+def _empty_folder_issues() -> list[str]:
+    """Folders holding no files at all.
+
+    Git never tracks them, so one in the source tree is a leftover a move or cleanup forgot.
+    Scoped to the tests and notes trees, where folders are authored rather than runtime-created.
+    """
+    issues: list[str] = []
+    for root in (project_cfg.TESTS_DIR, project_cfg.BASE_DIR / "notes"):
+        if not root.is_dir():
+            continue
+        for folder in sorted(root.rglob("*")):
+            if not folder.is_dir() or "__pycache__" in folder.parts:
+                continue
+            if not any(item.is_file() for item in folder.rglob("*")):
+                issues.append(f"Empty folder: {folder.relative_to(project_cfg.BASE_DIR).as_posix()}")
+    return issues
+
+
 def empty_shell_issues() -> list[str]:
     """A package that holds nothing but an empty __init__.py is a placeholder, not an owner."""
-    issues: list[str] = []
+    issues: list[str] = _empty_folder_issues()
     for folder in sorted({path.parent for path in tracked_files()}):
         if not folder.is_dir():
             continue
