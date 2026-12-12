@@ -87,7 +87,7 @@
       ],
       "arch": "qwen4exp_q4_lite",
       "drafting": "off",
-      "effort": "high",
+      "effort": "xhigh",
       "thinking": "on",
       "qwen4_mtp": "{AI_ROOT}/data/huggingface/models/strata/models/qwen4-35b-a3b/mtp-rt-blk40-swift",
       "qwen4_mtp_mode": "on",

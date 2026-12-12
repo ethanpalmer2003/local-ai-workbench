@@ -3,19 +3,14 @@
 - llama.cpp profile runner: `scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles`. Strata runner: `scripts.benchmarks.coding_agent.strata_profiles`.
 - One coding corpus across engines: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs cold and warm requests per task and reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings. `--engine llamacpp` starts a profile `--engine endpoint` dials any OpenAI-compatible server ([scope](inference_engines/README.md)).
 - Strata vs Avalon on identical Strata IQ2_XS weights: `scripts.benchmarks.inference_engines.benchmark_strata_avalon` (Strata keeps MTP/cache, Avalon cannot use either on this quant).
-- The cross-engine build sweep was retired and deleted. Hipfire is untested on Windows and TabbyAPI has no route, so Swift IQ3_XXS numbers stay llama.cpp-only.
-- Current default profile: `inkling`. The 27B `swift15` arm is retired, with its profiles in `scripts/launchers/llamacpp/retired/profiles.py` and its weights retired 2026-12-08.
-
-```powershell
-python -m scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles --builds vulkan rocm-lemonade --profiles swift15-8k --prompt-set prose --max-tokens 64 --warmup-tokens 64 --repeats 3
-```
+- The cross-engine build sweep was retired and deleted. Hipfire is untested on Windows and TabbyAPI has no route.
+- Current default profile: `inkling`.
 
 - Native workload: live/opt-in. Refuse conflicting sessions, warm up, alternate order and separate startup/model loading from measurements.
 - [Comparison vectors](COMPARISON-VECTORS.md) name every dimension a result may vary on, including quantization, vendor quantization, weight layout and the memory envelope. One comparison holds all but one fixed. The per-model engine ranking and its dated builds live in [coding engine ranking](CODING-ENGINE-RANKING.md).
 - Match hashes, tokenizer, context, sampling, KV, FA, speculation, reasoning, token limits.
-- Build comparisons run on the configured default model, so only the build changes: Breeze 2 for AudioCpp and `swift15` for llama.cpp coding builds. The llama.cpp coding builds are the ROCm builds taken from Lemonade's release assets. Lemonade's own server is a separate language-practice framework measured with Gemma. A non-default model such as Ming gets one check on the default build, never across every build.
+- Build comparisons run on the configured default model, so only the build changes: Breeze 2 for AudioCpp and `inkling` for llama.cpp coding builds. The llama.cpp coding builds are the ROCm builds taken from Lemonade's release assets. Lemonade's own server is a separate language-practice framework measured with Gemma. A non-default model such as Ming gets one check on the default build, never across every build.
 - Short-context evidence cannot establish filled-context performance. Reused prompts/cache conditions must be explicit.
-- Latest paired easy Pi task: both Strata Swift and 27B passed 8/8.
 - Current Strata serves Inkling at 32K ([tuning](../config/strata/TUNING.md)).
 - Strata vs Avalon, that pair (2-5 samples, n-max 2): Strata decode 22.9 tok/s, prefill 110.5, TTFT 27.4 s. Avalon 27.6-34.1, prefill 61-65, TTFT 46-49 s. Variance is real (Avalon measured 22.4→34.1 across runs). No winner from one pair.
 - Strata CPU-expert residency is unavailable here: `--resident-cpu-experts` needs the whole 24.90 GiB complement in RAM, but 24.35 GiB available minus the 8 GiB headroom leaves ~16-20 GiB, so the engine exits rather than degrading. `--kv-grow` also fails: the 4.09 GiB mapping runs out of VRAM down to 0.97 GiB. The 22.9 baseline is Strata's best configuration here.

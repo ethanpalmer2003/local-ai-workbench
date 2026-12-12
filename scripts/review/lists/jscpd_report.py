@@ -16,6 +16,7 @@ import argparse
 import json
 import subprocess
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
@@ -74,12 +75,13 @@ def findings(counts: Counter[str]) -> list[str]:
     ]
 
 
-def scan() -> int:
-    """Run jscpd, then fail on a new pair. Jscpd's own exit code is only about its threshold."""
+def run_jscpd(targets: tuple[str, ...], ignore: str, output_dir: Path) -> dict[str, Any] | None:
+    """Run jscpd over `targets` into `output_dir` and return its report, or None with the failure printed."""
     if not EXE.is_file():
         print(f"[FAIL] {EXE.relative_to(project_cfg.BASE_DIR).as_posix()} is not installed; run update_frameworks")
-        return 1
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        return None
+    output_dir.mkdir(parents=True, exist_ok=True)
+    report = output_dir / "jscpd-report.json"
     result = subprocess.run(
         [
             str(EXE),
@@ -90,25 +92,33 @@ def scan() -> int:
             "--reporters",
             "json,silent",
             "--output",
-            str(OUTPUT_DIR),
+            str(output_dir),
             "--ignore",
-            IGNORE,
+            ignore,
             "--format",
             "python",
-            *TARGETS,
+            *targets,
         ],
         cwd=project_cfg.BASE_DIR,
         capture_output=True,
         text=True,
         check=False,
     )
-    if result.returncode not in (0, 1) or not REPORT.is_file():
+    if result.returncode not in (0, 1) or not report.is_file():
         print(result.stdout, end="")
         print(result.stderr, end="")
         print(f"[FAIL] jscpd exited {result.returncode}")
+        return None
+    return json.loads(report.read_text(encoding="utf-8"))
+
+
+def scan() -> int:
+    """Run jscpd, then fail on a new pair. Jscpd's own exit code is only about its threshold."""
+    data = run_jscpd(TARGETS, IGNORE, OUTPUT_DIR)
+    if data is None:
         return 1
-    counts = pairs(json.loads(REPORT.read_text(encoding="utf-8")))
-    statistics = json.loads(REPORT.read_text(encoding="utf-8")).get("statistics", {}).get("total", {})
+    counts = pairs(data)
+    statistics = data.get("statistics", {}).get("total", {})
     found = findings(counts)
     for line in found[:20]:
         print(f"[FAIL] {line}")

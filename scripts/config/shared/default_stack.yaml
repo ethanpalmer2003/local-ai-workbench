@@ -8,11 +8,11 @@ stack:
   harness: Pi
   backend: Strata
   fallback_backend: llama.cpp
-  model: Unsloth UD-IQ4_XS Qwen4-35B-A3B
+  model: Swift Qwen4-35B-A3B GSQ-RCO IQ3_S
   context: 131072
   context_label: repo-light (128K)
-  pack_gb: 36.2 GB
-as_of: 2026-12-09
+  pack_gb: 16.6 GB of weights plus the shared 21.8 GB Q8 PLE table
+as_of: 2026-12-12
 stats:
   llama_iq4xs_32k_tok_s:
     label: llama.cpp IQ4_XS decode at 32K
@@ -30,14 +30,20 @@ stats:
     label: llama.cpp decode at 128K on the IQ4_XS pack
     value: 45.6 tok/s
   coding_tasks_solved:
-    label: Coding comparison tasks solved per backend, {coding_run_date}
-    value: "2"
+    label: Coding comparison tasks solved by the default model, {coding_run_date}
+    value: "5"
   coding_tasks_total:
-    label: Coding comparison tasks per backend
-    value: "2"
+    label: Coding comparison tasks in the screen
+    value: "5"
   coding_run_date:
     label: Coding comparison run date
-    value: "2026-11-21"
+    value: "2026-12-12"
+  strata_swift_polyglot_decode:
+    label: Strata Swift decode on the polyglot screen at 32K
+    value: 114.4 tok/s
+  strata_iq4xs_polyglot_decode:
+    label: Strata UD-IQ4_XS decode on the same screen at 32K
+    value: 96.4 tok/s
   pi_prompt_tokens:
     label: Pi system prompt plus tool definitions, per its author
     value: under 1000 tokens
@@ -50,7 +56,7 @@ reasons:
       It is the only coding client benchmarked by default, with the other harnesses wired but
       disabled, per the [coding agents guide](../scripts/benchmarks/coding_agent/README.md)
       and [comparison vectors](../scripts/benchmarks/COMPARISON-VECTORS.md). The
-      {coding_run_date} run below solved both tasks through {harness} on each backend.
+      {coding_run_date} run below solved every task through {harness}.
       Externally, {harness}'s author ran it on Terminal-Bench 2.0 against Codex, Cursor, and
       Windsurf with their native models in a leaderboard-eligible run, and reports the whole
       system prompt plus tool definitions at {pi_prompt_tokens} against {native_prompt_tokens}
@@ -68,20 +74,24 @@ reasons:
     text: >-
       At 128K the recorded ladder measured {backend} decode at {strata_128k_tok_s} against
       llama.cpp at {llama_128k_tok_s} on the identical IQ4_XS pack, both serving the Q8 PLE from
-      disk. {backend} is therefore the default backend, with {fallback_backend} serving the same
-      pack as fallback.
-  - title: The model is the latest local model that fits this PC
+      disk. {backend} is therefore the default backend. The default model below runs on it as a
+      trial, with the IQ4_XS pack one config away and {fallback_backend} as the fallback engine.
+  - title: "{model} is the current default trial"
     text: >-
-      The {pack_gb} pack runs on the 16 GB RX 7800 XT by mmap with the first 20 layers' experts
-      on the CPU, as [model memory](../scripts/config/notes/MODEL-MEMORY.md) records. No newer
-      local model in the catalog supersedes it for repo work as of {as_of}.
+      The {pack_gb} runs on the 16 GB RX 7800 XT through the expert cache, as
+      [model memory](../scripts/config/notes/MODEL-MEMORY.md) records for the PLE table. On the
+      {coding_run_date} polyglot screen (5 tasks, 1 repeat, 32K) it solved
+      {coding_tasks_solved}/{coding_tasks_total} at a median decode of
+      {strata_swift_polyglot_decode}, against UD-IQ4_XS at 4/5 and
+      {strata_iq4xs_polyglot_decode} under the same settings. One repeat is a screen, not a
+      ranking, so the UD-IQ4_XS profile stays selectable beside it.
 evidence:
   - label: "{coding_run_date} coding comparison"
     path: ../scripts/benchmarks/CODING-ENGINE-RANKING.md
     text: >-
-      {harness} solved whitespace and ledger on the {backend} and {fallback_backend} backends
-      ({coding_tasks_solved}/{coding_tasks_total} each). The same run feeds the coding engine
-      ranking, whose method and per-build caveats apply to every number in it.
+      {harness} on the default {backend} model solved {coding_tasks_solved}/{coding_tasks_total}
+      polyglot tasks. The same settings on UD-IQ4_XS solved 4/5. The coding engine ranking's
+      method and per-build caveats apply to every number in it.
   - label: Qwen4 long context, 2026-12-08
     path: ../scripts/config/llamacpp/TUNING.md
     text: the quant ladder, the 32768 step, and the {backend} context ladder to 768K.

@@ -55,10 +55,10 @@ def _strata_profile() -> tuple[Path, str]:
     """Tracked profile file plus the model name recorded inside it."""
     folder = project_cfg.component("strata").config_dir
     path = folder / "strata.json"
-    fallback = "qwen4-35b-a3b-ud-iq4_xs"
+    fallback = "swift-qwen4-35b-a3b-gsq-iq3_s"
     try:
         document = config_paths.load_json(path)
-        entry = (document.get("models") or {}).get("qwen4") or document
+        entry = (document.get("models") or {}).get("swift") or document
         return path, str(entry.get("model_name") or fallback)
     except (OSError, ValueError):
         return path, fallback
@@ -72,7 +72,7 @@ class StrataStartupServiceSettings:
     control_dir: Path = project_cfg.component("strata").framework_dir / "control"
     # Profile file is the tracked default. Its own model_name decides which saved runtime the launcher targets
     config_path: Path = _STRATA_CONFIG_PATH
-    model: str = "qwen4-35b-a3b-ud-iq4_xs"
+    model: str = "swift-qwen4-35b-a3b-gsq-iq3_s"
     model_name: str = _STRATA_MODEL_NAME
     port: int = 18501
     startup_timeout_s: float = 180
