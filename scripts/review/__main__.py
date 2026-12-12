@@ -732,7 +732,7 @@ def full_gate(
     timings = write_timings()
     if any(item["status"] for item in TIMES):
         print(f"\n[TIME] {timings} (slowest: {summary})")
-    if args.local or args.all:
+    if args.local or args.all or pushing:
         _prune_after_run()
     return report_sections(printed)
 
