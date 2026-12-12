@@ -11,6 +11,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.download.frameworks import framework_catalog as update_config
 from scripts.launchers import launcher_config as cfg
+from scripts.review.audit.inventory_code import empty_folders
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
 
@@ -362,21 +363,9 @@ def policy_limit_issues() -> list[str]:
 
 
 def _empty_folder_issues() -> list[str]:
-    """Folders holding no files at all.
-
-    Git never tracks them, so one in the source tree is a leftover a move or cleanup forgot.
-    Scoped to the tests and notes trees, where folders are authored rather than runtime-created.
-    """
-    issues: list[str] = []
-    for root in (project_cfg.TESTS_DIR, project_cfg.BASE_DIR / "notes"):
-        if not root.is_dir():
-            continue
-        for folder in sorted(root.rglob("*")):
-            if not folder.is_dir() or "__pycache__" in folder.parts:
-                continue
-            if not any(item.is_file() for item in folder.rglob("*")):
-                issues.append(f"Empty folder: {folder.relative_to(project_cfg.BASE_DIR).as_posix()}")
-    return issues
+    """Folders holding no files at all, over the tests and notes trees where folders are authored."""
+    roots = (project_cfg.TESTS_DIR, project_cfg.BASE_DIR / "notes")
+    return [f"Empty folder: {folder.relative_to(project_cfg.BASE_DIR).as_posix()}" for folder in empty_folders(roots)]
 
 
 def empty_shell_issues() -> list[str]:

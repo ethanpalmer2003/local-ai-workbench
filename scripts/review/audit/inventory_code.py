@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 import tokenize
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -473,6 +474,24 @@ def _dependency_section(counts: dict[str, int]) -> list[str]:
         f"{counts['locked']} locked; {counts['installed']} installed; "
         f"{counts['leftovers']} leftovers; {counts['drift']} lock issues.",
     ]
+
+
+def empty_folders(roots: Iterable[Path]) -> list[Path]:
+    """Folders under `roots` holding no files at all, in path order.
+
+    Git never tracks an empty folder, so one in a source tree is a leftover a move or cleanup
+    forgot. Runtime-created trees are the caller's to scope out.
+    """
+    found: list[Path] = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for folder in sorted(root.rglob("*")):
+            if not folder.is_dir() or "__pycache__" in folder.parts:
+                continue
+            if not any(item.is_file() for item in folder.rglob("*")):
+                found.append(folder)
+    return found
 
 
 def folder_validation(folders: list[FolderRecord]) -> FolderEnds:
