@@ -59,7 +59,7 @@ def _updater_owner_issues() -> list[str]:
 
 def _retired_category_issues() -> list[str]:
     issues = []
-    for key in ("regression", "probes", "harnesses", "models"):
+    for key in ("regression", "harnesses", "models"):
         old = project_cfg.TEST_CASES_DIR / key
         if old.is_dir() and any(
             p.suffix in (".py", ".cjs", ".md") for p in old.rglob("*") if "__pycache__" not in p.parts
@@ -262,7 +262,7 @@ def owner_issues(path: Path) -> list[str]:
 
 AREA_ROOTS = (project_cfg.TEST_CASES_DIR, project_cfg.SCRIPTS_DIR / "benchmarks")
 # test areas group by purpose rather than by component: media inputs, repository review, suite entry points
-TEST_GROUPS = {"media_inputs", "review", "suites"}
+TEST_GROUPS = {"media_inputs", "review", "suites", "probes"}
 # names a future sweep must find stay specific, so the generic word is refused as an area
 VAGUE_AREAS = {"llm", "media", "speech", "tts", "misc", "stuff", "temp", "utils", "data", "models", "tests"}
 VAGUE_ANYWHERE = {"misc", "stuff", "temp", "tmp", "utils", "other", "new", "old"}

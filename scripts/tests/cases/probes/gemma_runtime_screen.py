@@ -175,7 +175,7 @@ def main():
         "execution_context": context,
         "results": results,
         "provenance": provenance.block(
-            subject="shared/gemma_runtime_screen",
+            subject="probes/gemma_runtime_screen",
             config={"execution_context": context},
             frameworks=[provenance.framework_state("koboldcpp"), provenance.framework_state("llamacpp")],
             models=[provenance.file_identity("chat", Path(cfg.GEMMA_AUDIO_ASR.model))],

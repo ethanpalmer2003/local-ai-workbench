@@ -28,7 +28,7 @@ ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
 # Long opt-in work: subject under runs/tests, then the label a reader recognizes
 CAPABILITIES = (
     ("shared/live_frameworks", "Live launcher and proxy wiring"),
-    ("suites/gemma_runtime_screen", "Gemma runtime screen"),
+    ("probes/gemma_runtime_screen", "Gemma runtime screen"),
     ("audiocpp/vad_turns", "Silero VAD turns"),
     ("audiocpp/single_server_speech", "Single AudioCpp server speech"),
     ("audiocpp/audiocpp_streaming", "AudioCpp streaming"),
@@ -57,7 +57,7 @@ CAPABILITIES = (
 # how much work one row is, which decides the runner budget: smoke 90 s, probe 300 s, benchmark 900 s
 CATEGORY = {
     "shared/live_frameworks": "probe",
-    "suites/gemma_runtime_screen": "smoke",
+    "probes/gemma_runtime_screen": "smoke",
     "audiocpp/vad_turns": "probe",
     "audiocpp/single_server_speech": "probe",
     "audiocpp/audiocpp_streaming": "probe",
@@ -88,7 +88,7 @@ DEFAULT_CATEGORY = "probe"
 # which question the row answers: does the shipped default still work, or is an alternative better
 SECTION = {
     "shared/live_frameworks": "defaults",
-    "suites/gemma_runtime_screen": "defaults",
+    "probes/gemma_runtime_screen": "defaults",
     "audiocpp/vad_turns": "defaults",
     "audiocpp/single_server_speech": "defaults",
     "audiocpp/audiocpp_streaming": "defaults",
