@@ -580,6 +580,18 @@
       "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
       "roles": [],
       "source_page": null
+    },
+    {
+      "category": "llm",
+      "group": "strata",
+      "label": "strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S",
+      "filename": "models/qwen4-35b-a3b/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "url": "https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/main/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+      "in_use": true,
+      "notes": "Trial exception to the Unsloth-only rule, at user request 2026-12-12. Swift fine-tune of Qwen4-35B-A3B in ISTA GSQ-RCO IQ3_S allocation (3.50 bpw mixed precision; Strata offers this build on HIP). Shard 1 only: it reuses the shared Q8_0 PLE table (the UD-IQ4_XS shard 2 entry) instead of the bundled 40.96 GB BF16 n-gram shard, in llama.cpp via --ple or a shard-2 symlink and in Strata via --ple-gguf.",
+      "sha256": "b1e11fac9c155611f1815ef5e7c1e5fc375a7864184326e544e711fa6b310de3",
+      "roles": [],
+      "source_page": null
     }
   ]
 }
