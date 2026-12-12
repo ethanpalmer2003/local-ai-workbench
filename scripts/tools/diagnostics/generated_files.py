@@ -1,11 +1,13 @@
-"""Count generated files by owner: ours, app-written state, and tool output.
+"""Count generated files by owner: ours, and app-written state.
 
-Generated means written by running something, not authored. Three owners stay separate so buildup
-is judged against the right pruner. `ours` is content this repository's code writes (tracked
-generated pages, run evidence, state, workspace output, and whatever our tools moved to trash).
-`app` is state a third-party program writes into our tree (the relocated Strata desktop state and
-coding-client sessions). `tool` is tool-internal output (graph indexes, bytecode caches, tool
-caches). Weights, installs and the venv are downloads and third-party trees, not generated files.
+Generated means written by running something, not authored. Two owners stay separate so buildup is
+judged against the right pruner. `ours` is everything derived from this repository and its runs:
+content our code writes (tracked generated pages, run evidence, state, workspace output, whatever
+our tools moved to trash) plus tool output derived from our tree (graph indexes, bytecode, caches),
+whose classes keep a tool label so their regenerable nature stays visible. `app` is state a
+third-party program writes for itself into our tree (the relocated Strata desktop state and
+coding-client sessions). Weights, installs and the venv are downloads and third-party trees, not
+generated files.
 """
 
 import argparse
@@ -34,13 +36,13 @@ SOURCE_EXCLUDED = {".venv", "frameworks", "data", "trash", ".git", "node_modules
 PREFIX_BUCKETS: tuple[tuple[tuple[str, ...], tuple[str, str]], ...] = (
     (STATE_REL + ("strata",), ("Strata desktop app state", "app")),
     (STATE_REL + ("coding_agent",), ("coding-client sessions", "app")),
-    (STATE_REL + ("cache",), ("tool caches", "tool")),
+    (STATE_REL + ("cache",), ("tool caches", "ours")),
     (TEST_REL, ("test evidence", "ours")),
     (BENCH_REL + ("removed",), ("benchmark evidence (removed models)", "ours")),
     (BENCH_REL, ("benchmark evidence", "ours")),
     (OUTPUT_REL, ("workspace output", "ours")),
     (TRASH_REL, ("trash (moved by our tools, awaiting expiry)", "ours")),
-    (GRAPH_REL, ("graphify index", "tool")),
+    (GRAPH_REL, ("graphify index", "ours")),
 )
 
 
@@ -91,7 +93,7 @@ def _walk_counts() -> dict[tuple[str, str], int]:
                     continue
                 key = bucket(relative)
                 counts[key] = counts.get(key, 0) + 1
-    pycache = ("__pycache__ (Python bytecode)", "tool")
+    pycache = ("__pycache__ (Python bytecode)", "ours")
     for dirpath, dirnames, _filenames in os.walk(BASE):
         dirnames[:] = [d for d in dirnames if d not in SOURCE_EXCLUDED]
         if "__pycache__" in dirnames:

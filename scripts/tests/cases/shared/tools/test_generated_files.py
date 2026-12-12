@@ -16,7 +16,7 @@ class GeneratedFilesTests(unittest.TestCase):
         cases = {
             rel(*STATE_REL, "strata", "desktop", "engine.dll"): ("Strata desktop app state", "app"),
             rel(*STATE_REL, "coding_agent", "pi", "agent", "session.jsonl"): ("coding-client sessions", "app"),
-            rel(*STATE_REL, "cache", "pytest", "x"): ("tool caches", "tool"),
+            rel(*STATE_REL, "cache", "pytest", "x"): ("tool caches", "ours"),
             rel(*STATE_REL, "temp", "runs", "x"): ("temp", "ours"),
             rel(*TEST_REL, "shared", "x", "artifacts", "report.json"): ("test evidence", "ours"),
             rel(*BENCH_REL, "removed", "llm", "x", "artifacts", "report.json"): (
@@ -26,7 +26,7 @@ class GeneratedFilesTests(unittest.TestCase):
             rel(*BENCH_REL, "llm", "x", "artifacts", "report.json"): ("benchmark evidence", "ours"),
             rel(*OUTPUT_REL, "video", "x.mp4"): ("workspace output", "ours"),
             rel(*TRASH_REL, "2026-01-01", "model_admin", "x"): ("trash (moved by our tools, awaiting expiry)", "ours"),
-            rel(*GRAPH_REL, "graph.json"): ("graphify index", "tool"),
+            rel(*GRAPH_REL, "graph.json"): ("graphify index", "ours"),
         }
         for relative, expected in cases.items():
             with self.subTest(relative=relative):
@@ -37,11 +37,11 @@ class GeneratedFilesTests(unittest.TestCase):
             ("test evidence", "ours"): 3,
             ("tracked generated pages", "ours"): 2,
             ("Strata desktop app state", "app"): 4,
-            ("graphify index", "tool"): 1,
+            ("graphify index", "ours"): 1,
             ("logs", "ours"): 0,
         }
         lines = generated_files.summarize(counts)
-        self.assertEqual(lines[-4:], ["total app: 4", "total ours: 5", "total tool: 1", "total generated: 10"])
+        self.assertEqual(lines[-3:], ["total app: 4", "total ours: 6", "total generated: 10"])
 
 
 if __name__ == "__main__":
