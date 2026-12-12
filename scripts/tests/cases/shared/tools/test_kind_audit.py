@@ -1,0 +1,41 @@
+"""The kind audit flags writer leaks and live probes filed as tests, and spares unit tests."""
+
+import unittest
+from pathlib import Path
+
+from scripts.tools.diagnostics import kind_audit
+
+
+class KindAuditTests(unittest.TestCase):
+    def test_a_benchmark_writer_inside_tests_is_flagged(self):
+        found = kind_audit.findings_for(Path("tests/cases/shared/runner.py"), "x = BenchmarkPaths(s)")
+        self.assertEqual(len(found), 1)
+        self.assertIn("benchmark writer inside the test tree", found[0])
+
+    def test_a_test_writer_inside_benchmarks_is_flagged(self):
+        found = kind_audit.findings_for(Path("benchmarks/llamacpp/runner.py"), "x = CasePaths(s)")
+        self.assertEqual(len(found), 1)
+        self.assertIn("test writer inside the benchmark tree", found[0])
+
+    def test_a_live_case_in_a_test_folder_is_flagged(self):
+        text = "run = CasePaths(__file__).new_run()\nrequire_native_execution('x')"
+        found = kind_audit.findings_for(Path("tests/cases/audiocpp/live_check.py"), text)
+        self.assertEqual(len(found), 1)
+        self.assertIn("live probe by nature filed as a test", found[0])
+
+    def test_a_live_case_in_probes_is_clean(self):
+        text = "run = CasePaths(__file__).new_run()\nrequire_native_execution('x')"
+        self.assertEqual(kind_audit.findings_for(Path("tests/cases/probes/live_check.py"), text), [])
+
+    def test_a_unit_shaped_file_in_probes_is_flagged(self):
+        found = kind_audit.findings_for(Path("tests/cases/probes/helper.py"), "VALUE = 1\n")
+        self.assertEqual(len(found), 1)
+        self.assertIn("unit-shaped file inside probes", found[0])
+
+    def test_unit_test_files_are_never_flagged(self):
+        text = "run = CasePaths(__file__).new_run()\nBenchmarkPaths(s)\nrequire_native_execution('x')"
+        self.assertEqual(kind_audit.findings_for(Path("tests/cases/shared/test_paths.py"), text), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

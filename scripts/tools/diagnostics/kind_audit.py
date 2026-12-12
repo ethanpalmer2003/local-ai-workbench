@@ -1,0 +1,98 @@
+"""Audit whether code, labels, folders and data tell the same tests/benchmarks/probes story.
+
+The three kinds: tests assert correctness model-free and write disposable temp output, benchmarks
+measure for comparison and write permanent evidence under the benchmark root, probes run live
+native checks whose last results are the record. This report flags mismatches in both directions:
+benchmark writers inside the test tree, test writers inside the benchmark tree, live-by-nature
+probe code filed under ordinary test categories (so its evidence goes to temp), unit-shaped files
+inside the probes category, and capability-matrix subjects that no case or runner backs any more.
+It only reports. Moving code to match its kind stays a reviewed change.
+"""
+
+import argparse
+from pathlib import Path
+
+from scripts.config import project_config as project_cfg
+from scripts.tools.reporting import capability_matrix
+
+LIVE_SIGNALS = ("require_native_execution", "start_server", "backend_running", "llama_server_running")
+CASE_WRITER = "CasePaths"
+BENCHMARK_WRITER = "BenchmarkPaths"
+
+
+def kind_of(relative: Path) -> str:
+    """The kind a path's folder claims: probes, tests, or benchmarks."""
+    parts = relative.parts
+    if parts[:1] == ("benchmarks",):
+        return "benchmarks"
+    if parts[:3] == ("tests", "cases", "probes"):
+        return "probes"
+    if parts[:2] == ("tests", "cases"):
+        return "tests"
+    return "other"
+
+
+def findings_for(relative: Path, text: str) -> list[str]:
+    """Mismatch lines for one source file, from its folder kind and its writer/live signals.
+
+    `test_`-named files are unit tests wherever they sit, including tests of the run writers
+    themselves, so only runnable scripts carry a kind claim worth auditing.
+    """
+    if relative.name.startswith("test_"):
+        return []
+    kind = kind_of(relative)
+    found: list[str] = []
+    uses_case_writer = CASE_WRITER in text
+    uses_benchmark_writer = BENCHMARK_WRITER in text
+    live = any(signal in text for signal in LIVE_SIGNALS)
+    shown = relative.as_posix()
+    if kind == "tests" and uses_benchmark_writer:
+        found.append(f"{shown}: benchmark writer inside the test tree")
+    if kind == "benchmarks" and uses_case_writer:
+        found.append(f"{shown}: test writer inside the benchmark tree")
+    if kind == "tests" and live and uses_case_writer:
+        found.append(f"{shown}: live probe by nature filed as a test (evidence goes to temp)")
+    if kind == "probes" and not live and not uses_case_writer:
+        found.append(f"{shown}: unit-shaped file inside probes (no live signal, no case writer)")
+    return found
+
+
+def subject_findings() -> list[str]:
+    """Capability subjects no case file, benchmark runner, or evidence folder backs any more."""
+    found = []
+    for subject, _label in capability_matrix.CAPABILITIES:
+        case_file = project_cfg.TEST_CASES_DIR / f"{subject}.py"
+        benchmark_file = project_cfg.SCRIPTS_DIR / "benchmarks" / f"{subject}.py"
+        evidence = [project_cfg.TEST_OUTPUT_DIR / subject, project_cfg.BENCHMARK_OUTPUT_DIR / subject]
+        if not case_file.is_file() and not benchmark_file.is_file() and not any(path.is_dir() for path in evidence):
+            found.append(f"capability subject {subject}: no case, runner, or evidence folder backs it")
+    return found
+
+
+def scan() -> list[str]:
+    """Every mismatch line across the test and benchmark trees, plus dangling matrix subjects."""
+    found: list[str] = []
+    roots = (
+        (project_cfg.SCRIPTS_DIR / "tests" / "cases", project_cfg.SCRIPTS_DIR),
+        (project_cfg.SCRIPTS_DIR / "benchmarks", project_cfg.SCRIPTS_DIR),
+    )
+    for root, scripts_root in roots:
+        for path in sorted(root.rglob("*.py")):
+            if "__pycache__" in path.parts or path.name == "__init__.py":
+                continue
+            relative = path.relative_to(scripts_root)
+            found.extend(findings_for(relative, path.read_text(encoding="utf-8", errors="replace")))
+    found.extend(subject_findings())
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args(argv)
+    for line in scan():
+        print(line)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
