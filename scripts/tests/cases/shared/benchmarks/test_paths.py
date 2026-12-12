@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from scripts.benchmarks.shared import paths
 from scripts.config import project_config as project_cfg
+from scripts.tests.shared.paths import CasePaths
 
 
 class PlatformSegmentTests(unittest.TestCase):
@@ -69,6 +70,20 @@ class PruneGroupTests(unittest.TestCase):
                 paths.prune_group(outcome, keep=1)
             self.assertTrue(cited.exists())
             self.assertEqual(len(list(outcome.rglob("100000000000000*"))), 2)
+
+
+class CaseRoutingTests(unittest.TestCase):
+    def test_only_probes_keep_permanent_test_evidence(self):
+        probes = CasePaths(str(project_cfg.TEST_CASES_DIR / "probes" / "live_probe.py"))
+        self.assertFalse(probes.frequent)
+        self.assertEqual(probes._root, project_cfg.TEST_OUTPUT_DIR)
+
+    def test_every_other_category_writes_to_the_pruned_temp_tree(self):
+        for category in ("shared", "suites", "audiocpp", "strata", "review"):
+            with self.subTest(category=category):
+                case = CasePaths(str(project_cfg.TEST_CASES_DIR / category / "some_case.py"))
+                self.assertTrue(case.frequent)
+                self.assertEqual(case._root, project_cfg.STATE_DIR / "temp" / "runs")
 
 
 if __name__ == "__main__":

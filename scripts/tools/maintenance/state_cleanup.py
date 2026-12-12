@@ -362,6 +362,37 @@ def prune_scratch_files(cutoff: float, dry_run: bool) -> tuple[int, int]:
     return count, freed
 
 
+def _prune_graphify(cache_cutoff: float, dry_run: bool) -> tuple[int, float]:
+    """Graphify cache entries and dated snapshots past the cache window. Both regenerate from source."""
+    root = project_cfg.GRAPHIFY_OUT_DIR
+    if not root.is_dir():
+        return (0, 0.0)
+    count = 0
+    freed = 0.0
+    for entry in root.iterdir():
+        if not entry.is_dir() or len(entry.name) != 10 or entry.name[4] != "-":
+            continue
+        if entry.stat().st_mtime >= cache_cutoff:
+            continue
+        files = [item for item in entry.rglob("*") if item.is_file()]
+        freed += path_size(entry)
+        count += len(files)
+        if not dry_run and not _remove(entry):
+            count -= len(files)
+            freed -= path_size(entry)
+    cache = root / "cache"
+    if cache.is_dir():
+        for item in cache.rglob("*"):
+            if not item.is_file() or item.stat().st_mtime >= cache_cutoff:
+                continue
+            freed += item.stat().st_size
+            count += 1
+            if not dry_run and not _remove(item):
+                count -= 1
+                freed -= item.stat().st_size
+    return (count, freed)
+
+
 def prune_generated(
     days: int, log_days: int, cache_days: int, dry_run: bool, clear_extractions: bool = False
 ) -> list[str]:
@@ -388,6 +419,7 @@ def prune_generated(
             prune_extractions(cfg.LAUNCH.temp_dir, dry_run, **_extraction_limits(clear_extractions)),
         ),
         ("old cache entries", prune_cache_root(cache_cutoff, dry_run)),
+        ("stale graphify cache", _prune_graphify(cache_cutoff, dry_run)),
         ("old framework updates", prune_update_logs(dry_run)),
     )
     return [f"{label}: {count} item(s), {freed / 1e6:.1f} MB" for label, (count, freed) in steps if count]

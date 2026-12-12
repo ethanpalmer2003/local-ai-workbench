@@ -90,9 +90,10 @@ def scratch_path(folder: Path) -> Iterator[ScratchPath]:
         shutil.rmtree(folder, ignore_errors=True)
 
 
-# a suite runs on every commit, so its evidence is disposable: the run lands in the temp tree, which
-#   state_cleanup prunes on its ordinary window, and only benchmarks and probes keep permanent evidence
-FREQUENT_CATEGORIES = frozenset({"suites", "regression"})
+# test evidence is temp-only by design: every category's runs land in the pruned temp tree, except
+#   probes, whose live evidence is permanent like benchmarks. Permanent run folders under the test
+#   evidence root are probe history (plus cited runs cleanup protects), not a saving default.
+EVIDENCE_CATEGORIES = frozenset({"probes"})
 
 
 @dataclass(frozen=True)
@@ -109,8 +110,8 @@ class CasePaths:
 
     @property
     def frequent(self) -> bool:
-        """Whether this case runs constantly, and so writes to the pruned temp tree rather than evidence."""
-        return self.relative_source.parts[0] in FREQUENT_CATEGORIES
+        """Whether this case's runs are disposable temp output rather than permanent probe evidence."""
+        return self.relative_source.parts[0] not in EVIDENCE_CATEGORIES
 
     @property
     def _root(self) -> Path:
