@@ -4,6 +4,8 @@ One local model, one injected defect, one hidden repair check. The runner copies
 directory, applies an exact source edit, captures the failure, gives the model only that failure, and grades the
 result with a check the model never sees. Deleting the copy is the revert.
 
+The sandbox, agent run and grading machinery is shared with [feature implementation](../feature_impl/README.md) in [exercise](../exercise/sandbox.py). This folder owns only the defect catalog and its CLI.
+
 ```sh
 uv run --no-sync python -m scripts.benchmarks.bug_hunt.runner --list
 uv run --no-sync python -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --prepare-only --allow-dirty
