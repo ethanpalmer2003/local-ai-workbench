@@ -22,7 +22,7 @@ from scripts.launchers.asr.shared.streaming.segment_stream import SegmentStream
 from scripts.launchers.audiocpp import asr, asr_qwen3
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.runtime import gpu_selection
-from scripts.tests.cases.probes import practice_smoke
+from scripts.tests.cases.probes.asr import practice_smoke
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.process_fixtures import running_process
 

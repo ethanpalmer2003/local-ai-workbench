@@ -45,9 +45,9 @@ Vulkan is the default backend, and both release arms are installed from their zi
 ## Brief checks
 
 ```powershell
-python -m scripts.tests.cases.probes.audiocpp_backend_compare --case ming3-tts
-python -m scripts.tests.cases.probes.audiocpp_backend_compare --case ming3-audio --loaders-only
-python -m scripts.tests.cases.probes.audiocpp_backend_compare --case ming3-audio --backend vulkan
+python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case ming3-tts
+python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case ming3-audio --loaders-only
+python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case ming3-audio --backend vulkan
 ```
 
 - Omit `--backend` to check both official builds sequentially. Default: one short warmup and one

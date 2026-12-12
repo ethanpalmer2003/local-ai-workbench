@@ -25,8 +25,8 @@ from scripts.launchers.audiocpp.tts_server import audio_environment
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.shared.resources import summarize_resources, watch_resources
-from scripts.tests.cases.probes.audiocpp_transport import AudioReader
-from scripts.tests.cases.probes.latency import Client
+from scripts.tests.cases.probes.asr.latency import Client
+from scripts.tests.cases.probes.audiocpp.audiocpp_transport import AudioReader
 from scripts.tests.shared.paths import CasePaths
 
 PORT = 18991

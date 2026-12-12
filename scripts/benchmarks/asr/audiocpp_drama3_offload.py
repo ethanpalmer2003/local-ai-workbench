@@ -33,14 +33,14 @@ from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartC
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared import consent
-from scripts.tests.cases.probes.audiocpp_backend_compare import (
+from scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare import (
     BUILDS,
     SERVER_BACKENDS,
     health,
     provenance,
     wait_for_health,
 )
-from scripts.tests.cases.probes.audiocpp_transport import AudioReader
+from scripts.tests.cases.probes.audiocpp.audiocpp_transport import AudioReader
 
 MODEL = project_cfg.AUDIOCPP_MODELS_DIR / "drama-3-backbone-8bit-experts-Q2_K.gguf"
 MODEL_ID = cfg.AudiocppModel.FISH_DRAMA3_Q2.value

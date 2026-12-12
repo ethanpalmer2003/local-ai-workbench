@@ -20,7 +20,7 @@ from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared.http_server import request
 from scripts.shared.resources import summarize_resources, watch_resources
-from scripts.tests.cases.probes.kobold_image_swap import SPEECH
+from scripts.tests.cases.probes.koboldcpp.kobold_image_swap import SPEECH
 from scripts.tests.shared.paths import CasePaths
 
 RUN_SECONDS = 600

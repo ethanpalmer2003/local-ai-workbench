@@ -26,7 +26,7 @@ from scripts.launchers.runtime.gpu_memory import (
     get_gpu_memory_snapshot,
 )
 from scripts.shared import consent
-from scripts.tests.cases.probes.kobold_audiocpp_modes import kobold_reply, split_text
+from scripts.tests.cases.probes.koboldcpp.kobold_audiocpp_modes import kobold_reply, split_text
 
 
 def process_ram(pid: int | None) -> dict[str, float] | None:

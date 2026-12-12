@@ -7,7 +7,7 @@ from unittest.mock import patch
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog, audiocpp_proxy, tts_proxy
-from scripts.tests.cases.probes import audiocpp_backend_compare as compare
+from scripts.tests.cases.probes.audiocpp import audiocpp_backend_compare as compare
 from scripts.tests.shared.model_checks import requires_model_check
 from scripts.tests.shared.paths import CasePaths
 

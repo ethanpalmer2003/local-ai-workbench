@@ -13,7 +13,7 @@ from unittest.mock import patch
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe as probe_module
 from scripts.download.frameworks.llamacpp.hrx import build as build_hrx
 from scripts.download.frameworks.llamacpp.hrx import fixes as hrx_fixes
-from scripts.tests.cases.probes import hrx_update_validation
+from scripts.tests.cases.probes.llamacpp import hrx_update_validation
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths, RunPaths
 from scripts.tests.shared.process_fixtures import exited_process

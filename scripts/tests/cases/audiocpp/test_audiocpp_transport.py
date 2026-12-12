@@ -4,7 +4,7 @@ import base64
 import json
 import unittest
 
-from scripts.tests.cases.probes.audiocpp_transport import AudioReader, summary
+from scripts.tests.cases.probes.audiocpp.audiocpp_transport import AudioReader, summary
 
 
 class TransportBenchmark(unittest.TestCase):

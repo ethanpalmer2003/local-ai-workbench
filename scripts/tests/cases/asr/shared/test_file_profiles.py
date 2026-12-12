@@ -22,7 +22,7 @@ class FileProfiles(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_latency_separates_clip_end_from_estimated_speech_end(self):
-        from scripts.tests.cases.probes.latency import latency_metrics
+        from scripts.tests.cases.probes.asr.latency import latency_metrics
 
         result = latency_metrics({"audio_start": 0.1, "first_text": 1.1, "audio_end": 5.4, "final_text": 5.6}, 5.3, 4.8)
         self.assertAlmostEqual(result["first_text_seconds"], 1)

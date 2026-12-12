@@ -10,7 +10,7 @@ from scripts.benchmarks.shared.reporting import report_run
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.execution_context import require_native_execution
-from scripts.tests.cases.probes.audiocpp_transport import measure
+from scripts.tests.cases.probes.audiocpp.audiocpp_transport import measure
 from scripts.tests.shared.paths import CasePaths
 
 

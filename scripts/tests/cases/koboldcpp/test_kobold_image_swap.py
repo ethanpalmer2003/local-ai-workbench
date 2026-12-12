@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts.tests.cases.probes import kobold_image_swap as swap
+from scripts.tests.cases.probes.koboldcpp import kobold_image_swap as swap
 from scripts.tests.shared.paths import CasePaths, RunPaths
 from scripts.tests.shared.process_fixtures import running_process
 
