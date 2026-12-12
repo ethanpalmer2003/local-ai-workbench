@@ -15,7 +15,16 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.tools.reporting import capability_matrix
 
-LIVE_SIGNALS = ("require_native_execution", "start_server", "backend_running", "llama_server_running")
+LIVE_SIGNALS = ("require_native_execution", "start_server", "backend_running", "llama_server_running", "subprocess.run")
+# suite drivers run live targets but their own output is suite evidence by design: the probes they
+#   drive live under cases/probes, the drivers stay with the suites that schedule them
+SUITE_RUNNERS = frozenset(
+    {
+        Path("tests/cases/suites/frameworks_smoke.py"),
+        Path("tests/cases/suites/live_frameworks.py"),
+        Path("tests/cases/suites/quick_validation.py"),
+    }
+)
 CASE_WRITER = "CasePaths"
 BENCHMARK_WRITER = "BenchmarkPaths"
 
@@ -38,11 +47,13 @@ def findings_for(relative: Path, text: str) -> list[str]:
     `test_`-named files are unit tests wherever they sit, including tests of the run writers
     themselves, so only runnable scripts carry a kind claim worth auditing.
     """
-    if relative.name.startswith("test_"):
+    if relative.name.startswith("test_") or relative in SUITE_RUNNERS:
         return []
     kind = kind_of(relative)
     found: list[str] = []
-    uses_case_writer = CASE_WRITER in text
+    # a run writer is the call that opens a run folder, not the import: temporary-directory unit
+    #   tests mention CasePaths without ever writing evidence
+    uses_case_writer = CASE_WRITER in text and ".new_run(" in text
     uses_benchmark_writer = BENCHMARK_WRITER in text
     live = any(signal in text for signal in LIVE_SIGNALS)
     shown = relative.as_posix()

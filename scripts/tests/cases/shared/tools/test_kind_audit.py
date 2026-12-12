@@ -13,7 +13,7 @@ class KindAuditTests(unittest.TestCase):
         self.assertIn("benchmark writer inside the test tree", found[0])
 
     def test_a_test_writer_inside_benchmarks_is_flagged(self):
-        found = kind_audit.findings_for(Path("benchmarks/llamacpp/runner.py"), "x = CasePaths(s)")
+        found = kind_audit.findings_for(Path("benchmarks/llamacpp/runner.py"), "x = CasePaths(s).new_run()")
         self.assertEqual(len(found), 1)
         self.assertIn("test writer inside the benchmark tree", found[0])
 
@@ -31,6 +31,18 @@ class KindAuditTests(unittest.TestCase):
         found = kind_audit.findings_for(Path("tests/cases/probes/helper.py"), "VALUE = 1\n")
         self.assertEqual(len(found), 1)
         self.assertIn("unit-shaped file inside probes", found[0])
+
+    def test_a_subprocess_probe_in_probes_is_clean(self):
+        text = "native = subprocess.run(command, capture_output=True)"
+        self.assertEqual(kind_audit.findings_for(Path("tests/cases/probes/asr/file_diagnostic.py"), text), [])
+
+    def test_suite_drivers_are_exempt(self):
+        text = "run = CasePaths(__file__).new_run()\nrequire_native_execution('x')"
+        self.assertEqual(kind_audit.findings_for(Path("tests/cases/suites/live_frameworks.py"), text), [])
+
+    def test_a_temporary_directory_user_is_not_a_run_writer(self):
+        text = "with CasePaths(__file__).temporary_directory() as folder:\n    subprocess.run(['git', 'init'])"
+        self.assertEqual(kind_audit.findings_for(Path("tests/cases/suites/behaviors.py"), text), [])
 
     def test_unit_test_files_are_never_flagged(self):
         text = "run = CasePaths(__file__).new_run()\nBenchmarkPaths(s)\nrequire_native_execution('x')"
