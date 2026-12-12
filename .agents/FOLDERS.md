@@ -36,6 +36,10 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 - Outside the repo: `~/.cache/lemonade`, `~/.cache/qmd`, and `~/.cache/codebase-memory-mcp` hold tool caches and downloaded models. `~/.bun`, the npm global root, and `~/.local/bin` hold Bun, Pi, and indexer shims. Cleanup does not own them.
 - Cited evidence stays here, with one curated public subset: the [default stack page](../notes/GENERATED-DEFAULT-STACK.md).
 
+## Generated data
+
+Generated files split by owner. Ours is everything derived from this tree by our runs: tracked generated pages, run evidence, state, workspace output, trash, and tool output from our sources (indexes, bytecode, caches). App is state a third-party program writes for itself here, such as the relocated Strata desktop state. `python -m scripts.tools.diagnostics.generated_files` counts both. Keep numbers live in [retention.py](../scripts/shared/retention.py). Writers replace superseded runs as they land, the push gate prunes the rest, [cleanup.py](../scripts/tools/maintenance/cleanup.py) owns evidence retention and [state_cleanup.py](../scripts/tools/maintenance/state_cleanup.py) regenerable state. Trash is the only removal path for nonempty data, emptied after two days.
+
 ## Naming and grouping
 
 - The layout check audits file types in the root and each role root.
