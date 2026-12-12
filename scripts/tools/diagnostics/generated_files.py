@@ -1,11 +1,11 @@
 """Count generated files by owner: ours, app-written state, and tool output.
 
 Generated means written by running something, not authored. Three owners stay separate so buildup
-is judged against the right pruner: `ours` is content this repository's code writes (tracked
-generated pages, run evidence, state, workspace output, trash it moved), `app` is state a
-third-party program writes into our tree (the Strata desktop state relocated under `runs/state`,
-coding-client sessions), and `tool` is tool-internal output (graph indexes, `__pycache__`, caches).
-Weights, installs and `.venv` are downloads and third-party trees, not generated files, and stay out.
+is judged against the right pruner. `ours` is content this repository's code writes (tracked
+generated pages, run evidence, state, workspace output, and whatever our tools moved to trash).
+`app` is state a third-party program writes into our tree (the relocated Strata desktop state and
+coding-client sessions). `tool` is tool-internal output (graph indexes, bytecode caches, tool
+caches). Weights, installs and the venv are downloads and third-party trees, not generated files.
 """
 
 import argparse
@@ -13,33 +13,47 @@ import os
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.config.trash import trash_root
 from scripts.shared.file_sets import tracked_files
 
-ROOTS = ("runs", "data/benchmarks", "data/output", "trash", "graphify-out")
+BASE = project_cfg.BASE_DIR
+STATE_REL = project_cfg.STATE_DIR.relative_to(BASE).parts
+TEST_REL = project_cfg.TEST_OUTPUT_DIR.relative_to(BASE).parts
+BENCH_REL = project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(BASE).parts
+OUTPUT_REL = project_cfg.OUTPUT_DIR.relative_to(BASE).parts
+TRASH_REL = trash_root().relative_to(BASE).parts
+GRAPH_REL = project_cfg.GRAPHIFY_OUT_DIR.relative_to(BASE).parts
+ROOTS = (
+    project_cfg.RUNS_DIR,
+    project_cfg.BENCHMARK_OUTPUT_DIR,
+    project_cfg.OUTPUT_DIR,
+    trash_root(),
+    project_cfg.GRAPHIFY_OUT_DIR,
+)
 SOURCE_EXCLUDED = {".venv", "frameworks", "data", "trash", ".git", "node_modules", "runs"}
-
-
 PREFIX_BUCKETS: tuple[tuple[tuple[str, ...], tuple[str, str]], ...] = (
-    (("runs", "state", "strata"), ("state/strata (Strata desktop app)", "app")),
-    (("runs", "state", "coding_agent"), ("state/coding_agent (client sessions)", "app")),
-    (("runs", "state", "cache"), ("state/cache (tool caches)", "tool")),
-    (("runs", "tests"), ("test evidence", "ours")),
-    (("data", "benchmarks", "removed"), ("benchmark evidence (removed models)", "ours")),
-    (("data", "benchmarks"), ("benchmark evidence", "ours")),
-    (("data", "output"), ("workspace output", "ours")),
-    (("trash",), ("trash (moved by our tools, awaiting expiry)", "ours")),
-    (("graphify-out",), ("graphify index", "tool")),
+    (STATE_REL + ("strata",), ("Strata desktop app state", "app")),
+    (STATE_REL + ("coding_agent",), ("coding-client sessions", "app")),
+    (STATE_REL + ("cache",), ("tool caches", "tool")),
+    (TEST_REL, ("test evidence", "ours")),
+    (BENCH_REL + ("removed",), ("benchmark evidence (removed models)", "ours")),
+    (BENCH_REL, ("benchmark evidence", "ours")),
+    (OUTPUT_REL, ("workspace output", "ours")),
+    (TRASH_REL, ("trash (moved by our tools, awaiting expiry)", "ours")),
+    (GRAPH_REL, ("graphify index", "tool")),
 )
 
 
 def bucket(relative: Path) -> tuple[str, str]:
     """The (class, owner) one generated file belongs to, from its path under the repository root."""
     parts = relative.parts
+    if not parts:
+        return ("(root)", "ours")
     for prefix, value in PREFIX_BUCKETS:
         if parts[: len(prefix)] == prefix:
             return value
-    if parts[:2] == ("runs", "state") and len(parts) > 2:
-        return (f"state/{parts[2]}", "ours")
+    if parts[: len(STATE_REL)] == STATE_REL and len(parts) > len(STATE_REL):
+        return (parts[len(STATE_REL)], "ours")
     return (parts[0], "ours")
 
 
@@ -66,18 +80,19 @@ def _tracked_generated() -> int:
 
 def _walk_counts() -> dict[tuple[str, str], int]:
     counts: dict[tuple[str, str], int] = {}
-    base = project_cfg.BASE_DIR
-    for name in ROOTS:
-        root = base / name
+    for root in ROOTS:
         if not root.is_dir():
             continue
         for dirpath, _dirnames, filenames in os.walk(root):
             for filename in filenames:
-                relative = (Path(dirpath) / filename).relative_to(base)
+                try:
+                    relative = (Path(dirpath) / filename).relative_to(BASE)
+                except ValueError:
+                    continue
                 key = bucket(relative)
                 counts[key] = counts.get(key, 0) + 1
     pycache = ("__pycache__ (Python bytecode)", "tool")
-    for dirpath, dirnames, _filenames in os.walk(base):
+    for dirpath, dirnames, _filenames in os.walk(BASE):
         dirnames[:] = [d for d in dirnames if d not in SOURCE_EXCLUDED]
         if "__pycache__" in dirnames:
             cache = Path(dirpath) / "__pycache__"
