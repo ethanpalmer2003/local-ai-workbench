@@ -257,6 +257,31 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(health.status_code, 200)
 
+    def test_gateway_proxies_to_the_loopback_backend(self):
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        fake = SimpleNamespace(
+            status_code=200,
+            headers={"Content-Type": "text/plain"},
+            iter_content=lambda chunk_size=8192: iter([b"alpha-", b"beta"]),
+            close=lambda: None,
+        )
+        try:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            with patch.object(server.requests, "request", return_value=fake) as proxied:
+                response = requests.get(base + "/gateway/sdcpp/v1/models?x=1", timeout=2)
+                missing = requests.get(base + "/gateway/nope/x", timeout=2)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.text, "alpha-beta")
+        called_url = proxied.call_args.args[1]
+        self.assertEqual(called_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['sdcpp'].port}/v1/models?x=1")
+        self.assertEqual(missing.status_code, 404)
+
     def test_start_many_route_starts_the_named_services(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)

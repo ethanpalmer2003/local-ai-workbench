@@ -240,7 +240,7 @@ class SdcppStartupRequestServiceSettings(GenericStartupServiceSettings):
 SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
     mode=ServiceMode.PROXY,
     enabled=False,
-    listen_ip="0.0.0.0",
+    listen_ip="127.0.0.1",
     port=1234,
     internal_port=1235,
     model="nova3d-q4",

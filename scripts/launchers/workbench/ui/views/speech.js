@@ -9,8 +9,8 @@ export function render(container) {
         { class: 'muted' },
         'The existing /test/ page remains the owner of speech controls and measurements. Open it directly if the embedded view is cramped.',
       ),
-      el('p', {}, el('a', { href: '/test/', target: '_blank', rel: 'noopener', text: 'Open /test/ in a new tab' })),
+      el('p', {}, el('a', { href: '/gateway/practice/test/', target: '_blank', rel: 'noopener', text: 'Open the speech test page in a new tab' })),
     ),
-    el('iframe', { class: 'frame', src: '/test/', title: 'Speech test page' }),
+    el('iframe', { class: 'frame', src: '/gateway/practice/test/', title: 'Speech test page' }),
   );
 }

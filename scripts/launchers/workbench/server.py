@@ -1,4 +1,4 @@
-"""Local workbench HTTP server: read-only dashboard and static assets."""
+"""Local workbench HTTP server: dashboard, actions, and the loopback gateway for phone access."""
 
 import argparse
 import hmac
@@ -12,6 +12,8 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import parse_qs, urlsplit
+
+import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
@@ -41,6 +43,16 @@ def _workbench_token() -> str:
             stream.write("\n")
         stream.write(f"WORKBENCH_TOKEN={token}\n")
     return token
+
+
+def _gateway_port(service_id: str) -> int | None:
+    """Loopback port behind the gateway for one service, or None when the service is unknown."""
+    endpoint = api.SERVICE_ENDPOINTS.get(service_id)
+    if endpoint is None:
+        return None
+    if service_id in ("koboldcpp", "practice") and endpoint.internal_port is not None:
+        return endpoint.internal_port
+    return endpoint.port
 
 
 def _lan_ip() -> str:
@@ -91,6 +103,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return
             self._api(parsed.path, parsed.query)
             return
+        if parsed.path.startswith("/gateway/"):
+            if not self._authorized():
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
+                return
+            self._proxy("GET", parsed.path, parsed.query)
+            return
         target = _asset_path(parsed.path)
         if target is None:
             send_bytes(self, 404, b"Not found", "text/plain; charset=utf-8")
@@ -100,6 +118,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlsplit(self.path)
+        if parsed.path.startswith("/gateway/"):
+            if not self._authorized():
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
+                return
+            self._proxy("POST", parsed.path, parsed.query)
+            return
         if parsed.path not in ("/api/action", "/api/start-many"):
             send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
             return
@@ -118,6 +142,52 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             send_json_error(self, 409, str(error), "busy")
         except (RuntimeError, OSError, TimeoutError) as error:
             send_json_error(self, 409, str(error), "action_error")
+
+    def _proxy(self, method: str, raw_path: str, query: str) -> None:
+        """Forward one request to a loopback backend behind the gateway token gate.
+
+        Chunked streaming passes through chunk by chunk so generation streams stay live. True
+        WebSocket routes are not proxied. Redirects back to the loopback origin are rewritten
+        onto the gateway prefix so a phone never learns a 127.0.0.1 address.
+        """
+        service_id, _, tail = raw_path.removeprefix("/gateway/").partition("/")
+        port = _gateway_port(service_id)
+        if port is None:
+            send_json_error(self, 404, f"Unknown gateway service: {service_id}", "not_found")
+            return
+        if "websocket" in self.headers.get("Upgrade", "").lower():
+            send_json_error(self, 501, "WebSocket routes are not proxied", "not_implemented")
+            return
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        body = self.rfile.read(length) if length else None
+        headers = {
+            key: self.headers[key] for key in ("Content-Type", "Accept", "Authorization") if self.headers.get(key)
+        }
+        url = f"http://127.0.0.1:{port}/{tail}" + (f"?{query}" if query else "")
+        try:
+            upstream = requests.request(method, url, data=body, headers=headers, stream=True, timeout=120)
+        except requests.RequestException as error:
+            send_json_error(self, 502, f"Gateway upstream unavailable: {error}", "bad_gateway")
+            return
+        self.send_response(upstream.status_code)
+        for key, value in upstream.headers.items():
+            lowered = key.lower()
+            if lowered in ("transfer-encoding", "connection", "content-length"):
+                continue
+            if lowered == "location":
+                value = value.replace(f"http://127.0.0.1:{port}", f"/gateway/{service_id}")
+            self.send_header(key, value)
+        self.end_headers()
+        try:
+            for chunk in upstream.iter_content(chunk_size=8192):
+                if chunk:
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            upstream.close()
+        self.close_connection = True
 
     def _dispatch(self, path: str) -> None:
         body = self._json_body()

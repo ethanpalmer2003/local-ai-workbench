@@ -145,6 +145,24 @@ export async function render(container) {
         host,
       ),
       card(
+        'Phone gateway',
+        el(
+          'p',
+          { class: 'muted' },
+          'Same-origin links through this server token gate. Backends stay on loopback; this page is the only thing a phone needs to reach.',
+        ),
+        el(
+          'div',
+          { class: 'grid' },
+          ...[
+            ['Kobold Lite', '/gateway/koboldcpp/'],
+            ['Speech practice', '/gateway/practice/test/'],
+            ['sd.cpp API', '/gateway/sdcpp/v1/models'],
+            ['llama.cpp models', '/gateway/llamacpp/v1/models'],
+          ].map(([label, href]) => el('a', { class: 'command', href, text: label })),
+        ),
+      ),
+      card(
         'Not managed here',
         empty('KoboldCpp, Strata and the speech practice page start from their own launchers.'),
         el(

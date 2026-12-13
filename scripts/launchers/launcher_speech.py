@@ -244,7 +244,7 @@ class KoboldcppStartupServiceSettings:
     transcription_engine: AsrStartupEngine | None = KOBOLD_CHAT.asr_engine
     streaming_ui: bool = True
     streaming_ui_port: int = 5001
-    streaming_ui_host: str = "0.0.0.0"
+    streaming_ui_host: str = "127.0.0.1"
     streaming_ui_path: str = ""
 
 
@@ -384,7 +384,7 @@ class AudiocppStartupRequestServiceSettings(GenericStartupServiceSettings):
 AUDIOCPP_SERVICE = AudiocppStartupRequestServiceSettings(
     mode=ServiceMode.PROXY,
     enabled=True,
-    listen_ip="0.0.0.0",
+    listen_ip="127.0.0.1",
     port=8888,
     internal_port=8889,
     model=KOBOLD_CHAT.tts_model,
