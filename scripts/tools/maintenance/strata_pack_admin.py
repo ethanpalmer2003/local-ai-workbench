@@ -15,6 +15,7 @@ from scripts.config import trash
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as launcher_cfg
 from scripts.review.section_output import emit_findings
+from scripts.shared.progress import progress
 from scripts.shared.tables import render_table
 
 HUB_API = "https://huggingface.co/api/models"
@@ -202,8 +203,7 @@ def sha256_of(path: Path) -> str:
 
 
 def build_runtime(steps: list[tuple[str, list[str]]], staging: Path) -> int:
-    for what, command in steps:
-        print(f"  {what} ...")
+    for what, command in progress(steps, "build"):
         done = subprocess.run(command, check=False)
         if done.returncode != 0:
             print(f"\n[FAIL] {what} exited {done.returncode}; the installed drafter was not touched.")

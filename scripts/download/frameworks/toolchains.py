@@ -16,6 +16,7 @@ from pathlib import Path
 import requests
 
 from scripts.download.frameworks.js_installs import bun_exe
+from scripts.shared.progress import progress
 from scripts.shared.tables import render_table
 
 VERSION = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
@@ -135,9 +136,8 @@ def apply(rows: list[Row]) -> bool:
     print("\n=== UPDATING TOOLCHAINS ===")
     failed = False
     by_name = {tool.name: tool for tool in toolchains()}
-    for row in selected:
+    for row in progress(selected, "updating toolchain"):
         tool = by_name[row.name]
-        print(f"Updating {row.name} ({row.current} -> {row.latest})")
         code, output = _run(tool.update)
         if output.strip():
             print("\n".join(output.splitlines()[-TAIL:]))

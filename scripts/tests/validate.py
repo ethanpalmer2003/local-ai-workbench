@@ -14,6 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.shared import stage_times
 from scripts.shared import consent, staleness
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.tables import render_table
 from scripts.tests.shared import live_stamp
 from scripts.tools import stage_runner
 
@@ -147,8 +148,13 @@ def main(argv: list[str] | None = None) -> int:
     stages = plan(selected, args.models, args.build)
     if args.dry_run:
         print("Full validation plan; frameworks update first and live stages skip when unchanged:")
-        for stage in stages:
-            print(f"  {stage.key:<12} {stage.typical:>4.0f} s typical, {stage.high:>4.0f} s expected  {stage.module}")
+        if stages:
+            print(
+                render_table(
+                    [[stage.key, f"{stage.typical:.0f} s", f"{stage.high:.0f} s", stage.module] for stage in stages],
+                    ("stage", "typical", "expected", "module"),
+                )
+            )
         print(
             f"  {'total':<12} {sum(stage.typical for stage in stages):>4.0f} s when nothing is skipped and nothing updates"
         )

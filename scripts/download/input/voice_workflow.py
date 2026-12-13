@@ -44,6 +44,7 @@ from scripts.download.input.voice_text import clean_text, get_text, is_speech, n
 from scripts.launchers.asr.llamacpp import qwen3_asr
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.shared.transport.multipart import audio_upload
+from scripts.shared.tables import render_table
 
 
 def get_selection(selected_dir: Path, request: SelectionRequest):
@@ -532,16 +533,19 @@ def cleanup_character(char: str, drop_orphans: bool = False) -> dict[str, Any]:
 
 def print_cleanup(rows):
     print("\n=== CLEANUP ===")
+    table = []
     for r in rows:
-        print(f"{r['character']}: {r['status']}")
-        if r["status"] == "NO SOURCES":
-            continue
+        detail = []
         if r["status"] == "CLEANED":
-            print(f"  Keys normalized: {r['keys']}  Texts cleaned: {r['texts']}")
-        if r["dropped"]:
-            print(f"  Orphan transcripts dropped: {r['dropped']}")
-        elif r["orphans"]:
-            print(f"  Orphan transcripts kept: {r['orphans']} (use --drop-orphans to remove them)")
+            detail.append(f"Keys normalized: {r['keys']}  Texts cleaned: {r['texts']}")
+        if r["status"] != "NO SOURCES":
+            if r["dropped"]:
+                detail.append(f"Orphan transcripts dropped: {r['dropped']}")
+            elif r["orphans"]:
+                detail.append(f"Orphan transcripts kept: {r['orphans']} (use --drop-orphans to remove them)")
+        table.append([r["character"], r["status"], "; ".join(detail)])
+    if table:
+        print(render_table(table, ("character", "status", "detail")))
 
 
 def plan_character(char: str, preferred, fallback, count, targets, top_n):
@@ -598,22 +602,25 @@ def plan_character(char: str, preferred, fallback, count, targets, top_n):
 def print_plan(plans, top_n):
     print("\n=== DRY RUN (nothing is transcribed or written) ===")
     total_top = total_sel = 0
+    table = []
     for p in plans:
-        print(f"{p['character']}: {p['status']}")
-        if p["status"] == "NO SOURCES":
-            continue
-        print(f"  Files: {p['files']}  Transcribed: {p['with_text']}  Usable speech: {p['usable']}")
-        if top_n:
-            print(f"  --transcribe-top {top_n}: would transcribe {p['top_n']} clips")
-        need_max = 0
-        for label, method, need, err in p["variants"]:
-            if err:
-                print(f"  {label}: cannot build ({err})")
-                continue
-            print(f"  {label}: {method}, {need} untranscribed clip(s) picked by the fallback")
-            need_max = max(need_max, need)
-        total_top += p["top_n"]
-        total_sel += need_max
+        detail = []
+        if p["status"] != "NO SOURCES":
+            detail.append(f"Files: {p['files']}  Transcribed: {p['with_text']}  Usable speech: {p['usable']}")
+            if top_n:
+                detail.append(f"--transcribe-top {top_n}: would transcribe {p['top_n']} clips")
+            need_max = 0
+            for label, method, need, err in p["variants"]:
+                if err:
+                    detail.append(f"{label}: cannot build ({err})")
+                    continue
+                detail.append(f"{label}: {method}, {need} untranscribed clip(s) picked by the fallback")
+                need_max = max(need_max, need)
+            total_top += p["top_n"]
+            total_sel += need_max
+        table.append([p["character"], p["status"], "; ".join(detail)])
+    if table:
+        print(render_table(table, ("character", "status", "detail")))
     if top_n:
         print(f"\nTotal: {total_top} clips from --transcribe-top, plus up to {total_sel} more from selection fallback")
     else:
@@ -720,25 +727,29 @@ def validate_character(char: str):
 
 def print_validation(rows):
     print("\n=== VALIDATION ===")
+    table = []
     for r in rows:
-        print(f"{r['character']}: {r['status']}")
+        detail = []
         if r["superseded_by"]:
-            print(f"  Superseded by: {r['superseded_by']}")
-        if r["status"] == "NO SOURCES":
-            continue
-        print(
-            f"  Files: {r['files']}  With transcript: {r['with_text']}  Missing: {r['missing']}"
-            f"  Usable speech: {r['usable']}"
-        )
-        if r["legacy_keys"]:
-            print(f"  Legacy keys (e.g. '.0b2' suffix, auto-normalized on next run): {r['legacy_keys']}")
-        if r["underscores"]:
-            print(f"  Transcripts containing '_' (auto-cleaned on next run): {r['underscores']}")
-        if r["dup_ids"]:
-            print(f"  Files sharing an audio id (collisions): {r['dup_ids']}")
-            for k, names in r["dup_detail"][:5]:
-                print(f"    {k}: {' | '.join(names)}")
-        if r["orphans"]:
-            print(f"  Transcripts matching no audio file: {len(r['orphans'])}, e.g. {', '.join(r['orphans'][:5])}")
+            detail.append(f"Superseded by: {r['superseded_by']}")
+        if r["status"] != "NO SOURCES":
+            detail.append(
+                f"Files: {r['files']}  With transcript: {r['with_text']}  Missing: {r['missing']}  "
+                f"Usable speech: {r['usable']}"
+            )
+            if r["legacy_keys"]:
+                detail.append(f"Legacy keys (e.g. '.0b2' suffix, auto-normalized on next run): {r['legacy_keys']}")
+            if r["underscores"]:
+                detail.append(f"Transcripts containing '_' (auto-cleaned on next run): {r['underscores']}")
+            if r["dup_ids"]:
+                detail.append(f"Files sharing an audio id (collisions): {r['dup_ids']}")
+                detail.extend(f"{k}: {' | '.join(names)}" for k, names in r["dup_detail"][:5])
+            if r["orphans"]:
+                detail.append(
+                    f"Transcripts matching no audio file: {len(r['orphans'])}, e.g. {', '.join(r['orphans'][:5])}"
+                )
+        table.append([r["character"], r["status"], "; ".join(detail)])
+    if table:
+        print(render_table(table, ("character", "status", "detail")))
     bad = [r["character"] for r in rows if r["status"] not in ("OK", "NO SOURCES")]
     print(f"\nNeed attention: {', '.join(bad) if bad else 'none'}")

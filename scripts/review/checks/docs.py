@@ -248,9 +248,16 @@ def print_word_counts(files: list[Path]) -> int:
     """The over-budget documents, longest first."""
     rows = word_rows(files)
     over = sum(1 for *_, exceeded in rows if exceeded)
-    print(f"{'words':>6} {'budget':>6}  {'mark':6}  document")
-    for words, budget, relative, exceeded in rows:
-        print(f"{words:6d} {budget:6d}  {'over' if exceeded else '':6}  {relative}")
+    if rows:
+        print(
+            render_table(
+                [
+                    [str(words), str(budget), "over" if exceeded else "", relative]
+                    for words, budget, relative, exceeded in rows
+                ],
+                ("words", "budget", "mark", "document"),
+            )
+        )
     print(f"{len(rows)} documents, {over} over budget")
     return int(bool(over))
 

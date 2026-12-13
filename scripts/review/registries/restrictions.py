@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.tables import render_table
 
 RESTRICTIONS = Path(".agents/RESTRICTIONS.md")
 FAILURES = Path(".agents/FAILURES.md")
@@ -78,8 +79,9 @@ def print_tables(path: Path, start: int = 1) -> int:
 def print_harness(start: int = 1) -> int:
     """The harness pages' rule bullets as they are written, since their prose is already the owner."""
     printed = start - 1
+    lines: list[str] = []
     for page in HARNESS_PAGES:
-        print(f"\n### {page.stem.replace('-', ' ').title()} ({page.as_posix()})")
+        lines.append(f"### {page.stem.replace('-', ' ').title()} ({page.as_posix()})")
         rules = [
             line.removeprefix("- ")
             for line in (project_cfg.BASE_DIR / page).read_text(encoding="utf-8-sig").splitlines()
@@ -87,7 +89,9 @@ def print_harness(start: int = 1) -> int:
         ]
         for rule in rules:
             printed += 1
-            print(f"{printed:2}. {rule}")
+            lines.append(f"{printed:2}. {rule}")
+    if lines:
+        print(render_table([[line] for line in lines], ("harness rules",)))
     return printed - start + 1
 
 

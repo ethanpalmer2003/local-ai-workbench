@@ -33,6 +33,7 @@ from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartC
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared import consent
+from scripts.shared.progress import progress
 from scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare import (
     BUILDS,
     SERVER_BACKENDS,
@@ -250,9 +251,8 @@ def run_case(
                 monitor.stage = "startup"
                 wait_for_health(PORT, process)
                 result["startup_s"] = time.perf_counter() - started
-                for stage in ("warmup", "request"):
+                for stage in progress(("warmup", "request"), "stage"):
                     monitor.stage = stage
-                    print(f"[OK] CPU expert layers {layers}: {stage}", flush=True)
                     result[stage] = (
                         measure(timeout, run.artifacts / f"{label}-{stage}.wav")
                         if stage == "warmup"

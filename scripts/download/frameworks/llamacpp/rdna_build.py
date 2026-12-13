@@ -18,6 +18,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config.trash import archive_path
 from scripts.download.frameworks.llamacpp import rdna_release
+from scripts.shared.progress import progress
 from scripts.shared.tables import render_table
 
 
@@ -171,13 +172,16 @@ def setup_rdna_source(
     patches_to_apply = []
 
     if explicit_patches:
+        unmatched: list[str] = []
         for ep in explicit_patches:
             matches = [p for p in all_patches if ep in p.name]
             if matches:
                 patches_to_apply.extend(matches)
             else:
-                print(f"Warning: No patch found matching '{ep}'")
+                unmatched.append(ep)
         patches_to_apply = sorted(set(patches_to_apply))
+        if unmatched:
+            print(render_table([[name] for name in unmatched], ("no patch found matching",)))
         print(f"Applying {len(patches_to_apply)} explicitly-requested patch(es)")
     else:
         patches_to_apply = all_patches
@@ -187,8 +191,7 @@ def setup_rdna_source(
     applied = apply_patch_files(src_dir, patches_to_apply, label="rdna-boosts", skipped=skipped)
     print(f"Applied {applied}/{len(patches_to_apply)} rdna-boosts patch(es)")
 
-    for pr in extra_prs:
-        print(f"Layering extra PR {pr.repo}#{pr.number}")
+    for pr in progress(extra_prs, "extra PR"):
         pr_repo_url = f"https://github.com/{pr.repo}.git"
         local_branch = f"pr-{pr.repo.replace('/', '-')}-{pr.number}"
         run_git(["fetch", pr_repo_url, f"pull/{pr.number}/head:{local_branch}"], cwd=src_dir)

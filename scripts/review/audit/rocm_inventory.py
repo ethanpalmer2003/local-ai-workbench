@@ -13,6 +13,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.sizes import human_size
+from scripts.shared.tables import render_table
 
 AMD_ROOT = project_cfg.AMD_ROCM_PROGRAM_ROOT
 MARKERS = ("amdhip64.dll", "amdhip64_7.dll", "hipblas.dll", "hipblaslt.dll", "libhipblaslt.dll", "rocblas.dll")
@@ -182,11 +183,23 @@ def inventory(roots: list[Path], known: dict[Path, str] | None = None, sizes: bo
 
 
 def _print(rows: list[Install]) -> None:
-    print(f"{'root':<68} {'kind':<14} {'version':<10} {'size':>9} {'files':>7} {'path':<6} used by")
-    for row in rows:
+    if rows:
         print(
-            f"{row.root:<68} {row.kind:<14} {row.version:<10} {row.size:>9} {row.files:>7} "
-            f"{'yes' if row.on_path else '-':<6} {row.used_by or '-'}"
+            render_table(
+                [
+                    [
+                        row.root,
+                        row.kind,
+                        row.version,
+                        row.size,
+                        str(row.files),
+                        "yes" if row.on_path else "-",
+                        row.used_by or "-",
+                    ]
+                    for row in rows
+                ],
+                ("root", "kind", "version", "size", "files", "path", "used by"),
+            )
         )
     total = sum(row.size_bytes for row in rows)
     referenced = [row for row in rows if row.used_by]

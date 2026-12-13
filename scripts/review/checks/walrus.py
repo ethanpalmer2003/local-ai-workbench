@@ -16,6 +16,7 @@ from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
 from scripts.review.section_output import emit_findings
 from scripts.shared.paths import display_path
+from scripts.shared.tables import render_table
 
 COMPREHENSIONS = ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
 BANNED = "inside a comprehension"
@@ -79,8 +80,12 @@ def main(argv: list[str] | None = None) -> int:
     files = check_targets(args.paths, (".py",))
     if args.census:
         counts = contexts(files)
-        for kind, count in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
-            print(f"[COUNT] {count:5d}  {kind}")
+        print(
+            render_table(
+                [[kind, str(count)] for kind, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))],
+                ("kind", "count"),
+            )
+        )
         print(f"[OK] Walrus: {sum(counts.values())} in {len(counts)} shapes")
         return 0
     found = [issue for path in files for issue in issues(path)]

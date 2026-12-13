@@ -37,6 +37,7 @@ from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 from scripts.launchers.shared.media.audio import decode_audio
 from scripts.launchers.shared.transport.multipart import audio_upload
 from scripts.shared import consent
+from scripts.shared.progress import progress
 
 # speech-rate plausibility bands, in characters per second
 Bands = dict[str, tuple[float, float]]
@@ -565,8 +566,7 @@ def main(argv: list[str] | None = None) -> int:
     started = time.perf_counter()
     results = []
     selected = BACKENDS if args.backend == "all" else DEFAULT_BACKENDS if args.backend == "default" else (args.backend,)
-    for backend in selected:
-        print(f"[INFO] measuring {backend}", flush=True)
+    for backend in progress(selected, "measuring"):
         results.append(measure(backend, weights, paths, options, clips))
     report = {
         "name": "language practice comparison",

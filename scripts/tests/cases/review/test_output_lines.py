@@ -103,10 +103,64 @@ class OutputLines(unittest.TestCase):
                 code = output_lines.main([str(path)])
         return code, printed.getvalue()
 
+    def _progress(self, source: str) -> list[int]:
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            return output_lines.progress_sites(path)
+
+    def test_an_announce_print_before_the_work_is_progress(self):
+        source = "def run(rows):\n    for row in rows:\n        print(f'[CASE] {row}')\n        subprocess.run(row)\n"
+        self.assertEqual(self._progress(source), [3])
+
+    def test_an_enumerated_announce_is_still_progress(self):
+        source = (
+            "def run(rows):\n"
+            "    for index, row in enumerate(rows, 1):\n"
+            "        print(f'{index}/{len(rows)} {row}')\n"
+            "        subprocess.run(row)\n"
+        )
+        self.assertEqual(self._progress(source), [3])
+
+    def test_a_result_print_after_the_work_is_not_progress(self):
+        source = (
+            "def run(rows):\n"
+            "    for row in rows:\n"
+            "        seconds = measure(row)\n"
+            "        print(f'{row}: {seconds:.1f}')\n"
+        )
+        self.assertEqual(self._progress(source), [])
+
+    def test_a_conditional_warning_after_the_work_is_not_progress(self):
+        source = (
+            "def run(rows):\n"
+            "    for row in rows:\n"
+            "        size = measure(row)\n"
+            "        if size > 10:\n"
+            "            print(f'[WARN] {row} is expensive')\n"
+        )
+        self.assertEqual(self._progress(source), [])
+
+    def test_a_passthrough_of_producer_lines_is_not_progress(self):
+        source = "def show(text):\n    for line in visible_lines(text):\n        print(line)\n"
+        self.assertEqual(self._progress(source), [])
+
+    def test_an_announce_inside_a_progress_loop_still_flags(self):
+        source = (
+            "def run(rows):\n    for row in progress(rows, 'case'):\n        print(row)\n        subprocess.run(row)\n"
+        )
+        self.assertEqual(self._progress(source), [3])
+
     def test_the_check_fails_on_a_plain_printed_list(self):
         code, printed = self._main_code('def show(rows):\n    print("\\n".join(str(r) for r in rows))\n')
         self.assertEqual(code, 1)
         self.assertIn("plain printed list", printed)
+
+    def test_the_check_fails_on_a_progress_print(self):
+        source = "def run(rows):\n    for row in rows:\n        print(f'[CASE] {row}')\n        subprocess.run(row)\n"
+        code, printed = self._main_code(source)
+        self.assertEqual(code, 1)
+        self.assertIn("progress print", printed)
 
     def test_the_check_passes_a_table_print(self):
         code, _printed = self._main_code("def show(rows):\n    print(render_table(rows, columns))\n")

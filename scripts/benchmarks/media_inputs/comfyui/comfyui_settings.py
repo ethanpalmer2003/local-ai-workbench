@@ -10,6 +10,7 @@ from scripts.benchmarks.shared.paths import BenchmarkPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.config import project_config as project_cfg
 from scripts.shared import consent
+from scripts.shared.progress import progress
 from scripts.shared.timing import timed
 
 
@@ -131,8 +132,7 @@ def main() -> None:
     with report_run(paths, "ComfyUI setting screen", "probes", settings=vars(args)) as report:
         print(f"[OUTPUT] {paths.root}", flush=True)
         print(f"[PLAN] {len(plan)} fresh servers; {len(plan) * args.repeat} clips; original VAE only", flush=True)
-        for index, (name, command) in enumerate(plan, 1):
-            print(f"[CASE] {index}/{len(plan)} {name}", flush=True)
+        for _name, command in progress(plan, "case"):
             subprocess.run(command, cwd=project_cfg.BASE_DIR, check=True)
         if args.dry_run:
             report.status = "dry-run"

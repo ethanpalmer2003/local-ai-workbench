@@ -34,6 +34,7 @@ from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.strata import strata_pi
 from scripts.shared import consent
+from scripts.shared.progress import progress
 from scripts.shared.wait import http_ready, wait_ready
 
 WARMUP = "Describe a red ball in one sentence."
@@ -394,8 +395,7 @@ def main() -> None:
             ],
         },
     ) as report:
-        for name in order:
-            print(f"[ARM] {name}", flush=True)
+        for name in progress(order, "arm"):
             result, config = arms[name](output, args)
             report.results.append({"arm": name, **result, "config": config})
             report.save(output)

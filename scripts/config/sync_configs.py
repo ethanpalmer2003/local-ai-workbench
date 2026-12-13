@@ -10,6 +10,8 @@ from scripts.config.audiocpp import server
 from scripts.config.coding_agent.pi import packages
 from scripts.config.comfyui import workflow_overrides
 from scripts.config.trash import archive_path, trash_root
+from scripts.shared.progress import progress
+from scripts.shared.tables import render_table
 
 NODE_NAME = "ltx-prompt-cache"
 NODE_SOURCE = "ltx_prompt_cache.py"
@@ -87,11 +89,16 @@ def _sync_workflow_files(files: dict[Path, bytes], apply: bool) -> list[Path]:
 
 def _retire_workflows(retired: list[Path], apply: bool) -> list[Path]:
     changed = []
-    for target in retired:
+    for target in progress(retired, "retiring workflow"):
         changed.append(target)
-        print(f"{'RETIRE' if apply else 'WOULD RETIRE'} {target}")
         if apply:
             archive_path(target, project_cfg.COMFYUI_ROCM_DIR)
+    if changed:
+        print(
+            render_table(
+                [["RETIRE" if apply else "WOULD RETIRE", str(target)] for target in changed], ("action", "path")
+            )
+        )
     return changed
 
 

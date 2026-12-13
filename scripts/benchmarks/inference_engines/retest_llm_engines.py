@@ -12,6 +12,7 @@ from pathlib import Path
 from scripts.benchmarks.inference_engines import loom_probe
 from scripts.benchmarks.shared.paths import dated_run
 from scripts.config import project_config as project_cfg
+from scripts.shared.progress import progress
 
 BASE = project_cfg.BASE_DIR
 
@@ -165,8 +166,7 @@ def run(kind: str) -> int:
     report: dict[str, object] = {"set": kind, "started": time.time(), "results": []}
     results: list[dict[str, object]] = []
     recorded = time.strftime("%Y-%m-%d")
-    for retest in retests:
-        print(f"\n=== {retest.label} ===", flush=True)
+    for retest in progress(retests, "retest"):
         result = _run_loom(retest, run_dir) if retest.probe == "loom" else _run_command(retest, run_dir)
         # a verdict without its date reads as current later. The doc row quotes this one
         result["recorded"] = recorded

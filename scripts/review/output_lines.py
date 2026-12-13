@@ -14,6 +14,13 @@ width-padded fields so the columns line up) or grouped (built with `groupby`/`de
 loops, or a join over `.items()`). A print beside real work in a loop is progress, not a listing, and
 stays exempt. Listings that are neither fail the check: a print is one line, or it renders through a
 table, grouped by category where the list has categories.
+
+Progress is a bar, not a print per item. A print inside a finite work loop that references only the
+loop target, its index, the iterable, or the enclosing parameters announces progress and fails the
+check: wrap the loop in `scripts.shared.progress.progress` instead. A print interpolating a value
+the loop body computed is a result and stays a print, as does a passthrough of a producer call's
+lines (a log tail streams in its own order). While loops are unbounded waits, not progress over a
+total, and stay exempt.
 """
 
 import argparse
@@ -166,7 +173,7 @@ def _listing_loop(node: ast.For | ast.AsyncFor) -> bool:
     A loop over a call streams its producer's lines live (a subprocess tail, visible output), so
     delaying them into a table would hide the stream. That shape stays exempt.
     """
-    if not node.body or isinstance(node.iter, ast.Call):
+    if not node.body or (isinstance(node.iter, ast.Call) and _call_name(node.iter) not in FINITE_CALLS):
         return False
     for statement in node.body:
         if isinstance(statement, ast.Assign):
@@ -287,6 +294,114 @@ def plain_listings(paths: list[Path]) -> list[str]:
     return found
 
 
+FINITE_CALLS = ("enumerate", "range", "progress", "sorted", "reversed")
+
+
+def _names_in(node: ast.AST) -> set[str]:
+    """Every name a subtree references."""
+    return {part.id for part in ast.walk(node) if isinstance(part, ast.Name)}
+
+
+def _referenced(call: ast.Call) -> set[str]:
+    """Names a print call reads, excluding the functions it invokes (`len`, `str`, `print` itself)."""
+    called = {part.func.id for part in ast.walk(call) if isinstance(part, ast.Call) and isinstance(part.func, ast.Name)}
+    return _names_in(call) - called
+
+
+def _is_work_loop(node: ast.For | ast.AsyncFor) -> bool:
+    """A finite loop over a named collection whose body does work beyond printing and accumulating.
+
+    A loop over a producer call streams its lines live (a subprocess tail, visible output). Only a
+    call that wraps a finite collection (`enumerate`, `range`, `progress`, `sorted`) still counts.
+    The iterable's own call is not work: `sorted(targets)` sorts once, before the loop starts.
+    """
+    if isinstance(node.iter, ast.Call) and _call_name(node.iter) not in FINITE_CALLS:
+        return False
+    calls: set[str] = set()
+    for statement in node.body:
+        calls.update(_work_calls(statement))
+    return bool(calls - {"append", "extend"})
+
+
+def _work_calls(node: ast.AST) -> set[str]:
+    """Call names in a subtree outside print calls: a `len()` inside a print announces nothing."""
+    found: set[str] = set()
+    stack = [node]
+    while stack:
+        part = stack.pop()
+        if isinstance(part, ast.Call) and _call_name(part) == "print":
+            continue
+        if isinstance(part, ast.Call):
+            found.add(_call_name(part))
+        stack.extend(ast.iter_child_nodes(part))
+    return found
+
+
+def _has_work(statement: ast.stmt) -> bool:
+    """Whether one loop-body statement calls anything beyond print and list accumulation."""
+    return bool(_work_calls(statement) - {"append", "extend"})
+
+
+def _function_params(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Every parameter name a function binds, including *args and **kwargs."""
+    params = {arg.arg for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)}
+    if node.args.vararg:
+        params.add(node.args.vararg.arg)
+    if node.args.kwarg:
+        params.add(node.args.kwarg.arg)
+    return params
+
+
+def _visit_progress(node: ast.AST, params: set[str], sites: list[int]) -> None:
+    """Record announce prints in one subtree.
+
+    An announce is a direct loop-body print, before the loop's first work statement, referencing
+    only the loop target, its index, the iterable, or the enclosing parameters. A print after the
+    work, or inside a conditional, reports a result or a condition and stays a print.
+    """
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        for statement in node.body:
+            _visit_progress(statement, params | _function_params(node), sites)
+        return
+    if isinstance(node, (ast.For, ast.AsyncFor)) and _is_work_loop(node):
+        allowed = _names_in(node.target) | _names_in(node.iter) | params
+        for statement in node.body:
+            if _has_work(statement):
+                break
+            if (
+                isinstance(statement, ast.Expr)
+                and isinstance(statement.value, ast.Call)
+                and _call_name(statement.value) == "print"
+                and _referenced(statement.value) <= allowed
+            ):
+                sites.append(statement.value.lineno)
+        for statement in (*node.body, *node.orelse):
+            _visit_progress(statement, params, sites)
+        return
+    for child in ast.iter_child_nodes(node):
+        _visit_progress(child, params, sites)
+
+
+def progress_sites(path: Path) -> list[int]:
+    """Line numbers of progress announce prints in one file: work-loop prints naming only the loop."""
+    tree = _tree(path)
+    if tree is None:
+        return []
+    sites: list[int] = []
+    for statement in tree.body:
+        _visit_progress(statement, set(), sites)
+    return sites
+
+
+def progress_prints(paths: list[Path]) -> list[str]:
+    """Every progress announce print, for conversion to a progress bar."""
+    found = []
+    for path in paths:
+        for line in progress_sites(path):
+            found.append(f"{display_path(path)}:{line}: progress print in a work loop; wrap the loop in progress()")
+    return found
+
+
 def census(paths: list[Path]) -> Counter[int]:
     """How many prints emit each number of content lines."""
     counts: Counter[int] = Counter()
@@ -308,8 +423,16 @@ def main(argv: list[str] | None = None) -> int:
     files = check_targets(args.paths, (".py",))
     if args.lists:
         counts = listings(files)
-        print(render_table([[kind, str(counts[kind])] for kind in ("table", "grouped", "plain")], ("kind", "count")))
+        progress = progress_prints(files)
+        print(
+            render_table(
+                [[kind, str(counts[kind])] for kind in ("table", "grouped", "plain")]
+                + [["progress", str(len(progress))]],
+                ("kind", "count"),
+            )
+        )
         emit_findings(plain_listings(files)[:MAX_REPORTED])
+        emit_findings(progress[:MAX_REPORTED])
         print(f"[OK] Output: {sum(counts.values())} printed list(s) in {len(files)} files (report-only)")
         return 0
     if args.census:
@@ -319,12 +442,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     found = [issue for path in files for issue in issues(path)]
     plain = plain_listings(files)
-    if not found and not plain:
+    progress = progress_prints(files)
+    if not found and not plain and not progress:
         print(f"[OK] Output: {len(files)} files, every print is one line or a table")
         return 0
     emit_findings(found[:MAX_REPORTED])
     emit_findings(plain[:MAX_REPORTED])
-    print(f"[FAIL] Output: {len(found)} multi-line print(s), {len(plain)} plain printed list(s) in {len(files)} files")
+    emit_findings(progress[:MAX_REPORTED])
+    print(
+        f"[FAIL] Output: {len(found)} multi-line print(s), {len(plain)} plain printed list(s), "
+        f"{len(progress)} progress print(s) in {len(files)} files"
+    )
     return 1
 
 

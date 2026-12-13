@@ -18,6 +18,7 @@ from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.config.shared import contexts
 from scripts.shared import consent
+from scripts.shared.tables import render_table
 
 __all__ = ["build_parser", "context_from_models", "grade", "repo_context", "run_agent"]
 
@@ -48,8 +49,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.list:
-        for name, bug in sorted(BUGS.items()):
-            print(f"{name}: {bug.summary}")
+        print(render_table([[name, bug.summary] for name, bug in sorted(BUGS.items())], ("bug", "summary")))
         return
     if not args.prepare_only and (not args.base_url or not args.model):
         parser.error("--base-url and --model are required unless --prepare-only or --list is used")

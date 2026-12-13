@@ -20,6 +20,7 @@ from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
 from scripts.launchers import launcher_config as cfg
 from scripts.review.registries import entry_points
+from scripts.review.section_output import emit_findings
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.native_suites import SUITES
 from scripts.tools.reporting import capability_matrix
@@ -195,8 +196,9 @@ def main(argv: list[str] | None = None) -> int:
         owners = f"{known[left].owner} vs {known[right].owner}"
         print(f"[FAIL] {left} <-> {right} share {sorted(shared)} ({owners})")
         status = 1
-    for family in sorted(index_drift(known)):
-        print(f"[FAIL] family drift: {family} is in the code registry or the index, not both")
+    families = sorted(index_drift(known))
+    emit_findings([f"family drift: {family} is in the code registry or the index, not both" for family in families])
+    if families:
         status = 1
     if status:
         print("[NEXT] record an intended overlap in taxonomies.KNOWN_OVERLAPS, or rename one side")

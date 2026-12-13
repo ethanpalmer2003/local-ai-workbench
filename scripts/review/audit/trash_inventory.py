@@ -13,6 +13,7 @@ from pathlib import Path
 
 from scripts.config import trash
 from scripts.shared.sizes import human_size
+from scripts.shared.tables import render_table
 from scripts.tools.maintenance import cleanup, state_cleanup
 
 
@@ -108,12 +109,12 @@ def _print(rows: list[Entry]) -> None:
     if not rows:
         print("Trash is empty.")
         return
-    print(f"{'day':<12} {'entry':<44} {'size':>9} {'deletes':<10} {'source':<50} reason")
-    for row in rows:
-        print(
-            f"{row.day:<12} {row.entry[:44]:<44} {row.size:>9} {row.deletes:<10} "
-            f"{row.source[:50]:<50} {row.reason or '-'}"
+    print(
+        render_table(
+            [[row.day, row.entry, row.size, row.deletes, row.source, row.reason or "-"] for row in rows],
+            ("day", "entry", "size", "deletes", "source", "reason"),
         )
+    )
     total = sum(row.size_bytes for row in rows)
     days = sorted({row.day for row in rows})
     oldest = min((row.deletes for row in rows), default="-")

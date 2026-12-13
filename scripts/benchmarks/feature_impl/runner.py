@@ -19,6 +19,7 @@ from scripts.benchmarks.shared.paths import BenchmarkPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.config.shared import contexts
 from scripts.shared import consent
+from scripts.shared.tables import render_table
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -42,8 +43,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.list:
-        for name, case in sorted(CASES.items()):
-            print(f"{name}: {case.summary}")
+        print(render_table([[name, case.summary] for name, case in sorted(CASES.items())], ("case", "summary")))
         return
     if not args.prepare_only and (not args.base_url or not args.model):
         parser.error("--base-url and --model are required unless --prepare-only or --list is used")

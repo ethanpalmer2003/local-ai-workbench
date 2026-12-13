@@ -18,6 +18,7 @@ from scripts.config.models.catalog import MODELS as MODELS
 from scripts.config.models.types import ModelDownload as ModelDownload
 from scripts.download.models.hub_sources import parse_url
 from scripts.download.models.transfer import file_digest
+from scripts.shared.tables import render_table
 
 RELEASE = re.compile(r"^(?P<stem>.+?)-v(?P<version>\d+(?:\.\d+)*)(?:-GGUF)?$")
 FILE_VERSION = re.compile(r"-v(\d+(?:\.\d+)*)(?=[-_.])", re.IGNORECASE)
@@ -148,9 +149,13 @@ def check(model: ModelDownload, api: Hub, verify: bool = False) -> Row:
 
 
 def _print(rows: list[Row]) -> None:
-    print(f"{'entry':<52} {'source':<12} {'installed':>10} {'upstream':>10}  newer")
-    for row in rows:
-        print(f"{row.label:<52} {row.source:<12} {row.installed:>10} {row.upstream:>10}  {row.newer or '-'}")
+    if rows:
+        print(
+            render_table(
+                [[row.label, row.source, row.installed, row.upstream, row.newer or "-"] for row in rows],
+                ("entry", "source", "installed", "upstream", "newer"),
+            )
+        )
     missing = [row for row in rows if row.source in {"missing", "unreachable"}]
     changed = [row for row in rows if row.source == "changed"]
     hints = [row for row in rows if row.newer]

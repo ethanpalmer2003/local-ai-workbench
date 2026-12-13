@@ -411,8 +411,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.census:
         census = default_census(targets)
-        for kind, count in sorted(census.items(), key=lambda item: (-item[1], item[0])):
-            print(f"[COUNT] {count:5d}  {kind}")
+        print(
+            render_table(
+                [[kind, str(count)] for kind, count in sorted(census.items(), key=lambda item: (-item[1], item[0]))],
+                ("kind", "count"),
+            )
+        )
         print(f"[OK] Defaults: {sum(census.values())} in {len(census)} categories")
         return 0
     over = findings(targets)
