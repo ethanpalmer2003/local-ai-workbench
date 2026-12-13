@@ -93,12 +93,9 @@ ALL: dict[str, str] = {
     "scripts.tools.reporting.yaml_table": "report",
 }
 
-ROOTS = (
-    project_cfg.SCRIPTS_DIR / "tools",
-    project_cfg.SCRIPTS_DIR / "review",
-    project_cfg.SCRIPTS_DIR / "review" / "registries",
-    project_cfg.SCRIPTS_DIR / "review" / "checks",
-)
+# the review root already covers its registries and checks subtrees. Listing them again would
+#   spell segments that a folder rename then has to hunt down in every consumer
+ROOTS = (project_cfg.TOOLS_DIR, project_cfg.REVIEW_DIR)
 
 KINDS = ("report", "check", "generate", "act")
 

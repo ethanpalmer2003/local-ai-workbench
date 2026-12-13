@@ -31,7 +31,7 @@ SINGLE_FILE_LAYOUTS = (".agents/skills/",)
 WARN_FILE_LINES = 600
 MAX_FILE_LINES = 800
 # the files already over the cap when the rule landed, with the length that allowed them. Growth fails
-FILE_BASELINE = project_cfg.SCRIPTS_DIR / "review" / "registries" / "file-length-baseline.json"
+FILE_BASELINE = project_cfg.FILE_LENGTH_BASELINE
 
 
 def load_file_baseline() -> dict[str, int]:
@@ -50,7 +50,7 @@ def save_file_baseline(rows: list[BaselineRow]) -> None:
 
 # function size is reported for context. The one gate is ruff's McCabe complexity
 LARGEST_FUNCTIONS = 20
-DEBT_DOC = project_cfg.SCRIPTS_DIR / "review" / "registries" / "GENERATED-COMPLEXITY-DEBT.md"
+DEBT_DOC = project_cfg.GENERATED_COMPLEXITY_DEBT_PAGE
 DEBT_PREAMBLE = (
     "# McCabe debt",
     "",

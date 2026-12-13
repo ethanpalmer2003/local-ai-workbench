@@ -33,7 +33,7 @@ class EntryPointTests(unittest.TestCase):
             self.assertIn(module, text)
 
     def test_the_reporters_page_is_current(self):
-        page = project_cfg.BASE_DIR / "scripts/review/registries/GENERATED-REPORTERS.md"
+        page = project_cfg.GENERATED_REPORTERS_PAGE
         self.assertEqual(page.read_text(encoding="utf-8"), entry_points.reporters_page())
 
 

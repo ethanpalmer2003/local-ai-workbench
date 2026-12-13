@@ -177,7 +177,8 @@ def render_checks() -> str:
         if module == "scripts.review":
             return "../__main__.py"
         target = module.replace(".", "/") + ".py"
-        return posixpath.relpath(target, start="scripts/review/registries")
+        start = project_cfg.REGISTRIES_DIR.relative_to(project_cfg.BASE_DIR).as_posix()
+        return posixpath.relpath(target, start=start)
 
     rows = [[f"[{entry.module}]({source(entry.module)})", entry.summary] for entry in entry_points.entries("check")]
     return "\n".join(

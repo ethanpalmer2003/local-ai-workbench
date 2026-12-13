@@ -14,7 +14,7 @@ from scripts.review.audit import inventory_code
 from scripts.review.checks import annotations as annotation_check
 from scripts.review.checks import bare_any, line_length, owned_tokens
 
-DUPLICATE_BASELINE = project_cfg.SCRIPTS_DIR / "review" / "registries" / "duplicate-baseline.json"
+DUPLICATE_BASELINE = project_cfg.DUPLICATE_BASELINE
 
 
 def duplicate_baseline() -> tuple[int, int]:

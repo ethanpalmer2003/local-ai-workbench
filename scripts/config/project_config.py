@@ -51,8 +51,16 @@ GENERATED_DIR = STATE_DIR / "generated"
 LOGS_DIR = Path(os.environ.get("AI_LOGS_DIR") or STATE_DIR / "logs")
 CACHE_DIR = STATE_DIR / "cache"
 TEST_CASES_DIR = TESTS_DIR / "cases"
+TOOLS_DIR = SCRIPTS_DIR / "tools"
+REVIEW_DIR = SCRIPTS_DIR / "review"
+REGISTRIES_DIR = REVIEW_DIR / "registries"
 GENERATED_TESTS_PAGE = TESTS_DIR / "GENERATED-TESTS.md"
-GENERATED_CHECKS_PAGE = SCRIPTS_DIR / "review" / "registries" / "GENERATED-CHECKS.md"
+GENERATED_CHECKS_PAGE = REGISTRIES_DIR / "GENERATED-CHECKS.md"
+GENERATED_REPORTERS_PAGE = REGISTRIES_DIR / "GENERATED-REPORTERS.md"
+GENERATED_COMPLEXITY_DEBT_PAGE = REGISTRIES_DIR / "GENERATED-COMPLEXITY-DEBT.md"
+DUPLICATE_BASELINE = REGISTRIES_DIR / "duplicate-baseline.json"
+SEMICOLON_BASELINE = REGISTRIES_DIR / "semicolon-baseline.json"
+FILE_LENGTH_BASELINE = REGISTRIES_DIR / "file-length-baseline.json"
 # the engine roster is a render of config/shared/inference_engines.yaml, kept beside the runner it documents
 GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
 # the capability matrix reads run evidence, so its page lives with the test notes it summarizes

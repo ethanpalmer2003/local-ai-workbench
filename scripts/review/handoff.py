@@ -41,7 +41,7 @@ STALE_DAYS = 7
 # the current bundle and the one it replaced. Anything older describes a tree nobody reads
 HANDOFF_KEEP = 2
 STALE_CHANGES = 25
-DUPLICATE_BASELINE = project_cfg.SCRIPTS_DIR / "review" / "registries" / "duplicate-baseline.json"
+DUPLICATE_BASELINE = project_cfg.DUPLICATE_BASELINE
 SIMILARITY_ROOT = project_cfg.GENERATED_DIR / "shared" / "similarity" / "code"
 # the stage runner titles its full-validation run, and its summary is the only record of that verdict
 VALIDATION_TITLE = "validate"

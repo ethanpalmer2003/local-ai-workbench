@@ -25,6 +25,7 @@ from scripts.tests.shared.native_suites import SUITES
 from scripts.tools.reporting import capability_matrix
 
 GROUPINGS_INDEX = project_cfg.BASE_DIR / "notes" / "GROUPINGS-INDEX.md"
+ENTRY_POINTS_OWNER = (project_cfg.REGISTRIES_DIR / "entry_points.py").relative_to(project_cfg.BASE_DIR).as_posix()
 
 
 @dataclass(frozen=True)
@@ -124,14 +125,9 @@ def build_taxonomies() -> dict[str, Taxonomy]:
             frozenset(row["engine"] for row in rows) | frozenset(ASR_FILE_PROFILES),
         ),
         "Entry-point kind": Taxonomy(
-            "Entry-point kind",
-            "entry",
-            "scripts/review/registries/entry_points.py",
-            frozenset(entry_points.ALL.values()),
+            "Entry-point kind", "entry", ENTRY_POINTS_OWNER, frozenset(entry_points.ALL.values())
         ),
-        "Entry point": Taxonomy(
-            "Entry point", "entry", "scripts/review/registries/entry_points.py", frozenset(entry_points.ALL)
-        ),
+        "Entry point": Taxonomy("Entry point", "entry", ENTRY_POINTS_OWNER, frozenset(entry_points.ALL)),
         "File set": Taxonomy(
             "File set", "entry", "scripts/shared/file_sets.py", frozenset({"maintained", "tracked", "text", "changed"})
         ),

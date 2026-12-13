@@ -24,7 +24,7 @@ from scripts.review.registries import text_files
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared import file_sets
 
-BASELINE = project_cfg.SCRIPTS_DIR / "review" / "registries" / "semicolon-baseline.json"
+BASELINE = project_cfg.SEMICOLON_BASELINE
 FENCE = re.compile(r"^\s{0,3}(```+|~~~+)")
 INLINE_CODE = re.compile(r"(`+)(.+?)\1")
 # the header of a generated file is a contract its reader and `docs.py` parse, so its separator stays
