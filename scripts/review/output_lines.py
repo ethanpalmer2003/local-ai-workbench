@@ -110,7 +110,11 @@ def _padded_fields(node: ast.AST) -> int:
         if isinstance(sub, ast.JoinedStr):
             for value in sub.values:
                 if isinstance(value, ast.FormattedValue) and value.format_spec is not None:
-                    spec = "".join(item.value for item in ast.walk(value.format_spec) if isinstance(item, ast.Constant))
+                    spec = "".join(
+                        item.value
+                        for item in ast.walk(value.format_spec)
+                        if isinstance(item, ast.Constant) and isinstance(item.value, str)
+                    )
                     if any(char.isdigit() for char in spec) and any(char in "<>^" for char in spec):
                         found += 1
     return found
