@@ -10,7 +10,11 @@ bat/browser/launch_workbench.bat
 ```
 
 The page is served on `WORKBENCH` in [launcher_config.py](../launcher_config.py), loopback only. Startup
-loads no model and starts no service.
+loads no model and starts no service. For an always-on dashboard, register logon autostart once with
+`bat/manage/manage_workbench_autostart.bat` (`.sh` on Linux) and remove it with the `_off` pair. The
+Services page shows what is active, how to load each thing (its batch file where one exists), checkboxes
+for multistart, and per-service controls. It is usable from a phone on the same machine's loopback
+browsers and same-host mobile access.
 
 ## Routes
 
@@ -21,6 +25,7 @@ loads no model and starts no service.
 | `/api/services` | configured endpoints, readiness, listener and PID |
 | `/api/actions` | owned processes, PIDs and the actions each service supports |
 | `POST /api/action` | one action: `{"service": "...", "action": "start"}` |
+| `POST /api/start-many` | start several managed services in order: `{"services": ["...", "..."]}` |
 | `/api/runs` | newest run folders under the configured evidence roots |
 | `/api/logs` | recent files under the log and generated roots |
 | `/api/log-tail?path=...&lines=...` | bounded tail of one allowlisted file |
@@ -42,8 +47,9 @@ Load and unload go to the service that owns the model:
 | `llamacpp` | not exposed. The raw server owns its model | stop the service |
 
 KoboldCpp, Strata and the speech practice page are not managed here. A configured service that is disabled
-for the all-stack launch still appears here so it can be started on demand. Only one action runs at a time,
-and a second request is refused.
+for the all-stack launch still appears here so it can be started on demand. Single actions and start-many
+batches run one request at a time, and a second request while one runs is refused. A batch starts its
+services sequentially in request order, and one failure is reported per service without stopping the rest.
 
 ## Boundaries
 

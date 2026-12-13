@@ -157,6 +157,24 @@ class WorkbenchActionTests(unittest.TestCase):
         self.assertEqual(post.call_args.args[1], "/v1/models/load")
         self.assertEqual(post.call_args.args[2], {"id": "tts"})
 
+    def test_start_many_starts_each_and_reports_failures(self):
+        def fake_start(service_id):
+            if service_id == "b":
+                raise RuntimeError("busy")
+            return {"id": service_id, "owned": True}
+
+        with patch.object(actions, "start", side_effect=fake_start) as start:
+            payload = actions.start_many(["a", "b", "a"])
+        self.assertEqual(start.call_count, 2)
+        self.assertEqual(payload["results"][0]["id"], "a")
+        self.assertTrue(payload["results"][0]["state"]["owned"])
+        self.assertEqual(payload["results"][1]["id"], "b")
+        self.assertIn("busy", payload["results"][1]["error"])
+
+    def test_start_many_refuses_an_empty_selection(self):
+        with self.assertRaisesRegex(ValueError, "No services selected"):
+            actions.start_many([])
+
     def test_perform_refuses_an_unknown_action(self):
         with self.assertRaises(ValueError):
             actions.perform("sdcpp", "restart")
@@ -216,3 +234,20 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(wrong_type.status_code, 400)
         self.assertEqual(listed.status_code, 200)
         self.assertIsInstance(listed.json(), list)
+
+    def test_start_many_route_starts_the_named_services(self):
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            with patch.object(server.actions, "start_many", return_value={"results": [{"id": "sdcpp"}]}) as start_many:
+                started = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
+                bad = requests.post(base + "/api/start-many", json={"services": "sdcpp"}, timeout=2)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(started.status_code, 200)
+        start_many.assert_called_once_with(["sdcpp"])
+        self.assertEqual(bad.status_code, 400)

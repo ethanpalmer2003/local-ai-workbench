@@ -173,6 +173,26 @@ def unload(service_id: str) -> dict[str, Any]:
     return _state(service_id)
 
 
+def start_many(service_ids: list[str]) -> dict[str, Any]:
+    """Start several managed services one after another. One failure does not stop the rest."""
+    selected = list(dict.fromkeys(service_ids))
+    if not selected:
+        raise ValueError("No services selected")
+    if not _action_lock.acquire(blocking=False):
+        raise BlockingIOError("Another workbench action is running")
+    try:
+        print(f"[workbench] start-many {','.join(selected)}", flush=True)
+        results: list[dict[str, Any]] = []
+        for service_id in selected:
+            try:
+                results.append({"id": service_id, "state": start(service_id)})
+            except Exception as error:
+                results.append({"id": service_id, "error": str(error)})
+        return {"results": results}
+    finally:
+        _action_lock.release()
+
+
 def perform(service_id: str, action: str) -> dict[str, Any]:
     """Run one allowlisted action. A second action while one runs is refused."""
     runners: dict[str, Callable[[str], dict[str, Any]]] = {"start": start, "stop": stop, "load": load, "unload": unload}

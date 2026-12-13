@@ -6,6 +6,7 @@ import mimetypes
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from typing import Any, cast
 from urllib.parse import parse_qs, urlsplit
 
 from scripts.launchers import launcher_config as cfg
@@ -45,11 +46,11 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlsplit(self.path)
-        if parsed.path != "/api/action":
+        if parsed.path not in ("/api/action", "/api/start-many"):
             send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
             return
         try:
-            self._action()
+            self._dispatch(parsed.path)
         except FileNotFoundError:
             send_json_error(self, 404, "File not found", "not_found")
         except (ValueError, KeyError, TypeError) as error:
@@ -61,7 +62,21 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         except (RuntimeError, OSError, TimeoutError) as error:
             send_json_error(self, 409, str(error), "action_error")
 
-    def _action(self) -> None:
+    def _dispatch(self, path: str) -> None:
+        body = self._json_body()
+        if path == "/api/start-many":
+            services = body.get("services")
+            if not isinstance(services, list) or not services or not all(isinstance(s, str) for s in services):
+                raise ValueError("Expected a non-empty services list")
+            payload = actions.start_many(services)
+        else:
+            service_id, action = body.get("service"), body.get("action")
+            if not isinstance(service_id, str) or not isinstance(action, str):
+                raise ValueError("Expected string service and action fields")
+            payload = actions.perform(service_id, action)
+        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+
+    def _json_body(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0") or 0)
         if length <= 0 or length > MAX_ACTION_BYTES:
             # the body is left unread, so do not reuse this connection
@@ -79,11 +94,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         body = json.loads(raw)
         if not isinstance(body, dict):
             raise ValueError("Expected a JSON object")
-        service_id, action = body.get("service"), body.get("action")
-        if not isinstance(service_id, str) or not isinstance(action, str):
-            raise ValueError("Expected string service and action fields")
-        payload = actions.perform(service_id, action)
-        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+        return cast(dict[str, Any], body)
 
     def _api(self, path: str, query: str) -> None:
         try:

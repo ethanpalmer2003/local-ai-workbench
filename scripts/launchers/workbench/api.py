@@ -77,6 +77,18 @@ class ServiceRow(TypedDict):
     ready: bool
     listening: bool
     pid: int | None
+    launch: str
+
+
+# How to load each service by hand when it is not started here. Empty means the workbench Start
+# button (via launch_all) is the way in because there is no dedicated batch for that service.
+SERVICE_BATS: dict[str, str] = {
+    "llamacpp": "bat/launch_llamacpp_pi_agent.bat",
+    "sdcpp": "bat/browser/launch_sdcpp.bat",
+    "koboldcpp": "bat/browser/launch_kobold.bat",
+    "practice": "bat/browser/launch_language.bat",
+    "strata": "bat/launch_strata_pi_agent.bat",
+}
 
 
 class RunRow(TypedDict):
@@ -166,6 +178,7 @@ def _service(
         "ready": http_ready(url, timeout=0.4),
         "listening": bool(pids),
         "pid": pids[0] if pids else None,
+        "launch": SERVICE_BATS.get(service_id, ""),
     }
 
 

@@ -411,6 +411,8 @@ BATCH_RUNS_ALONE = frozenset(
         "bat/models/sync_python_env.bat",
         "bat/browser/comfyui/comfyui_bootstrap.bat",
         "bat/browser/comfyui/launch_comfyui.bat",
+        "bat/manage/manage_workbench_autostart.bat",
+        "bat/manage/manage_workbench_autostart_off.bat",
     }
 )
 RUNNER_CALL = re.compile(r'call\s+"%~dp0[^"]*_run\.bat"', re.IGNORECASE)

@@ -32,4 +32,5 @@ export const api = {
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
   action: (service, action) => postJson('/api/action', { service, action }),
+  startMany: (services) => postJson('/api/start-many', { services }),
 };
