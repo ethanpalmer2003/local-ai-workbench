@@ -35,7 +35,20 @@ async function askToken() {
   return asking;
 }
 
+const cache = new Map();
+
+function ttlFor(path) {
+  if (path.startsWith('/api/log-tail')) return 0;
+  if (path.startsWith('/api/models')) return 60000;
+  if (path.startsWith('/api/services') || path.startsWith('/api/actions') || path === '/api/status') return 5000;
+  return 15000;
+}
+
 async function request(path, options = {}) {
+  const isGet = !options.method || options.method === 'GET';
+  const ttl = isGet ? ttlFor(path) : 0;
+  const hit = ttl > 0 ? cache.get(path) : null;
+  if (hit && Date.now() - hit.at < ttl) return hit.data;
   const send = () =>
     fetch(path, {
       ...options,
@@ -50,7 +63,13 @@ async function request(path, options = {}) {
     const text = await response.text();
     throw new Error(`${response.status} ${response.statusText}: ${text}`);
   }
-  return response.json();
+  const data = await response.json();
+  if (isGet) {
+    if (ttl > 0) cache.set(path, { at: Date.now(), data });
+  } else {
+    cache.clear();
+  }
+  return data;
 }
 
 function getJson(path) {

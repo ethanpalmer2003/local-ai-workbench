@@ -64,6 +64,29 @@ footer {
   padding: 16px 24px 28px;
   border-top: 1px solid var(--line);
 }
+#loadingbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 10;
+  background: var(--line);
+  overflow: hidden;
+}
+#loadingbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--focus);
+  animation: loadslide 1.1s ease-in-out infinite;
+}
+#loadingbar[hidden] { display: none; }
+@keyframes loadslide {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(270%); }
+}
 .muted { color: var(--dim); }
 .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-bottom: 14px; }

@@ -12,6 +12,7 @@ const tabs = [...document.querySelectorAll('#tabs button')];
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
 const refresh = document.getElementById('refresh');
+const loadingbar = document.getElementById('loadingbar');
 
 function currentView() {
   const name = location.hash.replace('#', '') || 'overview';
@@ -27,13 +28,19 @@ let renderSeq = 0;
 async function render(name = currentView()) {
   const seq = ++renderSeq;
   selectTab(name);
+  loadingbar.hidden = false;
+  const loading = document.createElement('p');
+  loading.className = 'muted';
+  loading.textContent = 'Loading...';
+  view.replaceChildren(loading);
   // Render into a detached holder and attach only if this render is still the current one.
   // Views fetch asynchronously, and a slow stale load must never overwrite the tab the user
-  // has since chosen (the previous view also stays visible instead of flashing blank).
+  // has since chosen. The loading bar and placeholder acknowledge the switch immediately.
   const holder = document.createElement('div');
   await views[name].render(holder);
   if (seq !== renderSeq) return;
   view.replaceChildren(...holder.childNodes);
+  loadingbar.hidden = true;
 }
 
 async function refreshConnection() {
