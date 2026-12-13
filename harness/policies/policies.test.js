@@ -78,7 +78,15 @@ test('full gate and suite commands are refused, section runs too', () => {
   assert.equal(fullRunRefusal(shell('python -m scripts.review.registries.gate_times')), '');
   assert.match(fullRunRefusal(shell('python -m scripts.review.checks.layout')), /pre-commit/);
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
-  assert.equal(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
+  assert.notEqual(fullRunRefusal(shell('pytest -q')), '');
+  assert.notEqual(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_a.py scripts/tests/cases/review/test_b.py -q')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m unittest discover -s scripts/tests')), '');
+  assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py -q')), '');
+  assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py::OutputLines::test_x -q')), '');
+  assert.equal(fullRunRefusal(shell('pytest scripts/tests/cases/review/test_output_lines.py -k untagged -q')), '');
+  assert.equal(fullRunRefusal(shell('pytest --version')), '');
+  assert.equal(fullRunRefusal(shell('git add -A && git commit -m "raw pytest breadth, unittest discover"')), '');
   assert.equal(fullRunRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
   assert.notEqual(destructiveGitRefusal({ tool: 'shell_command', input: { command: 'git reset --hard HEAD' } }), '');
   assert.notEqual(outputPipeRefusal({ tool: 'shell_command', input: { command: 'pytest | Select-Object -Last 5' } }), '');
