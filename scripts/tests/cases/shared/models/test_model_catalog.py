@@ -191,8 +191,8 @@ class ModelCatalogTests(unittest.TestCase):
                 self.assertRegex(model.sha256 or "", r"^[a-f0-9]{64}$")
             self.assertFalse(Path(model.destination).is_absolute())
             self.assertNotIn("..", Path(model.destination).parts)
-            if model.in_use:
-                self.assertIsNotNone(model.url)
+            if model.in_use and model.url is None:
+                self.assertRegex(model.sha256 or "", r"^[a-f0-9]{64}$")
 
     def test_inactive_listing_excludes_active_models(self):
         from dataclasses import replace

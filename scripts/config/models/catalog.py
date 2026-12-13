@@ -76,9 +76,10 @@ class DownloadFields(NamedTuple):
 def _download_fields(raw: dict[str, Any], label: str) -> DownloadFields:
     url = raw.get("url")
     in_use = bool(raw.get("in_use", False))
-    if in_use and not url:
-        raise ValueError(f"Active model has no download URL: {label}")
     sha256 = raw.get("sha256")
+    if in_use and not url and not sha256:
+        # A pinned sha256 stands in for a URL: manual downloads (unrecorded source) verify by hash.
+        raise ValueError(f"Active model has neither download URL nor SHA256: {label}")
     if sha256 is not None and not SHA256.match(str(sha256)):
         raise ValueError(f"Invalid SHA256 for {label}")
     roles = raw.get("roles") or []
