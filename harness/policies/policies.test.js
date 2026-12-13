@@ -19,7 +19,7 @@ import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrie
 // - a workspace spelled the way a checkout is portable: the policy reads its root from the caller, so a
 //   fixture must not depend on this machine's own path
 const WORKSPACE = 'D:/work/repo';
-const HEAVY = { roots: ['data', 'frameworks', 'trash'], trees: ['scripts/state', 'scripts/runs'] };
+const HEAVY = { roots: ['data', 'frameworks', 'trash'], trees: [] };
 
 test('a recursive shell scan of an ignored tree is refused', () => {
   assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\data -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local ignored tree');

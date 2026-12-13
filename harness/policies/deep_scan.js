@@ -13,9 +13,9 @@ export const REPEATING = ['.git', '.venv', 'node_modules', '__pycache__', '.ruff
 const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|-r\s+\S+\s+\.|\bfind\s+[^\s]+\s+-name|\bdu\s+-a/i;
 // - a call that names its root with one of these is bounded by that root, whatever the spelling
 const PATH_FLAG = /-path\b|-literalpath\b|--path\b/i;
-// - a recursion rooted here walks a heavy tree without spelling its name: `scripts` holds all three
-//   run-output trees, so a scan of the whole source tree is already a 60k-file walk; the checkout's own
-//   absolute root is added from the workspace the caller passes, so no machine path is spelled here
+// - a recursion rooted here walks a heavy tree without spelling its name: the whole source tree is
+//   already an unbounded walk, so a scan must name a subtree; the checkout's own absolute root is
+//   added from the workspace the caller passes, so no machine path is spelled here
 const RELATIVE_SCAN_ROOTS = ['\\.', 'scripts', 'scripts[\\\\/]tests', 'scripts[\\\\/]benchmarks'];
 
 /** One absolute path as a regex body: either separator, every literal escaped. */

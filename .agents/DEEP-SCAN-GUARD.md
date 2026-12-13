@@ -9,8 +9,9 @@ the next harness start, not the running one.
 ## What is excluded
 
 The names come from the ignore files that already decide what is local, read once when the plugin loads:
-`/data/`, `/frameworks/`, `/trash/`, `/.venv*/`, `/runs/benchmarks/`, `/.zed/`, `graphify-out/`,
-`__pycache__/`, `.ruff_cache/`, `state/` and `runs/tests/` (the last two inside `scripts/`). A folder named
+`/data/`, `/frameworks/`, `/trash/`, `/.venv*/`, `/runs/`, `/.zed/`, `graphify-out/`,
+`__pycache__/` and `.ruff_cache/` from the root ignore file, plus `__pycache__/` and `.ruff_cache/`
+inside `scripts/`. A folder named
 at the workspace root is heavy only there, which is why `scripts/download/frameworks` is readable source, while
 a cache that repeats inside packages (`.git`, `.venv*`, `node_modules`, `__pycache__`, `.ruff_cache`) is heavy
 wherever it appears. One hand-written list remains for that reason, and nothing else is copied.
@@ -20,7 +21,7 @@ wherever it appears. One hand-written list remains for that reason, and nothing 
 - A `pwsh` or `bash` call with a recursive flag (`-Recurse`, `-rec`, `--recursive`, `find ... -name`, `du -a`)
   that names one of those trees.
 - A recursive call rooted above them: the workspace root, `scripts`, `scripts/tests`, `scripts/benchmarks`
-  and the absolute forms of those, because `scripts` holds all three run-output trees.
+  and the absolute forms of those, because a scan of the whole source tree is unbounded work.
 - A recursive flag with no root at all (`Get-ChildItem -Recurse`, `grep -r pattern`), which starts at the
   working directory, the workspace root. Naming a root, with `-Path` or a path, is what makes a scan bounded.
 - A `glob` or `grep` whose `path` is inside one: both tools match at any depth, so naming the tree is

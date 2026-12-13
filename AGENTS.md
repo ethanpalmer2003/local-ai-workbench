@@ -43,7 +43,7 @@
 - [Folder rules](.agents/FOLDERS.md) own typed bindings, naming and the move checklist. Preserve model identity and shared assets through a move.
 - Preserve nonempty data by moving it to `<repo>/trash` and verify each resolved path first. Regenerable artifacts owned by [state cleanup](scripts/tools/maintenance/state_cleanup.py) are the only deletion exception. Empty files and directories may be deleted.
 - Preserve evidence a tracked decision cites and the newest run per capability case. Older unreferenced runs may move to trash.
-- Use uv. Interpreter and checks: [checks](.agents/CHECKS.md). Secrets are in `scripts/.env`, Hugging Face data in `data/huggingface/`.
+- Use uv. Interpreter and checks: [checks](.agents/CHECKS.md). Secrets are in `data/.env`, Hugging Face data in `data/huggingface/`.
 - Codex under [.agents/CODEX-HARNESS.md](.agents/CODEX-HARNESS.md): a command refusal is a hard stop. Report what must be allowed.
 - Harness behavior: [.agents/HARNESS.md](.agents/HARNESS.md) owns what holds under any harness, and [DeepSeek](.agents/DEEPSEEK-HARNESS.md) and [Codex](.agents/CODEX-HARNESS.md) keep their own mechanics.
 

@@ -75,7 +75,6 @@ Lint gates at the [McCabe limit](../../.agents/CODE.md). Anything above it is li
 ## Deliberately absent
 
 - Mutation testing.
-- Dead-code and duplicate-code detectors: `inventory_code.py` covers function bodies only.
 - Standalone `bandit`/`semgrep`. ruff `S` covers the common cases.
 - Markdown formatting `docs.py` enforces links, budgets, anchors and hygiene, and the doc tables are generated.
 - Import-boundary linting. Layering is convention.

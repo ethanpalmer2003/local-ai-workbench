@@ -8,15 +8,15 @@
 | Environment | `.venv/` at the repo root, from `uv sync` |
 | Model | `data/huggingface/models/` |
 | Download | `scripts/download/`: installers and their catalogs |
-| Editable config | `scripts/config/`. Model catalogs in `models/`, cross-component settings in `common/`, shared guides in `notes/` |
+| Editable config | `scripts/config/`. Model catalogs in `models/`, cross-component settings in `shared/`, shared guides in `notes/` |
 | Launcher | Component launchers live under `scripts/launchers/<component>/`. Shared helpers are grouped by purpose under `shared/`. Cross-backend readiness, diagnostics and GPU policy use `runtime/`. Role-wide plumbing stays at the launcher root. |
 | Cross-role helpers | `scripts/shared/` when a launcher, a benchmark and a test all call the same module. A helper one role owns stays with that role |
 | Repository tools | `scripts/tools/` |
 | Repository review checks | `scripts/review/` |
 | Test source / UI | `scripts/tests/cases/`, `scripts/tests/ui/` |
-| Benchmark source / new results | `scripts/benchmarks/`, `runs/benchmarks/` |
+| Benchmark source / new results | `scripts/benchmarks/`, `data/benchmarks/` |
 | Batch entry | `bat/update_frameworks.bat`. Routines group by role, with root batches and the indexed wrappers excepted |
-| App state | `state/` for app data, with new logs, caches and generated pages under `state/{logs,cache,generated}/` |
+| App state | `runs/state/` for app data, with new logs, caches and generated pages under `runs/state/{logs,cache,generated}/` |
 
 ## Local only
 
@@ -28,9 +28,9 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 | `frameworks/` | Installed engines and build outputs. Four nested git checkouts live inside it (`llamacpp/source`, `audiocpp/additions/source`, `avalon`, `comfyui/rocm`), each on its own branch |
 | `trash/` | Moved-out files. The only removal path for nonempty data |
 | `.venv/` | The interpreter |
-| `state/` | Logs, caches, generated reports, app state |
-| `runs/benchmarks/`, `runs/tests/` | Run evidence and temp workspaces. [`cleanup.py`](../scripts/tools/maintenance/cleanup.py) owns evidence layout and retention |
-| `scripts/.env` | Local credentials |
+| `runs/state/` | Logs, caches, generated reports, app state |
+| `data/benchmarks/`, `runs/tests/` | Run evidence and temp workspaces. [`cleanup.py`](../scripts/tools/maintenance/cleanup.py) owns evidence layout and retention |
+| `data/.env` | Local credentials |
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool caches live under `runs/state/cache/pytest` and `runs/state/cache/ruff` `__pycache__/` stays beside sources.
 - Outside the repo: `~/.cache/lemonade`, `~/.cache/qmd`, and `~/.cache/codebase-memory-mcp` hold tool caches and downloaded models. `~/.bun`, the npm global root, and `~/.local/bin` hold Bun, Pi, and indexer shims. Cleanup does not own them.

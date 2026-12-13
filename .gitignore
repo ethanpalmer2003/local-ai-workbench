@@ -15,7 +15,7 @@
 # the local overlay repo for this host's harness profile; see harness/README.md
 /harness/overlay/
 
-# The graph plugin needs this name at its canonical path; it is a junction into scripts/state/cache.
+# Graphify index output at its canonical path.
 /graphify-out/
 scripts/config/strata/.strata-mcp/
 # the Strata app owns this config and rewrites it (indent, .bak sibling) whenever it runs
