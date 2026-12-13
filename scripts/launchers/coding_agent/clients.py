@@ -82,30 +82,19 @@ STRATA_SERVICE = StrataStartupServiceSettings()
 
 
 LITTLECODER_CLIENT = SharedStartupRequestCodingClientSettings(
-    entry=project_cfg.FRAMEWORKS_DIR
-    / "coding_agent"
-    / "littlecoder"
-    / "node_modules"
-    / "little-coder"
-    / "bin"
-    / "little-coder.mjs",
+    entry=project_cfg.component("coding_agent/littlecoder").framework_dir
+    / "node_modules/little-coder/bin/little-coder.mjs",
     agent_dir=project_cfg.component("coding_agent/littlecoder").state_dir / "agent",
 )
 
 
 OHMYPI_CLIENT = SharedStartupRequestCodingClientSettings(
-    entry=project_cfg.FRAMEWORKS_DIR / "coding_agent" / "ohmypi" / "omp-windows-x64.exe",
+    entry=project_cfg.component("coding_agent/ohmypi").framework_dir / "omp-windows-x64.exe",
     agent_dir=project_cfg.component("coding_agent/ohmypi").state_dir / "agent",
 )
 NANOCODER_CLIENT = SharedStartupRequestCodingClientSettings(
-    entry=project_cfg.FRAMEWORKS_DIR
-    / "coding_agent"
-    / "nanocoder"
-    / "node_modules"
-    / "@nanocollective"
-    / "nanocoder"
-    / "dist"
-    / "cli.js",
+    entry=project_cfg.component("coding_agent/nanocoder").framework_dir
+    / "node_modules/@nanocollective/nanocoder/dist/cli.js",
     agent_dir=project_cfg.component("coding_agent/nanocoder").state_dir,
 )
 
@@ -122,7 +111,7 @@ NANOCODER_CLIENT = SharedStartupRequestCodingClientSettings(
 @dataclass
 class DeepseekStartupRequestClientSettings:
     home: Path = project_cfg.component("coding_agent/deepseek").state_dir
-    exe: Path = project_cfg.FRAMEWORKS_DIR / "coding_agent" / "deepseek" / "DeepSeek Harness.exe"
+    exe: Path = project_cfg.component("coding_agent/deepseek").framework_dir / "DeepSeek Harness.exe"
     profile: str = "desktop"
     route: str = "llamacpp"
     display_name: str = "llama.cpp (local)"

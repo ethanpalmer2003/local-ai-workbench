@@ -61,6 +61,7 @@ GENERATED_COMPLEXITY_DEBT_PAGE = REGISTRIES_DIR / "GENERATED-COMPLEXITY-DEBT.md"
 DUPLICATE_BASELINE = REGISTRIES_DIR / "duplicate-baseline.json"
 SEMICOLON_BASELINE = REGISTRIES_DIR / "semicolon-baseline.json"
 FILE_LENGTH_BASELINE = REGISTRIES_DIR / "file-length-baseline.json"
+SEGMENTED_JOINS_BASELINE = REGISTRIES_DIR / "segmented-joins-baseline.json"
 # the engine roster is a render of config/shared/inference_engines.yaml, kept beside the runner it documents
 GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
 # the capability matrix reads run evidence, so its page lives with the test notes it summarizes

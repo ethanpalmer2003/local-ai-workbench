@@ -4,11 +4,14 @@
 config-owned path is how the same move had to be repeated across five files: the write stayed correct
 until the owner changed, then silently kept writing the old place. The check reads joined path literals
 (`root / "scripts" / "state"`) as well as plain and Windows-spelled strings, so both separators fail.
+It also refuses segmented joins off a config root (`SCRIPTS_DIR / "review" / "lists" / "x.json"`) past
+a reviewed per-file baseline, so a folder rename touches the config module instead of every consumer.
 Test cases are scanned like any other file, except the named scenario subjects whose literals are inputs.
 """
 
 import argparse
 import ast
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -87,24 +90,49 @@ def _relative(path: Path) -> str:
         return path.as_posix()
 
 
-def joined_path_literals(tree: ast.AST) -> list[tuple[str, int]]:
-    """Every `/`-joined chain of string literals, as a path and its line."""
-    found: list[tuple[str, int]] = []
+def _chain(node: ast.BinOp) -> tuple[ast.AST, list[str]] | None:
+    """Flatten one outermost `/` chain to its root node and trailing string segments."""
+    parts: list[str] = []
+    pending: ast.AST = node
+    while isinstance(pending, ast.BinOp) and isinstance(pending.op, ast.Div):
+        if not isinstance(pending.right, ast.Constant) or not isinstance(pending.right.value, str):
+            return None
+        parts.insert(0, pending.right.value)
+        pending = pending.left
+    return pending, parts
+
+
+def _outermost_chains(tree: ast.AST) -> list[ast.BinOp]:
+    """Every top-level `/` chain in the tree (inner sub-chains are their parents' prefixes)."""
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    found = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.BinOp) or not isinstance(node.op, ast.Div):
             continue
-        parts: list[str] = []
-        line = getattr(node, "lineno", 0)
-        pending = node
-        while isinstance(pending, ast.BinOp) and isinstance(pending.op, ast.Div):
-            right = pending.right
-            if not isinstance(right, ast.Constant) or not isinstance(right.value, str):
-                parts = []
-                break
-            parts.insert(0, right.value)
-            pending = pending.left
-        if isinstance(pending, ast.Constant) and isinstance(pending.value, str):
-            parts.insert(0, pending.value)
+        parent = parents.get(node)
+        if isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Div):
+            continue
+        found.append(node)
+    return found
+
+
+def _chains(tree: ast.AST) -> list[tuple[ast.AST, list[str], int]]:
+    """Every outermost `/` chain as (root node, trailing string segments, line)."""
+    found: list[tuple[ast.AST, list[str], int]] = []
+    for node in _outermost_chains(tree):
+        chain = _chain(node)
+        if chain is not None:
+            root, parts = chain
+            found.append((root, parts, getattr(node, "lineno", 0)))
+    return found
+
+
+def joined_path_literals(tree: ast.AST) -> list[tuple[str, int]]:
+    """Every `/`-joined chain of string literals, as a path and its line."""
+    found: list[tuple[str, int]] = []
+    for root, parts, line in _chains(tree):
+        if isinstance(root, ast.Constant) and isinstance(root.value, str):
+            parts = [root.value, *parts]
         if len(parts) >= 2:
             found.append(("/".join(parts), line))
     return found
@@ -125,6 +153,45 @@ def _literal_lines(relative: str, tree: ast.AST) -> list[Finding]:
     return found
 
 
+def segmented_joins(tree: ast.AST) -> list[tuple[str, int]]:
+    """Outermost `/`-joined chains off a config root, as joined segments and line.
+
+    A join is segmented when two or more literal segments hang off an uppercase config
+    attribute (`project_cfg.SCRIPTS_DIR / "review" / "registries" / "x.json"`): renaming the middle
+    folder then means hunting every consumer that spelled it. One segment off a config root, a
+    join off a `component(...)` accessor, and a join off `Path(__file__)` (the owner's own
+    folder) are not segmented.
+    """
+    found: list[tuple[str, int]] = []
+    for root, parts, line in _chains(tree):
+        if len(parts) >= 2 and isinstance(root, ast.Attribute) and root.attr.isupper():
+            found.append(("/".join(parts), line))
+    return found
+
+
+def load_segmented_baseline() -> dict[str, int]:
+    """Accepted segmented-join counts per file. A file may keep its count and may not grow it."""
+    path = project_cfg.SEGMENTED_JOINS_BASELINE
+    if not path.is_file():
+        return {}
+    return dict(json.loads(path.read_text(encoding="utf-8")).get("files", {}))
+
+
+def _segmented_lines(
+    relative: str, tree: ast.AST, reported: set[int], baseline: dict[str, int] | None = None
+) -> list[Finding]:
+    """Segmented joins past the file's reviewed baseline count, one finding per excess join."""
+    accepted = (load_segmented_baseline() if baseline is None else baseline).get(relative, 0)
+    found = []
+    for joined, line in segmented_joins(tree)[accepted:]:
+        if line in reported:
+            continue
+        found.append(
+            Finding(relative, line, f"spells {joined!r} segmented off a config root; own the path in project_config")
+        )
+    return found
+
+
 def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Finding]:
     """Joined literals whose first segment is a config-owned tree, one finding per line."""
     found = []
@@ -139,9 +206,31 @@ def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Find
     return found
 
 
+def _segmented_counts() -> dict[str, int]:
+    """Segmented joins per file over the same scanned set `findings` walks."""
+    counts: dict[str, int] = {}
+    for path in maintained_files() + _code_files():
+        if path.suffix.lower() != ".py":
+            continue
+        relative = _relative(path)
+        if relative in OWNERS or relative in ALLOWED or relative in TEST_SUBJECTS:
+            continue
+        if path.name in {"project_config.py", "hardcoded_paths.py"} or relative.startswith(EVIDENCE_PREFIXES):
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, SyntaxError):
+            continue
+        joins = segmented_joins(tree)
+        if joins:
+            counts[relative] = len(joins)
+    return counts
+
+
 def findings(paths: list[Path] | None = None) -> list[Finding]:
     """Every hand-spelled config-owned or machine path outside its owner."""
     checked: list[Finding] = []
+    segmented_baseline = load_segmented_baseline()
     for path in maintained_files() + _code_files() if paths is None else paths:
         if path.suffix.lower() not in {".py", ".toml", ".yml", ".yaml", ".bat", ".json", *CODE_SUFFIXES}:
             continue
@@ -167,6 +256,7 @@ def findings(paths: list[Path] | None = None) -> list[Finding]:
             owned = _literal_lines(relative, tree)
             reported = {item.line for item in owned}
             checked.extend(_joined_lines(relative, tree, reported))
+            checked.extend(_segmented_lines(relative, tree, reported, segmented_baseline))
         else:
             owned, reported = _owned_lines(relative, text)
         checked.extend(owned)
@@ -207,7 +297,19 @@ def _owned_lines(relative: str, text: str) -> tuple[list[Finding], set[int]]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.parse_args(argv)
+    parser.add_argument(
+        "--update-segmented",
+        action="store_true",
+        help="accept today's segmented-join counts into the reviewed baseline",
+    )
+    args = parser.parse_args(argv)
+    if args.update_segmented:
+        counts = _segmented_counts()
+        project_cfg.SEGMENTED_JOINS_BASELINE.write_text(
+            json.dumps({"files": dict(sorted(counts.items()))}, indent=1) + "\n", encoding="utf-8"
+        )
+        print(f"[OK] accepted {len(counts)} file(s), {sum(counts.values())} segmented join(s) into the baseline")
+        return 0
     problems = findings()
     for finding in problems:
         print(f"[FAIL] {finding.path}:{finding.line}: {finding.detail}")

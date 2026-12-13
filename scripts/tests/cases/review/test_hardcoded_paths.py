@@ -36,6 +36,25 @@ class HardcodedPathTests(unittest.TestCase):
         found = self._findings("module.py", '"""Writes under the generated root; see project_config."""\nX = 1\n')
         self.assertEqual(found, [])
 
+    def test_a_segmented_join_off_a_config_root_fails(self):
+        found = self._findings("module.py", 'p = project_cfg.SCRIPTS_DIR / "review" / "registries" / "x.json"\n')
+        self.assertEqual(len(found), 1)
+        self.assertIn("segmented off a config root", found[0].detail)
+
+    def test_one_segment_off_a_config_root_passes(self):
+        self.assertEqual(self._findings("module.py", "p = project_cfg.SCRIPTS_DIR / 'review'\n"), [])
+
+    def test_a_join_off_the_own_folder_passes(self):
+        self.assertEqual(self._findings("module.py", 'p = Path(__file__).parent / "a" / "b"\n'), [])
+
+    def test_the_segmented_baseline_caps_growth_per_file(self):
+        import ast
+
+        text = 'a = project_cfg.SCRIPTS_DIR / "x" / "y"\nb = project_cfg.SCRIPTS_DIR / "x" / "z"\n'
+        found = hardcoded_paths._segmented_lines("module.py", ast.parse(text), set(), {"module.py": 1})
+        self.assertEqual(len(found), 1)
+        self.assertIn("x/z", found[0].detail)
+
     def test_importing_the_constant_passes(self):
         self.assertEqual(self._findings("module.py", "path = project_cfg.STATE_DIR / 'logs'\n"), [])
 
