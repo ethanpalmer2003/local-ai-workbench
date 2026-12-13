@@ -106,15 +106,16 @@ class ReferenceRewriteTests(unittest.TestCase):
         #   by that name, the bare spelling can only mean the moved one, wherever it appears
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            (root / "tools" / "diagnostics").mkdir(parents=True)
-            (root / "tools" / "diagnostics" / "low.py").write_text("", encoding="utf-8")
+            (root / "review" / "audit" / "low.py").parent.mkdir(parents=True)
+            (root / "review" / "audit" / "low.py").write_text("", encoding="utf-8")
+            (root / "tools").mkdir()
             (root / "tools" / "README.md").write_text(
                 "`low.py` checks labels. `xlow.py` is a different tool.\n", encoding="utf-8"
             )
             (root / "notes").mkdir()
             (root / "notes" / "doc.md").write_text("See low.py.\n", encoding="utf-8")
             rename_path.rewrite_references(
-                {"tools/diagnostics/low.py": "tools/diagnostics/windows_low.py"}, dry_run=False, root=root
+                {"review/audit/low.py": "review/audit/windows_low.py"}, dry_run=False, root=root
             )
             readme = (root / "tools" / "README.md").read_text(encoding="utf-8")
             doc = (root / "notes" / "doc.md").read_text(encoding="utf-8")

@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
-from scripts.tools.diagnostics import windows_low_integrity
+from scripts.review.audit import windows_low_integrity
 
 
 def icacls_output(text: str):

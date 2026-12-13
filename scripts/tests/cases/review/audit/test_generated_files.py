@@ -3,8 +3,8 @@
 import unittest
 from pathlib import Path
 
-from scripts.tools.diagnostics import generated_files
-from scripts.tools.diagnostics.generated_files import BENCH_REL, GRAPH_REL, OUTPUT_REL, STATE_REL, TEST_REL, TRASH_REL
+from scripts.review.audit import generated_files
+from scripts.review.audit.generated_files import BENCH_REL, GRAPH_REL, OUTPUT_REL, STATE_REL, TEST_REL, TRASH_REL
 
 
 def rel(*parts: str) -> Path:

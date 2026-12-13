@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
+from scripts.review.audit import trash_inventory
 from scripts.tests.shared.paths import CasePaths
-from scripts.tools.diagnostics import trash_inventory
 
 
 class TrashInventoryTests(unittest.TestCase):

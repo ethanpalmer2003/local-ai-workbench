@@ -4,7 +4,7 @@ import ast
 import unittest
 from pathlib import Path
 
-from scripts.tools.diagnostics import general_specific_audit as audit
+from scripts.review.audit import general_specific_audit as audit
 
 
 class GeneralSpecificAuditTests(unittest.TestCase):

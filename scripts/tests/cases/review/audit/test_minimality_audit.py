@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.tools.diagnostics import minimality_audit
+from scripts.review.audit import minimality_audit
 
 
 class MinimalityAuditTests(unittest.TestCase):

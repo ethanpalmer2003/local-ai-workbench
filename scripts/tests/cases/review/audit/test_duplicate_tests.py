@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.tools.diagnostics import duplicate_tests
+from scripts.review.audit import duplicate_tests
 
 
 class DuplicateTestsReportTests(unittest.TestCase):

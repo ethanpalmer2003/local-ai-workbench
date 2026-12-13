@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.tools.diagnostics import windows_strata_profile
+from scripts.review.audit import windows_strata_profile
 
 
 class StrataProfileLinkTests(unittest.TestCase):

@@ -6,8 +6,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.review.audit import locate_files
 from scripts.tests.shared.paths import CasePaths
-from scripts.tools.diagnostics import locate_files
 
 
 class LocateTests(unittest.TestCase):

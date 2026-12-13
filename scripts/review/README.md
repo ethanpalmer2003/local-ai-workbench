@@ -57,7 +57,7 @@ Three areas, by what is being reviewed. Code and documentation are pushed, so th
 Data is local only, so its audits report and prune instead of blocking.
 
 - **Code**: the gate sections (lint, types and dead code at push, layout, taxonomy, hardcoded
-  paths, duplicates) plus the kind and minimality audits under `scripts/tools/diagnostics/`, which
+  paths, duplicates) plus the kind and minimality audits under `scripts/review/audit/`, which
   check tests/benchmarks/probes alignment and runner repetition counts, import-checking probe entry
   scripts.
 - **Documentation**: the docs sections (roles, budgets, links, spelling, typography) plus

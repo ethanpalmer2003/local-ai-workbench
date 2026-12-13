@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.tools.diagnostics import kind_audit
+from scripts.review.audit import kind_audit
 
 
 class KindAuditTests(unittest.TestCase):

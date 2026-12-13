@@ -15,8 +15,8 @@ from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import binary
 from scripts.download.frameworks import native_build
 from scripts.download.frameworks.llamacpp import rdna_build
+from scripts.review.audit import rocm_inventory
 from scripts.tests.shared.model_free import fixture_processes
-from scripts.tools.diagnostics import rocm_inventory
 
 
 class ConfigPathTests(unittest.TestCase):

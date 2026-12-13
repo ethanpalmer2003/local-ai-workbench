@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.tools.diagnostics import uncited_numbers
+from scripts.review.audit import uncited_numbers
 
 
 class UncitedNumbersTests(unittest.TestCase):
