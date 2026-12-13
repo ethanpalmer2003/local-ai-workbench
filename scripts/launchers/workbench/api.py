@@ -403,16 +403,14 @@ def status() -> dict[str, object]:
 
 
 def _status() -> dict[str, object]:
-    """Every section beside the others: the GPU sampler, readiness probes, and run walk no longer queue in series."""
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    """Every section beside the others: the GPU sampler and readiness probes no longer queue in series."""
+    with ThreadPoolExecutor(max_workers=3) as pool:
         models_future = pool.submit(model_rows)
         gpu_future = pool.submit(_gpu_row)
         services_future = pool.submit(service_rows)
-        runs_future = pool.submit(recent_runs, 5)
         models = models_future.result()
         gpu = gpu_future.result()
         services = services_future.result()
-        runs = runs_future.result()
     return {
         "workbench": {
             "host": cfg.WORKBENCH.host,
@@ -427,5 +425,4 @@ def _status() -> dict[str, object]:
             "installed": sum(1 for row in models if row["installed"]),
             "active": sum(1 for row in models if row["in_use"]),
         },
-        "recent_runs": runs,
     }

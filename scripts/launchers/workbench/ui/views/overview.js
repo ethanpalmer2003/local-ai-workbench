@@ -1,12 +1,11 @@
 import { api } from '../api.js';
-import { badge, card, el, failure, serviceTone, stat, table, timeAgo } from '../components.js';
+import { badge, card, el, failure, serviceTone, stat, table } from '../components.js';
 
 export async function render(container) {
   try {
     const status = await api.status();
     const services = status.services;
     const gpu = status.gpu;
-    const runs = status.recent_runs;
     const up = services.filter((service) => service.ready).length;
     const installed = status.models.installed;
     const active = status.models.active;
@@ -23,7 +22,6 @@ export async function render(container) {
             ? 'no adapter total'
             : `${(gpu.available_mb / 1024).toFixed(1)} GiB available`,
         ),
-        stat('Recent runs', `${runs.length}`, 'newest evidence folders'),
         stat('Workbench', status.workbench.platform, gpu ? `Adapter ${gpu.adapter_id ?? 'unknown'}` : 'no adapter'),
       ),
       card(
@@ -38,20 +36,6 @@ export async function render(container) {
             service.pid ? String(service.pid) : '-',
           ]),
         ),
-      ),
-      card(
-        'Recent runs',
-        runs.length
-          ? table(
-              ['Run', 'Status', 'Outcome', 'When'],
-              runs.map((run) => [
-                el('span', { class: 'mono', text: run.name }),
-                badge(run.status, run.status === 'completed' ? 'success' : 'neutral'),
-                run.outcome,
-                timeAgo(run.modified),
-              ]),
-            )
-          : el('p', { class: 'muted', text: 'No recent run evidence was found.' }),
       ),
     );
   } catch (error) {
