@@ -53,7 +53,7 @@ def start_server(
     #   health-checked startup path (which tests and Pi sessions share).
     if ready():
         if matching():
-            print(f"Reusing healthy {title} on port {port}")
+            print(f"[INFO] Reusing healthy {title} on port {port}")
             return None
         raise RuntimeError(f"Existing {title} on port {port} does not match this launch; preserving it")
     if launch_util.port_listening(port):

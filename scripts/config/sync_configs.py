@@ -77,7 +77,7 @@ def _sync_workflow_files(files: dict[Path, bytes], apply: bool) -> list[Path]:
         if target.is_file() and target.read_bytes() == content:
             continue
         changed.append(target)
-        print(f"{'WRITE' if apply else 'WOULD WRITE'} {target}")
+        print(f"[INFO] {'WRITE' if apply else 'WOULD WRITE'} {target}")
         if not apply:
             continue
         if target.exists():

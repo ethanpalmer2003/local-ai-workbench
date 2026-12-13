@@ -365,15 +365,15 @@ def run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]
 def print_summary(printed: dict[str, str]) -> None:
     """One line per section: what it reported, how long it took, and the run's totals."""
     print("\n=== SUMMARY ===")
-    print(f"{'result':<7}{'section':<22}{'time':>8}  reported")
+    print(f"[INFO] {'result':<7}{'section':<22}{'time':>8}  reported")
     for item in TIMES:
         name = str(item["section"])
         result = "FAIL" if item["status"] else "ok"
         reporter = verdict_line(printed.get(name, ""))
-        print(f"{result:<7}{name:<22}{float(str(item['seconds'])):>7.1f}s  {reporter[:96]}")
+        print(f"[INFO] {result:<7}{name:<22}{float(str(item['seconds'])):>7.1f}s  {reporter[:96]}")
     failed = [str(item["section"]) for item in TIMES if item["status"]]
     spent = sum(float(str(item["seconds"])) for item in TIMES)
-    print(f"{'total':<7}{len(TIMES)} section(s){spent:>9.1f}s  {len(failed)} failed")
+    print(f"[INFO] {'total':<7}{len(TIMES)} section(s){spent:>9.1f}s  {len(failed)} failed")
 
 
 def report_sections(printed: dict[str, str] | None = None) -> int:
@@ -397,7 +397,7 @@ def report_sections(printed: dict[str, str] | None = None) -> int:
         }
         clean = [name for name in printed if name in clean_set]
         if clean:
-            print(f"clean: {', '.join(clean)}")
+            print(f"[INFO] clean: {', '.join(clean)}")
     slow = slow_sections(TIMES)
     if slow:
         print("slow: " + ", ".join(f"{name} {secs:.1f}s" for name, secs in slow))
@@ -687,7 +687,7 @@ def full_gate(
 
     def report_lock(_status: int) -> None:
         if counts:
-            print(f"{counts['locked']} locked, {counts['installed']} installed, {counts['leftovers']} leftovers")
+            print(f"[INFO] {counts['locked']} locked, {counts['installed']} installed, {counts['leftovers']} leftovers")
 
     def report_declaration(status: int) -> None:
         print("[OK] Imports match the pins" if not status else "[FAIL] deptry reported issues")

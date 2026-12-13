@@ -101,7 +101,7 @@ def run_arm(label: str, source: strata_pi.StrataConnection, arm: RunPaths, args:
             row.update(timing)
             samples.append(row)
             speed = (row.get("accounting") or {}).get("decode_tokens_per_second")
-            print(f"  decode {index + 1}/{args.repeats}: {speed:.2f} tok/s", flush=True)
+            print(f"  [INFO] decode {index + 1}/{args.repeats}: {speed:.2f} tok/s", flush=True)
         rates = []
         for row in samples:
             rate = (row.get("accounting") or {}).get("decode_tokens_per_second")
@@ -123,7 +123,7 @@ def run_arm(label: str, source: strata_pi.StrataConnection, arm: RunPaths, args:
             "ttft_seconds": accounting.get("ttft_seconds"),
         }
         print(
-            f"  cold prompt: {accounting.get('prompt_tokens')} tokens at "
+            f"  [INFO] cold prompt: {accounting.get('prompt_tokens')} tokens at "
             f"{accounting.get('prefill_tokens_per_second')} tok/s",
             flush=True,
         )
@@ -143,7 +143,7 @@ def run_arm(label: str, source: strata_pi.StrataConnection, arm: RunPaths, args:
             "reuse_percent": round(100 * (total - prefilled) / total, 1) if total else None,
         }
         result["status"] = "completed"
-        print(f"  prompt reuse: {result['reuse']['reuse_percent']}% of {total} tokens", flush=True)
+        print(f"  [INFO] prompt reuse: {result['reuse']['reuse_percent']}% of {total} tokens", flush=True)
     finally:
         result["total_seconds"] = time.perf_counter() - started
         if process.poll() is None:
@@ -188,7 +188,7 @@ def main() -> None:
         cold = result.get("cold_prompt") or {}
         reuse = result.get("reuse") or {}
         print(
-            f"- {result['label']}: decode {decode.get('median')} tok/s, "
+            f"[INFO] - {result['label']}: decode {decode.get('median')} tok/s, "
             f"prompt {cold.get('prefill_tokens_per_second')} tok/s, "
             f"reuse {reuse.get('reuse_percent')}%"
         )

@@ -458,7 +458,7 @@ def _print_client_summary(results: list[Result]) -> None:
         passing = [result.seconds for result in rows if result.passed]
         median = f"{statistics.median(passing):.1f}s" if passing else "n/a"
         print(
-            f"{backend}/{client}: {sum(result.passed for result in rows)}/{len(rows)} passed; median passing time {median}"
+            f"[INFO] {backend}/{client}: {sum(result.passed for result in rows)}/{len(rows)} passed; median passing time {median}"
         )
 
 

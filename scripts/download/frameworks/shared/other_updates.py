@@ -196,13 +196,13 @@ def process_js_package(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> 
     local = json.loads(manifest.read_text(encoding="utf-8"))["version"] if manifest.exists() else None
     print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest))))
     if local == latest:
-        print("Status: UP TO DATE")
+        print("[INFO] Status: UP TO DATE")
         return False
-    print("Status: UPDATE AVAILABLE")
+    print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
-        print(f"Status: UPDATING {tool.package} ({local or 'NOT INSTALLED'} -> {latest})")
+        print(f"[INFO] Status: UPDATING {tool.package} ({local or 'NOT INSTALLED'} -> {latest})")
         install_exact(dest_dir, f"{tool.package}@{latest}")
-        print(f"Status: UPDATED {tool.package} -> {latest}")
+        print(f"[INFO] Status: UPDATED {tool.package} -> {latest}")
     return True
 
 
@@ -280,7 +280,7 @@ def _report_drift(drift: list[tuple[str, str, str, bool]]) -> None:
 def _pull_drift(folder: Path, drift: list[tuple[str, str, str, bool]]) -> None:
     for name, _local_sha, _remote_sha, via_vendor in drift:
         if not via_vendor:
-            print(f"Status: PULLING {name}")
+            print(f"[INFO] Status: PULLING {name}")
             pull_checkout(folder / name)
 
 
@@ -298,7 +298,7 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
     guard = exe if exe.name == RELAUNCH_NAME else dest_dir / RELAUNCH_NAME
     if guard != exe:
         shutil.copyfile(exe, guard)
-    print("Status: UPDATING IN THIS RUN; vendor output goes to the log")
+    print("[INFO] Status: UPDATING IN THIS RUN; vendor output goes to the log")
     try:
         # a hidden console keeps the vendor's title and banner out of this run. Its output
         #   goes to the captured log, and only a failure tail reaches the terminal
@@ -330,7 +330,7 @@ def _vendor_batch_state(
 ) -> bool:
     """None-safe report of a vendor-managed checkout: True when the call is finished."""
     if not tool.repo:
-        print("Status: APP UPDATE REQUIRED (no version feed; the app's own updater owns it)")
+        print("[INFO] Status: APP UPDATE REQUIRED (no version feed; the app's own updater owns it)")
         if summary is not None:
             summary.record(tool, "app_update", "external updater; version check unavailable", actionable=True)
         return True
@@ -343,18 +343,18 @@ def _vendor_batch_state(
     _report_drift(drift)
     core_stale = local.stdout.strip() != latest
     if not core_stale and not drift:
-        print("Status: UP TO DATE")
+        print("[INFO] Status: UP TO DATE")
         if summary is not None:
             summary.record(tool, "current")
         return True
-    print("Status: UPDATE AVAILABLE")
+    print("[INFO] Status: UPDATE AVAILABLE")
     if summary is not None:
         summary.record(tool, "available", f"{len(drift)} custom node(s) behind" if drift else "")
     if check_only:
         return True
     _pull_drift(folder, drift)
     if not core_stale and not any(entry[3] for entry in drift):
-        print("Status: UPDATED")
+        print("[INFO] Status: UPDATED")
         return True
     return False
 
@@ -430,7 +430,7 @@ def stop_app(dest_dir: Path) -> None:
     for process in psutil.process_iter(["exe"]):
         exe = process.info.get("exe")
         if exe and os.path.normcase(exe).startswith(prefix):
-            print(f"Status: STOPPING {process.pid}")
+            print(f"[INFO] Status: STOPPING {process.pid}")
             try:
                 process.kill()
                 process.wait(timeout=15)
@@ -466,12 +466,12 @@ def install_desktop(tool: ToolSpec, dest_dir: Path, version: str) -> None:
     else:
         _release, asset = shared.get_release(tool)
         installer = shared.download_asset(asset, project_cfg.component("shared").cache_dir / "desktop")
-    print(f"Status: INSTALLING {version}")
+    print(f"[INFO] Status: INSTALLING {version}")
     subprocess.run([str(installer), "/S", f"/D={dest_dir}"], check=True, timeout=1800)
     installed = installed_desktop_version(tool, dest_dir)
     if installed != version:
         raise shared.UpdateError(f"{tool.name}: installer left {installed} installed, expected {version}")
-    print(f"Status: UPDATED to {installed}")
+    print(f"[INFO] Status: UPDATED to {installed}")
     installer.unlink(missing_ok=True)
 
 
@@ -485,14 +485,14 @@ def process_desktop(tool: ToolSpec, dest_dir: Path, check_only: bool, summary: s
         latest = str(release.get("tag_name", "")).lstrip("v")
     print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest or "UNKNOWN"))))
     if local and latest and local == latest:
-        print("Status: UP TO DATE")
+        print("[INFO] Status: UP TO DATE")
         if summary is not None:
             summary.record(tool, "current")
         return
     # An update run owns the host: the app is stopped so the installer can replace it.
     if app_running(dest_dir):
         stop_app(dest_dir)
-    print("Status: UPDATE AVAILABLE")
+    print("[INFO] Status: UPDATE AVAILABLE")
     if summary is not None:
         summary.record(tool, "available")
     if not check_only and latest:

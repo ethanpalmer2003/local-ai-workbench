@@ -380,7 +380,7 @@ def main() -> int:
     estimates = weight_estimates()
     (run.artifacts / "weight-estimates.json").write_text(json.dumps(estimates, indent=2), encoding="utf-8")
     print(json.dumps(estimates["placements"], indent=2), flush=True)
-    print(f"Evidence: {run.root}", flush=True)
+    print(f"[INFO] Evidence: {run.root}", flush=True)
     if args.inspect:
         return 0
     context = require_native_execution("Drama 3 offload experiment")

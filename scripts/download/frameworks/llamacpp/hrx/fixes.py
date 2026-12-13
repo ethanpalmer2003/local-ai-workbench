@@ -127,7 +127,7 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="reapply every fix that is still needed")
     args = parser.parse_args()
     for identity, repository, current, reason in table():
-        print(f"{identity}\t{repository}\t{current}\t{reason}")
+        print(f"[INFO] {identity}\t{repository}\t{current}\t{reason}")
     if not args.apply:
         return 0
     return 1 if ensure() else 0

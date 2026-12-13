@@ -88,9 +88,9 @@ def process_pypi(
     if summary is not None:
         summary.record(tool, "available" if needed else "current")
     if not needed:
-        print("Status: UP TO DATE")
+        print("[INFO] Status: UP TO DATE")
         return
-    print("Status: UPDATE AVAILABLE")
+    print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
         setup_mecab.install(wheel, destination, version)
-        print("Status: UPDATED")
+        print("[INFO] Status: UPDATED")

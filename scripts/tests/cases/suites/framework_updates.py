@@ -415,7 +415,7 @@ class FrameworkUpdates(unittest.TestCase):
         def process(tool: cfg.ToolSpec, _folder: Path, check_only: bool, summary: updater.UpdateSummary | None = None):
             events.append((tool.name, check_only))
             if check_only:
-                print("Status: SOURCE UP TO DATE")
+                print("[INFO] Status: SOURCE UP TO DATE")
                 assert summary is not None
                 summary.record(
                     tool,

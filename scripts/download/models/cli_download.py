@@ -26,14 +26,14 @@ def download_snapshot(
     target = local_dir if local_dir is not None else project_cfg.HF_MODELS_DIR
     target.mkdir(parents=True, exist_ok=True)
 
-    print(f"Repo     : {repo_id}")
-    print(f"Revision : {revision}")
-    print(f"Target   : {target}")
+    print(f"[INFO] Repo     : {repo_id}")
+    print(f"[INFO] Revision : {revision}")
+    print(f"[INFO] Target   : {target}")
     print()
 
     huggingface_hub.snapshot_download(repo_id=repo_id, local_dir=str(target), revision=revision, token=token)
 
-    print("\nDownload complete!")
+    print("\n[INFO] Download complete!")
 
 
 def download_file(
@@ -47,17 +47,17 @@ def download_file(
     target = local_dir if local_dir is not None else project_cfg.HF_MODELS_DIR
     target.mkdir(parents=True, exist_ok=True)
 
-    print(f"Repo     : {repo_id}")
-    print(f"File     : {filename}")
-    print(f"Target   : {target}")
+    print(f"[INFO] Repo     : {repo_id}")
+    print(f"[INFO] File     : {filename}")
+    print(f"[INFO] Target   : {target}")
     print()
 
     path = huggingface_hub.hf_hub_download(
         repo_id=repo_id, filename=filename, repo_type="model", local_dir=str(target), token=token, revision=revision
     )
 
-    print(f"Downloaded to: {path}")
-    print("Done!")
+    print(f"[INFO] Downloaded to: {path}")
+    print("[INFO] Done!")
 
 
 def main(argv: list[str] | None = None):

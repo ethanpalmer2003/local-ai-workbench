@@ -35,7 +35,7 @@ def run_session(args, controls, start_chat, start_image=None, image_mode="on-dem
                 try:
                     open_browser(url)
                 except OSError as error:
-                    print(f"Could not open the workspace in the default browser: {error}", flush=True)
+                    print(f"[FAIL] Could not open the workspace in the default browser: {error}", flush=True)
 
         return bool(
             server.run_proxy(
@@ -90,7 +90,7 @@ def main(start_chat, start_image=None, start_comfyui=None) -> None:
         help="Stages enabled on /test/ when --ui test is selected; off starts every toggle off.",
     )
     args = parser.parse_args()
-    print(f"Starting speech workspace on port {cfg.LLAMACPP_PRACTICE.port}", flush=True)
+    print(f"[INFO] Starting speech workspace on port {cfg.LLAMACPP_PRACTICE.port}", flush=True)
     reuse = cfg.LAUNCH.existing_service_policy == cfg.ExistingServicePolicy.REUSE
     if reuse and launch_util.port_listening(cfg.LLAMACPP_PRACTICE.port):
         url = f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.port}/proxy/config"
@@ -100,7 +100,7 @@ def main(start_chat, start_image=None, start_comfyui=None) -> None:
             is_practice_gateway = False
         if not is_practice_gateway:
             raise RuntimeError("Practice port is occupied by an unhealthy or unrelated service")
-        print(f"Reusing practice service on port {cfg.LLAMACPP_PRACTICE.port}")
+        print(f"[INFO] Reusing practice service on port {cfg.LLAMACPP_PRACTICE.port}")
         if not args.no_browser:
             path = {"llama": "/?ui=llama", "test": "/test/", "workspace": "/practice"}[args.ui]
             if args.ui == "test" and args.test_mode != "all":

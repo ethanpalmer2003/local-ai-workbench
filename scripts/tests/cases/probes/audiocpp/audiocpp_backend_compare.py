@@ -136,7 +136,7 @@ def loader_checks(profile: TtsProfile, backends: list[str]) -> int:
             ),
         }
     )
-    print(f"Report: {run.artifacts / 'report.md'}", flush=True)
+    print(f"[INFO] Report: {run.artifacts / 'report.md'}", flush=True)
     return 0 if passed else 1
 
 
@@ -259,7 +259,7 @@ def run_backend(
                     lambda: f"{process.pid}:{profile.model}" if process.poll() is None else ""
                 )
                 lifecycle.adopt_prepared(server_startup_s, combined=False)
-                print(f"{backend}: healthy after {server_startup_s:.2f}s; warming up", flush=True)
+                print(f"[INFO] {backend}: healthy after {server_startup_s:.2f}s; warming up", flush=True)
                 monitor.stage = "warmup"
                 warmup_started = time.perf_counter()
                 lifecycle.warmup(
@@ -269,7 +269,7 @@ def run_backend(
                 warmup_s = time.perf_counter() - warmup_started
                 monitor.stage = "resident"
                 resident = snapshot_dict(process.pid)
-                print(f"{backend}: warmup {warmup_s:.2f}s; measuring {count} request(s)", flush=True)
+                print(f"[INFO] {backend}: warmup {warmup_s:.2f}s; measuring {count} request(s)", flush=True)
                 samples = []
                 for index in range(1, count + 1):
                     monitor.stage = f"request-{index}"
@@ -414,12 +414,12 @@ def _collect_backend(
     except Exception as error:
         message = f"{type(error).__name__}: {error}"
         result["errors"][backend] = message
-        print(f"{backend}: {message}", flush=True)
+        print(f"[INFO] {backend}: {message}", flush=True)
         if not (isinstance(error, TimeoutError) and "did not answer /health" in str(error)):
             return False
         result["skipped_backends"] = selected[selected.index(backend) + 1 :]
         if result["skipped_backends"]:
-            print("Stopping remaining builds after a server startup health timeout.", flush=True)
+            print("[INFO] Stopping remaining builds after a server startup health timeout.", flush=True)
         return True
     return False
 
@@ -586,13 +586,13 @@ def _write_report(run: RunPaths, result: dict[str, Any], complete: bool, report:
     )
     with (run.artifacts / "report.md").open("a", encoding="utf-8") as output:
         output.write("\n".join(_comparison_lines(result)))
-    print(f"Report: {report}", flush=True)
+    print(f"[INFO] Report: {report}", flush=True)
 
 
 def _print_comparison(result: dict[str, Any]) -> None:
     for backend, summary in result["results"].items():
         print(
-            f"{backend}: median {summary['median_elapsed_s']:.2f}s, "
+            f"[INFO] {backend}: median {summary['median_elapsed_s']:.2f}s, "
             f"audio {summary['median_audio_s']:.2f}s, RTF {summary['median_rtf']:.2f}",
             flush=True,
         )
@@ -610,7 +610,7 @@ def main() -> int:
     run = CasePaths(__file__).new_run(Outcome.INCONCLUSIVE)
     run.artifacts.mkdir(parents=True, exist_ok=True)
     result = _document(args, profile, context, selected, metadata)
-    print(f"Run: {run.root}", flush=True)
+    print(f"[INFO] Run: {run.root}", flush=True)
     _collect_backends(result, selected, run, profile, args)
     complete = len(result["results"]) == len(selected)
     result["status"] = "complete" if complete else "partial"

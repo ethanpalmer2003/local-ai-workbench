@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.check:
         for retest in selected(args.set):
-            print(f"{retest.status}: {retest.label}")
+            print(f"[INFO] {retest.status}: {retest.label}")
         return 0
     return run(args.set)
 

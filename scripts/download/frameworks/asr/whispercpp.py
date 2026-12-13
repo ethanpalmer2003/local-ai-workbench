@@ -126,7 +126,7 @@ def process(tool: ToolSpec, destination: Path, temporary: Path, check_only: bool
     commit = github.get_json(f"{github.API}/repos/{tool.repo}/commits/{tag}")["sha"]
     marker = destination / ".build_manifest.json"
     current = _install_is_current(marker, commit, destination, force)
-    print(f"Whisper {tag}: {commit}; {'current' if current else 'update available'}", flush=True)
+    print(f"[INFO] Whisper {tag}: {commit}; {'current' if current else 'update available'}", flush=True)
     if current or check_only:
         return not current
     logs = _logs()
@@ -228,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     tool = build_tool()
     if not args.build:
-        print(f"{tool.name}: add --build to compile its newest checkout")
+        print(f"[INFO] {tool.name}: add --build to compile its newest checkout")
         return 0
     destination = project_cfg.framework_install_dir(tool.name)
     cache = project_cfg.component("shared").cache_dir / "whisper_build"

@@ -63,18 +63,18 @@ def main() -> None:
 
     try:
         for name, launch in stack_services():
-            print(f"Starting {name}...")
+            print(f"[INFO] Starting {name}...")
             process = launch()
             if not isinstance(process, Popen):
                 raise TypeError(f"{name} launcher did not return a subprocess")
             processes.append((name, process))
 
-        print("All processes started in separate windows.")
+        print("[INFO] All processes started in separate windows.")
         while processes:
             time.sleep(2)
             processes = [(name, p) for name, p in processes if p.poll() is None]
     except KeyboardInterrupt:
-        print("\nStopped watching. Child processes will be terminated.")
+        print("\n[INFO] Stopped watching. Child processes will be terminated.")
 
 
 if __name__ == "__main__":

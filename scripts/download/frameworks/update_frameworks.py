@@ -97,7 +97,7 @@ def main() -> int:
                 tools, summary, log, extra_names=("coding_agent/pi",) if pi_needs_sync else ()
             ):
                 print("\n=== UPDATE BLOCKED ===")
-                print("- At least one related service could not be stopped; no updates were started.")
+                print("[INFO] - At least one related service could not be stopped; no updates were started.")
                 failed = True
             else:
                 failed = updater.save_pending_patches(summary, log) or failed
@@ -107,7 +107,7 @@ def main() -> int:
                 failed = updater.apply_updates(tools, Path(folder), summary, log) or failed
                 failed = toolchains.apply(toolchain_rows) or failed
                 summary.print_timings()
-    print(f"\nDetails: {log_path}")
+    print(f"\n[INFO] Details: {log_path}")
     print("\n=== COMPLETE ===")
     return int(failed)
 

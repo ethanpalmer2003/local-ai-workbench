@@ -325,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
                     ("score", "matches", "a", "b"),
                 )
             )
-        print(f"Report: {folder / 'report.json'}")
+        print(f"[INFO] Report: {folder / 'report.json'}")
         return 1 if args.strict and found else 0
     finally:
         if process is not None:

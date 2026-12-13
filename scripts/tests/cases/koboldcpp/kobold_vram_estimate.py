@@ -61,13 +61,13 @@ def kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float
 
 def report(label: str, path: Path, ctx: int, bytes_per_elem: float, compute_mib: float = COMPUTE_ALLOWANCE_MIB) -> None:
     if not path.is_file():
-        print(f"{label:28} MISSING: {path.name}")
+        print(f"[FAIL] {label:28} MISSING: {path.name}")
         return
     meta = read_metadata(path)
     weights_gib = path.stat().st_size / (1024**3)
     kv = kv_cache_mib(meta, ctx, bytes_per_elem) if ctx else 0.0
     total = weights_gib + kv / 1024 + compute_mib / 1024
-    print(f"{label:28} {weights_gib:9.2f} {kv:8.0f} {total:14.2f}")
+    print(f"[INFO] {label:28} {weights_gib:9.2f} {kv:8.0f} {total:14.2f}")
 
 
 def collect(kobold_ctx: int, kobold_bytes_per_elem: float) -> dict[str, dict[str, float]]:
@@ -112,20 +112,20 @@ def refresh_cache() -> None:
     cache = _cache_path()
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    print(f"cached {len(models)} models -> {cache}")
+    print(f"[INFO] cached {len(models)} models -> {cache}")
 
 
 def lookup(name: str) -> None:
     cache = _cache_path()
     if not cache.is_file():
-        print(f"no cache at {cache}; run with --refresh first")
+        print(f"[INFO] no cache at {cache}; run with --refresh first")
         return
     data: dict[str, Any] = json.loads(cache.read_text(encoding="utf-8"))
     models = cast(dict[str, dict[str, float]], data["models"])
     # substring match wins over exact key so "chat-model"/"breeze" work
     hits = [k for k in models if name.lower() in k.lower()] or [k for k in models if k.lower() in name.lower()]
     if not hits:
-        print(f"'{name}' not in cache (updated {data['updated']})")
+        print(f"[INFO] '{name}' not in cache (updated {data['updated']})")
         return
     print(
         render_table(
@@ -152,16 +152,16 @@ def main() -> None:
     quantkv = str(cfg.KOBOLDCPP_KCPPS_ARGS.get("quantkv", "f16"))
     kobold_bytes_per_elem = 1.0 if quantkv == "q8_0" else 2.0
 
-    print(f"== kobold models (ctx={kobold_ctx}, quantkv={quantkv}) ==\n")
-    print(f"{'model':28} {'file GiB':>9} {'kv MiB':>8} {'est total GiB':>14}")
+    print(f"[INFO] == kobold models (ctx={kobold_ctx}, quantkv={quantkv}) ==\n")
+    print(f"[INFO] {'model':28} {'file GiB':>9} {'kv MiB':>8} {'est total GiB':>14}")
     for name, path in cfg.KOBOLDCPP_MODELS.items():
         report(name, path, kobold_ctx, kobold_bytes_per_elem)
 
-    print(f"\n== audiocpp models (no ctx; graph_arena {AUDIOCPP_COMPUTE_MIB:.0f} MiB from model_spec) ==\n")
-    print(f"{'model':28} {'file GiB':>9} {'kv MiB':>8} {'est total GiB':>14}")
+    print(f"\n[INFO] == audiocpp models (no ctx; graph_arena {AUDIOCPP_COMPUTE_MIB:.0f} MiB from model_spec) ==\n")
+    print(f"[INFO] {'model':28} {'file GiB':>9} {'kv MiB':>8} {'est total GiB':>14}")
     for label, model_path in _audiocpp_models():
         report(label, model_path, AUDIOCPP_CTX_PLACEHOLDER, 2.0, compute_mib=AUDIOCPP_COMPUTE_MIB)
-    print("\n(use --refresh to cache, --lookup <name> to query)")
+    print("\n[INFO] (use --refresh to cache, --lookup <name> to query)")
 
 
 def _audiocpp_models() -> list[tuple[str, Path]]:

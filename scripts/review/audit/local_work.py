@@ -88,7 +88,7 @@ def main() -> int:
                 ("patch", "commits", "archive"),
             )
         )
-    print(f"{len(manifest)} manifest entries record which commits upstream already carries")
+    print(f"[INFO] {len(manifest)} manifest entries record which commits upstream already carries")
     print("\n=== HRX CHECKOUTS ===")
     for row in checkout_rows():
         print("\t".join(row))

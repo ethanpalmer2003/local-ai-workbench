@@ -130,18 +130,18 @@ def start_kobold(
 
 def print_summary(log_path: Path, usage_profile: str = "standalone") -> None:
     extra_args = model_overrides(usage_profile)
-    print(f"GPU profile: {usage_profile}")
-    print(f"Model:     {cfg.KOBOLDCPP_SERVICE.model}")
-    print(f"GGUF:      {cfg.kobold_chat_model_path().name}")
-    print(f"Context:   {cfg.KOBOLDCPP_KCPPS_ARGS['contextsize']}")
+    print(f"[INFO] GPU profile: {usage_profile}")
+    print(f"[INFO] Model:     {cfg.KOBOLDCPP_SERVICE.model}")
+    print(f"[INFO] GGUF:      {cfg.kobold_chat_model_path().name}")
+    print(f"[INFO] Context:   {cfg.KOBOLDCPP_KCPPS_ARGS['contextsize']}")
     engine = cfg.KOBOLDCPP_SERVICE.transcription_engine
     if engine is None:
-        print("STT:       off")
+        print("[INFO] STT:       off")
     elif transcription.external(engine):
-        print(f"STT:       {transcription.model(engine)} ({engine.value})")
+        print(f"[INFO] STT:       {transcription.model(engine)} ({engine.value})")
     else:
-        print(f"Whisper:   {cfg.KOBOLDCPP_KCPPS_ARGS['whispermodel']} (built-in)")
-    print(f"Speech:    {cfg.KOBOLDCPP_SERVICE.speech_engine.value}")
+        print(f"[INFO] Whisper:   {cfg.KOBOLDCPP_KCPPS_ARGS['whispermodel']} (built-in)")
+    print(f"[INFO] Speech:    {cfg.KOBOLDCPP_SERVICE.speech_engine.value}")
     if speech.selected():
         backend = "CPU"
         if cfg.KOBOLDCPP_SERVICE.transcription_engine == cfg.AsrStartupEngine.AUDIOCPP:
@@ -154,12 +154,12 @@ def print_summary(log_path: Path, usage_profile: str = "standalone") -> None:
             cfg.AsrStartupEngine.PARAKEET_V3,
         ):
             backend = "Vulkan"
-        print(f"TTS:       {speech.family()} on {backend}, {cfg.AUDIOCPP_SPEECH.threads} threads")
-    print(f"Extra args: {extra_args or 'none'}")
-    print(f"Log:       {log_path}")
+        print(f"[INFO] TTS:       {speech.family()} on {backend}, {cfg.AUDIOCPP_SPEECH.threads} threads")
+    print(f"[INFO] Extra args: {extra_args or 'none'}")
+    print(f"[INFO] Log:       {log_path}")
     audio_enabled = speech.selected() or cfg.AUDIOCPP_SERVICE.enabled
-    print(f"Audiocpp:  {'on' if audio_enabled else 'off'}")
-    print(f"Sdcpp:     {'on' if cfg.SDCPP_SERVICE.enabled else 'off'}")
+    print(f"[INFO] Audiocpp:  {'on' if audio_enabled else 'off'}")
+    print(f"[INFO] Sdcpp:     {'on' if cfg.SDCPP_SERVICE.enabled else 'off'}")
 
 
 def open_streaming_ui() -> None:
@@ -167,7 +167,7 @@ def open_streaming_ui() -> None:
     #   since the proxy health endpoint can answer before Kobold has loaded.
     url = f"http://localhost:{cfg.KOBOLDCPP_SERVICE.streaming_ui_port}{cfg.KOBOLDCPP_SERVICE.streaming_ui_path}"
     backend_url = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
-    print(f"KoboldCpp Lite Proxy: {url}")
+    print(f"[INFO] KoboldCpp Lite Proxy: {url}")
     try:
         wait_ready(
             lambda: http_ready(backend_url, strict=True) and http_ready(url, strict=True),
@@ -176,7 +176,7 @@ def open_streaming_ui() -> None:
             interval=1,
         )
     except TimeoutError:
-        print(f"KoboldCpp Lite Proxy page not ready after 120s; open {url} once startup finishes")
+        print(f"[INFO] KoboldCpp Lite Proxy page not ready after 120s; open {url} once startup finishes")
         return
     open_browser(url)
 
@@ -214,7 +214,7 @@ def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usa
             )
             continue
         if service.enabled and service.mode == cfg.ServiceMode.PROXY:
-            print(f"Starting {name} proxy...")
+            print(f"[INFO] Starting {name} proxy...")
             # DEPENDENT: kobold is a supervisor, so its exit (any reason)
             #   tears the children down via the job object. No manual kill
             #   loop needed
@@ -384,7 +384,7 @@ def main(argv: list[str] | None = None) -> None:
             Thread(target=open_streaming_ui, daemon=True).start()
         supervise(processes)
     except KeyboardInterrupt:
-        print("\nStopping...")
+        print("\n[INFO] Stopping...")
 
 
 if __name__ == "__main__":

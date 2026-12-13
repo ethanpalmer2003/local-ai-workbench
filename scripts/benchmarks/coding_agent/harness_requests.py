@@ -58,7 +58,7 @@ def capture_client(
         for key in ("reasoning_effort", "thinking", "enable_thinking", "chat_template_kwargs")
         if key in body
     }
-    print(f"{client}: {time.perf_counter() - started:.2f}s; reasoning overrides: {overrides}", flush=True)
+    print(f"[INFO] {client}: {time.perf_counter() - started:.2f}s; reasoning overrides: {overrides}", flush=True)
     if overrides:
         raise AssertionError(f"{client} overrides server-default reasoning: {overrides}")
 

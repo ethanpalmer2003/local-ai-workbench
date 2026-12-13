@@ -21,6 +21,12 @@ check: wrap the loop in `scripts.shared.progress.progress` instead. A print inte
 the loop body computed is a result and stays a print, as does a passthrough of a producer call's
 lines (a log tail streams in its own order). While loops are unbounded waits, not progress over a
 total, and stay exempt.
+
+Authored lines carry a bracket tag. A print whose literal text does not start with `[` (dynamic
+`[{tag}]` included) fails the check, so log lines stay greppable by tag. Table renders, heading
+separators (`===`, `---`), blank separators, single-interpolation passthroughs, and variable or
+JSON output stay exempt: a tag there would corrupt the table, the stream, or the machine-readable
+line.
 """
 
 import argparse
@@ -402,6 +408,70 @@ def progress_prints(paths: list[Path]) -> list[str]:
     return found
 
 
+def _print_is_untagged(call: ast.Call, table_names: set[str]) -> bool:
+    """Whether a print is an authored line with no bracket tag.
+
+    Table renders and variable or JSON output are not authored lines. A dynamic `[{tag}]` start, a
+    heading separator, a blank separator, and a single-interpolation passthrough are already
+    shaped for their job and stay exempt. Interpolation-first lines (`f"{row}: ..."`) are authored
+    result lines and count.
+    """
+    parts = list(ast.walk(call))
+    if any(isinstance(part, ast.Call) and _call_name(part) in TABLE_CALLS for part in parts):
+        return False
+    if any(isinstance(part, ast.Name) and part.id in table_names for part in parts):
+        return False
+    if not call.args:
+        return False
+    first = call.args[0]
+    if isinstance(first, ast.Constant) and isinstance(first.value, str):
+        text = first.value
+    elif isinstance(first, ast.JoinedStr):
+        if len(first.values) == 1 and isinstance(first.values[0], ast.FormattedValue):
+            return False
+        if not first.values or not isinstance(first.values[0], ast.Constant):
+            return True
+        text = first.values[0].value
+    else:
+        return False
+    stripped = text.lstrip()
+    return bool(stripped) and not stripped.startswith(("[", "===", "---"))
+
+
+def _visit_untagged(node: ast.AST, table_names: set[str], sites: list[int]) -> None:
+    """Record untagged authored prints in one subtree, with per-function table variable names."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        names, _joined, _grouped = _function_names(node)
+        for statement in node.body:
+            _visit_untagged(statement, names, sites)
+        return
+    if isinstance(node, ast.Call) and _call_name(node) == "print" and _print_is_untagged(node, table_names):
+        sites.append(node.lineno)
+        return
+    for child in ast.iter_child_nodes(node):
+        _visit_untagged(child, table_names, sites)
+
+
+def untagged_sites(path: Path) -> list[int]:
+    """Line numbers of authored prints with no bracket tag in one file."""
+    tree = _tree(path)
+    if tree is None:
+        return []
+    sites: list[int] = []
+    for statement in tree.body:
+        _visit_untagged(statement, set(), sites)
+    return sites
+
+
+def untagged_prints(paths: list[Path]) -> list[str]:
+    """Every authored print with no bracket tag, for conversion."""
+    found = []
+    for path in paths:
+        for line in untagged_sites(path):
+            found.append(f"{display_path(path)}:{line}: untagged print; start the line with a [TAG]")
+    return found
+
+
 def census(paths: list[Path]) -> Counter[int]:
     """How many prints emit each number of content lines."""
     counts: Counter[int] = Counter()
@@ -424,15 +494,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.lists:
         counts = listings(files)
         progress = progress_prints(files)
+        untagged = untagged_prints(files)
         print(
             render_table(
                 [[kind, str(counts[kind])] for kind in ("table", "grouped", "plain")]
-                + [["progress", str(len(progress))]],
+                + [["progress", str(len(progress))], ["untagged", str(len(untagged))]],
                 ("kind", "count"),
             )
         )
         emit_findings(plain_listings(files)[:MAX_REPORTED])
         emit_findings(progress[:MAX_REPORTED])
+        emit_findings(untagged[:MAX_REPORTED])
         print(f"[OK] Output: {sum(counts.values())} printed list(s) in {len(files)} files (report-only)")
         return 0
     if args.census:
@@ -443,15 +515,17 @@ def main(argv: list[str] | None = None) -> int:
     found = [issue for path in files for issue in issues(path)]
     plain = plain_listings(files)
     progress = progress_prints(files)
-    if not found and not plain and not progress:
+    untagged = untagged_prints(files)
+    if not found and not plain and not progress and not untagged:
         print(f"[OK] Output: {len(files)} files, every print is one line or a table")
         return 0
     emit_findings(found[:MAX_REPORTED])
     emit_findings(plain[:MAX_REPORTED])
     emit_findings(progress[:MAX_REPORTED])
+    emit_findings(untagged[:MAX_REPORTED])
     print(
         f"[FAIL] Output: {len(found)} multi-line print(s), {len(plain)} plain printed list(s), "
-        f"{len(progress)} progress print(s) in {len(files)} files"
+        f"{len(progress)} progress print(s), {len(untagged)} untagged print(s) in {len(files)} files"
     )
     return 1
 

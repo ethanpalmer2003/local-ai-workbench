@@ -107,7 +107,7 @@ def check(root: Path, paths: list[str]) -> int:
         findings.extend((path, number, kind) for number, kind in prose_dashes(path, text))
     if findings:
         print(render_table([[path, str(number), kind] for path, number, kind in findings], ("file", "line", "kind")))
-    print(f"{len(findings)} unpublishable character(s); straight quotes, three dots and single spaces are fine")
+    print(f"[INFO] {len(findings)} unpublishable character(s); straight quotes, three dots and single spaces are fine")
     return 1 if findings else 0
 
 

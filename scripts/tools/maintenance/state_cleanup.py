@@ -477,7 +477,7 @@ def main() -> int:
             print("[OK] No loose scratch files")
         else:
             verb = "[WOULD REMOVE]" if args.dry_run else "[REMOVED]"
-            print(f"{verb} {count} scratch file(s), {freed / 1_048_576:.1f} MiB")
+            print(f"[INFO] {verb} {count} scratch file(s), {freed / 1_048_576:.1f} MiB")
         return 0
     report = prune_generated(args.days, args.log_days, args.cache_days, args.dry_run, args.clear_extractions)
     if not report:

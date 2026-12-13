@@ -171,7 +171,7 @@ def run_arm(
                 row["sample"] = index
                 result["requests"].append(row)
                 save_arm(output, result)
-                print(f"  sample {index + 1}/{args.repeats}: {row['seconds']:.2f}s", flush=True)
+                print(f"  [INFO] sample {index + 1}/{args.repeats}: {row['seconds']:.2f}s", flush=True)
             quality = request(connection, QUALITY, 128, deadline)
             result["quality"] = {"request": quality, **grade(quality["content"])}
             result["status"] = "completed"

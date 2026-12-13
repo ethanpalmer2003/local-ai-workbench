@@ -98,7 +98,7 @@ def main() -> None:
                 spawned.wait(timeout=15)
                 print("[instruction-wavs] temporary server stopped")
 
-        print(f"WAVs written to {output.artifacts} - listen and compare delivery.")
+        print(f"[INFO] WAVs written to {output.artifacts} - listen and compare delivery.")
 
 
 if __name__ == "__main__":

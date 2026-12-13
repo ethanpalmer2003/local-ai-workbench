@@ -187,19 +187,19 @@ def main(argv: list[str] | None = None) -> int:
         for number, term, line in doc_hits(path, path.read_text(encoding="utf-8", errors="ignore")):
             reason = known_doc(relative, term)
             if reason is None:
-                print(f"DOC {relative}:{number} [{term}] {line[:120]}")
+                print(f"[INFO] DOC {relative}:{number} [{term}] {line[:120]}")
                 unknown += 1
             else:
-                print(f"DOC {relative}:{number} [{term}] known: {reason}")
+                print(f"[INFO] DOC {relative}:{number} [{term}] known: {reason}")
                 used_doc.add((relative, term))
                 known += 1
     for relative, number, module in code_hits():
         reason = known_code(relative, module)
         if reason is None:
-            print(f"CODE {relative}:{number} imports {module}")
+            print(f"[INFO] CODE {relative}:{number} imports {module}")
             unknown += 1
         else:
-            print(f"CODE {relative}:{number} imports {module} known: {reason}")
+            print(f"[INFO] CODE {relative}:{number} imports {module} known: {reason}")
             used_code.add((relative, module))
             known += 1
     stale = sorted(set(KNOWN_DOC_EXEMPTIONS) - used_doc) + sorted(set(KNOWN_CODE_EXEMPTIONS) - used_code)
@@ -211,9 +211,11 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
     if unknown or stale:
-        print(f"{unknown} unclassified, {known} known, {len(stale)} stale; move each to its domain owner or record why")
+        print(
+            f"[INFO] {unknown} unclassified, {known} known, {len(stale)} stale; move each to its domain owner or record why"
+        )
         return 1
-    print(f"clean: 0 unclassified, {known} known exemption(s) recorded with reasons")
+    print(f"[INFO] clean: 0 unclassified, {known} known exemption(s) recorded with reasons")
     return 0
 
 

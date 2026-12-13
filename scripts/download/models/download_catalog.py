@@ -25,7 +25,7 @@ def download_model(model: ModelDownload, range_download: bool = False, resume_fi
             raise ValueError("Range/resume mode is only configured for Hugging Face files")
         download_verified(model.url, model.path, model.sha256)
         return
-    print(f"{model.label} -> {model.path}")
+    print(f"[INFO] {model.label} -> {model.path}")
     if range_download:
         download_ranges(parse_url(model.url), model.path, resume_file)
         return
@@ -115,7 +115,7 @@ def _print_models(models: list[ModelDownload]) -> None:
         for model in models
     ]
     print(render_table(rows, ("state", "model", "installed", "group")))
-    print(f"{len(rows)} model(s); a single entry's URL, target and note: `model_admin where LABEL`")
+    print(f"[INFO] {len(rows)} model(s); a single entry's URL, target and note: `model_admin where LABEL`")
 
 
 def _start_downloads(models: list[ModelDownload], args: argparse.Namespace) -> None:

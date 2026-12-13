@@ -24,14 +24,14 @@ def source_dirty(
     if local == latest:
         if summary is not None:
             summary.record(tool, "current", "local patches retained")
-        print("Status: SOURCE UP TO DATE (local patches retained)")
+        print("[INFO] Status: SOURCE UP TO DATE (local patches retained)")
     else:
         shared.report_rebuild(tool, summary)
         if summary is not None:
             summary.patch_sources.append((tool, directory, latest))
         if not check_only:
             folder = shared.snapshot_source_patches(tool, directory, local, latest, dirty.stdout)
-            print(f"Patch snapshot: {folder}")
+            print(f"[INFO] Patch snapshot: {folder}")
     return True
 
 
@@ -47,7 +47,7 @@ def source_ahead(tool: ToolSpec, directory: Path) -> bool:
 
 def release_notes(release: shared.Release) -> None:
     rocm = re.search(r"\*\*ROCm Version\*\*:\s*([^\r\n]+)", release.get("body") or "")
-    print(f"Latest ROCm: {rocm.group(1).strip() if rocm else 'UNKNOWN (release notes omit version)'}")
+    print(f"[INFO] Latest ROCm: {rocm.group(1).strip() if rocm else 'UNKNOWN (release notes omit version)'}")
 
 
 def hrx_tools() -> tuple[ToolSpec, ...]:

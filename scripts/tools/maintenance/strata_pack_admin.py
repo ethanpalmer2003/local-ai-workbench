@@ -291,13 +291,13 @@ def command_remove(name: str, apply: bool, force: bool, include: list[Path]) -> 
     targets = [pack, *model_dirs(name), *include]
     targets = [path for path in dict.fromkeys(targets) if path.exists()]
     found = references(name)
-    print(f"Remove Strata pack {name}")
+    print(f"[INFO] Remove Strata pack {name}")
     if targets:
         print(render_table([[str(target)] for target in targets], ("move",)))
     if found and not force:
         print("\n[FAIL] Still referenced:")
         emit_findings([str(path) for path in found])
-        print("Update those configs or pass --force; nothing was moved.")
+        print("[INFO] Update those configs or pass --force; nothing was moved.")
         return 1
     if not targets:
         print("  [WARN] No pack, model folder or include path exists; nothing to move.")

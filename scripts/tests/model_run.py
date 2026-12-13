@@ -65,12 +65,12 @@ def command(spec: RunSpec) -> list[str]:
 def describe(spec: RunSpec) -> None:
     print(f"[DRY RUN] {spec.label}")
     print(f"  module : {spec.module} {' '.join(spec.arguments)}".rstrip())
-    print(f"  limits : {spec.minutes:.0f} min wall clock, {spec.silence:.0f} s silence")
+    print(f"  [INFO] limits : {spec.minutes:.0f} min wall clock, {spec.silence:.0f} s silence")
     if spec.requires:
-        print(f"  inputs : {', '.join(str(path) for path in spec.requires)}")
+        print(f"  [INFO] inputs : {', '.join(str(path) for path in spec.requires)}")
     if spec.ports:
-        print(f"  ports  : {', '.join(map(str, spec.ports))}")
-    print(f"  command: {' '.join(command(spec))}")
+        print(f"  [INFO] ports  : {', '.join(map(str, spec.ports))}")
+    print(f"  [INFO] command: {' '.join(command(spec))}")
 
 
 def _cpu_seconds(process: subprocess.Popen[bytes]) -> float | None:
@@ -141,12 +141,12 @@ def run(spec: RunSpec) -> int:
     if failure:
         print(f"[FAIL] {spec.label}: {failure['reason']}; tail of {log_path}")
         for row in _tail(log_path):
-            print(f"  | {row}")
+            print(f"  [INFO] | {row}")
         return 1
     if code:
         print(f"[FAIL] {spec.label}: exit {code}; tail of {log_path}")
         for row in _tail(log_path):
-            print(f"  | {row}")
+            print(f"  [INFO] | {row}")
         # a signal or an out-of-range status still has to leave a normal nonzero exit here
         return code if 0 < code < 256 else 1
     print(f"[OK] {spec.label}")

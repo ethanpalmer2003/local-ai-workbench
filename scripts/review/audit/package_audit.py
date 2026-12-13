@@ -218,7 +218,7 @@ def lock_check() -> int:
 
 def main(remove: bool = False) -> int:
     found = leftovers()
-    print(f"{len(found)} installed package(s) that no import or manifest declares")
+    print(f"[INFO] {len(found)} installed package(s) that no import or manifest declares")
     if found:
         print(render_table([[name, version] for name, version in found], ("name", "version")))
     if found and not remove:

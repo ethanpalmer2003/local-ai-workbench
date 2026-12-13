@@ -58,12 +58,12 @@ def detect_silences(mp3_path, noise_db, min_dur, cache_path):
         try:
             cached = json.loads(cache_path.read_text(encoding="utf-8"))
             if cached.get("key") == cache_key:
-                print(f"Using cached silence detection ({len(cached['silences'])} pauses)")
+                print(f"[INFO] Using cached silence detection ({len(cached['silences'])} pauses)")
                 return [tuple(p) for p in cached["silences"]]
         except (json.JSONDecodeError, KeyError):
             pass
 
-    print(f"Scanning for silence (noise={noise_db}dB, min_dur={min_dur}s) - this reads the whole file once...")
+    print(f"[INFO] Scanning for silence (noise={noise_db}dB, min_dur={min_dur}s) - this reads the whole file once...")
     result = subprocess.run(
         ["ffmpeg", "-i", str(mp3_path), "-af", f"silencedetect=noise={noise_db}dB:d={min_dur}", "-f", "null", "-"],
         capture_output=True,
@@ -75,7 +75,7 @@ def detect_silences(mp3_path, noise_db, min_dur, cache_path):
     ends = [float(m) for m in re.findall(r"silence_end:\s*(-?[\d.]+)", result.stderr)]
     silences = list(zip(starts, ends, strict=False))
 
-    print(f"Found {len(silences)} silent stretches")
+    print(f"[INFO] Found {len(silences)} silent stretches")
     cache_path.write_text(json.dumps({"key": cache_key, "silences": silences}, indent=2), encoding="utf-8")
     return silences
 
@@ -155,12 +155,12 @@ def main():
     silences = detect_silences(paths.media_path, SILENCE_NOISE_DB, SILENCE_MIN_DUR, paths.silence_cache_path)
 
     grouped, silence_cuts, cap_cuts = merge_rows(rows, silences)
-    print(f"Merged {len(rows)} raw rows -> {len(grouped)} sentence-ish clips")
-    print(f"  boundaries from detected silence: {silence_cuts}")
-    print(f"  boundaries from MAX_MERGED_DUR cap: {cap_cuts}")
+    print(f"[INFO] Merged {len(rows)} raw rows -> {len(grouped)} sentence-ish clips")
+    print(f"  [INFO] boundaries from detected silence: {silence_cuts}")
+    print(f"  [INFO] boundaries from MAX_MERGED_DUR cap: {cap_cuts}")
     if silence_cuts == 0:
         print(
-            "  -> no real pauses detected at all; every cut is an arbitrary MAX_MERGED_DUR cap. Try raising SILENCE_NOISE_DB "
+            "  [INFO] -> no real pauses detected at all; every cut is an arbitrary MAX_MERGED_DUR cap. Try raising SILENCE_NOISE_DB "
             "(e.g. -20 or -15) - background music/noise is likely never dipping below the current threshold."
         )
     print()
@@ -203,8 +203,8 @@ def main():
 
     paths.subtitles_path.write_text(json.dumps(subtitles, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    print(f"\nDone: {len(grouped)} clips -> {paths.out_dir}")
-    print(f"Transcripts written -> {paths.subtitles_path}")
+    print(f"\n[INFO] Done: {len(grouped)} clips -> {paths.out_dir}")
+    print(f"[INFO] Transcripts written -> {paths.subtitles_path}")
 
 
 if __name__ == "__main__":

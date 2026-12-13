@@ -218,7 +218,7 @@ def print_role_counts(files: list[Path]) -> int:
         if path.suffix == ".md"
     )
     for role, count in counts.most_common():
-        print(f"{count:4d}  {role}")
+        print(f"[INFO] {count:4d}  {role}")
     return int("unclassified" in counts)
 
 
@@ -258,7 +258,7 @@ def print_word_counts(files: list[Path]) -> int:
                 ("words", "budget", "mark", "document"),
             )
         )
-    print(f"{len(rows)} documents, {over} over budget")
+    print(f"[INFO] {len(rows)} documents, {over} over budget")
     return int(bool(over))
 
 
@@ -317,21 +317,23 @@ def print_pointer_counts(files: list[Path]) -> int:
     """Markdown pointers, the most-linked documents and the ones nothing points at."""
     stats = pointer_stats(files)
     targets: Counter[str] = stats["targets"]
-    print(f"{sum(targets.values())} Markdown pointers from {len(stats['sources'])} documents to {len(targets)} targets")
-    print(f"{stats['external']} external links; {stats['other']} links to other files")
     print(
-        f"{stats['self_links']} self links; {stats['anchors']} same-document anchors; "
+        f"[INFO] {sum(targets.values())} Markdown pointers from {len(stats['sources'])} documents to {len(targets)} targets"
+    )
+    print(f"[INFO] {stats['external']} external links; {stats['other']} links to other files")
+    print(
+        f"[INFO] {stats['self_links']} self links; {stats['anchors']} same-document anchors; "
         f"{len(stats['duplicates'])} documents link one target more than once"
     )
     if stats["duplicates"]:
         print(render_table([list(pair) for pair in stats["duplicates"]], ("source", "target")))
     untracked: list[str] = stats["untracked"]
-    print(f"{len(untracked)} untracked target(s) linked (absent from a clone):")
+    print(f"[INFO] {len(untracked)} untracked target(s) linked (absent from a clone):")
     if untracked:
         print(render_table([[name] for name in untracked], ("untracked",)))
-    print("\nmost linked:")
+    print("\n[INFO] most linked:")
     for name, count in targets.most_common(10):
-        print(f"{count:5}  {name}")
+        print(f"[INFO] {count:5}  {name}")
     unlinked: list[str] = stats["unlinked"]
     print(f"\n{len(unlinked)} document(s) no other document points at:")
     if unlinked:

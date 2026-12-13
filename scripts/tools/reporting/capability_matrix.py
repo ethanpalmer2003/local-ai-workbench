@@ -336,13 +336,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.verify:
         return publish(OUTPUT, text, True, "scripts.tools.reporting.capability_matrix")
     if args.check:
-        print(f"{len(rows_)} capabilities, {len(stale)} needing a rerun, {len(parked)} deferred")
+        print(f"[INFO] {len(rows_)} capabilities, {len(stale)} needing a rerun, {len(parked)} deferred")
         if stale:
             print(render_table([[label] for label in stale], ("stale",)))
         return 1 if stale else 0
     publish(OUTPUT, text, False, "scripts.tools.reporting.capability_matrix")
     print(
-        f"{len(rows_)} capabilities, {len(stale)} stale, {len(parked)} deferred, "
+        f"[INFO] {len(rows_)} capabilities, {len(stale)} stale, {len(parked)} deferred, "
         f"{sum(row.report is None for row in rows_)} never run"
     )
     return 0

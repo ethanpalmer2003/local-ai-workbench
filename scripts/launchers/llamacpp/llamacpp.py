@@ -296,11 +296,13 @@ class LlamaMonitor:
             return
         print("[llm] native allocation report:")
         if report.offloaded_layers is not None:
-            print(f"  > GPU layers: {report.offloaded_layers}/{report.total_layers}")
+            print(f"  [INFO] > GPU layers: {report.offloaded_layers}/{report.total_layers}")
         if report.projected_mb is not None and report.available_before_mb is not None:
-            print(f"  > Estimated VRAM use: {report.projected_mb / 1024:.1f} GiB")
-            print(f"  > Available before load: {report.available_before_mb / 1024:.1f} GiB")
-            print(f"  > Estimated remaining: {(report.available_before_mb - report.projected_mb) / 1024:.1f} GiB")
+            print(f"  [INFO] > Estimated VRAM use: {report.projected_mb / 1024:.1f} GiB")
+            print(f"  [INFO] > Available before load: {report.available_before_mb / 1024:.1f} GiB")
+            print(
+                f"  [INFO] > Estimated remaining: {(report.available_before_mb - report.projected_mb) / 1024:.1f} GiB"
+            )
         if report.buffer_lines:
             print(render_table([[line] for line in report.buffer_lines], ("native buffer",)))
 
@@ -448,17 +450,17 @@ def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea
             f"[OK] {conf.name}: {usage.get('completion_tokens', 0)} tokens, {timings.get('predicted_per_second', 0):.1f} tok/s"
         )
         if timings.get("prompt_per_second"):
-            print(f"  prefill: {timings['prompt_per_second']:.1f} tok/s")
+            print(f"  [INFO] prefill: {timings['prompt_per_second']:.1f} tok/s")
         if timings.get("draft_n"):
-            print(f"  draft {timings.get('draft_n')} tokens, {timings.get('draft_n_accepted')} accepted")
-        print(f"  reply: {str(message.get('content') or '').strip()[:300]}")
+            print(f"  [INFO] draft {timings.get('draft_n')} tokens, {timings.get('draft_n_accepted')} accepted")
+        print(f"  [INFO] reply: {str(message.get('content') or '').strip()[:300]}")
         return 0
     finally:
         stop.set()
         sampler.join(timeout=2)
         if peak["used"]:
             total = f" of {peak['total'] / 1024:.1f} GiB" if peak["total"] else ""
-            print(f"  vram: {peak['used'] / 1024:.2f} GiB used{total}")
+            print(f"  [INFO] vram: {peak['used'] / 1024:.2f} GiB used{total}")
         kill_process_tree(process.pid, ports=conf.port)
 
 

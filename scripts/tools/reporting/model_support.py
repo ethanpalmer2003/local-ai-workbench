@@ -233,11 +233,11 @@ def fit_report(tensors: Iterable[tuple[str, int]], total_bytes: int, vram_gb: fl
 
 def print_fit(path: Path, report: FitReport, vram_gb: float, headroom_gb: float) -> None:
     """The rows around the first split that fits, so a safety margin is a visible choice."""
-    print(f"{path.name}: {report.blocks} blocks, {report.total_bytes / 1e9:.2f} GB of weights")
-    print(f"budget: {vram_gb:g} GB - {headroom_gb:g} GB headroom = {report.budget_bytes / 1e9:.2f} GB")
+    print(f"[INFO] {path.name}: {report.blocks} blocks, {report.total_bytes / 1e9:.2f} GB of weights")
+    print(f"[INFO] budget: {vram_gb:g} GB - {headroom_gb:g} GB headroom = {report.budget_bytes / 1e9:.2f} GB")
     first = next((row for row in report.rows if row.gpu_bytes <= report.budget_bytes), None)
     if first is None:
-        print("No n-cpu-moe value fits; move more experts to the CPU or lower the context.")
+        print("[INFO] No n-cpu-moe value fits; move more experts to the CPU or lower the context.")
         return
     start = max(0, first.n_cpu_moe - 2)
     end = min(len(report.rows), first.n_cpu_moe + 4)
@@ -246,7 +246,7 @@ def print_fit(path: Path, report: FitReport, vram_gb: float, headroom_gb: float)
         for row in report.rows[start:end]
     ]
     print(render_table(table, ("n-cpu-moe", "GPU GB", "fits")))
-    print(f"first fit: {first.n_cpu_moe}")
+    print(f"[INFO] first fit: {first.n_cpu_moe}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -287,15 +287,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[FAIL] {error}")
             return 1
         print(
-            f"{args.gguf.name}: architecture {architecture!r}, build {commit}: {'supported' if known else 'not listed'}"
+            f"[INFO] {args.gguf.name}: architecture {architecture!r}, build {commit}: {'supported' if known else 'not listed'}"
         )
         return 0 if known else 1
     if not args.name:
         parser.error("give a model name, --gguf PATH, or --list")
     found = rows(args.name)
     if not found:
-        print(f"No local engine configuration names {args.name!r}.")
-        print("That is not proof it cannot run: an engine may load it through a path no config names yet.")
+        print(f"[INFO] No local engine configuration names {args.name!r}.")
+        print("[INFO] That is not proof it cannot run: an engine may load it through a path no config names yet.")
         return 0
     print(render_table(found, ("engine", "where", "model", "ready")))
     return 0

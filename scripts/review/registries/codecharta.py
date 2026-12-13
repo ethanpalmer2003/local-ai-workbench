@@ -395,7 +395,7 @@ def main(argv: list[str] | None = None) -> int:
         OUTPUT.write_text(json.dumps(payload, indent=1), encoding="utf-8")
         print(f"[OK] {OUTPUT.relative_to(project_cfg.BASE_DIR)} ({files} files)")
         return 0
-    print(f"{files} files; load {OUTPUT.relative_to(project_cfg.BASE_DIR)} after --write")
+    print(f"[INFO] {files} files; load {OUTPUT.relative_to(project_cfg.BASE_DIR)} after --write")
     return 0
 
 

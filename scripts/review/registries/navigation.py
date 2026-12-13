@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.write:
         write_pages()
         print(
-            f"wrote {BAT_PAGE.relative_to(project_cfg.BASE_DIR)}, {TEST_PAGE.relative_to(project_cfg.BASE_DIR)} "
+            f"[INFO] wrote {BAT_PAGE.relative_to(project_cfg.BASE_DIR)}, {TEST_PAGE.relative_to(project_cfg.BASE_DIR)} "
             f"and {CHECK_PAGE.relative_to(project_cfg.BASE_DIR)}"
         )
         return 0

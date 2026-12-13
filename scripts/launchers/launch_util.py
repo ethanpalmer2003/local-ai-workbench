@@ -189,7 +189,7 @@ def prepare_service_port(port: int, title: str) -> None:
     policy = cfg.LAUNCH.existing_service_policy
     if policy != cfg.ExistingServicePolicy.KILL:
         raise RuntimeError(f"Service port {port} is occupied; existing-service policy is {policy.value}")
-    print(f"Stopping existing service on port {port} before starting {title}")
+    print(f"[INFO] Stopping existing service on port {port} before starting {title}")
     kill_processes_on_ports(port)
     if port_listening(port):
         raise RuntimeError(f"Could not clear service port {port}; cannot start {title}")

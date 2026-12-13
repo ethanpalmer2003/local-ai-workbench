@@ -32,7 +32,7 @@ def chat_command(model_id: str | None = None) -> list[str]:
 
 def start_chat(model_id: str | None = None) -> subprocess.Popen[Any] | None:
     if launch_util.llama_server_running():
-        print("Existing coding llama.cpp session retained; language practice uses its own port")
+        print("[INFO] Existing coding llama.cpp session retained; language practice uses its own port")
     command = chat_command(model_id)
     url = f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.internal_port}"
     return native.start_server(

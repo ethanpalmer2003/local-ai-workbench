@@ -60,20 +60,20 @@ def process_tool(
     """Compare the installed patch set with the newest release, then install it unless this is a check."""
     release, _asset = shared.get_release(tool)
     local = local_release(dest_dir)
-    print(f"Local release : {local or 'NOT INSTALLED'}")
-    print(f"Latest release: {release['tag_name']}")
+    print(f"[INFO] Local release : {local or 'NOT INSTALLED'}")
+    print(f"[INFO] Latest release: {release['tag_name']}")
     if local == release["tag_name"]:
-        print("Status: UP TO DATE")
+        print("[INFO] Status: UP TO DATE")
         if summary is not None:
             summary.record(tool, "current")
         return
-    print("Status: UPDATE AVAILABLE")
+    print("[INFO] Status: UPDATE AVAILABLE")
     if summary is not None:
         summary.record(tool, "available")
     if check_only:
         return
     install(release, dest_dir, tmp_dir)
-    print("Status: UPDATED")
+    print("[INFO] Status: UPDATED")
 
 
 def ensure(destination: Path, temporary: Path) -> None:

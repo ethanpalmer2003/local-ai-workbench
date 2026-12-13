@@ -162,6 +162,29 @@ class OutputLines(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("progress print", printed)
 
+    def _untagged(self, source: str) -> list[int]:
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            return output_lines.untagged_sites(path)
+
+    def test_an_untagged_authored_print_is_flagged(self):
+        self.assertEqual(self._untagged('def show():\n    print("hello")\n'), [2])
+        self.assertEqual(self._untagged('def show(rows):\n    print(f"{rows} done")\n'), [2])
+
+    def test_tagged_and_exempt_shapes_are_not_flagged(self):
+        self.assertEqual(self._untagged('def show():\n    print("[OK] done")\n'), [])
+        self.assertEqual(self._untagged('def show(tag):\n    print(f"[{tag}] done")\n'), [])
+        self.assertEqual(self._untagged("def show(rows):\n    print(render_table(rows, columns))\n"), [])
+        self.assertEqual(self._untagged("def show(text):\n    print(text)\n"), [])
+        self.assertEqual(self._untagged('def show():\n    print("=== SECTION ===")\n'), [])
+        self.assertEqual(self._untagged('def show(row):\n    print(f"{row}")\n'), [])
+
+    def test_the_check_fails_on_an_untagged_print(self):
+        code, printed = self._main_code('def show():\n    print("hello")\n')
+        self.assertEqual(code, 1)
+        self.assertIn("untagged print", printed)
+
     def test_the_check_passes_a_table_print(self):
         code, _printed = self._main_code("def show(rows):\n    print(render_table(rows, columns))\n")
         self.assertEqual(code, 0)

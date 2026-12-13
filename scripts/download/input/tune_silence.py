@@ -32,11 +32,11 @@ def main():
     args = parser.parse_args()
     paths = source_paths(args.voice)
 
-    print(f"{'noise_db':>10} {'min_dur':>8} {'silences_found':>15}")
+    print(f"[INFO] {'noise_db':>10} {'min_dur':>8} {'silences_found':>15}")
     for noise_db in NOISE_DB_VALUES:
         for min_dur in MIN_DUR_VALUES:
             count = detect_silences(paths.media_path, noise_db, min_dur)
-            print(f"{noise_db:>10} {min_dur:>8} {count:>15}")
+            print(f"[INFO] {noise_db:>10} {min_dur:>8} {count:>15}")
 
 
 if __name__ == "__main__":

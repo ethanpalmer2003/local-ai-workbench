@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         for number, kind in scan(path, file_sets.read_text(root / path, errors="ignore"))
     ]
     emit_findings(lines)
-    print(f"{len(lines)} yaml style finding(s); plain scalars, double quotes only where required")
+    print(f"[INFO] {len(lines)} yaml style finding(s); plain scalars, double quotes only where required")
     return 1 if lines else 0
 
 

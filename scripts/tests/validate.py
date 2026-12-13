@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     stages = plan(selected, args.models, args.build)
     if args.dry_run:
-        print("Full validation plan; frameworks update first and live stages skip when unchanged:")
+        print("[INFO] Full validation plan; frameworks update first and live stages skip when unchanged:")
         if stages:
             print(
                 render_table(

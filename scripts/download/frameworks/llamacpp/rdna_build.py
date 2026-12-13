@@ -123,7 +123,7 @@ def apply_patch_files(src_dir: Path, patches: list[Path], label: str, skipped: l
         if ok:
             applied += 1
         else:
-            print(f"  SKIPPED {patch.name} ({label}): {reason}")
+            print(f"  [INFO] SKIPPED {patch.name} ({label}): {reason}")
             skipped.append((patch.name, reason))
     return applied
 
@@ -135,7 +135,7 @@ def cherry_pick_refs(src_dir: Path, refs: list[str], label: str, skipped: list[t
         if ok:
             applied += 1
         else:
-            print(f"  SKIPPED {ref} ({label}): {reason}")
+            print(f"  [INFO] SKIPPED {ref} ({label}): {reason}")
             skipped.append((ref, reason))
     return applied
 
@@ -155,16 +155,16 @@ def setup_rdna_source(
     baseline_commit = get_baseline_commit(boosts_dir)
 
     if not src_dir.exists():
-        print(f"Cloning {source.upstream_repo_url} -> {src_dir}")
+        print(f"[INFO] Cloning {source.upstream_repo_url} -> {src_dir}")
         run_git(["clone", source.upstream_repo_url, str(src_dir)], cwd=src_dir.parent)
     else:
-        print(f"Reusing existing checkout: {src_dir}")
+        print(f"[INFO] Reusing existing checkout: {src_dir}")
         run_git(["fetch", "origin"], cwd=src_dir)
 
     if cherry_pick_in_progress(src_dir) or am_in_progress(src_dir):
         raise UpdateError(f"A cherry-pick or git am is still in progress in {src_dir}. Resolve or abort it first.")
 
-    print(f"Checking out baseline {baseline_commit}")
+    print(f"[INFO] Checking out baseline {baseline_commit}")
     run_git(["checkout", baseline_commit], cwd=src_dir)
     run_git(["checkout", "-B", source.branch_name], cwd=src_dir)
 
@@ -182,14 +182,14 @@ def setup_rdna_source(
         patches_to_apply = sorted(set(patches_to_apply))
         if unmatched:
             print(render_table([[name] for name in unmatched], ("no patch found matching",)))
-        print(f"Applying {len(patches_to_apply)} explicitly-requested patch(es)")
+        print(f"[INFO] Applying {len(patches_to_apply)} explicitly-requested patch(es)")
     else:
         patches_to_apply = all_patches
-        print(f"Discovered {len(patches_to_apply)} rdna-boosts patch(es)")
+        print(f"[INFO] Discovered {len(patches_to_apply)} rdna-boosts patch(es)")
 
     skipped: list[tuple[str, str]] = []
     applied = apply_patch_files(src_dir, patches_to_apply, label="rdna-boosts", skipped=skipped)
-    print(f"Applied {applied}/{len(patches_to_apply)} rdna-boosts patch(es)")
+    print(f"[INFO] Applied {applied}/{len(patches_to_apply)} rdna-boosts patch(es)")
 
     for pr in progress(extra_prs, "extra PR"):
         pr_repo_url = f"https://github.com/{pr.repo}.git"
@@ -198,10 +198,10 @@ def setup_rdna_source(
         merge_base = run_git(["merge-base", "HEAD", local_branch], cwd=src_dir).stdout.strip()
         commits = run_git(["rev-list", "--reverse", f"{merge_base}..{local_branch}"], cwd=src_dir).stdout.split()
         if not commits:
-            print(f"  no new commits in {pr.repo}#{pr.number}, skipping")
+            print(f"  [INFO] no new commits in {pr.repo}#{pr.number}, skipping")
             continue
         pr_applied = cherry_pick_refs(src_dir, commits, label=f"{pr.repo}#{pr.number}", skipped=skipped)
-        print(f"  applied {pr_applied}/{len(commits)} commit(s) from {pr.repo}#{pr.number}")
+        print(f"  [INFO] applied {pr_applied}/{len(commits)} commit(s) from {pr.repo}#{pr.number}")
 
     return skipped
 
@@ -217,10 +217,10 @@ def build_rdna(
 ) -> None:
     build_dir = src_dir / "build"
     if not (build_dir / "build.ninja").exists():
-        print(f"Archiving old build dir: {build_dir}")
+        print(f"[INFO] Archiving old build dir: {build_dir}")
         archive_path(build_dir, src_dir)
     else:
-        print(f"Reusing existing build directory: {build_dir}")
+        print(f"[INFO] Reusing existing build directory: {build_dir}")
 
     llvm_path = rocm_path / "lib" / "llvm"
     env = os.environ.copy()
@@ -256,7 +256,7 @@ def build_rdna(
     configure_cmd.extend(extra_cmake_args)
 
     if shutil.which("sccache"):
-        print("Found sccache in PATH; enabling compiler caching.")
+        print("[INFO] Found sccache in PATH; enabling compiler caching.")
         configure_cmd.extend(["-DCMAKE_C_COMPILER_LAUNCHER=sccache", "-DCMAKE_CXX_COMPILER_LAUNCHER=sccache"])
 
     print("Configuring:\n  " + " ".join(configure_cmd))
@@ -266,9 +266,9 @@ def build_rdna(
     print("Building:\n  " + " ".join(build_cmd))
     subprocess.run(build_cmd, cwd=src_dir, env=env, check=True)
 
-    print("\nBuild complete.")
+    print("\n[INFO] Build complete.")
     print(
-        "Reminder: '--spec-type draft-mtp-adaptive' is a llama-cli/server runtime flag "
+        "[INFO] Reminder: '--spec-type draft-mtp-adaptive' is a llama-cli/server runtime flag "
         "(from the adaptive-mtp patch), not a build option - pass it when you launch the exe."
     )
 
@@ -343,7 +343,10 @@ def _wants_setup(
     """Patch setup runs unless the checkout is missing, forced, or already matches its state file."""
     if not src_dir.exists():
         if args.skip_patch_setup:
-            print(f"Warning: Directory '{src_dir}' does not exist. Ignoring --skip-patch-setup and forcing git setup.")
+            print(
+                f"[INFO] Warning: Directory '{src_dir}' does not exist. "
+                "Ignoring --skip-patch-setup and forcing git setup."
+            )
         return True
     if args.skip_patch_setup or extra_prs or not boosts_dir.exists():
         return not args.skip_patch_setup
@@ -356,7 +359,7 @@ def _wants_setup(
     except (OSError, json.JSONDecodeError):
         return True
     if unchanged:
-        print("No upstream updates or argument changes detected. Auto-skipping patch setup.")
+        print("[INFO] No upstream updates or argument changes detected. Auto-skipping patch setup.")
     return not unchanged
 
 
@@ -365,7 +368,7 @@ def _report_skipped(skipped: list[tuple[str, str]]) -> None:
         return
     print(f"\n{len(skipped)} patch(es)/commit(s) skipped (didn't apply cleanly):")
     print(render_table([[ref, reason] for ref, reason in skipped], ("ref", "reason")))
-    print("Apply any of these manually if you need them.")
+    print("[INFO] Apply any of these manually if you need them.")
 
 
 def run(args: argparse.Namespace) -> None:
@@ -382,7 +385,7 @@ def run(args: argparse.Namespace) -> None:
             current_state["boosts_commit"] = _git_commit(boosts_dir, "HEAD")
             state_file.write_text(json.dumps(current_state))
     else:
-        print("Skipping git setup/patch step; building as-is.")
+        print("[INFO] Skipping git setup/patch step; building as-is.")
 
     build_rdna(
         src_dir=src_dir,
@@ -402,7 +405,7 @@ def main() -> None:
     try:
         run(args)
     except UpdateError as e:
-        print(f"ERROR: {e}")
+        print(f"[FAIL] ERROR: {e}")
         raise SystemExit(1) from None
     print("\n=== COMPLETE ===")
 

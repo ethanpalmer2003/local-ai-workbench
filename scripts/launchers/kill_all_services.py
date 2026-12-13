@@ -199,7 +199,7 @@ def report_context() -> int | None:
     token = context["windows_token"]
     app_container = token["app_container"] if token else "unknown"
     elevated = token["administrator_elevated"] if token else "unknown"
-    print(f"Execution context: AppContainer={app_container}; administrator elevated={elevated}")
+    print(f"[INFO] Execution context: AppContainer={app_container}; administrator elevated={elevated}")
     if app_container is True:
         print(
             "[FAIL] Run from a normal Windows terminal; AppContainer can hide listeners and deny process termination."
@@ -281,7 +281,7 @@ def remaining_listeners(args: argparse.Namespace, roots: list[Path], keep_ports:
 
 
 def report_remaining(ports: list[int], remaining: RemainingMap, unknown: Ports) -> None:
-    print("\nConfigured-port check:")
+    print("\n[INFO] Configured-port check:")
     for port in ports:
         listeners = remaining.get(port, [])
         if not listeners:
@@ -319,10 +319,11 @@ def main() -> int:
     roots = agent_roots() if args.non_agents else []
     keep_ports = agent_ports() if args.non_agents else set()
     print(
-        f"Checking {len(ports)} configured service ports and all active TCP/UDP listeners for checkout-owned processes."
+        f"[INFO] Checking {len(ports)} configured service ports and all active "
+        "TCP/UDP listeners for checkout-owned processes."
     )
     if args.non_agents:
-        print("Mode          : non-agent services only (coding agents, llama.cpp and Strata are preserved).")
+        print("[INFO] Mode          : non-agent services only (coding agents, llama.cpp and Strata are preserved).")
     try:
         candidates, unknown = collect_candidates(args, configured, roots, keep_ports)
     except RuntimeError as error:

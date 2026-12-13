@@ -61,7 +61,7 @@ class PracticeRuntime:
         self.log = folder / f"practice-lifecycle-{time.time_ns()}.jsonl"
         self.lifecycle = self.build()
         if self.controls.error:
-            print(f"Saved speech selection refreshed: {self.controls.error}", flush=True)
+            print(f"[INFO] Saved speech selection refreshed: {self.controls.error}", flush=True)
             self.persist()
         self.preload_image()
 

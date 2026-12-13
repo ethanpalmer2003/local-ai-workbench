@@ -654,7 +654,7 @@ def report(
     lines.extend(_dependency_section(dependencies or {}))
     (artifacts / "review.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     (artifacts / "review.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"{len(folders)} folders, {len(source_files)} Python/Markdown files; {len(results)} functions")
+    print(f"[INFO] {len(folders)} folders, {len(source_files)} Python/Markdown files; {len(results)} functions")
     if suppressions:
         print(f"[FAIL] {len(suppressions)} inline suppression(s); move them into pyproject.toml")
         emit_findings(suppressions[:10])
@@ -668,7 +668,7 @@ def report(
     if groups:
         print(f"[INFO] {len(groups)} file(s) over {GROUP_PROMPT} section groups; split when next touched")
     _print_folder_candidates(small_folders, chained_folders)
-    print(f"Review report: {artifacts / 'review.md'}")
+    print(f"[INFO] Review report: {artifacts / 'review.md'}")
     return bool(suppressions or crowded_folders or single_folders or lengths.blocked)
 
 
@@ -753,10 +753,12 @@ def main(dependencies: dict[str, int] | None = None, paths: list[Path] | None = 
     if "--accept-files" in sys.argv[1:]:
         _folders, source_files = repository_inventory(project_cfg.BASE_DIR)
         save_file_baseline(source_files)
-        print(f"Accepted {len(load_file_baseline())} file(s) over {MAX_FILE_LINES} lines -> {FILE_BASELINE.name}")
+        print(
+            f"[INFO] Accepted {len(load_file_baseline())} file(s) over {MAX_FILE_LINES} lines -> {FILE_BASELINE.name}"
+        )
         return 0
     if "--complexity-debt" in sys.argv[1:]:
-        print(f"Complexity debt rows: {complexity_debt(project_cfg.BASE_DIR)} -> {DEBT_DOC.name}")
+        print(f"[INFO] Complexity debt rows: {complexity_debt(project_cfg.BASE_DIR)} -> {DEBT_DOC.name}")
         return 0
     root = project_cfg.SCRIPTS_DIR
     # the folder rows and the length rules need the tree. A scoped run reads only the change's files

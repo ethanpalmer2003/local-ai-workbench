@@ -79,7 +79,7 @@ class LlamaAudioBackend:
 
     def start(self, ready: Callable[[], bool], matching: Callable[[], bool]) -> subprocess.Popen[Any] | None:
         if launch_util.llama_server_running():
-            print(f"Existing llama.cpp chat session retained; {self.label} uses its configured port")
+            print(f"[INFO] Existing llama.cpp chat session retained; {self.label} uses its configured port")
         settings = self.settings
         return native.start_server(
             self.command(),

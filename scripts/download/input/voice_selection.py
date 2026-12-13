@@ -49,15 +49,16 @@ def load_map(cache, files, durations, excluded):
 
     renamed = sum(norm_key(k) != str(k).lower() for k in raw)
     if renamed:
-        print(f"NOTE: normalized {renamed} transcript keys (e.g. stripped '.0b2' suffixes).")
+        print(f"[INFO] NOTE: normalized {renamed} transcript keys (e.g. stripped '.0b2' suffixes).")
 
     # transcripts whose key matches no audio file: stale, or a key-format mismatch
     orphans = [k for k, v in existing.items() if v.strip() and k not in ids and k not in excluded]
     if orphans:
         print(
-            f"WARNING: {len(orphans)} transcripts match no audio file (key mismatch?), e.g.: {', '.join(orphans[:5])}"
+            f"[INFO] WARNING: {len(orphans)} transcripts match no audio file (key mismatch?), "
+            f"e.g.: {', '.join(orphans[:5])}"
         )
-        print(f"  sample file ids: {', '.join(sorted(ids)[:5])}")
+        print(f"  [INFO] sample file ids: {', '.join(sorted(ids)[:5])}")
 
     for f in files:
         existing.setdefault(audio_id(f), "")
@@ -66,8 +67,8 @@ def load_map(cache, files, durations, excluded):
     missing = sum(not mapping.get(audio_id(f), "").strip() for f in files)
 
     if missing:
-        print(f"WARNING: {missing} IDs have no transcript.")
-        print(f"Add transcripts to: {cache}")
+        print(f"[WARN] WARNING: {missing} IDs have no transcript.")
+        print(f"[INFO] Add transcripts to: {cache}")
 
     save_json(cache, mapping)
     return mapping
@@ -174,7 +175,7 @@ class VoiceSelector:
 
             if total < target and request.fallback and not cut:
                 print(
-                    f"Preferred '{request.preferred}' reached {total:.1f}s of {target}s ({dur_mode}); using '{request.fallback}' for the rest."
+                    f"[INFO] Preferred '{request.preferred}' reached {total:.1f}s of {target}s ({dur_mode}); using '{request.fallback}' for the rest."
                 )
                 used.update(audio_id(f) for f in picked)
                 remaining = [f for f in candidates if audio_id(f) not in used]
@@ -204,7 +205,7 @@ class VoiceSelector:
         if len(selected) < remaining and request.fallback:
             needed = remaining - len(selected)
             print(
-                f"Preferred '{request.preferred}' returned {len(selected)}/{remaining}; using '{request.fallback}' for {needed} more."
+                f"[INFO] Preferred '{request.preferred}' returned {len(selected)}/{remaining}; using '{request.fallback}' for {needed} more."
             )
             used.update(audio_id(f) for f in selected)
             candidates = [f for f in candidates if audio_id(f) not in used]

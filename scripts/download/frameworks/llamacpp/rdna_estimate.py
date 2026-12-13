@@ -190,31 +190,33 @@ def main() -> None:
     cache = sccache_stats()
 
     print("=== BUILD ESTIMATE ===")
-    print(f"Pending compile : {len(pending_compile)}")
-    print(f"Pending archive : {len(pending_archive)}")
-    print(f"Pending link    : {len(pending_link)}")
-    print(f"Pending other   : {len(pending_other)}")
-    print(f"Parallel jobs   : {args.jobs}")
+    print(f"[INFO] Pending compile : {len(pending_compile)}")
+    print(f"[INFO] Pending archive : {len(pending_archive)}")
+    print(f"[INFO] Pending link    : {len(pending_link)}")
+    print(f"[INFO] Pending other   : {len(pending_other)}")
+    print(f"[INFO] Parallel jobs   : {args.jobs}")
 
     if not pending_compile and not pending_archive and not pending_link:
-        print("Build status    : up to date")
+        print("[INFO] Build status    : up to date")
         return
 
     if history["compile"]:
         print(
-            f"Compile history: {len(history['compile'])} commands, "
+            f"[INFO] Compile history: {len(history['compile'])} commands, "
             f"median {median(x[1] for x in history['compile']):.2f}s"
         )
 
     if history["link"]:
-        print(f"Link history   : {len(history['link'])} commands, median {median(x[1] for x in history['link']):.2f}s")
+        print(
+            f"[INFO] Link history   : {len(history['link'])} commands, median {median(x[1] for x in history['link']):.2f}s"
+        )
 
     if cache:
         total = cache["hits"] + cache["misses"] + cache["noncacheable"]
         if total:
-            print(f"sccache        : {cache['misses']} misses / {cache['hits']} hits (historical)")
+            print(f"[INFO] sccache        : {cache['misses']} misses / {cache['hits']} hits (historical)")
         else:
-            print("sccache        : no recorded compilations")
+            print("[INFO] sccache        : no recorded compilations")
 
     compile_time, _ = estimate_phase(pending_compile, history["compile"], args.jobs)
     link_time, _ = estimate_phase(pending_link, history["link"], 1)
@@ -223,9 +225,9 @@ def main() -> None:
     estimate = compile_time + link_time + archive_time
 
     if estimate > 0:
-        print(f"Estimated time : ~{estimate / 60:.1f} min")
+        print(f"[INFO] Estimated time : ~{estimate / 60:.1f} min")
     else:
-        print("Estimated time : unavailable (no matching history)")
+        print("[INFO] Estimated time : unavailable (no matching history)")
 
 
 if __name__ == "__main__":

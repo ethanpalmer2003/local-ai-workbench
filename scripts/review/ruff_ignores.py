@@ -80,15 +80,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--verbose", action="store_true", help="list every per-file pattern and its rules")
     args = parser.parse_args(argv)
     value = report()
-    print(f"selected families: {', '.join(value['select'])}")
-    print(f"global ignores: {len(value['ignore'])} ({', '.join(value['ignore']) or 'none'})")
-    print(f"per-file patterns: {value['per_file_patterns']} carrying {value['per_file_entries']} entries")
+    print(f"[INFO] selected families: {', '.join(value['select'])}")
+    print(f"[INFO] global ignores: {len(value['ignore'])} ({', '.join(value['ignore']) or 'none'})")
+    print(f"[INFO] per-file patterns: {value['per_file_patterns']} carrying {value['per_file_entries']} entries")
     if args.verbose:
         for pattern, rules in value["per_file"].items():
             print(f"  {pattern}: {', '.join(rules)}")
-    print(f"inline noqa files: {len(value['inline_files'])}")
-    print(f"total suppression entries: {value['total_entries']}")
-    print(f"rules suppressed somewhere: {', '.join(value['rules'])}")
+    print(f"[INFO] inline noqa files: {len(value['inline_files'])}")
+    print(f"[INFO] total suppression entries: {value['total_entries']}")
+    print(f"[INFO] rules suppressed somewhere: {', '.join(value['rules'])}")
     return 0
 
 

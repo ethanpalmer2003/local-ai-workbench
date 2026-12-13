@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--install", action="store_true", help="also install into a scratch environment")
     args = parser.parse_args(argv)
     candidate = args.version or f"{sys.version_info.major}.{sys.version_info.minor + 1}"
-    print(f"interpreter: {sys.version.split()[0]}; declared floor {floor()}; candidate {candidate}")
+    print(f"[INFO] interpreter: {sys.version.split()[0]}; declared floor {floor()}; candidate {candidate}")
     if below_floor(candidate):
         print(f"[FAIL] {candidate} is below the declared floor {floor()}; raise requires-python first")
         return 1

@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     text = render(catalog)
     status = publish(OUTPUT, text, args.check, "scripts.tools.reporting.language_matrix")
     if status == 0 and not args.check:
-        print(f"{len(rows(catalog))} speech checkpoints, {len(model_cfg.models_for('asr'))} ASR weights")
+        print(f"[INFO] {len(rows(catalog))} speech checkpoints, {len(model_cfg.models_for('asr'))} ASR weights")
     return status
 
 

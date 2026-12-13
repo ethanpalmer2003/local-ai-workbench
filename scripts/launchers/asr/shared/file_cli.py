@@ -132,7 +132,7 @@ def main() -> int:
     require_native_execution(args.engine + " ASR")
     _require_files(parser, command, profile, args)
     _prepare_output(parser, args)
-    print(f"ASR: {args.engine}; mode: {args.mode or profile.default_mode}", file=sys.stderr)
+    print(f"[INFO] ASR: {args.engine}; mode: {args.mode or profile.default_mode}", file=sys.stderr)
     return subprocess.run(
         command, env=gpu_selection.resolve_env(environment(profile, args.mode)), cwd=project_cfg.BASE_DIR, check=False
     ).returncode

@@ -107,7 +107,7 @@ def _log_tts_request(
     clone_ref = bool(payload.get("voice_ref"))
     transcript_chars = len(str(payload.get("reference_text", "")))
     print(f"[{tag}] [{rid}] Request:")
-    print(f"  -> Raw Input: {ascii(_single_line(raw_input))}")
+    print(f"  [INFO] -> Raw Input: {ascii(_single_line(raw_input))}")
     print(
         "  -> Model: "
         f"{payload.get('model')} | Voice: {voice} (clone={clone_ref}, "

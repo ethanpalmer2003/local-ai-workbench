@@ -64,13 +64,13 @@ def resolve(text: str, folder: Path) -> str:
 
 def print_tables(path: Path, start: int = 1) -> int:
     """Number every row from `start`, labeling the remaining columns by their header. Returns the count."""
-    print(f"\n### {path.stem.replace('-', ' ').title()} ({path.as_posix()})")
+    print(f"\n[INFO] ### {path.stem.replace('-', ' ').title()} ({path.as_posix()})")
     printed = start - 1
     for table in tables(project_cfg.BASE_DIR / path):
         labels = [header.lower() for header in table[0][1:]]
         for row in table[1:]:
             printed += 1
-            print(f"{printed:2}. {resolve(row[0], path.parent)}")
+            print(f"[INFO] {printed:2}. {resolve(row[0], path.parent)}")
             for label, value in zip(labels, row[1:], strict=False):
                 print(f"    {label}: {resolve(value, path.parent)}")
     return printed - start + 1

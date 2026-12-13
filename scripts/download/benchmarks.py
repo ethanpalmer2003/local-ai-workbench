@@ -198,7 +198,7 @@ def download(force: bool = False) -> DownloadRecord:
         wanted = {str(clip["member"]): clip_path(clip, root) for clip in manifest["clips"] if clip["config"] == config}
         outstanding = {name: path for name, path in wanted.items() if force or not path.is_file()}
         if outstanding:
-            print(f"{config}: extracting {len(outstanding)} clip(s) from {archive.name}", flush=True)
+            print(f"[INFO] {config}: extracting {len(outstanding)} clip(s) from {archive.name}", flush=True)
             _extract(archive, outstanding)
         sibling = f"data/{config}/audio/{manifest['split']}.tar.gz"
         recorded["archives"][config] = {
@@ -244,9 +244,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     current = state()
     present = current["clips"] - len(current["missing"])
-    print(f"{current['corpus']} @ {current['revision']}")
-    print(f"manifest {current['manifest_sha256']}")
-    print(f"clips {present}/{current['clips']} present in {current['root']}")
+    print(f"[INFO] {current['corpus']} @ {current['revision']}")
+    print(f"[INFO] manifest {current['manifest_sha256']}")
+    print(f"[INFO] clips {present}/{current['clips']} present in {current['root']}")
     if current["missing"]:
         print(render_table([[path] for path in current["missing"][:5]], ("missing",)))
     if current["missing"]:

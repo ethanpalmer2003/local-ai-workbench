@@ -249,9 +249,9 @@ def _empty(older_than: int, dry_run: bool) -> int:
         if days:
             print(render_table(days, ("trash day", "size")))
         else:
-            print(f"no dated trash folder is {older_than} day(s) old or more")
+            print(f"[INFO] no dated trash folder is {older_than} day(s) old or more")
         return 0
-    print(f"deleted {empty_trash(older_than)} dated trash folder(s)")
+    print(f"[INFO] deleted {empty_trash(older_than)} dated trash folder(s)")
     return 0
 
 
@@ -303,7 +303,7 @@ def main(arguments: list[str] | None = None) -> int:
     _validate_options(parser, options)
     selected = options.outputs or options.state or options.empty_trash is not None
     if not selected:
-        print("nothing selected; pass --outputs, --state or --empty-trash DAYS")
+        print("[INFO] nothing selected; pass --outputs, --state or --empty-trash DAYS")
         days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in trash_days()[:10]]
         if days:
             print(render_table(days, ("trash day", "size")))
@@ -311,10 +311,10 @@ def main(arguments: list[str] | None = None) -> int:
     status = 0
     if options.outputs:
         count, freed = prune_outputs(options.dry_run, keep=options.keep, older_days=options.older_than)
-        print(f"{count} superseded run(s), {freed / 1e6:.1f} MB")
+        print(f"[INFO] {count} superseded run(s), {freed / 1e6:.1f} MB")
     if options.state:
         for line in state_cleanup.prune_generated(7, 30, 30, options.dry_run):
-            print(f"{'[WOULD REMOVE]' if options.dry_run else '[REMOVED]'} {line}")
+            print(f"[INFO] {'[WOULD REMOVE]' if options.dry_run else '[REMOVED]'} {line}")
     if options.empty_trash is not None:
         status |= _empty(options.empty_trash, options.dry_run)
     return status

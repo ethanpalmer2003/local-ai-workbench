@@ -142,9 +142,9 @@ def blocker_lines(
 
 
 def _print_retirement(model: model_cfg.ModelDownload, retirement: ProfileRetirement, docs: list[Mention]) -> None:
-    print("Retire profiles:")
+    print("[INFO] Retire profiles:")
     if not retirement.names:
-        print(f"  (no LLAMACPP_PROFILES entry uses {model.label})")
+        print(f"  [INFO] (no LLAMACPP_PROFILES entry uses {model.label})")
         return
     groups = [
         ("profiles", [[name, "retired/profiles.py"] for name in retirement.names]),
@@ -232,12 +232,12 @@ def run_model_sync() -> int:
 def print_model(model: model_cfg.ModelDownload) -> None:
     refs, warnings = references(model)
     found_mentions = mentions(model)
-    print(f"Label    : {model.label}")
-    print(f"Group    : {model.group}")
-    print(f"Path     : {model.path} ({'installed' if model.path.is_file() else 'missing'})")
-    print(f"Roles    : {', '.join(model.roles) or '-'}")
-    print(f"Catalog  : {'required' if model.in_use else 'inactive'}")
-    print("\nReferences:")
+    print(f"[INFO] Label    : {model.label}")
+    print(f"[INFO] Group    : {model.group}")
+    print(f"[INFO] Path     : {model.path} ({'installed' if model.path.is_file() else 'missing'})")
+    print(f"[INFO] Roles    : {', '.join(model.roles) or '-'}")
+    print(f"[INFO] Catalog  : {'required' if model.in_use else 'inactive'}")
+    print("\n[INFO] References:")
     if refs:
         print(
             render_table(
@@ -246,16 +246,16 @@ def print_model(model: model_cfg.ModelDownload) -> None:
             )
         )
     if found_mentions:
-        print("\nSource mentions:")
+        print("\n[INFO] Source mentions:")
         emit_findings([f"{display_path(item.path)}:{item.line}: {item.text}" for item in found_mentions[:80]])
         if len(found_mentions) > 80:
-            print(f"  ... {len(found_mentions) - 80} more")
+            print(f"  [INFO] ... {len(found_mentions) - 80} more")
     blockers = blocker_lines(model, refs, found_mentions)
     if blockers:
-        print("\nBlocking references (remove/replace these first):")
+        print("\n[INFO] Blocking references (remove/replace these first):")
         emit_findings(blockers[:80])
     emit_findings(warnings)
-    print(f"\nCatalog source: {catalog.CATALOG_PATH.relative_to(project_cfg.BASE_DIR)}")
+    print(f"\n[INFO] Catalog source: {catalog.CATALOG_PATH.relative_to(project_cfg.BASE_DIR)}")
     print("Catalog entry:\n" + entry_json(model))
 
 
@@ -391,7 +391,7 @@ def _planned_evidence(model: model_cfg.ModelDownload) -> list[Path]:
 
 def _apply_evidence(runs: list[Path]) -> None:
     if runs:
-        print(f"Moving {len(runs)} evidence run(s) under {REMOVED_SEGMENT}/:")
+        print(f"[INFO] Moving {len(runs)} evidence run(s) under {REMOVED_SEGMENT}/:")
         move_evidence_runs(runs)
 
 
@@ -418,7 +418,7 @@ def command_remove(
     evidence_runs = _planned_evidence(model)
     if strip:
         _print_changes(changed)
-    print(f"Remove {model.label}")
+    print(f"[INFO] Remove {model.label}")
     if files:
         print(render_table([[trash_target(file, "<run>")] for file in files], ("move",)))
     if not files:
@@ -427,7 +427,9 @@ def command_remove(
         print("\n[FAIL] Refusing removal; still referenced:")
         emit_findings(blockers[:80])
         if not strip:
-            print("\nUse --to NEW to replace references, or --delete-only --strip-references for standalone lines.")
+            print(
+                "\n[INFO] Use --to NEW to replace references, or --delete-only --strip-references for standalone lines."
+            )
         return 1
     if not apply:
         print("\n[Dry run] Re-run with --apply to edit catalog.json and move files to trash.")
@@ -471,10 +473,10 @@ def _replace_report(old: model_cfg.ModelDownload, new: model_cfg.ModelDownload) 
     strata += [
         f"{display_path(item.path)}:{item.line}: {item.text}" for item in found_mentions if "strata" in item.path.parts
     ]
-    print("\nOld references:")
+    print("\n[INFO] Old references:")
     if refs:
         print(render_table([[str(ref.source), str(ref.path)] for ref in refs], ("source", "path")))
-    print("\nSubstitutions:")
+    print("\n[INFO] Substitutions:")
     for source, target in replacement_pairs(old, new):
         print(f"  {source} -> {target}")
     if strata:
@@ -499,19 +501,19 @@ def _replacement_changes(
 
 
 def _print_changes(changed: list[tuple[Path, str]]) -> None:
-    print("\nFiles to update:")
+    print("\n[INFO] Files to update:")
     if changed:
         print(render_table([[display_path(file)] for file, _ in changed], ("file",)))
     if not changed:
-        print("  (none)")
+        print("  [INFO] (none)")
 
 
 def _print_dry_run(include_docs: bool, include_tests: bool) -> None:
     print("\n[Dry run] Re-run with --apply to rewrite files, edit catalog.json and move old weights to trash.")
     if not include_docs:
-        print("Add --include-docs to update maintained Markdown documentation.")
+        print("[INFO] Add --include-docs to update maintained Markdown documentation.")
     if not include_tests:
-        print("Add --include-tests to update maintained test fixtures/assertions.")
+        print("[INFO] Add --include-tests to update maintained test fixtures/assertions.")
 
 
 def _retire_old(old: model_cfg.ModelDownload, new: model_cfg.ModelDownload, stamp: str) -> None:
@@ -546,16 +548,16 @@ def command_replace(
     include_tests: bool = False,
     download: bool = False,
 ) -> int:
-    print(f"Replace {old.label} -> {new.label}")
+    print(f"[INFO] Replace {old.label} -> {new.label}")
     strata = _replace_report(old, new)
     if strata and apply:
-        print("Update the native Strata model/mmproj paths manually first; nothing was changed.")
+        print("[INFO] Update the native Strata model/mmproj paths manually first; nothing was changed.")
         return 1
     changed = _replacement_changes(old, new, include_docs, include_tests)
     _print_changes(changed)
     if not apply:
         if download and not new.path.is_file():
-            print(f"\n--apply would download {new.label} before rewriting references.")
+            print(f"\n[INFO] --apply would download {new.label} before rewriting references.")
         _print_dry_run(include_docs, include_tests)
         return 0
     if download and not new.path.is_file():

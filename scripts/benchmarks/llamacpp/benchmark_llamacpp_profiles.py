@@ -330,7 +330,7 @@ def run_overthink(
     for build_name in builds:
         for profile_name in args.profiles:
             run_label = f"{build_name or cfg.llamacpp_build('coding')}/{profile_name}"
-            print(f"{run_label}\t-\tstarting", flush=True)
+            print(f"[INFO] {run_label}\t-\tstarting", flush=True)
             try:
                 results = overthink_profile(
                     profile_name, prompts, args.startup_timeout, args.request_timeout, build_name
@@ -434,7 +434,7 @@ def run_decode(
     for build_name in builds:
         for profile_name in args.profiles:
             run_label = f"{build_name or cfg.llamacpp_build('coding')}/{profile_name}"
-            print(f"{run_label}\t-\tstarting", flush=True)
+            print(f"[INFO] {run_label}\t-\tstarting", flush=True)
             try:
                 results, prefill, memory = run_profile(
                     profile_name,
@@ -461,7 +461,7 @@ def write_summary(output: RunPaths, summary_lines: list[str], name: str) -> Path
     summary_lines.append(f"Benchmark finished: {datetime.now().isoformat(timespec='seconds')}")
     summary_file = output.artifacts / f"{name}-{datetime.now():%Y%m%d-%H%M%S}.txt"
     summary_file.write_text("\n".join(summary_lines) + "\n", encoding="utf-8")
-    print(f"Summary written to: {summary_file}")
+    print(f"[INFO] Summary written to: {summary_file}")
     return summary_file
 
 
@@ -492,7 +492,7 @@ def write_csv(output: RunPaths, csv_rows: list[dict[str, str]]) -> None:
         writer.writeheader()
         for row in csv_rows:
             writer.writerow({**row, "timestamp": stamp})
-    print(f"CSV written to: {csv_file}")
+    print(f"[INFO] CSV written to: {csv_file}")
 
 
 def main() -> None:

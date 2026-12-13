@@ -169,12 +169,12 @@ def write_outputs(rows: list[Row]) -> tuple[Path, Path]:
 def main() -> None:
     rows = collect_rows()
     if not rows:
-        print("No benchmark summaries found.")
+        print("[INFO] No benchmark summaries found.")
         return
     csv_file, table_file = write_outputs(rows)
-    print(f"Amalgamated {len(rows)} rows from all summaries.")
-    print(f"CSV:  {csv_file}")
-    print(f"Table: {table_file}")
+    print(f"[INFO] Amalgamated {len(rows)} rows from all summaries.")
+    print(f"[INFO] CSV:  {csv_file}")
+    print(f"[INFO] Table: {table_file}")
 
 
 if __name__ == "__main__":

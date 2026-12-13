@@ -142,8 +142,8 @@ def apply(rows: list[Row]) -> bool:
         if output.strip():
             print("\n".join(output.splitlines()[-TAIL:]))
         if code != 0:
-            print(f"Status: FAILED; {row.name} update exited {code}")
+            print(f"[FAIL] Status: FAILED; {row.name} update exited {code}")
             failed = True
             continue
-        print(f"Status: UPDATED {row.name} -> {row.latest}")
+        print(f"[INFO] Status: UPDATED {row.name} -> {row.latest}")
     return failed

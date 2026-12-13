@@ -135,8 +135,8 @@ def _prepare_variant(a, name: str, config, duration_target) -> PreparationResult
 
     out_path = workspace.wav_path(duration_target, count)
     if out_path.is_file() and not a.force:
-        print(f"Skipping - already exists: {out_path}")
-        print("(use --force to recreate)")
+        print(f"[INFO] Skipping - already exists: {out_path}")
+        print("[INFO] (use --force to recreate)")
         return PreparationResult(
             character=f"{name} ({variant})",
             status="SKIPPED (exists)",

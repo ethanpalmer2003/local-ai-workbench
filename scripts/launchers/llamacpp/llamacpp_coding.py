@@ -172,9 +172,9 @@ def main(default_client: str = "pi"):
         # the proxy owns the model, so this only has to make sure it is up
         #   the client's first request pulls the model in
         if llamacpp_proxy.running():
-            print(f"{tag} llama.cpp proxy already up")
+            print(f"[INFO] {tag} llama.cpp proxy already up")
             if llamacpp.config_given(args):
-                print(f"{tag} server-config flags ignored; stop the proxy to relaunch it", file=sys.stderr)
+                print(f"[INFO] {tag} server-config flags ignored; stop the proxy to relaunch it", file=sys.stderr)
         else:
             llamacpp_proxy.start(args)
     else:
@@ -185,8 +185,8 @@ def main(default_client: str = "pi"):
         return
 
     model = conf.alias
-    print(f"{tag} state: {client.agent_dir}")
-    print(f"{tag} client model ID: {model}")
+    print(f"[INFO] {tag} state: {client.agent_dir}")
+    print(f"[INFO] {tag} client model ID: {model}")
     if cmd is None:
         if args.client == "pi":
             cmd = pi_command(conf)

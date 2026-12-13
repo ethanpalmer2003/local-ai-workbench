@@ -54,10 +54,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
             size = path.stat().st_size / 1_000_000
         except OSError:
             size = 0.0
-        print(f"{path}  {size:.0f} MB")
+        print(f"[INFO] {path}  {size:.0f} MB")
     if not matches:
         roots = ", ".join(str(root) for root in KNOWN_ROOTS)
-        print(f"no file under {roots} ends with {', '.join(options.suffixes)}")
+        print(f"[INFO] no file under {roots} ends with {', '.join(options.suffixes)}")
         return 1
     return 0
 

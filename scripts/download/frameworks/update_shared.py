@@ -262,7 +262,7 @@ RELEASE_NOTES: dict[str, Callable[[Release], None]] = {}
 
 def report_rebuild(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> None:
     if summary is None:
-        print("Status: UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED")
+        print("[INFO] Status: UPSTREAM CHANGED; MANUAL MERGE/REBUILD REQUIRED")
     else:
         summary.record(tool, "manual_rebuild")
 
@@ -270,7 +270,7 @@ def report_rebuild(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> None:
 def report_source_build(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> None:
     """A clean checkout the updater may fast-forward, still compiled by hand afterwards."""
     if summary is None:
-        print("Status: SOURCE UPDATE AVAILABLE; BUILD REQUIRED")
+        print("[INFO] Status: SOURCE UPDATE AVAILABLE; BUILD REQUIRED")
     else:
         summary.record(tool, "source_build", actionable=True)
 
@@ -278,7 +278,7 @@ def report_source_build(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> No
 def report_local_changes(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> None:
     """Local edits would abort the pull. Report them instead of raising."""
     report_rebuild(tool, summary)
-    print("Status: LOCAL CHANGES NEED MERGING (not pulled over)")
+    print("[INFO] Status: LOCAL CHANGES NEED MERGING (not pulled over)")
 
 
 def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
@@ -301,7 +301,7 @@ def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
         asset = next((asset for asset in release["assets"] if re.search(tool.asset_pattern, asset["name"])), None)
         if asset:
             if release is not releases[0]:
-                print(f"Status: {releases[0]['tag_name']} has no matching asset; using {release['tag_name']}")
+                print(f"[INFO] Status: {releases[0]['tag_name']} has no matching asset; using {release['tag_name']}")
             return release, asset
     raise UpdateError(f"Asset not found. Pattern: {tool.asset_pattern}")
 
@@ -327,7 +327,7 @@ def _save_version_cache(cache: dict[str, dict[str, object]]) -> None:
 
 def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
     if not exe.exists():
-        print("Local: NOT FOUND")
+        print("[INFO] Local: NOT FOUND")
         return None
 
     try:
@@ -519,7 +519,7 @@ def stop_installation_processes(dest_dir: Path) -> list[int]:
     tree = _process_tree(matches)
     _terminate_processes(list(tree.values()), dest_dir)
     stopped = sorted(tree)
-    print(f"Stopped {len(stopped)} process(es) for {dest_dir}: {', '.join(map(str, stopped))}")
+    print(f"[INFO] Stopped {len(stopped)} process(es) for {dest_dir}: {', '.join(map(str, stopped))}")
     return stopped
 
 
@@ -561,9 +561,9 @@ def process_snapshot(tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_on
     local = json.loads(marker.read_text(encoding="utf-8"))["commit"] if marker.exists() else None
     print(render_fields((("Local commit", local or "NOT INSTALLED"), ("Upstream commit", commit))))
     if local == commit:
-        print("Status: UP TO DATE")
+        print("[INFO] Status: UP TO DATE")
         return False
-    print("Status: UPDATE AVAILABLE")
+    print("[INFO] Status: UPDATE AVAILABLE")
     if check_only:
         return True
     staged = tmp_dir / dest_dir.name
@@ -593,7 +593,7 @@ def process_snapshot(tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_on
     }
     (staged / "SOURCE.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     replace_installation(staged, dest_dir)
-    print("Status: UPDATED")
+    print("[INFO] Status: UPDATED")
     return True
 
 
@@ -640,7 +640,7 @@ def _clone_source(tool: cfg.ToolSpec, dest_dir: Path) -> str:
         ],
         check=True,
     )
-    print("Status: SOURCE INSTALLED (not compiled)")
+    print("[INFO] Status: SOURCE INSTALLED (not compiled)")
     return _head_commit(dest_dir)
 
 
@@ -684,12 +684,12 @@ def _replay_local_commit(
     tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary | None, check_only: bool
 ) -> None:
     # Our own patch commit is replayed on top of upstream, so it stays one known change.
-    print("Status: UPDATE AVAILABLE; LOCAL COMMIT REPLAYED ON PULL")
+    print("[INFO] Status: UPDATE AVAILABLE; LOCAL COMMIT REPLAYED ON PULL")
     if summary is not None:
         summary.record(tool, "source_build" if tool.rebuild_required else "available", actionable=True)
     if not check_only:
         _pull(command, tool.branch, ("--rebase", "--autostash"))
-        print("Status: SOURCE UPDATED; REBUILD REQUIRED")
+        print("[INFO] Status: SOURCE UPDATED; REBUILD REQUIRED")
 
 
 def _fast_forward(tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary | None, check_only: bool) -> None:
@@ -699,14 +699,14 @@ def _fast_forward(tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary
         report_source_build(tool, summary)
         if not check_only:
             _pull(command, tool.branch, ("--ff-only",))
-            print("Status: SOURCE UPDATED; BUILD REQUIRED")
+            print("[INFO] Status: SOURCE UPDATED; BUILD REQUIRED")
         return
     if summary is not None:
         summary.record(tool, "available")
-    print("Status: UPDATE AVAILABLE")
+    print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
         _pull(command, tool.branch, ("--ff-only",))
-        print("Status: UPDATED")
+        print("[INFO] Status: UPDATED")
 
 
 def _apply_behind(
@@ -750,7 +750,7 @@ def process_source(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool, summary
     if contains.returncode == 0:
         if summary is not None:
             summary.record(tool, "current")
-        print("Status: SOURCE UP TO DATE")
+        print("[INFO] Status: SOURCE UP TO DATE")
     elif contains.returncode in (1, 128):
         _apply_behind(tool, command, dest_dir, summary, check_only, _checkout_ahead(tool, command, dest_dir))
     else:
@@ -791,10 +791,10 @@ def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: 
         marker = dest_dir / MARKER_NAME
         local_stamp = marker.read_text().strip() if marker.exists() else None
         local_asset = installed_release_asset(tool, dest_dir)
-        print(f"Local release : {local_stamp or 'UNKNOWN'}")
-        print(f"Latest release: {remote_stamp}")
+        print(f"[INFO] Local release : {local_stamp or 'UNKNOWN'}")
+        print(f"[INFO] Latest release: {remote_stamp}")
         if local_asset:
-            print(f"Local asset   : {local_asset}")
+            print(f"[INFO] Local asset   : {local_asset}")
         return (
             not exe.exists()
             or local_stamp != remote_stamp
@@ -807,13 +807,13 @@ def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: 
 
 
 def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: Path, release: Release) -> None:
-    print("Status: UPDATING")
+    print("[INFO] Status: UPDATING")
     installer = INSTALLERS.get(tool.name) or RELEASE_INSTALLERS.get(tool.release_type, update_tool)
     installer(asset, dest_dir, tmp_dir, tool.exe)
     if tool.marker_version or tool.release_type in (cfg.ReleaseType.DATE, cfg.ReleaseType.WHEEL, cfg.ReleaseType.SDK):
         (dest_dir / MARKER_NAME).write_text(release["published_at"])
         (dest_dir / ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
-    print("Status: UPDATED")
+    print("[INFO] Status: UPDATED")
 
 
 def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: UpdateSummary | None = None) -> bool:
@@ -835,8 +835,8 @@ def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: U
             return True
 
         release, asset = get_release(tool)
-        print(f"Latest: {release['tag_name']}")
-        print(f"Asset : {asset['name']}")
+        print(f"[INFO] Latest: {release['tag_name']}")
+        print(f"[INFO] Asset : {asset['name']}")
         if note := RELEASE_NOTES.get(tool.name):
             note(release)
 
@@ -844,19 +844,19 @@ def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: U
         if summary is not None:
             summary.record(tool, "available" if needs_update else "current")
         if not needs_update:
-            print("Status: UP TO DATE")
+            print("[INFO] Status: UP TO DATE")
             return True
-        print("Status: UPDATE AVAILABLE")
+        print("[INFO] Status: UPDATE AVAILABLE")
         if not check_only:
             _install_release(tool, asset, dest_dir, tmp_dir, release)
         return True
 
     except UpdateError as error:
-        print(f"Status: FAILED; {error}")
+        print(f"[FAIL] Status: FAILED; {error}")
         return False
     except subprocess.SubprocessError as error:
         # expected per-tool failures may continue. Keep the captured reason visible
-        print(f"Status: FAILED; {error}")
+        print(f"[FAIL] Status: FAILED; {error}")
         return False
     except (requests.RequestException, OSError):
         traceback.print_exc()
@@ -914,7 +914,7 @@ def save_pending_patches(summary: UpdateSummary, log: TextIO) -> bool:
             ).stdout
             if dirty.strip():
                 path = snapshot_source_patches(tool, directory, local, latest, dirty)
-                print(f"- {tool.name}: {path}")
+                print(f"[INFO] - {tool.name}: {path}")
         except (OSError, subprocess.SubprocessError) as error:
             failed.append(tool.name)
             log.write(f"Patch backup failed: {tool.name}: {error}\n")
@@ -964,7 +964,7 @@ def apply_updates(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummar
                 [[name, "source updated; recompile before it is used again"] for name in builds], ("tool", "finding")
             )
         )
-        print(f"\nBuild: {project_cfg.BAT_DIR / 'build_frameworks.bat'} --build")
+        print(f"\n[INFO] Build: {project_cfg.BAT_DIR / 'build_frameworks.bat'} --build")
     return bool(failed)
 
 
@@ -988,6 +988,6 @@ def run_post_install(tool: cfg.ToolSpec) -> bool:
     try:
         post_install(tool)
     except (UpdateError, OSError, subprocess.SubprocessError, RuntimeError) as error:
-        print(f"Status: POST-INSTALL FAILED; {error}")
+        print(f"[FAIL] Status: POST-INSTALL FAILED; {error}")
         return False
     return True

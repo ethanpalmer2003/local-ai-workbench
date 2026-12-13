@@ -211,7 +211,7 @@ def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: 
     for target in targets:
         command = subprocess.list2cmdline(list(target.command))
         if dry_run:
-            print(f"{target.name}: {command}  (cwd {target.cwd})", flush=True)
+            print(f"[INFO] {target.name}: {command}  (cwd {target.cwd})", flush=True)
             continue
         commit = source_commit(target)
         if commit is None and not target.clones_source:
@@ -277,9 +277,9 @@ def main(argv: list[str] | None = None) -> int:
     to_build = selected if args.only else buildable(selected)
     if len(to_build) != len(selected):
         names = ", ".join(target.name for target in selected if target not in to_build)
-        print(f"Deferred, not built: {names} (name it with --only to run it)")
+        print(f"[INFO] Deferred, not built: {names} (name it with --only to run it)")
     if not to_build:
-        print("Nothing to build.")
+        print("[INFO] Nothing to build.")
         return 0
     if not args.dry_run and not consent.ask("Framework build", BUILD_SECONDS * len(to_build), args.yes):
         return 1

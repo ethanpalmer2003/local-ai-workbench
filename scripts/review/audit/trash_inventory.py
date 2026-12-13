@@ -107,7 +107,7 @@ def entries(root: Path | None = None, day: str | None = None, sizes: bool = True
 
 def _print(rows: list[Entry]) -> None:
     if not rows:
-        print("Trash is empty.")
+        print("[INFO] Trash is empty.")
         return
     print(
         render_table(

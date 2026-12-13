@@ -190,7 +190,7 @@ def check(root: Path, paths: list[str]) -> int:
                 ("file", "line", "british", "american"),
             )
         )
-    print(f"{len(findings)} British spelling(s); write American English throughout")
+    print(f"[INFO] {len(findings)} British spelling(s); write American English throughout")
     return 1 if findings else 0
 
 

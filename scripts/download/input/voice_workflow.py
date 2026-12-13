@@ -66,7 +66,7 @@ def get_selection(selected_dir: Path, request: SelectionRequest):
 
     old = _selection_manifest_matches(manifest, current, selected_dir, keys)
     if old is not None:
-        print(f"Selected files match current preferences; reusing '{old['method']}'.")
+        print(f"[INFO] Selected files match current preferences; reusing '{old['method']}'.")
         return SelectionResult([selected_dir / f["name"] for f in old["files"]], old["method"])
 
     desired, method = select(request)
@@ -81,7 +81,7 @@ def transcribe_file(f, mapping, tmp):
     audio = tmp / f"{key}.wav"
     txt = tmp / f"{key}.txt"
 
-    print(f"Transcribing: {f.name}")
+    print(f"[INFO] Transcribing: {f.name}")
     subprocess.run(
         ["ffmpeg", "-y", "-i", str(f), "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(audio)],
         check=True,
@@ -106,7 +106,7 @@ def transcribe_file(f, mapping, tmp):
         mapping[key] = text
         print(f"  {text}")
     else:
-        print(f"  WARNING: empty transcription for {key}")
+        print(f"  [INFO] WARNING: empty transcription for {key}")
 
 
 def transcribe(files, mapping, cache, durations, excluded):
@@ -120,7 +120,7 @@ def transcribe(files, mapping, cache, durations, excluded):
         for f in files:
             key = audio_id(f)
             if mapping.get(key, "").strip():
-                print(f"Skipping existing transcript: {f.name}")
+                print(f"[INFO] Skipping existing transcript: {f.name}")
                 continue
             if not server_ready:
                 server_process = qwen3_asr.start()
@@ -179,10 +179,10 @@ def build_wav(
 
     length = duration(wav)
 
-    print(f"Selected: {len(files)}")
-    print(f"WAV: {wav}")
-    print(f"Reference: {reference}")
-    print(f"Length: {length:.1f}s")
+    print(f"[INFO] Selected: {len(files)}")
+    print(f"[INFO] WAV: {wav}")
+    print(f"[INFO] Reference: {reference}")
+    print(f"[INFO] Length: {length:.1f}s")
 
     return wav, length
 
@@ -197,7 +197,7 @@ def ensure_sources(config: CharacterConfig, workspace: CharacterWorkspace) -> Pa
     generated = workspace.generated
     for f in directory.rglob("*"):
         if f.is_file() and generated not in f.parents and f.suffix.lower() in (".ogg", ".wav", ".mp3"):
-            print("DOWNLOAD MODE OFF (sources already present)")
+            print("[INFO] DOWNLOAD MODE OFF (sources already present)")
             record_source(config, workspace)
             return directory
 
@@ -205,7 +205,7 @@ def ensure_sources(config: CharacterConfig, workspace: CharacterWorkspace) -> Pa
         raise FileNotFoundError(
             f"No source audio under {directory} and no url configured to fetch one - populate it manually."
         )
-    print("DOWNLOAD MODE ON")
+    print("[INFO] DOWNLOAD MODE ON")
     generated.mkdir(parents=True, exist_ok=True)
     download(config.url, workspace.archive)
     target = directory / workspace.archive.stem
@@ -227,7 +227,7 @@ def import_xlsx_transcripts(xlsx_path: Path, files: list[Path], mapping: dict[st
         import openpyxl
     except ImportError:
         print(
-            f"WARNING: openpyxl is not installed, skipping xlsx transcripts ({xlsx_path}). Install with: uv add "
+            f"[INFO] WARNING: openpyxl is not installed, skipping xlsx transcripts ({xlsx_path}). Install with: uv add "
             f"openpyxl"
         )
         return 0
@@ -271,7 +271,7 @@ def prepare_sources(
 
     sources = ensure_sources(config, workspace)
     roots_ = roots(sources)
-    print("Using folders:", ", ".join(p.name for p in roots_))
+    print("[INFO] Using folders:", ", ".join(p.name for p in roots_))
 
     excluded = set(config.exclude)
     files = voice_files(roots_, excluded, workspace.generated)
@@ -280,7 +280,7 @@ def prepare_sources(
     # only longestAudio actually ranks by duration. Precompute durations just for it
     #   (longestText ranks by transcript length)
     if "longestAudio" in (preferred, fallback):
-        print("Computing durations for duration-based selection...")
+        print("[INFO] Computing durations for duration-based selection...")
         for f in files:
             get_duration(f, durations)
 
@@ -290,7 +290,7 @@ def prepare_sources(
         xlsx_path = directory / config.transcripts_xlsx
         added = import_xlsx_transcripts(xlsx_path, files, mapping)
         if added:
-            print(f"Imported {added} transcripts from {xlsx_path}")
+            print(f"[INFO] Imported {added} transcripts from {xlsx_path}")
             mapping = sort_map(mapping, durations)
             save_json(cache, mapping)
 
@@ -309,7 +309,7 @@ def prepare(
     config = CHARACTER_CONFIGS[char]
     count = config.count if count is None else count
     if config.superseded_by:
-        print(f"NOTE: {char} is superseded by {config.superseded_by}; preparing its own clips anyway.")
+        print(f"[INFO] NOTE: {char} is superseded by {config.superseded_by}; preparing its own clips anyway.")
     workspace = CharacterWorkspace(DATA, char, config.category)
     excluded = set(config.exclude)
     selected_dir = workspace.selected
@@ -374,14 +374,14 @@ def prepare(
 
     missing = [audio_id(f) for f in selected_files if not mapping.get(audio_id(f), "").strip()]
     if missing:
-        print("Selected files need transcripts:", ", ".join(missing))
-        print(f"They have been copied to: {selected_dir}")
+        print("[INFO] Selected files need transcripts:", ", ".join(missing))
+        print(f"[INFO] They have been copied to: {selected_dir}")
         status = "MISSING TRANSCRIPTS"
         length = None
     else:
         _, length = build_wav(selected_files, mapping, workspace, count, duration_target)
-        print(f"JSON: {cache}")
-        print(f"Selection method: {method}")
+        print(f"[INFO] JSON: {cache}")
+        print(f"[INFO] Selection method: {method}")
         status = "OK"
 
     return PreparationResult(
@@ -465,7 +465,7 @@ def transcribe_top(files, mapping, cache, durations, excluded, n, empty_path):
     todo = [f for f in ranked if not mapping.get(audio_id(f), "").strip() and audio_id(f) not in empty]
     if not todo:
         return mapping, 0
-    print(f"Transcribing {len(todo)} of the {len(ranked)} longest clips...")
+    print(f"[INFO] Transcribing {len(todo)} of the {len(ranked)} longest clips...")
     mapping = transcribe(todo, mapping, cache, durations, excluded)
     done = [f for f in todo if mapping.get(audio_id(f), "").strip()]
     empty.update(audio_id(f) for f in todo if not mapping.get(audio_id(f), "").strip())
@@ -622,9 +622,11 @@ def print_plan(plans, top_n):
     if table:
         print(render_table(table, ("character", "status", "detail")))
     if top_n:
-        print(f"\nTotal: {total_top} clips from --transcribe-top, plus up to {total_sel} more from selection fallback")
+        print(
+            f"\n[INFO] Total: {total_top} clips from --transcribe-top, plus up to {total_sel} more from selection fallback"
+        )
     else:
-        print(f"\nTotal with --transcribe: at least {total_sel} clips (more if new transcripts rank lower)")
+        print(f"\n[INFO] Total with --transcribe: at least {total_sel} clips (more if new transcripts rank lower)")
 
 
 def _source_files(workspace, excluded) -> list[Path] | None:
@@ -752,4 +754,4 @@ def print_validation(rows):
     if table:
         print(render_table(table, ("character", "status", "detail")))
     bad = [r["character"] for r in rows if r["status"] not in ("OK", "NO SOURCES")]
-    print(f"\nNeed attention: {', '.join(bad) if bad else 'none'}")
+    print(f"\n[INFO] Need attention: {', '.join(bad) if bad else 'none'}")

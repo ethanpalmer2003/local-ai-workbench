@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     text = render(engines.engines())
     status = publish(OUTPUT, text, args.check, "scripts.tools.reporting.engine_roster")
     if status == 0 and not args.check:
-        print(f"{len(rows(engines.engines()))} LLM inference engines")
+        print(f"[INFO] {len(rows(engines.engines()))} LLM inference engines")
     return status
 
 
