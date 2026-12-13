@@ -44,6 +44,25 @@ class KindAuditTests(unittest.TestCase):
         text = "with CasePaths(__file__).temporary_directory() as folder:\n    subprocess.run(['git', 'init'])"
         self.assertEqual(kind_audit.findings_for(Path("tests/cases/suites/behaviors.py"), text), [])
 
+    def test_a_module_that_no_longer_imports_is_reported(self):
+        class Failed:
+            returncode = 1
+            stderr = "ImportError: cannot import name retired_thing"
+            stdout = ""
+
+        found = kind_audit.import_findings(["scripts.tests.cases.probes.x"], run=lambda *a, **k: Failed())
+        self.assertEqual(len(found), 1)
+        self.assertIn("import failed", found[0])
+        self.assertIn("retired_thing", found[0])
+
+    def test_a_module_that_imports_cleanly_is_not_reported(self):
+        class Clean:
+            returncode = 0
+            stderr = ""
+            stdout = ""
+
+        self.assertEqual(kind_audit.import_findings(["scripts.tests.cases.probes.x"], run=lambda *a, **k: Clean()), [])
+
     def test_unit_test_files_are_never_flagged(self):
         text = "run = CasePaths(__file__).new_run()\nBenchmarkPaths(s)\nrequire_native_execution('x')"
         self.assertEqual(kind_audit.findings_for(Path("tests/cases/shared/test_paths.py"), text), [])

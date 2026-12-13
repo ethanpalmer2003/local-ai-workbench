@@ -10,6 +10,8 @@ It only reports. Moving code to match its kind stays a reviewed change.
 """
 
 import argparse
+import subprocess
+import sys
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -80,6 +82,50 @@ def subject_findings() -> list[str]:
     return found
 
 
+def import_findings(modules: list[str], run=subprocess.run) -> list[str]:
+    """Modules that no longer import.
+
+    Probe and suite entry scripts are imported by no roster: the test registry discovers test
+    classes, and these scripts carry none, so an API change rots them silently until the next
+    live run. Each import runs in a child process so one hanging module cannot take the audit
+    with it.
+    """
+    found = []
+    for module in modules:
+        try:
+            result = run(
+                [sys.executable, "-c", f"import {module}"],
+                cwd=project_cfg.BASE_DIR,
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            found.append(f"{module}: import did not complete ({error})")
+            continue
+        if result.returncode != 0:
+            tail = (result.stderr or result.stdout).strip().splitlines()
+            found.append(f"{module}: import failed ({tail[-1][:160] if tail else 'no output'})")
+    return found
+
+
+def entry_modules() -> list[str]:
+    """Every runnable script under the probes and suites case folders, as dotted modules."""
+    modules = []
+    for root in (project_cfg.TEST_CASES_DIR / "probes", project_cfg.TEST_CASES_DIR / "suites"):
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.py")):
+            if "__pycache__" in path.parts or path.name == "__init__.py":
+                continue
+            modules.append(
+                "scripts.tests.cases."
+                + path.relative_to(project_cfg.TEST_CASES_DIR).with_suffix("").as_posix().replace("/", ".")
+            )
+    return modules
+
+
 def scan() -> list[str]:
     """Every mismatch line across the test and benchmark trees, plus dangling matrix subjects."""
     found: list[str] = []
@@ -94,6 +140,8 @@ def scan() -> list[str]:
             relative = path.relative_to(scripts_root)
             found.extend(findings_for(relative, path.read_text(encoding="utf-8", errors="replace")))
     found.extend(subject_findings())
+    modules = entry_modules()
+    found.extend(import_findings(modules))
     return found
 
 
