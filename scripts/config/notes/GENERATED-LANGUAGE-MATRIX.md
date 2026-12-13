@@ -9,8 +9,6 @@ open question, and no per-language measurement exists.
 | --- | --- | :-: | :-: | :-: | :-: | :-: | ---: | --- |
 | Nemotron 3.5 Streaming 0.6B | asr | yes | yes | yes | yes | yes | 35 | transcription_ready 19, broad_coverage 13, adaptation_required 8 |
 | Whisper large-v3-turbo-q5_0 | asr | yes | yes | yes | yes | yes | 100 | declared |
-| Whisper small | asr | yes | yes | yes | yes | yes | 99 | declared |
-| Whisper base | asr | yes | yes | yes | yes | yes | 99 | declared |
 | Qwen3-ASR 0.6B | asr | yes | yes | yes | yes | yes | 30 | declared |
 | Qwen3-ASR 1.7B | asr | yes | yes | yes | yes | yes | 30 | declared |
 | Parakeet TDT 0.6B v3 | asr | yes | yes | yes |  | yes | 25 | declared |
@@ -27,6 +25,6 @@ open question, and no per-language measurement exists.
 | Cohere Transcribe 2.0 Nano | asr | yes | yes | yes | yes | yes | 14 | declared |
 | Granite Speech 5.0 2B | asr | yes | yes | yes | yes | yes | 6 | declared |
 
-19 speech checkpoints. Practice languages are en, es, fr, ja, de.
+17 speech checkpoints. Practice languages are en, es, fr, ja, de.
 `Declared` counts listed languages. `Tiers` names coverage tiers where a checkpoint publishes them.
 Unknown: Gemma 4 E4B audio.

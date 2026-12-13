@@ -32,6 +32,8 @@ VENV_PYTHON = VENV_BIN_DIR / f"python{EXE_SUFFIX}"
 LIBHSA_NAME = "hsa-runtime64.dll" if IS_WINDOWS else "hsa-runtime64.so.1"
 BAT_DIR = BASE_DIR / "bat"
 ENV_FILE = DATA_DIR / ".env"
+# git's commit message file, read by the commit-msg privacy hook
+COMMIT_EDITMSG_PATH = BASE_DIR / ".git" / "COMMIT_EDITMSG"
 
 LOCAL_OVERLAY_DIR = DATA_DIR / "local_overlay"
 VOICES_DIR = DATA_DIR / "voices"

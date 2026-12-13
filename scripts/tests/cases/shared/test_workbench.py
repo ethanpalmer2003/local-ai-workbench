@@ -311,11 +311,13 @@ class WorkbenchServerTests(unittest.TestCase):
         thread.start()
         try:
             base = f"http://{lan_ip}:{httpd.server_port}"
-            with patch.object(server, "_workbench_token", return_value="test-token"):
+            good = "test-token"
+            bad = "nope"
+            with patch.object(server, "_workbench_token", return_value=good):
                 shell = requests.get(base + "/", timeout=2)
                 asset = requests.get(base + "/app.js", timeout=2)
-                wrong = requests.post(base + "/api/token", json={"token": "nope"}, timeout=2)
-                login = requests.post(base + "/api/token", json={"token": "test-token"}, timeout=2)
+                wrong = requests.post(base + "/api/token", json={"token": bad}, timeout=2)
+                login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
                 with patch.object(server.requests, "request", side_effect=requests.ConnectionError("down")):
                     gateway = requests.get(
                         base + "/gateway/sdcpp/v1/models", headers={"Cookie": "wb_token=test-token"}, timeout=2

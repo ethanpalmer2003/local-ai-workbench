@@ -1,0 +1,161 @@
+"""Commit-message privacy: the local overlay and env secrets never enter tracked history.
+
+A commit message is tracked forever. This hook runs at commit-msg time, before the commit
+exists, and refuses a message that names anything only the local overlay or the env file
+knows: overlay model labels and filenames, the character and media tokens inside them and
+their source pages, env secret values, or absolute home paths. Findings name the offending
+overlay term, and only the key name for env secrets.
+"""
+
+import argparse
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+
+import yaml
+
+from scripts.config import local_overlay
+from scripts.config import project_config as project_cfg
+from scripts.review.section_output import emit_findings
+
+HOME_PATH = re.compile(r"[A-Za-z]:\\Users\\[^\s\\]+")
+MIN_SECRET = 6
+
+
+GENERIC_TOKENS = {
+    "gguf",
+    "safetensors",
+    "bin",
+    "model",
+    "models",
+    "https",
+    "http",
+    "www",
+    "com",
+    "org",
+    "net",
+    "io",
+    "co",
+    "blob",
+    "tree",
+    "main",
+    "resolve",
+    "private",
+    "style",
+}
+
+
+def _media_tokens(text: str, min_len: int = 3) -> set[str]:
+    """Character and media words inside a label, filename or source page, minus generic format words."""
+    return {
+        token
+        for token in re.split(r"[^A-Za-z0-9]+", text.lower())
+        if len(token) >= min_len and not token.isdigit() and token not in GENERIC_TOKENS
+    }
+
+
+def _source_tokens(url: str) -> set[str]:
+    """Tokens from a source page's final path segment only: scheme and host name generic places, not characters."""
+    segment = urlparse(url).path.rsplit("/", 1)[-1]
+    return _media_tokens(segment, min_len=4)
+
+
+def _public_tokens() -> set[str]:
+    """Vocabulary the tracked catalog already publishes: overlay-only means absent from it."""
+    path = project_cfg.MODELS_CONFIG_DIR / "catalog.json"
+    if not path.is_file():
+        return set()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    tokens: set[str] = set()
+    for model in payload.get("models", []):
+        if isinstance(model, dict):
+            for key in ("label", "filename", "url"):
+                tokens.update(_media_tokens(str(model.get(key, ""))))
+    return tokens
+
+
+def _overlay_terms(overlay_path: Path) -> list[str]:
+    """Overlay labels, filenames, and the character tokens inside them and their source pages."""
+    payload = {}
+    if overlay_path.is_file():
+        try:
+            payload = yaml.safe_load(overlay_path.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            payload = {}
+    models = payload.get("models", []) if isinstance(payload, dict) else []
+    public = _public_tokens()
+    terms = []
+    for model in models:
+        if not isinstance(model, dict):
+            continue
+        for key in ("label", "filename"):
+            value = str(model.get(key, ""))
+            if value:
+                terms.extend([value, Path(value).name])
+                stem = value.split("/", 1)[-1] if key == "label" else Path(value).stem
+                terms.extend(_media_tokens(stem) - public)
+        terms.extend(_source_tokens(str(model.get("source_page", ""))) - public)
+    return sorted(set(terms))
+
+
+def _env_secrets(env_path: Path) -> list[tuple[str, str]]:
+    """Env (key, value) pairs worth keeping out of tracked history."""
+    secrets = []
+    if env_path.is_file():
+        for line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                key, _, value = line.partition("=")
+                cleaned = value.strip().strip("\"'")
+                if len(cleaned) >= MIN_SECRET:
+                    secrets.append((key.strip(), cleaned))
+    return secrets
+
+
+def private_terms(overlay_path: Path, env_path: Path) -> tuple[list[str], list[tuple[str, str]]]:
+    """(overlay terms, (env key, value) pairs) whose values must never appear in a commit message."""
+    return _overlay_terms(overlay_path), _env_secrets(env_path)
+
+
+def _term_matches(term: str, message: str, lowered: str) -> bool:
+    """Composite labels match as substrings. Single tokens match whole words, so 'commit' never trips a short token."""
+    if re.fullmatch(r"[A-Za-z0-9]+", term):
+        return re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", message, re.IGNORECASE) is not None
+    return term.lower() in lowered
+
+
+def find_leaks(message: str, terms: list[str], secrets: list[tuple[str, str]]) -> list[str]:
+    """Privacy findings for one commit message text."""
+    found = []
+    lowered = message.lower()
+    matched = [term for term in terms if _term_matches(term, message, lowered)]
+    # a label match already covers its basename and tokens: report the longest matches only
+    for term in matched:
+        if not any(term.lower() in other.lower() and term != other for other in matched):
+            found.append(f"[FAIL] Privacy: overlay term {term!r} in message")
+    for key, value in secrets:
+        if value in message:
+            found.append(f"[FAIL] Privacy: secret value for {key} in message")
+    if HOME_PATH.search(message):
+        found.append("[FAIL] Privacy: absolute home path in message")
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("message_file", nargs="?", help="commit message file (default: .git/COMMIT_EDITMSG)")
+    args = parser.parse_args(argv)
+    path = Path(args.message_file) if args.message_file else project_cfg.COMMIT_EDITMSG_PATH
+    message = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+    terms, secrets = private_terms(local_overlay.model_overlay_path(), project_cfg.DATA_DIR / ".env")
+    findings = find_leaks(message, terms, secrets)
+    emit_findings(findings)
+    print("[OK] Privacy: commit message clean" if not findings else "[FAIL] Privacy: commit message refused")
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
