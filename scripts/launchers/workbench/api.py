@@ -403,7 +403,16 @@ def status() -> dict[str, object]:
 
 
 def _status() -> dict[str, object]:
-    models = model_rows()
+    """Every section beside the others: the GPU sampler, readiness probes, and run walk no longer queue in series."""
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        models_future = pool.submit(model_rows)
+        gpu_future = pool.submit(_gpu_row)
+        services_future = pool.submit(service_rows)
+        runs_future = pool.submit(recent_runs, 5)
+        models = models_future.result()
+        gpu = gpu_future.result()
+        services = services_future.result()
+        runs = runs_future.result()
     return {
         "workbench": {
             "host": cfg.WORKBENCH.host,
@@ -411,12 +420,12 @@ def _status() -> dict[str, object]:
             "platform": platform.platform(),
             "pid": os.getpid(),
         },
-        "gpu": _gpu_row(),
-        "services": service_rows(),
+        "gpu": gpu,
+        "services": services,
         "models": {
             "total": len(models),
             "installed": sum(1 for row in models if row["installed"]),
             "active": sum(1 for row in models if row["in_use"]),
         },
-        "recent_runs": recent_runs(5),
+        "recent_runs": runs,
     }
