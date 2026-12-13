@@ -22,8 +22,10 @@ Screens recorded 2026-10-26 for the quantized checkpoint. The full-precision scr
 - ROCm against Vulkan, regenerated 2026-12-13 (superseding 2026-12-08, whose measurements are no
   longer on disk): `sd-master-9e2415c` ROCm 10.1.0 and Vulkan packages (the Dec-08 `6f3aac6` ROCm
   build on the shared TheRock 10.2 runtime is no longer installed), `nova3d-q4`, 832x1216, 20 steps,
-  seed 42, warmup plus two measured each. Medians: ROCm 15.59 s, Vulkan 21.22 s. Sampled backend
-  peak VRAM: ROCm 9,793 MiB, Vulkan 7,125 MiB. Each arm reproduced its own image bit-for-bit across
+  seed 42, warmup plus two measured each. Medians: ROCm 15.59 s, Vulkan 21.22 s. Backend process
+  peaks reproduce the Dec-11 run almost exactly (ROCm 8,393 MiB both runs, Vulkan 5,725 vs
+  5,717 MiB). Adapter-total samples differ by poll timing (9,793/7,109 MiB here against
+  5,643/6,595 MiB there) and stay lower bounds only. Each arm reproduced its own image bit-for-bit across
   warmup and measured repetitions. The two backends differ, which is backend numerics, not a quality
   finding. One ROCm-then-Vulkan order, OS caches not reset. Run `1797189198897436200` under
   `data/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare/windows-16gb/unreviewed/2026-12-13/`.
