@@ -192,6 +192,8 @@ class WorkbenchActionTests(unittest.TestCase):
         done = threading.Event()
 
         class FakeServer:
+            server_address = ("127.0.0.1", 54321)
+
             def shutdown(self) -> None:
                 done.set()
 
@@ -212,8 +214,10 @@ class WorkbenchActionTests(unittest.TestCase):
                 started = actions.start("practice")
                 self.assertTrue(started["owned"])
                 self.assertEqual(started["actions"], ["start", "stop"])
+                self.assertEqual(actions.practice_port(), 54321)
                 stopped = actions.stop("practice")
                 self.assertFalse(stopped["owned"])
+                self.assertIsNone(actions.practice_port())
         finally:
             if actions._practice_thread is not None and actions._practice_thread.is_alive():
                 actions._stop_practice_thread()

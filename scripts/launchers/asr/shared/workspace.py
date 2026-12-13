@@ -19,7 +19,14 @@ from scripts.launchers.runtime.execution_context import execution_context
 
 
 def run_session(
-    args, controls, start_chat, start_image=None, image_mode="on-demand", start_comfyui=None, server_ready=None
+    args,
+    controls,
+    start_chat,
+    start_image=None,
+    image_mode="on-demand",
+    start_comfyui=None,
+    server_ready=None,
+    port=None,
 ) -> bool:
 
     runtime = PracticeRuntime(
@@ -45,7 +52,7 @@ def run_session(
             server.run_proxy(
                 controls.engine,
                 cfg.LLAMACPP_PRACTICE.host,
-                cfg.LLAMACPP_PRACTICE.port,
+                cfg.LLAMACPP_PRACTICE.port if port is None else port,
                 runtime.chat_url(),
                 runtime.speech_url(),
                 on_server,

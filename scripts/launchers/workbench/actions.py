@@ -138,12 +138,26 @@ def _run_practice_workspace() -> None:
                 image_mode=args.image_mode,
                 start_comfyui=language_practice.start_comfyui,
                 server_ready=ready,
+                port=0,
             )
             if not restart:
                 return
             controls = speech_workspace.saved_controls()
     except Exception as error:
         print(f"[FAIL] speech workspace thread exited: {error}", flush=True)
+
+
+def practice_port() -> int | None:
+    """Ephemeral loopback port of the hosted speech workspace, or None when it is not hosted here."""
+    if _practice_thread is None or not _practice_thread.is_alive() or _practice_server is None:
+        return None
+    try:
+        return int(_practice_server.server_address[1])
+    except (AttributeError, IndexError, TypeError, ValueError):
+        return None
+
+
+api.register_practice_port_provider(practice_port)
 
 
 def _start_practice() -> dict[str, Any]:
@@ -160,7 +174,7 @@ def _start_practice() -> dict[str, Any]:
         _practice_thread.start()
     try:
         wait_ready(
-            lambda: http_ready(api.service_endpoint("practice"), strict=True),
+            lambda: practice_port() is not None and http_ready(f"http://127.0.0.1:{practice_port()}/", strict=True),
             120,
             label="Speech Workspace",
             interval=0.5,

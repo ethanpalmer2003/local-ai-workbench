@@ -222,10 +222,27 @@ def service_rows() -> list[ServiceRow]:
     return cast(list[ServiceRow], _cached("services", 15, _service_rows))
 
 
+_practice_port_provider: Callable[[], int | None] | None = None
+
+
+def register_practice_port_provider(provider: Callable[[], int | None]) -> None:
+    """Register the hosted-workspace port lookup owned by actions, without an actions import cycle."""
+    global _practice_port_provider
+    _practice_port_provider = provider
+
+
+def _hosted_practice_port() -> int | None:
+    """Loopback port of the workbench-hosted speech workspace, when it runs in this process."""
+    return _practice_port_provider() if _practice_port_provider is not None else None
+
+
 def _service_rows() -> list[ServiceRow]:
     listeners = launch_util.listening_pids_by_port(endpoint.port for endpoint in SERVICE_ENDPOINTS.values())
     with ThreadPoolExecutor(max_workers=len(SERVICE_ENDPOINTS)) as pool:
         ready = dict(zip(SERVICE_ENDPOINTS, pool.map(_ready, SERVICE_ENDPOINTS.items()), strict=True))
+    hosted = _hosted_practice_port()
+    if hosted is not None:
+        ready["practice"] = http_ready(f"http://127.0.0.1:{hosted}/", timeout=0.4)
     return [
         {
             "id": service_id,
@@ -234,8 +251,10 @@ def _service_rows() -> list[ServiceRow]:
             "port": endpoint.port,
             "internal_port": endpoint.internal_port,
             "ready": ready[service_id],
-            "listening": bool(listeners.get(endpoint.port)),
-            "pid": (listeners.get(endpoint.port) or [None])[0],
+            "listening": hosted is not None if service_id == "practice" else bool(listeners.get(endpoint.port)),
+            "pid": os.getpid()
+            if service_id == "practice" and hosted is not None
+            else (listeners.get(endpoint.port) or [None])[0],
             "launch": SERVICE_BATS.get(service_id, ""),
         }
         for service_id, endpoint in SERVICE_ENDPOINTS.items()
