@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     threshold = args.threshold if args.threshold is not None else (CODE_THRESHOLD if args.code else DEFAULT_THRESHOLD)
     model = model_cfg.path(LABEL)
     if not model.is_file():
-        print(f"[FAIL] Embedding model missing: {model}. Download it with the model tooling.")
+        print(f"[NEXT] download embedding model: {model}")
         return 1
     expected = next((row.sha256 for row in model_cfg.MODELS if row.label == LABEL), None)
     digest = staleness.content_digest(model)

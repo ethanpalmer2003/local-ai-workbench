@@ -55,7 +55,7 @@ def _verify(models: list[ModelDownload]) -> int:
     print(render_table(rows, ("entry", "state", "size", "sha256")))
     mismatched = [row for row in rows if row[1] == "mismatch"]
     if mismatched:
-        print(f"[FAIL] {len(mismatched)} installed file(s) do not match the catalog digest")
+        print(f"[FAIL] {len(mismatched)} digest mismatch(es)")
         return 1
     print("[OK] every installed file with a recorded digest matches it")
     return 0

@@ -145,7 +145,7 @@ class ModelCatalogTests(unittest.TestCase):
             with patch.object(project_cfg, "DATA_DIR", root), contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(download._verify(entries), 1)
         self.assertIn("a/bad", output.getvalue())
-        self.assertIn("[FAIL] 1 installed file(s)", output.getvalue())
+        self.assertIn("[FAIL] 1 digest mismatch(es)", output.getvalue())
 
     def test_verify_passes_a_matching_digest_and_skips_what_it_cannot_judge(self):
         with CasePaths(__file__).temporary_directory() as folder:

@@ -277,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     to_build = selected if args.only else buildable(selected)
     if len(to_build) != len(selected):
         names = ", ".join(target.name for target in selected if target not in to_build)
-        print(f"[INFO] Deferred, not built: {names} (name it with --only to run it)")
+        print(f"[NEXT] build deferred with --only {names}")
     if not to_build:
         print("[INFO] Nothing to build.")
         return 0

@@ -96,12 +96,12 @@ def command_evidence(label: str, apply: bool, extra_names: tuple[str, ...] = ())
     if known is not None:
         needles |= model_needles(known)
     runs = find_evidence_runs(needles, active_needles(label))
-    print(f"[INFO] Evidence for {label}: {len(runs)} run(s) naming only this model")
+    print(f"[INFO] Evidence for {label}: {len(runs)} exclusive run(s)")
     print_evidence(runs)
     if not runs:
         return 0
     if not apply:
-        print("\n[Dry run] Re-run with --apply to move these runs under removed/.")
+        print("\n[NEXT] --apply moves runs under removed/")
         return 0
     move_evidence_runs(runs)
     return 0

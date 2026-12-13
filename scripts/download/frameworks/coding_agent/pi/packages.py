@@ -55,7 +55,7 @@ def sync(apply: bool = False) -> None:
     print("Install: " + (", ".join(additions) or "none"))
     print("Uninstall: " + (", ".join(removals) or "none"))
     if not apply:
-        print("[OK] Preview only. Use --sync to apply package and active settings changes.")
+        print("[NEXT] --sync applies package + settings")
         return
     if additions:
         install_exact(packages.INSTALL_DIR, *additions)

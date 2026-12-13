@@ -27,6 +27,12 @@ Authored lines carry a bracket tag. A print whose literal text does not start wi
 separators (`===`, `---`), blank separators, single-interpolation passthroughs, and variable or
 JSON output stay exempt: a tag there would corrupt the table, the stream, or the machine-readable
 line.
+
+Output is data, not prose. A sentence-like literal in a print (eight or more words and no data
+structure, the line-length check's own definition) is reported as prose: verdicts belong in tables
+or short tagged lines, and the one place full sentences stay is an instruction to whoever must act
+next, tagged `[NEXT]`. Prose findings are report-only until the census reaches zero, then they fail
+like every other shape here.
 """
 
 import argparse
@@ -34,6 +40,7 @@ import ast
 from collections import Counter
 from pathlib import Path
 
+from scripts.review.checks.line_length import sentence_like
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
 from scripts.review.section_output import emit_findings
@@ -474,6 +481,42 @@ def untagged_prints(paths: list[Path]) -> list[str]:
     return found
 
 
+def _literal_text(call: ast.Call) -> str:
+    """The constant text a print emits, with interpolations reading as their surrounding words."""
+    parts: list[str] = []
+    for arg in call.args:
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            parts.append(arg.value)
+        elif isinstance(arg, ast.JoinedStr):
+            parts.extend(
+                value.value for value in arg.values if isinstance(value, ast.Constant) and isinstance(value.value, str)
+            )
+    return " ".join(parts)
+
+
+def prose_sites(path: Path) -> list[int]:
+    """Line numbers of sentence-like print literals in one file, `[NEXT]` instructions exempt."""
+    tree = _tree(path)
+    if tree is None:
+        return []
+    sites: list[int] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _call_name(node) == "print":
+            text = _literal_text(node)
+            if sentence_like(text) and not text.lstrip().startswith("[NEXT]"):
+                sites.append(node.lineno)
+    return sites
+
+
+def prose_prints(paths: list[Path]) -> list[str]:
+    """Every sentence-like print literal, for shortening into tagged data lines."""
+    found = []
+    for path in paths:
+        for line in prose_sites(path):
+            found.append(f"{display_path(path)}:{line}: prose print; say it as tagged data or a [NEXT] instruction")
+    return found
+
+
 def census(paths: list[Path]) -> Counter[int]:
     """How many prints emit each number of content lines."""
     counts: Counter[int] = Counter()
@@ -497,16 +540,18 @@ def main(argv: list[str] | None = None) -> int:
         counts = listings(files)
         progress = progress_prints(files)
         untagged = untagged_prints(files)
+        prose = prose_prints(files)
         print(
             render_table(
                 [[kind, str(counts[kind])] for kind in ("table", "grouped", "plain")]
-                + [["progress", str(len(progress))], ["untagged", str(len(untagged))]],
+                + [["progress", str(len(progress))], ["untagged", str(len(untagged))], ["prose", str(len(prose))]],
                 ("kind", "count"),
             )
         )
         emit_findings(plain_listings(files)[:MAX_REPORTED])
         emit_findings(progress[:MAX_REPORTED])
         emit_findings(untagged[:MAX_REPORTED])
+        emit_findings(prose[:MAX_REPORTED])
         print(f"[OK] Output: {sum(counts.values())} printed list(s) in {len(files)} files (report-only)")
         return 0
     if args.census:
@@ -518,17 +563,17 @@ def main(argv: list[str] | None = None) -> int:
     plain = plain_listings(files)
     progress = progress_prints(files)
     untagged = untagged_prints(files)
-    if not found and not plain and not progress and not untagged:
+    prose = prose_prints(files)
+    if not found and not plain and not progress and not untagged and not prose:
         print(f"[OK] Output: {len(files)} files, every print is one line or a table")
         return 0
     emit_findings(found[:MAX_REPORTED])
     emit_findings(plain[:MAX_REPORTED])
     emit_findings(progress[:MAX_REPORTED])
     emit_findings(untagged[:MAX_REPORTED])
-    print(
-        f"[FAIL] Output: {len(found)} multi-line print(s), {len(plain)} plain printed list(s), "
-        f"{len(progress)} progress print(s), {len(untagged)} untagged print(s) in {len(files)} files"
-    )
+    emit_findings(prose[:MAX_REPORTED])
+    total = len(found) + len(plain) + len(progress) + len(untagged) + len(prose)
+    print(f"[FAIL] Output: {total} violation(s) in {len(files)} files")
     return 1
 
 

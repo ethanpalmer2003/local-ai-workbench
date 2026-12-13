@@ -170,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     rows = [(action.kind, action.model.label, action.label if action.entry else "") for action in actions]
     print(render_table(rows, ("action", "model", "replaces")))
     if args.dry_run:
-        print("\n[Dry run] Re-run without --dry-run to download, replace references and retire the old weights.")
+        print("\n[NEXT] without --dry-run: download, replace, retire weights")
         return 0
     failed = 0
     with tqdm(total=len(actions), desc="models", ascii=True, unit="action") as bar:

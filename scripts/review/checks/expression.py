@@ -123,15 +123,9 @@ def main(paths: list[str] | None = None) -> int:
     if len(dense) > MAX_REPORTED:
         print(f"[TRUNCATED] {len(dense) - MAX_REPORTED} more dense line(s)")
     if findings or dense:
-        print(
-            f"[FAIL] {len(findings)} condition(s) nest {MAX_DEPTH} or more operator layers, "
-            f"{len(dense)} line(s) over {MAX_LINE_NODES} AST nodes; name the parts"
-        )
+        print(f"[FAIL] Expression: conds={len(findings)} dense={len(dense)}")
         return 1
-    print(
-        f"[OK] Expression depth: {len(targets)} files, every condition nests fewer than {MAX_DEPTH}, "
-        f"every line within {MAX_LINE_NODES} nodes"
-    )
+    print(f"[OK] Expression: {len(targets)} files clean")
     return 0
 
 

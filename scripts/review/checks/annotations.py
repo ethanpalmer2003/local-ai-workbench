@@ -456,9 +456,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     failed = [item for item in over if item.score > MAX_SCORE or item.depth > MAX_DEPTH]
     print(
-        f"[{'FAIL' if failed or stale or defaults else 'OK'}] Annotations: {len(over)} under watch, "
-        f"{len(failed)} over the cap (score above {MAX_SCORE} or depth above {MAX_DEPTH}), "
-        f"{len(stale)} with the future import, {len(defaults)} computed default(s)"
+        f"[{'FAIL' if failed or stale or defaults else 'OK'}] Annotations: watch={len(over)} "
+        f"over={len(failed)} stale_imports={len(stale)} computed_defaults={len(defaults)}"
     )
     return 1 if failed or stale or defaults else 0
 

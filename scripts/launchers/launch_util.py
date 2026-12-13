@@ -667,7 +667,7 @@ def kill_processes_on_ports(ports: int | list[int]) -> None:
     still = {port for port, _ in _listening_pids(targets)}
     for port in sorted(targets):
         if port in still:
-            print(f"[launcher] WARN: port {port} still listening after kill (access denied?)", flush=True)
+            print(f"[launcher] WARN: port {port} still listening", flush=True)
         else:
             print(f"[launcher] cleared port {port}", flush=True)
 

@@ -267,10 +267,7 @@ def build_rdna(
     subprocess.run(build_cmd, cwd=src_dir, env=env, check=True)
 
     print("\n[INFO] Build complete.")
-    print(
-        "[INFO] Reminder: '--spec-type draft-mtp-adaptive' is a llama-cli/server runtime flag "
-        "(from the adaptive-mtp patch), not a build option - pass it when you launch the exe."
-    )
+    print("[INFO] --spec-type: runtime flag only")
 
 
 def add_arguments(parser: argparse.ArgumentParser | argparse._ArgumentGroup) -> None:
@@ -343,10 +340,7 @@ def _wants_setup(
     """Patch setup runs unless the checkout is missing, forced, or already matches its state file."""
     if not src_dir.exists():
         if args.skip_patch_setup:
-            print(
-                f"[INFO] Warning: Directory '{src_dir}' does not exist. "
-                "Ignoring --skip-patch-setup and forcing git setup."
-            )
+            print(f"[NEXT] missing dir '{src_dir}': forcing git setup")
         return True
     if args.skip_patch_setup or extra_prs or not boosts_dir.exists():
         return not args.skip_patch_setup
@@ -359,7 +353,7 @@ def _wants_setup(
     except (OSError, json.JSONDecodeError):
         return True
     if unchanged:
-        print("[INFO] No upstream updates or argument changes detected. Auto-skipping patch setup.")
+        print("[INFO] no upstream changes; patch setup skipped")
     return not unchanged
 
 
@@ -368,7 +362,7 @@ def _report_skipped(skipped: list[tuple[str, str]]) -> None:
         return
     print(f"\n{len(skipped)} patch(es)/commit(s) skipped (didn't apply cleanly):")
     print(render_table([[ref, reason] for ref, reason in skipped], ("ref", "reason")))
-    print("[INFO] Apply any of these manually if you need them.")
+    print("[NEXT] apply manually as needed")
 
 
 def run(args: argparse.Namespace) -> None:

@@ -187,11 +187,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--resume", help="reuse completed arms from this existing run folder")
     consent.flag(parser)
     args = parser.parse_args(argv)
-    print(
-        f"[PLAN] selected arms x (warmup + 2 measured) image-to-video at {WIDTH}x{HEIGHT}, {FRAMES} frames, "
-        f"{STEPS} steps: all three together estimate roughly 15 to 25 minutes total",
-        flush=True,
-    )
+    print(f"[PLAN] arms x (warmup + 2 measured) {WIDTH}x{HEIGHT} {FRAMES}f {STEPS}s: ~15-25 min total", flush=True)
     consent.require(BENCHMARK_SECONDS)
     context = backend_compare.preflight()
     if listening(COMFY_PORT):

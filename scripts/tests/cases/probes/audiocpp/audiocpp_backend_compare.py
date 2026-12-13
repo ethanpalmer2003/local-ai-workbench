@@ -419,7 +419,7 @@ def _collect_backend(
             return False
         result["skipped_backends"] = selected[selected.index(backend) + 1 :]
         if result["skipped_backends"]:
-            print("[INFO] Stopping remaining builds after a server startup health timeout.", flush=True)
+            print("[INFO] stopping builds: startup health timeout", flush=True)
         return True
     return False
 

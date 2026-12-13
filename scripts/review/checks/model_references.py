@@ -139,7 +139,7 @@ def main() -> int:
     if issues:
         emit_findings(issues)
         return 1
-    print("[OK] Workflow model selections and AudioCpp runtime entries match the model catalog.")
+    print("[OK] selections match model catalog")
     return 0
 
 

@@ -226,10 +226,7 @@ def import_xlsx_transcripts(xlsx_path: Path, files: list[Path], mapping: dict[st
     try:
         import openpyxl
     except ImportError:
-        print(
-            f"[INFO] WARNING: openpyxl is not installed, skipping xlsx transcripts ({xlsx_path}). Install with: uv add "
-            f"openpyxl"
-        )
+        print(f"[NEXT] uv add openpyxl (xlsx skipped: {xlsx_path})")
         return 0
 
     ids = {audio_id(f) for f in files}
@@ -622,11 +619,9 @@ def print_plan(plans, top_n):
     if table:
         print(render_table(table, ("character", "status", "detail")))
     if top_n:
-        print(
-            f"\n[INFO] Total: {total_top} clips from --transcribe-top, plus up to {total_sel} more from selection fallback"
-        )
+        print(f"\n[INFO] Total: {total_top} top clips + {total_sel} fallback clips")
     else:
-        print(f"\n[INFO] Total with --transcribe: at least {total_sel} clips (more if new transcripts rank lower)")
+        print(f"\n[INFO] Total: at least {total_sel} clips")
 
 
 def _source_files(workspace, excluded) -> list[Path] | None:

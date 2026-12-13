@@ -3,7 +3,7 @@
 import csv
 import json
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -12,6 +12,7 @@ from typing import Any
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import summarize_report
 from scripts.benchmarks.shared.paths import RunPaths
+from scripts.shared.tables import render_table
 
 BENCHMARK_REASONING_EFFORT = "low"
 
@@ -19,6 +20,22 @@ BENCHMARK_REASONING_EFFORT = "low"
 def mean_text(values: list[float]) -> str:
     """A mean for a report line: two places, or `n/a` when there is nothing to average."""
     return f"{sum(values) / len(values):.2f}" if values else "n/a"
+
+
+def range_findings(values: Mapping[str, float], ranges: Mapping[str, tuple[float, float]]) -> list[str]:
+    """One finding per measured value outside its expected range. Unmeasured metrics are not findings."""
+    return [
+        f"{metric}={values[metric]} outside expected [{lo}, {hi}]"
+        for metric, (lo, hi) in ranges.items()
+        if metric in values and not lo <= values[metric] <= hi
+    ]
+
+
+def print_range_findings(values: Mapping[str, float], ranges: Mapping[str, tuple[float, float]]) -> None:
+    """Print abnormal measured values as one finding table, or nothing when every value is in range."""
+    findings = range_findings(values, ranges)
+    if findings:
+        print(render_table([[finding] for finding in findings], ("finding",)))
 
 
 def write_results(output: RunPaths, rows: list[dict[str, Any]]) -> None:

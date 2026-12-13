@@ -278,7 +278,7 @@ def report_source_build(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> No
 def report_local_changes(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> None:
     """Local edits would abort the pull. Report them instead of raising."""
     report_rebuild(tool, summary)
-    print("[INFO] Status: LOCAL CHANGES NEED MERGING (not pulled over)")
+    print("[INFO] Status: LOCAL CHANGES NEED MERGING")
 
 
 def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
@@ -939,7 +939,7 @@ def apply_updates(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummar
     if not selected:
         return False
     if stop_update_services(selected, summary, log):
-        print("[FAIL] Updates were not started because one or more services could not be stopped.")
+        print("[FAIL] updates not started: services unstopped")
         return True
     print("\n=== APPLYING UPDATES ===")
     updated, failed = [], []

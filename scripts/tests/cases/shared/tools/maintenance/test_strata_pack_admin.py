@@ -131,7 +131,7 @@ class StrataMtpTests(unittest.TestCase):
                 redirect_stdout(io.StringIO()) as output,
             ):
                 self.assertEqual(strata_pack_admin.command_mtp_check("pack"), 0)
-            self.assertIn("built from the latest revision", output.getvalue())
+            self.assertIn("built from latest shards", output.getvalue())
 
     def test_refresh_is_a_dry_run_unless_applied(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -144,7 +144,7 @@ class StrataMtpTests(unittest.TestCase):
                 redirect_stdout(io.StringIO()) as output,
             ):
                 self.assertEqual(strata_pack_admin.command_refresh("pack", "pinned", False), 0)
-            self.assertIn("[Dry run]", output.getvalue())
+            self.assertIn("[NEXT] --apply", output.getvalue())
             self.assertTrue((folder / "mtp-rt" / "dense.bin").is_file())
 
 

@@ -348,8 +348,7 @@ def main() -> None:
     #   and 134 tokens is the measured prompt overhead beyond the context slice
     prefill_seconds = (settings.context_tokens + 134) / 163
     print(
-        f"[PLAN] {len(selected)} candidate(s) x {settings.rounds} round(s) at {settings.context_tokens} context tokens: "
-        f"rewrite prefill about {prefill_seconds:.0f} s each at the measured 163 tok/s, plus decode and server starts",
+        f"[PLAN] {len(selected)} candidates x {settings.rounds} rounds, {settings.context_tokens} ctx: prefill ~{prefill_seconds:.0f}s each",
         flush=True,
     )
     require_free_session()

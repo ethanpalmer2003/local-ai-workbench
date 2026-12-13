@@ -231,7 +231,7 @@ def scoped_type_check(paths: list[str]) -> int:
     if len(reachable) * 2 > len(known):
         return type_check()
     targets = module_paths(reachable)
-    print(f"[SCOPE] types: {len(targets)} of {len(known)} modules, the change and its direct importers")
+    print(f"[SCOPE] types: {len(targets)}/{len(known)} modules (change + importers)")
     return _basedpyright(targets)
 
 

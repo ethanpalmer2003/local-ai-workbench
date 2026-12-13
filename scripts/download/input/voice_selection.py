@@ -54,10 +54,7 @@ def load_map(cache, files, durations, excluded):
     # transcripts whose key matches no audio file: stale, or a key-format mismatch
     orphans = [k for k, v in existing.items() if v.strip() and k not in ids and k not in excluded]
     if orphans:
-        print(
-            f"[INFO] WARNING: {len(orphans)} transcripts match no audio file (key mismatch?), "
-            f"e.g.: {', '.join(orphans[:5])}"
-        )
+        print(f"[WARN] {len(orphans)} orphan transcript(s), e.g.: {', '.join(orphans[:5])}")
         print(f"  [INFO] sample file ids: {', '.join(sorted(ids)[:5])}")
 
     for f in files:

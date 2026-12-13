@@ -154,7 +154,7 @@ class OutputLines(unittest.TestCase):
     def test_the_check_fails_on_a_plain_printed_list(self):
         code, printed = self._main_code('def show(rows):\n    print("\\n".join(str(r) for r in rows))\n')
         self.assertEqual(code, 1)
-        self.assertIn("plain printed list", printed)
+        self.assertIn("printed list is neither", printed)
 
     def test_the_check_fails_on_a_progress_print(self):
         source = "def run(rows):\n    for row in rows:\n        print(f'[CASE] {row}')\n        subprocess.run(row)\n"
@@ -184,6 +184,20 @@ class OutputLines(unittest.TestCase):
         code, printed = self._main_code('def show():\n    print("hello")\n')
         self.assertEqual(code, 1)
         self.assertIn("untagged print", printed)
+
+    def _prose(self, source: str) -> list[int]:
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            return output_lines.prose_sites(path)
+
+    def test_a_sentence_like_print_is_prose(self):
+        source = 'def show():\n    print("[OK] The drafter was built from the latest revision of its source shards.")\n'
+        self.assertEqual(self._prose(source), [2])
+
+    def test_a_next_instruction_and_short_data_lines_are_not_prose(self):
+        self.assertEqual(self._prose('def show():\n    print("[NEXT] --apply moves everything to trash")\n'), [])
+        self.assertEqual(self._prose('def show(n):\n    print(f"[OK] pin=latest, count={n}")\n'), [])
 
     def test_the_check_passes_a_table_print(self):
         code, _printed = self._main_code("def show(rows):\n    print(render_table(rows, columns))\n")

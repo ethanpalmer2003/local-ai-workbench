@@ -159,10 +159,7 @@ def _print(rows: list[Row]) -> None:
     missing = [row for row in rows if row.source in {"missing", "unreachable"}]
     changed = [row for row in rows if row.source == "changed"]
     hints = [row for row in rows if row.newer]
-    print(
-        f"\n{len(rows)} checked, {len(missing)} with a broken source, "
-        f"{len(changed)} with size drift, {len(hints)} with a newer release"
-    )
+    print(f"\n[INFO] checked={len(rows)} missing={len(missing)} changed={len(changed)} newer={len(hints)}")
 
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:

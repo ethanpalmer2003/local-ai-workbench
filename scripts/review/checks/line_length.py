@@ -131,8 +131,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[WARN] {len(over) - MAX_REPORTED} further lines; output bounded at {MAX_REPORTED}")
     accepted_counts = accepted(targets)
     print(
-        f"[{'FAIL' if over else 'OK'}] Line length: {len(over)} over {LIMIT} to wrap, "
-        f"{accepted_counts['template']} template and {accepted_counts['token']} token lines accepted"
+        f"[{'FAIL' if over else 'OK'}] Line length: over={len(over)} "
+        f"template_ok={accepted_counts['template']} token_ok={accepted_counts['token']}"
     )
     return 1 if over else 0
 

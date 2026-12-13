@@ -174,7 +174,7 @@ def scoped(python_files: list[str], root: Path | None = None, data_changed: bool
     data file changed rather than on every commit that happens to touch code.
     """
     if verdict_cannot_change(python_files, root):
-        print(f"[OK] Dead code: no identifier changed in {len(python_files)} file(s), the verdict cannot move")
+        print(f"[OK] Dead code: {len(python_files)} file(s) unchanged, verdict stands")
         return orphan_data() if data_changed else 0
     return main([])
 

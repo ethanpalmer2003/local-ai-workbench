@@ -101,7 +101,7 @@ class ModelAdminTests(unittest.TestCase):
             with contextlib.redirect_stdout(output):
                 self.assertEqual(model_admin.command_remove(model, apply=False), 0)
             self.assertTrue(source.is_file())
-            self.assertIn("[Dry run]", output.getvalue())
+            self.assertIn("[NEXT] --apply", output.getvalue())
             self.assertIn("trash", output.getvalue())
 
     def test_trash_target_stays_under_project_trash(self):
@@ -178,7 +178,7 @@ class ModelAdminTests(unittest.TestCase):
         text = output.getvalue()
         self.assertIn(f"{old.label} -> {new.label}", text)
         self.assertIn(f"{old.path.name} -> {new.path.name}", text)
-        self.assertIn("[Dry run]", text)
+        self.assertIn("[NEXT] --apply", text)
 
     def test_model_sync_warnings_do_not_fail_a_completed_change(self):
         result = model_admin.subprocess.CompletedProcess([], 1, "[WARN] Unreferenced: private.bin\n", "")
@@ -247,7 +247,7 @@ class DigestRecordingTests(unittest.TestCase):
             ):
                 self.assertEqual(model_admin.command_digests(apply=False), 0)
         upsert.assert_not_called()
-        self.assertIn("[Dry run]", output.getvalue())
+        self.assertIn("[NEXT] --apply", output.getvalue())
 
 
 class ProfileRetirementTests(unittest.TestCase):

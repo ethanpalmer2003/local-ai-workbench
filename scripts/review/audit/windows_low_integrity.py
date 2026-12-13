@@ -65,7 +65,7 @@ def fix() -> int:
     if failures:
         emit_findings(failures)
         return 1
-    print("[OK] Medium restored on the workspace root and its executable-bearing subtrees")
+    print("[OK] Medium restored: root + subtrees")
     return 0
 
 

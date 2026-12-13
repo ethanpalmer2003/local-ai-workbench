@@ -215,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
             f"[INFO] {unknown} unclassified, {known} known, {len(stale)} stale; move each to its domain owner or record why"
         )
         return 1
-    print(f"[INFO] clean: 0 unclassified, {known} known exemption(s) recorded with reasons")
+    print(f"[INFO] clean: 0 unclassified, {known} known")
     return 0
 
 

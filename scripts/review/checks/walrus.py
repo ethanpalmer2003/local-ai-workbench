@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[OK] Walrus: {len(files)} files, 0 assign-and-test inside a comprehension")
         return 0
     emit_findings(found[:MAX_REPORTED])
-    print(f"[FAIL] Walrus: {len(found)} assign-and-test inside a comprehension in {len(files)} files")
+    print(f"[FAIL] Walrus: {len(found)} in {len(files)} files")
     return 1
 
 

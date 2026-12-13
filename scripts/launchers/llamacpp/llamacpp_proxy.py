@@ -208,7 +208,7 @@ def main() -> None:
 
     kill_processes_on_ports(args.port)
     print(f"[{TAG}] profile '{conf.name}' serves model id '{conf.alias}'")
-    print(f"[{TAG}] starts on the first model request, unloads after {args.idle_timeout_s}s idle")
+    print(f"[{TAG}] lazy start; idle unload {args.idle_timeout_s}s")
 
     serve_proxy(Handler, service.listen_ip, args.port, f"http://127.0.0.1:{conf.port}", TAG)
 

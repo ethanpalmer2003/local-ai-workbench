@@ -318,12 +318,9 @@ def main() -> int:
     configured = set(ports)
     roots = agent_roots() if args.non_agents else []
     keep_ports = agent_ports() if args.non_agents else set()
-    print(
-        f"[INFO] Checking {len(ports)} configured service ports and all active "
-        "TCP/UDP listeners for checkout-owned processes."
-    )
+    print(f"[INFO] Checking {len(ports)} ports + listeners")
     if args.non_agents:
-        print("[INFO] Mode          : non-agent services only (coding agents, llama.cpp and Strata are preserved).")
+        print("[INFO] Mode: non-agents only")
     try:
         candidates, unknown = collect_candidates(args, configured, roots, keep_ports)
     except RuntimeError as error:

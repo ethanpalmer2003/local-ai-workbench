@@ -295,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
     found = rows(args.name)
     if not found:
         print(f"[INFO] No local engine configuration names {args.name!r}.")
-        print("[INFO] That is not proof it cannot run: an engine may load it through a path no config names yet.")
+        print("[INFO] caveat: unlisted paths may still load it")
         return 0
     print(render_table(found, ("engine", "where", "model", "ready")))
     return 0

@@ -35,7 +35,7 @@ def run_session(args, controls, start_chat, start_image=None, image_mode="on-dem
                 try:
                     open_browser(url)
                 except OSError as error:
-                    print(f"[FAIL] Could not open the workspace in the default browser: {error}", flush=True)
+                    print(f"[FAIL] workspace open failed: {error}", flush=True)
 
         return bool(
             server.run_proxy(

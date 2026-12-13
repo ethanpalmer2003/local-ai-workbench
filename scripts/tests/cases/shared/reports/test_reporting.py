@@ -10,6 +10,18 @@ from scripts.shared.timing import timed
 from scripts.tests.shared.paths import CasePaths, Outcome, RunPaths
 
 
+class RangeFindings(unittest.TestCase):
+    def test_only_out_of_range_values_are_findings(self):
+        ranges = {"decode_tok_s[a]": (40.0, 300.0), "decode_tok_s[b]": (40.0, 300.0)}
+        self.assertEqual(
+            reporting.range_findings({"decode_tok_s[a]": 5.0, "decode_tok_s[b]": 114.4}, ranges),
+            ["decode_tok_s[a]=5.0 outside expected [40.0, 300.0]"],
+        )
+
+    def test_a_missing_value_is_not_a_finding(self):
+        self.assertEqual(reporting.range_findings({}, {"decode_tok_s": (40.0, 300.0)}), [])
+
+
 class Reporting(unittest.TestCase):
     def test_partial_results_preserve_settings_and_flat_csv(self):
         with CasePaths(__file__).temporary_directory() as folder:

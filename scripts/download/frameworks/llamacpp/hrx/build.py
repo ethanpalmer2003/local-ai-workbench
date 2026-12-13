@@ -391,7 +391,7 @@ def _prebuilt_main(paths: RunPaths, args: argparse.Namespace) -> None:
     if args.validate_only:
         raise RuntimeError("--validate-only stages the Windows source build. Linux uses the prebuilt fetch flow")
     if args.merge or args.with_fixes:
-        print("[INFO] the Linux prebuilt flow ignores source merge and local fixes", flush=True)
+        print("[INFO] prebuilt ignores source merge/fixes", flush=True)
     candidate, hashes = fetch_prebuilt(paths)
     verify_prebuilt_discovery(paths, candidate)
     run_step(

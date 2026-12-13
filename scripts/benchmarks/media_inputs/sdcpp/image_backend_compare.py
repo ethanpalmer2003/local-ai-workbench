@@ -116,11 +116,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--resume", help="reuse completed arms from this existing run folder")
     consent.flag(parser)
     args = parser.parse_args(argv)
-    print(
-        "[PLAN] selected arms x (startup + warmup + 2 measured) at the sd.cpp request defaults: "
-        "all three together estimate roughly 6 to 10 minutes total",
-        flush=True,
-    )
+    print("[PLAN] arms x (startup + warmup + 2 measured): ~6-10 min total", flush=True)
     consent.require(BENCHMARK_SECONDS)
     context = backend_compare.preflight()
     if listening(COMFY_PORT):

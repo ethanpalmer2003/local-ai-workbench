@@ -43,11 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     #   "files were modified" from it, because pre-commit re-stages a file a hook rewrote
     if completed.returncode:
         sys.stderr.write(completed.stderr or "")
-        print(
-            "[FAIL] ruff could not format the targets above. This is not a restage prompt: "
-            "a syntax error is fixed in the file, an unwritable one is a permissions problem",
-            flush=True,
-        )
+        print("[FAIL] ruff format failed (see above)", flush=True)
         return completed.returncode
     # ruff names each rewritten file, which is the one signal that work was applied on the way to a commit
     rewritten = [line.strip() for line in completed.stdout.splitlines() if "reformatted" in line]

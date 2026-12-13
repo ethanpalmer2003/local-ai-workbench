@@ -22,7 +22,7 @@ def run_private_audit(arguments: list[str]) -> int:
     """
     script = local_overlay.private_audit_script()
     if not script.is_file():
-        print("[SKIP] no local overlay on this machine, so nothing was screened")
+        print("[SKIP] no local overlay; nothing screened")
         return 0
     inherited = os.environ.get("PYTHONPATH", "")
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(project_cfg.BASE_DIR), *filter(None, [inherited])])}

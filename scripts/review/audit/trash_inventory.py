@@ -118,10 +118,7 @@ def _print(rows: list[Entry]) -> None:
     total = sum(row.size_bytes for row in rows)
     days = sorted({row.day for row in rows})
     oldest = min((row.deletes for row in rows), default="-")
-    print(
-        f"\n{len(rows)} item(s) in {len(days)} day folder(s), about {total / 1024**3:.2f} GiB. "
-        f"The oldest deletes at the next gate on or after {oldest}"
-    )
+    print(f"\n[INFO] {len(rows)} items, {len(days)} days, {total / 1024**3:.2f} GiB, oldest delete {oldest}")
 
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:

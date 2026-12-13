@@ -17,8 +17,9 @@ from scripts.benchmarks.coding_agent.shared.benchmark_requests import stream_cha
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.benchmarks.shared.reporting import report_run
+from scripts.benchmarks.shared.reporting import print_range_findings, report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.config import benchmark_ranges
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.execution_context import require_native_execution
@@ -198,6 +199,14 @@ def save_arm(output: RunPaths, result: dict[str, Any]) -> None:
     (output.artifacts / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
 
+def _flag_decode_ranges(results: list[dict[str, Any]], speeds: list[float | None]) -> None:
+    """Print a finding for any decode median outside its expected range (see benchmark_ranges)."""
+    for result, speed in zip(results, speeds, strict=True):
+        if speed is not None:
+            label = f"decode_tok_s[{result.get('profile', '?')}]"
+            print_range_findings({label: speed}, {label: benchmark_ranges.STRATA_DECODE_TOK_S})
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profiles", nargs="+", type=Path)
@@ -265,6 +274,7 @@ def main() -> None:
             ),
             encoding="utf-8",
         )
+        _flag_decode_ranges(report.results, speeds)
         if any(item["status"] != "completed" for item in report.results):
             report.status = "incomplete"
     if report.status != "completed":

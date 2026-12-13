@@ -410,7 +410,7 @@ def command_remove(
     if to is not None:
         new = model_for(to)
         if new.label == model.label:
-            print("[FAIL] replacement and old model are the same entry")
+            print("[FAIL] replacement equals old model")
             return 1
         return command_replace(model, new, apply, include_docs, include_tests, download)
     retirement = _plan_retirement(model, retire_profiles)
@@ -427,12 +427,10 @@ def command_remove(
         print("\n[FAIL] Refusing removal; still referenced:")
         emit_findings(blockers[:80])
         if not strip:
-            print(
-                "\n[INFO] Use --to NEW to replace references, or --delete-only --strip-references for standalone lines."
-            )
+            print("\n[NEXT] --to NEW replaces references; --delete-only --strip-references for standalone lines")
         return 1
     if not apply:
-        print("\n[Dry run] Re-run with --apply to edit catalog.json and move files to trash.")
+        print("\n[NEXT] --apply edits catalog, moves files to trash")
         return 0
     _apply_removal(model, changed, files, str(time.time_ns()), retirement)
     _apply_evidence(evidence_runs)
@@ -480,7 +478,7 @@ def _replace_report(old: model_cfg.ModelDownload, new: model_cfg.ModelDownload) 
     for source, target in replacement_pairs(old, new):
         print(f"  {source} -> {target}")
     if strata:
-        print("\n[FAIL] Strata native config still references the old paths:")
+        print("\n[FAIL] Strata config references old paths:")
         emit_findings(strata)
     return strata
 
@@ -509,11 +507,11 @@ def _print_changes(changed: list[tuple[Path, str]]) -> None:
 
 
 def _print_dry_run(include_docs: bool, include_tests: bool) -> None:
-    print("\n[Dry run] Re-run with --apply to rewrite files, edit catalog.json and move old weights to trash.")
+    print("\n[NEXT] --apply rewrites files, edits catalog, trashes old weights")
     if not include_docs:
-        print("[INFO] Add --include-docs to update maintained Markdown documentation.")
+        print("[NEXT] --include-docs updates maintained Markdown")
     if not include_tests:
-        print("[INFO] Add --include-tests to update maintained test fixtures/assertions.")
+        print("[NEXT] --include-tests updates test fixtures")
 
 
 def _retire_old(old: model_cfg.ModelDownload, new: model_cfg.ModelDownload, stamp: str) -> None:
@@ -593,7 +591,7 @@ def command_add(args: argparse.Namespace) -> int:
         return 1
     print(json.dumps(entry, indent=2))
     if not args.apply:
-        print(f"\n[Dry run] Re-run with --apply to append this entry to {display_path(target)}.")
+        print(f"\n[NEXT] --apply appends this entry to {display_path(target)}")
         return 0
     stamp = str(time.time_ns())
     backup_file(target, stamp)
@@ -657,7 +655,7 @@ def command_digests(apply: bool) -> int:
     if not recorded:
         print("[OK] no missing digest could be recorded")
     elif not apply:
-        print(f"[Dry run] Re-run with --apply to record {len(recorded)} digest(s).")
+        print(f"[NEXT] --apply records {len(recorded)} digest(s)")
     else:
         _apply_digests(recorded)
     return int(bool(mismatched))

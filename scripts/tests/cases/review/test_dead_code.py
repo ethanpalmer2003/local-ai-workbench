@@ -126,7 +126,7 @@ class ScopedTests(unittest.TestCase):
         ):
             self.assertEqual(dead_code.scoped(["scripts/a.py"]), 0)
         scan.assert_not_called()
-        self.assertIn("the verdict cannot move", output.getvalue())
+        self.assertIn("verdict stands", output.getvalue())
 
     def test_a_moving_verdict_scans_the_whole_tree(self):
         with (

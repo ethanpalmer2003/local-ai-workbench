@@ -164,15 +164,15 @@ def command_mtp_check(name: str) -> int:
     ]
     print(render_table(rows, ("item", "value", "state")))
     if latest is None or not state["exists"] or changed:
-        print(f"\n[WARN] The drafter can be rebuilt: strata_pack_admin refresh {name} --revision latest --apply")
+        print(f"\n[NEXT] rebuild drafter: strata_pack_admin refresh {name} --revision latest --apply")
         return 1
     if state["built_from"]:
-        print("\n[OK] The drafter was built from the latest revision of its source shards.")
+        print("\n[OK] drafter: built from latest shards")
         return 0
     if latest != pinned:
-        print("\n[OK] The repository moved but the MTP source shards are unchanged.")
+        print("\n[OK] repo moved; MTP shards unchanged")
         return 0
-    print("\n[OK] The app's pinned revision is the Hub's latest and the drafter matches it.")
+    print("\n[OK] pin=hub latest; drafter=matches")
     return 0
 
 
@@ -243,7 +243,7 @@ def command_refresh(name: str, revision: str, apply: bool) -> int:
     ]
     print(render_table(rows, ("item", "value", "state")))
     if not apply:
-        print(f"\n[Dry run] Re-run with --apply to rebuild {old['path']} and move the current one to trash.")
+        print(f"\n[NEXT] --apply rebuilds {old['path']}, trashes current")
         return 0
     if launch_util.backend_running(launcher_cfg.STRATA_SERVICE.port):
         print("\n[FAIL] A Strata backend is running; stop it before replacing its drafter.")
@@ -303,7 +303,7 @@ def command_remove(name: str, apply: bool, force: bool, include: list[Path]) -> 
         print("  [WARN] No pack, model folder or include path exists; nothing to move.")
         return 0
     if not apply:
-        print("\n[Dry run] Re-run with --apply to move these paths to trash.")
+        print("\n[NEXT] --apply moves paths to trash")
         return 0
     for target in targets:
         destination = trash.archive_path(target, project_cfg.BASE_DIR)

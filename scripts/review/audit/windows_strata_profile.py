@@ -77,10 +77,10 @@ def main(argv: list[str] | None = None) -> int:
         print("[OK] Strata profile folders are junctions into state")
         return 0
     if not args.fix:
-        print("[WARN] run with --fix to relocate them, after closing the Strata app")
+        print("[NEXT] --fix relocates them (close Strata first)")
         return 1
     if running():
-        print("[FAIL] Close the Strata app before moving its profile folders")
+        print("[FAIL] close Strata before moving profiles")
         return 1
     for name in PAIRS:
         if states[name] != "junction":

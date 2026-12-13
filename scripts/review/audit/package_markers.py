@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         found.extend(issues(path))
     emit_findings(found[:MAX_REPORTED])
     if found:
-        print(f"[FAIL] Package markers: {len(found)} statement(s) past the docstring in {len(files)} file(s)")
+        print(f"[FAIL] Package markers: {len(found)} in {len(files)} files")
         return 1
     print(f"[OK] Package markers: {len(files)} file(s), docstring only")
     return 0

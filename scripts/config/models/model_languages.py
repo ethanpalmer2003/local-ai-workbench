@@ -136,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         print("\n[INFO] Counts are listed coverage, not accuracy. auto is not a language. ? = unverified.")
         print("[INFO] Nemotron: 32/40 locales work out of the box; eight require adaptation.")
-        print("[INFO] Use --details for complete lists, runtime limits and source links.")
+        print("[NEXT] --details: lists, limits, links")
         if args.details:
             for row in rows:
                 details(row, catalog["language_names"])
