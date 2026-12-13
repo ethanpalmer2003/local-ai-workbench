@@ -516,15 +516,17 @@ class GateScopeTests(unittest.TestCase):
 
     def test_the_privacy_section_screens_the_whole_tree_when_no_path_arrived(self):
         from scripts.review import __main__ as gate
+        from scripts.review.audit import private_scan
 
-        with patch.object(gate, "run_private_audit", return_value=0) as scan:
+        with patch.object(private_scan, "run_private_audit", return_value=0) as scan:
             self.assertEqual(gate.privacy_check([]), 0)
         scan.assert_called_once_with([])
 
     def test_the_privacy_section_carries_the_overlay_verdict(self):
         from scripts.review import __main__ as gate
+        from scripts.review.audit import private_scan
 
-        with patch.object(gate, "run_private_audit", return_value=1) as scan:
+        with patch.object(private_scan, "run_private_audit", return_value=1) as scan:
             self.assertEqual(gate.privacy_check(["scripts/tests/a.py"]), 1)
         scan.assert_called_once_with(["scripts/tests/a.py"])
 

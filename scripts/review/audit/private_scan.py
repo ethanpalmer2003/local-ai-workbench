@@ -36,3 +36,12 @@ def run_private_audit(arguments: list[str]) -> int:
     )
     print_on_failure(result)
     return result.returncode
+
+
+def privacy_check(paths: list[str]) -> int:
+    """Screen the given paths through the overlay audit, or every tracked file when the list is empty.
+
+    An empty list means the whole tree to the audit, so a scoped caller passes its live paths
+    explicitly and screens nothing at all for a deletions-only range.
+    """
+    return run_private_audit(list(paths))

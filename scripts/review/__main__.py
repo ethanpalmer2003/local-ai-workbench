@@ -17,7 +17,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import output_lines
 from scripts.review.audit import inventory_code, package_audit, package_markers, yaml_style
-from scripts.review.audit.private_scan import run_private_audit
+from scripts.review.audit.private_scan import privacy_check
 from scripts.review.checks import (
     annotations,
     bare_any,
@@ -109,11 +109,6 @@ def spelling_check(paths: list[str] | None = None) -> int:
         print_on_failure(result)
         status |= result.returncode
     return status
-
-
-def privacy_check(paths: list[str]) -> int:
-    """Screen the change, or every tracked file when the list is empty, through the overlay."""
-    return run_private_audit(list(paths))
 
 
 def security_audit() -> tuple[int, str]:
@@ -598,13 +593,8 @@ def full_gate(
 ) -> int:
     """Run every section. --all and an empty change set both land here.
 
-    At push with a known change set, types, dead code, inventory and private data scope to that range:
-    types checks the changed modules and their direct importers and falls back to the whole project when
-    the reach is wide, dead code skips files whose identifiers did not move, and inventory and private
-    data see only files the range touched. Unchanged files keep the verdict their own commit-stage run
-    gave them, so adjusting one audit never rescans the whole tree. The environment sections still run
-    in full, because they judge the installed venv as it stands now and advisories must stay fresh. A
-    manual --all or a range with no baseline keeps the whole-tree answers.
+    At push with a known change set, types, dead code, inventory and private data scope to that range.
+    Unchanged files keep their commit-stage verdict. A manual --all keeps the whole-tree answers.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
@@ -641,7 +631,6 @@ def full_gate(
     inventory_run = (
         (lambda: inventory_check(counts or {}, live_python)) if scoped_push else (lambda: inventory_check(counts or {}))
     )
-    # an empty path list means every tracked file to the overlay audit, so a deletions-only range screens nothing
     private_run = (
         (lambda: privacy_check(live_changed) if live_changed else 0) if scoped_push else (lambda: privacy_check([]))
     )
