@@ -113,12 +113,19 @@ def main() -> None:
         default="stability",
     )
     parser.add_argument("--repeat", type=int, default=2, help="Clips per fresh server; default 2")
+    parser.add_argument("--only", help="Comma-separated case names to run from the group; default runs the whole group")
     parser.add_argument("--reverse", action="store_true", help="Reverse case order for a confirmation pass")
     parser.add_argument("--dry-run", action="store_true", help="Save commands and graphs without launching ComfyUI")
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error("repeat must be positive")
     plan = commands(args.group, args.repeat, args.reverse, args.dry_run)
+    if args.only:
+        wanted = {name.strip() for name in args.only.split(",") if name.strip()}
+        unknown = wanted - {name for name, _command in plan}
+        if unknown:
+            parser.error(f"unknown case(s) in --only for group {args.group}: {', '.join(sorted(unknown))}")
+        plan = [(name, command) for name, command in plan if name in wanted]
     paths = BenchmarkPaths(__file__).new_run()
     (paths.artifacts / "plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
     with report_run(paths, "ComfyUI setting screen", "probes", settings=vars(args)) as report:

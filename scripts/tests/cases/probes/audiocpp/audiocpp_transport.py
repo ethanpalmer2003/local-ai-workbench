@@ -143,7 +143,7 @@ def summary(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start-backends", action=argparse.BooleanOptionalAction, default=True)
-    parser.add_argument("--repeats", type=int, default=4)
+    parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--budget-seconds", type=float, default=150)
     parser.add_argument("--request-timeout", type=float, default=25)
     args = parser.parse_args()

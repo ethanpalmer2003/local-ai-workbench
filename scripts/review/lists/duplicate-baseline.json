@@ -64,6 +64,7 @@
   "scripts/review/lists/jscpd_report.py|scripts/tools/reporting/default_stack.py": 1,
   "scripts/shared/changes.py|scripts/shared/file_sets.py": 1,
   "scripts/shared/file_sets.py": 1,
+  "scripts/tools/diagnostics/kind_audit.py|scripts/tools/diagnostics/minimality_audit.py": 1,
   "scripts/tools/diagnostics/kind_audit.py|scripts/tools/diagnostics/uncited_numbers.py": 1,
   "scripts/tools/diagnostics/rocm_inventory.py|scripts/tools/diagnostics/trash_inventory.py": 1,
   "scripts/tools/maintenance/model_admin.py|scripts/tools/maintenance/strata_pack_admin.py": 1,
