@@ -16,6 +16,7 @@ export async function render(container) {
         .map((model) => [
           el('span', { class: 'mono', text: model.id }),
           model.category,
+          model.group,
           model.roles.length ? model.roles.join(', ') : '-',
           badge(model.installed ? 'installed' : 'missing', model.installed ? 'success' : 'neutral'),
           model.in_use ? badge('active', 'info') : badge('inactive'),
@@ -35,7 +36,7 @@ export async function render(container) {
                   el(
                     'tr',
                     {},
-                    ...['Model', 'Category', 'Roles', 'Install', 'Catalog', 'Size'].map((label) =>
+                    ...['Model', 'Category', 'Framework', 'Roles', 'Install', 'Catalog', 'Size'].map((label) =>
                       el('th', { text: label }),
                     ),
                   ),

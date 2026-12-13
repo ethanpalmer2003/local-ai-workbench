@@ -193,7 +193,10 @@ def _model_rows() -> list[ModelRow]:
                 "notes": model.notes,
             }
         )
-    return sorted(rows, key=lambda row: (not row["in_use"], not row["installed"], row["id"].casefold()))
+    return sorted(
+        rows,
+        key=lambda row: (not row["in_use"], row["category"], row["group"], not row["installed"], row["id"].casefold()),
+    )
 
 
 def _ready(item: tuple[str, ServiceEndpoint]) -> bool:

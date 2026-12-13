@@ -49,6 +49,28 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows[0]["size_bytes"], 16)
         self.assertFalse(rows[1]["installed"])
 
+    def test_models_sort_by_active_then_category_then_framework(self):
+        def model(label, group, category):
+            return SimpleNamespace(
+                label=label,
+                group=group,
+                category=category,
+                path=Path("x"),
+                in_use=True,
+                roles=(),
+                filename="x",
+                notes="",
+            )
+
+        models = [
+            model("audiocpp/tts-one", "audiocpp", "tts"),
+            model("audiocpp/asr-one", "audiocpp", "asr"),
+            model("zeta/llm-one", "zeta", "llm"),
+        ]
+        with patch.object(api.model_cfg, "MODELS", models):
+            rows = api.model_rows()
+        self.assertEqual([row["id"] for row in rows], ["audiocpp/asr-one", "zeta/llm-one", "audiocpp/tts-one"])
+
     def test_recent_runs_reads_the_report_status(self):
         with TemporaryDirectory() as folder:
             base = Path(folder)
