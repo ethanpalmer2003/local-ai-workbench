@@ -77,7 +77,7 @@ class GenericStartupServiceSettings:
 
 @dataclass(frozen=True)
 class WorkbenchStartupSettings:
-    """The local dashboard. Loopback only and model-free on startup."""
+    """The local dashboard. Model-free on startup. Loopback unless a LAN bind is requested with a token."""
 
     host: str = "127.0.0.1"
     port: int = 5099

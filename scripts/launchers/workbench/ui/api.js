@@ -1,7 +1,25 @@
-/** Fetch helpers for the workbench API. */
+/** Fetch helpers for the workbench API. On a token-gated LAN bind, a 401 asks once for the
+ * workbench token (from the token file on the PC) and retries with it stored locally. */
 
-async function getJson(path) {
-  const response = await fetch(path, { headers: { Accept: 'application/json' } });
+function tokenHeaders() {
+  const token = localStorage.getItem('workbench-token');
+  return token ? { 'X-Workbench-Token': token } : {};
+}
+
+async function request(path, options = {}) {
+  const send = () =>
+    fetch(path, {
+      ...options,
+      headers: { Accept: 'application/json', ...tokenHeaders(), ...(options.headers || {}) },
+    });
+  let response = await send();
+  if (response.status === 401) {
+    const token = prompt('Workbench token (the token file printed at server startup):');
+    if (token) {
+      localStorage.setItem('workbench-token', token);
+      response = await send();
+    }
+  }
   if (!response.ok) {
     const text = await response.text();
     throw new Error(`${response.status} ${response.statusText}: ${text}`);
@@ -9,17 +27,16 @@ async function getJson(path) {
   return response.json();
 }
 
-async function postJson(path, payload) {
-  const response = await fetch(path, {
+function getJson(path) {
+  return request(path);
+}
+
+function postJson(path, payload) {
+  return request(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`${response.status} ${response.statusText}: ${text}`);
-  }
-  return response.json();
 }
 
 export const api = {

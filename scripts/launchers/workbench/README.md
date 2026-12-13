@@ -9,12 +9,14 @@ python -m scripts.launchers.workbench --no-browser
 bat/browser/launch_workbench.bat
 ```
 
-The page is served on `WORKBENCH` in [launcher_config.py](../launcher_config.py), loopback only. Startup
-loads no model and starts no service. For an always-on dashboard, register logon autostart once with
-`bat/manage/manage_workbench_autostart.bat` (`.sh` on Linux) and remove it with the `_off` pair. The
-Services page shows what is active, how to load each thing (its batch file where one exists), checkboxes
-for multistart, and per-service controls. It is usable from a phone on the same machine's loopback
-browsers and same-host mobile access.
+The page is served on `WORKBENCH` in [launcher_config.py](../launcher_config.py). Startup loads no model
+and starts no service. The default bind is loopback. `--host 0.0.0.0` serves the LAN (for a phone on the
+same network) behind a token. `WORKBENCH_TOKEN` env wins, otherwise a token is generated into
+`data/.env` and the page prompts for it once on a 401, then remembers it locally.
+For an always-on dashboard, register logon autostart once with `bat/manage/manage_workbench_autostart.bat`
+(`.sh` on Linux, both LAN-bound) and remove it with the `_off` pair. The Services page shows what is
+active, how to load each thing (its batch file where one exists), checkboxes for multistart, and
+per-service controls.
 
 ## Routes
 

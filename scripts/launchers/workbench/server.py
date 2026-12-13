@@ -1,14 +1,19 @@
 """Local workbench HTTP server: read-only dashboard and static assets."""
 
 import argparse
+import hmac
 import json
 import mimetypes
+import os
+import secrets
+import socket
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import parse_qs, urlsplit
 
+from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
@@ -16,6 +21,36 @@ from scripts.launchers.workbench import actions, api
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+ENV_FILE = project_cfg.DATA_DIR / ".env"
+
+
+def _workbench_token() -> str:
+    """The LAN access token: `WORKBENCH_TOKEN` env wins, else the value in `data/.env`, generated there once."""
+    env = os.environ.get("WORKBENCH_TOKEN", "")
+    if env:
+        return env
+    text = ENV_FILE.read_text(encoding="utf-8", errors="replace") if ENV_FILE.is_file() else ""
+    for line in text.splitlines():
+        if line.startswith("WORKBENCH_TOKEN="):
+            value = line.split("=", 1)[1].strip().strip("\"'")
+            if value:
+                return value
+    token = secrets.token_urlsafe(32)
+    with ENV_FILE.open("a", encoding="utf-8") as stream:
+        if text and not text.endswith("\n"):
+            stream.write("\n")
+        stream.write(f"WORKBENCH_TOKEN={token}\n")
+    return token
+
+
+def _lan_ip() -> str:
+    """This machine's primary LAN address for the startup line, or the hostname fallback."""
+    try:
+        return socket.gethostbyname(socket.gethostname())
+    except OSError:
+        return socket.gethostname()
+
+
 DEFAULT_TAIL = 200
 MAX_ACTION_BYTES = 4096
 API_ROUTES: dict[str, Callable[[], object]] = {
@@ -32,9 +67,27 @@ API_ROUTES: dict[str, Callable[[], object]] = {
 class WorkbenchHandler(BaseHTTPRequestHandler):
     """Serve the dashboard shell and its read-only API."""
 
+    def _authorized(self) -> bool:
+        """Loopback binds need no token. Any other bind requires the workbench token."""
+        if self.server.server_address[0] in LOOPBACK:
+            return True
+        header = self.headers.get("X-Workbench-Token", "")
+        cookie = next(
+            (
+                part.strip().split("=", 1)[1]
+                for part in self.headers.get("Cookie", "").split(";")
+                if part.strip().startswith("wb_token=")
+            ),
+            "",
+        )
+        return hmac.compare_digest(header or cookie, _workbench_token())
+
     def do_GET(self) -> None:
         parsed = urlsplit(self.path)
         if parsed.path.startswith("/api/"):
+            if parsed.path != "/api/health" and not self._authorized():
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
+                return
             self._api(parsed.path, parsed.query)
             return
         target = _asset_path(parsed.path)
@@ -48,6 +101,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         parsed = urlsplit(self.path)
         if parsed.path not in ("/api/action", "/api/start-many"):
             send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
+            return
+        if not self._authorized():
+            send_json_error(self, 401, "Workbench token required", "unauthorized")
             return
         try:
             self._dispatch(parsed.path)
@@ -133,9 +189,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=cfg.WORKBENCH.port)
     parser.add_argument("--no-browser", action="store_true", help="serve without opening the page")
     args = parser.parse_args(argv)
-    if args.host not in LOOPBACK:
-        print(f"[FAIL] workbench is loopback-only; refusing host {args.host}")
-        return 2
     try:
         server = ExclusiveThreadingHTTPServer((args.host, args.port), WorkbenchHandler)
     except OSError as error:
@@ -143,6 +196,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     url = f"http://{args.host}:{args.port}/"
     print(f"[workbench] {url}", flush=True)
+    if args.host not in LOOPBACK:
+        _workbench_token()
+        source = "WORKBENCH_TOKEN env" if os.environ.get("WORKBENCH_TOKEN") else f"data/.env ({ENV_FILE})"
+        print(f"[workbench] LAN phone link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
     if not args.no_browser:
         open_browser(url)
     try:

@@ -1,6 +1,7 @@
 """The workbench dashboard reads existing owners and refuses paths outside its roots."""
 
 import json
+import socket
 import threading
 import unittest
 from pathlib import Path
@@ -234,6 +235,27 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(wrong_type.status_code, 400)
         self.assertEqual(listed.status_code, 200)
         self.assertIsInstance(listed.json(), list)
+
+    def test_a_lan_bind_refuses_requests_without_the_token(self):
+        lan_ip = socket.gethostbyname(socket.gethostname())
+        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://{lan_ip}:{httpd.server_port}"
+            with patch.object(server, "_workbench_token", return_value="test-token"):
+                refused = requests.get(base + "/api/actions", timeout=2)
+                refused_post = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
+                allowed = requests.get(base + "/api/actions", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+                health = requests.get(base + "/api/health", timeout=2)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(refused_post.status_code, 401)
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(health.status_code, 200)
 
     def test_start_many_route_starts_the_named_services(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)

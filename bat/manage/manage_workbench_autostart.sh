@@ -13,7 +13,7 @@ After=default.target
 [Service]
 Type=simple
 WorkingDirectory=$PWD
-ExecStart=$PWD/.venv/bin/python -m scripts.launchers.workbench --no-browser
+ExecStart=$PWD/.venv/bin/python -m scripts.launchers.workbench --no-browser --host 0.0.0.0
 Restart=on-failure
 
 [Install]
