@@ -19,11 +19,14 @@ Screens recorded 2026-10-26 for the quantized checkpoint. The full-precision scr
   default. The trade-off tables are in the memory screens above.
 - The quantized checkpoint is the default. The full-precision numbers are historical and do not
   describe it.
-- ROCm against Vulkan, 2026-12-08: `sd-master-6f3aac6` ROCm package loading the shared TheRock 10.2
-  runtime from `ROCM_SDK_BIN_DIR`, `nova3d-q4`, 832x1216, 20 steps, seed 42, two repetitions each. ROCm
-  finished sooner with higher memory peaks. Each arm reproduced its own image bit-for-bit. The two
-  backends differ, which is backend numerics, not a quality finding. One ROCm-then-Vulkan order, OS
-  caches not reset. (The run's measurements are no longer on disk, so no numbers are restated here.)
+- ROCm against Vulkan, regenerated 2026-12-13 (superseding 2026-12-08, whose measurements are no
+  longer on disk): `sd-master-9e2415c` ROCm 10.1.0 and Vulkan packages (the Dec-08 `6f3aac6` ROCm
+  build on the shared TheRock 10.2 runtime is no longer installed), `nova3d-q4`, 832x1216, 20 steps,
+  seed 42, warmup plus two measured each. Medians: ROCm 15.59 s, Vulkan 21.22 s. Sampled backend
+  peak VRAM: ROCm 9,793 MiB, Vulkan 7,125 MiB. Each arm reproduced its own image bit-for-bit across
+  warmup and measured repetitions. The two backends differ, which is backend numerics, not a quality
+  finding. One ROCm-then-Vulkan order, OS caches not reset. Run `1797189198897436200` under
+  `data/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare/windows-16gb/unreviewed/2026-12-13/`.
 - Three-way image comparison, 2026-12-11: ComfyUI, sd.cpp ROCm and sd.cpp Vulkan at the shared defaults
   (Nova3D Q4_K, 832x1216, 20 steps, cfg 4.5, euler ancestral), warmup plus two measured each. Medians:
   ROCm 15.5 s, Vulkan 21.4 s, ComfyUI 24.2 s. Adapter peak VRAM 5,643 MiB on ROCm, 6,595 MiB on Vulkan,
