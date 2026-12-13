@@ -92,6 +92,22 @@ test('full gate and suite commands are refused, section runs too', () => {
   assert.notEqual(outputPipeRefusal({ tool: 'shell_command', input: { command: 'pytest | Select-Object -Last 5' } }), '');
 });
 
+test('a temp script importing a hook-only check is refused at write and at run', () => {
+  const write = {
+    tool: 'write',
+    input: { path: 'runs/state/temp/verify_x.py', content: 'from scripts.review import commit_privacy\n' },
+  };
+  assert.notEqual(fullRunRefusal(write), '');
+  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const read = () => 'from scripts.review import commit_privacy\n';
+  assert.notEqual(fullRunRefusal(shell('python runs/state/temp/verify_x.py'), 'C:/AI', read), '');
+  const repoWrite = {
+    tool: 'write',
+    input: { path: 'scripts/tests/cases/review/test_x.py', content: 'from scripts.review import commit_privacy\n' },
+  };
+  assert.equal(fullRunRefusal(repoWrite), '');
+});
+
 // - entry_points.ALL is the one census of runnable modules and its test keeps it complete
 //   against source, so this ties the refusal pattern to it instead of restating its names
 test('every census check module is refused and every other kind is allowed', () => {

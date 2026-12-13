@@ -1,5 +1,9 @@
 /** Harness-agnostic policy: gate sections and full runs stay on the git hooks. */
 
+import { readFileSync } from 'node:fs';
+import { isAbsolute, resolve } from 'node:path';
+
+import { WRITE_TOOLS } from './launcher_scripts.js';
 import { commandText } from './shell_command.js';
 
 // - checks/ holds only gate sections, so any module under that prefix is refused: a new section
@@ -9,6 +13,12 @@ import { commandText } from './shell_command.js';
 //   so a check module anywhere else fails there until named
 const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.checks\.\w+|\.audit\.(?:inventory_code|package_audit|package_markers|private_scan|yaml_style)|\.(?:output_lines|commit_privacy)|\.registries\.(?:hardcoded_paths|taxonomies))?|tests\.run|tests\.validate)(?![\w.])/;
 const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
+// - the same hook-only modules named as imports: a temp script importing one duplicates the hook
+//   the command-text pattern above cannot see, so scratch writes and runs are content-checked too
+const CHECK_IMPORT =
+  /scripts\.review\.(?:checks\.|commit_privacy|output_lines|audit\.(?:inventory_code|package_audit|package_markers|private_scan|yaml_style)|registries\.(?:hardcoded_paths|taxonomies))|scripts\.review\s+import\s+(?:checks|commit_privacy|output_lines)/;
+const TEMP_RUN =
+  /(?:^|[\s;&|])(?:uv run )?python[0-9.]*\s+(?:"([^"]*runs[\\/]state[\\/]temp[^"]*)"|'([^']*runs[\\/]state[\\/]temp[^']*)'|(\S*runs[\\/]state[\\/]temp\S*))/gi;
 // - the docs check counting modes exist so a doc edit never needs a gate run to learn its budget
 const DOCUMENT_DIAGNOSTIC = /--(?:words|roles|links)\b/;
 // - options that take the next token as their value rather than naming a target
@@ -43,10 +53,27 @@ function pytestTargets(segment) {
   return onlyMeta && targets.length === 0 ? null : targets;
 }
 
-/** Why a shell command starts a hook-only section or full run, or '' when it does not. */
-export function fullRunRefusal({ tool, input }) {
+/** Why a tool call starts a hook-only section or full run, or '' when it does not. */
+export function fullRunRefusal({ tool, input }, workspace = '', readFile = (file) => readFileSync(file, 'utf8')) {
+  const args = input ?? {};
+  if (WRITE_TOOLS.has(tool)) {
+    const path = String(args.file_path ?? args.path ?? '').replaceAll('\\', '/');
+    const content = String(args.content ?? args.new_string ?? '');
+    return path.includes('runs/state/temp') && CHECK_IMPORT.test(content) ? REASON : '';
+  }
   const command = commandText({ tool, input });
   if (!command || DOCUMENT_DIAGNOSTIC.test(command)) return '';
+  for (const match of command.matchAll(TEMP_RUN)) {
+    const target = match[1] ?? match[2] ?? match[3] ?? '';
+    if (!target) continue;
+    try {
+      const absolute = isAbsolute(target) ? target : resolve(workspace, target);
+      if (CHECK_IMPORT.test(readFile(absolute))) return REASON;
+    } catch {
+      // - an unreadable target is not this guard's business
+      continue;
+    }
+  }
   if (FULL_RUN.test(command) || FULL_BATCH.test(command)) return REASON;
   if (/(?:-m\s+unittest|^\s*unittest)\b[^;|&]*\bdiscover\b/.test(command)) return REASON;
   for (const segment of command.split(/&&|;|\|\||\|/)) {

@@ -17,7 +17,7 @@ export function firstRefusal(call, workspace, heavy) {
     launcherRefusal(call, workspace) ||
     outputPipeRefusal(call) ||
     probeRefusal(call, workspace) ||
-    fullRunRefusal(call) ||
+    fullRunRefusal(call, workspace) ||
     destructiveGitRefusal(call) ||
     commitChainRefusal(call) ||
     jobWaitRefusal(call) ||
