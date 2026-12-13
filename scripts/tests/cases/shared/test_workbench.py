@@ -188,7 +188,7 @@ class WorkbenchActionTests(unittest.TestCase):
         ):
             actions.start("sdcpp")
 
-    def test_practice_start_and_stop_host_the_workspace_in_this_process(self):
+    def test_practice_autostart_hosts_the_workspace_in_this_process(self):
         from scripts.launchers.asr.shared import workspace
 
         class FakeHandler:
@@ -209,15 +209,12 @@ class WorkbenchActionTests(unittest.TestCase):
                 patch.object(actions, "PracticeRuntime", return_value=runtime),
                 patch.object(actions, "make_handler", return_value=(FakeHandler, sessions)),
             ):
-                started = actions.start("practice")
-                self.assertTrue(started["owned"])
-                self.assertEqual(started["actions"], ["start", "stop"])
+                actions.autostart_practice()
                 self.assertTrue(actions.practice_hosted())
                 hosted = actions.practice_handler()
                 assert hosted is not None
                 self.assertIs(hosted[0], FakeHandler)
-                stopped = actions.stop("practice")
-                self.assertFalse(stopped["owned"])
+                actions._teardown_practice()
                 self.assertFalse(actions.practice_hosted())
                 self.assertEqual(closed, ["sessions", "runtime"])
         finally:

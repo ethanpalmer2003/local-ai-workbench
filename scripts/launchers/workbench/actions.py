@@ -1,6 +1,5 @@
 """Explicit workbench actions: owned service start/stop and per-service model load/unload."""
 
-import os
 import threading
 from collections.abc import Callable
 from subprocess import Popen
@@ -35,8 +34,6 @@ SERVICE_ACTIONS = ("start", "stop", "load", "unload")
 
 
 def _managed(service_id: str) -> tuple[str, Callable[[], Any]]:
-    if service_id == "practice":
-        return "Speech Workspace", lambda: None
     launches = launch_all.service_launches(include_disabled=True)
     if service_id not in launches:
         raise ValueError(f"{service_id} is not started by the stack launcher")
@@ -86,15 +83,6 @@ MODEL_ACTIONS: dict[str, tuple[Callable[[], None], Callable[[], None]]] = {
 
 
 def _state(service_id: str) -> dict[str, Any]:
-    if service_id == "practice":
-        owned = practice_hosted()
-        return {
-            "id": "practice",
-            "title": "Speech Workspace",
-            "owned": owned,
-            "pid": os.getpid() if owned else None,
-            "actions": ["start", "stop"],
-        }
     title, _launch = _managed(service_id)
     with _state_lock:
         process = _owned.get(service_id)
@@ -109,9 +97,7 @@ def _state(service_id: str) -> dict[str, Any]:
 
 
 def snapshot() -> list[dict[str, Any]]:
-    return [_state(service_id) for service_id in launch_all.service_launches(include_disabled=True)] + [
-        _state("practice")
-    ]
+    return [_state(service_id) for service_id in launch_all.service_launches(include_disabled=True)]
 
 
 def _teardown_practice() -> None:
@@ -169,24 +155,15 @@ def practice_handler() -> tuple[type, DispatchServer] | None:
     return _practice_handler, _practice_dispatch_server
 
 
-api.register_practice_hosted_provider(practice_hosted)
-
-
-def _start_practice() -> dict[str, Any]:
-    _ensure_practice()
-    return _state("practice")
-
-
-def _stop_practice() -> dict[str, Any]:
-    if not practice_hosted():
-        raise RuntimeError("practice is not owned by the workbench; it was left running")
-    _teardown_practice()
-    return _state("practice")
+def autostart_practice() -> None:
+    """Build the hosted speech workspace at workbench startup. It is part of the workbench, not a managed service."""
+    try:
+        _ensure_practice()
+    except Exception as error:
+        print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
 def start(service_id: str) -> dict[str, Any]:
-    if service_id == "practice":
-        return _start_practice()
     title, launch = _managed(service_id)
     endpoint = api.SERVICE_ENDPOINTS[service_id]
     with _state_lock:
@@ -239,8 +216,6 @@ def _unload_quietly(service_id: str) -> None:
 
 
 def stop(service_id: str) -> dict[str, Any]:
-    if service_id == "practice":
-        return _stop_practice()
     _managed(service_id)
     with _state_lock:
         process = _owned.get(service_id)

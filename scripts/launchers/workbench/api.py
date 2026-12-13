@@ -50,9 +50,6 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         "koboldcpp",
         cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
     ),
-    "practice": ServiceEndpoint(
-        "Speech practice", "page", cfg.WORKBENCH.port, None, cfg.LLAMACPP_PRACTICE.internal_port
-    ),
     "strata": ServiceEndpoint("Strata", "coding", cfg.STRATA_SERVICE.port, "strata"),
 }
 
@@ -221,26 +218,10 @@ def service_rows() -> list[ServiceRow]:
     return cast(list[ServiceRow], _cached("services", 15, _service_rows))
 
 
-_practice_hosted_provider: Callable[[], bool] | None = None
-
-
-def register_practice_hosted_provider(provider: Callable[[], bool]) -> None:
-    """Register the hosted-workspace lookup owned by actions, without an actions import cycle."""
-    global _practice_hosted_provider
-    _practice_hosted_provider = provider
-
-
-def _practice_hosted() -> bool:
-    """Whether the speech workspace is hosted in this process."""
-    return _practice_hosted_provider() if _practice_hosted_provider is not None else False
-
-
 def _service_rows() -> list[ServiceRow]:
     listeners = launch_util.listening_pids_by_port(endpoint.port for endpoint in SERVICE_ENDPOINTS.values())
     with ThreadPoolExecutor(max_workers=len(SERVICE_ENDPOINTS)) as pool:
         ready = dict(zip(SERVICE_ENDPOINTS, pool.map(_ready, SERVICE_ENDPOINTS.items()), strict=True))
-    hosted = _practice_hosted()
-    ready["practice"] = hosted
     return [
         {
             "id": service_id,
@@ -249,8 +230,8 @@ def _service_rows() -> list[ServiceRow]:
             "port": endpoint.port,
             "internal_port": endpoint.internal_port,
             "ready": ready[service_id],
-            "listening": hosted if service_id == "practice" else bool(listeners.get(endpoint.port)),
-            "pid": os.getpid() if service_id == "practice" and hosted else (listeners.get(endpoint.port) or [None])[0],
+            "listening": bool(listeners.get(endpoint.port)),
+            "pid": (listeners.get(endpoint.port) or [None])[0],
             "launch": SERVICE_BATS.get(service_id, ""),
         }
         for service_id, endpoint in SERVICE_ENDPOINTS.items()
