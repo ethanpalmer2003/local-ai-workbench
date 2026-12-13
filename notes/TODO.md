@@ -17,6 +17,8 @@ New engines and models entering the set, screened before they earn a place.
 
 - [ ] Try a decision model that grades answers for both setups: locally beside Pi on Qwen4, which keeps the loop offline but shares the GPU, and remotely under OpenChamber with a non-local model, which costs a network call per decision and no VRAM. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h to screen
 
+- [ ] Screen Open WebUI as the chat frontend over the existing `/v1` links (KoboldCpp/llama.cpp chat, AudioCpp speech and transcription, sd.cpp images): the install decides Docker or pip, point its OpenAI-compatible engines at the local ports, and check phone dictation, which needs HTTPS or localhost for the microphone. The workbench stays the management layer. [Workbench](../scripts/launchers/workbench/README.md). ~1-2 h to screen
+
 - [ ] Execute an INT8-Fast-ROCM workflow: the Triton backend matched baseline at 480 with no gain on 2026-12-10 ([TUNING](../scripts/config/comfyui/TUNING.md)), but the INT8 loader needs a safetensors LTX UNET and only the GGUF UNET is local. ~1-2 h once a safetensors UNET is local
 
 ## Work on my own code
