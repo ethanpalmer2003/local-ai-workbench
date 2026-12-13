@@ -85,6 +85,11 @@ def inventory() -> list[dict[str, str]]:
     return rows
 
 
+def unreviewed() -> list[dict[str, str]]:
+    """Inventory rows nobody has classified yet: the timing contract's failure list."""
+    return [row for row in inventory() if row["scope"] == "UNREVIEWED"]
+
+
 def main():
     print(json.dumps(inventory(), indent=2))
 

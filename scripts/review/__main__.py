@@ -60,7 +60,6 @@ from scripts.shared.import_graph import (
     module_names,
     module_paths,
 )
-from scripts.shared.tables import render_table
 from scripts.tools.maintenance import cleanup, local_state
 from scripts.tools.maintenance.state_cleanup import prune_generated
 
@@ -139,35 +138,23 @@ def security_audit() -> tuple[int, str]:
 
 def declaration_check() -> int:
     """deptry: every import is covered by a declared dependency, and no declaration is unused."""
-    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("deptry")
-    result = subprocess.run(
-        [str(checker), "scripts"], cwd=project_cfg.BASE_DIR, capture_output=True, text=True, check=False
-    )
-    print_on_failure(result)
-    return result.returncode
+    return package_audit.declaration_check()
 
 
 def lock_check() -> int:
     """The lock issues, printed where they are found, so one status reaches the timing log."""
-    issues = package_audit.lock_issues()
-    emit_findings(issues[:10])
-    print("[OK] uv.lock matches pyproject" if not issues else f"[FAIL] {len(issues)} lock issue(s)")
-    return int(bool(issues))
+    return package_audit.lock_check()
 
 
 def timing_contract_check() -> int:
     """Every benchmark that measures time uses the shared contract or names why it does not."""
-    unreviewed = [row for row in audit_timing.inventory() if row["scope"] == "UNREVIEWED"]
-    if unreviewed:
-        print(
-            render_table(
-                [
-                    [row["source"], "measures time without BenchmarkLifecycle; classify it in audit_timing"]
-                    for row in unreviewed
-                ],
-                ("file", "finding"),
-            )
-        )
+    unreviewed = audit_timing.unreviewed()
+    emit_findings(
+        [
+            f"{row['source']}: measures time without BenchmarkLifecycle; classify it in audit_timing"
+            for row in unreviewed
+        ]
+    )
     if not unreviewed:
         print(f"[OK] Timing contract: {len(audit_timing.inventory())} module(s), every one classified")
     return 1 if unreviewed else 0

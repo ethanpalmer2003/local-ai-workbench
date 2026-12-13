@@ -355,6 +355,7 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
         return []
     targets = [ports] if isinstance(ports, int) else list(ports)
     killed: list[int] = []
+    kinds: list[str] = []
     for port in targets:
         for pid in listening_process_ids(port):
             started = process_start_time(pid)
@@ -362,18 +363,11 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
                 continue
             kill_process_tree(pid)
             killed.append(pid)
-    # A descendant the tree kill could not reach in time is the normal case for a
-    #   console wrapper. Only a pid outside the tree is an actual escape
+            # A descendant the tree kill could not reach in time is the normal case for a
+            #   console wrapper. Only a pid outside the tree is an actual escape
+            kinds.append("stopped remaining child" if known and pid in known else "swept escaped child")
     if killed:
-        print(
-            render_table(
-                [
-                    ["stopped remaining child" if known and pid in known else "swept escaped child", str(pid)]
-                    for pid in killed
-                ],
-                ("kind", "pid"),
-            )
-        )
+        print(render_table([[kind, str(pid)] for kind, pid in zip(kinds, killed, strict=True)], ("kind", "pid")))
     return killed
 
 

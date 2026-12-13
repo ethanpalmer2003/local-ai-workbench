@@ -9,7 +9,7 @@ def render_fields(fields: Sequence[tuple[str, str]]) -> str:
     return "\n".join(f"{label.ljust(width)}: {value}" for label, value in fields)
 
 
-def render_table(rows: Sequence[Sequence[str]], columns: Sequence[str]) -> str:
+def render_table(rows: Sequence[Sequence[object]], columns: Sequence[str]) -> str:
     """One aligned table: every column as wide as its widest cell, so a plan scans by row."""
     cells = [[str(row[index]) if index < len(row) else "" for index in range(len(columns))] for row in rows]
     widths = [
@@ -24,7 +24,7 @@ def render_table(rows: Sequence[Sequence[str]], columns: Sequence[str]) -> str:
     return "\n".join([line(columns), separator, *(line(row) for row in cells)])
 
 
-GroupedRows = tuple[str, Sequence[Sequence[str]]]
+GroupedRows = tuple[str, Sequence[Sequence[object]]]
 
 
 def render_grouped_table(groups: Sequence[GroupedRows], columns: Sequence[str]) -> str:

@@ -21,6 +21,7 @@ from packaging.requirements import Requirement
 
 from scripts.config import project_config as project_cfg
 from scripts.review.section_output import emit_findings
+from scripts.shared.captured import print_on_failure
 from scripts.shared.tables import render_table
 
 SKIP_DIRS = {".venv", "state", "output", "trash", "frameworks", "data", "__pycache__", "old", "retired"}
@@ -195,6 +196,24 @@ def uninstall(names: list[str]) -> int:
     return subprocess.run(
         [uv, "pip", "uninstall", "--python", sys.executable, *names], cwd=project_cfg.BASE_DIR, check=False
     ).returncode
+
+
+def declaration_check() -> int:
+    """deptry: every import is covered by a declared dependency, and no declaration is unused."""
+    checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("deptry")
+    result = subprocess.run(
+        [str(checker), "scripts"], cwd=project_cfg.BASE_DIR, capture_output=True, text=True, check=False
+    )
+    print_on_failure(result)
+    return result.returncode
+
+
+def lock_check() -> int:
+    """The lock issues, printed where they are found, so one status reaches the timing log."""
+    issues = lock_issues()
+    emit_findings(issues[:10])
+    print("[OK] uv.lock matches pyproject" if not issues else f"[FAIL] {len(issues)} lock issue(s)")
+    return int(bool(issues))
 
 
 def main(remove: bool = False) -> int:
