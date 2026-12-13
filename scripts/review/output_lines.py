@@ -12,8 +12,8 @@ widen or narrow the rule starts.
 accumulates lines is a listing, and a listing is either a table (`render_table`, or at least two
 width-padded fields so the columns line up) or grouped (built with `groupby`/`defaultdict`, nested
 loops, or a join over `.items()`). A print beside real work in a loop is progress, not a listing, and
-stays exempt. Listings that are neither are reported but do not fail the check yet: the count lands
-first, conversions follow, then the report becomes a failure.
+stays exempt. Listings that are neither fail the check: a print is one line, or it renders through a
+table, grouped by category where the list has categories.
 """
 
 import argparse
@@ -319,13 +319,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     found = [issue for path in files for issue in issues(path)]
     plain = plain_listings(files)
-    if plain:
-        print(f"[WARN] Output: {len(plain)} printed list(s) are neither tables nor grouped (report-only)")
-    if not found:
+    if not found and not plain:
         print(f"[OK] Output: {len(files)} files, every print is one line or a table")
         return 0
     emit_findings(found[:MAX_REPORTED])
-    print(f"[FAIL] Output: {len(found)} multi-line print(s) in {len(files)} files")
+    emit_findings(plain[:MAX_REPORTED])
+    print(f"[FAIL] Output: {len(found)} multi-line print(s), {len(plain)} plain printed list(s) in {len(files)} files")
     return 1
 
 

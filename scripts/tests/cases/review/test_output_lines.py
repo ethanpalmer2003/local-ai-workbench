@@ -1,5 +1,7 @@
 """The console-output rule: one line per print, or a table through render_table."""
 
+import contextlib
+import io
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -91,6 +93,24 @@ class OutputLines(unittest.TestCase):
     def test_a_loop_appending_work_results_is_progress_not_a_list(self):
         source = "def run(rows):\n    for row in rows:\n        print(row)\n        results.append(measure(row))\n"
         self.assertEqual(self._kinds(source), [])
+
+    def _main_code(self, source: str) -> tuple[int, str]:
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                code = output_lines.main([str(path)])
+        return code, printed.getvalue()
+
+    def test_the_check_fails_on_a_plain_printed_list(self):
+        code, printed = self._main_code('def show(rows):\n    print("\\n".join(str(r) for r in rows))\n')
+        self.assertEqual(code, 1)
+        self.assertIn("plain printed list", printed)
+
+    def test_the_check_passes_a_table_print(self):
+        code, _printed = self._main_code("def show(rows):\n    print(render_table(rows, columns))\n")
+        self.assertEqual(code, 0)
 
     def test_the_census_counts_prints_by_content_lines(self):
         with TemporaryDirectory() as folder:

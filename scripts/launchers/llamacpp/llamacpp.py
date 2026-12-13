@@ -33,6 +33,7 @@ from scripts.launchers.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.llamacpp import llamacpp_profiles as profiles
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
+from scripts.shared.tables import render_table
 
 # what --dry-run prints for --log-file. A real launch picks a timestamped path
 #   under the same tree. Never a temporary directory: these launchers also run
@@ -300,8 +301,8 @@ class LlamaMonitor:
             print(f"  > Estimated VRAM use: {report.projected_mb / 1024:.1f} GiB")
             print(f"  > Available before load: {report.available_before_mb / 1024:.1f} GiB")
             print(f"  > Estimated remaining: {(report.available_before_mb - report.projected_mb) / 1024:.1f} GiB")
-        for line in report.buffer_lines:
-            print(f"  > Native buffer: {line}")
+        if report.buffer_lines:
+            print(render_table([[line] for line in report.buffer_lines], ("native buffer",)))
 
 
 def warmup(conf: LlamaConfig) -> None:

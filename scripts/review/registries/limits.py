@@ -13,6 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review.audit import inventory_code
 from scripts.review.checks import annotations as annotation_check
 from scripts.review.checks import bare_any, line_length, owned_tokens
+from scripts.shared.tables import render_table
 
 DUPLICATE_BASELINE = project_cfg.DUPLICATE_BASELINE
 
@@ -86,7 +87,7 @@ def report() -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args(argv)
-    print("\n".join(report()))
+    print(render_table([[line] for line in report()], ("limits report",)))
     return 0
 
 

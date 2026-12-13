@@ -67,7 +67,7 @@ def emit_section(banner: str, status: int, output: str) -> None:
     if actionable:
         if banner:
             print(banner, flush=True)
-        print("\n".join(actionable), flush=True)
+        print(render_table([[line] for line in actionable], ("output",)), flush=True)
 
 
 def slow_sections(times: Sequence[Mapping[str, Any]]) -> list[tuple[str, float]]:
