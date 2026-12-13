@@ -67,6 +67,16 @@ refresh.addEventListener('click', () => {
 });
 window.addEventListener('hashchange', () => void render());
 
-void render();
+async function initialRender() {
+  if (location.hash) return render();
+  try {
+    await api.status({ silent401: true });
+    return render('overview');
+  } catch {
+    return render('speech');
+  }
+}
+
+void initialRender();
 void refreshConnection();
 setInterval(refreshConnection, 10000);

@@ -50,22 +50,23 @@ function ttlFor(path) {
 }
 
 async function request(path, options = {}) {
-  const isGet = !options.method || options.method === 'GET';
+  const { silent401 = false, ...fetchOptions } = options;
+  const isGet = !fetchOptions.method || fetchOptions.method === 'GET';
   const ttl = isGet ? ttlFor(path) : 0;
   const hit = ttl > 0 ? cache.get(path) : null;
   if (hit && Date.now() - hit.at < ttl) return hit.data;
   const send = () =>
     fetch(path, {
-      ...options,
+      ...fetchOptions,
       headers: {
         Accept: 'application/json',
         ...(hit?.etag ? { 'If-None-Match': hit.etag } : {}),
         ...tokenHeaders(),
-        ...(options.headers || {}),
+        ...(fetchOptions.headers || {}),
       },
     });
   let response = await send();
-  if (response.status === 401) {
+  if (response.status === 401 && !silent401) {
     const token = await askToken();
     if (token) response = await send();
   }
@@ -86,8 +87,8 @@ async function request(path, options = {}) {
   return data;
 }
 
-function getJson(path) {
-  return request(path);
+function getJson(path, options) {
+  return request(path, options);
 }
 
 function postJson(path, payload) {
@@ -100,7 +101,7 @@ function postJson(path, payload) {
 
 export const api = {
   health: () => getJson('/api/health'),
-  status: () => getJson('/api/status'),
+  status: (options) => getJson('/api/status', options),
   models: () => getJson('/api/models'),
   services: () => getJson('/api/services'),
   actions: () => getJson('/api/actions'),

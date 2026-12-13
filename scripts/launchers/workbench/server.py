@@ -18,6 +18,7 @@ import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, send_bytes, send_json_error
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.workbench import actions, api
@@ -56,30 +57,42 @@ def _gateway_port(service_id: str) -> int | None:
     return endpoint.port
 
 
-LOGIN_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI Workbench</title></head>
-<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#11151c;color:#e9edf4;font:16px system-ui,sans-serif">
-<form id="f" style="display:grid;gap:12px;width:min(88vw,340px)">
-<h1 style="font-size:22px;margin:0">AI Workbench</h1>
-<label>Token <input id="t" type="password" autocomplete="current-password" style="width:100%;min-height:44px;margin-top:6px;padding:10px;border-radius:7px;border:1px solid #364354;background:#151c26;color:#e9edf4;font:inherit"></label>
-<button style="min-height:44px;border-radius:7px;border:1px solid #364354;background:#265f9e;color:#e9edf4;font:inherit">Unlock</button>
-<p id="err" style="color:#ff8585;margin:0"></p>
-</form>
-<script>
-document.getElementById('f').addEventListener('submit', async (event) => {
-  event.preventDefault()
-  const token = document.getElementById('t').value.trim()
-  const response = await fetch('/api/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
-  if (response.ok) {
-    try { localStorage.setItem('workbench-token', token) } catch {}
-    location.reload()
-  } else {
-    document.getElementById('err').textContent = 'Wrong token.'
-  }
-})
-</script>
-</body></html>
-"""
+# Speech use through the gateway is public. Choosing models and managing stages behind it is not.
+PRACTICE_MANAGEMENT_ROUTES = frozenset(
+    {
+        "/practice/models",
+        "/workspace/lifecycle",
+        "/workspace/restart",
+        "/workspace/delivery",
+        "/proxy/comparison-catalog",
+        "/proxy/config",
+        "/proxy/speech-models",
+    }
+)
+
+
+def _practice_public(path: str) -> bool:
+    """True when a gateway practice path is speech use rather than settings or management."""
+    rest = path.removeprefix("/gateway/practice")
+    if not path.startswith("/gateway/practice") or (rest and not rest.startswith("/")):
+        return False
+    return ("/" + rest.lstrip("/")) not in PRACTICE_MANAGEMENT_ROUTES
+
+
+def _speech_names_other_model(body: bytes | None) -> bool:
+    """True when a speech request names a model other than the selected practice TTS model."""
+    if not body:
+        return False
+    try:
+        payload = json.loads(body)
+    except (ValueError, TypeError):
+        return False
+    if not isinstance(payload, dict):
+        return False
+    if payload.get("_comparison") is True:
+        return True
+    model = payload.get("model")
+    return bool(model) and model != practice_models.tts_spec()["id"]
 
 
 def _lan_ip() -> str:
@@ -122,6 +135,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         )
         return hmac.compare_digest(header or cookie, _workbench_token())
 
+    def _gateway_authorized(self, path: str) -> bool:
+        """Gateway access: speech use is public, everything else needs the token."""
+        return self._authorized() or _practice_public(path)
+
     def _send_conditional(self, body: bytes, content_type: str, cache_control: str) -> None:
         """Send body with a strong ETag, or an empty 304 when the caller's copy still matches."""
         etag = '"' + hashlib.sha256(body).hexdigest() + '"'
@@ -140,20 +157,18 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             self._api(parsed.path, parsed.query)
             return
         if parsed.path.startswith("/gateway/"):
-            if not self._authorized():
+            if not self._gateway_authorized(parsed.path):
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
                 return
             self._proxy("GET", parsed.path, parsed.query)
             return
-        if not self._authorized():
-            if parsed.path in ("/", "/index.html"):
-                send_bytes(self, 200, LOGIN_HTML.encode("utf-8"), "text/html; charset=utf-8")
-            else:
-                send_json_error(self, 401, "Workbench token required", "unauthorized")
-            return
+        # The shell itself carries no data, so it serves without a token. Every data route above stays gated.
         target = _asset_path(parsed.path)
         if target is None:
-            send_bytes(self, 404, b"Not found", "text/plain; charset=utf-8")
+            if self._authorized():
+                send_bytes(self, 404, b"Not found", "text/plain; charset=utf-8")
+            else:
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
             return
         content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         self._send_conditional(target.read_bytes(), content_type, "private, max-age=0, must-revalidate")
@@ -161,7 +176,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlsplit(self.path)
         if parsed.path.startswith("/gateway/"):
-            if not self._authorized():
+            if not self._gateway_authorized(parsed.path):
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
                 return
             self._proxy("POST", parsed.path, parsed.query)
@@ -203,6 +218,28 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             message = f"Gateway upstream unavailable: {error}"
         send_json_error(self, 502, message, "bad_gateway")
 
+    def _speech_model_refused(self, service_id: str, method: str, tail: str, body: bytes | None) -> bool:
+        """True when an unauthenticated speech request names a model other than the selected practice one."""
+        return (
+            service_id == "practice"
+            and method == "POST"
+            and tail == "v1/audio/speech"
+            and not self._authorized()
+            and _speech_names_other_model(body)
+        )
+
+    def _send_upstream_headers(self, upstream: requests.Response, service_id: str, port: int) -> None:
+        """Send upstream headers, rewriting loopback redirects onto the gateway prefix."""
+        self.send_response(upstream.status_code)
+        for key, value in upstream.headers.items():
+            lowered = key.lower()
+            if lowered in ("transfer-encoding", "connection", "content-length"):
+                continue
+            if lowered == "location":
+                value = value.replace(f"http://127.0.0.1:{port}", f"/gateway/{service_id}")
+            self.send_header(key, value)
+        self.end_headers()
+
     def _proxy(self, method: str, raw_path: str, query: str) -> None:
         """Forward one request to a loopback backend behind the gateway token gate.
 
@@ -220,6 +257,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length", "0") or 0)
         body = self.rfile.read(length) if length else None
+        if self._speech_model_refused(service_id, method, tail, body):
+            send_json_error(self, 401, "Workbench token required", "unauthorized")
+            return
         headers = {
             key: self.headers[key] for key in ("Content-Type", "Accept", "Authorization") if self.headers.get(key)
         }
@@ -229,15 +269,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         except requests.RequestException as error:
             self._proxy_unavailable(service_id, port, error)
             return
-        self.send_response(upstream.status_code)
-        for key, value in upstream.headers.items():
-            lowered = key.lower()
-            if lowered in ("transfer-encoding", "connection", "content-length"):
-                continue
-            if lowered == "location":
-                value = value.replace(f"http://127.0.0.1:{port}", f"/gateway/{service_id}")
-            self.send_header(key, value)
-        self.end_headers()
+        self._send_upstream_headers(upstream, service_id, port)
         try:
             for chunk in upstream.iter_content(chunk_size=8192):
                 if chunk:

@@ -383,7 +383,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertIn("practice is not running", response.text)
         self.assertIn("Services tab", response.text)
 
-    def test_a_lan_bind_gates_the_shell_and_exchanges_the_token_for_a_cookie(self):
+    def test_a_lan_bind_gates_the_data_and_exchanges_the_token_for_a_cookie(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
         httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -406,14 +406,56 @@ class WorkbenchServerTests(unittest.TestCase):
             httpd.server_close()
             thread.join(timeout=2)
         self.assertEqual(shell.status_code, 200)
-        self.assertIn("Unlock", shell.text)
-        self.assertEqual(asset.status_code, 401)
+        self.assertIn("AI Workbench", shell.text)
+        self.assertEqual(asset.status_code, 200)
         self.assertEqual(wrong.status_code, 401)
         self.assertEqual(login.status_code, 200)
         self.assertIn("wb_token=test-token", login.headers.get("Set-Cookie", ""))
         self.assertIn("HttpOnly", login.headers.get("Set-Cookie", ""))
         # sd.cpp is not running in the test, so the gateway reaches the loopback backend and reports 502
         self.assertEqual(gateway.status_code, 502)
+
+    def test_speech_use_and_the_shell_are_public_but_speech_management_is_token_gated(self):
+        from scripts.launchers.asr.shared import practice_models
+
+        lan_ip = socket.gethostbyname(socket.gethostname())
+        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        fake = SimpleNamespace(
+            status_code=200,
+            headers={"Content-Type": "text/plain"},
+            iter_content=lambda chunk_size=8192: iter([b"alpha-", b"beta"]),
+            close=lambda: None,
+        )
+        try:
+            base = f"http://{lan_ip}:{httpd.server_port}"
+            with (
+                patch.object(server, "_workbench_token", return_value="test-token"),
+                patch.object(server.requests, "request", return_value=fake) as proxied,
+            ):
+                page = requests.get(base + "/gateway/practice/test/", timeout=2)
+                models = requests.get(base + "/gateway/practice/practice/models", timeout=2)
+                named = requests.post(
+                    base + "/gateway/practice/v1/audio/speech", json={"model": "some-other-model"}, timeout=2
+                )
+                selected = requests.post(
+                    base + "/gateway/practice/v1/audio/speech",
+                    json={"model": practice_models.tts_spec()["id"]},
+                    timeout=2,
+                )
+                other_service = requests.get(base + "/gateway/sdcpp/v1/models", timeout=2)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(page.text, "alpha-beta")
+        self.assertEqual(models.status_code, 401)
+        self.assertEqual(named.status_code, 401)
+        self.assertEqual(selected.status_code, 200)
+        self.assertEqual(other_service.status_code, 401)
+        self.assertEqual(proxied.call_count, 2)
 
     def test_start_many_route_starts_the_named_services(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
