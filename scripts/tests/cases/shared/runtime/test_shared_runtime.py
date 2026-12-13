@@ -292,6 +292,7 @@ class ExitReportTests(unittest.TestCase):
         with fixture_processes():
             parent = subprocess.Popen([sys.executable, "-c", parent_code], stdout=subprocess.PIPE, text=True)
             try:
+                assert parent.stdout is not None
                 child_pid = int(parent.stdout.readline().strip())
                 with contextlib.redirect_stdout(io.StringIO()):
                     launch_util.stop_process(parent, "parent", timeout=10)

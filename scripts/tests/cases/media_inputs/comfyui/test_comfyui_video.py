@@ -232,7 +232,7 @@ class WorkflowTests(unittest.TestCase):
     def test_a_dead_server_ends_the_startup_wait_at_once(self) -> None:
         import subprocess
 
-        dead = cast("subprocess.Popen[bytes]", SimpleNamespace(poll=lambda: 1, returncode=1))
+        dead = cast("subprocess.Popen[bytes]", cast(object, SimpleNamespace(poll=lambda: 1, returncode=1)))
         with self.assertRaisesRegex(RuntimeError, "exited during startup"):
             _wait_object_info("http://127.0.0.1:1", dead)
 
