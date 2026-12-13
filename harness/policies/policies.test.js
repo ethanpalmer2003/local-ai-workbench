@@ -136,14 +136,17 @@ test('a destructive git command is refused, and a read-only one is not', () => {
   assert.equal(destructiveGitRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
 });
 
-test('a commit chained with a separator that hides its exit is refused', () => {
+test('a commit runs alone: work chained around it is refused', () => {
   const shell = (command) => ({ tool: 'pwsh', input: { command } });
   assert.notEqual(commitChainRefusal(shell('git commit -m msg; git log -1')), '');
   assert.notEqual(commitChainRefusal(shell('git commit -m msg | Tee-Object log')), '');
   assert.notEqual(commitChainRefusal(shell('git commit -m msg || true')), '');
+  assert.notEqual(commitChainRefusal(shell('git commit -m msg && git log -1')), '');
+  assert.notEqual(commitChainRefusal(shell('ruff check x; git add -A && git commit -m msg')), '');
+  assert.notEqual(commitChainRefusal(shell('pytest -q; git commit -m msg')), '');
   assert.equal(commitChainRefusal(shell("git commit -m 'fix; thing'")), '');
-  assert.equal(commitChainRefusal(shell('git commit -m msg && git log -1')), '');
-  assert.equal(commitChainRefusal(shell('git log -1; git commit -m msg')), '');
+  assert.equal(commitChainRefusal(shell('git commit -m msg')), '');
+  assert.equal(commitChainRefusal(shell('git add -A && git commit -m msg')), '');
   assert.equal(commitChainRefusal({ tool: 'read', input: { path: 'notes/TODO.md' } }), '');
 });
 
