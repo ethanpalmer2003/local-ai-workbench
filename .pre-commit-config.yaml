@@ -9,19 +9,11 @@ repos:
       # one fixer pass over the staged set, re-staged in place: the commit then records exactly
       #   what the gate and suite in this same hook run validated, with no abort-and-restage loop
       - id: ruff-fix
-        name: ruff check and format
+        name: fix staged files
         entry: uv run --no-sync python -m scripts.review.format_staged
         language: system
         pass_filenames: false
-        files: \.pyi?$
-      - id: codespell
-        name: codespell
-        entry: uv run --no-sync codespell
-        language: system
-        pass_filenames: true
-        types_or: [python, markdown]
-        exclude: ^(data|frameworks|trash|state|runs/tests|runs/benchmarks)/
-        args: ["--ignore-words=.codespell-ignore.txt"]
+        files: (\.pyi?|\.md)$
       - id: ascii-punctuation
         name: ASCII punctuation only
         entry: uv run --no-sync python -m scripts.review.checks.typography
