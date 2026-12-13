@@ -130,6 +130,9 @@ class PracticeRuntime:
                 self.lifecycle.ensure(stage)
 
     def stage_for(self, method, path):
+        # Backend info reads boot the native UI before any chat POST, so they load the chat stage too.
+        if path in ("/props", "/v1/models", "/models", "/slots") or path.startswith("/slots/"):
+            return "llm"
         if method != "POST":
             return None
         if path in ("/v1/audio/transcriptions", "/api/extra/transcribe", "/asr/live/start"):
