@@ -118,11 +118,25 @@ class BenchmarkVram:
             ],
         }
         (self.run.artifacts / "vram.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-        peak = summary["adapter"]["peak_total_used_mb"]
+        peaks = {
+            name: max(
+                (p["peak_process_used_mb"] for p in backend["processes"] if p.get("peak_process_used_mb") is not None),
+                default=None,
+            )
+            for name, backend in summary["backends"].items()
+        }
+        peak_line = (
+            ", ".join(
+                f"{name} {round(peak)} MiB" if peak is not None else f"{name} unavailable"
+                for name, peak in peaks.items()
+            )
+            or "unavailable"
+        )
         lines = [
             "# VRAM",
             "",
-            f"- Adapter sampled peak: {peak if peak is not None else 'unavailable'} MiB.",
+            f"- Backend process peak VRAM: {peak_line}.",
+            "- Adapter totals in [vram.json](vram.json) are diagnostic context only, not the reported measure.",
             "- Baseline, ready-state process usage and stage peaks: [vram.json](vram.json).",
             "- Raw samples: ../logs/vram-*.jsonl.",
             "- Sampled peaks may miss transients; polling adds overhead.",

@@ -366,9 +366,6 @@ def decode_profile(
             "vram_peak_process_mib": str(memory["peak_process_used_mb"])
             if memory["peak_process_used_mb"] is not None
             else "",
-            "vram_peak_adapter_mib": str(memory["peak_total_used_mb"])
-            if memory["peak_total_used_mb"] is not None
-            else "",
         }
     )
     csv_rows: list[dict[str, str]] = []

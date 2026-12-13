@@ -34,8 +34,17 @@ def variant_args(name: str, device_id: str) -> list[str]:
 
 def summarize(result: dict[str, Any], folder: RunPaths) -> dict[str, Any]:
     memory = json.loads((folder.artifacts / "vram.json").read_text())
-    rows = [json.loads(line) for line in (folder.logs / "vram-adapter.jsonl").read_text().splitlines()]
-    values = [row["memory"]["used_mb"] / 1024 for row in rows if row["stage"] == "measured" and row.get("memory")]
+    rows = [
+        json.loads(line)
+        for log in sorted(folder.logs.glob("vram-*.jsonl"))
+        if log.name != "vram-adapter.jsonl"
+        for line in log.read_text().splitlines()
+    ]
+    values = [
+        row["memory"]["process_used_mb"] / 1024
+        for row in rows
+        if row["stage"] == "measured" and row.get("memory") and row["memory"].get("process_used_mb") is not None
+    ]
     native_log = (folder.logs / "server.log").read_text(errors="replace")
     workspace = [float(value) for value in re.findall(r"vae compute buffer size: ([\d.]+) MB\(VRAM\)", native_log)]
     resources = result.get("resources", {}).get("phases", {}).get("measured", {})
@@ -46,7 +55,15 @@ def summarize(result: dict[str, Any], folder: RunPaths) -> dict[str, Any]:
         "measured_median_vram_gib": statistics.median(values) if values else None,
         "measured_mean_vram_gib": statistics.mean(values) if values else None,
         "measured_peak_vram_gib": max(values) if values else None,
-        "whole_arm_peak_vram_gib": memory["adapter"]["peak_total_used_mb"] / 1024,
+        "whole_arm_peak_vram_gib": (
+            max(
+                p["peak_process_used_mb"]
+                for backend in memory["backends"].values()
+                for p in backend["processes"]
+                if p.get("peak_process_used_mb") is not None
+            )
+            / 1024
+        ),
         "measured_vram_samples": len(values),
         "peak_process_rss_gib": result["ram"]["peak_process_rss_bytes"] / 2**30,
         "minimum_free_ram_gib": result["ram"]["minimum_available_gib"],
@@ -91,8 +108,8 @@ def main():
             "prompt_cache": "warmup and both measured prompts differ, including between measured requests; CPU encoder "
             "work not hidden by exact-prompt reuse",
             "convolution": "direct convolution fixed on to prevent autotuning confounds",
-            "limits": "single ordered screen; OS/shader caches not reset; sampled whole-adapter memory includes other "
-            "apps and can miss short peaks; no broad quality ranking",
+            "limits": "single ordered screen; OS/shader caches not reset; sampled backend process peaks can miss "
+            "short transients; no broad quality ranking",
         },
     ) as report:
         device_id = gpu_selection.device_for_binary(shared_gpu.server_exe()).id

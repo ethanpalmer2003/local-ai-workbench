@@ -574,7 +574,7 @@ async def _generate_clips(
         result["vram"] = vram
         results.append({**metadata, **result, "startup_seconds": startup_seconds, "repeat": repeat + 1})
         write_results(paths, results)
-        peak_mb = vram["peak_total_used_mb"]
+        peak_mb = vram["peak_process_used_mb"]
         memory_note = (
             f"sampled GPU VRAM peak {peak_mb / 1024:.2f} GiB" if peak_mb is not None else f"VRAM {vram['status']}"
         )

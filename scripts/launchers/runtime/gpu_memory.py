@@ -1,6 +1,10 @@
 """AMD GPU memory.
 
 - snapshots and launch-time reporting.
+- the one reported VRAM measure is the per-process peak (`peak_process_used_mb`) from a pid
+  monitor. Adapter totals include desktop and other processes and are poll-sampled lower bounds.
+  They stay diagnostic context in evidence files, never the headline number. Host RAM and CPU
+  sampling belongs to the benchmark lifecycle resources (psutil), not this module.
 """
 
 import contextlib
