@@ -13,7 +13,7 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 
@@ -73,24 +73,13 @@ PRACTICE_MANAGEMENT_ROUTES = frozenset(
 )
 
 
-PRACTICE_PREFIXES = (
-    "/practice",
-    "/test",
-    "/tests/ui/",
-    "/launchers/",
-    "/asr/",
-    "/v1/",
-    "/proxy/",
-    "/workspace/",
-    "/api/extra/",
-)
-
-
 def _practice_mount(path: str) -> str | None:
     """Workspace path when a request targets the mounted speech surfaces, else None.
 
     Mounted at their own root paths (and, for older links, under the gateway prefix) so the
-    workspace page's absolute URLs resolve against this origin.
+    workspace page's absolute URLs resolve against this origin. Anything the workbench shell does
+    not own falls through to the workspace: its catch-all relay is the chat backend the native
+    Llama UI calls for props, slots, models, and completions alike.
     """
     if path.startswith("/gateway/practice"):
         rest = path.removeprefix("/gateway/practice")
@@ -100,14 +89,11 @@ def _practice_mount(path: str) -> str | None:
     pure = path.split("?", 1)[0]
     if pure == "/" and "ui=llama" in path.split("?", 1)[-1]:
         return path
-    if pure in ("/llama-ui", "/llama-speech.js", "/health") or pure.startswith(PRACTICE_PREFIXES):
-        return path
-    # The native Llama UI loads its bundle from relative asset paths the workspace handler serves itself.
-    ui_dir = project_cfg.LLAMACPP_SPEECH_UI_DIR.resolve()
-    asset = (ui_dir / unquote(pure).lstrip("/")).resolve()
-    if asset.is_relative_to(ui_dir) and asset.is_file():
-        return path
-    return None
+    if pure.startswith("/gateway/") or (pure.startswith("/api/") and not pure.startswith("/api/extra/")):
+        return None
+    if _asset_path(pure) is not None:
+        return None
+    return path
 
 
 def _practice_public(mount_path: str) -> bool:
