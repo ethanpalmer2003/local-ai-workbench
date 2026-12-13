@@ -1,7 +1,10 @@
 import { card, el } from '../components.js';
 
 function frame(container, src) {
-  container.replaceChildren(el('iframe', { class: 'frame', src, title: src }));
+  const loading = el('span', { class: 'frame-loading', text: 'Loading...' });
+  const view = el('iframe', { class: 'frame', src, title: src });
+  view.addEventListener('load', () => loading.remove());
+  container.replaceChildren(el('div', { class: 'frame-wrap' }, loading, view));
 }
 
 export const langPractice = { render: (container) => frame(container, '/practice') };

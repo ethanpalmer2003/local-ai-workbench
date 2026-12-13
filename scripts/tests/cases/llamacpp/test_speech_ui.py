@@ -1,6 +1,7 @@
 """Native UI routing and injection. No model startup or network access."""
 
 import subprocess
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -25,6 +26,9 @@ class SpeechUiTests(unittest.TestCase):
                 patch.object(speech_ui, "send_bytes") as send,
             ):
                 self.assertTrue(speech_ui.route(handler, "GET", runtime))
+        deadline = time.monotonic() + 2
+        while runtime.load.call_count == 0 and time.monotonic() < deadline:
+            time.sleep(0.01)
         runtime.load.assert_called_once_with("llm")
         html = send.call_args.args[2].decode()
         self.assertIn("/launchers/shared/browser/speech_client.js", html)

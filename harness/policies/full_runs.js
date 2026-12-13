@@ -58,8 +58,10 @@ export function fullRunRefusal({ tool, input }, workspace = '', readFile = (file
   const args = input ?? {};
   if (WRITE_TOOLS.has(tool)) {
     const path = String(args.file_path ?? args.path ?? '').replaceAll('\\', '/');
+    const segments = path.split('/');
+    const inTemp = segments.some((part, i) => part === 'runs' && segments[i + 1] === 'state' && segments[i + 2] === 'temp');
     const content = String(args.content ?? args.new_string ?? '');
-    return path.includes('runs/state/temp') && CHECK_IMPORT.test(content) ? REASON : '';
+    return inTemp && CHECK_IMPORT.test(content) ? REASON : '';
   }
   const command = commandText({ tool, input });
   if (!command || DOCUMENT_DIAGNOSTIC.test(command)) return '';

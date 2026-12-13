@@ -1,6 +1,7 @@
 """Serve the installed native UI through the existing same-origin speech gateway."""
 
 import mimetypes
+import threading
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from scripts.config import project_config as project_cfg
@@ -35,8 +36,9 @@ def route(handler, method, runtime) -> bool:
     index = directory / "index.html"
     if not index.is_file():
         raise RuntimeError("Build the native speech UI first; see scripts/launchers/llamacpp/SPEECH-UI.md")
-    # Native UI requires its chat server. ASR/TTS remain lazy and share the workspace lifecycle.
-    runtime.load("llm")
+    # The chat server loads beside the page, not behind it: the first API call waits on the same
+    # lifecycle load, so the shell renders instantly instead of after a cold model start.
+    threading.Thread(target=runtime.load, args=("llm",), daemon=True).start()
     page = index.read_text(encoding="utf-8")
     scripts = "".join(
         f'<script src="{path}"></script>'
