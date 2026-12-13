@@ -15,7 +15,7 @@ from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.backend_readiness import ready_url
-from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
+from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
 from scripts.shared.wait import http_ready
 from scripts.tools.maintenance import cleanup
 
@@ -127,7 +127,7 @@ def _gpu_row() -> GpuRow | None:
     now = time.monotonic()
     if now - _gpu_cache[0] < 15:
         return _gpu_cache[1]
-    snapshot = get_gpu_memory_snapshot()
+    snapshot = get_windows_adapter_snapshot() or get_gpu_memory_snapshot()
     row: GpuRow | None = None
     if snapshot is not None:
         row = {

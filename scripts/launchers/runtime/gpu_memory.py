@@ -612,6 +612,34 @@ def get_gpu_memory_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
     return GpuMemorySnapshot(used_mb, total_mb, _get_process_vram(pid) if pid is not None else None)
 
 
+_persistent_counter: Any = None
+_persistent_counter_lock = threading.Lock()
+
+
+def get_windows_adapter_snapshot() -> GpuMemorySnapshot | None:
+    """Adapter-only snapshot from one persistent PDH counter, created on first use.
+
+    The one-shot Windows path spawns PowerShell per sample. A caller polling every few seconds keeps
+    the counter instead: creation pays the query setup once, later samples collect in-process.
+    """
+    global _persistent_counter
+    if sys.platform != "win32":
+        return None
+    with _persistent_counter_lock:
+        try:
+            if _persistent_counter is None:
+                from scripts.launchers.runtime.windows_gpu_counter import WindowsAdapterCounter
+
+                _persistent_counter = WindowsAdapterCounter()
+            snapshot = parse_windows_memory(_persistent_counter.samples(), set(), {})
+        except Exception:
+            _persistent_counter = None
+            return None
+    if snapshot is not None and snapshot.total_mb is None:
+        snapshot = replace(snapshot, total_mb=_dxgi_total_mb())
+    return snapshot
+
+
 def _poll_vram_until_stable(before: GpuMemorySnapshot, pid: int) -> tuple[GpuMemorySnapshot, bool] | None:
     last = current = before
     stable = 0

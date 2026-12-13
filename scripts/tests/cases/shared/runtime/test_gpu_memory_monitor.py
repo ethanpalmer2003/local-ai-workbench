@@ -34,6 +34,28 @@ class MemoryMonitorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gpu_memory.GpuMemoryMonitor(123, Path(folder) / "bad", fast_windows=True)
 
+    def test_persistent_adapter_snapshot_reuses_one_counter(self):
+        counter = MagicMock()
+        counter.samples.return_value = [
+            {"Path": r"\GPU Adapter Memory(luid_1_phys_0)\Dedicated Usage", "Value": 1024**3}
+        ]
+        with (
+            patch.object(gpu_memory.sys, "platform", "win32"),
+            patch.object(gpu_memory, "_persistent_counter", None),
+            patch(
+                "scripts.launchers.runtime.windows_gpu_counter.WindowsAdapterCounter", return_value=counter
+            ) as create,
+        ):
+            first = gpu_memory.get_windows_adapter_snapshot()
+            second = gpu_memory.get_windows_adapter_snapshot()
+        create.assert_called_once()
+        self.assertEqual(counter.samples.call_count, 2)
+        self.assertIsNotNone(first)
+        assert first is not None and second is not None
+        self.assertEqual(first.used_mb, 1024)
+        self.assertEqual(first.adapter_id, "luid_1_phys_0)")
+        self.assertEqual(second.used_mb, 1024)
+
     def test_brief_peaks_and_missing_samples_are_not_reported_as_sustained(self):
         samples = [
             {"seconds": second, "stage": "measured", "memory": None if value is None else {"used_mb": value}}
