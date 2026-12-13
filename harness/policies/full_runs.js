@@ -2,11 +2,12 @@
 
 import { commandText } from './shell_command.js';
 
-// - checks/ and audit/ hold only gate sections, so any module under either prefix is refused:
-//   a new section there needs no edit here. lists/ mixes checks with reports and one check module
-//   sits at the top level, so those two checks name explicitly. policies.test.js ties this
-//   pattern to the entry_points census, so a check module anywhere else fails there until named
-const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.(?:checks|audit)\.\w+|\.output_lines|\.lists\.(?:hardcoded_paths|taxonomies))?|tests\.run|tests\.validate)(?![\w.])/;
+// - checks/ holds only gate sections, so any module under that prefix is refused: a new section
+//   there needs no edit here. audit/ mixes the gate's own audits with standalone report tools, and
+//   registries/ mixes checks with reports, so those check modules name explicitly, as does the one
+//   check module at the top level. policies.test.js ties this pattern to the entry_points census,
+//   so a check module anywhere else fails there until named
+const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.checks\.\w+|\.audit\.(?:inventory_code|package_audit|package_markers|private_scan|yaml_style)|\.output_lines|\.registries\.(?:hardcoded_paths|taxonomies))?|tests\.run|tests\.validate)(?![\w.])/;
 const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
 // - the docs check counting modes exist so a doc edit never needs a gate run to learn its budget
 const DOCUMENT_DIAGNOSTIC = /--(?:words|roles|links)\b/;

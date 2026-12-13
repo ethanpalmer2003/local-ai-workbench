@@ -33,6 +33,16 @@ repos:
         pass_filenames: true
         types: [text]
         exclude: ^(data|frameworks|trash|state|runs/tests|runs/benchmarks)/
+      # the harness guards are the only thing standing between an agent and a manual full run, so
+      #   their own tests run on every commit and push instead of by hand
+      - id: harness-policy-tests
+        name: harness policy tests
+        entry: node --test harness/policies/policies.test.js harness/policies/adapters.test.js
+        language: system
+        pass_filenames: false
+        always_run: true
+        verbose: true
+        stages: [pre-commit, pre-push]
       # the commit level checks what the change reaches. The push level checks everything
       - id: gate-scoped
         name: review gate (scoped)

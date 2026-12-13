@@ -75,7 +75,6 @@ test('full gate and suite commands are refused, section runs too', () => {
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.output_lines')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.registries.hardcoded_paths')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.a_future_check')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.audit.a_future_check')), '');
   assert.equal(fullRunRefusal(shell('python -m scripts.review.registries.gate_times')), '');
   assert.match(fullRunRefusal(shell('python -m scripts.review.checks.layout')), /pre-commit/);
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
