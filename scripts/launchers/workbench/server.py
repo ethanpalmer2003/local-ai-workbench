@@ -25,7 +25,7 @@ ENV_FILE = project_cfg.DATA_DIR / ".env"
 
 
 def _workbench_token() -> str:
-    """The LAN access token: `WORKBENCH_TOKEN` env wins, else the value in `data/.env`, generated there once."""
+    """The LAN access token: `WORKBENCH_TOKEN` env wins, else the value in the env file under DATA_DIR."""
     env = os.environ.get("WORKBENCH_TOKEN", "")
     if env:
         return env
@@ -69,7 +69,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _authorized(self) -> bool:
         """Loopback binds need no token. Any other bind requires the workbench token."""
-        if self.server.server_address[0] in LOOPBACK:
+        bound_host = cast(tuple[str, int], self.server.server_address)[0]
+        if bound_host in LOOPBACK:
             return True
         header = self.headers.get("X-Workbench-Token", "")
         cookie = next(
@@ -198,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[workbench] {url}", flush=True)
     if args.host not in LOOPBACK:
         _workbench_token()
-        source = "WORKBENCH_TOKEN env" if os.environ.get("WORKBENCH_TOKEN") else f"data/.env ({ENV_FILE})"
+        source = "WORKBENCH_TOKEN env" if os.environ.get("WORKBENCH_TOKEN") else f"token in {ENV_FILE}"
         print(f"[workbench] LAN phone link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
     if not args.no_browser:
         open_browser(url)
