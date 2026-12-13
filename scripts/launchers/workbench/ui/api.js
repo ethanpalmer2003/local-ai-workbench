@@ -45,7 +45,7 @@ const cache = new Map();
 function ttlFor(path) {
   if (path.startsWith('/api/log-tail')) return 0;
   if (path.startsWith('/api/models')) return 300000;
-  if (path.startsWith('/api/services') || path.startsWith('/api/actions') || path === '/api/status') return 5000;
+  if (path.startsWith('/api/services') || path.startsWith('/api/actions') || path === '/api/status') return 15000;
   return 30000;
 }
 

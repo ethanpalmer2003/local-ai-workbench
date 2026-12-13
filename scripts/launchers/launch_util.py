@@ -14,7 +14,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from ctypes import wintypes
 from enum import Enum
 from typing import Any, TextIO, cast
@@ -643,6 +643,14 @@ def _listening_pids(targets: set[str]) -> list[tuple[str, str]]:
 
 def listening_process_ids(port: int) -> list[int]:
     return sorted({int(pid) for _, pid in _listening_pids({str(port)})})
+
+
+def listening_pids_by_port(ports: Iterable[int]) -> dict[int, list[int]]:
+    """Every listener PID by port from one snapshot, instead of one scan per port."""
+    found: dict[int, list[int]] = {}
+    for port_text, pid in _listening_pids({str(port) for port in ports}):
+        found.setdefault(int(port_text), []).append(int(pid))
+    return {port: sorted(set(pids)) for port, pids in found.items()}
 
 
 def kill_processes_on_ports(ports: int | list[int]) -> None:

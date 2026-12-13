@@ -5,6 +5,7 @@ import os
 import platform
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict, cast
@@ -121,10 +122,10 @@ _gpu_cache: tuple[float, GpuRow | None] = (0.0, None)
 
 
 def _gpu_row() -> GpuRow | None:
-    """Snapshot the GPU, reusing a two-second result so a polling page cannot spawn a process per view."""
+    """Snapshot the GPU, reusing a fifteen-second result so a polling page cannot spawn a process per view."""
     global _gpu_cache
     now = time.monotonic()
-    if now - _gpu_cache[0] < 2:
+    if now - _gpu_cache[0] < 15:
         return _gpu_cache[1]
     snapshot = get_gpu_memory_snapshot()
     row: GpuRow | None = None
@@ -195,22 +196,11 @@ def _model_rows() -> list[ModelRow]:
     return sorted(rows, key=lambda row: (not row["in_use"], not row["installed"], row["id"].casefold()))
 
 
-def _service(
-    service_id: str, label: str, role: str, port: int, backend: str | None, internal_port: int | None = None
-) -> ServiceRow:
-    url = ready_url(backend, port) if backend else f"http://127.0.0.1:{port}/"
-    pids = launch_util.listening_process_ids(port)
-    return {
-        "id": service_id,
-        "label": label,
-        "role": role,
-        "port": port,
-        "internal_port": internal_port,
-        "ready": http_ready(url, timeout=0.4),
-        "listening": bool(pids),
-        "pid": pids[0] if pids else None,
-        "launch": SERVICE_BATS.get(service_id, ""),
-    }
+def _ready(item: tuple[str, ServiceEndpoint]) -> bool:
+    """One service's readiness probe, run beside the others instead of one after another."""
+    _service_id, endpoint = item
+    url = ready_url(endpoint.backend, endpoint.port) if endpoint.backend else f"http://127.0.0.1:{endpoint.port}/"
+    return http_ready(url, timeout=0.4)
 
 
 def service_endpoint(service_id: str) -> str:
@@ -224,14 +214,28 @@ def service_endpoint(service_id: str) -> str:
 def service_rows() -> list[ServiceRow]:
     """Configured services and their current readiness, without starting or stopping anything.
 
-    Readiness probing is the expensive part, so bursts of page loads share one 3-second result.
+    Readiness probing is the expensive part, so bursts of page loads share one 15-second result.
+    Workbench actions invalidate it explicitly, so post-action reads are never stale.
     """
-    return cast(list[ServiceRow], _cached("services", 3, _service_rows))
+    return cast(list[ServiceRow], _cached("services", 15, _service_rows))
 
 
 def _service_rows() -> list[ServiceRow]:
+    listeners = launch_util.listening_pids_by_port(endpoint.port for endpoint in SERVICE_ENDPOINTS.values())
+    with ThreadPoolExecutor(max_workers=len(SERVICE_ENDPOINTS)) as pool:
+        ready = dict(zip(SERVICE_ENDPOINTS, pool.map(_ready, SERVICE_ENDPOINTS.items()), strict=True))
     return [
-        _service(service_id, endpoint.label, endpoint.role, endpoint.port, endpoint.backend, endpoint.internal_port)
+        {
+            "id": service_id,
+            "label": endpoint.label,
+            "role": endpoint.role,
+            "port": endpoint.port,
+            "internal_port": endpoint.internal_port,
+            "ready": ready[service_id],
+            "listening": bool(listeners.get(endpoint.port)),
+            "pid": (listeners.get(endpoint.port) or [None])[0],
+            "launch": SERVICE_BATS.get(service_id, ""),
+        }
         for service_id, endpoint in SERVICE_ENDPOINTS.items()
     ]
 
@@ -354,8 +358,8 @@ def log_tail(relative: str, lines: int = 200) -> str:
 
 
 def status() -> dict[str, object]:
-    """One dashboard response, with no write and no model start (cached 3 seconds)."""
-    return cast(dict[str, object], _cached("status", 3, _status))
+    """One dashboard response, with no write and no model start (cached 15 seconds)."""
+    return cast(dict[str, object], _cached("status", 15, _status))
 
 
 def _status() -> dict[str, object]:
