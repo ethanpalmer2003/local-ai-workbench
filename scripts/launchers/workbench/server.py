@@ -55,6 +55,32 @@ def _gateway_port(service_id: str) -> int | None:
     return endpoint.port
 
 
+LOGIN_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI Workbench</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#11151c;color:#e9edf4;font:16px system-ui,sans-serif">
+<form id="f" style="display:grid;gap:12px;width:min(88vw,340px)">
+<h1 style="font-size:22px;margin:0">AI Workbench</h1>
+<label>Token <input id="t" type="password" autocomplete="current-password" style="width:100%;min-height:44px;margin-top:6px;padding:10px;border-radius:7px;border:1px solid #364354;background:#151c26;color:#e9edf4;font:inherit"></label>
+<button style="min-height:44px;border-radius:7px;border:1px solid #364354;background:#265f9e;color:#e9edf4;font:inherit">Unlock</button>
+<p id="err" style="color:#ff8585;margin:0"></p>
+</form>
+<script>
+document.getElementById('f').addEventListener('submit', async (event) => {
+  event.preventDefault()
+  const token = document.getElementById('t').value.trim()
+  const response = await fetch('/api/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
+  if (response.ok) {
+    try { localStorage.setItem('workbench-token', token) } catch {}
+    location.reload()
+  } else {
+    document.getElementById('err').textContent = 'Wrong token.'
+  }
+})
+</script>
+</body></html>
+"""
+
+
 def _lan_ip() -> str:
     """This machine's primary LAN address for the startup line, or the hostname fallback."""
     try:
@@ -109,6 +135,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return
             self._proxy("GET", parsed.path, parsed.query)
             return
+        if not self._authorized():
+            if parsed.path in ("/", "/index.html"):
+                send_bytes(self, 200, LOGIN_HTML.encode("utf-8"), "text/html; charset=utf-8")
+            else:
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
+            return
         target = _asset_path(parsed.path)
         if target is None:
             send_bytes(self, 404, b"Not found", "text/plain; charset=utf-8")
@@ -124,14 +156,21 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return
             self._proxy("POST", parsed.path, parsed.query)
             return
+        if parsed.path == "/api/token":
+            self._guarded(self._token_login)
+            return
         if parsed.path not in ("/api/action", "/api/start-many"):
             send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
             return
         if not self._authorized():
             send_json_error(self, 401, "Workbench token required", "unauthorized")
             return
+        self._guarded(lambda: self._dispatch(parsed.path))
+
+    def _guarded(self, run: Callable[[], None]) -> None:
+        """Run one POST handler, mapping its failures onto the API error shapes."""
         try:
-            self._dispatch(parsed.path)
+            run()
         except FileNotFoundError:
             send_json_error(self, 404, "File not found", "not_found")
         except (ValueError, KeyError, TypeError) as error:
@@ -188,6 +227,20 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         finally:
             upstream.close()
         self.close_connection = True
+
+    def _token_login(self) -> None:
+        """Exchange a posted token for an HttpOnly cookie so top-level gateway navigation authenticates."""
+        token = self._json_body().get("token")
+        if not isinstance(token, str) or not hmac.compare_digest(token.strip(), _workbench_token()):
+            send_json_error(self, 401, "Workbench token required", "unauthorized")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header(
+            "Set-Cookie", f"wb_token={_workbench_token()}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly"
+        )
+        self.end_headers()
+        self.wfile.write(b'{"ok": true}')
 
     def _dispatch(self, path: str) -> None:
         body = self._json_body()

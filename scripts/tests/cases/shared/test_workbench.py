@@ -282,6 +282,36 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(called_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['sdcpp'].port}/v1/models?x=1")
         self.assertEqual(missing.status_code, 404)
 
+    def test_a_lan_bind_gates_the_shell_and_exchanges_the_token_for_a_cookie(self):
+        lan_ip = socket.gethostbyname(socket.gethostname())
+        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://{lan_ip}:{httpd.server_port}"
+            with patch.object(server, "_workbench_token", return_value="test-token"):
+                shell = requests.get(base + "/", timeout=2)
+                asset = requests.get(base + "/app.js", timeout=2)
+                wrong = requests.post(base + "/api/token", json={"token": "nope"}, timeout=2)
+                login = requests.post(base + "/api/token", json={"token": "test-token"}, timeout=2)
+                with patch.object(server.requests, "request", side_effect=requests.ConnectionError("down")):
+                    gateway = requests.get(
+                        base + "/gateway/sdcpp/v1/models", headers={"Cookie": "wb_token=test-token"}, timeout=2
+                    )
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(shell.status_code, 200)
+        self.assertIn("Unlock", shell.text)
+        self.assertEqual(asset.status_code, 401)
+        self.assertEqual(wrong.status_code, 401)
+        self.assertEqual(login.status_code, 200)
+        self.assertIn("wb_token=test-token", login.headers.get("Set-Cookie", ""))
+        self.assertIn("HttpOnly", login.headers.get("Set-Cookie", ""))
+        # sd.cpp is not running in the test, so the gateway reaches the loopback backend and reports 502
+        self.assertEqual(gateway.status_code, 502)
+
     def test_start_many_route_starts_the_named_services(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)

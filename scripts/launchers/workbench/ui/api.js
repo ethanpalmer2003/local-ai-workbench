@@ -21,15 +21,20 @@ async function askToken() {
   if (!asking) {
     asking = (async () => {
       const token = (prompt('Workbench token (WORKBENCH_TOKEN on the PC):') ?? '').trim();
-      if (token) {
-        try {
-          localStorage.setItem('workbench-token', token);
-        } catch {
-          // storage unavailable: the retry below still carries this entry's token via tokenHeaders
-        }
-      }
       asking = null;
-      return token;
+      if (!token) return '';
+      try {
+        localStorage.setItem('workbench-token', token);
+      } catch {
+        // storage unavailable: the retry below still carries this entry's token via tokenHeaders
+      }
+      // Exchange for the HttpOnly cookie so top-level gateway navigation authenticates too.
+      const login = await fetch('/api/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      }).catch(() => null);
+      return login && login.ok ? token : '';
     })();
   }
   return asking;
