@@ -5,11 +5,10 @@ import * as logs from './views/logs.js';
 import * as models from './views/models.js';
 import * as overview from './views/overview.js';
 import * as services from './views/services.js';
-import * as speech from './views/speech.js';
 import * as video from './views/video.js';
-import { llamaUi, speechTest, ttsTest } from './views/tests.js';
+import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 
-const views = { overview, models, services, speech, images, video, benchmarks, logs, speechtest: speechTest, ttstest: ttsTest, llamaui: llamaUi };
+const views = { overview, models, services, images, video, benchmarks, logs, langpractice: langPractice, speechtest: speechTest, ttstest: ttsTest, llamaui: llamaUi };
 const tabs = [...document.querySelectorAll('#tabs button, #testtabs button')];
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
@@ -74,7 +73,7 @@ async function initialRender() {
     await api.status({ silent401: true });
     return render('overview');
   } catch {
-    return render('speech');
+    return render('langpractice');
   }
 }
 
