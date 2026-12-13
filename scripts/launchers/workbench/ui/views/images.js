@@ -5,7 +5,8 @@ export async function render(container) {
   try {
     const [services, runs] = await Promise.all([api.services(), api.runs()]);
     const image = services.find((service) => service.id === 'sdcpp');
-    const imageRuns = runs.filter((run) => /sdcpp|comfyui/i.test(`${run.area} ${run.name}`));
+    const videoRun = (run) => /video|ltx/i.test(`${run.area} ${run.name}`);
+    const imageRuns = runs.filter((run) => /sdcpp|comfyui/i.test(`${run.area} ${run.name}`) && !videoRun(run));
     container.replaceChildren(
       card(
         'sd.cpp',

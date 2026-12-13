@@ -6,8 +6,9 @@ import * as models from './views/models.js';
 import * as overview from './views/overview.js';
 import * as services from './views/services.js';
 import * as speech from './views/speech.js';
+import * as video from './views/video.js';
 
-const views = { overview, models, services, speech, images, benchmarks, logs };
+const views = { overview, models, services, speech, images, video, benchmarks, logs };
 const tabs = [...document.querySelectorAll('#tabs button')];
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
