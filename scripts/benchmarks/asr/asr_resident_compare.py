@@ -294,6 +294,8 @@ def main():
             ),
             flush=True,
         )
+    report["status"] = "completed" if all(row["status"] == "completed" for row in report["results"]) else "failed"
+    (run.artifacts / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"[OUTPUT] {run.root}")
     return int(any(row["status"] != "completed" for row in report["results"]))
 

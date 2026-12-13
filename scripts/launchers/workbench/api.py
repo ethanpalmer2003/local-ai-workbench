@@ -243,6 +243,43 @@ def _service_rows() -> list[ServiceRow]:
     ]
 
 
+OK_STATUSES = {"completed", "ok", "success", "succeeded", "done"}
+FAILED_STATUSES = {"failed", "error", "errored"}
+
+
+def _report_status(payload: dict[str, object], report: Path) -> str:
+    """The recorded top-level status, else the per-result states in the same report, else plain recorded.
+
+    Some runners write per-engine results without a top-level status. Their reports are still
+    recorded evidence, so the run status derives from those states instead of claiming otherwise.
+    Only a folder with no report at all is unrecorded.
+    """
+    recorded = str(payload.get("status") or "")
+    if recorded:
+        return recorded
+    if not report.is_file():
+        return "unrecorded"
+    results = payload.get("results")
+    states = (
+        {str(row["status"]) for row in results if isinstance(row, dict) and row.get("status") is not None}
+        if isinstance(results, list)
+        else set()
+    )
+    if not states:
+        return "recorded"
+    if states <= OK_STATUSES:
+        return "completed"
+    if "running" in states:
+        return "running"
+    if states & FAILED_STATUSES and not states & OK_STATUSES:
+        return "failed"
+    if states & OK_STATUSES:
+        return "partial"
+    if states & FAILED_STATUSES:
+        return "failed"
+    return sorted(states)[0]
+
+
 def _run_row(path: Path, root: Path) -> RunRow | None:
     try:
         relative = path.relative_to(root)
@@ -261,7 +298,7 @@ def _run_row(path: Path, root: Path) -> RunRow | None:
         "case": relative.parts[0] if relative.parts else root.name,
         "run_id": path.name,
         "name": str(payload.get("name") or relative.as_posix()),
-        "status": str(payload.get("status") or "unrecorded"),
+        "status": _report_status(payload, report),
         "outcome": str(payload.get("outcome") or path.parent.name),
         "modified": modified,
         "report": report.relative_to(project_cfg.BASE_DIR).as_posix() if report.is_file() else "",

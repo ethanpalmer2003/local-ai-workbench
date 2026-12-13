@@ -87,6 +87,27 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "completed")
         self.assertEqual(rows[0]["area"], "case/unreviewed")
 
+    def test_recent_runs_derives_status_from_per_result_states(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            root = base / "benchmarks"
+
+            def run(name: str, payload: dict[str, object] | None) -> None:
+                artifacts = root / "case" / "unreviewed" / name / "artifacts"
+                artifacts.mkdir(parents=True)
+                if payload is not None:
+                    (artifacts / "report.json").write_text(json.dumps(payload), encoding="utf-8")
+
+            run("1795578000000000001", {"name": "done", "results": [{"status": "completed"}]})
+            run("1795578000000000002", {"name": "empty", "results": []})
+            run("1795578000000000003", None)
+            with patch.object(api, "RUN_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
+                rows = api.recent_runs()
+        by_id = {row["run_id"]: row["status"] for row in rows}
+        self.assertEqual(by_id["1795578000000000001"], "completed")
+        self.assertEqual(by_id["1795578000000000002"], "recorded")
+        self.assertEqual(by_id["1795578000000000003"], "unrecorded")
+
     def test_log_tail_is_bounded_to_allowlisted_roots(self):
         with TemporaryDirectory() as folder:
             base = Path(folder)
