@@ -57,12 +57,21 @@ async function request(path, options = {}) {
   const send = () =>
     fetch(path, {
       ...options,
-      headers: { Accept: 'application/json', ...tokenHeaders(), ...(options.headers || {}) },
+      headers: {
+        Accept: 'application/json',
+        ...(hit?.etag ? { 'If-None-Match': hit.etag } : {}),
+        ...tokenHeaders(),
+        ...(options.headers || {}),
+      },
     });
   let response = await send();
   if (response.status === 401) {
     const token = await askToken();
     if (token) response = await send();
+  }
+  if (response.status === 304 && hit?.etag) {
+    hit.at = Date.now();
+    return hit.data;
   }
   if (!response.ok) {
     const text = await response.text();
@@ -70,7 +79,7 @@ async function request(path, options = {}) {
   }
   const data = await response.json();
   if (isGet) {
-    if (ttl > 0) cache.set(path, { at: Date.now(), data });
+    if (ttl > 0) cache.set(path, { at: Date.now(), data, etag: response.headers.get('ETag') || undefined });
   } else {
     cache.clear();
   }

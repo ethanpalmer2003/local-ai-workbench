@@ -1,6 +1,7 @@
 """Local workbench HTTP server: dashboard, actions, and the loopback gateway for phone access."""
 
 import argparse
+import hashlib
 import hmac
 import json
 import mimetypes
@@ -121,6 +122,15 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         )
         return hmac.compare_digest(header or cookie, _workbench_token())
 
+    def _send_conditional(self, body: bytes, content_type: str, cache_control: str) -> None:
+        """Send body with a strong ETag, or an empty 304 when the caller's copy still matches."""
+        etag = '"' + hashlib.sha256(body).hexdigest() + '"'
+        headers = {"ETag": etag, "Cache-Control": cache_control}
+        if self.headers.get("If-None-Match") == etag:
+            send_bytes(self, 304, b"", None, headers=headers)
+        else:
+            send_bytes(self, 200, body, content_type, headers=headers)
+
     def do_GET(self) -> None:
         parsed = urlsplit(self.path)
         if parsed.path.startswith("/api/"):
@@ -146,7 +156,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             send_bytes(self, 404, b"Not found", "text/plain; charset=utf-8")
             return
         content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-        send_bytes(self, 200, target.read_bytes(), content_type)
+        self._send_conditional(target.read_bytes(), content_type, "private, max-age=0, must-revalidate")
 
     def do_POST(self) -> None:
         parsed = urlsplit(self.path)
@@ -300,7 +310,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                     send_json_error(self, 404, f"Unknown API route: {path}", "not_found")
                     return
                 payload = handler()
-            send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+            body = json.dumps(payload).encode("utf-8")
+            self._send_conditional(body, "application/json", "private, no-store")
         except FileNotFoundError:
             send_json_error(self, 404, "File not found", "not_found")
         except (OSError, ValueError) as error:

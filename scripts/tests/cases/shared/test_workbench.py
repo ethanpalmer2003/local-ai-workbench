@@ -254,6 +254,31 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertIn("AI Workbench", page.text)
         self.assertEqual(health.json(), {"ok": True})
 
+    def test_conditional_requests_skip_unchanged_api_and_asset_bodies(self):
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            health = requests.get(base + "/api/health", timeout=2)
+            health_again = requests.get(
+                base + "/api/health", headers={"If-None-Match": health.headers["ETag"]}, timeout=2
+            )
+            asset = requests.get(base + "/app.js", timeout=2)
+            asset_again = requests.get(base + "/app.js", headers={"If-None-Match": asset.headers["ETag"]}, timeout=2)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(health.status_code, 200)
+        self.assertTrue(health.headers.get("ETag"))
+        self.assertEqual(health_again.status_code, 304)
+        self.assertEqual(health_again.content, b"")
+        self.assertEqual(asset.status_code, 200)
+        self.assertTrue(asset.headers.get("ETag"))
+        self.assertEqual(asset_again.status_code, 304)
+        self.assertEqual(asset_again.content, b"")
+
     def test_the_action_route_refuses_bad_input_and_foreign_origins(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)

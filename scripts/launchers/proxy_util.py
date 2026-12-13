@@ -79,12 +79,21 @@ def relay_response_headers(
     handler.send_header("Content-Length", str(content_length))
 
 
-def send_bytes(handler: BaseHTTPRequestHandler, status: int, body: bytes, content_type: str | None = None):
+def send_bytes(
+    handler: BaseHTTPRequestHandler,
+    status: int,
+    body: bytes,
+    content_type: str | None = None,
+    headers: dict[str, str] | None = None,
+):
     handler.send_response(status)
     handler.send_header("Access-Control-Allow-Origin", "*")
     if content_type:
         handler.send_header("Content-Type", content_type)
-    handler.send_header("Content-Length", str(len(body)))
+    for key, value in (headers or {}).items():
+        handler.send_header(key, value)
+    if status != 304:
+        handler.send_header("Content-Length", str(len(body)))
     handler.end_headers()
     if body:
         handler.wfile.write(body)

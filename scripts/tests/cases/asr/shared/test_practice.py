@@ -38,10 +38,11 @@ class PracticeTests(unittest.TestCase):
         from scripts.config.models import api as models
         from scripts.launchers.llamacpp import chat_models, language_practice
 
+        allowed = {entry["id"] for entry in chat_models.catalog()}
         candidate = next(
             row
             for row in models.MODELS
-            if row.group == "llamacpp" and row.path != cfg.GEMMA_AUDIO_ASR.model and "mmproj" not in row.path.name
+            if row.label in allowed and row.path != cfg.GEMMA_AUDIO_ASR.model and "mmproj" not in row.path.name
         )
         command = language_practice.chat_command(candidate.label)
         self.assertEqual(command[command.index("-m") + 1], str(candidate.path))
