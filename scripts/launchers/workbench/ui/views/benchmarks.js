@@ -7,11 +7,6 @@ export async function render(container) {
     container.replaceChildren(
       card(
         'Benchmark and test evidence',
-        el(
-          'p',
-          { class: 'muted' },
-          'Newest run folders under the configured evidence roots. Reports stay in their run artifacts.',
-        ),
         runs.length
           ? table(
               ['Area', 'Run', 'Status', 'Outcome', 'When'],
@@ -27,7 +22,6 @@ export async function render(container) {
       ),
       card(
         'Runners',
-        el('p', { class: 'muted', text: 'Run benchmarks from their existing batches and modules.' }),
         el(
           'div',
           { class: 'grid' },

@@ -16,7 +16,6 @@ export async function render(container) {
               [[image.label, String(image.port), badge(image.ready ? 'ready' : 'down', serviceTone(image)), image.pid ?? '-']],
             )
           : el('p', { class: 'muted', text: 'sd.cpp is not configured.' }),
-        el('p', { class: 'muted', text: 'Image generation still starts through the sd.cpp and ComfyUI launchers.' }),
         el('div', { class: 'grid' }, ...['bat/browser/launch_sdcpp.bat', 'bat/browser/comfyui/launch_comfyui.bat'].map((command) => el('code', { class: 'command', text: command }))),
       ),
       card(

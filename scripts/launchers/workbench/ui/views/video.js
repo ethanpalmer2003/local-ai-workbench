@@ -10,10 +10,6 @@ export async function render(container) {
     container.replaceChildren(
       card(
         'ComfyUI',
-        el('p', {
-          class: 'muted',
-          text: 'LTX 2.5 video generation starts through the ComfyUI launcher; sd.cpp video runs through its launcher.',
-        }),
         el(
           'div',
           { class: 'grid' },

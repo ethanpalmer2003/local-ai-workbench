@@ -58,12 +58,6 @@ h3 { font-size: 15px; }
   padding: 14px 24px;
 }
 #view { width: min(1320px, 100%); margin: auto; padding: 0 24px 28px; }
-footer {
-  width: min(1320px, 100%);
-  margin: auto;
-  padding: 16px 24px 28px;
-  border-top: 1px solid var(--line);
-}
 #loadingbar {
   position: fixed;
   top: 0;

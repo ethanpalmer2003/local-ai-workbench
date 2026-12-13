@@ -54,13 +54,7 @@ export async function render(container) {
       ),
       card(
         'Workbench',
-        el(
-          'p',
-          { class: 'muted' },
-          `Loopback dashboard on ${status.workbench.host}:${status.workbench.port}.`,
-          el('br'),
-          status.workbench.platform,
-        ),
+        el('p', { class: 'muted', text: status.workbench.platform }),
         gpu ? el('p', { class: 'muted', text: `Adapter ${gpu.adapter_id ?? 'unknown'}` }) : null,
       ),
     );

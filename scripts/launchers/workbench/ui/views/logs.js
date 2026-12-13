@@ -21,7 +21,6 @@ export async function render(container) {
     container.replaceChildren(
       card(
         'Logs',
-        el('p', { class: 'muted', text: 'Bounded tails from the configured log and generated roots.' }),
         logs.length ? el('div', { class: 'split' }, list, output) : el('p', { class: 'muted', text: 'No logs found.' }),
       ),
     );

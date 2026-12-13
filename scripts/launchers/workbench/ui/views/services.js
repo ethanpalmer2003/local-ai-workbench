@@ -33,7 +33,6 @@ function launchHint(service) {
 }
 
 export async function render(container) {
-  const status = el('p', { class: 'muted', text: 'Actions run against this workbench or the service that owns the model.' });
   const host = el('div');
   const configHost = el('div');
   const selected = new Set();
@@ -144,27 +143,15 @@ export async function render(container) {
     container.replaceChildren(
       card(
         'Live state',
-        el(
-          'p',
-          { class: 'muted' },
-          'Nothing is loaded until you start it. Tick services and start them together, or use a per-service button. Start and stop only apply to services this workbench started. Load and unload use the model route of the service that owns the model. A service started by a batch stays external and is never stopped here.',
-        ),
-        status,
         el('div', { class: 'toolbar' }, startSelected),
         host,
       ),
       card(
         'Configuration',
-        el('p', { class: 'muted', text: 'Ports, roles and load routes. These rarely change, so this card is cached far longer than live state.' }),
         configHost,
       ),
       card(
         'Phone gateway',
-        el(
-          'p',
-          { class: 'muted' },
-          'Same-origin links through this server token gate. Backends stay on loopback; this page is the only thing a phone needs to reach.',
-        ),
         el(
           'div',
           { class: 'grid' },
