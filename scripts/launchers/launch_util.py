@@ -647,10 +647,8 @@ def listening_process_ids(port: int) -> list[int]:
 
 def listening_pids_by_port(ports: Iterable[int]) -> dict[int, list[int]]:
     """Every listener PID by port from one snapshot, instead of one scan per port."""
-    found: dict[int, list[int]] = {}
-    for port_text, pid in _listening_pids({str(port) for port in ports}):
-        found.setdefault(int(port_text), []).append(int(pid))
-    return {port: sorted(set(pids)) for port, pids in found.items()}
+    pairs = _listening_pids({str(port) for port in ports})
+    return {port: sorted({int(pid) for text, pid in pairs if int(text) == port}) for port in ports}
 
 
 def kill_processes_on_ports(ports: int | list[int]) -> None:
@@ -669,9 +667,7 @@ def kill_processes_on_ports(ports: int | list[int]) -> None:
                 finally:
                     _kernel32.CloseHandle(handle)
 
-    # a refused kill can still exit cleanly for the caller, so the port has to
-    #   be re-read: claiming a clear that did not happen sends the next launch
-    #   into a silent port share
+    # a refused kill can still exit cleanly, so re-read the port before claiming it clear
     still = {port for port, _ in _listening_pids(targets)}
     for port in sorted(targets):
         if port in still:
@@ -692,11 +688,7 @@ def describe_process(pid: int) -> str:
 
 
 def kill_owned_processes_on_ports(ports: int | list[int], owned_pids: set[int] | list[int]) -> None:
-    """Stop listeners only when this run spawned them. Refuse unowned ones.
-
-    Tests must never stop a server the user started (for example a Pi or
-    Strata session). Unknown listeners are left running and reported.
-    """
+    """Stop listeners only when this run spawned them, and refuse unowned ones by name."""
     owned = {int(pid) for pid in owned_pids}
     targets = [ports] if isinstance(ports, int) else list(ports)
     refused: list[str] = []
@@ -719,11 +711,7 @@ def wait_for_exit(proc: subprocess.Popen[Any]) -> None:
 
 
 def run_console_launcher(launch: Callable[..., subprocess.Popen[Any]]) -> None:
-    """Run one launcher's `launch()` in the merged console terminal and wait for it to exit.
-
-    Every console entry point ends this way: the merged terminal means the server owns the window, and
-    the wait keeps a crash visible instead of letting the window close on it.
-    """
+    """Run one launcher in the merged console terminal and wait, so a crash stays visible."""
     proc = launch(extra_args=sys.argv[1:], mode=ConsoleTerminalLaunchMode.MERGE)
     wait_for_exit(proc)
 
