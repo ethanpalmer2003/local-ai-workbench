@@ -34,7 +34,7 @@ function launchHint(service) {
 
 const GATEWAY_LINKS = {
   koboldcpp: ['Kobold Lite', '/gateway/koboldcpp/'],
-  practice: ['Speech practice', '/gateway/practice/test/'],
+  practice: ['Speech practice', '/practice'],
   sdcpp: ['sd.cpp API', '/gateway/sdcpp/v1/models'],
   llamacpp: ['llama.cpp models', '/gateway/llamacpp/v1/models'],
 };

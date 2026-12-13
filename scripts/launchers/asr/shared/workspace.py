@@ -1,6 +1,7 @@
 """Shared speech-workspace sessions. Backend adapters supply the chat starter."""
 
 import json
+import threading
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
@@ -8,54 +9,29 @@ from scripts.launchers.asr import server
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
 from scripts.launchers.asr.shared.practice_selection import Selection
-from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.runtime.execution_context import execution_context
 
 
-def run_session(
-    args,
-    controls,
-    start_chat,
-    start_image=None,
-    image_mode="on-demand",
-    start_comfyui=None,
-    server_ready=None,
-    port=None,
+def run_session_dispatch(
+    args, controls, start_chat, start_image=None, image_mode="on-demand", start_comfyui=None, server_ready=None
 ) -> bool:
-
+    """Build the runtime and handler for in-process dispatch, then wait until stopped or restarted."""
     runtime = PracticeRuntime(
         controls, start_chat, execution_context(), args.no_tts, start_image, image_mode, start_comfyui
     )
+    stop = threading.Event()
+    handler, sessions = server.make_handler(
+        controls.engine, runtime.chat_url(), runtime.speech_url(), controls, runtime
+    )
     try:
-
-        def on_server(_server):
-            runtime.persist()
-            if server_ready is not None:
-                server_ready(_server)
-            if not args.no_browser:
-                path = {"llama": "/?ui=llama", "test": "/test/", "workspace": "/practice"}[args.ui]
-                if args.ui == "test" and args.test_mode != "all":
-                    path += f"?mode={args.test_mode}"
-                url = f"http://localhost:{cfg.LLAMACPP_PRACTICE.port}{path}"
-                try:
-                    open_browser(url)
-                except OSError as error:
-                    print(f"[FAIL] workspace open failed: {error}", flush=True)
-
-        return bool(
-            server.run_proxy(
-                controls.engine,
-                cfg.LLAMACPP_PRACTICE.host,
-                cfg.LLAMACPP_PRACTICE.port if port is None else port,
-                runtime.chat_url(),
-                runtime.speech_url(),
-                on_server,
-                controls,
-                runtime,
-            )
-        )
+        runtime.persist()
+        if server_ready is not None:
+            server_ready(handler, server.DispatchServer(stop))
+        stop.wait()
     finally:
+        sessions.close()
         runtime.close()
+    return bool(handler.restart_requested)
 
 
 def _saved_engine(requested: str) -> tuple[cfg.AsrStartupEngine, str | None]:

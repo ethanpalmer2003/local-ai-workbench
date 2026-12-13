@@ -222,18 +222,19 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         )
 
 
-def run_proxy(
-    engine: cfg.AsrStartupEngine,
-    host: str,
-    port: int,
-    chat_upstream: str | None = None,
-    speech_upstream: str | None = None,
-    on_server: Callable[[ThreadingHTTPServer], None] | None = None,
-    controls: Selection | None = None,
-    # the route tests pass their own runtime double, so this stays the shape run_proxy itself needs
-    runtime: object | None = None,
-    image_upstream: str | None = None,
-) -> bool:
+class DispatchServer:
+    """Stand-in server for in-process dispatch: shutdown signals the host loop instead of closing a socket."""
+
+    def __init__(self, stop: threading.Event) -> None:
+        self._stop = stop
+        self.server_address = ("127.0.0.1", 0)
+
+    def shutdown(self) -> None:
+        self._stop.set()
+
+
+def make_handler(engine, chat_upstream=None, speech_upstream=None, controls=None, runtime=None, image_upstream=None):
+    """The workspace handler class and its sessions, shared by the socket server and in-process dispatch."""
     sessions = live.Sessions(engine)
     handler = type(
         "Handler",
@@ -248,6 +249,22 @@ def run_proxy(
             "image_upstream": image_upstream,
         },
     )
+    return handler, sessions
+
+
+def run_proxy(
+    engine: cfg.AsrStartupEngine,
+    host: str,
+    port: int,
+    chat_upstream: str | None = None,
+    speech_upstream: str | None = None,
+    on_server: Callable[[ThreadingHTTPServer], None] | None = None,
+    controls: Selection | None = None,
+    # the route tests pass their own runtime double, so this stays the shape run_proxy itself needs
+    runtime: object | None = None,
+    image_upstream: str | None = None,
+) -> bool:
+    handler, sessions = make_handler(engine, chat_upstream, speech_upstream, controls, runtime, image_upstream)
     try:
         serve_proxy(handler, host, port, chat_upstream or selector.backend(engine).url(), "asr", on_server)
     finally:

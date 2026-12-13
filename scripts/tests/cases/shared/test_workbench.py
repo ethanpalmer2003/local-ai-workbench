@@ -191,14 +191,12 @@ class WorkbenchActionTests(unittest.TestCase):
     def test_practice_start_and_stop_host_the_workspace_in_this_process(self):
         done = threading.Event()
 
-        class FakeServer:
-            server_address = ("127.0.0.1", 54321)
-
+        class FakeDispatch:
             def shutdown(self) -> None:
                 done.set()
 
-        def fake_run_session(args, controls, start_chat, **kwargs):
-            kwargs["server_ready"](FakeServer())
+        def fake_run_session_dispatch(args, controls, start_chat, **kwargs):
+            kwargs["server_ready"](object(), FakeDispatch())
             done.wait(timeout=10)
             return False
 
@@ -206,18 +204,16 @@ class WorkbenchActionTests(unittest.TestCase):
 
         try:
             with (
-                patch.object(workspace, "run_session", side_effect=fake_run_session),
+                patch.object(workspace, "run_session_dispatch", side_effect=fake_run_session_dispatch),
                 patch.object(workspace, "saved_controls", return_value=object()),
-                patch.object(actions.launch_util, "port_listening", return_value=False),
-                patch.object(actions, "http_ready", return_value=True),
             ):
                 started = actions.start("practice")
                 self.assertTrue(started["owned"])
                 self.assertEqual(started["actions"], ["start", "stop"])
-                self.assertEqual(actions.practice_port(), 54321)
+                self.assertTrue(actions.practice_hosted())
                 stopped = actions.stop("practice")
                 self.assertFalse(stopped["owned"])
-                self.assertIsNone(actions.practice_port())
+                self.assertFalse(actions.practice_hosted())
         finally:
             if actions._practice_thread is not None and actions._practice_thread.is_alive():
                 actions._stop_practice_thread()
@@ -391,7 +387,6 @@ class WorkbenchServerTests(unittest.TestCase):
             with patch.object(server.requests, "request", return_value=fake) as proxied:
                 response = requests.get(base + "/gateway/sdcpp/v1/models?x=1", timeout=2)
                 missing = requests.get(base + "/gateway/nope/x", timeout=2)
-                practice = requests.get(base + "/gateway/practice/test/", timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -401,9 +396,6 @@ class WorkbenchServerTests(unittest.TestCase):
         called_url = proxied.call_args_list[0].args[1]
         self.assertEqual(called_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['sdcpp'].port}/v1/models?x=1")
         self.assertEqual(missing.status_code, 404)
-        self.assertEqual(practice.status_code, 200)
-        practice_url = proxied.call_args_list[-1].args[1]
-        self.assertEqual(practice_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['practice'].port}/test/")
 
     def test_gateway_down_upstream_reports_the_service_not_running(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
@@ -487,13 +479,14 @@ class WorkbenchServerTests(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
-        self.assertEqual(page.status_code, 200)
-        self.assertEqual(page.text, "alpha-beta")
+        # No workspace is hosted in this test: public speech routes reach dispatch and report not running,
+        # management routes refuse first, and nothing is proxied over a socket.
+        self.assertEqual(page.status_code, 502)
         self.assertEqual(models.status_code, 401)
         self.assertEqual(named.status_code, 401)
-        self.assertEqual(selected.status_code, 200)
+        self.assertEqual(selected.status_code, 502)
         self.assertEqual(other_service.status_code, 401)
-        self.assertEqual(proxied.call_count, 2)
+        self.assertEqual(proxied.call_count, 0)
 
     def test_start_many_route_starts_the_named_services(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)

@@ -8,6 +8,7 @@ import mimetypes
 import os
 import secrets
 import socket
+import threading
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -52,10 +53,7 @@ def _gateway_port(service_id: str) -> int | None:
     endpoint = api.SERVICE_ENDPOINTS.get(service_id)
     if endpoint is None:
         return None
-    # Kobold's gateway port is its Lite UI server. Practice follows its host: the workbench-hosted
-    # workspace on its ephemeral loopback port when running here, else the standalone public port.
-    if service_id == "practice":
-        return actions.practice_port() or endpoint.port
+    # Kobold's gateway port is its Lite UI server. Practice never reaches here: mounted paths dispatch in-process.
     if service_id == "koboldcpp" and endpoint.internal_port is not None:
         return endpoint.internal_port
     return endpoint.port
@@ -75,12 +73,41 @@ PRACTICE_MANAGEMENT_ROUTES = frozenset(
 )
 
 
-def _practice_public(path: str) -> bool:
-    """True when a gateway practice path is speech use rather than settings or management."""
-    rest = path.removeprefix("/gateway/practice")
-    if not path.startswith("/gateway/practice") or (rest and not rest.startswith("/")):
-        return False
-    return ("/" + rest.lstrip("/")) not in PRACTICE_MANAGEMENT_ROUTES
+PRACTICE_PREFIXES = (
+    "/practice",
+    "/test",
+    "/tests/ui/",
+    "/launchers/",
+    "/asr/",
+    "/v1/",
+    "/proxy/",
+    "/workspace/",
+    "/api/extra/",
+)
+
+
+def _practice_mount(path: str) -> str | None:
+    """Workspace path when a request targets the mounted speech surfaces, else None.
+
+    Mounted at their own root paths (and, for older links, under the gateway prefix) so the
+    workspace page's absolute URLs resolve against this origin.
+    """
+    if path.startswith("/gateway/practice"):
+        rest = path.removeprefix("/gateway/practice")
+        if rest and not rest.startswith("/"):
+            return None
+        return rest or "/"
+    pure = path.split("?", 1)[0]
+    if pure == "/" and "ui=llama" in path.split("?", 1)[-1]:
+        return path
+    if pure in ("/llama-ui", "/llama-speech.js", "/health") or pure.startswith(PRACTICE_PREFIXES):
+        return path
+    return None
+
+
+def _practice_public(mount_path: str) -> bool:
+    """True when a mounted practice path is speech use rather than settings or management."""
+    return mount_path.split("?", 1)[0] not in PRACTICE_MANAGEMENT_ROUTES
 
 
 def _speech_names_other_model(body: bytes | None) -> bool:
@@ -141,7 +168,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _gateway_authorized(self, path: str) -> bool:
         """Gateway access: speech use is public, everything else needs the token."""
-        return self._authorized() or _practice_public(path)
+        mount = _practice_mount(path)
+        return self._authorized() or (mount is not None and _practice_public(mount))
 
     def _send_conditional(self, body: bytes, content_type: str, cache_control: str) -> None:
         """Send body with a strong ETag, or an empty 304 when the caller's copy still matches."""
@@ -152,8 +180,21 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         else:
             send_bytes(self, 200, body, content_type, headers=headers)
 
+    def _practice_route(self, method: str) -> bool:
+        """Handle one mounted speech request when the path is speech surface. False when it is not."""
+        mount = _practice_mount(self.path)
+        if mount is None:
+            return False
+        if not self._authorized() and not _practice_public(mount):
+            send_json_error(self, 401, "Workbench token required", "unauthorized")
+            return True
+        self._dispatch_practice(method, mount)
+        return True
+
     def do_GET(self) -> None:
         parsed = urlsplit(self.path)
+        if self._practice_route("GET"):
+            return
         if parsed.path.startswith("/api/"):
             if parsed.path != "/api/health" and not self._authorized():
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
@@ -179,6 +220,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlsplit(self.path)
+        if self._practice_route("POST"):
+            return
         if parsed.path.startswith("/gateway/"):
             if not self._gateway_authorized(parsed.path):
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
@@ -222,15 +265,62 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             message = f"Gateway upstream unavailable: {error}"
         send_json_error(self, 502, message, "bad_gateway")
 
-    def _speech_model_refused(self, service_id: str, method: str, tail: str, body: bytes | None) -> bool:
+    def _speech_model_refused(self, method: str, mount_path: str, body: bytes | None) -> bool:
         """True when an unauthenticated speech request names a model other than the selected practice one."""
         return (
-            service_id == "practice"
-            and method == "POST"
-            and tail == "v1/audio/speech"
+            method == "POST"
+            and mount_path.split("?", 1)[0] == "/v1/audio/speech"
             and not self._authorized()
             and _speech_names_other_model(body)
         )
+
+    def _pump_practice(self, sock: socket.socket) -> None:
+        """Copy one hosted workspace response to the real client socket until it closes."""
+        try:
+            while chunk := sock.recv(65536):
+                self.wfile.write(chunk)
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _practice_raw_request(self, method: str, mount_path: str, body: bytes) -> bytes:
+        """Rebuild the request inside this process for the hosted workspace handler."""
+        headers = [(key, value) for key, value in self.headers.raw_items() if key.lower() != "content-length"]
+        if body:
+            headers.append(("Content-Length", str(len(body))))
+        lines = [
+            f"{method} {mount_path} {self.request_version}",
+            *(f"{key}: {value}" for key, value in headers),
+            "",
+            "",
+        ]
+        return "\r\n".join(lines).encode("iso-8859-1") + body
+
+    def _dispatch_practice(self, method: str, mount_path: str) -> None:
+        """Serve one mounted speech request from the hosted workspace handler, in this process."""
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        body = self.rfile.read(length) if length else b""
+        if self._speech_model_refused(method, mount_path, body):
+            send_json_error(self, 401, "Workbench token required", "unauthorized")
+            return
+        hosted = actions.practice_handler()
+        if hosted is None:
+            send_json_error(self, 502, "practice is not running. Start it from the Services tab.", "bad_gateway")
+            return
+        handler_class, dispatch_server = hosted
+        raw = self._practice_raw_request(method, mount_path, body)
+        client_sock, handler_sock = socket.socketpair()
+        pump = threading.Thread(target=self._pump_practice, args=(client_sock,), daemon=True)
+        pump.start()
+        try:
+            client_sock.sendall(raw)
+            client_sock.shutdown(socket.SHUT_WR)
+            handler_class(handler_sock, ("127.0.0.1", 0), dispatch_server)
+        except (BrokenPipeError, ConnectionResetError, OSError) as error:
+            print(f"[workbench] practice dispatch failed: {error}", flush=True)
+        finally:
+            client_sock.close()
+            pump.join(timeout=30)
 
     def _send_upstream_headers(self, upstream: requests.Response, service_id: str, port: int) -> None:
         """Send upstream headers, rewriting loopback redirects onto the gateway prefix."""
@@ -261,9 +351,6 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length", "0") or 0)
         body = self.rfile.read(length) if length else None
-        if self._speech_model_refused(service_id, method, tail, body):
-            send_json_error(self, 401, "Workbench token required", "unauthorized")
-            return
         headers = {
             key: self.headers[key] for key in ("Content-Type", "Accept", "Authorization") if self.headers.get(key)
         }

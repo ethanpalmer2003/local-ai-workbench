@@ -3,7 +3,6 @@
 import os
 import threading
 from collections.abc import Callable
-from http.server import ThreadingHTTPServer
 from subprocess import Popen
 from types import SimpleNamespace
 from typing import Any
@@ -13,6 +12,7 @@ import requests
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_all, launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.asr.server import DispatchServer
 from scripts.launchers.asr.shared import workspace as speech_workspace
 from scripts.launchers.llamacpp import language_practice
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
@@ -26,7 +26,8 @@ _owned: dict[str, Popen[Any]] = {}
 _state_lock = threading.RLock()
 _action_lock = threading.Lock()
 _practice_thread: threading.Thread | None = None
-_practice_server: Any = None
+_practice_handler: type | None = None
+_practice_dispatch_server: DispatchServer | None = None
 
 SERVICE_ACTIONS = ("start", "stop", "load", "unload")
 
@@ -113,11 +114,12 @@ def snapshot() -> list[dict[str, Any]]:
 
 def _run_practice_workspace() -> None:
     """Host the speech workspace in this process: restart requests loop here instead of exec-ing a new process."""
-    global _practice_server
+    global _practice_dispatch_server, _practice_handler
 
-    def ready(server: ThreadingHTTPServer) -> None:
-        global _practice_server
-        _practice_server = server
+    def ready(handler: type, dispatch_server: DispatchServer) -> None:
+        global _practice_dispatch_server, _practice_handler
+        _practice_handler = handler
+        _practice_dispatch_server = dispatch_server
 
     args = SimpleNamespace(
         no_browser=True,
@@ -130,7 +132,7 @@ def _run_practice_workspace() -> None:
     try:
         controls = speech_workspace.saved_controls()
         while True:
-            restart = speech_workspace.run_session(
+            restart = speech_workspace.run_session_dispatch(
                 args,
                 controls,
                 language_practice.start_chat,
@@ -138,7 +140,6 @@ def _run_practice_workspace() -> None:
                 image_mode=args.image_mode,
                 start_comfyui=language_practice.start_comfyui,
                 server_ready=ready,
-                port=0,
             )
             if not restart:
                 return
@@ -147,17 +148,21 @@ def _run_practice_workspace() -> None:
         print(f"[FAIL] speech workspace thread exited: {error}", flush=True)
 
 
-def practice_port() -> int | None:
-    """Ephemeral loopback port of the hosted speech workspace, or None when it is not hosted here."""
-    if _practice_thread is None or not _practice_thread.is_alive() or _practice_server is None:
-        return None
-    try:
-        return int(_practice_server.server_address[1])
-    except (AttributeError, IndexError, TypeError, ValueError):
-        return None
+def practice_hosted() -> bool:
+    """Whether the speech workspace handler is hosted in this process."""
+    return _practice_thread is not None and _practice_thread.is_alive() and _practice_handler is not None
 
 
-api.register_practice_port_provider(practice_port)
+def practice_handler() -> tuple[type, DispatchServer] | None:
+    """The hosted speech workspace handler and its dispatch server, or None when not hosted."""
+    if not practice_hosted():
+        return None
+    if _practice_handler is None or _practice_dispatch_server is None:
+        return None
+    return _practice_handler, _practice_dispatch_server
+
+
+api.register_practice_hosted_provider(practice_hosted)
 
 
 def _start_practice() -> dict[str, Any]:
@@ -165,16 +170,11 @@ def _start_practice() -> dict[str, Any]:
     with _state_lock:
         if _practice_thread is not None and _practice_thread.is_alive():
             return _state("practice")
-        if launch_util.port_listening(cfg.LLAMACPP_PRACTICE.port):
-            raise RuntimeError(
-                f"Speech practice is already listening on port {cfg.LLAMACPP_PRACTICE.port}; "
-                "it was not started by the workbench and is left alone"
-            )
         _practice_thread = threading.Thread(target=_run_practice_workspace, name="speech-workspace", daemon=True)
         _practice_thread.start()
     try:
         wait_ready(
-            lambda: practice_port() is not None and http_ready(f"http://127.0.0.1:{practice_port()}/", strict=True),
+            practice_hosted,
             120,
             label="Speech Workspace",
             interval=0.5,
@@ -191,12 +191,13 @@ def _start_practice() -> dict[str, Any]:
 
 
 def _stop_practice_thread() -> None:
-    global _practice_thread, _practice_server
-    thread, server = _practice_thread, _practice_server
+    global _practice_dispatch_server, _practice_handler, _practice_thread
+    thread, dispatch_server = _practice_thread, _practice_dispatch_server
     _practice_thread = None
-    _practice_server = None
-    if server is not None:
-        server.shutdown()
+    _practice_handler = None
+    _practice_dispatch_server = None
+    if dispatch_server is not None:
+        dispatch_server.shutdown()
     if thread is not None:
         thread.join(timeout=30)
 

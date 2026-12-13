@@ -414,13 +414,13 @@ class PracticeTests(unittest.TestCase):
 
         with (
             patch.object(practice, "saved_controls", return_value=object()) as controls,
-            patch.object(practice, "run_session", return_value=False) as run,
+            patch.object(practice, "run_session_dispatch", return_value=False) as run,
             patch.object(actions.language_practice, "start_chat") as chat,
         ):
             actions._run_practice_workspace()
         chat.assert_not_called()
         run.assert_called_once()
-        self.assertEqual(run.call_args.kwargs["port"], 0)
+        self.assertNotIn("port", run.call_args.kwargs)
         controls.assert_called_once_with()
 
     def test_cohere_resident_upload_sets_native_model_identifier(self):
