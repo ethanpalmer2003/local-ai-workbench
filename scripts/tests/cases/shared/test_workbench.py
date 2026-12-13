@@ -325,6 +325,22 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(called_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['sdcpp'].port}/v1/models?x=1")
         self.assertEqual(missing.status_code, 404)
 
+    def test_gateway_down_upstream_reports_the_service_not_running(self):
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            with patch.object(server.requests, "request", side_effect=requests.ConnectionError("refused")):
+                response = requests.get(base + "/gateway/practice/test/", timeout=2)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("practice is not running", response.text)
+        self.assertIn("Services tab", response.text)
+
     def test_a_lan_bind_gates_the_shell_and_exchanges_the_token_for_a_cookie(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
         httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)

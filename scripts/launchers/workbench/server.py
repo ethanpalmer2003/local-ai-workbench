@@ -182,6 +182,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         except (RuntimeError, OSError, TimeoutError) as error:
             send_json_error(self, 409, str(error), "action_error")
 
+    def _proxy_unavailable(self, service_id: str, port: int, error: requests.RequestException) -> None:
+        """Report a failed upstream call: a refused connection names the down service, anything else stays raw."""
+        if isinstance(error, requests.ConnectionError):
+            message = (
+                f"{service_id} is not running (loopback port {port} refused the connection). "
+                "Start it from the Services tab."
+            )
+        else:
+            message = f"Gateway upstream unavailable: {error}"
+        send_json_error(self, 502, message, "bad_gateway")
+
     def _proxy(self, method: str, raw_path: str, query: str) -> None:
         """Forward one request to a loopback backend behind the gateway token gate.
 
@@ -206,7 +217,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         try:
             upstream = requests.request(method, url, data=body, headers=headers, stream=True, timeout=120)
         except requests.RequestException as error:
-            send_json_error(self, 502, f"Gateway upstream unavailable: {error}", "bad_gateway")
+            self._proxy_unavailable(service_id, port, error)
             return
         self.send_response(upstream.status_code)
         for key, value in upstream.headers.items():
