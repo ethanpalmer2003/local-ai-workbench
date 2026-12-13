@@ -431,6 +431,8 @@ def _print_is_untagged(call: ast.Call, table_names: set[str]) -> bool:
             return False
         if not first.values or not isinstance(first.values[0], ast.Constant):
             return True
+        if not isinstance(first.values[0].value, str):
+            return True
         text = first.values[0].value
     else:
         return False
