@@ -18,7 +18,9 @@ from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.runtime.execution_context import execution_context
 
 
-def run_session(args, controls, start_chat, start_image=None, image_mode="on-demand", start_comfyui=None) -> bool:
+def run_session(
+    args, controls, start_chat, start_image=None, image_mode="on-demand", start_comfyui=None, server_ready=None
+) -> bool:
 
     runtime = PracticeRuntime(
         controls, start_chat, execution_context(), args.no_tts, start_image, image_mode, start_comfyui
@@ -27,6 +29,8 @@ def run_session(args, controls, start_chat, start_image=None, image_mode="on-dem
 
         def on_server(_server):
             runtime.persist()
+            if server_ready is not None:
+                server_ready(_server)
             if not args.no_browser:
                 path = {"llama": "/?ui=llama", "test": "/test/", "workspace": "/practice"}[args.ui]
                 if args.ui == "test" and args.test_mode != "all":
@@ -61,6 +65,18 @@ def _saved_engine(requested: str) -> tuple[cfg.AsrStartupEngine, str | None]:
         engine = cfg.ASR_SERVICE.engine
         note = f"Saved asr selection '{requested}' is no longer a transcription engine. Using default '{engine.value}'."
         return engine, note
+
+
+def saved_controls(requested: str | None = None) -> Selection:
+    """The persisted selection refreshed against current engines. Shared by the module entry and workbench host."""
+    state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
+    saved = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}
+    engine, engine_error = _saved_engine(requested or saved.get("asr", cfg.ASR_SERVICE.engine.value))
+    controls = Selection(engine, saved.get("tts"), saved.get("llm"))
+    if engine_error:
+        controls.error = f"{controls.error}; {engine_error}" if controls.error else engine_error
+    practice_models.active_tts_id = controls.tts
+    return controls
 
 
 def main(start_chat, start_image=None, start_comfyui=None) -> None:
@@ -108,14 +124,7 @@ def main(start_chat, start_image=None, start_comfyui=None) -> None:
             open_browser(f"http://localhost:{cfg.LLAMACPP_PRACTICE.port}{path}")
         return
     launch_util.prepare_service_port(cfg.LLAMACPP_PRACTICE.port, "speech workspace")
-    state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
-    saved = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}
-    requested = args.transcription_engine or saved.get("asr", cfg.ASR_SERVICE.engine.value)
-    engine, engine_error = _saved_engine(requested)
-    controls = Selection(engine, saved.get("tts"), saved.get("llm"))
-    if engine_error:
-        controls.error = f"{controls.error}; {engine_error}" if controls.error else engine_error
-    practice_models.active_tts_id = controls.tts
+    controls = saved_controls(args.transcription_engine)
     try:
         restart = run_session(
             args, controls, start_chat, start_image, args.image_mode or cfg.LANGUAGE_PRACTICE.image, start_comfyui

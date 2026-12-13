@@ -1,8 +1,11 @@
 """Explicit workbench actions: owned service start/stop and per-service model load/unload."""
 
+import os
 import threading
 from collections.abc import Callable
+from http.server import ThreadingHTTPServer
 from subprocess import Popen
+from types import SimpleNamespace
 from typing import Any
 
 import requests
@@ -10,6 +13,8 @@ import requests
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_all, launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.asr.shared import workspace as speech_workspace
+from scripts.launchers.llamacpp import language_practice
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.workbench import api
@@ -20,11 +25,15 @@ from scripts.shared.wait import http_ready, wait_ready
 _owned: dict[str, Popen[Any]] = {}
 _state_lock = threading.RLock()
 _action_lock = threading.Lock()
+_practice_thread: threading.Thread | None = None
+_practice_server: Any = None
 
 SERVICE_ACTIONS = ("start", "stop", "load", "unload")
 
 
 def _managed(service_id: str) -> tuple[str, Callable[[], Any]]:
+    if service_id == "practice":
+        return "Speech Workspace", lambda: None
     launches = launch_all.service_launches(include_disabled=True)
     if service_id not in launches:
         raise ValueError(f"{service_id} is not started by the stack launcher")
@@ -74,6 +83,15 @@ MODEL_ACTIONS: dict[str, tuple[Callable[[], None], Callable[[], None]]] = {
 
 
 def _state(service_id: str) -> dict[str, Any]:
+    if service_id == "practice":
+        owned = _practice_thread is not None and _practice_thread.is_alive()
+        return {
+            "id": "practice",
+            "title": "Speech Workspace",
+            "owned": owned,
+            "pid": os.getpid() if owned else None,
+            "actions": ["start", "stop"],
+        }
     title, _launch = _managed(service_id)
     with _state_lock:
         process = _owned.get(service_id)
@@ -88,10 +106,97 @@ def _state(service_id: str) -> dict[str, Any]:
 
 
 def snapshot() -> list[dict[str, Any]]:
-    return [_state(service_id) for service_id in launch_all.service_launches(include_disabled=True)]
+    return [_state(service_id) for service_id in launch_all.service_launches(include_disabled=True)] + [
+        _state("practice")
+    ]
+
+
+def _run_practice_workspace() -> None:
+    """Host the speech workspace in this process: restart requests loop here instead of exec-ing a new process."""
+    global _practice_server
+
+    def ready(server: ThreadingHTTPServer) -> None:
+        global _practice_server
+        _practice_server = server
+
+    args = SimpleNamespace(
+        no_browser=True,
+        no_tts=False,
+        image_mode=cfg.LANGUAGE_PRACTICE.image,
+        transcription_engine=None,
+        ui="workspace",
+        test_mode="all",
+    )
+    try:
+        controls = speech_workspace.saved_controls()
+        while True:
+            restart = speech_workspace.run_session(
+                args,
+                controls,
+                language_practice.start_chat,
+                start_image=language_practice.start_image,
+                image_mode=args.image_mode,
+                start_comfyui=language_practice.start_comfyui,
+                server_ready=ready,
+            )
+            if not restart:
+                return
+            controls = speech_workspace.saved_controls()
+    except Exception as error:
+        print(f"[FAIL] speech workspace thread exited: {error}", flush=True)
+
+
+def _start_practice() -> dict[str, Any]:
+    global _practice_thread
+    with _state_lock:
+        if _practice_thread is not None and _practice_thread.is_alive():
+            return _state("practice")
+        if launch_util.port_listening(cfg.LLAMACPP_PRACTICE.port):
+            raise RuntimeError(
+                f"Speech practice is already listening on port {cfg.LLAMACPP_PRACTICE.port}; "
+                "it was not started by the workbench and is left alone"
+            )
+        _practice_thread = threading.Thread(target=_run_practice_workspace, name="speech-workspace", daemon=True)
+        _practice_thread.start()
+    try:
+        wait_ready(
+            lambda: http_ready(api.service_endpoint("practice"), strict=True),
+            120,
+            label="Speech Workspace",
+            interval=0.5,
+            fail=lambda: (
+                None
+                if _practice_thread is not None and _practice_thread.is_alive()
+                else "Speech Workspace thread exited during startup"
+            ),
+        )
+    except BaseException:
+        _stop_practice_thread()
+        raise
+    return _state("practice")
+
+
+def _stop_practice_thread() -> None:
+    global _practice_thread, _practice_server
+    thread, server = _practice_thread, _practice_server
+    _practice_thread = None
+    _practice_server = None
+    if server is not None:
+        server.shutdown()
+    if thread is not None:
+        thread.join(timeout=30)
+
+
+def _stop_practice() -> dict[str, Any]:
+    if _practice_thread is None or not _practice_thread.is_alive():
+        raise RuntimeError("practice is not owned by the workbench; it was left running")
+    _stop_practice_thread()
+    return _state("practice")
 
 
 def start(service_id: str) -> dict[str, Any]:
+    if service_id == "practice":
+        return _start_practice()
     title, launch = _managed(service_id)
     endpoint = api.SERVICE_ENDPOINTS[service_id]
     with _state_lock:
@@ -144,6 +249,8 @@ def _unload_quietly(service_id: str) -> None:
 
 
 def stop(service_id: str) -> dict[str, Any]:
+    if service_id == "practice":
+        return _stop_practice()
     _managed(service_id)
     with _state_lock:
         process = _owned.get(service_id)

@@ -188,6 +188,36 @@ class WorkbenchActionTests(unittest.TestCase):
         ):
             actions.start("sdcpp")
 
+    def test_practice_start_and_stop_host_the_workspace_in_this_process(self):
+        done = threading.Event()
+
+        class FakeServer:
+            def shutdown(self) -> None:
+                done.set()
+
+        def fake_run_session(args, controls, start_chat, **kwargs):
+            kwargs["server_ready"](FakeServer())
+            done.wait(timeout=10)
+            return False
+
+        from scripts.launchers.asr.shared import workspace
+
+        try:
+            with (
+                patch.object(workspace, "run_session", side_effect=fake_run_session),
+                patch.object(workspace, "saved_controls", return_value=object()),
+                patch.object(actions.launch_util, "port_listening", return_value=False),
+                patch.object(actions, "http_ready", return_value=True),
+            ):
+                started = actions.start("practice")
+                self.assertTrue(started["owned"])
+                self.assertEqual(started["actions"], ["start", "stop"])
+                stopped = actions.stop("practice")
+                self.assertFalse(stopped["owned"])
+        finally:
+            if actions._practice_thread is not None and actions._practice_thread.is_alive():
+                actions._stop_practice_thread()
+
     def test_stop_refuses_a_process_it_does_not_own(self):
         with (
             patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", lambda: None)}),
