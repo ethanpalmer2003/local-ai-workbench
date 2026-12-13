@@ -52,7 +52,9 @@ def _gateway_port(service_id: str) -> int | None:
     endpoint = api.SERVICE_ENDPOINTS.get(service_id)
     if endpoint is None:
         return None
-    if service_id in ("koboldcpp", "practice") and endpoint.internal_port is not None:
+    # Kobold's gateway port is its Lite UI server. The speech workspace itself binds the public practice port
+    # and relays chat to its own internal backend, so practice keeps the public port here.
+    if service_id == "koboldcpp" and endpoint.internal_port is not None:
         return endpoint.internal_port
     return endpoint.port
 

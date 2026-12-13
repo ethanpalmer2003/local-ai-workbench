@@ -357,15 +357,19 @@ class WorkbenchServerTests(unittest.TestCase):
             with patch.object(server.requests, "request", return_value=fake) as proxied:
                 response = requests.get(base + "/gateway/sdcpp/v1/models?x=1", timeout=2)
                 missing = requests.get(base + "/gateway/nope/x", timeout=2)
+                practice = requests.get(base + "/gateway/practice/test/", timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.text, "alpha-beta")
-        called_url = proxied.call_args.args[1]
+        called_url = proxied.call_args_list[0].args[1]
         self.assertEqual(called_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['sdcpp'].port}/v1/models?x=1")
         self.assertEqual(missing.status_code, 404)
+        self.assertEqual(practice.status_code, 200)
+        practice_url = proxied.call_args_list[-1].args[1]
+        self.assertEqual(practice_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['practice'].port}/test/")
 
     def test_gateway_down_upstream_reports_the_service_not_running(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
