@@ -32,6 +32,18 @@ function launchHint(service) {
     : el('span', { class: 'muted', text: 'Start here' });
 }
 
+const GATEWAY_LINKS = {
+  koboldcpp: ['Kobold Lite', '/gateway/koboldcpp/'],
+  practice: ['Speech practice', '/gateway/practice/test/'],
+  sdcpp: ['sd.cpp API', '/gateway/sdcpp/v1/models'],
+  llamacpp: ['llama.cpp models', '/gateway/llamacpp/v1/models'],
+};
+
+function gatewayCell(service) {
+  const link = GATEWAY_LINKS[service.id];
+  return link ? el('a', { href: link[1], text: link[0] }) : el('span', { class: 'muted', text: '-' });
+}
+
 export async function render(container) {
   const host = el('div');
   const configHost = el('div');
@@ -126,13 +138,14 @@ export async function render(container) {
     );
     configHost.replaceChildren(
       table(
-        ['Service', 'Role', 'Port', 'Internal', 'Load'],
+        ['Service', 'Role', 'Port', 'Internal', 'Load', 'Gateway'],
         services.map((service) => [
           service.label,
           service.role,
           String(service.port),
           service.internal_port === null ? '-' : String(service.internal_port),
           launchHint(service),
+          gatewayCell(service),
         ]),
       ),
     );
@@ -149,19 +162,6 @@ export async function render(container) {
       card(
         'Configuration',
         configHost,
-      ),
-      card(
-        'Phone gateway',
-        el(
-          'div',
-          { class: 'grid' },
-          ...[
-            ['Kobold Lite', '/gateway/koboldcpp/'],
-            ['Speech practice', '/gateway/practice/test/'],
-            ['sd.cpp API', '/gateway/sdcpp/v1/models'],
-            ['llama.cpp models', '/gateway/llamacpp/v1/models'],
-          ].map(([label, href]) => el('a', { class: 'command', href, text: label })),
-        ),
       ),
       card(
         'Not managed here',
