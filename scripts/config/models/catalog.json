@@ -376,7 +376,6 @@
       "notes": "Unsloth dynamic IQ3_XXS of Inkling-2-Mini (Thinking Machines, 26B MoE, 24 blocks with a three-pass looped core); this is the Mainline_Support copy, because the repository root file stores 24 blocks. Mainline build 12602 loaded it without usable chat content; b12651 runs it, at a 30.3 s median over the three local coding tasks against Unsloth b12649's 40.8. The GGUF declares temperature 1.0, top-p 1.0, top-k 0 and min-p 0.0.",
       "sha256": "fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657",
       "roles": [
-        "chat",
         "coding"
       ],
       "source_page": null
@@ -390,7 +389,9 @@
       "in_use": true,
       "notes": "Unsloth dynamic IQ4_XS of Qwen4-35B-A3B. The main shard is 20.5 GB of IQ4 experts and dense tensors. Shard 2 is the shared 21.76 GB Q8_0 per-layer token embedding from Unsloth's UD-Q8_K_XL pack, not this pack's 11.5 GB IQ4_NL table, so both engines read one Q8 table. On gfx1101 this quant decodes 2x the Q4_K_XL pack: llama.cpp 45.7/45.6 tok/s at 32K/128K and Strata 70.4/69.1.",
       "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
-      "roles": [],
+      "roles": [
+        "coding"
+      ],
       "source_page": null
     },
     {
@@ -402,7 +403,9 @@
       "in_use": true,
       "notes": "The shared per-layer token embedding for Qwen4-35B-A3B: the 21.76 GB Q8_0 table from Unsloth's UD-Q8_K_XL pack, kept as the second shard of the IQ4_XS split so llama.cpp and Strata read one Q8 table. The file keeps the IQ4_XS shard name because llama.cpp resolves split siblings by name.",
       "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
-      "roles": [],
+      "roles": [
+        "coding"
+      ],
       "source_page": null
     },
     {
@@ -542,7 +545,9 @@
       "in_use": true,
       "notes": "Trial exception to the Unsloth-only rule, at user request 2026-12-12. Swift fine-tune of Qwen4-35B-A3B in ISTA GSQ-RCO IQ3_S allocation (3.50 bpw mixed precision; Strata offers this build on HIP). Shard 1 only: it reuses the shared Q8_0 PLE table (the UD-IQ4_XS shard 2 entry) instead of the bundled 40.96 GB BF16 n-gram shard, in llama.cpp via --ple or a shard-2 symlink and in Strata via --ple-gguf.",
       "sha256": "b1e11fac9c155611f1815ef5e7c1e5fc375a7864184326e544e711fa6b310de3",
-      "roles": [],
+      "roles": [
+        "coding"
+      ],
       "source_page": null
     }
   ]

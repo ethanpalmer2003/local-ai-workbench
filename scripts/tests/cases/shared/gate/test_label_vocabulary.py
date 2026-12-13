@@ -96,7 +96,12 @@ class LabelVocabularyTests(unittest.TestCase):
         )
         self.assertEqual(
             {row.label for row in models.MODELS if "coding" in row.roles},
-            {"llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"},
+            {
+                "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS",
+                "strata/Qwen4-35B-A3B-UD-IQ4_XS",
+                "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",
+                "strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S",
+            },
         )
 
     def test_delivery_and_speech_classes_keep_their_full_vocabulary(self):
