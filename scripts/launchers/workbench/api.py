@@ -54,7 +54,7 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "practice": ServiceEndpoint(
         "Speech practice", "page", cfg.LLAMACPP_PRACTICE.port, None, cfg.LLAMACPP_PRACTICE.internal_port
     ),
-    "strata": ServiceEndpoint("Strata", "chat", cfg.STRATA_SERVICE.port, "strata"),
+    "strata": ServiceEndpoint("Strata", "coding", cfg.STRATA_SERVICE.port, "strata"),
 }
 
 
