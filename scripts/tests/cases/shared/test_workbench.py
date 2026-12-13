@@ -282,6 +282,11 @@ class WorkbenchActionTests(unittest.TestCase):
 
 
 class WorkbenchServerTests(unittest.TestCase):
+    def test_practice_mount_covers_native_ui_assets(self):
+        self.assertEqual(server._practice_mount("/manifest.webmanifest"), "/manifest.webmanifest")
+        self.assertEqual(server._practice_mount("/?ui=llama"), "/?ui=llama")
+        self.assertIsNone(server._practice_mount("/no-such-workspace-asset.xyz"))
+
     def test_asset_path_stays_inside_the_ui_folder(self):
         self.assertIsNotNone(server._asset_path("/"))
         self.assertIsNone(server._asset_path("/../api.py"))

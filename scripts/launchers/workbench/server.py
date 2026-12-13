@@ -13,7 +13,7 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import requests
 
@@ -101,6 +101,11 @@ def _practice_mount(path: str) -> str | None:
     if pure == "/" and "ui=llama" in path.split("?", 1)[-1]:
         return path
     if pure in ("/llama-ui", "/llama-speech.js", "/health") or pure.startswith(PRACTICE_PREFIXES):
+        return path
+    # The native Llama UI loads its bundle from relative asset paths the workspace handler serves itself.
+    ui_dir = project_cfg.LLAMACPP_SPEECH_UI_DIR.resolve()
+    asset = (ui_dir / unquote(pure).lstrip("/")).resolve()
+    if asset.is_relative_to(ui_dir) and asset.is_file():
         return path
     return None
 
