@@ -30,7 +30,7 @@ async function render(name = currentView()) {
 
 async function refreshConnection() {
   try {
-    await api.status();
+    await api.health();
     connection.textContent = 'connected';
     connection.dataset.tone = 'success';
   } catch (error) {

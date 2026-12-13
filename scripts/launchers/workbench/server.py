@@ -72,10 +72,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         bound_host = cast(tuple[str, int], self.server.server_address)[0]
         if bound_host in LOOPBACK:
             return True
-        header = self.headers.get("X-Workbench-Token", "")
+        header = self.headers.get("X-Workbench-Token", "").strip()
         cookie = next(
             (
-                part.strip().split("=", 1)[1]
+                part.strip().split("=", 1)[1].strip()
                 for part in self.headers.get("Cookie", "").split(";")
                 if part.strip().startswith("wb_token=")
             ),

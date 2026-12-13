@@ -1,9 +1,38 @@
 /** Fetch helpers for the workbench API. On a token-gated LAN bind, a 401 asks once for the
- * workbench token (from the token file on the PC) and retries with it stored locally. */
+ * workbench token (from data/.env on the PC) and retries with it stored locally. Concurrent
+ * 401s share the single prompt instead of stacking dialogs. */
+
+function storedToken() {
+  try {
+    return localStorage.getItem('workbench-token') ?? '';
+  } catch {
+    return '';
+  }
+}
 
 function tokenHeaders() {
-  const token = localStorage.getItem('workbench-token');
+  const token = storedToken().trim();
   return token ? { 'X-Workbench-Token': token } : {};
+}
+
+let asking = null;
+
+async function askToken() {
+  if (!asking) {
+    asking = (async () => {
+      const token = (prompt('Workbench token (WORKBENCH_TOKEN in data/.env on the PC):') ?? '').trim();
+      if (token) {
+        try {
+          localStorage.setItem('workbench-token', token);
+        } catch {
+          // storage unavailable: the retry below still carries this entry's token via tokenHeaders
+        }
+      }
+      asking = null;
+      return token;
+    })();
+  }
+  return asking;
 }
 
 async function request(path, options = {}) {
@@ -14,11 +43,8 @@ async function request(path, options = {}) {
     });
   let response = await send();
   if (response.status === 401) {
-    const token = prompt('Workbench token (the token file printed at server startup):');
-    if (token) {
-      localStorage.setItem('workbench-token', token);
-      response = await send();
-    }
+    const token = await askToken();
+    if (token) response = await send();
   }
   if (!response.ok) {
     const text = await response.text();
@@ -40,6 +66,7 @@ function postJson(path, payload) {
 }
 
 export const api = {
+  health: () => getJson('/api/health'),
   status: () => getJson('/api/status'),
   models: () => getJson('/api/models'),
   services: () => getJson('/api/services'),
