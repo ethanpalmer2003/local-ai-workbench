@@ -27,7 +27,7 @@ from scripts.launchers import launcher_config as cfg
 from scripts.tests.cases.probes.llamacpp import hrx_update_validation
 from scripts.tests.shared.paths import RunPaths
 
-HRX_ROOT = project_cfg.FRAMEWORKS_DIR / "llamacpp" / "additions" / "hrx"
+HRX_ROOT = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
 # the Linux prebuilt route: upstream HRX is developed on Linux and publishes nightly tarballs
 #   from the fork, flat layout with bundled ROCm libraries. The source chain below stays Windows-only
 PREBUILT_REPO = "AMD-Ecosystem/llama.cpp"

@@ -11,7 +11,7 @@ from unittest.mock import patch
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui import verify_node
 
-TRACKED_NODE = project_cfg.CONFIG_DIR / "comfyui" / "ltx_prompt_cache.py"
+TRACKED_NODE = project_cfg.component("comfyui").config_dir / "ltx_prompt_cache.py"
 
 
 def node_class(**overrides: object) -> type:

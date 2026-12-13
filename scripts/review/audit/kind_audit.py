@@ -130,7 +130,7 @@ def scan() -> list[str]:
     """Every mismatch line across the test and benchmark trees, plus dangling matrix subjects."""
     found: list[str] = []
     roots = (
-        (project_cfg.SCRIPTS_DIR / "tests" / "cases", project_cfg.SCRIPTS_DIR),
+        (project_cfg.TEST_CASES_DIR, project_cfg.SCRIPTS_DIR),
         (project_cfg.SCRIPTS_DIR / "benchmarks", project_cfg.SCRIPTS_DIR),
     )
     for root, scripts_root in roots:

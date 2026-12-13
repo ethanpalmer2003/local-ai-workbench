@@ -74,7 +74,7 @@ class PruneGroupTests(unittest.TestCase):
 
 class CaseRoutingTests(unittest.TestCase):
     def test_only_probes_keep_permanent_test_evidence(self):
-        probes = CasePaths(str(project_cfg.TEST_CASES_DIR / "probes" / "live_probe.py"))
+        probes = CasePaths(str(project_cfg.TEST_CASES_DIR / "probes/live_probe.py"))
         self.assertFalse(probes.frequent)
         self.assertEqual(probes._root, project_cfg.TEST_OUTPUT_DIR)
 
@@ -83,7 +83,7 @@ class CaseRoutingTests(unittest.TestCase):
             with self.subTest(category=category):
                 case = CasePaths(str(project_cfg.TEST_CASES_DIR / category / "some_case.py"))
                 self.assertTrue(case.frequent)
-                self.assertEqual(case._root, project_cfg.STATE_DIR / "temp" / "runs")
+                self.assertEqual(case._root, project_cfg.TEMP_RUNS_DIR)
 
 
 if __name__ == "__main__":

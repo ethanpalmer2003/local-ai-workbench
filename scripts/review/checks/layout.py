@@ -351,7 +351,7 @@ def policy_limit_issues() -> list[str]:
     """The documented complexity limit must match the configured one."""
     payload = tomllib.loads((project_cfg.BASE_DIR / "pyproject.toml").read_text(encoding="utf-8"))
     limit = payload.get("tool", {}).get("ruff", {}).get("lint", {}).get("mccabe", {}).get("max-complexity")
-    rules = (project_cfg.BASE_DIR / ".agents" / "CODE.md").read_text(encoding="utf-8-sig")
+    rules = (project_cfg.AGENTS_DIR / "CODE.md").read_text(encoding="utf-8-sig")
     stated = re.search(r"[Mm]cCabe[^.\n]{0,20}?(\d+)", rules)
     if limit is None:
         return ["pyproject.toml has no McCabe limit"]

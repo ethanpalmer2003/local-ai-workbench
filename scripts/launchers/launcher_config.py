@@ -15,6 +15,7 @@ from scripts.launchers.coding_agent.clients import (
 from scripts.launchers.launcher_base import (
     _BUILD_OVERRIDES,
     AUDIOCPP_SERVER_ARGS,
+    COMFYUI_PORT,
     EMBEDDINGS_SERVER,
     LAUNCH,
     LLAMACPP_ACTIVE_CODING_AGENT_PROFILE,
@@ -146,6 +147,7 @@ __all__ = (
     "AUDIOCPP_PROXY_MODEL_PRESETS",
     "AUDIOCPP_MODEL_REFERENCE_LIMITS",
     "AUDIOCPP_SERVER_ARGS",
+    "COMFYUI_PORT",
     "AUDIOCPP_SERVICE",
     "AUDIOCPP_VAD",
     "AsrStartupEngine",

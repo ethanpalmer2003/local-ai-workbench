@@ -4,14 +4,13 @@
 config-owned path is how the same move had to be repeated across five files: the write stayed correct
 until the owner changed, then silently kept writing the old place. The check reads joined path literals
 (`root / "scripts" / "state"`) as well as plain and Windows-spelled strings, so both separators fail.
-It also refuses segmented joins off a config root (`SCRIPTS_DIR / "review" / "lists" / "x.json"`) past
-a reviewed per-file baseline, so a folder rename touches the config module instead of every consumer.
+It also refuses segmented joins off a config root (`SCRIPTS_DIR / "review" / "lists" / "x.json"`),
+so a folder rename touches the config module instead of every consumer.
 Test cases are scanned like any other file, except the named scenario subjects whose literals are inputs.
 """
 
 import argparse
 import ast
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -169,21 +168,10 @@ def segmented_joins(tree: ast.AST) -> list[tuple[str, int]]:
     return found
 
 
-def load_segmented_baseline() -> dict[str, int]:
-    """Accepted segmented-join counts per file. A file may keep its count and may not grow it."""
-    path = project_cfg.SEGMENTED_JOINS_BASELINE
-    if not path.is_file():
-        return {}
-    return dict(json.loads(path.read_text(encoding="utf-8")).get("files", {}))
-
-
-def _segmented_lines(
-    relative: str, tree: ast.AST, reported: set[int], baseline: dict[str, int] | None = None
-) -> list[Finding]:
-    """Segmented joins past the file's reviewed baseline count, one finding per excess join."""
-    accepted = (load_segmented_baseline() if baseline is None else baseline).get(relative, 0)
+def _segmented_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Finding]:
+    """Segmented joins off a config root, one finding per join."""
     found = []
-    for joined, line in segmented_joins(tree)[accepted:]:
+    for joined, line in segmented_joins(tree):
         if line in reported:
             continue
         found.append(
@@ -206,31 +194,9 @@ def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Find
     return found
 
 
-def _segmented_counts() -> dict[str, int]:
-    """Segmented joins per file over the same scanned set `findings` walks."""
-    counts: dict[str, int] = {}
-    for path in maintained_files() + _code_files():
-        if path.suffix.lower() != ".py":
-            continue
-        relative = _relative(path)
-        if relative in OWNERS or relative in ALLOWED or relative in TEST_SUBJECTS:
-            continue
-        if path.name in {"project_config.py", "hardcoded_paths.py"} or relative.startswith(EVIDENCE_PREFIXES):
-            continue
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
-        except (OSError, SyntaxError):
-            continue
-        joins = segmented_joins(tree)
-        if joins:
-            counts[relative] = len(joins)
-    return counts
-
-
 def findings(paths: list[Path] | None = None) -> list[Finding]:
     """Every hand-spelled config-owned or machine path outside its owner."""
     checked: list[Finding] = []
-    segmented_baseline = load_segmented_baseline()
     for path in maintained_files() + _code_files() if paths is None else paths:
         if path.suffix.lower() not in {".py", ".toml", ".yml", ".yaml", ".bat", ".json", *CODE_SUFFIXES}:
             continue
@@ -256,7 +222,7 @@ def findings(paths: list[Path] | None = None) -> list[Finding]:
             owned = _literal_lines(relative, tree)
             reported = {item.line for item in owned}
             checked.extend(_joined_lines(relative, tree, reported))
-            checked.extend(_segmented_lines(relative, tree, reported, segmented_baseline))
+            checked.extend(_segmented_lines(relative, tree, reported))
         else:
             owned, reported = _owned_lines(relative, text)
         checked.extend(owned)
@@ -297,19 +263,7 @@ def _owned_lines(relative: str, text: str) -> tuple[list[Finding], set[int]]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--update-segmented",
-        action="store_true",
-        help="accept today's segmented-join counts into the reviewed baseline",
-    )
-    args = parser.parse_args(argv)
-    if args.update_segmented:
-        counts = _segmented_counts()
-        project_cfg.SEGMENTED_JOINS_BASELINE.write_text(
-            json.dumps({"files": dict(sorted(counts.items()))}, indent=1) + "\n", encoding="utf-8"
-        )
-        print(f"[OK] accepted {len(counts)} file(s), {sum(counts.values())} segmented join(s) into the baseline")
-        return 0
+    _ = parser.parse_args(argv)
     problems = findings()
     for finding in problems:
         print(f"[FAIL] {finding.path}:{finding.line}: {finding.detail}")

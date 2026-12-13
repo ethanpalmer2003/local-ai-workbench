@@ -12,7 +12,7 @@ from scripts.config.models import model_languages
 from scripts.launchers import launcher_config as cfg
 from scripts.shared.generated_page import publish
 
-OUTPUT = project_cfg.CONFIG_DIR / "notes" / "GENERATED-LANGUAGE-MATRIX.md"
+OUTPUT = project_cfg.GENERATED_LANGUAGE_MATRIX_PAGE
 HEADER = "| Model | Stage | " + " | ".join(cfg.PRACTICE_LANGUAGES) + " | Declared | Tiers |"
 HEADER_RULE = "| --- | --- | " + " | ".join(":-:" for _ in cfg.PRACTICE_LANGUAGES) + " | ---: | --- |"
 

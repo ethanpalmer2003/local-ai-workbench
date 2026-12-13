@@ -25,7 +25,7 @@ OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd"
 REPORT = OUTPUT_DIR / "jscpd-report.json"
 BASELINE = project_cfg.DUPLICATE_BASELINE
 # the wrapper owns the pattern, so a moved install is a one-line change
-EXE = project_cfg.FRAMEWORKS_DIR / "benchmarks" / "jscpd" / project_cfg.exe_name("jscpd")
+EXE = project_cfg.BENCHMARK_TOOLS_DIR / "jscpd" / project_cfg.exe_name("jscpd")
 MIN_TOKENS = 40
 MIN_LINES = 3
 # Python only, and tests excluded: workflow JSON repeats a node block by design, and a test fixture

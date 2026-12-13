@@ -4,13 +4,14 @@ import json
 import math
 import unittest
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from scripts.benchmarks.media_inputs.comfyui.comfyui_settings import commands, setting_cases
 from scripts.benchmarks.media_inputs.comfyui.comfyui_video import (
     ENCODERS,
     MODELS,
+    _wait_object_info,
     check_ports,
     generate,
     isolated_launch_options,
@@ -227,6 +228,13 @@ class WorkflowTests(unittest.TestCase):
             connection.bind.side_effect = OSError("address already in use")
             with self.assertRaisesRegex(RuntimeError, "Cannot reserve localhost port"):
                 check_ports(8190)
+
+    def test_a_dead_server_ends_the_startup_wait_at_once(self) -> None:
+        import subprocess
+
+        dead = cast("subprocess.Popen[bytes]", SimpleNamespace(poll=lambda: 1, returncode=1))
+        with self.assertRaisesRegex(RuntimeError, "exited during startup"):
+            _wait_object_info("http://127.0.0.1:1", dead)
 
     def test_saved_links_and_settings_are_preserved(self) -> None:
         saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())

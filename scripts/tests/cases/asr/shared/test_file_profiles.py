@@ -122,7 +122,7 @@ class FileProfiles(unittest.TestCase):
         self.assertEqual(result["samples"], 2)
 
     def test_commands_use_explicit_local_weights_and_same_audio(self):
-        audio = project_cfg.DATA_DIR / "input" / "example.wav"
+        audio = project_cfg.DATA_DIR / "input/example.wav"
         for engine, profile in ASR_FILE_PROFILES.items():
             with self.subTest(engine=engine):
                 command = build_command(engine, audio)

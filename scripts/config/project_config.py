@@ -51,6 +51,20 @@ GENERATED_DIR = STATE_DIR / "generated"
 LOGS_DIR = Path(os.environ.get("AI_LOGS_DIR") or STATE_DIR / "logs")
 CACHE_DIR = STATE_DIR / "cache"
 TEST_CASES_DIR = TESTS_DIR / "cases"
+TEMP_DIR = STATE_DIR / "temp"
+TEMP_RUNS_DIR = TEMP_DIR / "runs"
+SHARED_STATE_DIR = STATE_DIR / "shared"
+SHARED_LOGS_DIR = LOGS_DIR / "shared"
+REVIEW_LOGS_DIR = SHARED_LOGS_DIR / "review"
+SHARED_CACHE_DIR = CACHE_DIR / "shared"
+SHARED_GENERATED_DIR = GENERATED_DIR / "shared"
+CODECHARTA_JSON = SHARED_GENERATED_DIR / "codecharta" / "cc.json"
+SIMILARITY_CODE_DIR = SHARED_GENERATED_DIR / "similarity" / "code"
+MODELS_CONFIG_DIR = CONFIG_DIR / "models"
+NOTES_DIR = BASE_DIR / "notes"
+AGENTS_DIR = BASE_DIR / ".agents"
+GENERATED_LANGUAGE_MATRIX_PAGE = CONFIG_DIR / "notes" / "GENERATED-LANGUAGE-MATRIX.md"
+SDCPP_OUTPUT_DIR = OUTPUT_DIR / "images" / "sdcpp"
 TOOLS_DIR = SCRIPTS_DIR / "tools"
 REVIEW_DIR = SCRIPTS_DIR / "review"
 REGISTRIES_DIR = REVIEW_DIR / "registries"
@@ -61,7 +75,6 @@ GENERATED_COMPLEXITY_DEBT_PAGE = REGISTRIES_DIR / "GENERATED-COMPLEXITY-DEBT.md"
 DUPLICATE_BASELINE = REGISTRIES_DIR / "duplicate-baseline.json"
 SEMICOLON_BASELINE = REGISTRIES_DIR / "semicolon-baseline.json"
 FILE_LENGTH_BASELINE = REGISTRIES_DIR / "file-length-baseline.json"
-SEGMENTED_JOINS_BASELINE = REGISTRIES_DIR / "segmented-joins-baseline.json"
 # the engine roster is a render of config/shared/inference_engines.yaml, kept beside the runner it documents
 GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
 # the capability matrix reads run evidence, so its page lives with the test notes it summarizes
@@ -239,6 +252,7 @@ def exe_name(stem: str) -> str:
 
 COMFYUI_FRAMEWORK_DIR = component("comfyui").framework_dir
 COMFYUI_ROCM_DIR = COMFYUI_FRAMEWORK_DIR / "rocm"
+COMFYUI_OUTPUT_DIR = COMFYUI_ROCM_DIR / "output"
 COMFYUI_MODELS_DIR = component("comfyui").models_dir
 
 

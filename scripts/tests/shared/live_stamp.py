@@ -50,7 +50,7 @@ def fingerprint() -> str:
 
 
 def _stamps() -> dict[str, dict[str, str]]:
-    path = project_cfg.STATE_DIR / "shared" / "live-stamps.json"
+    path = project_cfg.SHARED_STATE_DIR / "live-stamps.json"
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -61,7 +61,7 @@ def _stamps() -> dict[str, dict[str, str]]:
 
 
 def _save(stamps: dict[str, dict[str, str]]) -> None:
-    path = project_cfg.STATE_DIR / "shared" / "live-stamps.json"
+    path = project_cfg.SHARED_STATE_DIR / "live-stamps.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(stamps, indent=2) + "\n", encoding="utf-8")
 

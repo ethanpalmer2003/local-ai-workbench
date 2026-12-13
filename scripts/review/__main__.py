@@ -416,7 +416,7 @@ def run_and_report(sections: list[Section], summary: bool) -> dict[str, str]:
 
 def write_timings() -> Path:
     """One file per gate run under the prunable logs folder. A run's own sections sit inside it."""
-    folder = project_cfg.STATE_DIR / "logs" / "shared" / "review"
+    folder = project_cfg.REVIEW_LOGS_DIR
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{time.time_ns()}.json"
     # a rewritten history has no upstream to compare against yet, and that is not a failed run

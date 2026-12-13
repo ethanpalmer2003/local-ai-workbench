@@ -235,7 +235,7 @@ def prune_cache_root(cutoff: float, dry_run: bool) -> tuple[int, int]:
 
 def prune_review_logs(dry_run: bool) -> tuple[int, int]:
     """Keep the latest gate runs and the one before them. Older timings are history nobody reads."""
-    root = project_cfg.LOGS_DIR / "shared" / "review"
+    root = project_cfg.REVIEW_LOGS_DIR
     if not root.is_dir():
         return 0, 0
     logs = sorted(root.glob("*.json"))
@@ -311,7 +311,7 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
 
     Keep the newest few per case, because a test that builds paths writes a run folder of its own and an age window
     alone let 62,000 of them accumulate."""
-    run_root = project_cfg.STATE_DIR / "temp" / "runs"
+    run_root = project_cfg.TEMP_RUNS_DIR
     cases: dict[Path, list[Path]] = {}
     for run in run_folders(run_root):
         # a run sits under its case's outcome and a date. Grouping by the outcome bounds it across days

@@ -115,7 +115,7 @@ def run(spec: RunSpec) -> int:
         for problem in problems:
             print(f"  - {problem}")
         return 2
-    log_dir = project_cfg.STATE_DIR / "logs" / "model_runs"
+    log_dir = project_cfg.LOGS_DIR / "model_runs"
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{spec.module.rsplit('.', 1)[-1]}.log"
     print(f"[RUN] {spec.label}: {' '.join(command(spec))}", flush=True)

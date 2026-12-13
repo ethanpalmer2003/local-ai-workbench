@@ -31,7 +31,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import tracked_files
 
-OUTPUT = project_cfg.STATE_DIR / "generated" / "shared" / "codecharta" / "cc.json"
+OUTPUT = project_cfg.CODECHARTA_JSON
 SUFFIXES = frozenset({".py", ".md", ".bat"})
 # evidence, vendors and caches are not source anyone reviews, so they stay out of the map
 SKIP_ROOTS = frozenset({"runs", "data", "frameworks", "trash", "state", "graphify-out", ".venv", ".git"})

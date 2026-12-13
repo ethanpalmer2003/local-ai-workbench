@@ -269,8 +269,7 @@ def server_smoke(exe: Path, paths: RunPaths, device: str, predict: int, runtime:
                 results.append({"mode": name, "content": content, "seconds": time.monotonic() - request_start})
                 print(json.dumps(results[-1]), flush=True)
         finally:
-            process.terminate()
-            process.wait(timeout=10)
+            launch_util.stop_process(process, "hrx server", timeout=10)
     return {
         "device": device,
         "predict": predict,

@@ -481,7 +481,7 @@ SHARED_TTS_TEXT_CLEANUP = SharedTtsTextCleanupSettings()
 #   and standalone server mode (server mode runs a pass-through proxy to do it)
 # Set SDCPP_SAVE_OUTPUTS=False to disable
 SDCPP_SAVE_OUTPUTS = True
-SDCPP_OUTPUT_DIR = project_cfg.OUTPUT_DIR / "images" / "sdcpp"
+SDCPP_OUTPUT_DIR = project_cfg.SDCPP_OUTPUT_DIR
 
 # Raw args passed straight to sd-server.exe on startup. The table lives in launcher_base
 

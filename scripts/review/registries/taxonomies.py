@@ -24,7 +24,7 @@ from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.native_suites import SUITES
 from scripts.tools.reporting import capability_matrix
 
-GROUPINGS_INDEX = project_cfg.BASE_DIR / "notes" / "GROUPINGS-INDEX.md"
+GROUPINGS_INDEX = project_cfg.NOTES_DIR / "GROUPINGS-INDEX.md"
 ENTRY_POINTS_OWNER = (project_cfg.REGISTRIES_DIR / "entry_points.py").relative_to(project_cfg.BASE_DIR).as_posix()
 
 

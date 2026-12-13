@@ -44,7 +44,7 @@ def _class_name(test_class: type[unittest.TestCase]) -> str:
 
 
 def _stamp_path() -> Path:
-    return project_cfg.STATE_DIR / "cache" / "shared" / "suite-stamp.json"
+    return project_cfg.SHARED_CACHE_DIR / "suite-stamp.json"
 
 
 def write_suite_stamp(classes: Sequence[type[unittest.TestCase]], changed: list[str]) -> None:

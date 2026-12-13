@@ -42,7 +42,7 @@ STALE_DAYS = 7
 HANDOFF_KEEP = 2
 STALE_CHANGES = 25
 DUPLICATE_BASELINE = project_cfg.DUPLICATE_BASELINE
-SIMILARITY_ROOT = project_cfg.GENERATED_DIR / "shared" / "similarity" / "code"
+SIMILARITY_ROOT = project_cfg.SIMILARITY_CODE_DIR
 # the stage runner titles its full-validation run, and its summary is the only record of that verdict
 VALIDATION_TITLE = "validate"
 

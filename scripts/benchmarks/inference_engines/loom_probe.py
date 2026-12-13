@@ -15,8 +15,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.launchers import launch_util
 
-MODEL = project_cfg.DATA_DIR / "huggingface" / "models" / "loom" / "qwen2.5-0.5b" / "model.json"
+MODEL = project_cfg.component("loom").models_dir / "qwen2.5-0.5b/model.json"
+LOOM_DIR = project_cfg.component("loom").framework_dir
 START_SECONDS = 30
 WAIT_SECONDS = 60
 POLL_SECONDS = 0.5
@@ -25,8 +27,8 @@ POLL_SECONDS = 0.5
 def serve_exe() -> Path:
     """The wheel's server links the C++ importer. The standalone archive answers `input format 'cxx'`."""
     candidates = (
-        project_cfg.FRAMEWORKS_DIR / "loom" / "sdk" / "bin" / project_cfg.exe_name("loom-serve"),
-        project_cfg.FRAMEWORKS_DIR / "loom" / "serve" / project_cfg.exe_name("loom-serve"),
+        LOOM_DIR / "sdk/bin" / project_cfg.exe_name("loom-serve"),
+        LOOM_DIR / "serve" / project_cfg.exe_name("loom-serve"),
     )
     for candidate in candidates:
         if candidate.is_file():
@@ -123,11 +125,7 @@ def probe(
             time.sleep(POLL_SECONDS)
         return await_registration(read, seconds=seconds)
     finally:
-        process.terminate()
-        try:
-            process.wait(timeout=20)
-        except subprocess.TimeoutExpired:
-            process.kill()
+        launch_util.stop_process(process, "loom-serve", timeout=20)
 
 
 def main(argv: list[str] | None = None) -> int:

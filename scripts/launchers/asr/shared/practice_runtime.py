@@ -24,9 +24,6 @@ from scripts.launchers.shared.services.service_lifecycle import Service, Service
 #   and voice transforms, and the per-model defaults. Nothing else serves TTS.
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
 
-# ComfyUI's own default port, named once for the starter and the generation endpoint
-COMFYUI_PORT = 8188
-
 
 def start_tts_proxy() -> subprocess.Popen[Any] | None:
     """The one TTS service: reuse a healthy proxy, otherwise start it."""
@@ -159,7 +156,7 @@ class PracticeRuntime:
     def comfyui_url(self):
         if getattr(self, "start_comfyui", None) is None or getattr(self, "image_mode", "on-demand") == "off":
             return None
-        return f"http://127.0.0.1:{COMFYUI_PORT}"
+        return f"http://127.0.0.1:{cfg.COMFYUI_PORT}"
 
     def image_url(self):
         if getattr(self, "start_image", None) is None or getattr(self, "image_mode", "on-demand") == "off":

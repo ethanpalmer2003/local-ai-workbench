@@ -90,7 +90,7 @@ def touched_sections(paths: list[str]) -> set[str]:
 
 def review_logs() -> Path:
     """Where every gate run writes its section record."""
-    return project_cfg.STATE_DIR / "logs" / "shared" / "review"
+    return project_cfg.REVIEW_LOGS_DIR
 
 
 def _logs(folder: Path) -> list[dict[str, Any]]:

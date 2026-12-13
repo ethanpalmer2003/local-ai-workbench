@@ -12,7 +12,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.review.registries.jscpd_report import pairs, run_jscpd
 
-OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd-tests"
+OUTPUT_DIR = project_cfg.SHARED_GENERATED_DIR / "jscpd-tests"
 TARGET = "scripts/tests/cases"
 IGNORE = ",".join(("**/node_modules/**", "**/__pycache__/**"))
 

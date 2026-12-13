@@ -153,7 +153,7 @@ class RenderTests(unittest.TestCase):
 
     def test_the_page_it_writes_is_the_tracked_one(self):
         # the output path was hand-built from __file__ and landed in the script's own folder
-        expected = matrix.project_cfg.TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
+        expected = matrix.project_cfg.GENERATED_CAPABILITY_PAGE
         self.assertEqual(matrix.OUTPUT, expected)
         self.assertEqual(matrix.OUTPUT, matrix.project_cfg.GENERATED_CAPABILITY_PAGE)
 

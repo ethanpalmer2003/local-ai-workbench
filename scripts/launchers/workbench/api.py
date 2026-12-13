@@ -18,12 +18,7 @@ from scripts.shared.wait import http_ready
 from scripts.tools.maintenance import cleanup
 
 LOG_ROOTS = (project_cfg.LOGS_DIR, project_cfg.STATE_DIR / "generated")
-RUN_ROOTS = (
-    project_cfg.TEST_OUTPUT_DIR,
-    project_cfg.BENCHMARK_OUTPUT_DIR,
-    project_cfg.SCRIPTS_DIR / "tests" / "output",
-    project_cfg.SCRIPTS_DIR / "benchmarks" / "output",
-)
+RUN_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
 MAX_RUNS = 25
 MAX_LOGS = 80
 MAX_TAIL_BYTES = 64 * 1024

@@ -116,7 +116,7 @@ class CasePaths:
     @property
     def _root(self) -> Path:
         """Where runs land: the temp tree for a suite run, the evidence root for everything else."""
-        return project_cfg.STATE_DIR / "temp" / "runs" if self.frequent else project_cfg.TEST_OUTPUT_DIR
+        return project_cfg.TEMP_RUNS_DIR if self.frequent else project_cfg.TEST_OUTPUT_DIR
 
     def new_run(self, outcome: Outcome = Outcome.UNREVIEWED) -> RunPaths:
         relative = self.relative_source.with_suffix("")

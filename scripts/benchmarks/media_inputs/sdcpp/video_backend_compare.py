@@ -34,7 +34,7 @@ FPS = 24
 STEPS = 8
 STRENGTH = 0.7
 INPUT_NAME = "benchmark_first_frame.png"
-FIRST_FRAME_SOURCE = project_cfg.COMFYUI_ROCM_DIR / "output" / "sdxl_smoke_00001_.png"
+FIRST_FRAME_SOURCE = project_cfg.COMFYUI_OUTPUT_DIR / "sdxl_smoke_00001_.png"
 
 
 def first_frame(target: Path) -> Path:

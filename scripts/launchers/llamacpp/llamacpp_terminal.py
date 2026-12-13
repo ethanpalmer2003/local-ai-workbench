@@ -6,6 +6,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaMonitor
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage
 
@@ -33,8 +34,8 @@ def run_server(cmd: list[str], cwd: Path, startup_marker: Path, log_file: Path) 
     try:
         return process.wait()
     except KeyboardInterrupt:
-        process.terminate()
-        return process.wait()
+        launch_util.stop_process(process, "llamacpp server", graceful=True)
+        return process.returncode if process.returncode is not None else process.wait()
 
 
 def main() -> int:

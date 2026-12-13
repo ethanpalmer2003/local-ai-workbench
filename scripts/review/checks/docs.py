@@ -114,7 +114,7 @@ def cached_text(path: Path) -> str:
 
 def cap_table_issues() -> list[str]:
     """The caps the docs state must match the tiers the gate uses."""
-    rules = cached_text(project_cfg.BASE_DIR / ".agents" / "NOTES-CONVENTIONS.md")
+    rules = cached_text(project_cfg.AGENTS_DIR / "NOTES-CONVENTIONS.md")
     stated = {tier: int(number) for tier, number in re.findall(r"\|\s*(long|large|medium|small),\s*(\d+)\s*\|", rules)}
     issues = [
         f"NOTES-CONVENTIONS states {tier} {stated[tier]} words but the gate uses {WORD_TIERS[tier]}"

@@ -98,7 +98,7 @@ def collect(kobold_ctx: int, kobold_bytes_per_elem: float) -> dict[str, dict[str
 
 
 def _cache_path() -> Path:
-    return project_cfg.CACHE_DIR / "kobold_vram_estimate" / "vram_estimates.json"
+    return project_cfg.CACHE_DIR / "kobold_vram_estimate/vram_estimates.json"
 
 
 def refresh_cache() -> None:

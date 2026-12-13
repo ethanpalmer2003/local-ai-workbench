@@ -11,7 +11,6 @@ from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.llamacpp import gemma_audio
 from scripts.launchers.asr.shared import practice_models, workspace
-from scripts.launchers.asr.shared.practice_runtime import COMFYUI_PORT
 from scripts.launchers.audiocpp import model_management
 from scripts.launchers.llamacpp import chat_models
 from scripts.launchers.shared.services import native
@@ -86,13 +85,21 @@ def start_comfyui():
         [str(python), "-m", "rocm_sdk", "path", "--root"], cwd=str(comfy), env=env, text=True
     ).strip()
     env.update(HIP_PATH=sdk, ROCM_PATH=sdk)
-    command = [str(python), "main.py", "--listen", "127.0.0.1", "--port", str(COMFYUI_PORT), "--disable-auto-launch"]
+    command = [
+        str(python),
+        "main.py",
+        "--listen",
+        "127.0.0.1",
+        "--port",
+        str(cfg.COMFYUI_PORT),
+        "--disable-auto-launch",
+    ]
     return native.start_server(
         command,
         (comfy / "main.py", python),
-        COMFYUI_PORT,
+        cfg.COMFYUI_PORT,
         "ComfyUI",
-        lambda: launch_util.port_listening(COMFYUI_PORT),
+        lambda: launch_util.port_listening(cfg.COMFYUI_PORT),
         lambda: native.matches(command),
         env=env,
         component_key="comfyui",

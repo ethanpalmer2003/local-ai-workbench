@@ -28,8 +28,8 @@ class SpeechClass(str, Enum):
 
 # The declared values a catalog entry may carry. The profile check compares against the same enum.
 SPEECH_CLASSES = tuple(item.value for item in SpeechClass)
-CATALOG_PATH = project_cfg.CONFIG_DIR / "models" / "catalog.json"
-IDS_PATH = project_cfg.CONFIG_DIR / "models" / "ids.py"
+CATALOG_PATH = project_cfg.MODELS_CONFIG_DIR / "catalog.json"
+IDS_PATH = project_cfg.MODELS_CONFIG_DIR / "ids.py"
 CATALOG_VERSION = 1
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 

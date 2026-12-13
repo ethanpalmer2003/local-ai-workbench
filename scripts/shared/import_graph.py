@@ -25,7 +25,7 @@ REACH_DEPTH = 1
 
 
 def _import_cache_path(root: Path | None) -> Path:
-    return project_cfg.STATE_DIR / "cache" / "shared" / "import-graph.json"
+    return project_cfg.SHARED_CACHE_DIR / "import-graph.json"
 
 
 def _file_imports(path: Path, module: str, is_package: bool, cache: dict[str, Any]) -> tuple[set[str], bool]:

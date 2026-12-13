@@ -33,7 +33,7 @@ from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 
 ALIAS = "strata-swift-iq2_xs"
 IDENTIFIER = f"avalon/{ALIAS}"
-MODEL_DIR = project_cfg.STRATA_MODELS_DIR / "models" / "swift-IQ2_XS"
+MODEL_DIR = project_cfg.component("strata").models_dir / "swift-IQ2_XS"
 MODEL_FILE = "Swift-Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf"
 
 # the cache's default expert-size floor is 1 MiB on this GPU. These experts are ~512 KiB

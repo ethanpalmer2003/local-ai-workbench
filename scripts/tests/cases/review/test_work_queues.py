@@ -7,7 +7,7 @@ from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines
 from scripts.review.registries import work_queues
 
-INDEX = project_cfg.BASE_DIR / "notes" / "GROUPINGS-INDEX.md"
+INDEX = project_cfg.NOTES_DIR / "GROUPINGS-INDEX.md"
 
 
 class WorkQueueRegistryTests(unittest.TestCase):

@@ -16,7 +16,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.shared.tables import render_table
 
-LOG_DIR = project_cfg.STATE_DIR / "logs" / "shared" / "review"
+LOG_DIR = project_cfg.REVIEW_LOGS_DIR
 # below this a median is one or two observations, so the figure is printed but not relied on alone
 ENOUGH_RUNS = 3
 

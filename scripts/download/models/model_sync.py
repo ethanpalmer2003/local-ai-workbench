@@ -61,7 +61,7 @@ def source_files() -> list[Path]:
 def workflow_references() -> list[ModelReference]:
     categories = {"vae": "vae", "clip": "clip", "unet": "unet", "lora": "lora", "upscale": "latent_upscale_models"}
     references = []
-    for file in sorted((project_cfg.CONFIG_DIR / "comfyui" / "workflows").glob("*.json")):
+    for file in sorted((project_cfg.component("comfyui").config_dir / "workflows").glob("*.json")):
         workflow = json.loads(file.read_text(encoding="utf-8"))
         for node in workflow.get("nodes", []):
             category = next((folder for word, folder in categories.items() if word in node["type"].lower()), None)

@@ -247,6 +247,8 @@ SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
     build="vulkan",
 )
 SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
+# ComfyUI's own default port, named once for the workspace starter, the practice launcher and screen reservers
+COMFYUI_PORT = 8188
 
 # Named models -> checkpoint path. The `m` server arg picks which one loads. sd-server.exe loads one
 #   model at a time, so the proxy's model field is API compatibility rather than hot-swapping

@@ -244,11 +244,11 @@ def report(step: Step, seconds: float = 0.0, code: int = 0, tail: str = "") -> N
 
 
 def lock_path(root: Path) -> Path:
-    return project_cfg.STATE_DIR / "cache" / "shared" / "index-refresh.lock"
+    return project_cfg.SHARED_CACHE_DIR / "index-refresh.lock"
 
 
 def log_path(root: Path) -> Path:
-    return project_cfg.STATE_DIR / "logs" / "shared" / "index-refresh.log"
+    return project_cfg.SHARED_LOGS_DIR / "index-refresh.log"
 
 
 def acquire(lock: Path) -> bool:
@@ -271,15 +271,15 @@ def acquire(lock: Path) -> bool:
 
 
 def memory_lock_path(root: Path) -> Path:
-    return project_cfg.STATE_DIR / "cache" / "shared" / "codebase-memory-refresh.lock"
+    return project_cfg.SHARED_CACHE_DIR / "codebase-memory-refresh.lock"
 
 
 def qmd_lock_path(root: Path) -> Path:
-    return project_cfg.STATE_DIR / "cache" / "shared" / "qmd-refresh.lock"
+    return project_cfg.SHARED_CACHE_DIR / "qmd-refresh.lock"
 
 
 def _state_path(root: Path) -> Path:
-    return project_cfg.STATE_DIR / "cache" / "shared" / "index-refresh-state.json"
+    return project_cfg.SHARED_CACHE_DIR / "index-refresh-state.json"
 
 
 def _recently_started(name: str, root: Path) -> bool:

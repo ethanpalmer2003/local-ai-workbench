@@ -172,7 +172,7 @@ class StateCleanupTests(unittest.TestCase):
     def test_suite_runs_keep_the_newest_few_per_case_whatever_their_age(self):
         root = self.root()
         case = self._suite_case(root, 6)
-        with unittest.mock.patch.object(state_cleanup.project_cfg, "STATE_DIR", root):
+        with unittest.mock.patch.object(state_cleanup.project_cfg, "TEMP_RUNS_DIR", root / "temp" / "runs"):
             count, _ = state_cleanup._prune_suite_runs(False)
         self.assertEqual(count, 3)
         kept = sorted(item.name for item in case.iterdir())
@@ -184,7 +184,7 @@ class StateCleanupTests(unittest.TestCase):
         for day, base in (("2026-11-22", 1795444000000000000), ("2026-11-23", 1795530000000000000)):
             for index in range(3):
                 (outcome / day / str(base + index) / "artifacts").mkdir(parents=True)
-        with unittest.mock.patch.object(state_cleanup.project_cfg, "STATE_DIR", root):
+        with unittest.mock.patch.object(state_cleanup.project_cfg, "TEMP_RUNS_DIR", root / "temp" / "runs"):
             count, _ = state_cleanup._prune_suite_runs(False)
         self.assertEqual(count, 3)
         self.assertEqual(sorted(item.name for item in outcome.iterdir()), ["2026-11-23"])

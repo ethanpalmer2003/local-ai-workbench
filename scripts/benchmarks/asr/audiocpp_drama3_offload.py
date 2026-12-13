@@ -243,7 +243,7 @@ def run_case(
         result["process_id"] = process.pid
         monitor = monitor or GpuMemoryMonitor(process.pid, run.logs / f"vram-{label}.jsonl")
         monitor.pid = process.pid
-        watchdog = threading.Timer(240, process.terminate)
+        watchdog = threading.Timer(240, lambda: launch_util.kill_process_tree(process.pid))
         watchdog.start()
         try:
             with monitor:
@@ -264,9 +264,7 @@ def run_case(
             print(result["error"], flush=True)
         finally:
             watchdog.cancel()
-            if process.poll() is None:
-                process.terminate()
-                process.wait(timeout=20)
+            launch_util.stop_process(process, f"audiocpp {label}", timeout=20)
             result["memory"] = monitor.summary()
     return result
 
@@ -365,9 +363,7 @@ def serve(layers: int, run: RunPaths) -> None:
         finally:
             if lifecycle is not None:
                 process = lifecycle.process
-            if process.poll() is None:
-                process.terminate()
-                process.wait(timeout=20)
+            launch_util.stop_process(process, "audiocpp", timeout=20)
 
 
 def main() -> int:

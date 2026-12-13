@@ -4,6 +4,9 @@ import contextlib
 import ctypes
 import io
 import socket
+import subprocess
+import sys
+import time
 import unittest
 from email import policy
 from email.parser import BytesParser
@@ -261,6 +264,44 @@ class ExitReportTests(unittest.TestCase):
             launch_util.stop_process(process, "llama.cpp server")
         # a status that came from our own kill must never read like a crash
         self.assertIn("stopped by this run", output.getvalue())
+
+    def test_an_interrupt_stops_through_the_shared_cleanup(self):
+        from scripts.launchers import launch_util
+
+        process = process_fixtures.fake_process(pid=4242)
+        process.wait.side_effect = KeyboardInterrupt
+        with patch.object(launch_util, "stop_process") as stop:
+            launch_util.wait_for_exit(process)
+        stop.assert_called_once_with(process, "launcher", graceful=True)
+        process.terminate.assert_not_called()
+
+    def test_stop_process_kills_live_descendants(self):
+        # the one real-process test in this file: descendant cleanup is the behavior under test,
+        #   and a mock tree cannot prove a grandchild actually died
+        from scripts.launchers import launch_util
+        from scripts.tests.shared.model_free import fixture_processes
+
+        child_code = "import time; time.sleep(60)"
+        parent_code = (
+            "import subprocess, sys, time\n"
+            f"child = subprocess.Popen([sys.executable, '-c', {child_code!r}])\n"
+            "print(child.pid, flush=True)\n"
+            "time.sleep(60)\n"
+        )
+        # the scope covers stop_process too: its tree kill spawns taskkill, a real subprocess
+        with fixture_processes():
+            parent = subprocess.Popen([sys.executable, "-c", parent_code], stdout=subprocess.PIPE, text=True)
+            try:
+                child_pid = int(parent.stdout.readline().strip())
+                with contextlib.redirect_stdout(io.StringIO()):
+                    launch_util.stop_process(parent, "parent", timeout=10)
+                deadline = time.monotonic() + 10
+                while psutil.pid_exists(child_pid) and time.monotonic() < deadline:
+                    time.sleep(0.1)
+                self.assertFalse(psutil.pid_exists(child_pid))
+            finally:
+                if parent.poll() is None:
+                    parent.kill()
 
 
 class ReadinessRouteTests(unittest.TestCase):

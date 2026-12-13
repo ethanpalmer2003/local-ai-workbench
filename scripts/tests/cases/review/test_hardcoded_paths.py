@@ -47,13 +47,12 @@ class HardcodedPathTests(unittest.TestCase):
     def test_a_join_off_the_own_folder_passes(self):
         self.assertEqual(self._findings("module.py", 'p = Path(__file__).parent / "a" / "b"\n'), [])
 
-    def test_the_segmented_baseline_caps_growth_per_file(self):
+    def test_every_segmented_join_is_reported(self):
         import ast
 
         text = 'a = project_cfg.SCRIPTS_DIR / "x" / "y"\nb = project_cfg.SCRIPTS_DIR / "x" / "z"\n'
-        found = hardcoded_paths._segmented_lines("module.py", ast.parse(text), set(), {"module.py": 1})
-        self.assertEqual(len(found), 1)
-        self.assertIn("x/z", found[0].detail)
+        found = hardcoded_paths._segmented_lines("module.py", ast.parse(text), set())
+        self.assertEqual([item.detail.split("'")[1] for item in found], ["x/y", "x/z"])
 
     def test_importing_the_constant_passes(self):
         self.assertEqual(self._findings("module.py", "path = project_cfg.STATE_DIR / 'logs'\n"), [])

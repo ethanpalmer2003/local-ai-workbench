@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, NamedTuple, TextIO
 
 import aiohttp
+import requests
 from tqdm import tqdm
 
 from scripts.benchmarks.media_inputs.comfyui.video_records import LaunchPlan, SelectedSources
@@ -27,8 +28,11 @@ from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import CONTROL_NAMES, LTXWorkflowOverrides, VAEDecode, VideoVAE, workflow
 from scripts.config.models import api as model_cfg
+from scripts.launchers import launch_util
+from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import gpu_memory
 from scripts.shared import consent
+from scripts.shared.wait import wait_ready
 
 
 class ModelGroup(NamedTuple):
@@ -187,7 +191,7 @@ def isolated_launch_options(case: str) -> tuple[list[str], dict[str, str]]:
 
 
 def check_ports(port: int) -> None:
-    for candidate in {8188, port}:
+    for candidate in {cfg.COMFYUI_PORT, port}:
         with socket.socket() as connection:
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
                 connection.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
@@ -197,22 +201,30 @@ def check_ports(port: int) -> None:
                 raise RuntimeError(f"Cannot reserve localhost port {candidate}: {error}") from error
 
 
-async def wait_ready(session: aiohttp.ClientSession, base: str, process: subprocess.Popen[bytes]) -> dict[str, Any]:
-    import aiohttp
+def _wait_object_info(base: str, process: subprocess.Popen[bytes]) -> dict[str, Any]:
+    """Startup wait on the shared bounded wait.
 
-    deadline = time.monotonic() + 180
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            raise RuntimeError(f"ComfyUI exited with code {process.returncode}; inspect the server log")
+    Heartbeat instead of 180 silent seconds. Process exit ends it at once, and a refused bind
+    (Win32 10013) or an unexpected status fails loudly instead of polling to the deadline. The
+    payload is the /object_info document, kept for the generation calls that follow.
+    """
+    payload: dict[str, Any] = {}
+
+    def ready() -> bool:
         try:
-            async with session.get(base + "/object_info", timeout=aiohttp.ClientTimeout(total=3)) as response:
-                response.raise_for_status()
-                return await response.json()
-        except (aiohttp.ClientConnectionError, TimeoutError) as error:
+            response = requests.get(base + "/object_info", timeout=3)
+        except requests.ConnectionError as error:
             if isinstance(error.__cause__, OSError) and getattr(error.__cause__, "winerror", None) == 10013:
-                raise
-            await asyncio.sleep(1)
-    raise TimeoutError("ComfyUI startup exceeded 180 seconds")
+                raise RuntimeError("ComfyUI port refused the bind (Win32 10013); inspect the server log") from error
+            return False
+        except requests.Timeout:
+            return False
+        response.raise_for_status()
+        payload.update(response.json())
+        return True
+
+    wait_ready(ready, 180, label="ComfyUI startup", process=process, interval=1)
+    return payload
 
 
 async def _submit_prompt(session: aiohttp.ClientSession, base: str, graph: dict[str, Any], client: str) -> str:
@@ -522,13 +534,7 @@ def _launch_process(
 
 
 def _stop_process(process: subprocess.Popen[bytes]) -> None:
-    if process.poll() is None:
-        process.terminate()
-        try:
-            process.wait(timeout=20)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=10)
+    launch_util.stop_process(process, "ComfyUI", timeout=20)
 
 
 async def _generate_clips(
@@ -544,7 +550,7 @@ async def _generate_clips(
     startup: float,
     label: str,
 ) -> None:
-    info = await wait_ready(session, base, process)
+    info = _wait_object_info(base, process)
     (paths.artifacts / f"{label}-object-info.json").write_text(json.dumps(info), encoding="utf-8")
     missing = {n["class_type"] for n in graph.values()} - info.keys()
     if missing:
@@ -624,7 +630,7 @@ async def _run_configuration(
 async def benchmark(args: argparse.Namespace, paths: RunPaths, results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     from tqdm import tqdm
 
-    comfy = project_cfg.FRAMEWORKS_DIR / "comfyui" / "rocm"
+    comfy = project_cfg.COMFYUI_ROCM_DIR
     python = comfy / "python_env" / project_cfg.exe_name("python")
     model_root = project_cfg.DATA_DIR / "videogen"
     models, encoders, presets, sources, saved_workflows = _select_sources(args, comfy, model_root, paths)

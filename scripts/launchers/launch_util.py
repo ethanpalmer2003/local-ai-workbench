@@ -705,7 +705,7 @@ def wait_for_exit(proc: subprocess.Popen[Any]) -> None:
         proc.wait()
     except KeyboardInterrupt:
         print("\n[launcher] interrupted, terminating...")
-        proc.terminate()
+        stop_process(proc, "launcher", graceful=True)
 
 
 def run_console_launcher(launch: Callable[..., subprocess.Popen[Any]]) -> None:
