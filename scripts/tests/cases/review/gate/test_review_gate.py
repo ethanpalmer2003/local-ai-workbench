@@ -597,7 +597,7 @@ class GateScopeTests(unittest.TestCase):
         )
         touched.assert_not_called()
 
-    def test_a_push_with_a_change_set_scopes_types_dead_code_and_inventory_to_the_range(self):
+    def test_a_push_with_a_change_set_scopes_types_dead_code_inventory_and_privacy_to_the_range(self):
         from scripts.review import __main__ as gate
         from scripts.review.checks import dead_code
 
@@ -616,6 +616,7 @@ class GateScopeTests(unittest.TestCase):
             patch.object(dead_code, "scoped", return_value=0) as scoped_dead,
             patch.object(dead_code, "main", return_value=0) as full_dead,
             patch.object(gate, "inventory_check", return_value=0) as inventory,
+            patch.object(gate, "privacy_check", return_value=0) as privacy,
         ):
             gate.full_gate(["--summary"], pushing=True, changed=["scripts/review/reuse.py", "notes/TODO.md"])
             by_name = {section.name: section for section in captured["sections"]}
@@ -627,6 +628,8 @@ class GateScopeTests(unittest.TestCase):
             full_dead.assert_not_called()
             by_name["inventory"].run()
             inventory.assert_called_once_with({}, ["scripts/review/reuse.py"])
+            by_name["private data"].run()
+            privacy.assert_called_once_with(["scripts/review/reuse.py", "notes/TODO.md"])
 
     def test_formatting_targets_the_change_and_drops_a_deleted_file(self):
         from scripts.review import format_py

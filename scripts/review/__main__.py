@@ -598,11 +598,13 @@ def full_gate(
 ) -> int:
     """Run every section. --all and an empty change set both land here.
 
-    At push with a known change set, types, dead code and inventory scope to that range: types checks the
-    changed modules and their direct importers and falls back to the whole project when the reach is wide,
-    dead code skips files whose identifiers did not move, and inventory counts only files the range touched.
-    The environment sections still run in full, because they judge the installed venv as it stands now and
-    advisories must stay fresh. A manual --all or a range with no baseline keeps the whole-tree answers.
+    At push with a known change set, types, dead code, inventory and private data scope to that range:
+    types checks the changed modules and their direct importers and falls back to the whole project when
+    the reach is wide, dead code skips files whose identifiers did not move, and inventory and private
+    data see only files the range touched. Unchanged files keep the verdict their own commit-stage run
+    gave them, so adjusting one audit never rescans the whole tree. The environment sections still run
+    in full, because they judge the installed venv as it stands now and advisories must stay fresh. A
+    manual --all or a range with no baseline keeps the whole-tree answers.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
@@ -628,6 +630,7 @@ def full_gate(
     scoped_push = pushing and bool(changed) and not args.all and not args.local
     python_changed = [path for path in (changed or []) if path.endswith(".py")]
     live_python = [path for path in python_changed if (project_cfg.BASE_DIR / path).is_file()]
+    live_changed = [path for path in (changed or []) if (project_cfg.BASE_DIR / path).is_file()]
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in (changed or []))
     types_run = (lambda: scoped_type_check(python_changed)) if scoped_push and python_changed else type_check
     dead_run = (
@@ -637,6 +640,10 @@ def full_gate(
     )
     inventory_run = (
         (lambda: inventory_check(counts or {}, live_python)) if scoped_push else (lambda: inventory_check(counts or {}))
+    )
+    # an empty path list means every tracked file to the overlay audit, so a deletions-only range screens nothing
+    private_run = (
+        (lambda: privacy_check(live_changed) if live_changed else 0) if scoped_push else (lambda: privacy_check([]))
     )
     sections = [
         Section("layout", "=== LAYOUT ===", layout.main),
@@ -651,7 +658,7 @@ def full_gate(
         Section(
             "private data",
             "\n=== PRIVATE DATA ===",
-            lambda: privacy_check([]),
+            private_run,
             lambda status: print(
                 "[OK] No overlay vocabulary or private address in tracked text"
                 if not status
