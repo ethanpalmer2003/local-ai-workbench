@@ -24,6 +24,7 @@ export async function render(container) {
             : `${(gpu.available_mb / 1024).toFixed(1)} GiB available`,
         ),
         stat('Recent runs', `${runs.length}`, 'newest evidence folders'),
+        stat('Workbench', status.workbench.platform, gpu ? `Adapter ${gpu.adapter_id ?? 'unknown'}` : 'no adapter'),
       ),
       card(
         'Services',
@@ -51,11 +52,6 @@ export async function render(container) {
               ]),
             )
           : el('p', { class: 'muted', text: 'No recent run evidence was found.' }),
-      ),
-      card(
-        'Workbench',
-        el('p', { class: 'muted', text: status.workbench.platform }),
-        gpu ? el('p', { class: 'muted', text: `Adapter ${gpu.adapter_id ?? 'unknown'}` }) : null,
       ),
     );
   } catch (error) {
