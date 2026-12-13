@@ -23,8 +23,8 @@ export async function render(container) {
   container.replaceChildren(
     card(
       'Speech test page',
-      el('p', {}, el('a', { href: '/gateway/practice/test/', target: '_blank', rel: 'noopener', text: 'Open the speech test page in a new tab' })),
+      el('p', {}, el('a', { href: '/gateway/practice/practice', target: '_blank', rel: 'noopener', text: 'Open the speech practice page in a new tab' })),
     ),
-    el('iframe', { class: 'frame', src: '/gateway/practice/test/', title: 'Speech test page' }),
+    el('iframe', { class: 'frame', src: '/gateway/practice/practice', title: 'Speech practice page' }),
   );
 }

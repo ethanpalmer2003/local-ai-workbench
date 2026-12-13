@@ -7,9 +7,10 @@ import * as overview from './views/overview.js';
 import * as services from './views/services.js';
 import * as speech from './views/speech.js';
 import * as video from './views/video.js';
+import { llamaUi, speechTest, ttsTest } from './views/tests.js';
 
-const views = { overview, models, services, speech, images, video, benchmarks, logs };
-const tabs = [...document.querySelectorAll('#tabs button')];
+const views = { overview, models, services, speech, images, video, benchmarks, logs, speechtest: speechTest, ttstest: ttsTest, llamaui: llamaUi };
+const tabs = [...document.querySelectorAll('#tabs button, #testtabs button')];
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
 const refresh = document.getElementById('refresh');

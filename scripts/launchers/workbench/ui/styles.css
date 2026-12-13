@@ -49,14 +49,17 @@ h3 { font-size: 15px; }
 }
 .topbar p { margin: 4px 0 0; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
-#tabs {
+#tabs, #testtabs {
   display: flex;
+  align-items: center;
   gap: 6px;
   flex-wrap: wrap;
   width: min(1320px, 100%);
   margin: auto;
   padding: 14px 24px;
 }
+#testtabs { padding-top: 0; }
+#testtabs span { font-size: 13px; }
 #view { width: min(1320px, 100%); margin: auto; padding: 0 24px 28px; }
 #loadingbar {
   position: fixed;
@@ -136,8 +139,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--focus); 
 @media (max-width: 760px) {
   .split { grid-template-columns: 1fr; }
   .log-list { max-height: 28vh; }
-  #tabs { gap: 4px; }
+  #tabs, #testtabs { gap: 4px; }
   button { min-height: 44px; padding: 10px 14px; }
   .actions button { min-height: 40px; }
-  #view, .topbar, #tabs, footer { padding-left: 14px; padding-right: 14px; }
+  #view, .topbar, #tabs, #testtabs, footer { padding-left: 14px; padding-right: 14px; }
 }
