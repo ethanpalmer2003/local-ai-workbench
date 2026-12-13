@@ -7,6 +7,7 @@ The content gate reads tracked files only. These rules read this machine, so the
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.review.section_output import emit_findings
 from scripts.shared.file_sets import tracked_files
 
 REPORT_LIMIT = 60
@@ -75,10 +76,8 @@ def root_folder_issues() -> list[str]:
 def main() -> int:
     issues = install_root_issues() + state_issues() + root_folder_issues()
     warnings = model_root_warnings()
-    for issue in issues[:REPORT_LIMIT]:
-        print(f"[FAIL] {issue}")
-    for warning in warnings[:REPORT_LIMIT]:
-        print(f"[WARN] {warning}")
+    emit_findings(issues[:REPORT_LIMIT])
+    emit_findings(warnings[:REPORT_LIMIT])
     print(f"[{'FAIL' if issues else 'OK'}] Local state: {len(issues)} issues, {len(warnings)} warning(s)")
     return int(bool(issues))
 

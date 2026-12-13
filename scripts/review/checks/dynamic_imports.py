@@ -11,6 +11,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared.paths import display_path
 
 LOADERS = frozenset(
@@ -75,8 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"[OK] Dynamic imports: {len(files)} files, {len(exempt)} exempt, 0 issues")
         return 0
-    for issue in found[:MAX_REPORTED]:
-        print(f"[FAIL] {issue}")
+    emit_findings(found[:MAX_REPORTED])
     print(f"[FAIL] Dynamic imports: {len(found)} issue(s) in {len(files)} files")
     return 1
 

@@ -24,6 +24,9 @@ class TableTests(unittest.TestCase):
     def test_a_row_shorter_than_the_header_still_pads(self):
         self.assertEqual(render_table([("x",)], ("one", "two")).splitlines()[-1], "| x   |     |")
 
+    def test_path_cells_render_as_their_spelling(self):
+        self.assertIn(str(Path("a/b.gguf")), render_table([[Path("a/b.gguf")]], ("file",)))
+
     def test_no_rows_renders_the_header_and_rule_only(self):
         self.assertEqual(len(render_table([], ("one",)).splitlines()), 2)
 

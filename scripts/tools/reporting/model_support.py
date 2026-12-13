@@ -278,7 +278,9 @@ def main(argv: list[str] | None = None) -> int:
                 commit = args.commit or llama_build_commit(
                     launcher_cfg.LLAMACPP_BUILDS[launcher_cfg.llamacpp_build("coding")].bin_dir
                 )
-                print("\n".join(fetch_architectures(commit)))
+                architectures = fetch_architectures(commit)
+                if architectures:
+                    print(render_table([[name] for name in architectures], ("architecture",)))
                 return 0
             architecture, commit, known = architecture_report(args.gguf, args.commit)
         except (OSError, ValueError, urllib.error.URLError) as error:

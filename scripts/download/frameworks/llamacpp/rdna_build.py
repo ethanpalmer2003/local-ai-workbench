@@ -18,6 +18,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config.trash import archive_path
 from scripts.download.frameworks.llamacpp import rdna_release
+from scripts.shared.tables import render_table
 
 
 @dataclass(frozen=True)
@@ -360,8 +361,7 @@ def _report_skipped(skipped: list[tuple[str, str]]) -> None:
     if not skipped:
         return
     print(f"\n{len(skipped)} patch(es)/commit(s) skipped (didn't apply cleanly):")
-    for ref, reason in skipped:
-        print(f"  - {ref}: {reason}")
+    print(render_table([[ref, reason] for ref, reason in skipped], ("ref", "reason")))
     print("Apply any of these manually if you need them.")
 
 

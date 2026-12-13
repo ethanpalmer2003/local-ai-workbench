@@ -4,6 +4,8 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from scripts.shared.tables import render_table
+
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 # at or over this a section is named at the end of the run as a potential bottleneck. Layout sits at
@@ -80,6 +82,25 @@ def slow_sections(times: Sequence[Mapping[str, Any]]) -> list[tuple[str, float]]
         reverse=True,
     )
     return ranked[:MAX_SLOW_LISTED]
+
+
+FINDING = re.compile(r"^(.*):(\d+): (.*)$")
+FINDING_COLUMNS = ("file", "line", "finding")
+
+
+def finding_rows(issues: Sequence[str]) -> list[list[str]]:
+    """Finding strings as table rows: `path:line: message` splits, anything else is the message cell."""
+    rows: list[list[str]] = []
+    for issue in issues:
+        match = FINDING.match(issue)
+        rows.append([match.group(1), match.group(2), match.group(3)] if match else ["", "", issue])
+    return rows
+
+
+def emit_findings(issues: Sequence[str]) -> None:
+    """Print findings as one aligned table. Callers keep their own [FAIL]/[OK] summary line after it."""
+    if issues:
+        print(render_table(finding_rows(issues), FINDING_COLUMNS))
 
 
 def verdict_line(output: str) -> str:

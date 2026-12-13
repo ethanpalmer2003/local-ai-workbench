@@ -19,6 +19,7 @@ from pathlib import Path
 
 from scripts.review.registries import text_files
 from scripts.shared import file_sets
+from scripts.shared.tables import render_table
 
 # character -> readable kind. Every one has a plain ASCII replacement
 BANNED = {
@@ -104,8 +105,8 @@ def check(root: Path, paths: list[str]) -> int:
         text = file_sets.read_text(root / path, errors="ignore")
         findings.extend((path, number, kind) for number, kind in scan_text(path, text))
         findings.extend((path, number, kind) for number, kind in prose_dashes(path, text))
-    for path, number, kind in findings:
-        print(f"[FAIL] {path}:{number}: {kind}")
+    if findings:
+        print(render_table([[path, str(number), kind] for path, number, kind in findings], ("file", "line", "kind")))
     print(f"{len(findings)} unpublishable character(s); straight quotes, three dots and single spaces are fine")
     return 1 if findings else 0
 

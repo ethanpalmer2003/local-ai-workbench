@@ -15,6 +15,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.shared.retention import KEEP_SUITE_RUNS
+from scripts.shared.tables import render_table
 
 
 def path_size(path: Path) -> int:
@@ -482,8 +483,7 @@ def main() -> int:
     if not report:
         print("[OK] Nothing to prune")
         return 0
-    for line in report:
-        print(f"{'[WOULD REMOVE]' if args.dry_run else '[REMOVED]'} {line}")
+    print(render_table([["WOULD REMOVE" if args.dry_run else "REMOVED", line] for line in report], ("action", "path")))
     return 0
 
 

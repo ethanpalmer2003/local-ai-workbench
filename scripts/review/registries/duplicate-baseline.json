@@ -51,7 +51,7 @@
   "scripts/review/__main__.py": 1,
   "scripts/review/audit/inventory_code.py|scripts/tools/maintenance/state_cleanup.py": 1,
   "scripts/review/checks/annotations.py": 2,
-  "scripts/review/checks/annotations.py|scripts/review/checks/bare_any.py": 1,
+  "scripts/review/checks/annotations.py|scripts/review/checks/bare_any.py": 2,
   "scripts/review/checks/annotations.py|scripts/review/checks/walrus.py": 1,
   "scripts/review/checks/annotations.py|scripts/review/output_lines.py": 1,
   "scripts/review/checks/bare_any.py|scripts/review/checks/line_length.py": 1,

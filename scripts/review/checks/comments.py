@@ -13,6 +13,7 @@ from pathlib import Path
 
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared.paths import display_path
 
 MARKER = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b")
@@ -78,8 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"[OK] Comments: {len(files)} files, 0 issues")
         return 0
-    for issue in found[:MAX_REPORTED]:
-        print(f"[FAIL] {issue}")
+    emit_findings(found[:MAX_REPORTED])
     print(f"[FAIL] Comments: {len(found)} issue(s) in {len(files)} files")
     return 1
 

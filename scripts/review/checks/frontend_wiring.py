@@ -14,6 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 
 EXCLUDED = {
     ".git",
@@ -249,8 +250,7 @@ def settings_issues() -> list[str]:
 
 def main() -> int:
     issues = path_issues() + dom_id_issues() + settings_issues()
-    for issue in issues[:MAX_REPORTED]:
-        print(f"[FAIL] {issue}")
+    emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
     print(f"[{'FAIL' if issues else 'OK'}] Front-end wiring: {len(frontend_files())} files, {len(issues)} issues")

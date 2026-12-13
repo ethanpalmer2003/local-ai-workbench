@@ -21,7 +21,7 @@ from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks import update_types as cfg
 from scripts.download.frameworks.js_installs import install_exact
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
-from scripts.shared.tables import render_fields
+from scripts.shared.tables import render_fields, render_table
 
 
 def pi_tools() -> tuple[ToolSpec, ...]:
@@ -265,8 +265,16 @@ def pull_checkout(checkout: Path) -> str:
 
 
 def _report_drift(drift: list[tuple[str, str, str, bool]]) -> None:
-    for name, local_sha, remote_sha, via_vendor in drift:
-        print(f"  behind: {name} {local_sha} -> {remote_sha} ({'vendor updater' if via_vendor else 'updater pull'})")
+    if drift:
+        print(
+            render_table(
+                [
+                    [name, local_sha, remote_sha, "vendor updater" if via_vendor else "updater pull"]
+                    for name, local_sha, remote_sha, via_vendor in drift
+                ],
+                ("name", "local", "remote", "via"),
+            )
+        )
 
 
 def _pull_drift(folder: Path, drift: list[tuple[str, str, str, bool]]) -> None:

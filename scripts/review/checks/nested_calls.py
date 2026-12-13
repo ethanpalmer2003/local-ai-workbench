@@ -12,6 +12,7 @@ import ast
 from scripts.config import project_config as project_cfg
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
+from scripts.shared.tables import render_table
 
 # wrappers every Python codebase nests idiomatically, so they never count toward a chain
 IDIOMATIC = frozenset(
@@ -107,8 +108,16 @@ def main(paths: list[str] | None = None) -> int:
         except ValueError:
             relative = path.as_posix()
         found.extend((relative, line, chain_text) for line, chain_text in candidates(path))
-    for relative, line, chain_text in found[:MAX_REPORTED]:
-        print(f"{relative}:{line}: nested calls: {chain_text}")
+    if found:
+        print(
+            render_table(
+                [
+                    [relative, str(line), f"nested calls: {chain_text}"]
+                    for relative, line, chain_text in found[:MAX_REPORTED]
+                ],
+                ("file", "line", "finding"),
+            )
+        )
     if len(found) > MAX_REPORTED:
         print(f"[TRUNCATED] {len(found) - MAX_REPORTED} more candidate(s)")
     if found:

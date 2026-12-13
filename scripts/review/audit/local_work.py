@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.llamacpp.hrx import fixes
+from scripts.shared.tables import render_table
 
 ARCHIVE = project_cfg.SCRIPTS_DIR / "download/frameworks/llamacpp/hrx/local-work"
 CHECKOUTS = ("llama.cpp", "hrx-system", "rocm-systems")
@@ -80,8 +81,13 @@ def main() -> int:
         print("\t".join(row))
     print("\n=== SAVED LOCAL WORK (tracked) ===")
     rows, manifest = archive_rows()
-    for name, count, _detail in rows:
-        print(f"{name}\t{count} commit(s)\t{ARCHIVE}")
+    if rows:
+        print(
+            render_table(
+                [[name, f"{count} commit(s)", str(ARCHIVE)] for name, count, _detail in rows],
+                ("patch", "commits", "archive"),
+            )
+        )
     print(f"{len(manifest)} manifest entries record which commits upstream already carries")
     print("\n=== HRX CHECKOUTS ===")
     for row in checkout_rows():

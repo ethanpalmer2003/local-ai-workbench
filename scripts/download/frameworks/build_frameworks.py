@@ -166,8 +166,13 @@ def check(targets: list[BuildTarget]) -> None:
         )
     print(render_table(rows, ("target", "status", "source", "binary", "last build")))
     deferred = [target for target in targets if target.deferred]
-    for target in deferred:
-        print(f"{target.name}: deferred ({target.note}); build it with --only {target.name}")
+    if deferred:
+        print(
+            render_table(
+                [[target.name, f"deferred ({target.note}); build it with --only {target.name}"] for target in deferred],
+                ("target", "finding"),
+            )
+        )
 
 
 def _record(target: BuildTarget, commit: str, seconds: float) -> None:

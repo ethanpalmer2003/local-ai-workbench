@@ -20,6 +20,8 @@ from packaging.markers import default_environment
 from packaging.requirements import Requirement
 
 from scripts.config import project_config as project_cfg
+from scripts.review.section_output import emit_findings
+from scripts.shared.tables import render_table
 
 SKIP_DIRS = {".venv", "state", "output", "trash", "frameworks", "data", "__pycache__", "old", "retired"}
 # tools the workflow runs but no module imports
@@ -198,8 +200,8 @@ def uninstall(names: list[str]) -> int:
 def main(remove: bool = False) -> int:
     found = leftovers()
     print(f"{len(found)} installed package(s) that no import or manifest declares")
-    for name, version in found:
-        print(f"  {name} {version}")
+    if found:
+        print(render_table([[name, version] for name, version in found], ("name", "version")))
     if found and not remove:
         print("\nRemove with:\n  uv pip uninstall " + " ".join(name for name, _ in found))
     if found and remove:
@@ -207,6 +209,5 @@ def main(remove: bool = False) -> int:
         print(f"[{'OK' if status == 0 else 'FAIL'}] uninstall exited {status}")
     issues = lock_issues()
     print(f"\n{len(issues)} lock entry issue(s)")
-    for issue in issues:
-        print(f"  {issue}")
+    emit_findings(issues)
     return int(bool(issues))

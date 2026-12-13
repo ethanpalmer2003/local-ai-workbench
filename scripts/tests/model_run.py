@@ -20,6 +20,7 @@ import psutil
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.shared import consent
+from scripts.shared.tables import render_table
 
 DEFAULT_SILENCE = 180.0
 DEFAULT_MINUTES = 20.0
@@ -112,8 +113,8 @@ def run(spec: RunSpec) -> int:
     problems = check(spec)
     if problems:
         print("[FAIL] dry run failed:")
-        for problem in problems:
-            print(f"  - {problem}")
+        if problems:
+            print(render_table([[problem] for problem in problems], ("problem",)))
         return 2
     log_dir = project_cfg.LOGS_DIR / "model_runs"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -190,8 +191,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         describe(spec)
         problems = check(spec)
-        for problem in problems:
-            print(f"  - [FAIL] {problem}")
+        if problems:
+            print(render_table([[problem] for problem in problems], ("problem",)))
         print("[OK] dry run passed" if not problems else "[FAIL] dry run failed")
         return 0 if not problems else 2
     if not consent.ask("Model run", args.minutes * 60, args.yes):

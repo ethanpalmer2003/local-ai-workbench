@@ -32,6 +32,7 @@ from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
 from scripts.shared.service_identity import endpoint_identity
+from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
 
 # Pi is the only coding client this repository benchmarks by default. The other three keep their
@@ -466,8 +467,8 @@ def main() -> int:
     args = parser.parse_args()
     tasks = _select_tasks(parser, args)
     if args.list:
-        for task in tasks:
-            print(f"{task.name}: {task.prompt}")
+        if tasks:
+            print(render_table([[task.name, task.prompt] for task in tasks], ("task", "prompt")))
         return 0
     _validate_args(parser, args)
 

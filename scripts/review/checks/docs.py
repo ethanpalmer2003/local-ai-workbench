@@ -13,8 +13,10 @@ from urllib.parse import unquote
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.tables import render_table
 
 # three caps only. Each document role picks one, so a new kind needs no new number
 WORD_TIERS = {"long": 1400, "large": 1000, "medium": 700}
@@ -314,19 +316,19 @@ def print_pointer_counts(files: list[Path]) -> int:
         f"{stats['self_links']} self links; {stats['anchors']} same-document anchors; "
         f"{len(stats['duplicates'])} documents link one target more than once"
     )
-    for source, target in stats["duplicates"]:
-        print(f"  again  {source} -> {target}")
+    if stats["duplicates"]:
+        print(render_table([list(pair) for pair in stats["duplicates"]], ("source", "target")))
     untracked: list[str] = stats["untracked"]
     print(f"{len(untracked)} untracked target(s) linked (absent from a clone):")
-    for name in untracked:
-        print(f"       {name}")
+    if untracked:
+        print(render_table([[name] for name in untracked], ("untracked",)))
     print("\nmost linked:")
     for name, count in targets.most_common(10):
         print(f"{count:5}  {name}")
     unlinked: list[str] = stats["unlinked"]
     print(f"\n{len(unlinked)} document(s) no other document points at:")
-    for name in unlinked:
-        print(f"       {name}")
+    if unlinked:
+        print(render_table([[name] for name in unlinked], ("unlinked",)))
     return 0
 
 
@@ -689,12 +691,12 @@ def main(argv: list[str] | None = None) -> int:
         text = cached_text(path)
         issues += markdown_name_issues(path)
         issues += markdown_issues(path, text)
-    for issue in issues[:MAX_REPORTED]:
-        print(f"[FAIL] {issue}")
+    emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
-    for source, target in list(pointer_stats(files)["duplicates"])[:MAX_REPORTED]:
-        print(f"[WARN] repeated pointer: {source} -> {target}")
+    duplicates = list(pointer_stats(files)["duplicates"])[:MAX_REPORTED]
+    if duplicates:
+        print(render_table([list(pair) for pair in duplicates], ("source", "target")))
     print(f"[{'FAIL' if issues else 'OK'}] Docs: {len(files)} files, {len(issues)} issues")
     return int(bool(issues))
 

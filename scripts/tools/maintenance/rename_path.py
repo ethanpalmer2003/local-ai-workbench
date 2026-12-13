@@ -25,6 +25,7 @@ from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 from scripts.shared import consent
+from scripts.shared.tables import render_table
 from scripts.tools.maintenance import rewrite_imports
 
 # Workspace trees this repository does not own, pruned only at the scan root: a source folder that
@@ -477,8 +478,12 @@ def main(argv: list[str] | None = None) -> int:
     references = sum(count for _path, count in planned)
     print(f"[SCAN] {len(list(text_files(ROOT)))} text file(s) under {ROOT}")
     print(f"[PREVIEW] {references} reference(s) in {len(planned)} file(s)")
-    for path, count in planned:
-        print(f"[PREVIEW] {path.relative_to(ROOT).as_posix()} ({count} reference(s))")
+    if planned:
+        print(
+            render_table(
+                [[path.relative_to(ROOT).as_posix(), str(count)] for path, count in planned], ("file", "references")
+            )
+        )
     if not args.apply or args.dry_run:
         print(f"[NEXT] re-run with --apply and {consent.FLAG} to move and rewrite")
         return 0
@@ -492,8 +497,8 @@ def main(argv: list[str] | None = None) -> int:
     changed = rewrite_references(moves, dry_run=False)
     print(f"[OK] moved {len(moves)} path(s), collapsed {len(collapses)}, updated {len(changed)} file(s)")
     remaining = leftovers(moves)
-    for line in remaining:
-        print(f"[WARN] Reference outside the rewrite: {line}")
+    if remaining:
+        print(render_table([[line] for line in remaining], ("reference outside the rewrite",)))
     return int(bool(remaining))
 
 

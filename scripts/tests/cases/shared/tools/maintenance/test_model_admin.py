@@ -339,6 +339,9 @@ class ProfileRetirementTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             model_admin.command_remove(model, apply=False, retire_profiles=True)
         text = output.getvalue()
-        self.assertIn("profile inkling -> retired/profiles.py", text)
-        self.assertIn("inkling-q3.ini -> retired/", text)
+        self.assertIn("profiles", text)
+        self.assertIn("inkling", text)
+        self.assertIn("retired/profiles.py", text)
+        self.assertIn("inkling-q3.ini", text)
+        self.assertIn("retired/", text)
         self.assertEqual(model_admin.PROFILES_PATH.read_text(encoding="utf-8"), before)

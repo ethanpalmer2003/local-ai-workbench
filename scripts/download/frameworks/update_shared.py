@@ -23,7 +23,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.trash import archive_path
 from scripts.download.frameworks import github
 from scripts.download.frameworks import update_types as cfg
-from scripts.shared.tables import render_fields, render_table
+from scripts.shared.tables import render_fields, render_grouped_table, render_table
 
 MARKER_NAME = ".release_published_at"
 ASSET_MARKER_NAME = ".release_asset"
@@ -920,8 +920,7 @@ def save_pending_patches(summary: UpdateSummary, log: TextIO) -> bool:
             log.write(f"Patch backup failed: {tool.name}: {error}\n")
     if failed:
         print("\n=== PATCH BACKUP FAILED ===")
-        for name in failed:
-            print(f"- {name}")
+        print(render_table([[name] for name in failed], ("failed",)))
     return bool(failed)
 
 
@@ -953,15 +952,18 @@ def apply_updates(tools: list[cfg.ToolSpec], folder: Path, summary: UpdateSummar
     end_progress()
     builds = [tool_label(tool) for tool in selected if tool.rebuild_required and tool_label(tool) in updated]
     ready = [name for name in updated if name not in builds]
-    for title, names in (("UPDATED", ready), ("UPDATE FAILED", failed)):
-        if names:
-            print(f"\n=== {title} ===")
-            for name in names:
-                print(f"- {name}")
+    present = [
+        (title, [[name] for name in names]) for title, names in (("UPDATED", ready), ("UPDATE FAILED", failed)) if names
+    ]
+    if present:
+        print("\n" + render_grouped_table(present, ("tool",)))
     if builds:
         print("\n=== BUILD REQUIRED ===")
-        for name in builds:
-            print(f"- {name}: source updated; recompile before it is used again")
+        print(
+            render_table(
+                [[name, "source updated; recompile before it is used again"] for name in builds], ("tool", "finding")
+            )
+        )
         print(f"\nBuild: {project_cfg.BAT_DIR / 'build_frameworks.bat'} --build")
     return bool(failed)
 

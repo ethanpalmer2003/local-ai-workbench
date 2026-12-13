@@ -71,6 +71,27 @@ class OutputLines(unittest.TestCase):
         source = "def show(rows):\n    for name, size in rows:\n        print(f'{name:<20} {size:>8}')\n"
         self.assertEqual(self._kinds(source), ["table"])
 
+    def test_a_loop_that_assigns_from_work_is_progress_not_a_list(self):
+        source = (
+            "def run(rows):\n"
+            "    for stage in ('warmup', 'request'):\n"
+            "        print(stage)\n"
+            "        result = measure(stage)\n"
+        )
+        self.assertEqual(self._kinds(source), [])
+
+    def test_a_log_tail_join_is_passthrough_not_a_list(self):
+        source = "def show(text):\n    print('\\n'.join(text.splitlines()[-20:]))\n"
+        self.assertEqual(self._kinds(source), [])
+
+    def test_width_only_padding_lines_columns_up(self):
+        source = "def show(rows):\n    for words, total in rows:\n        print(f'{words:6d} {total:6d}')\n"
+        self.assertEqual(self._kinds(source), ["table"])
+
+    def test_a_loop_appending_work_results_is_progress_not_a_list(self):
+        source = "def run(rows):\n    for row in rows:\n        print(row)\n        results.append(measure(row))\n"
+        self.assertEqual(self._kinds(source), [])
+
     def test_the_census_counts_prints_by_content_lines(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"

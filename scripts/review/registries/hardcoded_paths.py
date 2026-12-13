@@ -17,6 +17,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import maintained_files, tracked_files
+from scripts.shared.tables import render_table
 
 # config-owned trees: a literal naming one of these, at any depth, belongs in project_config
 OWNED_ROOTS = ("state", "runs", "data", "frameworks", "trash", "graphify-out")
@@ -265,8 +266,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.parse_args(argv)
     problems = findings()
-    for finding in problems:
-        print(f"[FAIL] {finding.path}:{finding.line}: {finding.detail}")
+    if problems:
+        print(
+            render_table(
+                [[finding.path, str(finding.line), finding.detail] for finding in problems], ("file", "line", "finding")
+            )
+        )
     if problems:
         print("[NEXT] read the path from project_config instead of spelling it")
         return 1

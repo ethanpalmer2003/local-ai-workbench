@@ -20,6 +20,7 @@ from scripts.benchmarks.shared import provenance, reporting
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import deferred as parked
 from scripts.shared.generated_page import publish
+from scripts.shared.tables import render_table
 
 OUTPUT = project_cfg.GENERATED_CAPABILITY_PAGE
 REPORT = "artifacts/report.json"
@@ -336,8 +337,8 @@ def main(argv: list[str] | None = None) -> int:
         return publish(OUTPUT, text, True, "scripts.tools.reporting.capability_matrix")
     if args.check:
         print(f"{len(rows_)} capabilities, {len(stale)} needing a rerun, {len(parked)} deferred")
-        for label in stale:
-            print(f"[WARN] {label}")
+        if stale:
+            print(render_table([[label] for label in stale], ("stale",)))
         return 1 if stale else 0
     publish(OUTPUT, text, False, "scripts.tools.reporting.capability_matrix")
     print(

@@ -13,6 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.tables import render_table
 
 
 def bare_any(path: Path) -> list[tuple[str, int, str]]:
@@ -60,8 +61,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
     args = parser.parse_args(argv)
     over = findings(check_targets(args.paths, (".py",)))
-    for relative, line, signature in over[:MAX_REPORTED]:
-        print(f"[FAIL] {relative}:{line}: {signature}")
+    if over:
+        print(
+            render_table(
+                [[relative, str(line), signature] for relative, line, signature in over[:MAX_REPORTED]],
+                ("file", "line", "signature"),
+            )
+        )
     if len(over) > MAX_REPORTED:
         print(f"[WARN] {len(over) - MAX_REPORTED} further signatures; output bounded at {MAX_REPORTED}")
     print(f"[{'FAIL' if over else 'OK'}] Bare Any: {len(over)} signature(s) outside the tests tree")

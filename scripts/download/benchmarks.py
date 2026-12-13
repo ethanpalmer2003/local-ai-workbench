@@ -16,6 +16,7 @@ import huggingface_hub
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import consent
+from scripts.shared.tables import render_table
 
 MANIFEST_NAME = "download.json"
 
@@ -246,8 +247,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{current['corpus']} @ {current['revision']}")
     print(f"manifest {current['manifest_sha256']}")
     print(f"clips {present}/{current['clips']} present in {current['root']}")
-    for path in current["missing"][:5]:
-        print(f"[MISSING] {path}")
+    if current["missing"]:
+        print(render_table([[path] for path in current["missing"][:5]], ("missing",)))
     if current["missing"]:
         print("[NEXT] python -m scripts.download.benchmarks --download")
     return 0

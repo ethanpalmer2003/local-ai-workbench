@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.review.section_output import emit_findings
 
 # data/ holds model weights and needs no launch. The rest can carry executables
 SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")
@@ -62,8 +63,7 @@ def fix() -> int:
             detail = (result.stderr or result.stdout).strip().splitlines()
             failures.append(f"{path}: {detail[-1] if detail else f'exit {result.returncode}'}")
     if failures:
-        for failure in failures:
-            print(f"[FAIL] {failure}")
+        emit_findings(failures)
         return 1
     print("[OK] Medium restored on the workspace root and its executable-bearing subtrees")
     return 0

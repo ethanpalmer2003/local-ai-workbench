@@ -16,6 +16,7 @@ from scripts.config.models import api as model_cfg
 from scripts.download.models import download_catalog as download
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.strata.strata_pi import saved_connections
+from scripts.shared.tables import render_grouped_table
 
 MODEL_SUFFIXES = {".gguf", ".safetensors", ".ckpt", ".pt", ".pth", ".onnx", ".bin"}
 # Catalog destinations own audit coverage, including split/shared model storage.
@@ -219,16 +220,16 @@ def main(argv: list[str] | None = None) -> None:
             f"{len(report.missing)} missing, {len(report.unreferenced)} unreferenced, "
             f"{len(report.catalog_only)} cataloged without a runtime registration."
         )
-        for path in report.unavailable_roots:
-            print(f"[WARN] Model folder unavailable: {path}")
-        for path, owners in report.missing.items():
-            print(f"[FAIL] Missing: {path}")
-            print(f"  Referenced by: {', '.join(owners)}")
-        for path in report.unreferenced:
-            print(f"[WARN] Unreferenced: {path}")
+        groups = [
+            ("unavailable model folders", [[path, ""] for path in report.unavailable_roots]),
+            ("missing", [[path, ", ".join(owners)] for path, owners in report.missing.items()]),
+            ("unreferenced", [[path, ""] for path in report.unreferenced]),
+        ]
         if args.catalog_only:
-            for path in report.catalog_only:
-                print(f"[OK] Cataloged, no runtime registration: {path}")
+            groups.append(("cataloged, no runtime registration", [[path, ""] for path in report.catalog_only]))
+        present = [(title, rows) for title, rows in groups if rows]
+        if present:
+            print(render_grouped_table(present, ("path", "referenced by")))
     raise SystemExit(0 if report.in_sync else 1)
 
 

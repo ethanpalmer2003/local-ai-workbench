@@ -33,8 +33,10 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared.file_sets import git_text_or_none, maintained_files, tracked_files
 from scripts.shared.import_graph import ast_parse_text_or_file
+from scripts.shared.tables import render_table
 
 MIN_CONFIDENCE = "60"
 ACTIONABLE = re.compile(r": (?:unused (?:function|class)|unreachable code)\b")
@@ -153,8 +155,13 @@ def orphan_data(paths: list[Path] | None = None) -> int:
         return 0
     corpus = [path for path in tracked_files() if path not in candidates and path.suffix in REFERENCES]
     orphans = detect_orphans(candidates, corpus)
-    for orphan in orphans:
-        print(f"[WARN] {orphan} has no reader; delete it or name it where it is used")
+    if orphans:
+        print(
+            render_table(
+                [[str(orphan), "has no reader; delete it or name it where it is used"] for orphan in orphans],
+                ("file", "finding"),
+            )
+        )
     if not orphans:
         print(f"[OK] Orphan data: {len(candidates)} config file(s), each named by a reader")
     return 0
@@ -202,8 +209,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         output.append(result.stdout or "")
     found = findings("\n".join(output))
-    for line in found[:MAX_REPORTED]:
-        print(f"[FAIL] {line}")
+    emit_findings(found[:MAX_REPORTED])
     if not found:
         print(f"[OK] Dead code: {len(paths)} files, nothing unreferenced")
     else:

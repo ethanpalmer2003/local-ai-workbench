@@ -41,7 +41,14 @@ from scripts.review.checks import (
 )
 from scripts.review.registries import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
-from scripts.review.section_output import actionable_lines, emit_section, skipped, slow_sections, verdict_line
+from scripts.review.section_output import (
+    actionable_lines,
+    emit_findings,
+    emit_section,
+    skipped,
+    slow_sections,
+    verdict_line,
+)
 from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
@@ -53,6 +60,7 @@ from scripts.shared.import_graph import (
     module_names,
     module_paths,
 )
+from scripts.shared.tables import render_table
 from scripts.tools.maintenance import cleanup, local_state
 from scripts.tools.maintenance.state_cleanup import prune_generated
 
@@ -142,8 +150,7 @@ def declaration_check() -> int:
 def lock_check() -> int:
     """The lock issues, printed where they are found, so one status reaches the timing log."""
     issues = package_audit.lock_issues()
-    for issue in issues[:10]:
-        print(f"[FAIL] {issue}")
+    emit_findings(issues[:10])
     print("[OK] uv.lock matches pyproject" if not issues else f"[FAIL] {len(issues)} lock issue(s)")
     return int(bool(issues))
 
@@ -151,8 +158,16 @@ def lock_check() -> int:
 def timing_contract_check() -> int:
     """Every benchmark that measures time uses the shared contract or names why it does not."""
     unreviewed = [row for row in audit_timing.inventory() if row["scope"] == "UNREVIEWED"]
-    for row in unreviewed:
-        print(f"[FAIL] {row['source']}: measures time without BenchmarkLifecycle; classify it in audit_timing")
+    if unreviewed:
+        print(
+            render_table(
+                [
+                    [row["source"], "measures time without BenchmarkLifecycle; classify it in audit_timing"]
+                    for row in unreviewed
+                ],
+                ("file", "finding"),
+            )
+        )
     if not unreviewed:
         print(f"[OK] Timing contract: {len(audit_timing.inventory())} module(s), every one classified")
     return 1 if unreviewed else 0
@@ -689,8 +704,7 @@ def full_gate(
 
     def report_declaration(status: int) -> None:
         print("[OK] Imports match the pins" if not status else "[FAIL] deptry reported issues")
-        for issue in lock["issues"][:10]:
-            print(f"[FAIL] {issue}")
+        emit_findings(lock["issues"][:10])
         print("[OK] uv.lock matches pyproject" if not lock["issues"] else f"[FAIL] {len(lock['issues'])} lock issue(s)")
 
     sections.extend(

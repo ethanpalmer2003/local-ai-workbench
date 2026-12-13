@@ -36,9 +36,10 @@ from scripts.config.trash import trash_dir
 from scripts.download.models import download_catalog, model_sync, transfer, updates
 from scripts.download.models import download_catalog as download
 from scripts.launchers import launcher_config as launcher_cfg
+from scripts.review.section_output import emit_findings
 from scripts.shared.lines import count_matching, remove_matching_lines
 from scripts.shared.paths import display_path
-from scripts.shared.tables import render_table
+from scripts.shared.tables import render_grouped_table, render_table
 from scripts.tools.maintenance.model_evidence import (
     REMOVED_SEGMENT,
     active_needles,
@@ -141,20 +142,23 @@ def blocker_lines(
 
 
 def _print_retirement(model: model_cfg.ModelDownload, retirement: ProfileRetirement, docs: list[Mention]) -> None:
-    print("\nRetire profiles:")
+    print("Retire profiles:")
     if not retirement.names:
         print(f"  (no LLAMACPP_PROFILES entry uses {model.label})")
         return
-    for name in retirement.names:
-        print(f"  profile {name} -> retired/profiles.py")
-    for name in retirement.removed:
-        print(f"  assignment {name} -> retired/profiles.py")
-    for ini in retirement.inis:
-        print(f"  {ini} -> retired/")
-    for line in retirement.leftovers:
-        print(f"  [WARN] leftover: {line}")
-    for item in docs:
-        print(f"  [WARN] doc still mentions it: {display_path(item.path)}:{item.line}")
+    groups = [
+        ("profiles", [[name, "retired/profiles.py"] for name in retirement.names]),
+        ("assignments", [[name, "retired/profiles.py"] for name in retirement.removed]),
+        ("ini files", [[ini, "retired/"] for ini in retirement.inis]),
+    ]
+    present = [(title, rows) for title, rows in groups if rows]
+    if present:
+        print(render_grouped_table(present, ("item", "destination")))
+    warnings = [["leftover", line] for line in retirement.leftovers] + [
+        ["doc mention", f"{display_path(item.path)}:{item.line}"] for item in docs
+    ]
+    if warnings:
+        print(render_table(warnings, ("kind", "detail")))
 
 
 def entry_json(model: model_cfg.ModelDownload) -> str:
@@ -234,21 +238,23 @@ def print_model(model: model_cfg.ModelDownload) -> None:
     print(f"Roles    : {', '.join(model.roles) or '-'}")
     print(f"Catalog  : {'required' if model.in_use else 'inactive'}")
     print("\nReferences:")
-    for ref in refs:
-        print(f"  {'[REQUIRED]' if ref.required else '[catalog] '} {ref.source}: {ref.path}")
+    if refs:
+        print(
+            render_table(
+                [["REQUIRED" if ref.required else "catalog", str(ref.source), str(ref.path)] for ref in refs],
+                ("level", "source", "path"),
+            )
+        )
     if found_mentions:
         print("\nSource mentions:")
-        for item in found_mentions[:80]:
-            print(f"  {display_path(item.path)}:{item.line}: {item.text}")
+        emit_findings([f"{display_path(item.path)}:{item.line}: {item.text}" for item in found_mentions[:80]])
         if len(found_mentions) > 80:
             print(f"  ... {len(found_mentions) - 80} more")
     blockers = blocker_lines(model, refs, found_mentions)
     if blockers:
         print("\nBlocking references (remove/replace these first):")
-        for line in blockers[:80]:
-            print(f"  [BLOCK] {line}")
-    for warning in warnings:
-        print(f"  [WARN] {warning}")
+        emit_findings(blockers[:80])
+    emit_findings(warnings)
     print(f"\nCatalog source: {catalog.CATALOG_PATH.relative_to(project_cfg.BASE_DIR)}")
     print("Catalog entry:\n" + entry_json(model))
 
@@ -413,14 +419,13 @@ def command_remove(
     if strip:
         _print_changes(changed)
     print(f"Remove {model.label}")
-    for file in files:
-        print(f"  move -> {trash_target(file, '<run>')}")
+    if files:
+        print(render_table([[trash_target(file, "<run>")] for file in files], ("move",)))
     if not files:
         print("  [WARN] No installed file; cleaning the catalog/references only.")
     if blockers and not force:
         print("\n[FAIL] Refusing removal; still referenced:")
-        for line in blockers[:80]:
-            print(f"  {line}")
+        emit_findings(blockers[:80])
         if not strip:
             print("\nUse --to NEW to replace references, or --delete-only --strip-references for standalone lines.")
         return 1
@@ -467,15 +472,14 @@ def _replace_report(old: model_cfg.ModelDownload, new: model_cfg.ModelDownload) 
         f"{display_path(item.path)}:{item.line}: {item.text}" for item in found_mentions if "strata" in item.path.parts
     ]
     print("\nOld references:")
-    for ref in refs:
-        print(f"  {ref.source}: {ref.path}")
+    if refs:
+        print(render_table([[str(ref.source), str(ref.path)] for ref in refs], ("source", "path")))
     print("\nSubstitutions:")
     for source, target in replacement_pairs(old, new):
         print(f"  {source} -> {target}")
     if strata:
         print("\n[FAIL] Strata native config still references the old paths:")
-        for line in strata:
-            print(f"  {line}")
+        emit_findings(strata)
     return strata
 
 
@@ -496,8 +500,8 @@ def _replacement_changes(
 
 def _print_changes(changed: list[tuple[Path, str]]) -> None:
     print("\nFiles to update:")
-    for file, _ in changed:
-        print(f"  {display_path(file)}")
+    if changed:
+        print(render_table([[display_path(file)] for file, _ in changed], ("file",)))
     if not changed:
         print("  (none)")
 

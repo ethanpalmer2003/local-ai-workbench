@@ -23,7 +23,9 @@ from pathlib import Path
 
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared.paths import display_path
+from scripts.shared.tables import render_table
 
 
 def _literal_lines(values: list[str]) -> int:
@@ -80,7 +82,7 @@ def issues(path: Path) -> list[str]:
     ]
 
 
-TABLE_CALLS = ("render_table", "render_fields")
+TABLE_CALLS = ("render_table", "render_fields", "render_grouped_table")
 GROUP_CALLS = ("groupby", "defaultdict")
 
 
@@ -103,6 +105,12 @@ def _newline_join(node: ast.AST) -> bool:
     )
 
 
+def _has_width(spec: str) -> bool:
+    """Whether a format spec carries a width: optional fill/alignment first, then digits. `.3f` has none."""
+    start = 2 if len(spec) > 1 and spec[1] in "<>^" else 1 if spec[:1] in ("<", ">", "^") else 0
+    return start < len(spec) and spec[start].isdigit()
+
+
 def _padded_fields(node: ast.AST) -> int:
     """Width-padded f-string fields in a subtree: two or more means the columns line up by hand."""
     found = 0
@@ -115,7 +123,7 @@ def _padded_fields(node: ast.AST) -> int:
                         for item in ast.walk(value.format_spec)
                         if isinstance(item, ast.Constant) and isinstance(item.value, str)
                     )
-                    if any(char.isdigit() for char in spec) and any(char in "<>^" for char in spec):
+                    if _has_width(spec):
                         found += 1
     return found
 
@@ -153,21 +161,28 @@ def _is_table(node: ast.Call, table_names: set[str]) -> bool:
 
 
 def _listing_loop(node: ast.For | ast.AsyncFor) -> bool:
-    """A loop whose body only prints and accumulates: a listing, not progress beside real work."""
-    if not node.body:
+    """A loop whose body only prints and accumulates: a listing, not progress beside real work.
+
+    A loop over a call streams its producer's lines live (a subprocess tail, visible output), so
+    delaying them into a table would hide the stream. That shape stays exempt.
+    """
+    if not node.body or isinstance(node.iter, ast.Call):
         return False
     for statement in node.body:
         if isinstance(statement, ast.Assign):
+            # an assignment that calls real work is progress beside that work, not a listing
+            if any(
+                isinstance(part, ast.Call) and _call_name(part) not in ("append", "extend")
+                for part in ast.walk(statement)
+            ):
+                return False
             continue
         if not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)):
             return False
-        call = statement.value
-        name = _call_name(call)
-        if name == "print":
-            continue
-        if name in ("append", "extend") and isinstance(call.func, ast.Attribute):
-            continue
-        return False
+        # nested calls count too: append(measure(...)) is work progressing, not a line accumulating
+        names = {_call_name(part) for part in ast.walk(statement) if isinstance(part, ast.Call)}
+        if not names <= {"print", "append", "extend"}:
+            return False
     return any(
         isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call) and _call_name(stmt.value) == "print"
         for stmt in node.body
@@ -186,9 +201,25 @@ def _loop_kind(node: ast.For | ast.AsyncFor, depth: int, table_names: set[str], 
     return "grouped" if grouped or depth else "plain"
 
 
+def _is_tail(node: ast.AST) -> bool:
+    """A newline join over `splitlines()`: a log tail keeping the producer's own line order."""
+    if not (isinstance(node, ast.Call) and _call_name(node) == "join" and node.args):
+        return False
+    source = node.args[0]
+    while isinstance(source, ast.Subscript):
+        source = source.value
+    return isinstance(source, ast.Call) and _call_name(source) == "splitlines"
+
+
 def _dump_kind(node: ast.Call, joined_names: set[str], table_names: set[str], grouped: bool) -> str | None:
-    """The kind of a newline-join dump print, or None when the print dumps nothing unbounded."""
-    dumped = any(_newline_join(arg) or (isinstance(arg, ast.Name) and arg.id in joined_names) for arg in node.args)
+    """The kind of a newline-join dump print, or None when the print dumps nothing unbounded.
+
+    A join over `splitlines()` is a log tail: passthrough lines in their own order, not a listing.
+    """
+    dumped = any(
+        (_newline_join(arg) and not _is_tail(arg)) or (isinstance(arg, ast.Name) and arg.id in joined_names)
+        for arg in node.args
+    )
     if not dumped or _is_table(node, table_names):
         return None
     return "grouped" if grouped else "plain"
@@ -277,16 +308,13 @@ def main(argv: list[str] | None = None) -> int:
     files = check_targets(args.paths, (".py",))
     if args.lists:
         counts = listings(files)
-        for kind in ("table", "grouped", "plain"):
-            print(f"[COUNT] {counts[kind]:5d}  {kind}")
-        for issue in plain_listings(files)[:MAX_REPORTED]:
-            print(f"[WARN] {issue}")
+        print(render_table([[kind, str(counts[kind])] for kind in ("table", "grouped", "plain")], ("kind", "count")))
+        emit_findings(plain_listings(files)[:MAX_REPORTED])
         print(f"[OK] Output: {sum(counts.values())} printed list(s) in {len(files)} files (report-only)")
         return 0
     if args.census:
         counts = census(files)
-        for lines, count in sorted(counts.items()):
-            print(f"[COUNT] {count:5d}  {lines} line(s)")
+        print(render_table([[str(lines), str(count)] for lines, count in sorted(counts.items())], ("lines", "prints")))
         print(f"[OK] Output: {sum(counts.values())} print call(s) in {len(files)} files")
         return 0
     found = [issue for path in files for issue in issues(path)]
@@ -296,8 +324,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"[OK] Output: {len(files)} files, every print is one line or a table")
         return 0
-    for issue in found[:MAX_REPORTED]:
-        print(f"[FAIL] {issue}")
+    emit_findings(found[:MAX_REPORTED])
     print(f"[FAIL] Output: {len(found)} multi-line print(s) in {len(files)} files")
     return 1
 

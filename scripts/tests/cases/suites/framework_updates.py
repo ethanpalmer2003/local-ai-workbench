@@ -402,7 +402,8 @@ class FrameworkUpdates(unittest.TestCase):
         ):
             summary = updater.UpdateSummary()
             other_updates.process_bat(tool, Path(folder), Path(folder) / tool.exe, True, summary)
-        self.assertIn("behind: Node-A node1 -> node2 (updater pull)", output.getvalue())
+        self.assertIn("Node-A", output.getvalue())
+        self.assertIn("updater pull", output.getvalue())
         self.assertEqual(summary.available[0].split(" :: ")[0], tool.name)
         self.assertIn("custom node(s) behind", summary.available[0])
 

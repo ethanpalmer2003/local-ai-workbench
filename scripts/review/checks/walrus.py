@@ -14,6 +14,7 @@ from pathlib import Path
 
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared.paths import display_path
 
 COMPREHENSIONS = ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
@@ -86,8 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"[OK] Walrus: {len(files)} files, 0 assign-and-test inside a comprehension")
         return 0
-    for issue in found[:MAX_REPORTED]:
-        print(f"[FAIL] {issue}")
+    emit_findings(found[:MAX_REPORTED])
     print(f"[FAIL] Walrus: {len(found)} assign-and-test inside a comprehension in {len(files)} files")
     return 1
 

@@ -13,6 +13,7 @@ from scripts.download.frameworks import framework_catalog as update_config
 from scripts.launchers import launcher_config as cfg
 from scripts.review.audit.inventory_code import empty_folders
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared.file_sets import maintained_files, tracked_files
 
 # the host refuses a file past 100 MiB, so this sits below it and leaves room to act
@@ -758,8 +759,7 @@ def scoped(paths: list[str]) -> int:
             issues += batch_issues(path, path.read_text(encoding="utf-8-sig"))
     py_paths = [path.relative_to(base).as_posix() for path in files if path.suffix == ".py"]
     issues += index_issues(paths=py_paths)
-    for issue in issues[:MAX_REPORTED]:
-        print(f"[FAIL] {issue}")
+    emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
     print(f"[{'FAIL' if issues else 'OK'}] Layout: {len(files)} changed file(s), {len(issues)} issues")
@@ -786,8 +786,7 @@ def main() -> int:
         issues += owner_issues(path)
         if path.suffix == ".bat":
             issues += batch_issues(path, path.read_text(encoding="utf-8-sig"))
-    for issue in issues[:MAX_REPORTED]:
-        print(f"[FAIL] {issue}")
+    emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
     print(f"[{'FAIL' if issues else 'OK'}] Layout: {len(files)} files, {len(issues)} issues")

@@ -23,6 +23,7 @@ from scripts.config.models import api as model_cfg
 from scripts.launchers import embeddings as server
 from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.tables import render_table
 
 LABEL = model_cfg.ModelId.EMBEDDINGS_EMBEDDINGGEMMA_2_Q8_0_UNSLOTH.value
 DEFAULT_THRESHOLD = 0.90
@@ -317,8 +318,13 @@ def main(argv: list[str] | None = None) -> int:
         label = "functions" if args.code else "units"
         print(f"[OK] {payload['documents']} files, {payload['units']} {label}, {len(found)} pairs")
         print(f"[INFO] {note}")
-        for row in found[: args.top]:
-            print(f"  {row['best']:.3f} matches={row['matches']} {row['a']} <-> {row['b']}")
+        if found:
+            print(
+                render_table(
+                    [[f"{row['best']:.3f}", str(row["matches"]), row["a"], row["b"]] for row in found[: args.top]],
+                    ("score", "matches", "a", "b"),
+                )
+            )
         print(f"Report: {folder / 'report.json'}")
         return 1 if args.strict and found else 0
     finally:

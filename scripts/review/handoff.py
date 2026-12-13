@@ -23,6 +23,7 @@ from typing import TypedDict, cast
 
 from scripts.config import project_config as project_cfg
 from scripts.review.audit.inventory_code import maintained_python
+from scripts.review.section_output import emit_findings
 from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
 from scripts.tests import validate
@@ -675,8 +676,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     issues = full_run_issues(last_full_run())
     if issues:
-        for issue in issues:
-            print(f"[FAIL] {issue}")
+        emit_findings(issues)
         return 1
     records = index(project_cfg.BASE_DIR, scope)
     destination = (

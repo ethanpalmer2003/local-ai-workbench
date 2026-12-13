@@ -9,6 +9,7 @@ from scripts.config.coding_agent.pi import packages
 from scripts.config.trash import archive_path
 from scripts.download.frameworks.js_installs import install_exact
 from scripts.download.frameworks.js_installs import remove as remove_packages
+from scripts.shared.tables import render_grouped_table
 
 
 def installed_packages() -> set[str]:
@@ -46,10 +47,11 @@ def sync_local_extensions() -> None:
 def sync(apply: bool = False) -> None:
     additions, removals = sync_plan()
     print("Pi extension manifest: " + str(packages.MANIFEST))
-    for group in ("visual", "nonvisual"):
-        print(
-            group.capitalize() + ": " + ", ".join(item.package for item in packages.extensions() if item.group == group)
-        )
+    groups = [
+        (group.capitalize(), [[item.package] for item in packages.extensions() if item.group == group])
+        for group in ("visual", "nonvisual")
+    ]
+    print(render_grouped_table(groups, ("package",)))
     print("Install: " + (", ".join(additions) or "none"))
     print("Uninstall: " + (", ".join(removals) or "none"))
     if not apply:

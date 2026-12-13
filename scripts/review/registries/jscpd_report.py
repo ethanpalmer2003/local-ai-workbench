@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
+from scripts.review.section_output import emit_findings
 
 OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd"
 REPORT = OUTPUT_DIR / "jscpd-report.json"
@@ -120,8 +121,7 @@ def scan() -> int:
     counts = pairs(data)
     statistics = data.get("statistics", {}).get("total", {})
     found = findings(counts)
-    for line in found[:20]:
-        print(f"[FAIL] {line}")
+    emit_findings(found[:20])
     if not found:
         print(
             f"[OK] jscpd: {statistics.get('clones', 0)} clones, "

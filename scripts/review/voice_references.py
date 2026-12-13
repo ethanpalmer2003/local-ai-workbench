@@ -4,6 +4,7 @@ from typing import TypedDict
 
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
+from scripts.shared.tables import render_table
 
 # a clone speaks the reference clip, so a transcript naming a sound teaches the model that sound
 SOUND_TOKENS = ("cough", "laugh", "sigh", "giggle", "scream", "breathe", "chuckle", "gasp", "yawn", "groan", "moan")
@@ -48,8 +49,13 @@ def main() -> int:
     """Print every reference that needs regenerating. The local overlay owns the audio itself."""
     rows = report()
     flagged = [row for row in rows if row["problems"]]
-    for row in flagged:
-        print(f"[WARN] {row['voice']}: {'; '.join(str(item) for item in row['problems'])} -> {row['clip']}")
+    if flagged:
+        print(
+            render_table(
+                [[row["voice"], "; ".join(str(item) for item in row["problems"]), row["clip"]] for row in flagged],
+                ("voice", "problems", "clip"),
+            )
+        )
     print(f"[OK] {len(rows) - len(flagged)} of {len(rows)} clone references read as plain speech")
     return 0
 

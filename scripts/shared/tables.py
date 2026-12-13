@@ -11,7 +11,7 @@ def render_fields(fields: Sequence[tuple[str, str]]) -> str:
 
 def render_table(rows: Sequence[Sequence[str]], columns: Sequence[str]) -> str:
     """One aligned table: every column as wide as its widest cell, so a plan scans by row."""
-    cells = [[row[index] if index < len(row) else "" for index in range(len(columns))] for row in rows]
+    cells = [[str(row[index]) if index < len(row) else "" for index in range(len(columns))] for row in rows]
     widths = [
         max(len(columns[index]), *(len(row[index]) for row in cells)) if cells else len(columns[index])
         for index in range(len(columns))

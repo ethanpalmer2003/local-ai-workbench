@@ -93,7 +93,8 @@ class CheckTests(unittest.TestCase):
         finally:
             target.unlink()
         self.assertEqual(status, 1)
-        self.assertIn("typography-fixture.md:2: ellipsis", printed)
+        self.assertIn("typography-fixture.md", printed)
+        self.assertIn("ellipsis", printed)
 
 
 class TargetTests(unittest.TestCase):

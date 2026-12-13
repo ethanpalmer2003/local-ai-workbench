@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.tables import render_table
 
 DOMAIN_TERMS = ("asr", "audiocpp", "sdcpp", "comfyui", "kobold", "llamacpp", "llama.cpp", "strata", "whisper")
 TERM_PATTERN = re.compile(r"\b(" + "|".join(re.escape(term) for term in DOMAIN_TERMS) + r")\b", re.IGNORECASE)
@@ -202,8 +203,13 @@ def main(argv: list[str] | None = None) -> int:
             used_code.add((relative, module))
             known += 1
     stale = sorted(set(KNOWN_DOC_EXEMPTIONS) - used_doc) + sorted(set(KNOWN_CODE_EXEMPTIONS) - used_code)
-    for relative, name in stale:
-        print(f"STALE exemption {relative} [{name}]: no longer fires, remove it")
+    if stale:
+        print(
+            render_table(
+                [[relative, name, "no longer fires, remove it"] for relative, name in stale],
+                ("file", "exemption", "finding"),
+            )
+        )
     if unknown or stale:
         print(f"{unknown} unclassified, {known} known, {len(stale)} stale; move each to its domain owner or record why")
         return 1

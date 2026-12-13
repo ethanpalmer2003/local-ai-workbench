@@ -22,6 +22,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.models.gguf_metadata import read_metadata
 from scripts.launchers import launcher_config as cfg
+from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
 
 # audio.cpp has no LLM-style ctx. Breeze's model_spec (read from the GGUF)
@@ -126,12 +127,16 @@ def lookup(name: str) -> None:
     if not hits:
         print(f"'{name}' not in cache (updated {data['updated']})")
         return
-    for key in hits[:3]:
-        m = models[key]
-        print(
-            f"{key} (ctx={m['ctx']}): weights={m['weights_gib']:.2f} GiB, "
-            f"kv={m['kv_mib']:.0f} MiB, total~={m['total_gib']:.2f} GiB"
+    print(
+        render_table(
+            [
+                [key, str(m["ctx"]), f"{m['weights_gib']:.2f}", f"{m['kv_mib']:.0f}", f"{m['total_gib']:.2f}"]
+                for key in hits[:3]
+                for m in (models[key],)
+            ],
+            ("model", "ctx", "weights GiB", "kv MiB", "total GiB"),
         )
+    )
 
 
 def main() -> None:

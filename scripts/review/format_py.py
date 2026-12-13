@@ -6,6 +6,7 @@ import sys
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import changed_since_upstream
+from scripts.shared.tables import render_table
 
 
 def python_targets(all_files: bool) -> list[str]:
@@ -50,8 +51,9 @@ def main(argv: list[str] | None = None) -> int:
         return completed.returncode
     # ruff names each rewritten file, which is the one signal that work was applied on the way to a commit
     rewritten = [line.strip() for line in completed.stdout.splitlines() if "reformatted" in line]
-    for line in rewritten:
-        print(f"[FORMAT] {line}. Stage the file again before committing", flush=True)
+    if rewritten:
+        print("[FORMAT] Stage the files again before committing", flush=True)
+        print(render_table([[line] for line in rewritten], ("reformatted",)))
     return 0
 
 

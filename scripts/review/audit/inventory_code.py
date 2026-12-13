@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from scripts.config import project_config as project_cfg
+from scripts.review.section_output import emit_findings
 from scripts.shared.file_sets import tracked_files
+from scripts.shared.tables import render_table
 
 # a folder is validated at both ends: below the minimum it is a merge candidate, above the maximum it
 #   needs another level, and a folder holding one file and nothing else is neither, so it fails
@@ -560,8 +562,7 @@ def print_file_lengths(lengths: FileLengths) -> None:
     """The gate's lines for the file rule."""
     if lengths.blocked:
         print(f"[FAIL] {len(lengths.blocked)} file(s) over {MAX_FILE_LINES} lines; split them by purpose")
-        for item in lengths.blocked:
-            print(f"[FAIL] {item['path']}: {item['lines']} lines")
+        print(render_table([[item["path"], str(item["lines"])] for item in lengths.blocked], ("file", "lines")))
     accepted = len(lengths.over) - len(lengths.blocked)
     if accepted:
         print(f"[INFO] {accepted} file(s) over the cap were accepted in the baseline; split them next touch")
@@ -656,16 +657,13 @@ def report(
     print(f"{len(folders)} folders, {len(source_files)} Python/Markdown files; {len(results)} functions")
     if suppressions:
         print(f"[FAIL] {len(suppressions)} inline suppression(s); move them into pyproject.toml")
-        for item in suppressions[:10]:
-            print(f"[FAIL] {item}")
+        emit_findings(suppressions[:10])
     if crowded_folders:
         print(f"[FAIL] {len(crowded_folders)} folder(s) over {MAX_FOLDER_ITEMS} direct files; split them by purpose")
-        for item in crowded_folders:
-            print(f"[FAIL] {item['directory']}: {item['items']} items")
+        print(render_table([[item["directory"], str(item["items"])] for item in crowded_folders], ("folder", "items")))
     if single_folders:
         print(f"[FAIL] {len(single_folders)} folder(s) holding one file and nothing else; move it to the parent")
-        for item in single_folders:
-            print(f"[FAIL] {item['directory']}: 1 file")
+        print(render_table([[item["directory"], "1"] for item in single_folders], ("folder", "files")))
     print_file_lengths(lengths)
     if groups:
         print(f"[INFO] {len(groups)} file(s) over {GROUP_PROMPT} section groups; split when next touched")

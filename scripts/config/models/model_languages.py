@@ -12,6 +12,7 @@ from typing import Any
 
 from scripts.config.models import api as model_cfg
 from scripts.config.models.gguf_metadata import inspect_metadata
+from scripts.shared.tables import render_table
 
 CATALOG_PATH = Path(__file__).with_suffix(".json")
 
@@ -117,11 +118,21 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
     else:
-        print("Model | Task | Languages | Locales | Dialects")
-        for row in rows:
-            count = row["language_count"] if row["language_count"] is not None else "?"
+        if rows:
             print(
-                f"{row['name']} | {','.join(row['tasks'])} | {count} | {row['locale_count']} | {row['dialect_count']}"
+                render_table(
+                    [
+                        [
+                            row["name"],
+                            ",".join(row["tasks"]),
+                            str(row["language_count"] if row["language_count"] is not None else "?"),
+                            str(row["locale_count"]),
+                            str(row["dialect_count"]),
+                        ]
+                        for row in rows
+                    ],
+                    ("Model", "Task", "Languages", "Locales", "Dialects"),
+                )
             )
         print("\nCounts are listed coverage, not accuracy. auto is not a language. ? = unverified.")
         print("Nemotron: 32/40 locales work out of the box; eight require adaptation.")

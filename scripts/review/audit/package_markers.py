@@ -12,6 +12,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared.import_graph import ast_parse_text_or_file
 from scripts.shared.paths import display_path
 
@@ -56,8 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     found: list[str] = []
     for path in files:
         found.extend(issues(path))
-    for line in found[:MAX_REPORTED]:
-        print(f"[FAIL] {line}")
+    emit_findings(found[:MAX_REPORTED])
     if found:
         print(f"[FAIL] Package markers: {len(found)} statement(s) past the docstring in {len(files)} file(s)")
         return 1

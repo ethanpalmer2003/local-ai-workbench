@@ -10,6 +10,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audiocpp_server
 from scripts.config.models import api as models
 from scripts.launchers import launcher_config as cfg
+from scripts.review.section_output import emit_findings
 
 # code that consumes a model asks the catalog. A literal file link here would be a second owner
 LINK_ROOTS = ("launchers", "benchmarks", "tools")
@@ -136,8 +137,7 @@ def inspect() -> list[str]:
 def main() -> int:
     issues = inspect()
     if issues:
-        for issue in issues:
-            print(f"[FAIL] {issue}")
+        emit_findings(issues)
         return 1
     print("[OK] Workflow model selections and AudioCpp runtime entries match the model catalog.")
     return 0

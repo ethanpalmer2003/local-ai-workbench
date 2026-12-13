@@ -9,6 +9,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import PLACEHOLDER_IMAGE
 from scripts.review.registries.sources import check_targets
+from scripts.review.section_output import emit_findings
 from scripts.shared.file_sets import read_text, tracked_files
 
 OWNER = "scripts/config/local_overlay.py"
@@ -140,8 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
     args = parser.parse_args(argv)
     found = issues(paths=check_targets(args.paths, (".py", ".json", ".jinja", *TEXT_SUFFIXES)) if args.paths else None)
-    for issue in found:
-        print(f"[FAIL] {issue}")
+    emit_findings(found)
     if not found:
         print("[OK] Overlay paths resolve in one module")
     return int(bool(found))

@@ -14,6 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as launcher_cfg
+from scripts.review.section_output import emit_findings
 from scripts.shared.tables import render_table
 
 HUB_API = "https://huggingface.co/api/models"
@@ -291,12 +292,11 @@ def command_remove(name: str, apply: bool, force: bool, include: list[Path]) -> 
     targets = [path for path in dict.fromkeys(targets) if path.exists()]
     found = references(name)
     print(f"Remove Strata pack {name}")
-    for target in targets:
-        print(f"  move -> {target}")
+    if targets:
+        print(render_table([[str(target)] for target in targets], ("move",)))
     if found and not force:
         print("\n[FAIL] Still referenced:")
-        for path in found:
-            print(f"  {path}")
+        emit_findings([str(path) for path in found])
         print("Update those configs or pass --force; nothing was moved.")
         return 1
     if not targets:

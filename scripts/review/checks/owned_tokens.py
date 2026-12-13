@@ -15,6 +15,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.tables import render_table
 
 
 @dataclass(frozen=True)
@@ -103,8 +104,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python and batch file)")
     args = parser.parse_args(argv)
     if args.list:
-        for rule in RULES:
-            print(f"{rule.token}: {', '.join(sorted(rule.owners))} ({rule.reason})")
+        print(
+            render_table(
+                [[rule.token, ", ".join(sorted(rule.owners)), rule.reason] for rule in RULES],
+                ("token", "owners", "reason"),
+            )
+        )
         return 0
     problems = findings([Path(path) for path in args.paths] or None)
     for token, relative, line in problems:

@@ -11,6 +11,7 @@ import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 
 from scripts.review.registries import text_files
+from scripts.review.section_output import emit_findings
 from scripts.shared import file_sets
 
 YAML_SUFFIXES = {".yaml", ".yml"}
@@ -78,7 +79,8 @@ def main(argv: list[str] | None = None) -> int:
         if Path(path).suffix.lower() in YAML_SUFFIXES
         for number, kind in scan(path, file_sets.read_text(root / path, errors="ignore"))
     ]
-    print("\n".join(lines + [f"{len(lines)} yaml style finding(s); plain scalars, double quotes only where required"]))
+    emit_findings(lines)
+    print(f"{len(lines)} yaml style finding(s); plain scalars, double quotes only where required")
     return 1 if lines else 0
 
 

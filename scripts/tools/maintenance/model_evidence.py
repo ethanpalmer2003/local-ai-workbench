@@ -12,6 +12,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
 from scripts.shared.paths import display_path
+from scripts.shared.tables import render_table
 
 EVIDENCE_ROOTS = (project_cfg.BENCHMARK_OUTPUT_DIR, project_cfg.TEST_OUTPUT_DIR)
 REMOVED_SEGMENT = "removed"
@@ -80,8 +81,12 @@ def move_evidence_runs(runs: list[Path]) -> list[tuple[Path, Path]]:
 
 
 def print_evidence(runs: list[Path]) -> None:
-    for run in runs:
-        print(f"  evidence -> {display_path(evidence_target(run))} (from {display_path(run)})")
+    if runs:
+        print(
+            render_table(
+                [[display_path(evidence_target(run)), display_path(run)] for run in runs], ("evidence", "from")
+            )
+        )
 
 
 def command_evidence(label: str, apply: bool, extra_names: tuple[str, ...] = ()) -> int:

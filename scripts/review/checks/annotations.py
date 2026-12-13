@@ -30,6 +30,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.tables import render_table
 
 # the two ends of one rule: at WARN_SCORE the finding is a prompt, above MAX_SCORE it fails
 WARN_SCORE = 14
@@ -394,8 +395,16 @@ def main(argv: list[str] | None = None) -> int:
     targets = check_targets(args.paths, (".py",))
     if args.unannotated:
         rows = unannotated_defaults(targets)
-        for relative, line, function, parameter in rows[:MAX_REPORTED]:
-            print(f"[LIST] {relative}:{line} {function}({parameter})")
+        if rows:
+            print(
+                render_table(
+                    [
+                        [relative, str(line), f"{function}({parameter})"]
+                        for relative, line, function, parameter in rows[:MAX_REPORTED]
+                    ],
+                    ("file", "line", "site"),
+                )
+            )
         if len(rows) > MAX_REPORTED:
             print(f"[WARN] {len(rows) - MAX_REPORTED} further sites; output bounded at {MAX_REPORTED}")
         print(f"[OK] Unannotated: {len(rows)} default(s) beside a parameter with no annotation")
@@ -407,16 +416,40 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[OK] Defaults: {sum(census.values())} in {len(census)} categories")
         return 0
     over = findings(targets)
-    for item in over[:MAX_REPORTED]:
-        print(f"[{'FAIL' if item.score > MAX_SCORE or item.depth > MAX_DEPTH else 'INFO'}] {item}")
+    if over:
+        print(
+            render_table(
+                [
+                    ["FAIL" if item.score > MAX_SCORE or item.depth > MAX_DEPTH else "INFO", str(item)]
+                    for item in over[:MAX_REPORTED]
+                ],
+                ("level", "annotation"),
+            )
+        )
     if len(over) > MAX_REPORTED:
         print(f"[WARN] {len(over) - MAX_REPORTED} further annotations; output bounded at {MAX_REPORTED}")
     stale = future_imports(targets)
-    for path in stale[:MAX_REPORTED]:
-        print(f"[FAIL] {path.relative_to(project_cfg.BASE_DIR).as_posix()}: drop the future import")
+    if stale:
+        print(
+            render_table(
+                [
+                    [path.relative_to(project_cfg.BASE_DIR).as_posix(), "drop the future import"]
+                    for path in stale[:MAX_REPORTED]
+                ],
+                ("file", "finding"),
+            )
+        )
     defaults = default_findings(targets)
-    for path, line, reason in defaults[:MAX_REPORTED]:
-        print(f"[FAIL] {path}:{line}: {reason}; pass None and resolve it in the body")
+    if defaults:
+        print(
+            render_table(
+                [
+                    [str(path), str(line), f"{reason}; pass None and resolve it in the body"]
+                    for path, line, reason in defaults[:MAX_REPORTED]
+                ],
+                ("file", "line", "finding"),
+            )
+        )
     failed = [item for item in over if item.score > MAX_SCORE or item.depth > MAX_DEPTH]
     print(
         f"[{'FAIL' if failed or stale or defaults else 'OK'}] Annotations: {len(over)} under watch, "

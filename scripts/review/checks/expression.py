@@ -17,6 +17,7 @@ from collections import Counter
 from scripts.config import project_config as project_cfg
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
+from scripts.shared.tables import render_table
 
 # the first nesting depth the rule refuses: root plus two inside it is the allowance
 MAX_DEPTH = 3
@@ -97,12 +98,28 @@ def main(paths: list[str] | None = None) -> int:
     targets = check_targets(paths, (".py",)) if paths else check_targets(None, (".py",))
     findings = [item for path in targets for item in overlong_conditions(path)]
     dense = [item for path in targets for item in dense_lines(path)]
-    for relative, line, depth, source in findings[:MAX_REPORTED]:
-        print(f"{relative}:{line}: condition nests {depth} operator layer(s): {source}")
+    if findings:
+        print(
+            render_table(
+                [
+                    [relative, str(line), f"condition nests {depth} operator layer(s): {source}"]
+                    for relative, line, depth, source in findings[:MAX_REPORTED]
+                ],
+                ("file", "line", "finding"),
+            )
+        )
     if len(findings) > MAX_REPORTED:
         print(f"[TRUNCATED] {len(findings) - MAX_REPORTED} more finding(s)")
-    for relative, line, count in dense[:MAX_REPORTED]:
-        print(f"{relative}:{line}: line carries {count} AST nodes outside f-strings (limit {MAX_LINE_NODES})")
+    if dense:
+        print(
+            render_table(
+                [
+                    [relative, str(line), f"line carries {count} AST nodes outside f-strings (limit {MAX_LINE_NODES})"]
+                    for relative, line, count in dense[:MAX_REPORTED]
+                ],
+                ("file", "line", "finding"),
+            )
+        )
     if len(dense) > MAX_REPORTED:
         print(f"[TRUNCATED] {len(dense) - MAX_REPORTED} more dense line(s)")
     if findings or dense:

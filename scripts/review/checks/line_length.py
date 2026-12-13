@@ -17,6 +17,7 @@ from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.tables import render_table
 
 # the one number this rule owns. Ruff's formatter uses the same width
 LIMIT = 120
@@ -116,8 +117,16 @@ def main(argv: list[str] | None = None) -> int:
     # one target list for both the findings and the accepted counts, so a scoped run reads only the change
     targets = check_targets(args.paths, (".py",))
     over = findings(targets)
-    for relative, number, length, kind in over[:MAX_REPORTED]:
-        print(f"[FAIL] {relative}:{number}: {length} characters ({kind}); wrap it")
+    if over:
+        print(
+            render_table(
+                [
+                    [relative, str(number), f"{length} characters ({kind}); wrap it"]
+                    for relative, number, length, kind in over[:MAX_REPORTED]
+                ],
+                ("file", "line", "finding"),
+            )
+        )
     if len(over) > MAX_REPORTED:
         print(f"[WARN] {len(over) - MAX_REPORTED} further lines; output bounded at {MAX_REPORTED}")
     accepted_counts = accepted(targets)

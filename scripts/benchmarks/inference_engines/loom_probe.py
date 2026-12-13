@@ -16,6 +16,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
+from scripts.shared.tables import render_table
 
 MODEL = project_cfg.component("loom").models_dir / "qwen2.5-0.5b/model.json"
 LOOM_DIR = project_cfg.component("loom").framework_dir
@@ -144,8 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     if not rows:
         print(f"[FAIL] {args.device}: the server never answered /v1/status")
         return 1
-    for row in rows:
-        print(f"{row.state}: {row.seconds:.2f} s{(' - ' + row.error) if row.error else ''}")
+    print(render_table([[row.state, f"{row.seconds:.2f}", row.error] for row in rows], ("state", "seconds", "error")))
     print(f"[{time.perf_counter() - started:.1f} s on {args.device}]")
     return 0 if all(row.state == "ready" for row in rows) else 1
 

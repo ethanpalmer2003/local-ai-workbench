@@ -27,6 +27,7 @@ from scripts.launchers import launcher_config as cfg
 from scripts.launchers.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.runtime.backend_readiness import ready_url
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
+from scripts.shared.tables import render_table
 from scripts.shared.wait import backend_unavailable, http_ready, wait_ready
 
 # Windows Job Object: kill-on-close backstop for SPLIT_DEPENDENT/MERGE launches -
@@ -361,11 +362,18 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
                 continue
             kill_process_tree(pid)
             killed.append(pid)
-    for pid in killed:
-        # A descendant the tree kill could not reach in time is the normal case for a
-        #   console wrapper. Only a pid outside the tree is an actual escape
-        kind = "stopped remaining child" if known and pid in known else "swept escaped child"
-        print(f"[launcher] {kind} pid {pid} still holding a service port", flush=True)
+    # A descendant the tree kill could not reach in time is the normal case for a
+    #   console wrapper. Only a pid outside the tree is an actual escape
+    if killed:
+        print(
+            render_table(
+                [
+                    ["stopped remaining child" if known and pid in known else "swept escaped child", str(pid)]
+                    for pid in killed
+                ],
+                ("kind", "pid"),
+            )
+        )
     return killed
 
 
