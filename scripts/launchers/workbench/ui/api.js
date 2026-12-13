@@ -1,5 +1,5 @@
 /** Fetch helpers for the workbench API. On a token-gated LAN bind, a 401 asks once for the
- * workbench token (from data/.env on the PC) and retries with it stored locally. Concurrent
+ * workbench token (from the env file on the PC) and retries with it stored locally. Concurrent
  * 401s share the single prompt instead of stacking dialogs. */
 
 function storedToken() {
@@ -20,7 +20,7 @@ let asking = null;
 async function askToken() {
   if (!asking) {
     asking = (async () => {
-      const token = (prompt('Workbench token (WORKBENCH_TOKEN in data/.env on the PC):') ?? '').trim();
+      const token = (prompt('Workbench token (WORKBENCH_TOKEN on the PC):') ?? '').trim();
       if (token) {
         try {
           localStorage.setItem('workbench-token', token);
