@@ -153,7 +153,7 @@ def _cached[T](key: str, ttl: float, produce: Callable[[], T]) -> T:
     now = time.monotonic()
     hit = _cache.get(key)
     if hit is not None and now - hit[0] < ttl:
-        return hit[1]
+        return cast(T, hit[1])
     value = produce()
     _cache[key] = (now, value)
     return value
