@@ -7,6 +7,13 @@ is a separator rather than a second line of output.
 
 `--census` counts every print by the number of content lines it can emit, which is how a decision to
 widen or narrow the rule starts.
+
+`--lists` classifies printed lists: a newline-joined dump or a loop whose body only prints and
+accumulates lines is a listing, and a listing is either a table (`render_table`, or at least two
+width-padded fields so the columns line up) or grouped (built with `groupby`/`defaultdict`, nested
+loops, or a join over `.items()`). A print beside real work in a loop is progress, not a listing, and
+stays exempt. Listings that are neither are reported but do not fail the check yet: the count lands
+first, conversions follow, then the report becomes a failure.
 """
 
 import argparse
@@ -73,6 +80,178 @@ def issues(path: Path) -> list[str]:
     ]
 
 
+TABLE_CALLS = ("render_table", "render_fields")
+GROUP_CALLS = ("groupby", "defaultdict")
+
+
+def _call_name(node: ast.Call) -> str:
+    """The plain or attribute name a call invokes, or empty for anything computed."""
+    if isinstance(node.func, ast.Name):
+        return node.func.id
+    return node.func.attr if isinstance(node.func, ast.Attribute) else ""
+
+
+def _newline_join(node: ast.AST) -> bool:
+    """A `"\n".join(...)` call: its line count is the collection's size, not one line."""
+    return (
+        isinstance(node, ast.Call)
+        and _call_name(node) == "join"
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Constant)
+        and isinstance(node.func.value.value, str)
+        and "\n" in node.func.value.value
+    )
+
+
+def _padded_fields(node: ast.AST) -> int:
+    """Width-padded f-string fields in a subtree: two or more means the columns line up by hand."""
+    found = 0
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.JoinedStr):
+            for value in sub.values:
+                if isinstance(value, ast.FormattedValue) and value.format_spec is not None:
+                    spec = "".join(item.value for item in ast.walk(value.format_spec) if isinstance(item, ast.Constant))
+                    if any(char.isdigit() for char in spec) and any(char in "<>^" for char in spec):
+                        found += 1
+    return found
+
+
+def _function_names(func: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[set[str], set[str], bool]:
+    """Names holding table text or newline-joined text in one function, and whether it groups."""
+    table_names: set[str] = set()
+    joined_names: set[str] = set()
+    grouped = False
+    for sub in ast.walk(func):
+        if isinstance(sub, ast.Assign):
+            targets = [target.id for target in sub.targets if isinstance(target, ast.Name)]
+            if isinstance(sub.value, ast.Call) and _call_name(sub.value) in TABLE_CALLS:
+                table_names.update(targets)
+            if _newline_join(sub.value):
+                joined_names.update(targets)
+        if isinstance(sub, ast.Call) and _call_name(sub) in GROUP_CALLS:
+            grouped = True
+        if isinstance(sub, (ast.ListComp, ast.GeneratorExp, ast.SetComp)):
+            grouped = grouped or any(
+                isinstance(gen.iter, ast.Call) and _call_name(gen.iter) == "items" for gen in sub.generators
+            )
+    return table_names, joined_names, grouped
+
+
+def _is_table(node: ast.Call, table_names: set[str]) -> bool:
+    """A print that renders a table: the shared renderer, a variable holding one, or padded fields."""
+    if _call_name(node) == "print" and any(
+        (isinstance(arg, ast.Call) and _call_name(arg) in TABLE_CALLS)
+        or (isinstance(arg, ast.Name) and arg.id in table_names)
+        for arg in node.args
+    ):
+        return True
+    return _padded_fields(node) >= 2
+
+
+def _listing_loop(node: ast.For | ast.AsyncFor) -> bool:
+    """A loop whose body only prints and accumulates: a listing, not progress beside real work."""
+    if not node.body:
+        return False
+    for statement in node.body:
+        if isinstance(statement, ast.Assign):
+            continue
+        if not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)):
+            return False
+        call = statement.value
+        name = _call_name(call)
+        if name == "print":
+            continue
+        if name in ("append", "extend") and isinstance(call.func, ast.Attribute):
+            continue
+        return False
+    return any(
+        isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call) and _call_name(stmt.value) == "print"
+        for stmt in node.body
+    )
+
+
+def _loop_kind(node: ast.For | ast.AsyncFor, depth: int, table_names: set[str], grouped: bool) -> str:
+    """Table if any body print lines its columns up, else grouped when nested or grouped, else plain."""
+    prints = [
+        stmt.value
+        for stmt in node.body
+        if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call) and _call_name(stmt.value) == "print"
+    ]
+    if any(_is_table(call, table_names) for call in prints):
+        return "table"
+    return "grouped" if grouped or depth else "plain"
+
+
+def _dump_kind(node: ast.Call, joined_names: set[str], table_names: set[str], grouped: bool) -> str | None:
+    """The kind of a newline-join dump print, or None when the print dumps nothing unbounded."""
+    dumped = any(_newline_join(arg) or (isinstance(arg, ast.Name) and arg.id in joined_names) for arg in node.args)
+    if not dumped or _is_table(node, table_names):
+        return None
+    return "grouped" if grouped else "plain"
+
+
+def _visit_listing(
+    node: ast.AST,
+    depth: int,
+    table_names: set[str],
+    joined_names: set[str],
+    grouped: bool,
+    sites: list[tuple[int, str]],
+) -> None:
+    """Walk one subtree recording listing sites. Function scope resets the name sets it owns."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        names = _function_names(node)
+        for statement in node.body:
+            _visit_listing(statement, depth, *names, sites)
+        return
+    if isinstance(node, (ast.For, ast.AsyncFor)) and _listing_loop(node):
+        sites.append((node.lineno, _loop_kind(node, depth, table_names, grouped)))
+        return
+    if isinstance(node, ast.Call) and _call_name(node) == "print":
+        kind = _dump_kind(node, joined_names, table_names, grouped)
+        if kind is not None:
+            sites.append((node.lineno, kind))
+        return
+    for child in ast.iter_child_nodes(node):
+        _visit_listing(
+            child,
+            depth + (1 if isinstance(node, (ast.For, ast.AsyncFor, ast.While)) else 0),
+            table_names,
+            joined_names,
+            grouped,
+            sites,
+        )
+
+
+def listing_sites(path: Path) -> list[tuple[int, str]]:
+    """Every printed list in one file as (line, kind): table, grouped, or plain (neither)."""
+    tree = _tree(path)
+    if tree is None:
+        return []
+    sites: list[tuple[int, str]] = []
+    for statement in tree.body:
+        _visit_listing(statement, 0, set(), set(), False, sites)
+    return sites
+
+
+def listings(paths: list[Path]) -> Counter[str]:
+    """How many printed lists are tables, grouped, or neither."""
+    counts: Counter[str] = Counter()
+    for path in paths:
+        counts.update(kind for _line, kind in listing_sites(path))
+    return counts
+
+
+def plain_listings(paths: list[Path]) -> list[str]:
+    """Every printed list that is neither a table nor grouped, for conversion."""
+    found = []
+    for path in paths:
+        for line, kind in listing_sites(path):
+            if kind == "plain":
+                found.append(f"{display_path(path)}:{line}: printed list is neither a table nor grouped")
+    return found
+
+
 def census(paths: list[Path]) -> Counter[int]:
     """How many prints emit each number of content lines."""
     counts: Counter[int] = Counter()
@@ -87,8 +266,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
     parser.add_argument("--census", action="store_true", help="count prints by content lines instead of checking")
+    parser.add_argument(
+        "--lists", action="store_true", help="report printed lists that are neither tables nor grouped (report-only)"
+    )
     args = parser.parse_args(argv)
     files = check_targets(args.paths, (".py",))
+    if args.lists:
+        counts = listings(files)
+        for kind in ("table", "grouped", "plain"):
+            print(f"[COUNT] {counts[kind]:5d}  {kind}")
+        for issue in plain_listings(files)[:MAX_REPORTED]:
+            print(f"[WARN] {issue}")
+        print(f"[OK] Output: {sum(counts.values())} printed list(s) in {len(files)} files (report-only)")
+        return 0
     if args.census:
         counts = census(files)
         for lines, count in sorted(counts.items()):
@@ -96,6 +286,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[OK] Output: {sum(counts.values())} print call(s) in {len(files)} files")
         return 0
     found = [issue for path in files for issue in issues(path)]
+    plain = plain_listings(files)
+    if plain:
+        print(f"[WARN] Output: {len(plain)} printed list(s) are neither tables nor grouped (report-only)")
     if not found:
         print(f"[OK] Output: {len(files)} files, every print is one line or a table")
         return 0

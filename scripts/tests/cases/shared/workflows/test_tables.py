@@ -9,7 +9,7 @@ from unittest.mock import patch
 from scripts.config import project_config as project_cfg
 from scripts.config.models.types import ModelDownload
 from scripts.download.models import download_catalog
-from scripts.shared.tables import render_fields, render_table
+from scripts.shared.tables import render_fields, render_grouped_table, render_table
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -33,6 +33,26 @@ class TableTests(unittest.TestCase):
 
     def test_no_fields_render_nothing(self):
         self.assertEqual(render_fields(()), "")
+
+    def test_each_group_gets_its_title_over_its_own_table(self):
+        text = render_grouped_table(
+            [("llamacpp (1)", [("a", "1")]), ("audiocpp (2)", [("bb", "22"), ("c", "3")])], ("name", "n")
+        )
+        self.assertEqual(
+            text.splitlines(),
+            [
+                "llamacpp (1)",
+                "| name | n |",
+                "| ---- | - |",
+                "| a    | 1 |",
+                "",
+                "audiocpp (2)",
+                "| name | n  |",
+                "| ---- | -- |",
+                "| bb   | 22 |",
+                "| c    | 3  |",
+            ],
+        )
 
 
 class ModelListingTests(unittest.TestCase):

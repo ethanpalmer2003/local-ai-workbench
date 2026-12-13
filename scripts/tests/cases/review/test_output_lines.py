@@ -29,6 +29,48 @@ class OutputLines(unittest.TestCase):
         found = self._issues('print(f"a: {one}\\nb: {two}")\n')
         self.assertEqual(len(found), 1)
 
+    def _kinds(self, source: str) -> list[str]:
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            return [kind for _line, kind in output_lines.listing_sites(path)]
+
+    def test_a_newline_joined_dump_is_a_plain_list(self):
+        self.assertEqual(self._kinds('def show(rows):\n    print("\\n".join(str(row) for row in rows))\n'), ["plain"])
+
+    def test_a_dump_through_a_variable_is_still_a_plain_list(self):
+        source = 'def show(rows):\n    text = "\\n".join(str(row) for row in rows)\n    print(text)\n'
+        self.assertEqual(self._kinds(source), ["plain"])
+
+    def test_a_table_print_is_not_a_plain_list(self):
+        self.assertEqual(self._kinds("def show(rows):\n    print(render_table(rows, columns))\n"), [])
+
+    def test_a_grouped_dump_is_grouped_not_plain(self):
+        source = "def show(rows):\n    by_group = defaultdict(list)\n    print('\\n'.join(str(row) for row in rows))\n"
+        self.assertEqual(self._kinds(source), ["grouped"])
+
+    def test_a_pure_listing_loop_is_a_plain_list(self):
+        source = "def show(rows):\n    for row in rows:\n        print(row)\n"
+        self.assertEqual(self._kinds(source), ["plain"])
+
+    def test_a_nested_listing_loop_with_a_header_is_grouped(self):
+        source = (
+            "def show(groups):\n"
+            "    for title, rows in groups.items():\n"
+            "        print(title)\n"
+            "        for row in rows:\n"
+            "            print(row)\n"
+        )
+        self.assertEqual(self._kinds(source), ["grouped"])
+
+    def test_a_progress_print_beside_work_is_not_a_list(self):
+        source = "def run(rows):\n    for row in rows:\n        print(f'[CASE] {row}')\n        subprocess.run(row)\n"
+        self.assertEqual(self._kinds(source), [])
+
+    def test_width_padded_fields_make_a_loop_a_table(self):
+        source = "def show(rows):\n    for name, size in rows:\n        print(f'{name:<20} {size:>8}')\n"
+        self.assertEqual(self._kinds(source), ["table"])
+
     def test_the_census_counts_prints_by_content_lines(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"

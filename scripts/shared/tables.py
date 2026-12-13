@@ -22,3 +22,11 @@ def render_table(rows: Sequence[Sequence[str]], columns: Sequence[str]) -> str:
 
     separator = "| " + " | ".join("-" * width for width in widths) + " |"
     return "\n".join([line(columns), separator, *(line(row) for row in cells)])
+
+
+GroupedRows = tuple[str, Sequence[Sequence[str]]]
+
+
+def render_grouped_table(groups: Sequence[GroupedRows], columns: Sequence[str]) -> str:
+    """One titled table per group: the title names the category, the table lines the values up."""
+    return "\n\n".join(f"{title}\n{render_table(rows, columns)}" for title, rows in groups)
