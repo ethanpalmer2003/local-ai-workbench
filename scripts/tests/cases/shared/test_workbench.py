@@ -1,6 +1,7 @@
 """The workbench dashboard reads existing owners and refuses paths outside its roots."""
 
 import json
+import os
 import socket
 import threading
 import unittest
@@ -107,6 +108,22 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(by_id["1795578000000000001"], "completed")
         self.assertEqual(by_id["1795578000000000002"], "recorded")
         self.assertEqual(by_id["1795578000000000003"], "unrecorded")
+
+    def test_recent_runs_returns_only_the_newest_within_the_limit(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            root = base / "benchmarks"
+            for index, name in enumerate(("1795578000000000001", "1795578000000000002", "1795578000000000003")):
+                artifacts = root / "case" / "unreviewed" / name / "artifacts"
+                artifacts.mkdir(parents=True)
+                (artifacts / "report.json").write_text(
+                    json.dumps({"name": f"case-{index}", "status": "completed"}), encoding="utf-8"
+                )
+                stamp = 1_700_000_000 + index * 100
+                os.utime(root / "case" / "unreviewed" / name, (stamp, stamp))
+            with patch.object(api, "RUN_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
+                rows = api.recent_runs(2)
+        self.assertEqual([row["run_id"] for row in rows], ["1795578000000000003", "1795578000000000002"])
 
     def test_log_tail_is_bounded_to_allowlisted_roots(self):
         with TemporaryDirectory() as folder:

@@ -17,7 +17,6 @@ from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.backend_readiness import ready_url
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
 from scripts.shared.wait import http_ready
-from scripts.tools.maintenance import cleanup
 
 LOG_ROOTS = (project_cfg.LOGS_DIR, project_cfg.STATE_DIR / "generated")
 RUN_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
@@ -311,22 +310,64 @@ def recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
     return cast(list[RunRow], _cached(key, 30, lambda: _recent_runs(limit)))
 
 
+RUN_DISCOVERY_DEPTH = 7
+
+
+def _run_candidates(current: Path, depth: int, found: list[Path]) -> None:
+    """Run folders under current, in walk order, without descending into a folder that is one."""
+    if depth <= 0:
+        return
+    try:
+        entries = list(current.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            if not entry.is_dir() or entry.is_symlink():
+                continue
+        except OSError:
+            continue
+        if entry.name.isdigit() and len(entry.name) >= 15:
+            try:
+                populated = any(entry.iterdir())
+            except OSError:
+                populated = False
+            if populated:
+                found.append(entry)
+                continue
+        _run_candidates(entry, depth - 1, found)
+
+
 def _recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
-    rows: list[RunRow] = []
+    """Newest runs first: shortlist by folder time before reading any report, so older runs cost a stat, not a parse."""
+    if limit <= 0:
+        return []
     seen: set[Path] = set()
+    candidates: list[tuple[float, Path, Path]] = []
     for root in RUN_ROOTS:
         if not root.is_dir():
             continue
-        for path in cleanup.run_directories(root):
+        found: list[Path] = []
+        _run_candidates(root, RUN_DISCOVERY_DEPTH, found)
+        for path in found:
             resolved = path.resolve()
             if resolved in seen:
                 continue
             seen.add(resolved)
-            row = _run_row(path, root)
-            if row is not None:
-                rows.append(row)
-    rows.sort(key=lambda row: row["modified"], reverse=True)
-    return rows[:limit]
+            try:
+                modified = path.stat().st_mtime
+            except OSError:
+                continue
+            candidates.append((modified, path, root))
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    rows: list[RunRow] = []
+    for _modified, path, root in candidates:
+        row = _run_row(path, root)
+        if row is not None:
+            rows.append(row)
+            if len(rows) >= limit:
+                break
+    return rows
 
 
 def _walk_files(root: Path, depth: int = 0) -> list[Path]:
