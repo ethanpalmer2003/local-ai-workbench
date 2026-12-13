@@ -52,6 +52,7 @@ KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
     (".agents/FAILURES.md", "llama.cpp"): "failure records name the domain each failure happened in",
     (".agents/FOLDERS.md", "llamacpp"): "the folder map inventories the nested checkouts by name",
     (".agents/FOLDERS.md", "llama.cpp"): "the exceptions sentence names the shared installs it excepts",
+    (".agents/FOLDERS.md", "strata"): "the generated-data section names the app state it classifies",
     (".agents/SKILLS.md", "strata"): "the skill index names the skills it lists",
     ("scripts/README.md", "llama.cpp"): "the task index names the domain guides it points to",
     ("scripts/README.md", "strata"): "the task index names the domain guides it points to",

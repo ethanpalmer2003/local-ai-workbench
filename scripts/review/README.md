@@ -51,4 +51,20 @@ component:
 
 A framework without a startup validator makes its launcher fail on missing paths instead.
 
+## Review areas
+
+Three areas, by what is being reviewed. Code and documentation are pushed, so the gate owns them.
+Data is local only, so its audits report and prune instead of blocking.
+
+- **Code**: the gate sections (lint, types and dead code at push, layout, taxonomy, hardcoded
+  paths, duplicates) plus the kind and minimality audits under `scripts/tools/diagnostics/`, which
+  check tests/benchmarks/probes alignment and runner repetition counts, import-checking probe entry
+  scripts.
+- **Documentation**: the docs sections (roles, budgets, links, spelling, typography) plus
+  `uncited_numbers.py`, which requires measured tuning bullets to cite their run.
+- **Data**: `generated_files.py` counts by owner, cleanup and state_cleanup retention (write-time
+  replacement, push-time pruning, trash expiry), and `duplicate_tests.py` queues test dedup. The
+  decisions these facts support stay human prose. Their evidence goes stale visibly through the
+  capability matrix instead of being silently restated.
+
 Format what changed with `scripts/review/format_py.bat` `--all` formats the whole repository. Lint and format share one scope: repository root, Python files only, with `.venv`, `frameworks`, `data`, `trash`, `state`, run outputs and generated `ids.py` excluded. The gate compares formatting too and follows the same scoping `--no-format-check` skips it. Tool inventory: [TOOLS.md](TOOLS.md).
