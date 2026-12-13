@@ -43,10 +43,7 @@ class ModelGroup(NamedTuple):
 
 
 MODELS = (model_cfg.path("comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL").name,)
-ENCODERS = (
-    model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q2_K").name,
-    model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M").name,
-)
+ENCODERS = (model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M").name,)
 PRESETS = ("user",)
 LAUNCH_CASES = ("baseline", "smart-on", "autotune-off", "triton-on", "dynamic-off", "pinned-on")
 
@@ -675,7 +672,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--resolution", type=int, help="Square-equivalent resolution, e.g. 480 -> 230400 target pixels")
     parser.add_argument("--preset", choices=("all", *PRESETS), default="all")
     parser.add_argument("--model", choices=("all", "1"), default="all")
-    parser.add_argument("--encoder", choices=("all", "1", "2"), default="all")
+    parser.add_argument("--encoder", choices=("all", "1"), default="all")
     parser.add_argument("--repeat", type=int, help="Clips per fresh process (default: 1; validation: 2)")
     parser.add_argument("--vae-decode", choices=("saved", "tiled", "untiled"), default="saved")
     parser.add_argument("--video-vae", choices=("saved", "diffusion"), default="saved")

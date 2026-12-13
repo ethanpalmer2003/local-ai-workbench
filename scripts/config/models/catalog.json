@@ -159,30 +159,6 @@
     },
     {
       "category": "asr",
-      "group": "asr/whispercpp",
-      "label": "asr/whispercpp/small",
-      "filename": "ggml-small.bin",
-      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
-      "in_use": false,
-      "notes": "Optional faster/smaller multilingual alternative; expect lower accuracy than large-v3-turbo.",
-      "sha256": null,
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "asr",
-      "group": "asr/whispercpp",
-      "label": "asr/whispercpp/base",
-      "filename": "ggml-base.bin",
-      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
-      "in_use": false,
-      "notes": "Optional lowest-latency multilingual alternative; expect lower accuracy than large-v3-turbo.",
-      "sha256": null,
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "asr",
       "group": "audiocpp",
       "label": "audiocpp/silero-vad",
       "filename": "silero-vad/silero_vad_16k.safetensors",
@@ -369,36 +345,12 @@
     {
       "category": "image",
       "group": "comfyui",
-      "label": "comfyui/gemma4-12b-with-proj-ltx-2.5-Q2_K",
-      "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q2_K.gguf",
-      "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q2_K.gguf",
-      "in_use": true,
-      "notes": "",
-      "sha256": "a70012eeea2fbee7c9c058fca5710842ec8cb9d9e94e630f2d1a0647a8d300f6",
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "image",
-      "group": "comfyui",
       "label": "comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M",
       "filename": "clip/gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
       "url": "https://huggingface.co/elix3r/gemma4-12b-with-proj-ltx-2.5-GGUF/blob/main/gemma4-12b-with-proj-ltx-2.5-Q4_K_M.gguf",
       "in_use": true,
       "notes": "",
       "sha256": "add54057106a531383711accfaf17e341e234cbe953fdafbc6cd6b309fb5e356",
-      "roles": [],
-      "source_page": null
-    },
-    {
-      "category": "image",
-      "group": "sdcpp",
-      "label": "sdcpp/Nova-3DCG-XL-ilV90-Q4_K_M",
-      "filename": "Nova-3DCG-XL-ilV90-Q4_K_M.gguf",
-      "url": "https://huggingface.co/nuupy/Nova-3DCG-XL-GGUF/blob/main/Nova-3DCG-XL-ilV90-Q4_K_M.gguf",
-      "in_use": false,
-      "notes": "Historical candidate; source and backend compatibility not verified.",
-      "sha256": null,
       "roles": [],
       "source_page": null
     },

@@ -244,7 +244,7 @@ class WorkflowTests(unittest.TestCase):
         controls = {node["id"]: node for node in saved["nodes"]}
         self.assertEqual(controls[54]["widgets_values_named"]["value"], 2)
         self.assertEqual(controls[57]["widgets_values_named"]["value"], 5.0)
-        graph = workflow(saved, LTXWorkflowOverrides(model=MODELS[0], encoder=ENCODERS[1], prefix="test"))
+        graph = workflow(saved, LTXWorkflowOverrides(model=MODELS[0], encoder=ENCODERS[0], prefix="test"))
         self.assertEqual(graph["10"]["inputs"]["length"], ["43", 1])
         self.assertEqual(graph["11"]["inputs"]["strength"], ["45", 0])
         self.assertEqual(graph["45"]["inputs"]["value"], 0.7)
@@ -253,7 +253,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(graph["27"]["inputs"]["values.c"], ["31", 1])
         self.assertEqual(graph["10"]["inputs"]["width"], ["27", 1])
         self.assertEqual(graph["2"]["inputs"]["unet_name"], MODELS[0])
-        self.assertEqual(graph["35"]["inputs"]["clip_name"], ENCODERS[1])
+        self.assertEqual(graph["35"]["inputs"]["clip_name"], ENCODERS[0])
         self.assertNotIn("control_after_generate", graph["14"]["inputs"])
         for node in graph.values():
             for value in node["inputs"].values():
