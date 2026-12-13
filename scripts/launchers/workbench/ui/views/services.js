@@ -169,7 +169,7 @@ export async function render(container) {
         el(
           'div',
           { class: 'grid' },
-          ...['bat/browser/launch_kobold.bat', 'bat/browser/launch_sdcpp.bat', 'bat/browser/launch_test.bat'].map(
+          ...['bat/browser/launch_kobold.bat', 'bat/browser/launch_sdcpp.bat'].map(
             (command) => el('code', { class: 'command', text: command }),
           ),
         ),

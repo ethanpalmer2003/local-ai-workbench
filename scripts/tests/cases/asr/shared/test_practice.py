@@ -409,23 +409,19 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(result["practice_url"], "/practice")
 
     def test_launcher_starts_only_gateway_without_eager_models(self):
-        from scripts.launchers.asr.shared import practice_asr, practice_models
         from scripts.launchers.asr.shared import workspace as practice
-        from scripts.tests.shared.paths import CasePaths
+        from scripts.launchers.workbench import actions
 
         with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(practice.project_cfg, "component", return_value=SimpleNamespace(state_dir=Path(folder))),
-            patch.object(practice.launch_util, "port_listening", return_value=False),
+            patch.object(practice, "saved_controls", return_value=object()) as controls,
             patch.object(practice, "run_session", return_value=False) as run,
-            patch.object(practice_asr, "asr_models", return_value=[]),
-            patch.object(practice_models, "active_tts_id", None),
-            patch("sys.argv", ["practice", "--no-browser"]),
+            patch.object(actions.language_practice, "start_chat") as chat,
         ):
-            chat = Mock()
-            practice.main(chat)
+            actions._run_practice_workspace()
         chat.assert_not_called()
         run.assert_called_once()
+        self.assertEqual(run.call_args.kwargs["port"], 0)
+        controls.assert_called_once_with()
 
     def test_cohere_resident_upload_sets_native_model_identifier(self):
         from scripts.launchers.asr.shared import resident_backend

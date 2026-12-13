@@ -2,7 +2,6 @@
 
 ```powershell
 <repo>/bat/launch_llamacpp_pi_agent.bat
-<repo>/bat/browser/launch_test.bat
 ```
 
 - Client variants: Pi (the local pick), LittleCoder, Oh My Pi and NanoCoder. The others are deferred, not updated ([deferred](../../config/shared/deferred.yaml)). `--client none` starts without a coding client.

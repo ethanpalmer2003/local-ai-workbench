@@ -17,9 +17,7 @@ The pinned, SHA-256-verified Silero VAD asset is the AudioCpp VAD entry in the c
 
 ## Use
 
-```powershell
-<repo>/bat/browser/launch_test.bat
-```
+Start Speech practice from the workbench Services tab, then open the Speech test tab.
 
 In the page, enable **Recognize speech**, then either use the microphone or
 choose **Replay WAV (turns)** to stream a saved file through the same live

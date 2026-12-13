@@ -1,14 +1,8 @@
-"""Shared speech-workspace entry flow. Backend adapters supply the chat starter."""
+"""Shared speech-workspace sessions. Backend adapters supply the chat starter."""
 
-import argparse
 import json
-import os
-import sys
-
-import requests
 
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import server
 from scripts.launchers.asr.shared import practice_models
@@ -84,63 +78,3 @@ def saved_controls(requested: str | None = None) -> Selection:
         controls.error = f"{controls.error}; {engine_error}" if controls.error else engine_error
     practice_models.active_tts_id = controls.tts
     return controls
-
-
-def main(start_chat, start_image=None, start_comfyui=None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--transcription-engine",
-        choices=[
-            item.value
-            for item in cfg.AsrStartupEngine
-            if item not in (cfg.AsrStartupEngine.EMBEDDED, cfg.AsrStartupEngine.GEMMA_KOBOLD)
-        ],
-    )
-    parser.add_argument("--no-tts", action="store_true")
-    parser.add_argument(
-        "--image-mode",
-        choices=cfg.IMAGE_MODES,
-        default=None,
-        help="Image residency: on-demand loads per request, with loads at startup, off disables it "
-        "(default from the practice profile)",
-    )
-    parser.add_argument("--no-browser", action="store_true")
-    parser.add_argument("--ui", choices=("workspace", "llama", "test"), default="workspace")
-    parser.add_argument(
-        "--test-mode",
-        choices=("all", "asr", "llm", "off"),
-        default="all",
-        help="Stages enabled on /test/ when --ui test is selected; off starts every toggle off.",
-    )
-    args = parser.parse_args()
-    print(f"[INFO] Starting speech workspace on port {cfg.LLAMACPP_PRACTICE.port}", flush=True)
-    reuse = cfg.LAUNCH.existing_service_policy == cfg.ExistingServicePolicy.REUSE
-    if reuse and launch_util.port_listening(cfg.LLAMACPP_PRACTICE.port):
-        url = f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.port}/proxy/config"
-        try:
-            is_practice_gateway = requests.get(url, timeout=2).json().get("practice_gateway") is True
-        except (requests.RequestException, json.JSONDecodeError):
-            is_practice_gateway = False
-        if not is_practice_gateway:
-            raise RuntimeError("Practice port is occupied by an unhealthy or unrelated service")
-        print(f"[INFO] Reusing practice service on port {cfg.LLAMACPP_PRACTICE.port}")
-        if not args.no_browser:
-            path = {"llama": "/?ui=llama", "test": "/test/", "workspace": "/practice"}[args.ui]
-            if args.ui == "test" and args.test_mode != "all":
-                path += f"?mode={args.test_mode}"
-            open_browser(f"http://localhost:{cfg.LLAMACPP_PRACTICE.port}{path}")
-        return
-    launch_util.prepare_service_port(cfg.LLAMACPP_PRACTICE.port, "speech workspace")
-    controls = saved_controls(args.transcription_engine)
-    try:
-        restart = run_session(
-            args, controls, start_chat, start_image, args.image_mode or cfg.LANGUAGE_PRACTICE.image, start_comfyui
-        )
-    except KeyboardInterrupt:
-        return
-    if restart:
-        original = getattr(sys, "orig_argv", [sys.executable, sys.argv[0], *sys.argv[1:]])
-        command = list(original[1:])
-        if "--no-browser" not in command:
-            command.append("--no-browser")
-        os.execv(sys.executable, [sys.executable, *command])

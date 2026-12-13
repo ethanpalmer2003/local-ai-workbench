@@ -87,7 +87,6 @@ SERVICE_BATS: dict[str, str] = {
     "llamacpp": "bat/launch_llamacpp_pi_agent.bat",
     "sdcpp": "bat/browser/launch_sdcpp.bat",
     "koboldcpp": "bat/browser/launch_kobold.bat",
-    "practice": "bat/browser/launch_language.bat",
     "strata": "bat/launch_strata_pi_agent.bat",
 }
 

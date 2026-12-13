@@ -182,7 +182,7 @@ def runtime_defaults(
         "streaming_sources": streaming_default_sources(service, selected),
         "playback_buffer_source": playback_buffer_source,
         "playback_note": preset.playback_note if preset else "",
-        "practice_url": f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.port}/practice",
+        "practice_url": f"http://127.0.0.1:{cfg.WORKBENCH.port}/gateway/practice",
         "model": service.model,
         "voice": voices.get("default_voice") or (service.voice if voices.get("voice_mode") == "clone" else ""),
         "selected_model": selected,
