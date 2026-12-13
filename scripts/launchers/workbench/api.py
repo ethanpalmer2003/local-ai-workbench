@@ -4,6 +4,7 @@ import json
 import os
 import platform
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict, cast
@@ -139,8 +140,38 @@ def _gpu_row() -> GpuRow | None:
     return row
 
 
+_cache: dict[str, tuple[float, object]] = {}
+
+
+def _cached[T](key: str, ttl: float, produce: Callable[[], T]) -> T:
+    """A generous server-side cache: repeat page loads coalesce instead of re-probing.
+
+    Static facts (catalog installs, run folders, log listings) keep long lives. Volatile service
+    state keeps a few seconds, which is long enough to coalesce a burst of page loads and short
+    enough to stay truthful. Actions invalidate the volatile keys (see invalidate_caches).
+    """
+    now = time.monotonic()
+    hit = _cache.get(key)
+    if hit is not None and now - hit[0] < ttl:
+        return hit[1]
+    value = produce()
+    _cache[key] = (now, value)
+    return value
+
+
+def invalidate_caches() -> None:
+    """Drop volatile service state after a workbench action changed it. Static facts stay cached."""
+    for key in ("services", "status"):
+        _cache.pop(key, None)
+
+
 def model_rows() -> list[ModelRow]:
-    """Every catalog entry with its local install and size, active entries first."""
+    """Every catalog entry with its local install and size, active entries first (cached 5 minutes)."""
+    key = "models:" + repr(tuple((model.label, str(model.path)) for model in model_cfg.MODELS))
+    return cast(list[ModelRow], _cached(key, 300, _model_rows))
+
+
+def _model_rows() -> list[ModelRow]:
     rows: list[ModelRow] = []
     for model in model_cfg.MODELS:
         installed = model.path.is_file()
@@ -191,7 +222,14 @@ def service_endpoint(service_id: str) -> str:
 
 
 def service_rows() -> list[ServiceRow]:
-    """Configured services and their current readiness, without starting or stopping anything."""
+    """Configured services and their current readiness, without starting or stopping anything.
+
+    Readiness probing is the expensive part, so bursts of page loads share one 3-second result.
+    """
+    return cast(list[ServiceRow], _cached("services", 3, _service_rows))
+
+
+def _service_rows() -> list[ServiceRow]:
     return [
         _service(service_id, endpoint.label, endpoint.role, endpoint.port, endpoint.backend, endpoint.internal_port)
         for service_id, endpoint in SERVICE_ENDPOINTS.items()
@@ -224,7 +262,12 @@ def _run_row(path: Path, root: Path) -> RunRow | None:
 
 
 def recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
-    """The newest run folders under the configured evidence roots."""
+    """The newest run folders under the configured evidence roots (cached 30 seconds)."""
+    key = f"runs:{limit}:{RUN_ROOTS}"
+    return cast(list[RunRow], _cached(key, 30, lambda: _recent_runs(limit)))
+
+
+def _recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
     rows: list[RunRow] = []
     seen: set[Path] = set()
     for root in RUN_ROOTS:
@@ -262,7 +305,11 @@ def _walk_files(root: Path, depth: int = 0) -> list[Path]:
 
 
 def log_rows() -> list[LogRow]:
-    """Recent log and generated files inside the allowlisted roots."""
+    """Recent log and generated files inside the allowlisted roots (cached 30 seconds)."""
+    return cast(list[LogRow], _cached(f"logs:{LOG_ROOTS}", 30, _log_rows))
+
+
+def _log_rows() -> list[LogRow]:
     rows: list[LogRow] = []
     seen: set[Path] = set()
     for root in LOG_ROOTS:
@@ -307,7 +354,11 @@ def log_tail(relative: str, lines: int = 200) -> str:
 
 
 def status() -> dict[str, object]:
-    """One dashboard response, with no write and no model start."""
+    """One dashboard response, with no write and no model start (cached 3 seconds)."""
+    return cast(dict[str, object], _cached("status", 3, _status))
+
+
+def _status() -> dict[str, object]:
     models = model_rows()
     return {
         "workbench": {

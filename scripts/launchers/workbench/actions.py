@@ -188,6 +188,7 @@ def start_many(service_ids: list[str]) -> dict[str, Any]:
                 results.append({"id": service_id, "state": start(service_id)})
             except Exception as error:
                 results.append({"id": service_id, "error": str(error)})
+        api.invalidate_caches()
         return {"results": results}
     finally:
         _action_lock.release()
@@ -202,6 +203,8 @@ def perform(service_id: str, action: str) -> dict[str, Any]:
         raise BlockingIOError("Another workbench action is running")
     try:
         print(f"[workbench] {action} {service_id}", flush=True)
-        return runners[action](service_id)
+        result = runners[action](service_id)
+        api.invalidate_caches()
+        return result
     finally:
         _action_lock.release()

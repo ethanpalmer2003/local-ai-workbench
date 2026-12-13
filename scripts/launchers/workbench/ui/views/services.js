@@ -35,6 +35,7 @@ function launchHint(service) {
 export async function render(container) {
   const status = el('p', { class: 'muted', text: 'Actions run against this workbench or the service that owns the model.' });
   const host = el('div');
+  const configHost = el('div');
   const selected = new Set();
   const startSelected = el('button', { type: 'button', text: 'Start selected (0)', disabled: '' });
 
@@ -99,7 +100,7 @@ export async function render(container) {
     syncStartSelected();
     host.replaceChildren(
       table(
-        ['', 'Service', 'Role', 'Port', 'Internal', 'State', 'PID', 'Load', 'Controls'],
+        ['', 'Service', 'State', 'PID', 'Controls'],
         services.map((service) => {
           const state = byId.get(service.id);
           const box = selectable(service, state)
@@ -117,15 +118,23 @@ export async function render(container) {
           return [
             box,
             service.label,
-            service.role,
-            String(service.port),
-            service.internal_port === null ? '-' : String(service.internal_port),
             badge(service.ready ? 'ready' : service.listening ? 'listening' : 'down', serviceTone(service)),
             service.pid ? String(service.pid) : '-',
-            launchHint(service),
             controls(service, state, run),
           ];
         }),
+      ),
+    );
+    configHost.replaceChildren(
+      table(
+        ['Service', 'Role', 'Port', 'Internal', 'Load'],
+        services.map((service) => [
+          service.label,
+          service.role,
+          String(service.port),
+          service.internal_port === null ? '-' : String(service.internal_port),
+          launchHint(service),
+        ]),
       ),
     );
   };
@@ -134,7 +143,7 @@ export async function render(container) {
     await load();
     container.replaceChildren(
       card(
-        'Configured services',
+        'Live state',
         el(
           'p',
           { class: 'muted' },
@@ -143,6 +152,11 @@ export async function render(container) {
         status,
         el('div', { class: 'toolbar' }, startSelected),
         host,
+      ),
+      card(
+        'Configuration',
+        el('p', { class: 'muted', text: 'Ports, roles and load routes. These rarely change, so this card is cached far longer than live state.' }),
+        configHost,
       ),
       card(
         'Phone gateway',
