@@ -189,34 +189,39 @@ class WorkbenchActionTests(unittest.TestCase):
             actions.start("sdcpp")
 
     def test_practice_start_and_stop_host_the_workspace_in_this_process(self):
-        done = threading.Event()
-
-        class FakeDispatch:
-            def shutdown(self) -> None:
-                done.set()
-
-        def fake_run_session_dispatch(args, controls, start_chat, **kwargs):
-            kwargs["server_ready"](object(), FakeDispatch())
-            done.wait(timeout=10)
-            return False
-
         from scripts.launchers.asr.shared import workspace
+
+        class FakeHandler:
+            pass
+
+        runtime = SimpleNamespace(
+            chat_url=lambda: "http://chat.invalid",
+            speech_url=lambda: "http://speech.invalid",
+            persist=lambda: None,
+            close=lambda: closed.append("runtime"),
+        )
+        sessions = SimpleNamespace(close=lambda: closed.append("sessions"))
+        closed: list[str] = []
 
         try:
             with (
-                patch.object(workspace, "run_session_dispatch", side_effect=fake_run_session_dispatch),
-                patch.object(workspace, "saved_controls", return_value=object()),
+                patch.object(workspace, "saved_controls", return_value=SimpleNamespace(engine="engine")),
+                patch.object(actions, "PracticeRuntime", return_value=runtime),
+                patch.object(actions, "make_handler", return_value=(FakeHandler, sessions)),
             ):
                 started = actions.start("practice")
                 self.assertTrue(started["owned"])
                 self.assertEqual(started["actions"], ["start", "stop"])
                 self.assertTrue(actions.practice_hosted())
+                hosted = actions.practice_handler()
+                assert hosted is not None
+                self.assertIs(hosted[0], FakeHandler)
                 stopped = actions.stop("practice")
                 self.assertFalse(stopped["owned"])
                 self.assertFalse(actions.practice_hosted())
+                self.assertEqual(closed, ["sessions", "runtime"])
         finally:
-            if actions._practice_thread is not None and actions._practice_thread.is_alive():
-                actions._stop_practice_thread()
+            actions._teardown_practice()
 
     def test_stop_refuses_a_process_it_does_not_own(self):
         with (

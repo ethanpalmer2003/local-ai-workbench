@@ -223,14 +223,15 @@ class _AsrProxyHandler(ProxyHandlerMixin):
 
 
 class DispatchServer:
-    """Stand-in server for in-process dispatch: shutdown signals the host loop instead of closing a socket."""
+    """Stand-in server for in-process dispatch: shutdown tears the hosted runtime down instead of closing a socket."""
 
-    def __init__(self, stop: threading.Event) -> None:
-        self._stop = stop
+    def __init__(self, on_shutdown: Callable[[], None] | None = None) -> None:
+        self._on_shutdown = on_shutdown
         self.server_address = ("127.0.0.1", 0)
 
     def shutdown(self) -> None:
-        self._stop.set()
+        if self._on_shutdown is not None:
+            self._on_shutdown()
 
 
 def make_handler(engine, chat_upstream=None, speech_upstream=None, controls=None, runtime=None, image_upstream=None):

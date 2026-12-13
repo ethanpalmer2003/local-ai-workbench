@@ -319,8 +319,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError) as error:
             print(f"[workbench] practice dispatch failed: {error}", flush=True)
         finally:
-            client_sock.close()
             pump.join(timeout=30)
+            client_sock.close()
 
     def _send_upstream_headers(self, upstream: requests.Response, service_id: str, port: int) -> None:
         """Send upstream headers, rewriting loopback redirects onto the gateway prefix."""

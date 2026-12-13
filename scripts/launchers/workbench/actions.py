@@ -4,7 +4,6 @@ import os
 import threading
 from collections.abc import Callable
 from subprocess import Popen
-from types import SimpleNamespace
 from typing import Any
 
 import requests
@@ -12,9 +11,11 @@ import requests
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_all, launch_util
 from scripts.launchers import launcher_config as cfg
-from scripts.launchers.asr.server import DispatchServer
+from scripts.launchers.asr.server import DispatchServer, make_handler
 from scripts.launchers.asr.shared import workspace as speech_workspace
+from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
 from scripts.launchers.llamacpp import language_practice
+from scripts.launchers.runtime.execution_context import execution_context
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.launchers.workbench import api
@@ -25,9 +26,10 @@ from scripts.shared.wait import http_ready, wait_ready
 _owned: dict[str, Popen[Any]] = {}
 _state_lock = threading.RLock()
 _action_lock = threading.Lock()
-_practice_thread: threading.Thread | None = None
 _practice_handler: type | None = None
 _practice_dispatch_server: DispatchServer | None = None
+_practice_runtime: Any = None
+_practice_sessions: Any = None
 
 SERVICE_ACTIONS = ("start", "stop", "load", "unload")
 
@@ -85,7 +87,7 @@ MODEL_ACTIONS: dict[str, tuple[Callable[[], None], Callable[[], None]]] = {
 
 def _state(service_id: str) -> dict[str, Any]:
     if service_id == "practice":
-        owned = _practice_thread is not None and _practice_thread.is_alive()
+        owned = practice_hosted()
         return {
             "id": "practice",
             "title": "Speech Workspace",
@@ -112,51 +114,56 @@ def snapshot() -> list[dict[str, Any]]:
     ]
 
 
-def _run_practice_workspace() -> None:
-    """Host the speech workspace in this process: restart requests loop here instead of exec-ing a new process."""
-    global _practice_dispatch_server, _practice_handler
+def _teardown_practice() -> None:
+    """Close the hosted workspace runtime and sessions. Idempotent. Also the dispatch stop callback."""
+    global _practice_dispatch_server, _practice_handler, _practice_runtime, _practice_sessions
+    with _state_lock:
+        runtime, sessions = _practice_runtime, _practice_sessions
+        _practice_dispatch_server = None
+        _practice_handler = None
+        _practice_runtime = None
+        _practice_sessions = None
+    if sessions is not None:
+        sessions.close()
+    if runtime is not None:
+        runtime.close()
 
-    def ready(handler: type, dispatch_server: DispatchServer) -> None:
-        global _practice_dispatch_server, _practice_handler
-        _practice_handler = handler
-        _practice_dispatch_server = dispatch_server
 
-    args = SimpleNamespace(
-        no_browser=True,
-        no_tts=False,
-        image_mode=cfg.LANGUAGE_PRACTICE.image,
-        transcription_engine=None,
-        ui="workspace",
-        test_mode="all",
-    )
-    try:
+def _ensure_practice() -> None:
+    """Build the hosted speech workspace once, in this process. Selection restarts rebuild it on next use."""
+    global _practice_dispatch_server, _practice_handler, _practice_runtime, _practice_sessions
+    with _state_lock:
+        if _practice_handler is not None:
+            return
         controls = speech_workspace.saved_controls()
-        while True:
-            restart = speech_workspace.run_session_dispatch(
-                args,
-                controls,
-                language_practice.start_chat,
-                start_image=language_practice.start_image,
-                image_mode=args.image_mode,
-                start_comfyui=language_practice.start_comfyui,
-                server_ready=ready,
+        runtime = PracticeRuntime(
+            controls,
+            language_practice.start_chat,
+            execution_context(),
+            False,
+            language_practice.start_image,
+            cfg.LANGUAGE_PRACTICE.image,
+            language_practice.start_comfyui,
+        )
+        try:
+            handler, sessions = make_handler(
+                controls.engine, runtime.chat_url(), runtime.speech_url(), controls, runtime
             )
-            if not restart:
-                return
-            controls = speech_workspace.saved_controls()
-    except Exception as error:
-        print(f"[FAIL] speech workspace thread exited: {error}", flush=True)
+            runtime.persist()
+        except BaseException:
+            runtime.close()
+            raise
+        _practice_runtime, _practice_sessions, _practice_handler = runtime, sessions, handler
+        _practice_dispatch_server = DispatchServer(_teardown_practice)
 
 
 def practice_hosted() -> bool:
     """Whether the speech workspace handler is hosted in this process."""
-    return _practice_thread is not None and _practice_thread.is_alive() and _practice_handler is not None
+    return _practice_handler is not None
 
 
 def practice_handler() -> tuple[type, DispatchServer] | None:
     """The hosted speech workspace handler and its dispatch server, or None when not hosted."""
-    if not practice_hosted():
-        return None
     if _practice_handler is None or _practice_dispatch_server is None:
         return None
     return _practice_handler, _practice_dispatch_server
@@ -166,46 +173,14 @@ api.register_practice_hosted_provider(practice_hosted)
 
 
 def _start_practice() -> dict[str, Any]:
-    global _practice_thread
-    with _state_lock:
-        if _practice_thread is not None and _practice_thread.is_alive():
-            return _state("practice")
-        _practice_thread = threading.Thread(target=_run_practice_workspace, name="speech-workspace", daemon=True)
-        _practice_thread.start()
-    try:
-        wait_ready(
-            practice_hosted,
-            120,
-            label="Speech Workspace",
-            interval=0.5,
-            fail=lambda: (
-                None
-                if _practice_thread is not None and _practice_thread.is_alive()
-                else "Speech Workspace thread exited during startup"
-            ),
-        )
-    except BaseException:
-        _stop_practice_thread()
-        raise
+    _ensure_practice()
     return _state("practice")
 
 
-def _stop_practice_thread() -> None:
-    global _practice_dispatch_server, _practice_handler, _practice_thread
-    thread, dispatch_server = _practice_thread, _practice_dispatch_server
-    _practice_thread = None
-    _practice_handler = None
-    _practice_dispatch_server = None
-    if dispatch_server is not None:
-        dispatch_server.shutdown()
-    if thread is not None:
-        thread.join(timeout=30)
-
-
 def _stop_practice() -> dict[str, Any]:
-    if _practice_thread is None or not _practice_thread.is_alive():
+    if not practice_hosted():
         raise RuntimeError("practice is not owned by the workbench; it was left running")
-    _stop_practice_thread()
+    _teardown_practice()
     return _state("practice")
 
 

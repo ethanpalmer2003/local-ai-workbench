@@ -412,16 +412,24 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared import workspace as practice
         from scripts.launchers.workbench import actions
 
+        runtime = Mock()
+        runtime.chat_url.return_value = "http://chat.invalid"
+        runtime.speech_url.return_value = "http://speech.invalid"
         with (
-            patch.object(practice, "saved_controls", return_value=object()) as controls,
-            patch.object(practice, "run_session_dispatch", return_value=False) as run,
+            patch.object(practice, "saved_controls", return_value=SimpleNamespace(engine="engine")) as controls,
+            patch.object(actions, "PracticeRuntime", return_value=runtime) as build,
+            patch.object(actions, "make_handler", return_value=(type("Handler", (), {}), Mock())) as make,
             patch.object(actions.language_practice, "start_chat") as chat,
         ):
-            actions._run_practice_workspace()
-        chat.assert_not_called()
-        run.assert_called_once()
-        self.assertNotIn("port", run.call_args.kwargs)
-        controls.assert_called_once_with()
+            try:
+                actions._ensure_practice()
+                chat.assert_not_called()
+                build.assert_called_once()
+                make.assert_called_once()
+                controls.assert_called_once_with()
+                self.assertTrue(actions.practice_hosted())
+            finally:
+                actions._teardown_practice()
 
     def test_cohere_resident_upload_sets_native_model_identifier(self):
         from scripts.launchers.asr.shared import resident_backend
