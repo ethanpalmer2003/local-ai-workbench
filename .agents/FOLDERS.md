@@ -29,7 +29,7 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 | `trash/` | Moved-out files. The only removal path for nonempty data |
 | `.venv/` | The interpreter |
 | `state/` | Logs, caches, generated reports, app state |
-| `runs/benchmarks/`, `runs/tests/` | Run evidence and temp workspaces. Evidence runs sit at `<root>/<area>/<case>/[<os>-<gpu>/]<outcome>/<date>/<epoch-id>/` (benchmarks carry the platform segment): the epoch leaf sorts chronologically, and [`cleanup.py`](../scripts/tools/maintenance/cleanup.py) owns retention |
+| `runs/benchmarks/`, `runs/tests/` | Run evidence and temp workspaces. [`cleanup.py`](../scripts/tools/maintenance/cleanup.py) owns evidence layout and retention |
 | `scripts/.env` | Local credentials |
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool caches live under `runs/state/cache/pytest` and `runs/state/cache/ruff` `__pycache__/` stays beside sources.
@@ -38,7 +38,7 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 
 ## Generated data
 
-Generated files split by owner. Ours is everything derived from this tree by our runs: tracked generated pages, run evidence, state, workspace output, trash, and tool output from our sources (indexes, bytecode, caches). App is state a third-party program writes for itself here, such as the relocated Strata desktop state. `python -m scripts.tools.diagnostics.generated_files` counts both. Keep numbers live in [retention.py](../scripts/shared/retention.py). Writers replace superseded runs as they land, the push gate prunes the rest, [cleanup.py](../scripts/tools/maintenance/cleanup.py) owns evidence retention and [state_cleanup.py](../scripts/tools/maintenance/state_cleanup.py) regenerable state. Trash is the only removal path for nonempty data, emptied after two days.
+Generated files split by owner. Ours is everything derived from this tree by our runs: tracked generated pages, run evidence, state, workspace output, trash, and tool output from our sources (indexes, bytecode, caches). App is state a third-party program writes for itself here, such as the relocated Strata desktop state. `python -m scripts.tools.diagnostics.generated_files` counts both. Keep numbers live in [retention.py](../scripts/shared/retention.py). Writers replace superseded runs as they land, the push gate prunes the rest, [cleanup.py](../scripts/tools/maintenance/cleanup.py) owns evidence retention and [state_cleanup.py](../scripts/tools/maintenance/state_cleanup.py) regenerable state. Trash is the only removal path for nonempty data, emptied after two days. Facts are generated or cited to a run. Prose carries decisions.
 
 ## Naming and grouping
 
