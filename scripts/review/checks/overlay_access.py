@@ -8,7 +8,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import PLACEHOLDER_IMAGE
-from scripts.review.lists.sources import check_targets
+from scripts.review.registries.sources import check_targets
 from scripts.shared.file_sets import read_text, tracked_files
 
 OWNER = "scripts/config/local_overlay.py"

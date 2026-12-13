@@ -73,10 +73,10 @@ test('full gate and suite commands are refused, section runs too', () => {
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.audit.package_markers')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.audit.package_audit')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.output_lines')), '');
-  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.lists.hardcoded_paths')), '');
+  assert.notEqual(fullRunRefusal(shell('python -m scripts.review.registries.hardcoded_paths')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.a_future_check')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.audit.a_future_check')), '');
-  assert.equal(fullRunRefusal(shell('python -m scripts.review.lists.gate_times')), '');
+  assert.equal(fullRunRefusal(shell('python -m scripts.review.registries.gate_times')), '');
   assert.match(fullRunRefusal(shell('python -m scripts.review.checks.layout')), /pre-commit/);
   assert.equal(fullRunRefusal(shell('python -m scripts.review.checks.docs --words')), '');
   assert.equal(fullRunRefusal(shell('python -m pytest scripts/tests/cases/review')), '');
@@ -89,7 +89,7 @@ test('full gate and suite commands are refused, section runs too', () => {
 //   against source, so this ties the refusal pattern to it instead of restating its names
 test('every census check module is refused and every other kind is allowed', () => {
   const shell = (command) => ({ tool: 'pwsh', input: { command } });
-  const census = readFileSync(new URL('../../scripts/review/lists/entry_points.py', import.meta.url), 'utf8');
+  const census = readFileSync(new URL('../../scripts/review/registries/entry_points.py', import.meta.url), 'utf8');
   const entries = [...census.matchAll(/"(scripts\.review[^"]*)": "(\w+)"/g)];
   assert.notEqual(entries.length, 0);
   for (const [, module, kind] of entries) {

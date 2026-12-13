@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.lists import taxonomies
+from scripts.review.registries import taxonomies
 
 
 def _registry() -> dict[str, taxonomies.Taxonomy]:

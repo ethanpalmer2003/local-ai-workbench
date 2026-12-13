@@ -9,7 +9,7 @@
 import re
 from pathlib import Path
 
-from scripts.review.lists import text_files
+from scripts.review.registries import text_files
 from scripts.shared import file_sets
 
 # British form -> American form. Each entry is matched as a whole word, case preserved

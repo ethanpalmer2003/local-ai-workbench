@@ -17,7 +17,7 @@ import re
 import tokenize
 from pathlib import Path
 
-from scripts.review.lists import text_files
+from scripts.review.registries import text_files
 from scripts.shared import file_sets
 
 # character -> readable kind. Every one has a plain ASCII replacement

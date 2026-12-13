@@ -34,7 +34,7 @@ EXERCISE_HIDDEN_FILES = frozenset(
         "scripts/tests/cases/shared/benchmarks/test_bug_hunt.py",
         "scripts/tests/cases/shared/benchmarks/test_feature_impl.py",
         "scripts/tests/cases/shared/benchmarks/test_exercise.py",
-        "scripts/review/lists/duplicate-baseline.json",
+        "scripts/review/registries/duplicate-baseline.json",
     }
 )
 VENV_PYTHON = project_cfg.VENV_PYTHON

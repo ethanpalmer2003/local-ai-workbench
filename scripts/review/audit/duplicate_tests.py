@@ -10,7 +10,7 @@ import argparse
 from typing import Any
 
 from scripts.config import project_config as project_cfg
-from scripts.review.lists.jscpd_report import pairs, run_jscpd
+from scripts.review.registries.jscpd_report import pairs, run_jscpd
 
 OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd-tests"
 TARGET = "scripts/tests/cases"

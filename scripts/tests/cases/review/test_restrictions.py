@@ -5,7 +5,7 @@ import io
 import unittest
 from pathlib import Path
 
-from scripts.review.lists import restrictions
+from scripts.review.registries import restrictions
 from scripts.tests.shared.paths import CasePaths
 
 

@@ -23,7 +23,7 @@ from scripts.config import project_config as project_cfg
 
 OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd"
 REPORT = OUTPUT_DIR / "jscpd-report.json"
-BASELINE = project_cfg.SCRIPTS_DIR / "review" / "lists" / "duplicate-baseline.json"
+BASELINE = project_cfg.SCRIPTS_DIR / "review" / "registries" / "duplicate-baseline.json"
 # the wrapper owns the pattern, so a moved install is a one-line change
 EXE = project_cfg.FRAMEWORKS_DIR / "benchmarks" / "jscpd" / project_cfg.exe_name("jscpd")
 MIN_TOKENS = 40

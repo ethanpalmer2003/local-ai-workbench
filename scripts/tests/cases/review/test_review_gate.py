@@ -508,7 +508,7 @@ class GateScopeTests(unittest.TestCase):
 
     def test_a_section_reads_its_arguments_or_the_whole_tree(self):
         from scripts.config import project_config as project_cfg
-        from scripts.review.lists import sources
+        from scripts.review.registries import sources
 
         with patch.object(sources, "maintained_files", return_value=[Path("scripts/tests/a.py")]):
             self.assertEqual(sources.check_targets([], (".py",)), [Path("scripts/tests/a.py")])

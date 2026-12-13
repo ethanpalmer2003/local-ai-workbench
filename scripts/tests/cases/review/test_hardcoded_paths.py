@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.lists import hardcoded_paths
+from scripts.review.registries import hardcoded_paths
 
 
 class HardcodedPathTests(unittest.TestCase):

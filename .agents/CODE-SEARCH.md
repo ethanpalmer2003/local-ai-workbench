@@ -7,8 +7,8 @@ Graphify is AST extraction only, so semantic near-duplicate work still belongs t
 
 | Tool | Install | Index | Query |
 | --- | --- | --- | --- |
-| Codebase Memory (`cbm_*` tools) | `uv tool install codebase-memory-mcp`, then toggle the bundle so the plugin resolves the runtime | `codebase-memory-mcp cli index_repository '{"repo_path": "<repo>"}'`. Live sizes from `python -m scripts.review.lists.index_status`. Excludes `.git`, `.venv`, `data`, `.pytest_cache`, `node_modules`. UI on `http://localhost:9749/` | `cbm_trace`, `cbm_search`, `cbm_snippet`, `cbm_arch` |
-| Graphify (`dsh-graphify`, `graphify` CLI) | plugin bundle plus `uv tool install 'graphifyy[mcp]'` | `graphify update <repo> --no-cluster`, then `cluster-only --no-label` and `export wiki`. Live sizes from `python -m scripts.review.lists.index_status`, no model needed | `graphify affected`, `god-nodes`, `path`, `explain` `query` needs community labels |
+| Codebase Memory (`cbm_*` tools) | `uv tool install codebase-memory-mcp`, then toggle the bundle so the plugin resolves the runtime | `codebase-memory-mcp cli index_repository '{"repo_path": "<repo>"}'`. Live sizes from `python -m scripts.review.registries.index_status`. Excludes `.git`, `.venv`, `data`, `.pytest_cache`, `node_modules`. UI on `http://localhost:9749/` | `cbm_trace`, `cbm_search`, `cbm_snippet`, `cbm_arch` |
+| Graphify (`dsh-graphify`, `graphify` CLI) | plugin bundle plus `uv tool install 'graphifyy[mcp]'` | `graphify update <repo> --no-cluster`, then `cluster-only --no-label` and `export wiki`. Live sizes from `python -m scripts.review.registries.index_status`, no model needed | `graphify affected`, `god-nodes`, `path`, `explain` `query` needs community labels |
 
 Default choice: Codebase Memory for callers, snippets and name lookup. Graphify for architecture, hubs and
 shortest paths `git grep` and `git ls-files` for text and filenames. Nothing forces a search

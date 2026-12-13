@@ -4,7 +4,7 @@ import ast
 import unittest
 from typing import Any
 
-from scripts.review.lists import codecharta
+from scripts.review.registries import codecharta
 
 SOURCE = '''"""Module docstring line."""
 

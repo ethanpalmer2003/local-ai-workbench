@@ -44,7 +44,7 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 | ... with `AI_MODEL_CHECKS=1` | adds asset/model checks kept out of regressions |
 | `pre-commit run --all-files` | ruff lint and format, codespell |
 | the overlay's `tools/private_audit.py` | the tree screen the gate runs, run directly |
-| `python -m scripts.review.lists.jscpd_report` | jscpd verbatim blocks against the reviewed baseline. Needs `frameworks/benchmarks/jscpd` |
+| `python -m scripts.review.registries.jscpd_report` | jscpd verbatim blocks against the reviewed baseline. Needs `frameworks/benchmarks/jscpd` |
 | `python -m scripts.review.checks.similarity --code` | semantic duplicate pairs. Needs the model |
 | `python -m scripts.benchmarks.audit_timing` | benchmark timing-contract inventory (printed, not gated) |
 | `python -m coverage run -m scripts.tests.run --commit` | line coverage on the commit scope, then `coverage report` |
@@ -61,7 +61,7 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 | `docs.py` | doc roles, budgets, links, anchors, model names |
 | `model_references.py` | catalog ids, workflow defaults, AudioCpp runtime ids/paths |
 | [frontend wiring](FRONTEND-WIRING.md) | asset targets resolve, DOM ids exist, settings keys both emitted and provided |
-| `inventory_code.py` | inventory, file/function size, inline suppressions `--complexity-debt` regenerates `lists/GENERATED-COMPLEXITY-DEBT.md` |
+| `inventory_code.py` | inventory, file/function size, inline suppressions `--complexity-debt` regenerates `registries/GENERATED-COMPLEXITY-DEBT.md` |
 | the overlay's private audit | personal names, private addresses, secrets and large files. Absent on a clone with no overlay, so the gate reports a skip rather than a pass |
 | `dynamic_imports.py` | static imports. Five loaders exempt |
 | `audit_timing.py` | which benchmark runners use the shared timing contract |
@@ -70,7 +70,7 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 
 Both ruff modes cover the repository root, `*.py`/`*.pyi` only, excluding `.venv`, `frameworks`, `data`, `trash`, `state`, run outputs and `ids.py`. Codespell reads tracked Python and Markdown.
 
-Lint gates at the [McCabe limit](../../.agents/CODE.md). Anything above it is listed in `lists/GENERATED-COMPLEXITY-DEBT.md` and has to be split. The ledger is the only place debt is recorded. The table is currently empty. `S101` is ignored under `scripts/tests` `S603/S606/S607/S310` repo-wide because known local executables and curated URLs are intended.
+Lint gates at the [McCabe limit](../../.agents/CODE.md). Anything above it is listed in `registries/GENERATED-COMPLEXITY-DEBT.md` and has to be split. The ledger is the only place debt is recorded. The table is currently empty. `S101` is ignored under `scripts/tests` `S603/S606/S607/S310` repo-wide because known local executables and curated URLs are intended.
 
 ## Deliberately absent
 

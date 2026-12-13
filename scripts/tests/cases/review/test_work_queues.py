@@ -5,7 +5,7 @@ import unittest
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines
-from scripts.review.lists import work_queues
+from scripts.review.registries import work_queues
 
 INDEX = project_cfg.BASE_DIR / "notes" / "GROUPINGS-INDEX.md"
 

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks import typography
-from scripts.review.lists import text_files
+from scripts.review.registries import text_files
 from scripts.shared import file_sets
 
 

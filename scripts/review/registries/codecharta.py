@@ -13,7 +13,7 @@ walk as the alternative. The smell metrics (`long_method`, `long_parameter_list`
 
 Import edges come from the same scan the type check uses.
 
-Usage: `python -m scripts.review.lists.codecharta --write`, then load the reported path in the app.
+Usage: `python -m scripts.review.registries.codecharta --write`, then load the reported path in the app.
 """
 
 import argparse

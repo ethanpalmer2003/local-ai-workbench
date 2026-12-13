@@ -31,7 +31,7 @@ weights, configuration, launching and evidence beside its own guide.
 
 ## In progress
 
-Pending work lives in five places, registered in [work_queues.py](scripts/review/lists/work_queues.py):
+Pending work lives in five places, registered in [work_queues.py](scripts/review/registries/work_queues.py):
 
 - [TODO](notes/TODO.md): decided local work awaiting its turn.
 - [Deferred](scripts/config/shared/deferred.yaml): parked things, joined by subject, each with its cause and

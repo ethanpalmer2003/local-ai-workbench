@@ -3,7 +3,7 @@
 import unittest
 
 from scripts.config import project_config as project_cfg
-from scripts.review.lists import manual_gates
+from scripts.review.registries import manual_gates
 
 
 class HookStageInventoryTests(unittest.TestCase):

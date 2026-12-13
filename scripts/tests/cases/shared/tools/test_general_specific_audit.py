@@ -22,8 +22,10 @@ class GeneralSpecificAuditTests(unittest.TestCase):
     def test_a_recorded_exemption_classifies_its_hit(self):
         self.assertIsNotNone(audit.known_doc(".agents/FAILURES.md", "llama.cpp"))
         self.assertIsNone(audit.known_doc(".agents/FAILURES.md", "asr"))
-        self.assertIsNotNone(audit.known_code("scripts/review/lists/taxonomies.py", "scripts.benchmarks.asr.coverage"))
-        self.assertIsNone(audit.known_code("scripts/review/lists/taxonomies.py", "scripts.launchers.sdcpp"))
+        self.assertIsNotNone(
+            audit.known_code("scripts/review/registries/taxonomies.py", "scripts.benchmarks.asr.coverage")
+        )
+        self.assertIsNone(audit.known_code("scripts/review/registries/taxonomies.py", "scripts.launchers.sdcpp"))
 
     def test_a_domain_import_is_a_hit_and_a_shared_import_is_not(self):
         tree = ast.parse("from scripts.launchers.asr.shared import runtime\nfrom scripts.shared import wait\n")

@@ -37,13 +37,13 @@ MACHINE_PATH = re.compile(
 OWNERS = frozenset(
     {
         "scripts/config/project_config.py",
-        "scripts/review/lists/hardcoded_paths.py",
+        "scripts/review/registries/hardcoded_paths.py",
         "scripts/tests/cases/review/test_hardcoded_paths.py",
     }
 )
 # a data file whose rows ARE paths, and a test that asserts a resolved path: both spell one on purpose.
 # The jscpd report names the trees it ignores, which is its subject.
-ALLOWED = frozenset({"scripts/config/models/model_languages.json", "scripts/review/lists/jscpd_report.py"})
+ALLOWED = frozenset({"scripts/config/models/model_languages.json", "scripts/review/registries/jscpd_report.py"})
 # scenario subjects: these tests build fake trees under temp roots or feed a scanner the very strings
 # it scans. Their literals are inputs, not copies of an owner path, so each file is named on purpose
 # instead of every test case being exempt at once.

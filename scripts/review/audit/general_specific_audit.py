@@ -43,7 +43,7 @@ GENERAL_CODE_ROOTS = (
     "scripts/benchmarks/shared",
     "scripts/launchers/shared",
     "scripts/review/checks",
-    "scripts/review/lists",
+    "scripts/review/registries",
 )
 
 # (path, term) -> why the mention belongs in a general document. An entry that stops firing is stale.
@@ -93,11 +93,11 @@ KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
         "scripts.config.comfyui.workflow_overrides",
     ): "the check imports the placeholder constant whose workflow use it scans for",
     (
-        "scripts/review/lists/taxonomies.py",
+        "scripts/review/registries/taxonomies.py",
         "scripts.benchmarks.asr.coverage",
     ): "the registry reads the coverage ledger's values from their owner, ASR coverage",
     (
-        "scripts/review/lists/taxonomies.py",
+        "scripts/review/registries/taxonomies.py",
         "scripts.config.asr.file_profiles",
     ): "the registry reads the ASR file profiles from their owner",
 }

@@ -83,7 +83,7 @@ A new family adds a row to its scope group above and a constant beside its owner
 
 ## Work queues
 
-Pending work is recorded in five places. [work_queues.py](../scripts/review/lists/work_queues.py) is the registry
+Pending work is recorded in five places. [work_queues.py](../scripts/review/registries/work_queues.py) is the registry
 owner: it reads each queue's states from the queue itself, section headings in the documents and the enums in
 the data files. It also classifies each section by what starting it needs: self, authorization, decision, or
 external condition.

@@ -39,7 +39,7 @@ from scripts.review.checks import (
     typography,
     walrus,
 )
-from scripts.review.lists import hardcoded_paths, jscpd_report, taxonomies
+from scripts.review.registries import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
 from scripts.review.section_output import actionable_lines, emit_section, skipped, slow_sections, verdict_line
 from scripts.shared import consent, file_sets

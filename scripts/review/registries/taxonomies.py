@@ -19,7 +19,7 @@ from scripts.config.models import catalog, model_languages
 from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
 from scripts.launchers import launcher_config as cfg
-from scripts.review.lists import entry_points
+from scripts.review.registries import entry_points
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.native_suites import SUITES
 from scripts.tools.reporting import capability_matrix
@@ -124,10 +124,13 @@ def build_taxonomies() -> dict[str, Taxonomy]:
             frozenset(row["engine"] for row in rows) | frozenset(ASR_FILE_PROFILES),
         ),
         "Entry-point kind": Taxonomy(
-            "Entry-point kind", "entry", "scripts/review/lists/entry_points.py", frozenset(entry_points.ALL.values())
+            "Entry-point kind",
+            "entry",
+            "scripts/review/registries/entry_points.py",
+            frozenset(entry_points.ALL.values()),
         ),
         "Entry point": Taxonomy(
-            "Entry point", "entry", "scripts/review/lists/entry_points.py", frozenset(entry_points.ALL)
+            "Entry point", "entry", "scripts/review/registries/entry_points.py", frozenset(entry_points.ALL)
         ),
         "File set": Taxonomy(
             "File set", "entry", "scripts/shared/file_sets.py", frozenset({"maintained", "tracked", "text", "changed"})

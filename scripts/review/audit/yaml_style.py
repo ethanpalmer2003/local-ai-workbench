@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 
-from scripts.review.lists import text_files
+from scripts.review.registries import text_files
 from scripts.shared import file_sets
 
 YAML_SUFFIXES = {".yaml", ".yml"}

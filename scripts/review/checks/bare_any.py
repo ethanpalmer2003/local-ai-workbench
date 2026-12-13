@@ -10,7 +10,7 @@ import ast
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.lists.sources import check_targets
+from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files
 

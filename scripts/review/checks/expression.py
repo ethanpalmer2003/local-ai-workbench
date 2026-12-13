@@ -15,7 +15,7 @@ import ast
 from collections import Counter
 
 from scripts.config import project_config as project_cfg
-from scripts.review.lists.sources import check_targets
+from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
 
 # the first nesting depth the rule refuses: root plus two inside it is the allowance

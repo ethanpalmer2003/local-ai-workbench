@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.review.lists import index_status
+from scripts.review.registries import index_status
 
 
 class IndexStatusTests(unittest.TestCase):
