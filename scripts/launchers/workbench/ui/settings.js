@@ -108,41 +108,9 @@ function renderSettings(catalog, lifecycle, services) {
         buttons: loadButtons(kind),
       }),
     );
-    if (kind === 'llm') {
-      const apply = el('button', {
-        type: 'button',
-        text: 'Apply model choices',
-        class: 'apply-models',
-        onclick: async () => {
-          apply.disabled = true;
-          try {
-            await api.speechSelect({
-              asr: document.getElementById('wb-asr-model')?.value,
-              tts: document.getElementById('wb-tts-model')?.value,
-              llm: document.getElementById('wb-llm-model')?.value,
-            });
-            await load();
-          } catch (error) {
-            showError(error);
-          } finally {
-            apply.disabled = false;
-          }
-        },
-      });
-      sections.push(el('p', { class: 'actions' }, apply));
-    }
   }
 
   sections.push(
-    stageSection({
-      title: 'Coding LLM',
-      state: strataState(services),
-      control: el('p', { class: 'muted', text: lifecycle.coding_model || 'Strata' }),
-      buttons: [
-        el('button', { type: 'button', text: 'Start', onclick: () => void serviceAction('start') }),
-        el('button', { type: 'button', text: 'Stop', onclick: () => void serviceAction('stop') }),
-      ],
-    }),
     stageSection({
       title: 'Image',
       state: stageState(lifecycle, 'image'),
@@ -157,7 +125,41 @@ function renderSettings(catalog, lifecycle, services) {
     }),
   );
 
-  body.replaceChildren(...sections);
+  const apply = el('button', {
+    type: 'button',
+    text: 'Apply model choices',
+    class: 'apply-models',
+    onclick: async () => {
+      apply.disabled = true;
+      try {
+        await api.speechSelect({
+          asr: document.getElementById('wb-asr-model')?.value,
+          tts: document.getElementById('wb-tts-model')?.value,
+          llm: document.getElementById('wb-llm-model')?.value,
+        });
+        await load();
+      } catch (error) {
+        showError(error);
+      } finally {
+        apply.disabled = false;
+      }
+    },
+  });
+
+  const coding = stageSection({
+    title: 'Coding LLM',
+    state: strataState(services),
+    control: el('p', { class: 'muted', text: lifecycle.coding_model || 'Strata' }),
+    buttons: [
+      el('button', { type: 'button', text: 'Start', onclick: () => void serviceAction('start') }),
+      el('button', { type: 'button', text: 'Stop', onclick: () => void serviceAction('stop') }),
+    ],
+  });
+
+  body.replaceChildren(
+    el('div', { class: 'settings-group' }, ...sections, el('p', { class: 'actions' }, apply)),
+    coding,
+  );
 }
 
 export function init() {
