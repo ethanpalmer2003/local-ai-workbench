@@ -30,7 +30,12 @@ function option(row, selectedId) {
   return choice;
 }
 
+function modelText(name, framework) {
+  return name ? `${name} (${framework})` : framework;
+}
+
 async function load() {
+  body.replaceChildren(el('p', { class: 'muted', text: 'Loading...' }));
   try {
     const [catalog, lifecycle, services] = await Promise.all([
       api.speechModels(),
@@ -114,13 +119,13 @@ function renderSettings(catalog, lifecycle, services) {
     stageSection({
       title: 'Image',
       state: stageState(lifecycle, 'image'),
-      control: el('p', { class: 'muted', text: models.image || 'sd.cpp' }),
+      control: el('p', { class: 'muted', text: modelText(models.image, 'sd.cpp') }),
       buttons: loadButtons('image'),
     }),
     stageSection({
       title: 'Video',
       state: stageState(lifecycle, 'comfyui'),
-      control: el('p', { class: 'muted', text: models.comfyui || 'ComfyUI' }),
+      control: el('p', { class: 'muted', text: modelText(models.comfyui, 'ComfyUI') }),
       buttons: loadButtons('comfyui'),
     }),
   );
@@ -149,7 +154,7 @@ function renderSettings(catalog, lifecycle, services) {
   const coding = stageSection({
     title: 'Coding LLM',
     state: strataState(services),
-    control: el('p', { class: 'muted', text: lifecycle.coding_model || 'Strata' }),
+    control: el('p', { class: 'muted', text: modelText(lifecycle.coding_model, 'Strata') }),
     buttons: [
       el('button', { type: 'button', text: 'Start', onclick: () => void serviceAction('start') }),
       el('button', { type: 'button', text: 'Stop', onclick: () => void serviceAction('stop') }),

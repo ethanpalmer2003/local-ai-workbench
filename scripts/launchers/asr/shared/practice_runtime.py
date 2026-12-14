@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
+from scripts.config.models.catalog import models_for
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector
@@ -23,6 +24,19 @@ from scripts.launchers.shared.services.service_lifecycle import Service, Service
 # The workspace relays every speech request to the AudioCpp proxy, which owns the engine, the tone
 #   and voice transforms, and the per-model defaults. Nothing else serves TTS.
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
+
+
+def _video_model_name() -> str:
+    """Short name of the active ComfyUI video model, for lifecycle reporting."""
+    active = next(
+        (
+            row
+            for row in models_for("video")
+            if row.in_use and row.group == "comfyui" and (row.filename or "").startswith("unet/")
+        ),
+        None,
+    )
+    return active.label.split("/", 1)[-1] if active else "LTX 2.5"
 
 
 def start_tts_proxy() -> subprocess.Popen[Any] | None:
@@ -118,7 +132,7 @@ class PracticeRuntime:
         if start_comfyui is not None and not image_off:
             services["comfyui"] = Service(start_comfyui)
             groups["comfyui"] = "comfyui"
-            models["comfyui"] = "ComfyUI"
+            models["comfyui"] = _video_model_name()
         return ServiceLifecycle(services, groups, self.save, models)
 
     def preload_image(self):
