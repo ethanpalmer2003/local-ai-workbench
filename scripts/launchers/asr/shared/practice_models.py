@@ -51,6 +51,7 @@ def _catalog_model(native_spec: dict[str, Any]):
 
 
 def tts_models() -> list[dict[str, Any]]:
+    """a selection screen separates the two: one group has a live arm, the other is reachable only by hand."""
     native_specs = _native_tts_specs()
     language_catalog = model_languages.read_catalog()["models"]
     rows: list[dict[str, Any]] = []
@@ -76,7 +77,6 @@ def tts_models() -> list[dict[str, Any]]:
     for row in rows:
         row["available"] = models.path(row["id"]).is_file()
         row["reason"] = "" if row["available"] else "Model file is not installed"
-        # a selection screen separates the two: one group has a live arm, the other is reachable only by hand
         row["coverage"] = "tested" if row["id"] in cfg.LIVE_TESTED_TTS_MODELS else "untested"
         spec = next((item for item in native_specs if item["id"] == row.get("native_id")), None)
         language_entry = next((entry for entry in language_catalog if row["id"] in entry["model_ids"]), None)
@@ -121,6 +121,7 @@ def language_profiles():
 
 
 def speech_body(payload: dict[str, object]) -> dict[str, object]:
+    """Preset voices live in request options. The language comes from the text, so no locale field."""
     spec = tts_spec()
     plan = delivery_plan()
     payload["model"] = spec["id"]
@@ -142,7 +143,6 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
         return payload
 
     if spec["family"] == "supertonic":
-        # Preset voices live in request options. The language comes from the text, so no locale field.
         payload.pop("voice", None)
         options = payload.setdefault("options", {})
         if not isinstance(options, dict):

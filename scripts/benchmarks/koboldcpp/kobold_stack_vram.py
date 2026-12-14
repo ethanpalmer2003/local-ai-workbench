@@ -312,7 +312,7 @@ def _watch_backend(
     resource_samples: dict[str, list[dict[str, Any]]],
     watchers: list[Thread],
 ) -> None:
-
+    """the external server loads after Kobold's UI port is already answering."""
     backends.start(backend, paths, owned, usage_profile="shared", llm=llm_mode)
     port = (
         cfg.LLAMACPP_SERVICE.internal_port
@@ -321,7 +321,6 @@ def _watch_backend(
     )
     deadline = time.monotonic() + 180
     while not launch_util.listening_process_ids(port) and time.monotonic() < deadline:
-        # the external server loads after Kobold's UI port is already answering
         time.sleep(1)
     pid = launch_util.listening_process_ids(port)[0]
     target = SimpleNamespace(pid=pid, poll=lambda: None if psutil.pid_exists(pid) else 0)

@@ -15,6 +15,20 @@ A third rule is about occasion, not duration: the content gate and the suite run
 through their hooks. Their entry points refuse anything without `--commit` or `--push`, so no
 by-hand flag can unlock a full content run. The local gate, the both-gates run and the suite's scoped
 modes are the exceptions: they judge this machine or a scoped change, take seconds, and run by hand.
+
+the repository's approval bound for a single run, in seconds
+
+the one spelling of the flag a caller passes instead of answering the prompt
+
+hooks have no command-line arguments to carry the flag, so an explicit environment value confirms them
+
+hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
+
+the gates a person runs by hand at these entry points: the machine gate, both gates together, and
+  the suite's scoped modes, which run seconds and never the whole suite
+
+entry points where --yes is deliberately not a bypass yet. Derived from MANUAL_ENTRIES so the
+  two tables cannot drift apart: a hand mode and the --yes block are one decision, stated once
 """
 
 import argparse
@@ -22,22 +36,14 @@ import os
 import sys
 from pathlib import Path
 
-# the repository's approval bound for a single run, in seconds
 LONG_RUN_SECONDS = 300
-# the one spelling of the flag a caller passes instead of answering the prompt
 FLAG = "--yes"
-# hooks have no command-line arguments to carry the flag, so an explicit environment value confirms them
 CONSENT_ENV = "AI_CONSENT"
-# hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
 HOOK_STAGES = ("--commit", "--push")
-# the gates a person runs by hand at these entry points: the machine gate, both gates together, and
-#   the suite's scoped modes, which run seconds and never the whole suite
 MANUAL_ENTRIES = {
     "scripts.review": ("--local", "--all"),
     "scripts.tests.run": ("--staged", "--uncommitted", "--unpushed"),
 }
-# entry points where --yes is deliberately not a bypass yet. Derived from MANUAL_ENTRIES so the
-#   two tables cannot drift apart: a hand mode and the --yes block are one decision, stated once
 YES_BLOCKED = frozenset(MANUAL_ENTRIES)
 
 
@@ -52,12 +58,14 @@ def _minutes(expected_seconds: float) -> str:
 
 
 def _agree(prompt: str, refusal: str) -> bool:
-    """The one prompt: a person types yes, and anything else, including a closed stdin, refuses."""
+    """The one prompt: a person types yes, and anything else, including a closed stdin, refuses.
+
+    readline, not input: a captured or closed stdin answers nothing, which is a refusal
+    """
     if sys.stdin.isatty():
         print(flush=True)
         print(prompt, flush=True)
         print("[WAIT] nothing runs until you type yes and press Enter; anything else stops the run", flush=True)
-        # readline, not input: a captured or closed stdin answers nothing, which is a refusal
         if sys.stdin.readline().strip().lower() == "yes":
             print("[OK] confirmed", flush=True)
             return True

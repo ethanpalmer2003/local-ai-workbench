@@ -118,12 +118,12 @@ class MemoryMonitorTests(unittest.TestCase):
         self.assertEqual(monitor.summary()["status"], "unavailable")
 
     def test_polling_thread_records_and_stops_after_failure(self) -> None:
+        """Wait only for the first mocked query, not a real counter."""
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "vram.jsonl"
             with patch.object(gpu_memory, "get_gpu_memory_snapshot", return_value=None):
                 monitor = gpu_memory.GpuMemoryMonitor(42, path)
                 with self.assertRaisesRegex(RuntimeError, "generation failed"), monitor:
-                    # Wait only for the first mocked query, not a real counter.
                     deadline = time.monotonic() + 2
                     while not monitor.samples and time.monotonic() < deadline:
                         monitor._stop.wait(0.001)

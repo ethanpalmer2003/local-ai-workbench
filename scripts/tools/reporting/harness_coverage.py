@@ -2,6 +2,8 @@
 
 The active target is the harness this checkout is configured for, not something the adapter files can
 tell. Command Code, dsh and Codex are deferred and not updated here. The table records what each one imports.
+
+status is a fact about this host and the adapter, not something a source read can prove
 """
 
 import argparse
@@ -13,7 +15,6 @@ HARNESS_DIR = project_cfg.BASE_DIR / "harness"
 POLICY_DIR = HARNESS_DIR / "policies"
 PAGE = HARNESS_DIR / "COVERAGE.md"
 ACTIVE = "OpenChamber"
-# status is a fact about this host and the adapter, not something a source read can prove
 HARNESSES: dict[str, tuple[str, list[str]]] = {
     "OpenChamber": ("active", ["opencode/guards/index.js"]),
     "Command Code": ("wired", ["commandcode/guards/index.js"]),

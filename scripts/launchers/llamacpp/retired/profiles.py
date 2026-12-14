@@ -2,6 +2,8 @@
 
 Nothing here is registered, imported or launched: their weights were removed on 2026-12-08, so these entries cannot
 resolve a model. They stay only to name what the screens ran.
+
+Swift-tuned Inkling 2 Mini, retired 2026-12-08. The weights were removed on 2026-12-08.
 """
 
 MODEL = "Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf"
@@ -52,7 +54,6 @@ PROFILES: dict[str, dict[str, object]] = {
     },
 }
 
-# Swift-tuned Inkling 2 Mini, retired 2026-12-08. The weights were removed on 2026-12-08.
 SWIFT_INKLING_MODEL = "Swift-Inkling-2-Mini-IQ3_XXS.gguf"
 SWIFT_INKLING_ISTA_MODEL = "Swift-Inkling-2-Mini-ISTA-IQ3_S.gguf"
 SWIFT_INKLING_INI = "swift-inkling.ini"

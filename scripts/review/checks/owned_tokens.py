@@ -52,10 +52,10 @@ RULES: tuple[Rule, ...] = (
 
 
 def _relative(path) -> str:
+    """a caller can hand in a scratch file, and the report still has to name it."""
     try:
         return path.relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
-        # a caller can hand in a scratch file, and the report still has to name it
         return path.as_posix()
 
 
@@ -81,14 +81,16 @@ def _text_lines(path) -> list[tuple[str, int]]:
 
 
 def findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) -> list[tuple[str, str, int]]:
-    """Every mention of a single-owner token outside its owners, as (token, path, line)."""
+    """Every mention of a single-owner token outside its owners, as (token, path, line).
+
+    a test spells the token to assert what the owner does. That is not a second copy
+    """
     found: list[tuple[str, str, int]] = []
     for path in maintained_files() if paths is None else paths:
         if path.suffix.lower() not in {".py", ".bat"}:
             continue
         relative = _relative(path)
         if relative.startswith("scripts/tests/cases/"):
-            # a test spells the token to assert what the owner does. That is not a second copy
             continue
         literals = _python_strings(path) if path.suffix.lower() == ".py" else _text_lines(path)
         for rule in rules:

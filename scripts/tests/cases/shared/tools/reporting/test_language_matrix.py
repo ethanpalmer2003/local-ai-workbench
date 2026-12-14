@@ -17,12 +17,12 @@ class LanguageMatrixTests(unittest.TestCase):
         self.assertTrue(any(row["stage"] == "tts" for row in rendered))
 
     def test_practice_languages_are_marked_from_declared_codes(self):
+        """Parakeet v3 lists no Japanese, so the cell stays empty rather than guessed."""
         catalog = model_languages.read_catalog()
         rows = {row["name"]: row for row in language_matrix.rows(catalog)}
         supertonic = rows["Supertonic 3"]
         self.assertEqual(set(supertonic["cells"]), set(cfg.PRACTICE_LANGUAGES))
         self.assertTrue(all(supertonic["cells"][code] for code in cfg.PRACTICE_LANGUAGES))
-        # Parakeet v3 lists no Japanese, so the cell stays empty rather than guessed
         self.assertEqual(rows["Parakeet TDT 0.6B v3"]["cells"]["ja"], "")
         self.assertEqual(rows["Parakeet TDT 0.6B v3"]["cells"]["en"], "yes")
 

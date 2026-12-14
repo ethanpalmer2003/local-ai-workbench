@@ -447,6 +447,11 @@ def _split_process_memory(
 def parse_windows_memory(
     samples: object, target_pids: set[int], process_names: Mapping[int, WindowsProcess]
 ) -> GpuMemorySnapshot | None:
+    """use the adapter-wide counter for the total: the sum of per-process.
+
+    counters can exceed physical dedicated-memory usage because Windows
+    reports some allocations in more than one process/category.
+    """
     adapter_mb, process_samples = _collect_samples(samples)
     if not adapter_mb:
         return None
@@ -455,9 +460,6 @@ def parse_windows_memory(
         process_samples, selected, target_pids, process_names
     )
 
-    # use the adapter-wide counter for the total: the sum of per-process
-    #   counters can exceed physical dedicated-memory usage because Windows
-    #   reports some allocations in more than one process/category
     return GpuMemorySnapshot(adapter_mb[selected], None, process_mb, other_ai_mb, other_non_ai_mb, selected)
 
 

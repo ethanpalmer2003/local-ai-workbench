@@ -17,6 +17,12 @@ and no sentinel is needed. The 240 carried and 90 derived defaults were audited:
 a sentinel earns its place only when one must. `argv` keeps the argparse convention, and a derived default
 stays a default, because the body resolving `None` is the documented behavior rather than a hidden
 argument.
+
+the two ends of one rule: at WARN_SCORE the finding is a prompt, above MAX_SCORE it fails
+
+a chain deeper than three subscripts fails on its own, the one signal the flat score can dilute
+
+config modules here are imported by name and read as attributes, so a default naming one freezes it
 """
 
 import argparse
@@ -32,12 +38,9 @@ from scripts.review.sources import check_targets
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.tables import render_table
 
-# the two ends of one rule: at WARN_SCORE the finding is a prompt, above MAX_SCORE it fails
 WARN_SCORE = 14
 MAX_SCORE = 16
-# a chain deeper than three subscripts fails on its own, the one signal the flat score can dilute
 MAX_DEPTH = 3
-# config modules here are imported by name and read as attributes, so a default naming one freezes it
 CONFIG_MODULES = frozenset({"cfg", "project_cfg", "project_config", "launcher_config"})
 IMMUTABLE_CALLS = frozenset({"frozenset"})
 MUTABLE_CALLS = frozenset({"list", "dict", "set", "defaultdict", "OrderedDict"})
@@ -108,7 +111,10 @@ def annotation_score(node: ast.AST | None) -> Annotation | None:
 
 
 def annotations_in(path: Path) -> Iterable[Annotation]:
-    """Every parameter and return annotation in one file, scored."""
+    """Every parameter and return annotation in one file, scored.
+
+    a caller can hand in a scratch file, and the report still has to name it
+    """
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, SyntaxError, UnicodeDecodeError):
@@ -116,7 +122,6 @@ def annotations_in(path: Path) -> Iterable[Annotation]:
     try:
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
-        # a caller can hand in a scratch file, and the report still has to name it
         relative = path.as_posix()
     for node in ast.walk(tree):
         if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
@@ -132,7 +137,10 @@ def annotations_in(path: Path) -> Iterable[Annotation]:
 
 
 def alias_annotations(path: Path) -> Iterable[Annotation]:
-    """Module-level type aliases, scored like a signature so a hard type cannot hide behind a name."""
+    """Module-level type aliases, scored like a signature so a hard type cannot hide behind a name.
+
+    a caller can hand in a scratch file, and the report still has to name it
+    """
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, SyntaxError, UnicodeDecodeError):
@@ -140,7 +148,6 @@ def alias_annotations(path: Path) -> Iterable[Annotation]:
     try:
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
-        # a caller can hand in a scratch file, and the report still has to name it
         relative = path.as_posix()
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
@@ -160,7 +167,10 @@ def alias_annotations(path: Path) -> Iterable[Annotation]:
 
 
 def findings(paths: list[Path] | None = None) -> list[Annotation]:
-    """Annotations and type aliases at or above the warning score, worst first."""
+    """Annotations and type aliases at or above the warning score, worst first.
+
+    one function with four heavy parameters is one thing to fix, not four findings
+    """
     sources = [path for path in (maintained_files() if paths is None else paths) if path.suffix == ".py"]
     scored = [
         item
@@ -168,7 +178,6 @@ def findings(paths: list[Path] | None = None) -> list[Annotation]:
         for item in (*annotations_in(path), *alias_annotations(path))
         if item.score >= WARN_SCORE or item.depth > MAX_DEPTH
     ]
-    # one function with four heavy parameters is one thing to fix, not four findings
     unique: dict[tuple[str, str, int], Annotation] = {}
     for item in scored:
         unique.setdefault((item.path, item.function, item.score), item)
@@ -211,10 +220,12 @@ def _config_read(node: ast.expr) -> str | None:
 
 
 def _default_problem(node: ast.expr) -> str | None:
-    """Why a default cannot be evaluated once at import, or None when it can."""
+    """Why a default cannot be evaluated once at import, or None when it can.
+
+    a lookup in a module-level table is a constant, like the name beside it
+    """
     if isinstance(node, ast.Constant | ast.Name | ast.Lambda | ast.BinOp):
         return None
-    # a lookup in a module-level table is a constant, like the name beside it
     if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name):
         return None
     if isinstance(node, ast.Tuple):

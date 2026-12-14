@@ -1,4 +1,9 @@
-"""Shared stage load/unload rules for the speech workspace. No HTTP or server imports."""
+"""Shared stage load/unload rules for the speech workspace. No HTTP or server imports.
+
+Combination names encode residency per stage. Stages listed before the on_demand marker load
+  now. Stages listed after it stay unloaded until first use. Unlisted stages unload. A leading
+  language_ picks the multilingual defaults. Every other combination uses the plain defaults.
+"""
 
 from scripts.config.launcher_profiles import (
     DEFAULT_ASR,
@@ -11,9 +16,6 @@ from scripts.config.launcher_profiles import (
 
 STAGES = ("asr", "tts", "llm", "image", "video")
 
-# Combination names encode residency per stage. Stages listed before the on_demand marker load
-#   now. Stages listed after it stay unloaded until first use. Unlisted stages unload. A leading
-#   language_ picks the multilingual defaults. Every other combination uses the plain defaults.
 _TOKENS = {"asr": "asr", "tts": "tts", "llm": "llm", "image": "image", "video": "video"}
 
 _MULTILINGUAL_PICKS = {

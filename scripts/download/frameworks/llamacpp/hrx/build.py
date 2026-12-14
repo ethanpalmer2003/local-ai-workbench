@@ -1,4 +1,8 @@
-"""Merge, incrementally build, validate and optionally install HRX with rollback."""
+"""Merge, incrementally build, validate and optionally install HRX with rollback.
+
+the Linux prebuilt route: upstream HRX is developed on Linux and publishes nightly tarballs
+  from the fork, flat layout with bundled ROCm libraries. The source chain below stays Windows-only
+"""
 
 import argparse
 import hashlib
@@ -27,8 +31,6 @@ from scripts.download.frameworks.update_shared import Asset, download_asset
 from scripts.shared import processes
 
 HRX_ROOT = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
-# the Linux prebuilt route: upstream HRX is developed on Linux and publishes nightly tarballs
-#   from the fork, flat layout with bundled ROCm libraries. The source chain below stays Windows-only
 PREBUILT_REPO = "AMD-Ecosystem/llama.cpp"
 PREBUILT_ASSET = re.compile(r"^llama-gfx11-rocm-.*-ubuntu-rocm-multiarch-x64\.tar\.gz$")
 WKMI_LIB = HRX_ROOT / "rocm-systems/shared/amdgpu-windows-interop/wkmi/win/lib/wkmi.lib"
@@ -127,7 +129,10 @@ def configured(cache: Path) -> bool:
 
 
 def configure_llamacpp(cmake: str, paths: RunPaths) -> None:
-    """Configure the HRX-backed llama.cpp tree against the staged runtime, without the web UI."""
+    """Configure the HRX-backed llama.cpp tree against the staged runtime, without the web UI.
+
+    the API benchmark serves no web UI, and the asset check needs files this checkout lacks
+    """
     staged = HRX_ROOT / "install" / "hrx"
     run_step(
         "llamacpp-configure",
@@ -142,7 +147,6 @@ def configure_llamacpp(cmake: str, paths: RunPaths) -> None:
             f"-DCMAKE_PROJECT_INCLUDE={Path(__file__).with_name('packages.cmake')}",
             f"-Dhrx_DIR={staged / 'lib' / 'cmake' / 'hrx'}",
             f"-Dloomc_DIR={staged / 'lib' / 'cmake' / 'loomc'}",
-            # the API benchmark serves no web UI, and the asset check needs files this checkout lacks
             "-DLLAMA_BUILD_UI=OFF",
             "-DLLAMA_USE_PREBUILT_UI=OFF",
         ],
@@ -217,6 +221,10 @@ def verify_prebuilt_discovery(paths: RunPaths, candidate: Path) -> None:
 
 
 def build(paths: RunPaths, jobs: int) -> None:
+    """every step runs inside the Visual Studio environment: a configure re-run needs cl and ml64.
+
+    Current upstream's descriptor generators consume this file without a reliable VS build-order edge.
+    """
     ensure_wkmi()
     if fixes.ensure(required_only=True):
         raise RuntimeError("A required HRX fix could not be applied; see the messages above")
@@ -244,10 +252,8 @@ def build(paths: RunPaths, jobs: int) -> None:
             str(jobs),
         ]
 
-    # every step runs inside the Visual Studio environment: a configure re-run needs cl and ml64
     env = native_build.visual_studio_environment()
     run_step("rocr-build", compile_targets("rocr", ["hsa-runtime64"]), paths, env)
-    # Current upstream's descriptor generators consume this file without a reliable VS build-order edge.
     run_step(
         "hrx-contracts", compile_targets("hrx", ["loom_target_arch_amdgpu_contracts_contract_tables_gen"]), paths, env
     )
@@ -287,11 +293,10 @@ def merge_sources(paths: RunPaths) -> None:
 
 
 def stage_candidate(paths: RunPaths) -> Path:
-
+    """Reuse the installed probe only if the tracked source beside the benchmark module is missing."""
     candidate = paths.temp / "bin"
     probe_source = Path(hrx_tensor_probe.__file__).with_suffix(".cpp")
     if not probe_source.is_file():
-        # Reuse the installed probe only if the tracked source beside the benchmark module is missing
         built = HRX_ROOT / "runtime/hrx-tensor-probe.exe"
         if not built.is_file():
             raise RuntimeError(f"Tensor probe source and installed probe are both missing: {probe_source}")

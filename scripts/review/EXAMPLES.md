@@ -21,7 +21,7 @@ template has its message in that tool.
 | typography | an em dash or curly quote in shipped text | `em-dash` | use a comma or a plain hyphen |
 | yaml_style | a quoted YAML scalar plain YAML reads the same, or a `.yml` name no tool owns | `unnecessary double quotes` | write it plain, double quotes only where syntax requires them, `.yaml` unless a tool owns the name |
 | semicolons | a semicolon in prose or a docstring | `prose semicolon line(s), baseline` | split it into two sentences |
-| comments | a TODO marker or commented-out code | `... marker comment (...)` | delete it and explain the work in the commit |
+| comments | any Python comment except a first-line shebang | `... comment (...)` | put the rationale in a docstring or a name |
 | spellings | a British spelling | `... -> ...` | use the American form |
 | dead_code | a function nothing references | vulture names the definition, its line and the confidence | delete it |
 | package_audit | an import with no declaration, or a stale lock | deptry names the package and the rule | declare it and run `uv lock` |

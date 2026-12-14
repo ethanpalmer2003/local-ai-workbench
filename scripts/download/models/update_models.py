@@ -42,7 +42,10 @@ class Action:
 
 
 def _file_for(api: updates.Hub, old: ModelDownload, repo: str) -> str | None:
-    """The newer repo's file: the old name with the new version, or a unique same-quant match."""
+    """The newer repo's file: the old name with the new version, or a unique same-quant match.
+
+    - an unreachable repo is reported as no candidate
+    """
     name = Path(old.filename or old.path.name).name
     version = updates.RELEASE.search(repo.rsplit("/", 1)[-1])
     match = updates.FILE_VERSION.search(name)
@@ -50,7 +53,7 @@ def _file_for(api: updates.Hub, old: ModelDownload, repo: str) -> str | None:
         return None
     try:
         files = list(api.list_repo_files(repo))
-    except Exception:  # - an unreachable repo is reported as no candidate
+    except Exception:
         return None
     swapped = f"{name[: match.start()]}-v{version.group('version')}{name[match.end() :]}"
     if swapped in files:
@@ -107,6 +110,7 @@ def plan(api: updates.Hub, models: list[ModelDownload]) -> list[Action]:
 
 
 def _apply_upgrade(action: Action) -> bool:
+    """- a failed download must leave the old entry in place."""
     old = action.model
     entry = action.entry
     if entry is None:
@@ -120,7 +124,7 @@ def _apply_upgrade(action: Action) -> bool:
     new = catalog.get(action.label)
     try:
         transfer.download(new)
-    except Exception as error:  # - a failed download must leave the old entry in place
+    except Exception as error:
         catalog.remove_entry(action.label)
         tqdm.write(f"[FAIL] {old.label} -> {action.label}: {error}")
         return False
@@ -154,8 +158,8 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """asked before the first network call: a question that arrives after a plan reads as a hung run."""
     args = _arguments(argv)
-    # asked before the first network call: a question that arrives after a plan reads as a hung run
     if not args.dry_run and not consent.ask("Model update", DOWNLOAD_SECONDS, args.yes):
         return 1
 

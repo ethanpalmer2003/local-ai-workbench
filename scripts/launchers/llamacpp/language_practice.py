@@ -18,13 +18,13 @@ from scripts.shared.wait import http_ready
 
 
 def chat_command(model_id: str | None = None) -> list[str]:
+    """practice chat runs at its own tier, not the ASR backend's lite context."""
     command = gemma_audio.command()
     command[command.index("-m") + 1] = str(chat_models.path(model_id))
     index = command.index("--mmproj")
     del command[index : index + 2]
     command[command.index("--port") + 1] = str(cfg.LLAMACPP_PRACTICE.internal_port)
     command[command.index("--alias") + 1] = "speech-workspace-chat"
-    # practice chat runs at its own tier, not the ASR backend's lite context
     command[command.index("-c") + 1] = str(contexts.PRACTICE)
     command.extend(["--reasoning-effort", "none", "--chat-template-kwargs", '{"enable_thinking":false}'])
     return command

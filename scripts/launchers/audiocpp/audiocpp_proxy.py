@@ -19,13 +19,13 @@ Payload = dict[str, object]
 
 
 def _transform(payload: Payload) -> Payload | None:
+    """a both-mode model clones only when the client names a clone voice. A preset speaker stays a preset."""
     if payload.pop("_comparison", False):
         audiocpp_catalog.validate_comparison(payload)
     _apply_stream_defaults(payload)
     if is_streaming_request(payload):
         _apply_streaming_options(payload)
     model = _apply_model_fallback(payload)
-    # a both-mode model clones only when the client names a clone voice. A preset speaker stays a preset
     clone_requested = str(payload.get("voice", "")).strip() in cfg.AUDIOCPP_PROXY_CLONE_VOICES
     if audiocpp_catalog.supports_clone(model) and (
         clone_requested or not audiocpp_catalog.declares_voice_presets(model)
@@ -111,12 +111,16 @@ def _apply_voice_ref_fallback(payload: Payload) -> None:
 
     - The voice name must match a clone voice exactly, so use one name everywhere
     - Unknown names fall back to the default, annotated in the request log line.
+
+    surfaced in the request log line
+
+    with no local voice references at all, the model's own voice is the intended default
     """
     default_voice = cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
     requested = str(payload.get("voice", "")).strip()
     voice = requested if requested in cfg.AUDIOCPP_PROXY_CLONE_VOICES else default_voice
     if requested and voice != requested:
-        payload["_voice_fallback"] = requested  # surfaced in the request log line
+        payload["_voice_fallback"] = requested
 
     candidates = [voice] if voice == default_voice else [voice, default_voice]
     variant = str(payload.pop("reference_variant", "") or "").strip() or None
@@ -130,16 +134,19 @@ def _apply_voice_ref_fallback(payload: Payload) -> None:
     payload.pop("voice_ref", None)
     payload.pop("reference_text", None)
     if cfg.AUDIOCPP_PROXY_CLONE_VOICES:
-        # with no local voice references at all, the model's own voice is the intended default
         print(f"[audiocpp-proxy] warning: no clone files found for {candidates}")
 
 
 def _apply_request_options(payload: Payload, preset: cfg.AudiocppProxyRequestModelPreset | None, model: str) -> None:
+    """the packaged spec is the authority: a client option the model does not declare fails the whole.
+
+      request upstream, so it is dropped here with one line naming what went (Breeze has no `language`).
+
+    a model with named voices speaks its own default. Only a reference-driven model takes `voice`
+    """
     options = payload.setdefault("options", {})
     if not isinstance(options, dict):
         return
-    # the packaged spec is the authority: a client option the model does not declare fails the whole
-    #   request upstream, so it is dropped here with one line naming what went (Breeze has no `language`)
     accepted = audiocpp_catalog.accepted_request_options(model)
     dropped = sorted(key for key in options if accepted and key not in accepted)
     if dropped:
@@ -153,7 +160,6 @@ def _apply_request_options(payload: Payload, preset: cfg.AudiocppProxyRequestMod
         options.setdefault(key, value)
     for k, v in (preset.request_options if preset else {}).items():
         options.setdefault(k, v)
-    # a model with named voices speaks its own default. Only a reference-driven model takes `voice`
     if audiocpp_catalog.declares_voice_presets(model):
         default_voice = audiocpp_catalog.default_voice_for(model)
         if default_voice:
@@ -161,8 +167,10 @@ def _apply_request_options(payload: Payload, preset: cfg.AudiocppProxyRequestMod
 
 
 def _trigger_audiocpp_preload(on_success: Callable[[], None] | None = None) -> None:
-    # Warm the exact clone path rather than an unconditioned request
-    # Breeze can retain the first reference context it sees in its model session
+    """Warm the exact clone path rather than an unconditioned request.
+
+    Breeze can retain the first reference context it sees in its model session.
+    """
     default_voice = cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
     payload: Payload = {"input": "hello", "model": str(cfg.AUDIOCPP_SERVICE.model), "voice": default_voice}
     if ref := audiocpp_catalog.resolve_voice_ref(default_voice):
@@ -239,7 +247,7 @@ def launch_proxy(extra_args: list[str] | None = None) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    # options this wrapper does not own still belong to the AudioCpp server, so forward them
+    """options this wrapper does not own still belong to the AudioCpp server, so forward them."""
     _, forwarded = argparse.ArgumentParser(description=__doc__).parse_known_args(argv)
     launch_proxy(extra_args=forwarded)
 

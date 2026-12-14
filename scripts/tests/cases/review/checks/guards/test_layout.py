@@ -117,6 +117,7 @@ class PolicyTests(unittest.TestCase):
         )
 
     def test_a_batch_shell_mirror_must_exist_and_name_the_same_module(self):
+        """the ComfyUI pair needs a mirror like every other batch."""
         relative = "bat/checks/test_full.bat"
         text = 'set "RUN_MODULE=scripts.tests.validate"\n'
         with tempfile.TemporaryDirectory() as folder:
@@ -133,7 +134,6 @@ class PolicyTests(unittest.TestCase):
                 layout._shell_mirror_issue(bat, relative, text),
                 [f"Shell mirror RUN_MODULE differs from its batch: {relative}"],
             )
-            # the ComfyUI pair needs a mirror like every other batch
             mirror.unlink()
             self.assertEqual(
                 layout._shell_mirror_issue(bat, "bat/browser/comfyui/launch_comfyui.bat", text),
@@ -184,7 +184,7 @@ class PolicyTests(unittest.TestCase):
 
 class TrashPathTests(unittest.TestCase):
     def _issues(self, source: str) -> list[str]:
-        # a fixture under runs/state/temp, because the rule excuses the tests tree's own trash folders
+        """a fixture under runs/state/temp, because the rule excuses the tests tree's own trash folders."""
         folder = project_cfg.STATE_DIR / "temp" / "trash-path-fixture"
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / "MODULE.py"

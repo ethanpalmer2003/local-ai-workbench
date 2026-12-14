@@ -1,4 +1,16 @@
-"""Coding client settings: Pi, the smaller harnesses, DeepSeek, and the Strata service they drive."""
+"""Coding client settings: Pi, the smaller harnesses, DeepSeek, and the Strata service they drive.
+
+The one named coding-agent default model. The profile file records which saved runtime it names.
+
+--- DeepSeek Harness (optional coding client) ---
+
+The harness ships @deepseek-ai/dsh-llm-pi-ai mounted dormant: it registers
+  no provider routes until a `providers` section names them. DSH_* below is
+  the local llama.cpp route that makes the running llama-server selectable
+  from the harness model picker, alongside the DeepSeek routes
+default_context_window is the shared quick size (scripts/config/shared/contexts.py), the ctx-size the
+  active LLAMACPP_PROFILES entries launch with
+"""
 
 import shutil
 from dataclasses import dataclass
@@ -66,14 +78,14 @@ def _strata_profile() -> tuple[Path, str]:
 
 _STRATA_CONFIG_PATH, _STRATA_MODEL_NAME = _strata_profile()
 
-# The one named coding-agent default model. The profile file records which saved runtime it names.
 DEFAULT_CODING_AGENT_MODEL = _STRATA_MODEL_NAME
 
 
 @dataclass
 class StrataStartupServiceSettings:
+    """Profile file is the tracked default. Its own model_name decides which saved runtime the launcher targets."""
+
     control_dir: Path = project_cfg.component("strata").framework_dir / "control"
-    # Profile file is the tracked default. Its own model_name decides which saved runtime the launcher targets
     config_path: Path = _STRATA_CONFIG_PATH
     model: str = "swift-qwen4-35b-a3b-gsq-iq3_s"
     model_name: str = DEFAULT_CODING_AGENT_MODEL
@@ -102,17 +114,14 @@ NANOCODER_CLIENT = SharedStartupRequestCodingClientSettings(
 )
 
 
-# --- DeepSeek Harness (optional coding client) ---
-
-
-# The harness ships @deepseek-ai/dsh-llm-pi-ai mounted dormant: it registers
-#   no provider routes until a `providers` section names them. DSH_* below is
-#   the local llama.cpp route that makes the running llama-server selectable
-#   from the harness model picker, alongside the DeepSeek routes
-# default_context_window is the shared quick size (scripts/config/shared/contexts.py), the ctx-size the
-#   active LLAMACPP_PROFILES entries launch with
 @dataclass
 class DeepseekStartupRequestClientSettings:
+    """the idle timeout covers the gap before the first token, which is where a.
+
+    lazily started server spends its whole load. The adapter's own 5 minute
+    default is not enough headroom for a cold 27B.
+    """
+
     home: Path = project_cfg.component("coding_agent/deepseek").state_dir
     exe: Path = project_cfg.component("coding_agent/deepseek").framework_dir / "DeepSeek Harness.exe"
     profile: str = "desktop"
@@ -121,9 +130,6 @@ class DeepseekStartupRequestClientSettings:
     api_key_env: str = LLAMACPP_API_KEY_ENV
     default_context_window: int = contexts.QUICK
     default_max_tokens: int = 32768
-    # the idle timeout covers the gap before the first token, which is where a
-    #   lazily started server spends its whole load. The adapter's own 5 minute
-    #   default is not enough headroom for a cold 27B
     stream_idle_timeout_ms: int = 600000
 
     def patch_path(self, profile: str | None = None) -> Path:

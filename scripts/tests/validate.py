@@ -4,6 +4,8 @@ Frameworks update first so the checks and live stages describe the state the mac
 `--models` adds a read-only source check for the catalog. The model-free gate and suite follow, then
 both live suites, which skip themselves when their sources and installations are unchanged. Expected
 ranges live in `scripts/config/shared/stage_times.py`.
+
+ComfyUI is vendor-managed and updated by hand, so it stays out of the automatic preflight
 """
 
 import argparse
@@ -15,7 +17,6 @@ from scripts.shared.tables import render_table
 from scripts.tools import stage_runner
 
 MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
-    # ComfyUI is vendor-managed and updated by hand, so it stays out of the automatic preflight
     "frameworks": ("scripts.download.frameworks.update_frameworks", ("--skip-comfyui", "--yes")),
     "models": ("scripts.download.models.updates", ()),
     "gate": ("scripts.review", ("--all", "--push")),
@@ -28,9 +29,9 @@ DEFAULT_KEYS = tuple(key for key in ALL_KEYS if key != "models")
 
 
 def _stage(key: str, fingerprints: dict[str, str], manifests: dict[str, dict[str, str]]) -> stage_runner.Stage:
+    """update stages keep every line. The checks and live suites keep their tagged summaries."""
     module, arguments = MODULES[key]
     _, typical, high = stage_times.RANGES[key]
-    # update stages keep every line. The checks and live suites keep their tagged summaries
     return stage_runner.Stage(
         key=key,
         module=module,
@@ -91,13 +92,19 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """an explicit `--only frameworks` with `--no-update` names nothing to run. Say that instead of.
+
+      falling back to the default plan, which would quietly run every other stage.
+
+    the preflight updated the frameworks, so the model and install checks are the point of this run
+
+    a stage that installs or updates what a later stage reads records the state it left behind
+    """
     args = _arguments(argv)
     if args.force:
         os.environ["AI_LIVE_FORCE"] = "1"
     selected = list(args.only) if args.only else None
     if args.no_update:
-        # an explicit `--only frameworks` with `--no-update` names nothing to run. Say that instead of
-        #   falling back to the default plan, which would quietly run every other stage
         wanted = selected if selected is not None else list(ALL_KEYS)
         selected = [key for key in wanted if key != "frameworks"]
         if not selected:
@@ -119,13 +126,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not consent.ask("Full validation", sum(stage.typical for stage in stages), args.yes):
         return 1
-    # the preflight updated the frameworks, so the model and install checks are the point of this run
     os.environ["AI_MODEL_CHECKS"] = "1"
     results = stage_runner.run(
         stages,
         title="validate",
         stream=args.verbose,
-        # a stage that installs or updates what a later stage reads records the state it left behind
         fingerprint_after=lambda key: stage_runner.stage_fingerprints()[key],
         manifest_after=lambda key: stage_runner.stage_manifests().get(key, {}),
     )

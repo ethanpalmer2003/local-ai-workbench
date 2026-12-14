@@ -1,4 +1,23 @@
-"""Run the test classes the change reaches, or every class with `--all`."""
+"""Run the test classes the change reaches, or every class with `--all`.
+
+an explicit mode flag wins over the hook stage mapping. --all keeps its whole-suite meaning
+
+the suite's own parser must not see the stage or mode flags
+
+--push is the pre-push stage: the classes the unpushed change reaches, none when only
+  comments, docstrings or prose are, through the same filter the commit stage applies
+
+No baseline is no evidence, so the push stage runs every class rather than none
+
+the scope follows the mode. The commit hook maps to staged, push to the unpushed range, and a
+  manifest change or deletion still runs every class inside the selector
+
+the stamp records the staged set the commit run judged, captured before anything runs
+
+a change set with no Python module runs nothing. Pytest with no node ids would collect all
+
+commit and due pre-push runs are normal operations. Only an explicit full run asks
+"""
 
 import contextlib
 import io
@@ -52,7 +71,10 @@ def _stamp_path() -> Path:
 
 
 def _read_stamps() -> list[dict[str, Any]]:
-    """Every readable commit-stage suite record, oldest first."""
+    """Every readable commit-stage suite record, oldest first.
+
+    the earlier single-record format is still readable after the move to a history
+    """
     try:
         payload = json.loads(_stamp_path().read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -62,7 +84,6 @@ def _read_stamps() -> list[dict[str, Any]]:
     records = payload.get("records")
     if isinstance(records, list):
         return [item for item in records if isinstance(item, dict)]
-    # the earlier single-record format is still readable after the move to a history
     return [payload] if "tree" in payload else []
 
 
@@ -139,12 +160,10 @@ if __name__ == "__main__":
         raise SystemExit(2)
     pushing = "--push" in sys.argv[1:]
     committing = "--commit" in sys.argv[1:]
-    # an explicit mode flag wins over the hook stage mapping. --all keeps its whole-suite meaning
     explicit = next(
         (flag for flag in ("--staged", "--uncommitted", "--unpushed", "--full") if flag in sys.argv[1:]), None
     )
     mode = explicit[2:] if explicit else ("staged" if committing else "unpushed" if pushing else None)
-    # the suite's own parser must not see the stage or mode flags
     strip = {"--push", "--commit", "--staged", "--uncommitted", "--unpushed", "--full"}
     sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument not in strip]]
     arguments = sys.argv[1:]
@@ -155,25 +174,19 @@ if __name__ == "__main__":
                 raise SystemExit(0)
             due_run = True
         else:
-            # --push is the pre-push stage: the classes the unpushed change reaches, none when only
-            #   comments, docstrings or prose are, through the same filter the commit stage applies
             try:
                 upstream_changed = changed_since_upstream()
                 python_changed = python_code_changed(upstream_changed)
             except (GitError, NoUpstreamError):
-                # No baseline is no evidence, so the push stage runs every class rather than none
                 upstream_changed = []
                 python_changed = True
             if pushing and not python_changed:
                 print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
                 raise SystemExit(0)
-        # the scope follows the mode. The commit hook maps to staged, push to the unpushed range, and a
-        #   manifest change or deletion still runs every class inside the selector
         from scripts.tests.scoped_selection import select_test_classes
 
         stamp_changed: list[str] = []
         try:
-            # the stamp records the staged set the commit run judged, captured before anything runs
             if committing and mode == "staged":
                 stamp_changed = staged_since_head()
             selection = select_test_classes(
@@ -183,7 +196,6 @@ if __name__ == "__main__":
             print(f"[FAIL] git could not report the change: {error}", flush=True)
             raise SystemExit(1) from None
         if not selection.kept:
-            # a change set with no Python module runs nothing. Pytest with no node ids would collect all
             print(f"[SCOPE] nothing to run: {selection.reason}; pass --all for every class", flush=True)
             raise SystemExit(0)
         kept = tuple(selection.kept)
@@ -197,7 +209,6 @@ if __name__ == "__main__":
                 if not kept:
                     print("[SUITE] every class was green at commit; nothing to rerun", flush=True)
                     raise SystemExit(0)
-        # commit and due pre-push runs are normal operations. Only an explicit full run asks
         if total and len(kept) == total and not due_run and not committing:
             from scripts.config.shared import stage_times
 

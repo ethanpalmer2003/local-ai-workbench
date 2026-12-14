@@ -424,6 +424,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertIn("Services tab", response.text)
 
     def test_a_lan_bind_gates_the_data_and_exchanges_the_token_for_a_cookie(self):
+        """sd.cpp is not running in the test, so the gateway reaches the loopback backend and reports 502."""
         lan_ip = socket.gethostbyname(socket.gethostname())
         httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -452,10 +453,13 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(login.status_code, 200)
         self.assertIn("wb_token=test-token", login.headers.get("Set-Cookie", ""))
         self.assertIn("HttpOnly", login.headers.get("Set-Cookie", ""))
-        # sd.cpp is not running in the test, so the gateway reaches the loopback backend and reports 502
         self.assertEqual(gateway.status_code, 502)
 
     def test_speech_use_and_the_shell_are_public_but_speech_management_is_token_gated(self):
+        """No workspace is hosted in this test: public speech routes reach dispatch and report not running.
+
+        management routes refuse first, and nothing is proxied over a socket.
+        """
         from scripts.launchers.asr.shared import practice_models
 
         lan_ip = socket.gethostbyname(socket.gethostname())
@@ -489,8 +493,6 @@ class WorkbenchServerTests(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
-        # No workspace is hosted in this test: public speech routes reach dispatch and report not running,
-        # management routes refuse first, and nothing is proxied over a socket.
         self.assertEqual(page.status_code, 502)
         self.assertEqual(models.status_code, 401)
         self.assertEqual(named.status_code, 401)

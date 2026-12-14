@@ -1,4 +1,7 @@
-"""Check that selected and native runtime models resolve to the model catalog."""
+"""Check that selected and native runtime models resolve to the model catalog.
+
+code that consumes a model asks the catalog. A literal file link here would be a second owner
+"""
 
 import json
 import re
@@ -12,7 +15,6 @@ from scripts.config.audiocpp import server as audiocpp_server
 from scripts.config.models import api as models
 from scripts.shared.section_output import emit_findings
 
-# code that consumes a model asks the catalog. A literal file link here would be a second owner
 LINK_ROOTS = ("launchers", "benchmarks", "tools")
 MODEL_FILE_URL = re.compile(r"https://huggingface\.co/[\w.\-]+/[\w.\-]+/(?:resolve|blob)/")
 

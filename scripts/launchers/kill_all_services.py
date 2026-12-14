@@ -1,4 +1,10 @@
-r"""Stop checkout-owned processes listening on project service ports."""
+r"""Stop checkout-owned processes listening on project service ports.
+
+Kobold RPC, Strata config, ComfyUI default.
+
+Only interpreter/runtime wrappers can run project code while living outside
+  the checkout. A document argument in a third-party app is not ownership.
+"""
 
 import argparse
 import socket
@@ -17,9 +23,7 @@ from scripts.shared import consent
 from scripts.shared.execution_context import execution_context
 
 ROOT = project_cfg.BASE_DIR.resolve()
-EXTRA_SERVICE_PORTS = {5551, 8080, 8188}  # Kobold RPC, Strata config, ComfyUI default.
-# Only interpreter/runtime wrappers can run project code while living outside
-#   the checkout. A document argument in a third-party app is not ownership.
+EXTRA_SERVICE_PORTS = {5551, 8080, 8188}
 PROJECT_RUNTIMES = {project_cfg.exe_name(name).casefold() for name in ("python", "pythonw", "node", "uv")}
 AGENT_MARKERS = (
     "coding_agent",
@@ -169,6 +173,10 @@ class ProcessIdentity(NamedTuple):
 
 
 def process_identity(pid: int) -> ProcessIdentity:
+    """Third-party apps can carry a checkout document argument, or even cwd there.
+
+    Only interpreter/runtime wrappers are project-owned outside the workspace.
+    """
     process = psutil.Process(pid)
     info = process.as_dict(attrs=["name", "exe", "cmdline", "cwd"], ad_value=None)
     name = info.get("name") or info.get("exe") or f"PID {pid}"
@@ -177,8 +185,6 @@ def process_identity(pid: int) -> ProcessIdentity:
     executable = info.get("exe") or next(iter(info.get("cmdline") or []), "")
     if in_workspace(executable):
         return ProcessIdentity(name, True, info)
-    # Third-party apps can carry a checkout document argument, or even cwd there.
-    #   Only interpreter/runtime wrappers are project-owned outside the workspace.
     if Path(executable).name.casefold() not in PROJECT_RUNTIMES:
         return ProcessIdentity(name, False, info)
     related = in_workspace(info.get("cwd")) or any(in_workspace(argument) for argument in (info.get("cmdline") or []))

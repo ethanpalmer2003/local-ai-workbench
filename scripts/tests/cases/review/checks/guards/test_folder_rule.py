@@ -76,11 +76,11 @@ class FolderRuleTests(unittest.TestCase):
 
 class WorkspaceTotalTests(unittest.TestCase):
     def test_the_evidence_tree_is_named_apart_from_source(self):
+        """runtime state sits under runs, which is its own evidence tree."""
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder) / "workspace"
             (root / "scripts").mkdir(parents=True)
             (root / "scripts" / "our_module.py").write_text("x = 1\n", encoding="utf-8")
-            # runtime state sits under runs, which is its own evidence tree
             (root / "runs" / "state").mkdir(parents=True)
             (root / "runs" / "state" / "run.log").write_text("log\n", encoding="utf-8")
             (root / "notes").mkdir()

@@ -1,4 +1,10 @@
-"""Compare speculation on fresh short generation and token-sized source rewriting."""
+"""Compare speculation on fresh short generation and token-sized source rewriting.
+
+Three candidates remain: the shipped profile, the legacy settings and the no-ngram anchor, which
+  is what a regression would show up in. Dropped after measurement rather than re-run each sweep:
+  amd-deep12 (2x slower generation, no rewrite gain), dense-short (lost on rewrite), amd-min24 (the
+  bare defaults) and amd-mtp1 (faster, rejected for its accuracy trade, not a speed question).
+"""
 
 import argparse
 import ast
@@ -23,13 +29,14 @@ from scripts.shared.timing import timed
 
 @dataclass(frozen=True)
 class Candidate:
+    """the confidence gate: drafting stops once the head is this unsure. 0 means ungated."""
+
     name: str
     speculation: str = "draft-mtp,ngram-mod"
     mtp: int = 2
     lookup: int = 24
     minimum: int = 24
     maximum: int = 64
-    # the confidence gate: drafting stops once the head is this unsure. 0 means ungated
     p_min: float = 0.0
 
     def options(self) -> dict[str, str]:
@@ -45,10 +52,6 @@ class Candidate:
         return options
 
 
-# Three candidates remain: the shipped profile, the legacy settings and the no-ngram anchor, which
-#   is what a regression would show up in. Dropped after measurement rather than re-run each sweep:
-#   amd-deep12 (2x slower generation, no rewrite gain), dense-short (lost on rewrite), amd-min24 (the
-#   bare defaults) and amd-mtp1 (faster, rejected for its accuracy trade, not a speed question).
 CANDIDATES = (
     Candidate("current", minimum=48),
     Candidate("legacy", lookup=32, minimum=4, maximum=8),
@@ -76,14 +79,17 @@ def source_block(index: int) -> str:
 
 @dataclass(frozen=True)
 class Workload:
+    """a rewrite reproduces a function, so it needs room the shared output budget does not give.
+
+    stop sequences for the raw completion. A rewrite stops at the next reference file header so
+      a correct function is not failed for spilling into the file dump that follows it
+    """
+
     kind: str
     prompt: str
     requested_depth: int = 0
     expected: str | None = None
-    # a rewrite reproduces a function, so it needs room the shared output budget does not give
     output_tokens: int = 0
-    # stop sequences for the raw completion. A rewrite stops at the next reference file header so
-    #   a correct function is not failed for spilling into the file dump that follows it
     stop: tuple[str, ...] = ()
 
 
@@ -162,10 +168,12 @@ def workload_context(base: str, settings: Settings, cache: dict[int, str]) -> st
 
 
 def workloads(base: str, settings: Settings, round_index: int, cache: dict[int, str]) -> list[Workload]:
+    """the function to edit comes last, because a raw completion continues whatever the prompt ends.
+
+    with: the model carried on writing the reference file instead of editing the function.
+    """
     context = workload_context(base, settings, cache)
     target = source_block(9000 + round_index)
-    # the function to edit comes last, because a raw completion continues whatever the prompt ends
-    #   with: the model carried on writing the reference file instead of editing the function
     return [
         Workload(
             "generation", f"Implement a Python bounded queue with capacity {11 + round_index}. Explain edge cases.", 0
@@ -212,6 +220,11 @@ def measure_workload(
     options: dict[str, str],
     round_index: int,
 ) -> None:
+    """Generation keeps no stop sequence: a raw completion echoes the instruction, so a stop.
+
+    on code shape would cut before the answer. The rewrite stops at the next reference
+    file header instead, which only follows a completed function.
+    """
     depth = len(post_json(f"{base}/tokenize", {"content": workload.prompt}, settings.timeout)["tokens"])
     request_started = time.perf_counter()
     print(f"[REQUEST] {candidate.name}/{workload.kind}: {depth} input tokens", flush=True)
@@ -225,9 +238,6 @@ def measure_workload(
                 "seed": 42,
                 "cache_prompt": False,
                 "ignore_eos": workload.expected is None,
-                # Generation keeps no stop sequence: a raw completion echoes the instruction, so a stop
-                #   on code shape would cut before the answer. The rewrite stops at the next reference
-                #   file header instead, which only follows a completed function.
                 "stop": list(workload.stop),
             },
             settings.timeout,
@@ -298,6 +308,7 @@ def run_candidate(
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    """a profile is a model contract. The build is the engine, so the two are chosen apart."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--context-tokens", type=int, default=1024)
@@ -311,7 +322,6 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--candidates", nargs="+", choices=[candidate.name for candidate in CANDIDATES])
     parser.add_argument("--profile", default="inkling", help="llama.cpp profile to run under")
-    # a profile is a model contract. The build is the engine, so the two are chosen apart
     parser.add_argument("--build", help="llama.cpp build name, for example rocm-lemonade; default is the rolling one")
     parser.add_argument("--mtp-depths", nargs="+", type=int, help="sweep spec-draft-n-max over these depths")
     parser.add_argument("--mtp-p-mins", nargs="+", type=float, help="sweep spec-draft-p-min over these gates")
@@ -333,6 +343,10 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
 
 
 def main() -> None:
+    """163 tok/s is the measured prefill rate on this machine at 130k depth (2026-12-10 server log).
+
+    and 134 tokens is the measured prompt overhead beyond the context slice.
+    """
     parser = _build_parser()
     args = parser.parse_args()
     settings = _settings_from_args(args)
@@ -344,8 +358,6 @@ def main() -> None:
         )
     else:
         selected = tuple(c for c in CANDIDATES if not args.candidates or c.name in args.candidates)
-    # 163 tok/s is the measured prefill rate on this machine at 130k depth (2026-12-10 server log),
-    #   and 134 tokens is the measured prompt overhead beyond the context slice
     prefill_seconds = (settings.context_tokens + 134) / 163
     print(
         f"[PLAN] {len(selected)} candidates x {settings.rounds} rounds, {settings.context_tokens} ctx: prefill ~{prefill_seconds:.0f}s each",

@@ -14,6 +14,14 @@ walk as the alternative. The smell metrics (`long_method`, `long_parameter_list`
 Import edges come from the same scan the type check uses.
 
 Usage: `python -m scripts.review.registries.codecharta --write`, then load the reported path in the app.
+
+evidence, vendors and caches are not source anyone reviews, so they stay out of the map
+
+the nodes ruff's McCabe rule counts, so the file total and the gate agree on what a decision is.
+`elif` needs no node of its own: it is `If` inside `orelse`. ruff ignores `IfExp`, comprehensions,
+`BoolOp`, `Assert` and `With`, so the map does too.
+
+the parser's own smell thresholds, so a file this marks smells the same way in the app
 """
 
 import argparse
@@ -33,16 +41,11 @@ from scripts.shared.file_sets import tracked_files
 
 OUTPUT = project_cfg.CODECHARTA_JSON
 SUFFIXES = frozenset({".py", ".md", ".bat"})
-# evidence, vendors and caches are not source anyone reviews, so they stay out of the map
 SKIP_ROOTS = frozenset({"runs", "data", "frameworks", "trash", "state", "graphify-out", ".venv", ".git"})
-# the nodes ruff's McCabe rule counts, so the file total and the gate agree on what a decision is.
-# `elif` needs no node of its own: it is `If` inside `orelse`. ruff ignores `IfExp`, comprehensions,
-# `BoolOp`, `Assert` and `With`, so the map does too.
 DECISIONS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.Match)
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 TRIES = (ast.Try, ast.TryStar)
 SCOPES = (*FUNCTIONS, ast.ClassDef, ast.Module)
-# the parser's own smell thresholds, so a file this marks smells the same way in the app
 LONG_METHOD_RLOC = 10
 LONG_PARAMETER_LIST = 4
 EXCESSIVE_COMMENTS = 10
@@ -121,7 +124,10 @@ def real_lines(source: str, comments: set[int]) -> int:
 
 
 def comment_line_numbers(source: str, tree: ast.Module) -> set[int]:
-    """Every line the parser calls a comment: a `#` comment or an unassigned string used as one."""
+    """Every line the parser calls a comment: a `#` comment or an unassigned string used as one.
+
+    the parser's Python rule: a docstring counts as a comment line, every line of it
+    """
     lines: set[int] = set()
     with contextlib.suppress(tokenize.TokenError, IndentationError):
         lines.update(
@@ -129,7 +135,6 @@ def comment_line_numbers(source: str, tree: ast.Module) -> set[int]:
             for token in tokenize.generate_tokens(io.StringIO(source).readline)
             if token.type == tokenize.COMMENT
         )
-    # the parser's Python rule: a docstring counts as a comment line, every line of it
     for node in ast.walk(tree):
         if not isinstance(node, SCOPES) or not node.body:
             continue
@@ -209,14 +214,18 @@ def complexity_metrics(source: str, tree: ast.Module, max_function_complexity: i
     `complexity` counts every path through the file, a function definition included. `logic_complexity`
     is the same count with the definitions left out. The three smell metrics use CodeCharta's thresholds,
     so a file this marks smells the same way in the app. Nothing reads them as a judgment.
+
+    a definition is one more path into the file, so it lifts `complexity` and not `logic_complexity`
+
+    the parser counts a lambda bound to a name as a function. A bare one adds only to complexity
+
+    the app's Code Smells scenario reads one count, so the three smells above are summed here
     """
-    # a definition is one more path into the file, so it lifts `complexity` and not `logic_complexity`
     decisions = decisions_in(tree)
     definitions = len(_function_spans(tree))
     comments = comment_line_numbers(source, tree)
     rloc = real_lines(source, comments)
     loc = len(source.splitlines())
-    # the parser counts a lambda bound to a name as a function. A bare one adds only to complexity
     functions = definitions + sum(
         1
         for node in ast.walk(tree)
@@ -252,7 +261,6 @@ def complexity_metrics(source: str, tree: ast.Module, max_function_complexity: i
         "long_parameter_list": long_parameters,
         "excessive_comments": excessive,
         "comment_ratio": round(len(comments) / rloc, 2) if rloc else 0.0,
-        # the app's Code Smells scenario reads one count, so the three smells above are summed here
         "sonar_code_smells": long_method + long_parameters + excessive,
         "max_complexity_per_function": max_function_complexity,
     }
@@ -271,6 +279,12 @@ def build(*, local_complexity: bool = False) -> dict[str, Any]:
 
     The app speaks `apiVersion 2.0`: `meta`, `files` with ids, and `lenses.metrics.attributes` keyed by
     that id. A 1.3 map loads its tree and drops every metric, so the version and the keying both matter.
+
+    the parser's metrics carry `loc` and `rloc` too, so a Python file has one definition
+
+    a document or a batch file no parser reads has only the line counts, so the tree map keeps it
+
+    a folder's numbers are the sum of what it holds, which is what sizes a collapsed tree map
     """
     peaks = {} if local_complexity else ruff_max_complexity()
     files = [
@@ -316,17 +330,14 @@ def build(*, local_complexity: bool = False) -> dict[str, Any]:
             except (SyntaxError, ValueError):
                 tree = None
             if tree is not None:
-                # the parser's metrics carry `loc` and `rloc` too, so a Python file has one definition
                 peak = local_max_complexity(tree) if local_complexity else peaks.get(path.resolve(), 0)
                 metrics.update(complexity_metrics(source, tree, peak))
                 metrics["incoming"] = incoming.get(module_name(path), 0)
         else:
-            # a document or a batch file no parser reads has only the line counts, so the tree map keeps it
             metrics["rloc"] = sum(1 for line in source.splitlines() if line.strip())
         identifier = identifiers[path]
         attributes[identifier] = metrics
         _attach(root, relative.parts, {"id": identifier, "name": path.name, "type": "File"})
-    # a folder's numbers are the sum of what it holds, which is what sizes a collapsed tree map
     _roll_up(root, attributes)
     return {
         "meta": {"projectName": project_cfg.BASE_DIR.name, "apiVersion": API_VERSION},
@@ -368,14 +379,16 @@ def _sum_into(total: dict[str, Any], values: dict[str, Any]) -> None:
 
 
 def _roll_up(folder: dict[str, Any], attributes: dict[str, dict[str, Any]]) -> None:
-    """Every folder gets the sum of what it holds, because the app reads metrics per node, not per leaf."""
+    """Every folder gets the sum of what it holds, because the app reads metrics per node, not per leaf.
+
+    a folder's own entry is the sum, added after its children so nothing is counted twice
+    """
     total: dict[str, Any] = {}
     for child in folder.get("children") or []:
         if child["type"] == "Folder":
             _roll_up(child, attributes)
         held = attributes.get(child["id"]) or {}
         _sum_into(total, held)
-    # a folder's own entry is the sum, added after its children so nothing is counted twice
     attributes[folder["id"]] = total
 
 

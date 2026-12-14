@@ -32,6 +32,7 @@ def sort_map(mapping, durations):
 
 
 def load_map(cache, files, durations, excluded):
+    """transcripts whose key matches no audio file: stale, or a key-format mismatch."""
     raw = load_json(cache)
     existing = {}
 
@@ -51,7 +52,6 @@ def load_map(cache, files, durations, excluded):
     if renamed:
         print(f"[INFO] NOTE: normalized {renamed} transcript keys (e.g. stripped '.0b2' suffixes).")
 
-    # transcripts whose key matches no audio file: stale, or a key-format mismatch
     orphans = [k for k, v in existing.items() if v.strip() and k not in ids and k not in excluded]
     if orphans:
         print(f"[WARN] {len(orphans)} orphan transcript(s), e.g.: {', '.join(orphans[:5])}")
@@ -129,9 +129,12 @@ def choose(files, mapping, mode, count, pinned_ids, durations):
 
 
 class VoiceSelector:
-    # longestText is the primary mode: orders by transcript length, so it needs transcripts to exist
-    # longestAudio is the bootstrap mode: picks UNTRANSCRIBED clips longest-first, purely so
-    #   --transcribe can fill them in. Once transcripts exist, selection goes back to longestText
+    """longestText is the primary mode: orders by transcript length, so it needs transcripts to exist.
+
+    longestAudio is the bootstrap mode: picks UNTRANSCRIBED clips longest-first, purely so
+      --transcribe can fill them in. Once transcripts exist, selection goes back to longestText.
+    """
+
     MODES = frozenset(("random", "longestAudio", "longestText", "pinned", "alphabeticalText", "alphabeticalAudio"))
 
     def __init__(self, request: SelectionRequest):

@@ -18,12 +18,14 @@ from scripts.shared.section_output import emit_findings
 
 
 def issues(path: Path) -> list[str]:
-    """Every statement an `__init__.py` carries past its module docstring."""
+    """Every statement an `__init__.py` carries past its module docstring.
+
+    an empty marker is clean. The shared parser answers None for empty text, so it never sees one
+    """
     try:
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
     except OSError:
         return [f"{display_path(path)}: cannot parse"]
-    # an empty marker is clean. The shared parser answers None for empty text, so it never sees one
     if not text.strip():
         return []
     tree = ast_parse_text_or_file(text)

@@ -53,9 +53,12 @@ class UpdateError(Exception):
 
 @dataclass
 class ExtraPR:
-    """A GitHub PR to layer on top, e.g. jadidbourbaki/llama.cpp#7."""
+    """A GitHub PR to layer on top, e.g. jadidbourbaki/llama.cpp#7.
 
-    repo: str  # "owner/repo"
+    repo: "owner/repo"
+    """
+
+    repo: str
     number: int
 
     @classmethod
@@ -143,11 +146,12 @@ def cherry_pick_refs(src_dir: Path, refs: list[str], label: str, skipped: list[t
 def setup_rdna_source(
     src_dir: Path, explicit_patches: list[str] | None, extra_prs: list[ExtraPR], source: RdnaSourceConfig = RDNA_SOURCE
 ) -> list[tuple[str, str]]:
+    """the patch set comes from a release tarball, so a build records the tag it applied instead of.
 
+    whatever the branch held when it ran.
+    """
     boosts_dir = source.boosts_dir
 
-    # the patch set comes from a release tarball, so a build records the tag it applied instead of
-    #   whatever the branch held when it ran
     temporary = project_cfg.component("shared").cache_dir / "framework_updates"
     temporary.mkdir(parents=True, exist_ok=True)
     rdna_release.ensure(boosts_dir, temporary)
@@ -215,6 +219,12 @@ def build_rdna(
     defaults: BuildDefaults = BUILD_DEFAULTS,
     source: RdnaSourceConfig = RDNA_SOURCE,
 ) -> None:
+    """the link step embeds a manifest and calls mt.exe, which ships beside rc.exe rather than on PATH.
+
+    GGML_HIP_ROCWMMA_FATTN is intentionally NOT passed: upstream removed the
+      rocWMMA FA kernel (PR #26046) as obsolete. Fattn-mma-f16.cuh supersedes
+      it on all relevant AMD hardware, so the flag is a no-op
+    """
     build_dir = src_dir / "build"
     if not (build_dir / "build.ninja").exists():
         print(f"[INFO] Archiving old build dir: {build_dir}")
@@ -228,7 +238,6 @@ def build_rdna(
     env["HIP_PATH"] = str(rocm_path)
     env["LLVM_PATH"] = str(llvm_path)
     env["HIP_PLATFORM"] = "amd"
-    # the link step embeds a manifest and calls mt.exe, which ships beside rc.exe rather than on PATH
     sdk_bin = Path(defaults.rc_compiler).parent
     env["PATH"] = os.pathsep.join([str(rocm_path / "bin"), str(llvm_path / "bin"), str(sdk_bin), env.get("PATH", "")])
     env["SCCACHE_DIR"] = str(source.sccache_dir)
@@ -250,9 +259,6 @@ def build_rdna(
         configure_cmd.extend([f"-DCMAKE_RC_COMPILER={defaults.rc_compiler}", f"-DCMAKE_MT={sdk_bin / 'mt.exe'}"])
     configure_cmd.append("-DCMAKE_BUILD_TYPE=Release")
 
-    # GGML_HIP_ROCWMMA_FATTN is intentionally NOT passed: upstream removed the
-    #   rocWMMA FA kernel (PR #26046) as obsolete. Fattn-mma-f16.cuh supersedes
-    #   it on all relevant AMD hardware, so the flag is a no-op
     configure_cmd.extend(extra_cmake_args)
 
     if shutil.which("sccache"):
@@ -366,6 +372,7 @@ def _report_skipped(skipped: list[tuple[str, str]]) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
+    """Save state after successful setup."""
     src_dir = Path(args.rdna_dir)
     boosts_dir = RDNA_SOURCE.boosts_dir
     state_file = src_dir / ".build_state.json"
@@ -374,7 +381,6 @@ def run(args: argparse.Namespace) -> None:
     skipped: list[tuple[str, str]] = []
     if _wants_setup(args, src_dir, boosts_dir, state_file, extra_prs, current_state):
         skipped = setup_rdna_source(src_dir, explicit_patches or None, extra_prs)
-        # Save state after successful setup
         if boosts_dir.exists():
             current_state["boosts_commit"] = _git_commit(boosts_dir, "HEAD")
             state_file.write_text(json.dumps(current_state))

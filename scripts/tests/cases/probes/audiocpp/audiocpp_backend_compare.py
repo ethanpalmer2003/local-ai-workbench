@@ -1,4 +1,8 @@
-"""Brief Breeze 2, Ming 3.0 or Supertonic TTS checks across AudioCpp release builds."""
+"""Brief Breeze 2, Ming 3.0 or Supertonic TTS checks across AudioCpp release builds.
+
+Vulkan is the shipped backend: the 2026-12-03 0.9.7 screen measured RTF 0.34 on Vulkan against 0.76 on
+  the ROCm release, so that arm runs only when asked with --backend rocm-release
+"""
 
 import argparse
 import csv
@@ -271,8 +275,6 @@ def run_backend(
     }
 
 
-# Vulkan is the shipped backend: the 2026-12-03 0.9.7 screen measured RTF 0.34 on Vulkan against 0.76 on
-#   the ROCm release, so that arm runs only when asked with --backend rocm-release
 DEFAULT_BACKENDS = ("vulkan",)
 LIMITATIONS = (
     "Offline generation only; one short prompt with the recorded sample count per backend. "
@@ -402,6 +404,10 @@ def _collect_backends(
 
 
 def _write_samples_csv(run: RunPaths, result: dict[str, Any]) -> None:
+    """Samples carry lifecycle fields (status, request_seconds, marks, error).
+
+    from BenchmarkLifecycle. Keep them instead of failing the CSV write.
+    """
     sample_columns: tuple[str, ...] = (
         "backend",
         "release",
@@ -420,8 +426,6 @@ def _write_samples_csv(run: RunPaths, result: dict[str, Any]) -> None:
         "wav",
         "request",
     )
-    # Samples carry lifecycle fields (status, request_seconds, marks, error)
-    #   from BenchmarkLifecycle. Keep them instead of failing the CSV write.
     sample_columns = (
         *sample_columns,
         *sorted(

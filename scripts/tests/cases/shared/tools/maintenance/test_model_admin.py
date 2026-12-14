@@ -28,12 +28,12 @@ class ModelAdminTests(unittest.TestCase):
         self.assertTrue(model_admin.mentions(model))
 
     def test_catalog_entry_lives_in_json_and_generated_ids(self):
+        """ids.py covers the tracked catalog. MODELS also merges the local overlay."""
         model = model_admin.model_for(self.inkling)
         self.assertEqual(model.category, "llm")
         self.assertEqual(model_admin.catalog.CATALOG_PATH.name, "catalog.json")
         self.assertIn(self.inkling, model_admin.entry_json(model))
         self.assertTrue(model_admin.catalog.ids_match())
-        # ids.py covers the tracked catalog. MODELS also merges the local overlay
         public = model_admin.catalog.load_catalog(overlay=False)
         self.assertEqual({str(item) for item in model_cfg.ModelId}, {item.label for item in public})
         self.assertTrue({item.label for item in public} <= {item.label for item in model_cfg.MODELS})

@@ -21,6 +21,12 @@ verdict, and the scan is skipped.
 A data file is the same question as a definition: a tracked config under `scripts/config` exists to be
 read, so one whose name appears in no tracked reader is weight too. That half warns instead of failing,
 because a loader that walks a folder reads real files no caller names, and nothing here deletes a file.
+
+data files, not prose: a config under the config tree that a reader would have to name
+
+a file a loader finds by walking its folder, so no caller ever names it
+
+the text that can name a file: code, batch files and docs, never another data file's contents
 """
 
 import argparse
@@ -40,11 +46,8 @@ from scripts.shared.tables import render_table
 
 MIN_CONFIDENCE = "60"
 ACTIONABLE = re.compile(r": (?:unused (?:function|class)|unreachable code)\b")
-# data files, not prose: a config under the config tree that a reader would have to name
 DATA_SUFFIXES = frozenset({".json", ".yaml", ".yml"})
-# a file a loader finds by walking its folder, so no caller ever names it
 WALKED = frozenset({"workflows"})
-# the text that can name a file: code, batch files and docs, never another data file's contents
 REFERENCES = frozenset({".py", ".bat", ".md", ".toml"})
 
 
@@ -64,13 +67,15 @@ def is_discovered_test(path: str) -> bool:
 
 
 def findings(output: str) -> list[str]:
-    """Vulture findings whose name has no reader anywhere, or whose block no path reaches."""
+    """Vulture findings whose name has no reader anywhere, or whose block no path reaches.
+
+    a discovered test class is read by the suite, even though no import statement names it
+    """
     kept = []
     for raw in output.splitlines():
         line = raw.strip()
         if not line or not ACTIONABLE.search(line):
             continue
-        # a discovered test class is read by the suite, even though no import statement names it
         if "unused class" in line and is_discovered_test(relative_name(line)):
             continue
         kept.append(line)
@@ -180,18 +185,25 @@ def scoped(python_files: list[str], root: Path | None = None, data_changed: bool
 
 
 def main(argv: list[str] | None = None) -> int:
+    """the orphan half needs the tracked list, which starts a git process. It is opt-in for that reason.
+
+    an explicit list still chunks, because the Windows command-line limit caps one invocation
+
+    the whole tree goes as one directory argument: per-file chunks hide cross-file readers from
+    vulture, and one argument per file crosses the Windows command-line limit
+
+    vulture: 0 nothing found, 3 dead code found, 1 invalid input, 2 bad arguments
+
+    the orphan half warns only. A data file with no reader never fails the section
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python file)")
-    # the orphan half needs the tracked list, which starts a git process. It is opt-in for that reason
     parser.add_argument("--orphans", action="store_true", help="also report data files no reader names")
     args = parser.parse_args(argv)
     if args.paths:
-        # an explicit list still chunks, because the Windows command-line limit caps one invocation
         paths = [Path(item) for item in args.paths]
         invocations = [[str(path) for path in paths[start : start + 200]] for start in range(0, len(paths), 200)]
     else:
-        # the whole tree goes as one directory argument: per-file chunks hide cross-file readers from
-        # vulture, and one argument per file crosses the Windows command-line limit
         paths = [path for path in maintained_files() if path.suffix == ".py"]
         invocations = [[str(project_cfg.SCRIPTS_DIR)]]
     output = []
@@ -203,7 +215,6 @@ def main(argv: list[str] | None = None) -> int:
             text=True,
             check=False,
         )
-        # vulture: 0 nothing found, 3 dead code found, 1 invalid input, 2 bad arguments
         if result.returncode not in (0, 3):
             print(f"[FAIL] vulture could not scan: {(result.stderr or '').strip()[:400] or result.returncode}")
             return 1
@@ -216,7 +227,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[FAIL] Dead code: {len(found)} finding(s); a definition with no reader is safe to delete")
     if args.orphans:
         orphan_data()
-    # the orphan half warns only. A data file with no reader never fails the section
     return 1 if found else 0
 
 

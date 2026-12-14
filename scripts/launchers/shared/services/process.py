@@ -1,4 +1,8 @@
-"""Shared cleanup and ownership primitives. Callers retain ownership/reuse policy."""
+"""Shared cleanup and ownership primitives. Callers retain ownership/reuse policy.
+
+Reuse these primitives. Reuse/isolation policy belongs to the calling adapter.
+Readiness lives in scripts.shared.wait, where every role can reach it.
+"""
 
 import subprocess
 from types import SimpleNamespace
@@ -8,12 +12,12 @@ import psutil
 
 from scripts.launchers import launch_util
 
-# Reuse these primitives. Reuse/isolation policy belongs to the calling adapter.
-# Readiness lives in scripts.shared.wait, where every role can reach it.
-
 
 def owned_module_worker(process, module: str):
-    """Resolve a Python redirector's real worker only within its owned descendants."""
+    """Resolve a Python redirector's real worker only within its owned descendants.
+
+    a worker that exited between the tree walk and the read is not a candidate
+    """
 
     root = psutil.Process(process.pid)
     matches = []
@@ -22,7 +26,6 @@ def owned_module_worker(process, module: str):
             args = candidate.cmdline()
             parent = candidate.ppid()
         except psutil.Error:
-            # a worker that exited between the tree walk and the read is not a candidate
             continue
         if "-m" in args and args[args.index("-m") + 1 : args.index("-m") + 2] == [module]:
             matches.append((candidate.pid, parent))

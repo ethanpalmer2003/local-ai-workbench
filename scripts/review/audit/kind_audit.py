@@ -7,6 +7,9 @@ benchmark writers inside the test tree, test writers inside the benchmark tree, 
 probe code filed under ordinary test categories (so its evidence goes to temp), unit-shaped files
 inside the probes category, and capability-matrix subjects that no case or runner backs any more.
 It only reports. Moving code to match its kind stays a reviewed change.
+
+suite drivers run live targets but their own output is suite evidence by design: the probes they
+  drive live under cases/probes, the drivers stay with the suites that schedule them
 """
 
 import argparse
@@ -18,8 +21,6 @@ from scripts.config import project_config as project_cfg
 from scripts.tools.reporting import capability_matrix
 
 LIVE_SIGNALS = ("require_native_execution", "start_server", "backend_running", "llama_server_running", "subprocess.run")
-# suite drivers run live targets but their own output is suite evidence by design: the probes they
-#   drive live under cases/probes, the drivers stay with the suites that schedule them
 SUITE_RUNNERS = frozenset(
     {
         Path("tests/cases/suites/frameworks_smoke.py"),
@@ -48,13 +49,14 @@ def findings_for(relative: Path, text: str) -> list[str]:
 
     `test_`-named files are unit tests wherever they sit, including tests of the run writers
     themselves, so only runnable scripts carry a kind claim worth auditing.
+
+    a run writer is the call that opens a run folder, not the import: temporary-directory unit
+      tests mention CasePaths without ever writing evidence
     """
     if relative.name.startswith("test_") or relative in SUITE_RUNNERS:
         return []
     kind = kind_of(relative)
     found: list[str] = []
-    # a run writer is the call that opens a run folder, not the import: temporary-directory unit
-    #   tests mention CasePaths without ever writing evidence
     uses_case_writer = CASE_WRITER in text and ".new_run(" in text
     uses_benchmark_writer = BENCHMARK_WRITER in text
     live = any(signal in text for signal in LIVE_SIGNALS)

@@ -5,6 +5,10 @@ specific sentence or import down to its domain owner, or to record why it belong
 link targets do not count: a pointer to a domain owner is navigation, not prose. An unclassified
 hit, or a recorded exemption that no longer fires, fails the audit. Classify a hit by moving it to
 its domain owner, or by adding it to the known exemptions below with the reason it belongs here.
+
+(path, term) -> why the mention belongs in a general document. An entry that stops firing is stale.
+
+(path, module) -> why the import belongs in a general code root. An entry that stops firing is stale.
 """
 
 import argparse
@@ -47,7 +51,6 @@ GENERAL_CODE_ROOTS = (
     "scripts/review/registries",
 )
 
-# (path, term) -> why the mention belongs in a general document. An entry that stops firing is stale.
 KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
     ("notes/GROUPINGS-INDEX.md", "asr"): "the Specifics table names the ASR coverage scope it indexes",
     (".agents/FAILURES.md", "llama.cpp"): "failure records name the domain each failure happened in",
@@ -67,7 +70,6 @@ KNOWN_DOC_EXEMPTIONS: dict[tuple[str, str], str] = {
     ("scripts/benchmarks/README.md", "sdcpp"): "the layout note names the media areas it places",
 }
 
-# (path, module) -> why the import belongs in a general code root. An entry that stops firing is stale.
 KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
     (
         "scripts/benchmarks/shared/backends.py",

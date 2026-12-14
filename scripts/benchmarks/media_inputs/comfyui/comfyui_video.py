@@ -1,4 +1,7 @@
-"""Compare ComfyUI launcher presets and local LTX 2.5 models with the saved I2V workflow."""
+"""Compare ComfyUI launcher presets and local LTX 2.5 models with the saved I2V workflow.
+
+one wrapper carries the launch settings. Its `set "NAME=value"` lines decide the flags
+"""
 
 import argparse
 import asyncio
@@ -92,7 +95,6 @@ def tile_cases(group: str) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
     return tuple(cases)
 
 
-# one wrapper carries the launch settings. Its `set "NAME=value"` lines decide the flags
 WRAPPERS = {"user": "launch_comfyui.bat"}
 
 
@@ -169,6 +171,7 @@ def validation_options(case: str) -> tuple[list[str], dict[str, str]]:
 
 
 def isolated_launch_options(case: str) -> tuple[list[str], dict[str, str]]:
+    """the wrapper disables pinned memory unconditionally. This case is the only way to compare it."""
     flags, env = validation_options("smart-memory-off-0111")
     if case == "smart-on":
         flags.remove("--disable-smart-memory")
@@ -179,7 +182,6 @@ def isolated_launch_options(case: str) -> tuple[list[str], dict[str, str]]:
     elif case == "dynamic-off":
         flags[flags.index("--enable-dynamic-vram")] = "--disable-dynamic-vram"
     elif case == "pinned-on":
-        # the wrapper disables pinned memory unconditionally. This case is the only way to compare it
         if "--disable-pinned-memory" in flags:
             flags.remove("--disable-pinned-memory")
     elif case != "baseline":

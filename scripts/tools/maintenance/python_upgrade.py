@@ -6,6 +6,8 @@ builds a throwaway environment and installs into it, which is the only answer th
 dependencies such as torch and onnxruntime.
 
 Run from the repository root. Nothing here edits the project environment.
+
+a resolution that fails usually names the package in one of these forms
 """
 
 import argparse
@@ -19,7 +21,6 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 
 PYPROJECT = project_cfg.BASE_DIR / "pyproject.toml"
-# a resolution that fails usually names the package in one of these forms
 CULPRIT = ("requires-python", "Requires-Python", "does not support", "no wheels")
 
 

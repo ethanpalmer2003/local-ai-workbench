@@ -1,4 +1,10 @@
-"""Sample task-owned process resources and system activity on the benchmark clock."""
+"""Sample task-owned process resources and system activity on the benchmark clock.
+
+Sampling only records. Runs are never aborted for RAM or VRAM levels, because applications
+  greedily expand into free RAM yet still work under pressure, and memory caps belong inside
+  the frameworks themselves (offload, tiling, DynamicVRAM), not in an external watcher. The
+  whole-run deadline is the one abort that remains.
+"""
 
 import statistics
 import threading
@@ -13,11 +19,6 @@ from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.shared.services.process import owned_module_worker
 
-# Sampling only records. Runs are never aborted for RAM or VRAM levels, because applications
-#   greedily expand into free RAM yet still work under pressure, and memory caps belong inside
-#   the frameworks themselves (offload, tiling, DynamicVRAM), not in an external watcher. The
-#   whole-run deadline is the one abort that remains.
-
 
 @contextmanager
 def monitor_process(
@@ -28,7 +29,10 @@ def monitor_process(
     phase: Callable[[], str] = lambda: "resident",
     worker_module: str | None = None,
 ):
-    """Reuse CPU/RSS and GPU samplers for one owned process. Absent counters stay unknown."""
+    """Reuse CPU/RSS and GPU samplers for one owned process. Absent counters stay unknown.
+
+    a guard kill is the run's outcome, so the summary names it rather than leaving it in one sample
+    """
 
     launcher_pid = process.pid
     if worker_module:
@@ -53,7 +57,6 @@ def monitor_process(
             launcher_pid=launcher_pid,
             cpu_ram=summarize_resources(samples),
             gpu=gpu.summary(),
-            # a guard kill is the run's outcome, so the summary names it rather than leaving it in one sample
             guard_abort=next((sample["abort"] for sample in samples if "abort" in sample), None),
         )
 

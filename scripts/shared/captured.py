@@ -1,9 +1,11 @@
-"""Print a captured subprocess result only when it failed, without expected-warning noise."""
+"""Print a captured subprocess result only when it failed, without expected-warning noise.
+
+warnings a healthy run produces on this stack, named once: CRLF-to-LF conversion notices on git add
+"""
 
 import re
 import subprocess
 
-# warnings a healthy run produces on this stack, named once: CRLF-to-LF conversion notices on git add
 EXPECTED = (re.compile(r"^warning: in the working copy of '.*', CRLF will be replaced by LF.*$"),)
 
 

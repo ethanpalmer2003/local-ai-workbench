@@ -86,12 +86,12 @@ class BenchmarkRequestsTests(unittest.TestCase):
             self.assertFalse(result["chat_template_kwargs"]["enable_thinking"])
 
     def test_a_model_recommended_sampling_is_sent_only_when_it_is_named(self):
+        """no temperature named means the server's profile preset applies, not greedy decoding."""
         endpoint = BenchmarkEndpoint("llamacpp", "Inkling-2-Mini-UD-IQ3_XXS", "http://127.0.0.1/v1", "secret")
         sampling = {"temperature": 1.0, "top_p": 1.0, "top_k": 0, "min_p": 0.0}
         result = request_settings({}, endpoint, {**SETTINGS, **sampling})
         self.assertEqual(result["temperature"], 1.0)
         self.assertEqual((result["top_p"], result["top_k"], result["min_p"]), (1.0, 0, 0.0))
-        # no temperature named means the server's profile preset applies, not greedy decoding
         plain = request_settings({}, endpoint, {key: value for key, value in SETTINGS.items() if key != "temperature"})
         for key in ("temperature", "top_p", "top_k", "min_p"):
             self.assertNotIn(key, plain)
@@ -210,7 +210,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
         self.assertIn("first_output", timing["marks_seconds"])
 
     def test_a_stream_that_outlives_the_deadline_is_aborted(self):
-        # a trickling backend resets the socket timeout on every read. The deadline still ends it
+        """a trickling backend resets the socket timeout on every read. The deadline still ends it."""
         handler = object.__new__(benchmark_requests._BenchmarkRelayHandler)
         handler.wfile = io.BytesIO()
         started = time.perf_counter()

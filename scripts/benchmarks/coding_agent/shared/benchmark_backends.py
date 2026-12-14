@@ -94,7 +94,7 @@ def preflight(conf: llamacpp.LlamaConfig, backends: list[str], config_path: Path
 
 @contextlib.contextmanager
 def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[BenchmarkEndpoint]:
-
+    """the status is reported before the sweep: a server that died on its own is the evidence."""
     free_ports(conf.port, "llama.cpp server")
     settings = {**conf.get_ini(), **conf.profile.extra_args}
     started = time.perf_counter()
@@ -123,7 +123,6 @@ def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Ben
             },
         )
     finally:
-        # the status is reported before the sweep: a server that died on its own is the evidence
         launch_util.stop_process(process, "llama.cpp server")
         launch_util.sweep_escaped_children(conf.port, process_started)
 
@@ -162,13 +161,12 @@ def strata_config(
 def strata_endpoint(
     conf: llamacpp.LlamaConfig, output: RunPaths, config_path: Path | None = None
 ) -> Iterator[BenchmarkEndpoint]:
-
+    """Runtime paths are scoped to this run. Normal Pi/Strata launcher state is not rewritten."""
     connections = strata_connections.saved_connections(config_path)
     free_ports(sorted({coding_clients.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
     source = max(connections, key=lambda item: item.config_path.stat().st_mtime_ns)
     source.api_key = secrets.token_hex(32)
     connection = strata_config(source, output, conf)
-    # Runtime paths are scoped to this run. Normal Pi/Strata launcher state is not rewritten.
     control = coding_clients.STRATA_SERVICE.control_dir
     command = [
         str(control / "python" / project_cfg.exe_name("python")),

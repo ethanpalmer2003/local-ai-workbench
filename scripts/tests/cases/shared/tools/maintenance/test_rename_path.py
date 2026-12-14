@@ -63,7 +63,7 @@ class ImportRewriteTests(unittest.TestCase):
         )
 
     def test_a_module_that_moved_to_another_package_is_imported_from_the_new_one(self):
-        # naming the module by its old package would leave an import that no longer resolves
+        """naming the module by its old package would leave an import that no longer resolves."""
         rewritten = self._rewritten("from scripts.old import a\n", "scripts/old/a.py", "scripts/new/b.py")
         self.assertEqual(rewritten, "from scripts.new import b\n")
 
@@ -102,8 +102,10 @@ class ReferenceRewriteTests(unittest.TestCase):
             self.assertIn("notes\\NEW-INDEX.md", (root / "run.bat").read_text(encoding="utf-8"))
 
     def test_a_unique_bare_basename_is_rewritten_beyond_its_directory(self):
-        # a parent README lists a subdirectory's files by bare name. When the tree holds one file
-        #   by that name, the bare spelling can only mean the moved one, wherever it appears
+        """a parent README lists a subdirectory's files by bare name. When the tree holds one file.
+
+        by that name, the bare spelling can only mean the moved one, wherever it appears.
+        """
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "review" / "audit" / "low.py").parent.mkdir(parents=True)
@@ -214,6 +216,7 @@ class PreviewTests(unittest.TestCase):
 
 class CollapseTests(unittest.TestCase):
     def test_a_collapse_moves_the_module_and_repoints_both_import_spellings(self):
+        """the model-free suite forbids a real process. Git is never asked here."""
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             package = root / "scripts" / "use"
@@ -223,7 +226,6 @@ class CollapseTests(unittest.TestCase):
             (root / "scripts" / "caller.py").write_text(
                 "from scripts.use import impl\nfrom scripts.use.impl import VALUE\n", encoding="utf-8"
             )
-            # the model-free suite forbids a real process. Git is never asked here
             with patch.object(
                 rename_path.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, stdout="", stderr="")
             ):
@@ -257,6 +259,7 @@ class CollapseTests(unittest.TestCase):
 
 class ScanScopeTests(unittest.TestCase):
     def test_the_scan_never_enters_a_workspace_tree(self):
+        """a whole-workspace walk is the way this tool goes from a fifth of a second to minutes."""
         root_level = {"data", "frameworks", "trash", "runs", ".qmd", "graphify-out"}
         scanned = [path.relative_to(rename_path.ROOT) for path in rename_path.text_files(rename_path.ROOT)]
         self.assertFalse(
@@ -267,7 +270,6 @@ class ScanScopeTests(unittest.TestCase):
             any("frameworks" in path.parts for path in scanned),
             "a nested frameworks folder is source, not a workspace tree",
         )
-        # a whole-workspace walk is the way this tool goes from a fifth of a second to minutes
         self.assertLess(len(scanned), 10_000, "scan grew past the maintained source tree")
 
 

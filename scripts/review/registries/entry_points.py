@@ -4,6 +4,11 @@ Kinds are report (reads and prints, changes nothing), check (judges, non-zero on
 generate (writes derived files), and act (changes state, installs, or runs things). A new main()
 fails test_entry_points until it is classified here, so the census never silently goes stale.
 Descriptions come from each module's own docstring, so there is nothing else to update.
+
+dotted module to kind. The scanner in test_entry_points derives the same keys from source
+
+the review root already covers its registries and checks subtrees. Listing them again would
+  spell segments that a folder rename then has to hunt down in every consumer
 """
 
 import argparse
@@ -14,7 +19,6 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.tables import render_table
 
-# dotted module to kind. The scanner in test_entry_points derives the same keys from source
 ALL: dict[str, str] = {
     "scripts.review": "check",
     "scripts.review.audit.package_audit": "check",
@@ -100,8 +104,6 @@ ALL: dict[str, str] = {
     "scripts.tools.input.tune_silence": "report",
 }
 
-# the review root already covers its registries and checks subtrees. Listing them again would
-#   spell segments that a folder rename then has to hunt down in every consumer
 ROOTS = (project_cfg.TOOLS_DIR, project_cfg.REVIEW_DIR)
 
 KINDS = ("report", "check", "generate", "act")

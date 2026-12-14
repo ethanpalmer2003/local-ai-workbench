@@ -4,6 +4,14 @@ The standard is the same for every launcher: no tracked file stores a device ord
 position in one runtime's enumeration order. A launcher asks its own binary for the list, matches the name
 from `config/shared/hardware.py`, and passes the returned id or index. A missing adapter fails the launch
 falling back to index 0 would silently select the integrated GPU.
+
+llama.cpp on Vulkan: `  Vulkan0: AMD Radeon RX 7800 XT (16368 MiB, 15408 MiB free)`
+
+llama.cpp on ROCm/HIP: `  ROCm0: AMD Radeon RX 7800 XT (16368 MiB, 16222 MiB free)`
+
+sd.cpp: `Vulkan0\\tAMD Radeon RX 7800 XT`, printed after its `ggml_vulkan: Found n devices` block
+
+audio.cpp: `Vulkan:0 "AMD Radeon RX 7800 XT" [GPU]`
 """
 
 import argparse
@@ -18,13 +26,9 @@ from scripts.config import project_config as project_cfg
 from scripts.config.shared import hardware
 
 LIST_TIMEOUT_S = 120
-# llama.cpp on Vulkan: `  Vulkan0: AMD Radeon RX 7800 XT (16368 MiB, 15408 MiB free)`
 LLAMA_DEVICE = re.compile(r"^\s+(Vulkan\d+): (.+?) \(\d+ MiB", re.MULTILINE)
-# llama.cpp on ROCm/HIP: `  ROCm0: AMD Radeon RX 7800 XT (16368 MiB, 16222 MiB free)`
 HIP_DEVICE = re.compile(r"^\s+(ROCm\d+): (.+?) \(\d+ MiB", re.MULTILINE)
-# sd.cpp: `Vulkan0\tAMD Radeon RX 7800 XT`, printed after its `ggml_vulkan: Found n devices` block
 SD_DEVICE = re.compile(r"^(Vulkan\d+)\t(.+?)\s*$", re.MULTILINE)
-# audio.cpp: `Vulkan:0 "AMD Radeon RX 7800 XT" [GPU]`
 AUDIO_DEVICE = re.compile(r'^Vulkan:(\d+) "(.+?)" \[', re.MULTILINE)
 
 

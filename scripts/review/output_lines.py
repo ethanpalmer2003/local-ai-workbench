@@ -185,12 +185,15 @@ def _listing_loop(node: ast.For | ast.AsyncFor) -> bool:
 
     A loop over a call streams its producer's lines live (a subprocess tail, visible output), so
     delaying them into a table would hide the stream. That shape stays exempt.
+
+    an assignment that calls real work is progress beside that work, not a listing
+
+    nested calls count too: append(measure(...)) is work progressing, not a line accumulating
     """
     if not node.body or (isinstance(node.iter, ast.Call) and _call_name(node.iter) not in FINITE_CALLS):
         return False
     for statement in node.body:
         if isinstance(statement, ast.Assign):
-            # an assignment that calls real work is progress beside that work, not a listing
             if any(
                 isinstance(part, ast.Call) and _call_name(part) not in ("append", "extend")
                 for part in ast.walk(statement)
@@ -199,7 +202,6 @@ def _listing_loop(node: ast.For | ast.AsyncFor) -> bool:
             continue
         if not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)):
             return False
-        # nested calls count too: append(measure(...)) is work progressing, not a line accumulating
         names = {_call_name(part) for part in ast.walk(statement) if isinstance(part, ast.Call)}
         if not names <= {"print", "append", "extend"}:
             return False

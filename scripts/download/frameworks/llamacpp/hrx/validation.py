@@ -1,4 +1,7 @@
-"""Repeatable operator, tensor, generation and source checks for an HRX candidate."""
+"""Repeatable operator, tensor, generation and source checks for an HRX candidate.
+
+Retained CPU/native golden captures for the fixed Swift model/prompt used by these probes.
+"""
 
 import hashlib
 import html
@@ -16,7 +19,6 @@ from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.framework_catalog import hrx_tools
 from scripts.shared import processes
 
-# Retained CPU/native golden captures for the fixed Swift model/prompt used by these probes.
 REFERENCE = project_cfg.TEST_OUTPUT_DIR / "probes/hrx_performance/inconclusive/20261010-fusion-routing"
 PERFORMANCE_REFERENCE = (
     project_cfg.TEST_OUTPUT_DIR / "probes/hrx_performance/unreviewed/1791676838425086600/artifacts/results.json"
@@ -24,6 +26,10 @@ PERFORMANCE_REFERENCE = (
 
 
 def build_operator_probe(paths: RunPaths) -> Path:
+    """the generated MSVC project is local build output: read the three setting fields as text.
+
+    instead of parsing XML, the same posture as the junit counter in the exercise runner.
+    """
     source = (probe.LLAMA_SOURCE / "tests/test-backend-ops.cpp").read_text(encoding="utf-8")
     start = source.index("static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {")
     end = source.index("    return test_cases;", start) + len("    return test_cases;\n}")
@@ -31,8 +37,6 @@ def build_operator_probe(paths: RunPaths) -> Path:
     patched = paths.temp / "affected-ops.cpp"
     patched.write_text(source[:start] + replacement + source[end:], encoding="utf-8")
     directory = probe.HRX_ROOT / "build/llamacpp/tests"
-    # the generated MSVC project is local build output: read the three setting fields as text
-    #   instead of parsing XML, the same posture as the junit counter in the exercise runner
     project = (directory / "test-backend-ops.vcxproj").read_text(encoding="utf-8", errors="replace")
     group_match = re.search(
         r"<ItemDefinitionGroup\b[^>]*Condition=\"[^\"]*'Release\|x64'[^\"]*\"[^>]*>(.*?)</ItemDefinitionGroup>",

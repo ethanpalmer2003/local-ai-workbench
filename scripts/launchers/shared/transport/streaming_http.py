@@ -31,11 +31,11 @@ class StreamingPost:
         self.reader.start()
 
     def _read(self):
+        """getresponse() may close the writer on Connection: close while upload is active."""
         try:
             source = self.connection.sock
             if source is None:
                 raise RuntimeError("connection lost its socket before the response")
-            # getresponse() may close the writer on Connection: close while upload is active.
             response = http.client.HTTPResponse(source, method="POST")
             response.begin()
             with response:

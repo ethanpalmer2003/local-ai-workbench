@@ -91,6 +91,7 @@ def _apply_result(
     index: int,
     result: object,
 ) -> None:
+    """Raw evidence retains its own scope/status. Cold/failed data never becomes resident speed."""
     if not isinstance(result, dict):
         return
     identity = result.get("model_id") or result.get("model_path") or result.get("model")
@@ -99,7 +100,6 @@ def _apply_result(
     key = lookup.get(identity.replace("\\", "/").casefold())
     if key is None:
         return
-    # Raw evidence retains its own scope/status. Cold/failed data never becomes resident speed.
     entry = _evidence_entry(path, report, result, index, report.get("execution_context"))
     target = records[key].setdefault("measured_metadata", [])
     target[:] = [old for old in target if (old["source"], old["result_index"]) != (entry["source"], index)]

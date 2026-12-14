@@ -4,6 +4,8 @@ Shared by the full validation runner and by any job that wants visible progress 
 wait: each stage is a module command with an expected duration, the bar is sized by those durations,
 and a stage that ends above its high mark is reported as slow. Child output goes to a per-stage log
 tagged lines (`[OK]`, `[FAIL]`, `[SKIP]`, `[TIME]`, ...) are shown as they happen.
+
+a stage that exceeds this multiple of its high mark is killed, so a frozen child ends the run
 """
 
 import json
@@ -48,9 +50,11 @@ def _stage_files() -> dict[str, list[Path]]:
 
 
 def stage_fingerprints() -> dict[str, str]:
-    """What each stage reads, hashed: a stage whose digest still matches is skipped."""
+    """What each stage reads, hashed: a stage whose digest still matches is skipped.
+
+    a requested build is explicit, so it is never skipped for an unchanged fingerprint
+    """
     digests = {key: staleness.fingerprint(paths, project_cfg.BASE_DIR) for key, paths in _stage_files().items()}
-    # a requested build is explicit, so it is never skipped for an unchanged fingerprint
     digests["build"] = ""
     live = live_stamp.fingerprint()
     digests["launchers"] = live
@@ -69,13 +73,17 @@ SKIP_RE = re.compile(r"^\[SKIP\] (\S+):")
 SHOWN_RE = re.compile(r"^\[(?:OK|FAIL|WARN|ERROR|SKIP|TIME|START|RESULTS)\]")
 BAR_FORMAT = "{desc:>12} {percentage:3.0f}%|{bar:26}| {n:.0f}/{total:.0f}s  {postfix}"
 TIMEOUT = object()
-# a stage that exceeds this multiple of its high mark is killed, so a frozen child ends the run
 LIMIT_FACTOR = 2.0
 MINIMUM_LIMIT = 120.0
 
 
 @dataclass(frozen=True)
 class Stage:
+    """digest of what the stage reads. With it, a stage whose inputs are unchanged is skipped.
+
+    per-file digests behind the fingerprint, so a stale verdict can name the files that moved
+    """
+
     key: str
     module: str
     typical: float
@@ -83,9 +91,7 @@ class Stage:
     arguments: tuple[str, ...] = ()
     stream: bool = False
     limit: float | None = None
-    # digest of what the stage reads. With it, a stage whose inputs are unchanged is skipped
     fingerprint: str = ""
-    # per-file digests behind the fingerprint, so a stale verdict can name the files that moved
     manifest: tuple[tuple[str, str], ...] = ()
 
 
@@ -230,13 +236,13 @@ class _Pump:
     drained: float | None = None
 
     def feed(self, line: object) -> bool:
+        """a surviving grandchild can hold the pipe open. Stop once the output is drained."""
         if line is None:
             return True
         if line is TIMEOUT:
             self.killed = self.killed or _overdue(self.process, self.stage, self.started, self.bar)
             if self.process.poll() is None:
                 return False
-            # a surviving grandchild can hold the pipe open. Stop once the output is drained
             self.drained = self.drained or time.perf_counter() + 2.0
             return time.perf_counter() > self.drained
         if not isinstance(line, str):

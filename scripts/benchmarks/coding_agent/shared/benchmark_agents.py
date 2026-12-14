@@ -1,3 +1,10 @@
+"""Pi is the only coding client this repository benchmarks by default. The other three keep their.
+
+  wiring so a screen can name one with --clients, but a run without that flag measures Pi alone.
+
+launcher profiles, so a screen can name any registered profile directly
+"""
+
 import argparse
 import json
 import os
@@ -35,11 +42,8 @@ from scripts.shared.execution_context import require_native_execution
 from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
 
-# Pi is the only coding client this repository benchmarks by default. The other three keep their
-#   wiring so a screen can name one with --clients, but a run without that flag measures Pi alone.
 CLIENTS = ("pi", "littlecoder", "ohmypi", "nanocoder")
 DEFAULT_CLIENTS = ("pi",)
-# launcher profiles, so a screen can name any registered profile directly
 PROFILES = dict(cfg.LLAMACPP_PROFILES)
 
 
@@ -121,7 +125,7 @@ def isolated_client(
 
 
 def grade(task: CodingTask, workspace: Path, output: Path) -> bool:
-    # verifier source stays outside the agent's working directory
+    """verifier source stays outside the agent's working directory."""
     try:
         result = subprocess.run(
             [str(cfg.VENV_PYTHON), "-X", "utf8", "-c", task.checks],

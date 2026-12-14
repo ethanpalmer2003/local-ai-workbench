@@ -10,9 +10,9 @@ from scripts.launchers.koboldcpp import kobold
 
 class KoboldOptionTests(unittest.TestCase):
     def _service(self, *argv: str):
+        """apply_options folds flags into the shared service object, so it works on a copy."""
         parser = kobold.build_parser()
         args = parser.parse_args(list(argv))
-        # apply_options folds flags into the shared service object, so it works on a copy
         with patch.object(cfg, "KOBOLDCPP_SERVICE", replace(cfg.KOBOLDCPP_SERVICE)):
             kobold.apply_options(args, parser)
             return cfg.KOBOLDCPP_SERVICE

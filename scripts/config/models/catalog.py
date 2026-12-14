@@ -1,4 +1,7 @@
-"""Canonical model catalog: data file, loader, and generated Python IDs."""
+"""Canonical model catalog: data file, loader, and generated Python IDs.
+
+The declared values a catalog entry may carry. The profile check compares against the same enum.
+"""
 
 import json
 import os
@@ -26,7 +29,6 @@ class SpeechClass(str, Enum):
     VOICE_DESIGN = "voice-design"
 
 
-# The declared values a catalog entry may carry. The profile check compares against the same enum.
 SPEECH_CLASSES = tuple(item.value for item in SpeechClass)
 CATALOG_PATH = project_cfg.MODELS_CONFIG_DIR / "catalog.json"
 IDS_PATH = project_cfg.MODELS_CONFIG_DIR / "ids.py"
@@ -74,11 +76,11 @@ class DownloadFields(NamedTuple):
 
 
 def _download_fields(raw: dict[str, Any], label: str) -> DownloadFields:
+    """A pinned sha256 stands in for a URL: manual downloads (unrecorded source) verify by hash."""
     url = raw.get("url")
     in_use = bool(raw.get("in_use", False))
     sha256 = raw.get("sha256")
     if in_use and not url and not sha256:
-        # A pinned sha256 stands in for a URL: manual downloads (unrecorded source) verify by hash.
         raise ValueError(f"Active model has neither download URL nor SHA256: {label}")
     if sha256 is not None and not SHA256.match(str(sha256)):
         raise ValueError(f"Invalid SHA256 for {label}")
@@ -142,9 +144,9 @@ def _build(payload: dict[str, Any]) -> tuple[ModelDownload, ...]:
 
 @lru_cache(maxsize=8)
 def _load(path: str, overlay: bool) -> tuple[ModelDownload, ...]:
+    """personal entries stay in the local overlay, never in the tracked catalog."""
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if overlay and Path(path) == CATALOG_PATH.resolve() and local_overlay.model_overlay_path().is_file():
-        # personal entries stay in the local overlay, never in the tracked catalog
         payload_overlay = yaml.safe_load(local_overlay.model_overlay_path().read_text(encoding="utf-8"))
         extra = (payload_overlay or {}).get("models") or []
         payload["models"] = [*payload.get("models", []), *extra]
@@ -278,9 +280,10 @@ def validate_entries(entries: list[dict[str, Any]]) -> None:
 
 
 def save_catalog(entries: list[dict[str, Any]], path: Path | None = None) -> None:
+    """validate before writing."""
     target = path or CATALOG_PATH
     payload = {"version": CATALOG_VERSION, "models": entries}
-    _build(payload)  # validate before writing
+    _build(payload)
     temporary = target.with_name(target.name + ".tmp")
     if target.suffix in (".yaml", ".yml"):
         text = yaml.safe_dump(payload, sort_keys=False, default_flow_style=False, width=120, allow_unicode=True)
@@ -311,7 +314,7 @@ def assert_tracked_only(models: tuple[ModelDownload, ...]) -> None:
 
 
 def render_ids(models: tuple[ModelDownload, ...] | None = None) -> str:
-    # ids.py is tracked, so it is rendered from the tracked catalog. The local overlay never reaches it
+    """ids.py is tracked, so it is rendered from the tracked catalog. The local overlay never reaches it."""
     models = load_catalog(overlay=False) if models is None else models
     used: set[str] = set()
     lines = []
@@ -350,7 +353,7 @@ def write_ids(models: tuple[ModelDownload, ...] | None = None, path: Path | None
 
 
 def ids_match(models: tuple[ModelDownload, ...] | None = None, path: Path | None = None) -> bool:
-    # ids.py reflects the tracked catalog. Overlay entries are deliberately absent
+    """ids.py reflects the tracked catalog. Overlay entries are deliberately absent."""
     target = path or IDS_PATH
     models = models if models is not None else load_catalog(overlay=False)
     return target.is_file() and target.read_text(encoding="utf-8") == render_ids(models)

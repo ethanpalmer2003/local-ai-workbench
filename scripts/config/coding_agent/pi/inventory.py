@@ -1,14 +1,17 @@
-"""Editable Pi packages, CLI flags, environment and extension settings."""
+"""Editable Pi packages, CLI flags, environment and extension settings.
+
+Visual
+
+Nonvisual
+"""
 
 from typing import Any
 
 CONFIG: dict[str, Any] = {
     "core_package": "@earendil-works/pi-coding-agent",
     "extensions": [
-        # Visual
         {"package": "pi-polish", "group": "visual", "enabled": True},
         {"package": "pi-context-bar", "group": "visual", "enabled": True},
-        # Nonvisual
         {
             "package": "pi-lens",
             "group": "nonvisual",

@@ -11,7 +11,7 @@ from scripts.shared.execution_context import require_native_execution
 
 
 def clean_transcript(text: str) -> str:
-    # This conversion emits its final language token as text. Preserve raw output separately.
+    """This conversion emits its final language token as text. Preserve raw output separately."""
     return re.sub(r"\s*<[a-z]{2,3}(?:-[A-Za-z0-9]+)*>\s*$", "", text).strip()
 
 

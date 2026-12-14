@@ -66,8 +66,8 @@ class ModelUpdatesTests(unittest.TestCase):
         self.assertEqual(updates._size(None), "-")
 
     def test_an_lfs_digest_is_read_from_the_field_the_client_publishes(self) -> None:
+        """hub clients before 0.24 called the same value `oid`."""
         self.assertEqual(updates.lfs_digest(SimpleNamespace(lfs=SimpleNamespace(sha256="abc"))), "abc")
-        # hub clients before 0.24 called the same value `oid`
         self.assertEqual(updates.lfs_digest(SimpleNamespace(lfs=SimpleNamespace(oid="def"))), "def")
         self.assertIsNone(updates.lfs_digest(SimpleNamespace(lfs=None)))
 
@@ -377,6 +377,7 @@ class CatalogOverlayTests(unittest.TestCase):
         }
 
     def test_entries_are_written_where_they_are_listed(self) -> None:
+        """an unknown label defaults to the overlay, which is where personal entries live."""
         with tempfile.TemporaryDirectory() as folder:
             public, overlay = self._files(Path(folder))
             with (
@@ -388,7 +389,6 @@ class CatalogOverlayTests(unittest.TestCase):
                 self.assertEqual(catalog.entry_home("koboldcpp/overlay"), overlay)
                 catalog.upsert_entry(self._entry("llamacpp/public"), public)
                 self.assertEqual(catalog.entry_home("llamacpp/public"), public)
-                # an unknown label defaults to the overlay, which is where personal entries live
                 catalog.upsert_entry(self._entry("koboldcpp/second"))
                 self.assertEqual(catalog.entry_home("koboldcpp/second"), overlay)
                 self.assertEqual(catalog.remove_entry("koboldcpp/overlay"), overlay)

@@ -6,6 +6,18 @@ evidence behind a written decision stays. Judgment generations keep the newest t
 a clip waiting on a viewing call must survive run pruning while older generations trash out instead
 of accumulating. Output and state move under `trash_root()`. `empty_trash` here is the
 one owner of deleting what the trash holds, and the gate calls it with `TRASH_DAYS`.
+
+the two evidence roots, and the run-directory name shape they both use
+
+a run that took minutes to produce keeps more history than one that took seconds: a benchmark or a
+  live probe is expensive to repeat, while a fast suite run is cheap
+
+a judgment case keeps its newest and second newest generation, so a regeneration replaces history
+  instead of accumulating, and the pair on hand always includes the previous take for comparison
+
+a suite writes a run per invocation, so an area needs a ceiling of its own
+
+a moved item stays recoverable for two days before the next cleanup deletes it
 """
 
 import argparse
@@ -22,23 +34,16 @@ from scripts.shared.retention import KEEP_BENCHMARK_RUNS, KEEP_PROBE_RUNS, KEEP_
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import state_cleanup
 
-# the two evidence roots, and the run-directory name shape they both use
 OUTPUT_ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
 MAX_DEPTH = 7
-# a run that took minutes to produce keeps more history than one that took seconds: a benchmark or a
-#   live probe is expensive to repeat, while a fast suite run is cheap
 EXPENSIVE = (
     f"{project_cfg.BENCHMARK_OUTPUT_DIR.relative_to(project_cfg.BASE_DIR).as_posix()}/",
     f"{(project_cfg.TEST_OUTPUT_DIR / 'probes').relative_to(project_cfg.BASE_DIR).as_posix()}/",
 )
 EXPENSIVE_KEEP, EXPENSIVE_DAYS = KEEP_BENCHMARK_RUNS, 90
 CHEAP_KEEP, CHEAP_DAYS = KEEP_TEST_RUNS, 7
-# a judgment case keeps its newest and second newest generation, so a regeneration replaces history
-#   instead of accumulating, and the pair on hand always includes the previous take for comparison
 JUDGMENT_KEEP = 2
-# a suite writes a run per invocation, so an area needs a ceiling of its own
 MAX_RUNS_PER_AREA = 20
-# a moved item stays recoverable for two days before the next cleanup deletes it
 TRASH_DAYS = 2
 
 
@@ -142,7 +147,10 @@ def _age_days(path: Path) -> int:
 
 
 def move_to_trash(paths: list[Path], stamp: str, dry_run: bool) -> int:
-    """Move each path under its `trash_dir()` folder, keeping its relative place. Return how many moved."""
+    """Move each path under its `trash_dir()` folder, keeping its relative place. Return how many moved.
+
+    a suite may be writing or removing a run while cleanup works
+    """
     moved = 0
     for path in paths:
         target = trash.trash_dir(stamp) / "cleanup" / path.relative_to(project_cfg.BASE_DIR)
@@ -153,7 +161,6 @@ def move_to_trash(paths: list[Path], stamp: str, dry_run: bool) -> int:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(path), str(target))
         except OSError:
-            # a suite may be writing or removing a run while cleanup works
             continue
         moved += 1
     return moved

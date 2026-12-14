@@ -9,6 +9,13 @@ one fact whatever it contains, so its inside is not counted.
 The same check also refuses a physical line carrying more than thirty AST nodes once f-string
 interpolations are excluded. Table-row f-strings are formatting, not logic, and counting their
 interpolated expressions is what got this measure rejected when it was first counted.
+
+the first nesting depth the rule refuses: root plus two inside it is the allowance
+
+AST nodes on one physical line outside f-string interpolations: past this the line is doing
+several things at once and named parts read better than the count
+
+a call or comprehension is one fact whatever it does inside. The rule is about the condition's own hooks
 """
 
 import ast
@@ -19,13 +26,9 @@ from scripts.review.reuse import MAX_REPORTED
 from scripts.review.sources import check_targets
 from scripts.shared.tables import render_table
 
-# the first nesting depth the rule refuses: root plus two inside it is the allowance
 MAX_DEPTH = 3
-# AST nodes on one physical line outside f-string interpolations: past this the line is doing
-# several things at once and named parts read better than the count
 MAX_LINE_NODES = 30
 CONDITIONS = ast.If | ast.While | ast.IfExp
-# a call or comprehension is one fact whatever it does inside. The rule is about the condition's own hooks
 OPAQUE = ast.Call | ast.Lambda | ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
 
 

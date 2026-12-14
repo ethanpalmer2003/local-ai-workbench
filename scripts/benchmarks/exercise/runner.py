@@ -178,7 +178,12 @@ def run_agent(
     max_tokens: int = 8192,
     min_context: int = contexts.REPO_WORK,
 ) -> dict[str, Any]:
-    """Run Pi until it stops or the clock expires. The copy is the only writable checkout."""
+    """Run Pi until it stops or the clock expires. The copy is the only writable checkout.
+
+    the agent is a whole process with no observable startup/load/inference boundary, which is the
+      case the shared cold-process contract exists for. It keeps one timing owner and still reports
+      elapsed seconds per case
+    """
     state_dir = workspace.home / "agent-state"
     served = served_context(base_url, model, api_key)
     if served is not None and served < min_context:
@@ -221,9 +226,6 @@ def run_agent(
                     process.wait(timeout=10)
         return code, timed_out
 
-    # the agent is a whole process with no observable startup/load/inference boundary, which is the
-    #   case the shared cold-process contract exists for. It keeps one timing owner and still reports
-    #   elapsed seconds per case
     (returncode, timed_out), timing = measure_cold_process(run)
     return {
         "seconds": round(float(timing["process_seconds"]), 1),
@@ -263,7 +265,10 @@ def grade_check(
     restore: dict[str, str] | None = None,
     test_paths: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    """Grade the finished copy: preserve the diff, restore hidden files, then run check and tests."""
+    """Grade the finished copy: preserve the diff, restore hidden files, then run check and tests.
+
+    restored files arrive after the diff is taken, so restoring a test file is not an agent edit
+    """
     changes = changed_paths(before, tree_manifest(workspace.root))
     changed_dir = output.artifacts / "changed"
     for relative in changes["added"] + changes["modified"]:
@@ -273,7 +278,6 @@ def grade_check(
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
     result: dict[str, Any] = {"changes": changes}
-    # restored files arrive after the diff is taken, so restoring a test file is not an agent edit
     for relative, content in (restore or {}).items():
         target = workspace.root / relative
         target.parent.mkdir(parents=True, exist_ok=True)

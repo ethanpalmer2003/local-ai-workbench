@@ -10,6 +10,11 @@ than a block worth extracting. That one decision removes 121 of 193 findings.
 
 A finding is a file pair plus how many blocks that pair shares, so a new block in a known pair still
 fails. `--update` accepts today's list into the baseline. Review it before doing that.
+
+the wrapper owns the pattern, so a moved install is a one-line change
+
+Python only, and tests excluded: workflow JSON repeats a node block by design, and a test fixture
+  repeats a setup shape by design. Neither is a copy anyone should extract
 """
 
 import argparse
@@ -25,12 +30,9 @@ from scripts.shared.section_output import emit_findings
 OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd"
 REPORT = OUTPUT_DIR / "jscpd-report.json"
 BASELINE = project_cfg.DUPLICATE_BASELINE
-# the wrapper owns the pattern, so a moved install is a one-line change
 EXE = project_cfg.BENCHMARK_TOOLS_DIR / "jscpd" / project_cfg.exe_name("jscpd")
 MIN_TOKENS = 40
 MIN_LINES = 3
-# Python only, and tests excluded: workflow JSON repeats a node block by design, and a test fixture
-#   repeats a setup shape by design. Neither is a copy anyone should extract
 TARGETS = ("scripts",)
 IGNORE = ",".join(
     (

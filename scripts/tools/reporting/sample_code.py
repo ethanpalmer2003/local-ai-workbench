@@ -37,7 +37,10 @@ def _defines(node: ast.stmt, name: str) -> bool:
 
 
 def build(module: Path, includes: list[tuple[Path, str]], title: str = "") -> str:
-    """The whole sample: an optional title line, the module, then one comment and block per owner."""
+    """The whole sample: an optional title line, the module, then one comment and block per owner.
+
+    a comment, so the sample stays valid Python even with a title for an attachment above it
+    """
     text = module.read_text(encoding="utf-8")
     grouped: dict[Path, list[tuple[str, str]]] = {}
     for path, name in includes:
@@ -48,7 +51,6 @@ def build(module: Path, includes: list[tuple[Path, str]], title: str = "") -> st
         header = f"# - {names} from {display_path(path)}, copied here for clarity."
         blocks.append(f"{header}\n" + "\n\n\n".join(source for _name, source in entries))
     body = "\n\n\n".join(blocks) + "\n"
-    # a comment, so the sample stays valid Python even with a title for an attachment above it
     return f"# {title}\n\n{body}" if title else body
 
 

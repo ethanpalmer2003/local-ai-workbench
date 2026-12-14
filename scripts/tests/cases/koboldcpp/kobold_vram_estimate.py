@@ -10,6 +10,13 @@
 - These are CALCULATIONS from file size + header metadata, except the compute
   allowance which is an ESTIMATE
 - Run from the repository root: python -m scripts.tests.cases.koboldcpp.kobold_vram_estimate
+
+audio.cpp has no LLM-style ctx. Breeze's model_spec (read from the GGUF)
+  defines session memory as graph_arena_mb=1024 MiB default + reference
+  cache. Generation is capped by max_tokens=1500 acoustic frames, not a
+  KV window
+
+graph_arena_mb default from model_spec
 """
 
 import json
@@ -25,27 +32,27 @@ from scripts.config.models.gguf_metadata import read_metadata
 from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
 
-# audio.cpp has no LLM-style ctx. Breeze's model_spec (read from the GGUF)
-#   defines session memory as graph_arena_mb=1024 MiB default + reference
-#   cache. Generation is capped by max_tokens=1500 acoustic frames, not a
-#   KV window
 AUDIOCPP_CTX_PLACEHOLDER = 0
-AUDIOCPP_COMPUTE_MIB = 1024.0  # graph_arena_mb default from model_spec
+AUDIOCPP_COMPUTE_MIB = 1024.0
 COMPUTE_ALLOWANCE_MIB = 400.0
 
 
 def kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float:
+    """GQA models expose head_count_kv. MHA models only have head_count.
+
+    SWA models (gemma family): most layers only cache the sliding window
+      gemma pattern is 5 SWA layers : 1 full-attention layer
+
+    K + V across all layers
+    """
     arch = str(meta.get("general.architecture", "llama"))
     layers = int(meta.get(f"{arch}.block_count", 0))
-    # GQA models expose head_count_kv. MHA models only have head_count
     kv_heads = int(meta.get(f"{arch}.attention.head_count_kv", meta.get(f"{arch}.attention.head_count", 0)) or 0)
     key_len = int(meta.get(f"{arch}.attention.key_length", 0))
     value_len = int(meta.get(f"{arch}.attention.value_length", 0))
     if not (layers and kv_heads and key_len and value_len):
         return 0.0
 
-    # SWA models (gemma family): most layers only cache the sliding window
-    #   gemma pattern is 5 SWA layers : 1 full-attention layer
     swa = int(meta.get(f"{arch}.attention.sliding_window", 0) or 0)
     if swa and swa < ctx:
         swa_layers = layers * 5 // 6
@@ -54,7 +61,6 @@ def kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> float
     else:
         tokens = layers * ctx
 
-    # K + V across all layers
     elems = tokens * kv_heads * (key_len + value_len)
     return elems * bytes_per_elem / (1024 * 1024)
 
@@ -116,13 +122,13 @@ def refresh_cache() -> None:
 
 
 def lookup(name: str) -> None:
+    """substring match wins over exact key so "chat-model"/"breeze" work."""
     cache = _cache_path()
     if not cache.is_file():
         print(f"[INFO] no cache at {cache}; run with --refresh first")
         return
     data: dict[str, Any] = json.loads(cache.read_text(encoding="utf-8"))
     models = cast(dict[str, dict[str, float]], data["models"])
-    # substring match wins over exact key so "chat-model"/"breeze" work
     hits = [k for k in models if name.lower() in k.lower()] or [k for k in models if k.lower() in name.lower()]
     if not hits:
         print(f"[INFO] '{name}' not in cache (updated {data['updated']})")

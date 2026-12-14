@@ -9,6 +9,10 @@
   patch keeps whatever the upstream file already contained
 - The pinned corpus quotes third-party transcript text verbatim, so its reference values are
   masked before scanning: the quoted sentences are data, not our prose
+
+character -> readable kind. Every one has a plain ASCII replacement
+
+every control character except tab, line feed and carriage return. A generic escape corrupts a word
 """
 
 import ast
@@ -21,7 +25,6 @@ from scripts.review.registries import text_files
 from scripts.shared import file_sets
 from scripts.shared.tables import render_table
 
-# character -> readable kind. Every one has a plain ASCII replacement
 BANNED = {
     "\u2014": "em-dash",
     "\u2013": "en-dash",
@@ -36,7 +39,6 @@ BANNED = {
     "\u202f": "narrow-no-break-space",
     "\u00ad": "soft-hyphen",
 }
-# every control character except tab, line feed and carriage return. A generic escape corrupts a word
 CONTROL = {
     **{chr(code): f"control-character U+{code:04X}" for code in range(0x00, 0x09)},
     "\u000b": "control-character U+000B",

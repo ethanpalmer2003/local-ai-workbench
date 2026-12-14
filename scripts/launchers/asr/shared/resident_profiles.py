@@ -93,6 +93,10 @@ def whisper_command(engine: str, port: int) -> list[str]:
 
 
 def profiles(port: int) -> dict[str, tuple[list[str], Path]]:
+    """Gemma audio measured 2.53 s against Qwen's 0.19 s and has its own capability row, so it is.
+
+    not re-measured here.
+    """
     result = {
         name: (build_server_command(name, port), model_cfg.path(ASR_FILE_PROFILES[name].models[0]))
         for name in ASR_FILE_PROFILES
@@ -108,8 +112,6 @@ def profiles(port: int) -> dict[str, tuple[list[str], Path]]:
     for key, engine in (("whispercpp-vulkan-fa", "vulkan-fa"), ("koboldcpp-whisper", "internal")):
         result[key] = (whisper_command(engine, port), whisper_model())
 
-    # Gemma audio measured 2.53 s against Qwen's 0.19 s and has its own capability row, so it is
-    #   not re-measured here
     for key, backend, settings in (("llamacpp-qwen-1.7b", qwen3_asr, cfg.QWEN3_ASR),):
         command = backend.command()
         command[command.index("--port") + 1] = str(port)

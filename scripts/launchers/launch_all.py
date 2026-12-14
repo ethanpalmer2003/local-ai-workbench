@@ -21,6 +21,10 @@ def service_launches(*, include_disabled: bool = False) -> dict[str, tuple[str, 
       for an on-demand action
     - In PROXY mode the proxy module owns the raw server (it spawns it
       internally). SERVER mode launches the raw binary directly.
+
+    sdcpp.main() owns the SDCPP_OUT_DIR decision (raw server vs
+      saving proxy)
+    Spawning the module keeps that decision in one place
     """
     services: dict[str, tuple[str, Callable[[], Any]]] = {}
 
@@ -40,9 +44,6 @@ def service_launches(*, include_disabled: bool = False) -> dict[str, tuple[str, 
 
     if cfg.SDCPP_SERVICE.enabled or include_disabled:
         if cfg.SDCPP_SERVICE.mode == cfg.ServiceMode.SERVER:
-            # sdcpp.main() owns the SDCPP_OUT_DIR decision (raw server vs
-            #   saving proxy)
-            # Spawning the module keeps that decision in one place
             services["sdcpp"] = (
                 "SdCpp Server",
                 lambda: launch_module("scripts.launchers.sdcpp.server", "SdCpp Server"),

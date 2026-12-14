@@ -3,6 +3,8 @@
 The label lives on disk and survives the session, so a normal launch of an `.exe` inside the
 workspace runs Low and cannot write Medium locations. Default is a read-only check. `--fix`
 restores Medium on the root and the executable-bearing subtrees.
+
+data/ holds model weights and needs no launch. The rest can carry executables
 """
 
 import argparse
@@ -12,7 +14,6 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.section_output import emit_findings
 
-# data/ holds model weights and needs no launch. The rest can carry executables
 SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")
 
 

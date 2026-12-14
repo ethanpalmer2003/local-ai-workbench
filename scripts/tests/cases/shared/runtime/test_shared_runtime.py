@@ -236,9 +236,9 @@ class ExitReportTests(unittest.TestCase):
         self.assertEqual(launch_util.describe_exit(1), "1")
 
     def test_a_crash_status_is_reported_with_its_name(self):
+        """the value Windows returns for an access violation, which is what a silent death leaves."""
         from scripts.launchers import launch_util
 
-        # the value Windows returns for an access violation, which is what a silent death leaves
         self.assertEqual(launch_util.describe_exit(0xC0000005), "0xC0000005 (3221225477, access violation)")
         self.assertEqual(launch_util.describe_exit(0xC0000006), "0xC0000006 (3221225478)")
 
@@ -257,12 +257,12 @@ class ExitReportTests(unittest.TestCase):
         self.assertIn("already exited: 0xC0000005", output.getvalue())
 
     def test_teardown_reports_a_process_it_had_to_stop(self):
+        """a status that came from our own kill must never read like a crash."""
         from scripts.launchers import launch_util
 
         process = process_fixtures.fake_process(pid=4242)
         with patch.object(launch_util, "kill_process_tree"), contextlib.redirect_stdout(io.StringIO()) as output:
             launch_util.stop_process(process, "llama.cpp server")
-        # a status that came from our own kill must never read like a crash
         self.assertIn("stopped by this run", output.getvalue())
 
     def test_an_interrupt_stops_through_the_shared_cleanup(self):
@@ -276,8 +276,12 @@ class ExitReportTests(unittest.TestCase):
         process.terminate.assert_not_called()
 
     def test_stop_process_kills_live_descendants(self):
-        # the one real-process test in this file: descendant cleanup is the behavior under test,
-        #   and a mock tree cannot prove a grandchild actually died
+        """the one real-process test in this file: descendant cleanup is the behavior under test.
+
+          and a mock tree cannot prove a grandchild actually died.
+
+        the scope covers stop_process too: its tree kill spawns taskkill, a real subprocess
+        """
         from scripts.launchers import launch_util
         from scripts.tests.shared.model_free import fixture_processes
 
@@ -288,7 +292,6 @@ class ExitReportTests(unittest.TestCase):
             "print(child.pid, flush=True)\n"
             "time.sleep(60)\n"
         )
-        # the scope covers stop_process too: its tree kill spawns taskkill, a real subprocess
         with fixture_processes():
             parent = subprocess.Popen([sys.executable, "-c", parent_code], stdout=subprocess.PIPE, text=True)
             try:

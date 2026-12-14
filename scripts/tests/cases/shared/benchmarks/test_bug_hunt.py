@@ -51,7 +51,7 @@ class BugHuntSandboxTests(unittest.TestCase):
                 self.assertIn("all checks passed", passed.stdout)
 
     def test_the_selection_table_names_every_bug_target(self):
-        # the selector cannot follow a path string into a copy, so it keeps a table instead. This holds it honest.
+        """the selector cannot follow a path string into a copy, so it keeps a table instead. This holds it honest."""
         self.assertEqual(scoped_selection.BUG_TARGET_PATHS, frozenset(bug.path for bug in BUGS.values()))
 
     def test_the_reported_error_is_the_exception_line_not_the_repro_source(self):

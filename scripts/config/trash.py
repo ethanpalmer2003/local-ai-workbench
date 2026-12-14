@@ -1,4 +1,7 @@
-"""Move a workspace path into a day folder under trash instead of deleting it."""
+"""Move a workspace path into a day folder under trash instead of deleting it.
+
+origin records live in one hidden folder per day, so entry listings and globs never see them
+"""
 
 import json
 import shutil
@@ -9,7 +12,6 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 
-# origin records live in one hidden folder per day, so entry listings and globs never see them
 ORIGIN_DIR = ".origins"
 
 
@@ -44,6 +46,7 @@ def read_origin(archived: Path) -> dict[str, Any] | None:
 
 
 def _write_origin(archived: Path, source: Path, root: Path, kind: str, reason: str) -> None:
+    """the bytes moved. Failing after that would hide where they are."""
     try:
         relative = source.relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
@@ -59,7 +62,6 @@ def _write_origin(archived: Path, source: Path, root: Path, kind: str, reason: s
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     except OSError as error:
-        # the bytes moved. Failing after that would hide where they are
         print(f"[WARN] archived {source.name} without an origin record: {error}")
 
 
@@ -69,6 +71,8 @@ def archive_path(path: Path, root: Path, reason: str = "") -> Path | None:
     Returns where it put the path, for a caller that may have to move it back. None when there was
     nothing to keep, because the path was absent or empty and is gone. `reason` is the one line a
     later reader sees in `trash_inventory`, so name what replaced it rather than restating the move.
+
+    an empty directory holds nothing worth keeping, so it is removed rather than archived
     """
     path = path.resolve()
     path.relative_to(root.resolve())
@@ -77,7 +81,6 @@ def archive_path(path: Path, root: Path, reason: str = "") -> Path | None:
     if not path.exists():
         return None
     if path.is_dir() and not any(path.iterdir()):
-        # an empty directory holds nothing worth keeping, so it is removed rather than archived
         path.rmdir()
         return None
     kind = "directory" if path.is_dir() else "file"

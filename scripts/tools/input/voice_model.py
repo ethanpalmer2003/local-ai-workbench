@@ -1,4 +1,9 @@
-"""Voice source settings, workspace paths, loading and duration bookkeeping."""
+"""Voice source settings, workspace paths, loading and duration bookkeeping.
+
+single source: launcher_config
+
+Audio files stream for minutes, so the bound is a stalled connection rather than total transfer time
+"""
 
 import contextlib
 import hashlib
@@ -17,13 +22,12 @@ import yaml
 from scripts.config import launcher_config as cfg
 from scripts.config import local_overlay
 
-DATA = Path(cfg.AUDIOCPP_INPUT_DIR)  # single source: launcher_config
+DATA = Path(cfg.AUDIOCPP_INPUT_DIR)
 
 PERSONAS = ["Default", "English", "ENG"]
 
 DEFAULT_DUR_TARGET = 30
 
-# Audio files stream for minutes, so the bound is a stalled connection rather than total transfer time
 DOWNLOAD_TIMEOUT = 60
 
 
@@ -179,11 +183,12 @@ def load_json(path: Path, default=None):
 
     `default` stays bare because the callers pass a dict for a cache and a list for the empty-transcript
     set, so a single annotation would widen the return type for every caller.
+
+    utf-8-sig: an editor may save a transcript cache with a BOM
     """
     if default is None:
         default = {}
     try:
-        # utf-8-sig: an editor may save a transcript cache with a BOM
         return json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return default
@@ -243,11 +248,13 @@ def roots(downloaded):
 
 
 def get_files(roots):
-    # a manual voice often arrives as mp3. Ffmpeg converts it like the other containers
+    """a manual voice often arrives as mp3. Ffmpeg converts it like the other containers.
+
+    "[old]" files are superseded versions of the same clip (same id, sometimes different text)
+    """
     for ext in ("*.ogg", "*.wav", "*.mp3"):
         files = [f for r in roots for f in r.rglob(ext)]
         if files:
-            # "[old]" files are superseded versions of the same clip (same id, sometimes different text)
             return [f for f in files if not f.stem.lower().startswith("[old]")]
     raise ValueError("No .ogg, .wav or .mp3 files found")
 

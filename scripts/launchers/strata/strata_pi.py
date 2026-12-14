@@ -82,15 +82,16 @@ def prepare_backend(connection: strata_connections.StrataConnection) -> strata_c
 def start_backend(
     connection: strata_connections.StrataConnection, log_file: Path | None = None
 ) -> subprocess.Popen[Any]:
+    """the config's own engine switches (WMMA, PREFILL_MMQ, ...) reach the engine.
 
+    the config's `gpu` is an ordinal. Hiding the iGPU makes the discrete card the only HIP device
+    """
     control = agent_clients.STRATA_SERVICE.control_dir
     python = control / "python" / project_cfg.exe_name("python")
     if not python.is_file():
         raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
-    # the config's own engine switches (WMMA, PREFILL_MMQ, ...) reach the engine
     engine_env = {str(key): str(value) for key, value in (connection.config.get("env") or {}).items()}
     if str(connection.config.get("backend", "")).lower() == "hip":
-        # the config's `gpu` is an ordinal. Hiding the iGPU makes the discrete card the only HIP device
         engine_env.setdefault("HIP_VISIBLE_DEVICES", str(gpu_selection.rocm_peer_index()))
     target_dir = project_cfg.component("strata").generated_dir / "configs"
     target_dir.mkdir(parents=True, exist_ok=True)

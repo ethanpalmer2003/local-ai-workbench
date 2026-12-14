@@ -211,6 +211,7 @@ class ModelCatalogTests(unittest.TestCase):
         fetch.assert_not_called()
 
     def test_ids_render_from_the_tracked_catalog_only(self):
+        """a caller that passes models must not smuggle an overlay label into the tracked file."""
         from scripts.config import local_overlay
         from scripts.config.models import catalog
 
@@ -231,7 +232,6 @@ class ModelCatalogTests(unittest.TestCase):
                     self.assertIn("llamacpp/overlay-fixture", {model.label for model in catalog.load_catalog()})
                     self.assertNotIn("overlay-fixture", catalog.render_ids())
                     self.assertNotIn("overlay-fixture", catalog.render_ids(catalog.load_catalog(overlay=False)))
-                    # a caller that passes models must not smuggle an overlay label into the tracked file
                     with self.assertRaisesRegex(ValueError, "overlay"):
                         catalog.write_ids(catalog.load_catalog())
             finally:

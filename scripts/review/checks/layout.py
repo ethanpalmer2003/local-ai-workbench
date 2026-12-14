@@ -1,4 +1,25 @@
-"""Check component ownership, install roots, root folders, folder naming and batch references."""
+"""Check component ownership, install roots, root folders, folder naming and batch references.
+
+the host refuses a file past 100 MiB, so this sits below it and leaves room to act
+
+root folders that hold runtime data or tool state live in scripts/review/local_state.py
+
+role trees apply to every folder inside them, not only their root
+
+test areas group by purpose rather than by component: media inputs, repository review, suite entry points
+
+names a future sweep must find stay specific, so the generic word is refused as an area
+
+every batch lives in the entry-point tree. These two wrappers sit beside the review guide that owns them
+
+every batch in the entry-point tree hands its run to the shared runner, which owns the venv path,
+  working directory, title, pause and exit code. These five start something the runner cannot:
+  the runner itself, the shared root check it calls, the environment it installs into, and ComfyUI's
+  own interpreter.
+
+every batch resolves its root through one check. The runner and the ComfyUI bootstrap already call
+  it, so a batch only needs to name the check when it skips both
+"""
 
 import ast
 import re
@@ -16,7 +37,6 @@ from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files, tracked_files
 from scripts.shared.section_output import emit_findings
 
-# the host refuses a file past 100 MiB, so this sits below it and leaves room to act
 LARGE_FILE_MIB = 50
 BYTES_PER_MIB = 1024 * 1024
 
@@ -130,7 +150,6 @@ ROOT_BATCHES = frozenset(
         "launch_strata_pi_agent.bat",
     }
 )
-# root folders that hold runtime data or tool state live in scripts/review/local_state.py
 
 OWNER_ROOTS = (
     project_cfg.CONFIG_DIR,
@@ -156,12 +175,14 @@ def _root_batch_issues(path: Path) -> list[str] | None:
 
 
 def _exempt_area(path: Path) -> bool:
-    # the cross-component registry is a config API, and root config notes are shared policy
+    """the cross-component registry is a config API, and root config notes are shared policy.
+
+    the review tree groups its checks by scope. The module is the owner, not a component
+    """
     if path.is_relative_to(project_cfg.CONFIG_DIR / "models"):
         return True
     if path.is_relative_to(project_cfg.CONFIG_DIR / "notes"):
         return True
-    # the review tree groups its checks by scope. The module is the owner, not a component
     if path.is_relative_to(project_cfg.SCRIPTS_DIR / "review"):
         return True
     launcher_root = project_cfg.SCRIPTS_DIR / "launchers"
@@ -169,19 +190,21 @@ def _exempt_area(path: Path) -> bool:
 
 
 def _owner_issue(path: Path) -> list[str]:
+    """repository tools group by purpose, like the review tree: the module is the owner, not a component.
+
+    routine batches may sit directly under an operation folder (flattened layout)
+    """
     for root in OWNER_ROOTS:
         if not path.is_relative_to(root):
             continue
         if root == project_cfg.SCRIPTS_DIR / "benchmarks":
             return []
-        # repository tools group by purpose, like the review tree: the module is the owner, not a component
         if root == project_cfg.SCRIPTS_DIR / "tools":
             return []
         parts = path.relative_to(root).parts
         if root == project_cfg.TEST_CASES_DIR and parts[0] in TEST_GROUPS:
             return []
         if len(parts) == 1:
-            # routine batches may sit directly under an operation folder (flattened layout)
             return []
         owner = "/".join(parts[:-1])
         registered = any(
@@ -219,7 +242,6 @@ PLACEMENT_SUFFIXES: dict[Path, frozenset[str]] = {
     project_cfg.BASE_DIR / ".agents": frozenset({".md"}),
 }
 
-# role trees apply to every folder inside them, not only their root
 PLACEMENT_ROOTS: dict[Path, frozenset[str]] = {
     project_cfg.CONFIG_DIR: frozenset(
         {".py", ".md", ".json", ".patch", ".jinja", ".ini", ".txt", ".ts", ".yaml", ".kcpps"}
@@ -263,9 +285,7 @@ def owner_issues(path: Path) -> list[str]:
 
 
 AREA_ROOTS = (project_cfg.TEST_CASES_DIR, project_cfg.SCRIPTS_DIR / "benchmarks")
-# test areas group by purpose rather than by component: media inputs, repository review, suite entry points
 TEST_GROUPS = {"media_inputs", "review", "suites", "probes"}
-# names a future sweep must find stay specific, so the generic word is refused as an area
 VAGUE_AREAS = {"llm", "media", "speech", "tts", "misc", "stuff", "temp", "utils", "data", "models", "tests"}
 VAGUE_ANYWHERE = {"misc", "stuff", "temp", "tmp", "utils", "other", "new", "old"}
 NAME_SKIP = {
@@ -295,10 +315,10 @@ NAMING_ROOTS = (
 
 
 def _folder_name_issues(folder: Path, root: Path, where: str, skills: bool) -> list[str]:
+    """Agent Skills requires lowercase letters, digits and hyphens."""
     issues = []
     if folder.name in VAGUE_ANYWHERE or (root in AREA_ROOTS and folder.name in VAGUE_AREAS):
         issues.append(f"Folder name states neither workload nor engine: {where}")
-    # Agent Skills requires lowercase letters, digits and hyphens
     pattern = r"[a-z0-9][a-z0-9-]*" if skills else r"[a-z][a-z0-9_]*"
     if not re.fullmatch(pattern, folder.name):
         issues.append(f"Folder name breaks the {pattern} convention: {where}")
@@ -384,7 +404,6 @@ def empty_shell_issues() -> list[str]:
     return issues
 
 
-# every batch lives in the entry-point tree. These two wrappers sit beside the review guide that owns them
 BATCH_WRAPPERS = ("scripts/review/check_repo.bat", "scripts/review/format_py.bat")
 
 
@@ -400,10 +419,6 @@ def batch_placement_issues() -> list[str]:
     return issues
 
 
-# every batch in the entry-point tree hands its run to the shared runner, which owns the venv path,
-#   working directory, title, pause and exit code. These five start something the runner cannot:
-#   the runner itself, the shared root check it calls, the environment it installs into, and ComfyUI's
-#   own interpreter.
 BATCH_RUNS_ALONE = frozenset(
     {
         "bat/_run.bat",
@@ -418,8 +433,6 @@ BATCH_RUNS_ALONE = frozenset(
 RUNNER_CALL = re.compile(r'call\s+"%~dp0[^"]*_run\.bat"', re.IGNORECASE)
 VENV_PYTHON = re.compile(r"\.venv[\\/](?:Scripts[\\/]python\.exe|bin[\\/]python)", re.IGNORECASE)
 COMMENT_LINE = re.compile(r"^\s*(?:rem\b|::)", re.IGNORECASE)
-# every batch resolves its root through one check. The runner and the ComfyUI bootstrap already call
-#   it, so a batch only needs to name the check when it skips both
 ROOT_CHECK_OWNER = "bat/_root.bat"
 ROOT_CHECK_CALL = re.compile(r"_root\.bat", re.IGNORECASE)
 REACHES_ROOT_CHECK = re.compile(r"_run\.bat|comfyui_bootstrap\.bat", re.IGNORECASE)
@@ -531,13 +544,14 @@ def trash_path_issues() -> list[str]:
 
     A second module that joins a `trash` segment can delete or prune what the owner decides to keep. Both
     owners then need the same edit, and the one nobody remembers is the one that loses data.
+
+    a fixture builds its own `trash` folder inside a temporary root, which is not this workspace's
     """
     issues: list[str] = []
     for path in maintained_files():
         if path.suffix != ".py":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        # a fixture builds its own `trash` folder inside a temporary root, which is not this workspace's
         if relative == TRASH_OWNER or relative.startswith("scripts/tests/"):
             continue
         try:

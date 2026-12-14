@@ -143,6 +143,7 @@ class Sessions:
             return self._push(self.turns, body)
 
     def route(self, handler, method: str, path: str, engine: cfg.AsrStartupEngine | None) -> bool:
+        """Browsers must use this gateway's origin. Never let another website start a native helper."""
         if not path.startswith("/asr/live/"):
             return False
         if engine is None:
@@ -153,7 +154,6 @@ class Sessions:
                 handler, 400, "This recognizer does not have automatic turns; POST is required", "invalid_request_error"
             )
             return True
-        # Browsers must use this gateway's origin. Never let another website start a native helper.
         if not same_workspace_origin(handler.headers.get("Origin"), handler.headers.get("Host")):
             send_json_error(handler, 403, "Use the practice page on this server", "invalid_request_error")
             return True

@@ -3,6 +3,10 @@
 The default pass is instant: it lists every top-level tree plus the large sub-trees and asks git which ones it
 ignores, which is the same answer the guard derives from `.gitignore` and `scripts/.gitignore`. `--measure`
 adds sizes and file counts from the inventory's one-pass walk, so both tools report the same figures.
+
+sub-trees a single top-level row would hide
+
+below this a tree costs a scan nothing, so leaving it uncovered is not a finding
 """
 
 import argparse
@@ -12,19 +16,19 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review.audit import inventory_code
 
-# sub-trees a single top-level row would hide
 LARGE_SUBTREES = project_cfg.EVIDENCE_TREES
-# below this a tree costs a scan nothing, so leaving it uncovered is not a finding
 EXPENSIVE_BYTES = 500_000_000
 EXPENSIVE_FILES = 20_000
 
 
 def ignored(paths: list[Path]) -> set[Path]:
-    """Ask git which of these paths it ignores, in one call."""
+    """Ask git which of these paths it ignores, in one call.
+
+    NUL separators, because text-mode input would turn LF into CRLF and change every path
+    """
     if not paths:
         return set()
     relative = [str(path.relative_to(project_cfg.BASE_DIR)).replace("\\", "/") for path in paths]
-    # NUL separators, because text-mode input would turn LF into CRLF and change every path
     result = subprocess.run(
         ["git", "-C", str(project_cfg.BASE_DIR), "check-ignore", "--stdin", "-z"],
         input=("\0".join(relative) + "\0").encode(),
@@ -41,7 +45,10 @@ def measure(root: Path) -> tuple[int, int]:
 
 
 def main(arguments: list[str] | None = None) -> int:
-    """Print one row per tree: whether git ignores it always, sizes when asked. Exit 1 on a large unignored tree."""
+    """Print one row per tree: whether git ignores it always, sizes when asked. Exit 1 on a large unignored tree.
+
+    `scripts` itself is tracked, but three ignored run trees sit inside it, so it is covered
+    """
     parser = argparse.ArgumentParser(description="List local trees and check their exclusions.")
     parser.add_argument("--measure", action="store_true", help="add sizes and file counts, which takes a pass")
     options = parser.parse_args(arguments)
@@ -49,7 +56,6 @@ def main(arguments: list[str] | None = None) -> int:
     ignored_paths = ignored(roots)
     status = 0
     for root in sorted(roots):
-        # `scripts` itself is tracked, but three ignored run trees sit inside it, so it is covered
         covered = root in ignored_paths or any(
             (project_cfg.BASE_DIR / item).is_relative_to(root) for item in LARGE_SUBTREES
         )

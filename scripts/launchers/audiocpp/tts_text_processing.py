@@ -44,7 +44,10 @@ tone_state = ToneState()
 
 
 def apply_breeze_tone(payload: dict[str, object]) -> None:
-    """Explicit client instruction > current tag > last tag > enabled default."""
+    """Explicit client instruction > current tag > last tag > enabled default.
+
+    An empty instruction prevents backend defaults from re-enabling a disabled tone.
+    """
     forwarded_tag = payload.pop("_tone_tag", None)
     text = payload.get("input")
     if not isinstance(text, str):
@@ -66,7 +69,6 @@ def apply_breeze_tone(payload: dict[str, object]) -> None:
         inherited = None
     if options.get("instruction") is None:
         instruction = inherited or tones.default_instruction or None
-        # An empty instruction prevents backend defaults from re-enabling a disabled tone.
         options["instruction"] = instruction or ""
     if options.get("guidance_scale") is None:
         options["guidance_scale"] = tones.guidance_scale
@@ -74,26 +76,37 @@ def apply_breeze_tone(payload: dict[str, object]) -> None:
 
 
 class BreezeParenMode(str, Enum):
-    STRIP = "strip"  # non-vocal parentheticals removed entirely
-    UNWRAP = "unwrap"  # non-vocal parentheticals lose their parens, text kept
-    KEEP = "keep"  # parentheticals untouched
+    """non-vocal parentheticals removed entirely.
+
+    non-vocal parentheticals lose their parens, text kept
+
+    parentheticals untouched
+    """
+
+    STRIP = "strip"
+    UNWRAP = "unwrap"
+    KEEP = "keep"
 
 
 @dataclass
 class BreezeVocalEventSettings:
+    """what happens to parentheticals that aren't known vocal events.
+
+    parenthetical containing a vocal event plus extra words is reduced to
+    the bare event
+    "(giggle softly)" -> "(giggle)"
+    "(giggles)" -> "(giggle)"
+    applies in all parentheticals modes
+
+    parentheticals kept in the spoken text (Breeze vocal events), from the vendor's tag table
+    """
+
     enabled: bool = True
 
-    # what happens to parentheticals that aren't known vocal events
     parentheticals: BreezeParenMode = BreezeParenMode.UNWRAP
 
-    # parenthetical containing a vocal event plus extra words is reduced to
-    # the bare event
-    # "(giggle softly)" -> "(giggle)"
-    # "(giggles)" -> "(giggle)"
-    # applies in all parentheticals modes
     trim_vocal_events: bool = True
 
-    # parentheticals kept in the spoken text (Breeze vocal events), from the vendor's tag table
     allowed_vocal_events: frozenset[str] = field(default_factory=tts_events.tags)
 
 
@@ -106,12 +119,13 @@ def _vendor_vocal_event(content: str) -> str | None:
     - a known event, singular or plural: "giggle" and "giggles" both become "(giggles)"
     - one plus extra words: "giggle softly" and "giggles softly" also become "(giggles)"
     - None when no event fills the parenthetical, so the caller's parenthetical rule decides
+
+    longest event first, so "clears throat softly" prefers "clears throat" over a partial "clears"
     """
     normalized = content.strip().lower()
     events = tts_events.tag_map()
     if f"({normalized})" in events:
         return events[f"({normalized})"]
-    # longest event first, so "clears throat softly" prefers "clears throat" over a partial "clears"
     for spelling in sorted(events, key=len, reverse=True):
         base = spelling.strip("()")
         if normalized.startswith(base + " ") or normalized.startswith(base + "s "):

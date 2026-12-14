@@ -1,4 +1,9 @@
-"""Domain-neutral benchmark lifecycle: setup and warmup never enter request timing."""
+"""Domain-neutral benchmark lifecycle: setup and warmup never enter request timing.
+
+a benchmark is minutes of resident work, so consent asks before one starts whatever its repetitions
+
+One timing owner for every domain. Adapters must not estimate/subtract hidden loading costs.
+"""
 
 import math
 import statistics
@@ -9,9 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, TypedDict, TypeVar
 
 T = TypeVar("T")
-# a benchmark is minutes of resident work, so consent asks before one starts whatever its repetitions
 BENCHMARK_SECONDS = 900
-# One timing owner for every domain. Adapters must not estimate/subtract hidden loading costs.
 
 
 class PhaseRecord(TypedDict):
@@ -300,13 +303,15 @@ class BenchmarkLifecycle:
 
 
 def summarize_requests(rows: Sequence[RequestRow]) -> RequestSummary:
-    """Pool completed resident requests. Rows may come from a report, so each is checked, not trusted."""
+    """Pool completed resident requests. Rows may come from a report, so each is checked, not trusted.
+
+    bool is an int, and a flag is not a duration
+    """
     eligible: list[float] = []
     for row in rows:
         seconds = row.get("request_seconds")
         if row.get("timing_scope") != "resident_request" or row.get("status") != "completed":
             continue
-        # bool is an int, and a flag is not a duration
         if isinstance(seconds, bool) or not isinstance(seconds, int | float):
             continue
         if math.isfinite(seconds) and seconds >= 0:
@@ -322,8 +327,10 @@ def summarize_requests(rows: Sequence[RequestRow]) -> RequestSummary:
 
 
 def summarize_report(value: object) -> RequestSummary:
-    """Collect lifecycle records once. Never promote arbitrary elapsed-time fields."""
-    # rows come from a report on disk, so the record shape is trusted, not validated
+    """Collect lifecycle records once. Never promote arbitrary elapsed-time fields.
+
+    rows come from a report on disk, so the record shape is trusted, not validated
+    """
     rows: list[RequestRecord | dict[str, Any]] = []
 
     def visit(item: object) -> None:

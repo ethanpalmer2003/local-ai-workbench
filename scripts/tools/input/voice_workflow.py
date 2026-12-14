@@ -192,6 +192,8 @@ def ensure_sources(config: VoiceConfig, workspace: VoiceWorkspace) -> Path:
 
     - if there's no source audio yet and a url is configured, fetch the zip and extract it into a subfolder named
     after the zip, same as a manual extract.
+
+    the unpacked tree is the source. Source.json pins the archive bytes, so the download is not kept
     """
     directory = workspace.directory
     generated = workspace.generated
@@ -213,7 +215,6 @@ def ensure_sources(config: VoiceConfig, workspace: VoiceWorkspace) -> Path:
     with zipfile.ZipFile(workspace.archive) as z:
         z.extractall(target)
     record_source(config, workspace)
-    # the unpacked tree is the source. Source.json pins the archive bytes, so the download is not kept
     workspace.archive.unlink(missing_ok=True)
     return directory
 
@@ -260,6 +261,10 @@ class VoiceInventory:
 def prepare_sources(
     workspace: VoiceWorkspace, config: VoiceConfig, preferred: str, fallback: str | None
 ) -> VoiceInventory:
+    """only longestAudio actually ranks by duration. Precompute durations just for it.
+
+    (longestText ranks by transcript length).
+    """
     directory = workspace.directory
     cache = workspace.cache
     durations_path = workspace.durations
@@ -274,8 +279,6 @@ def prepare_sources(
     files = voice_files(roots_, excluded, workspace.generated)
     durations = load_durations(durations_path)
 
-    # only longestAudio actually ranks by duration. Precompute durations just for it
-    #   (longestText ranks by transcript length)
     if "longestAudio" in (preferred, fallback):
         print("[INFO] Computing durations for duration-based selection...")
         for f in files:
@@ -303,6 +306,11 @@ def prepare(
     duration_target: DurationTarget | None = None,
     top_n: int = 0,
 ) -> PreparationResult:
+    """Transcribe only what the selection needs: untranscribed clips picked by the longestAudio.
+
+    fallback. Then reselect, so longestText re-ranks with the new transcripts and the fallback
+    pulls in the next-longest untranscribed clip if still short. Stops when nothing is left to do.
+    """
     config = VOICE_CONFIGS[char]
     count = config.count if count is None else count
     if config.superseded_by:
@@ -346,9 +354,6 @@ def prepare(
 
     transcribed = top_done
     if do_transcribe:
-        # Transcribe only what the selection needs: untranscribed clips picked by the longestAudio
-        # fallback. Then reselect, so longestText re-ranks with the new transcripts and the fallback
-        # pulls in the next-longest untranscribed clip if still short. Stops when nothing is left to do.
         tried = set()
         while True:
             todo = [f for f in selection.files if not mapping.get(audio_id(f), "").strip() and audio_id(f) not in tried]
@@ -393,19 +398,21 @@ def prepare(
 
 
 def duration_targets_for_args(args):
+    """explicit --count with no duration flag: old count-based single file.
+
+    no options at all: build both defaults
+    """
     if args.min_duration is not None:
         return [DurationTarget(args.min_duration, "min")]
     if args.max_duration is not None:
         return [DurationTarget(args.max_duration, "max")]
     if args.count is not None:
-        return [None]  # explicit --count with no duration flag: old count-based single file
-    return [
-        DurationTarget(DEFAULT_DUR_TARGET, "min"),
-        DurationTarget(DEFAULT_DUR_TARGET, "max"),
-    ]  # no options at all: build both defaults
+        return [None]
+    return [DurationTarget(DEFAULT_DUR_TARGET, "min"), DurationTarget(DEFAULT_DUR_TARGET, "max")]
 
 
 def print_summary(results: list[PreparationResult]) -> None:
+    """numeric columns are right-aligned."""
     headers = ("Voice", "Variant", "Status", "Clips", "Method", "Transcribed", "Length")
     rows = []
     for r in results:
@@ -415,7 +422,6 @@ def print_summary(results: list[PreparationResult]) -> None:
         rows.append((name, variant, r.status, str(r.selected), r.method, str(r.transcribed), length))
 
     widths = [max(len(h), *(len(row[i]) for row in rows)) if rows else len(h) for i, h in enumerate(headers)]
-    # numeric columns are right-aligned
     right = {3, 5, 6}
 
     def fmt(row):
@@ -654,12 +660,13 @@ def _transcript_map(raw, files) -> dict[str, str]:
 
 
 def _validation_status(row) -> str:
+    """auto-fixed the next time the voice is run."""
     if row["orphans"] or row["dup_ids"]:
         return "ISSUES"
     if row["files"] and row["with_text"] == 0:
         return "NO TRANSCRIPTS"
     if row["legacy_keys"] or row["underscores"]:
-        return "NEEDS CLEANUP"  # auto-fixed the next time the voice is run
+        return "NEEDS CLEANUP"
     return "OK"
 
 

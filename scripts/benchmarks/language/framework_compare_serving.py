@@ -1,4 +1,11 @@
-"""Starting, probing and stopping a backend for the framework comparison."""
+"""Starting, probing and stopping a backend for the framework comparison.
+
+"whisper" is the practice stack with its other installed recogniser, kept as a third arm
+
+Lemonade names these by its own catalog: kokoro-v1 for speech, whisper.cpp models for recognition
+
+--- SERVING ---
+"""
 
 import socket
 import threading
@@ -25,9 +32,7 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.wait import http_ready, wait_ready
 
-# "whisper" is the practice stack with its other installed recogniser, kept as a third arm
 ALTERNATE_ENGINE = cfg.AsrStartupEngine.WHISPER_VULKAN
-# Lemonade names these by its own catalog: kokoro-v1 for speech, whisper.cpp models for recognition
 LEMONADE_TTS_MODEL = "kokoro-v1"
 LEMONADE_ASR_MODEL = "Whisper-Large-v3-Turbo"
 
@@ -52,9 +57,6 @@ class Options:
     tokens: int
     requests_count: int
     clips: int
-
-
-# --- SERVING ---
 
 
 def _free_port() -> int:
@@ -91,11 +93,12 @@ def _gateway_thread(
     """Run the practice gateway in-process. It fronts AudioCpp speech and the profile's recogniser."""
 
     def run_gateway() -> None:
+        """a thread cannot raise into the caller."""
         try:
             asr_gateway.run_proxy(
                 engine, "127.0.0.1", port, None, audiocpp_asr.url(), lambda value: box.update(gateway=value)
             )
-        except Exception as error:  # a thread cannot raise into the caller
+        except Exception as error:
             errors.append(str(error))
 
     thread = threading.Thread(target=run_gateway, daemon=True)
@@ -117,7 +120,13 @@ def _await_gateway(base: str, errors: list[str]) -> None:
 def _serve_practice(
     weights: Path, run: RunPaths, recogniser_engine: cfg.AsrStartupEngine | None = None
 ) -> Iterator[Served]:
-    """llama.cpp chat plus the AudioCpp speech/gateway pair of the language profile."""
+    """llama.cpp chat plus the AudioCpp speech/gateway pair of the language profile.
+
+    The launcher path merges the console instead of wrapping it in PowerShell, which
+      would strip the quotes out of the JSON-valued server arguments
+
+    The profile's recogniser is its own backend. AudioCpp still provides the speech leg
+    """
     errors: list[str] = []
     box: dict[str, Any] = {}
     chat = speech = recogniser = thread = None
@@ -129,8 +138,6 @@ def _serve_practice(
         patch.object(cfg, "AUDIOCPP_VAD", replace(cfg.AUDIOCPP_VAD, server_port=speech_port)),
     ):
         try:
-            # The launcher path merges the console instead of wrapping it in PowerShell, which
-            #   would strip the quotes out of the JSON-valued server arguments
             chat = native.start_server(
                 command,
                 (Path(command[0]), weights),
@@ -142,7 +149,6 @@ def _serve_practice(
                 component_key="llamacpp",
             )
             speech = audiocpp_asr.start(speech_port)
-            # The profile's recogniser is its own backend. AudioCpp still provides the speech leg
             if engine is not cfg.AsrStartupEngine.AUDIOCPP:
                 recogniser = selector.backend(engine).start()
             base = f"http://127.0.0.1:{gateway_port}"
@@ -217,7 +223,11 @@ def _lemonade_chat_model(catalog: dict[str, Any], weights: Path) -> str:
 
 @contextmanager
 def _serve_lemonade(weights: Path, run: RunPaths) -> Iterator[Served]:
-    """Lemonade's own server on this run's weights. It answers chat, speech and recognition."""
+    """Lemonade's own server on this run's weights. It answers chat, speech and recognition.
+
+    Ask for the load here: the alternative is Lemonade's own 600 s wait inside the
+      first chat request, where nothing of ours can see it stall
+    """
     models_dir = weights.parent
     port = _free_port()
     with lemonade.run_config(models_dir, port):
@@ -226,8 +236,6 @@ def _serve_lemonade(weights: Path, run: RunPaths) -> Iterator[Served]:
         try:
             catalog = _lemonade_catalog(base)
             model = _lemonade_chat_model(catalog, weights)
-            # Ask for the load here: the alternative is Lemonade's own 600 s wait inside the
-            #   first chat request, where nothing of ours can see it stall
             loaded = lemonade.load(model, port)
             yield Served(
                 backend="lemonade",

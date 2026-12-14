@@ -5,6 +5,7 @@ from scripts.config import project_config as project_cfg
 
 
 def load_tasks() -> tuple[CodingTask, ...]:
+    """optional reference triggers LittleCoder's research classifier on this offline task."""
     root = project_cfg.BENCHMARK_TOOLS_DIR / "aider-polyglot/python/exercises/practice"
     tasks = []
     for name in ("wordy", "transpose", "phone-number", "proverb", "grade-school"):
@@ -16,7 +17,6 @@ def load_tasks() -> tuple[CodingTask, ...]:
         }
         instructions = (folder / ".docs/instructions.md").read_text(encoding="utf-8")
         if name == "transpose":
-            # optional reference triggers LittleCoder's research classifier on this offline task
             instructions = instructions.replace("See [transpose][].", "").replace(
                 "[transpose]: https://en.wikipedia.org/wiki/Transpose", ""
             )

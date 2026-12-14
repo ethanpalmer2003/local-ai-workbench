@@ -27,10 +27,11 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(cfg.tts_class_for(cfg.SUPERTONIC_MODEL).value, "fast-multilingual")
 
     def test_practice_languages_are_listed_first(self):
+        """the model's own order takes over after the targets."""
         rows = practice_models.language_profiles()
         self.assertEqual([row["code"] for row in rows[:5]], list(cfg.PRACTICE_LANGUAGES))
         self.assertEqual(len(rows), 31)
-        self.assertEqual(rows[5]["code"], "ko")  # the model's own order takes over after the targets
+        self.assertEqual(rows[5]["code"], "ko")
 
     def test_existing_session_is_not_replaced(self):
         with (

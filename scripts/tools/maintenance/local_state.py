@@ -2,6 +2,10 @@
 
 The content gate reads tracked files only. These rules read this machine, so they run by hand with
 `python -m scripts.review --local` instead of in a commit hook.
+
+root folders that hold runtime data or tool state rather than tracked files. Tool caches live under
+  runs/state/cache instead, so a .pytest_cache or .ruff_cache here is a finding. graphify-out is the
+  junction the graph plugin's MCP server needs at its canonical path
 """
 
 from pathlib import Path
@@ -12,9 +16,6 @@ from scripts.shared.section_output import emit_findings
 
 REPORT_LIMIT = 60
 
-# root folders that hold runtime data or tool state rather than tracked files. Tool caches live under
-#   runs/state/cache instead, so a .pytest_cache or .ruff_cache here is a finding. graphify-out is the
-#   junction the graph plugin's MCP server needs at its canonical path
 RUNTIME_ROOTS = {
     "data",
     "frameworks",

@@ -20,20 +20,22 @@ def _graph(edges: dict[str, tuple[str, ...]]) -> graph_api.ImportGraph:
 
 class TestSelection(unittest.TestCase):
     def setUp(self) -> None:
-        # the selector reads upstream copies in one batch. These tests judge the walk, not git
+        """the selector reads upstream copies in one batch. These tests judge the walk, not git."""
         patcher = patch.object(code_changes, "upstream_texts", return_value={})
         patcher.start()
         self.addCleanup(patcher.stop)
 
     def test_a_module_name_maps_files_and_packages(self):
+        """runtime state lives at the repository root now, so it is not a module path.
+
+        a data or template file under scripts/ is not a module, so it is an unmodelled path
+        """
         cases = (
             ("scripts/tools/maintenance/model_admin.py", "scripts.tools.maintenance.model_admin"),
             ("scripts/tools/__init__.py", "scripts.tools"),
             ("notes/TODO.md", None),
             ("README.md", None),
-            # runtime state lives at the repository root now, so it is not a module path
             ("runs/state/logs/a.py", None),
-            # a data or template file under scripts/ is not a module, so it is an unmodelled path
             ("scripts/config/models/catalog.json", None),
             ("scripts/benchmarks/README.md", None),
             ("scripts/config/llamacpp/chat_template.jinja", None),
@@ -68,6 +70,7 @@ class TestSelection(unittest.TestCase):
         self.assertIsNone(graph_api._from_import_target(node, "scripts.pkg", False))
 
     def test_a_submodule_depends_on_the_known_parent_packages(self):
+        """`scripts/__init__.py` names no module, so `scripts` itself never becomes a parent package."""
         listing = "scripts/__init__.py\nscripts/pkg/__init__.py\nscripts/pkg/module.py\n"
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
@@ -77,7 +80,6 @@ class TestSelection(unittest.TestCase):
                 path.write_text("", encoding="utf-8")
             with patch.object(graph_api, "git_text", return_value=listing):
                 edges = graph_api.import_graph(root)
-        # `scripts/__init__.py` names no module, so `scripts` itself never becomes a parent package
         self.assertEqual(set(edges.successors("scripts.pkg.module")), {"scripts.pkg"})
 
     def test_an_unparsable_file_has_no_tree(self):
@@ -210,8 +212,8 @@ class TestSelection(unittest.TestCase):
                 self.assertIn("manifest change", chosen.reason)
 
     def test_a_lock_config_or_package_init_runs_no_class(self):
+        """the package init is a code change here, so the reason is the missing module, not the tree."""
         for path in ("pyproject.toml", "uv.lock", "scripts/__init__.py"):
-            # the package init is a code change here, so the reason is the missing module, not the tree
             with self.subTest(path=path), patch.object(code_changes, "_code_changed_since_upstream", return_value=True):
                 chosen = scoped_selection.select_test_classes((TestSelection,), change_set=[path])
                 self.assertEqual(chosen.kept, ())
@@ -296,6 +298,7 @@ class TestSelection(unittest.TestCase):
         )
 
     def test_unchanged_code_is_read_from_upstream(self):
+        """a path git cannot answer for is a real change, so a missing copy never hides the edit."""
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "scripts").mkdir()
@@ -305,7 +308,6 @@ class TestSelection(unittest.TestCase):
             self.assertFalse(code_changes._code_changed_since_upstream("scripts/run.py", previous, root))
             target.write_text('"""New docstring."""\nVALUE = 2\n', encoding="utf-8")
             self.assertTrue(code_changes._code_changed_since_upstream("scripts/run.py", previous, root))
-            # a path git cannot answer for is a real change, so a missing copy never hides the edit
             self.assertTrue(code_changes._code_changed_since_upstream("scripts/run.py", None, root))
 
     def test_a_python_change_beside_a_document_still_scopes(self):
@@ -424,7 +426,7 @@ class TestSelection(unittest.TestCase):
             self.assertNotIn(group.__module__, reach, group.__name__)
 
     def test_a_batch_edit_selects_the_launcher_wiring_test(self):
-        # a class standing in for that module, because importing it here would add an edge to the graph
+        """a class standing in for that module, because importing it here would add an edge to the graph."""
         target = type("BatLauncherWiring", (unittest.TestCase,), {"__module__": scoped_selection.BATCH_LAUNCHER_TEST})
         with patch.object(
             scoped_selection, "import_graph", return_value=_graph({scoped_selection.BATCH_LAUNCHER_TEST: ()})
@@ -450,7 +452,7 @@ class TestSelection(unittest.TestCase):
         self.assertIn("batch edit runs the launcher test", chosen.reason)
 
     def test_a_bug_target_edit_selects_the_bug_hunt_test(self):
-        # a class standing in for that module, because importing it here would add an edge to the graph
+        """a class standing in for that module, because importing it here would add an edge to the graph."""
         target = type("BugHunt", (unittest.TestCase,), {"__module__": scoped_selection.BUG_HUNT_TEST})
         with (
             patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
@@ -461,7 +463,7 @@ class TestSelection(unittest.TestCase):
         self.assertIn("bug target change runs the bug-hunt test", chosen.reason)
 
     def test_an_entry_edit_selects_the_entry_help_test(self):
-        # a class standing in for that module, because importing it here would add an edge to the graph
+        """a class standing in for that module, because importing it here would add an edge to the graph."""
         target = type("EntryHelp", (unittest.TestCase,), {"__module__": scoped_selection.ENTRY_HELP_TEST})
         with (
             patch.object(code_changes, "_code_changed_since_upstream", return_value=True),

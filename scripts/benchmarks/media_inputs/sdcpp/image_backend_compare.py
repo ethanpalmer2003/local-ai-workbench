@@ -26,7 +26,10 @@ PROMPT = backend_compare.PROMPT
 
 
 def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
-    """The shared defaults as a workspace image request, so all three arms sample identically."""
+    """The shared defaults as a workspace image request, so all three arms sample identically.
+
+    sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
+    """
     defaults = cfg.SDCPP_REQUEST_DEFAULTS
     sampler = str(defaults["sampler_name"])
     return {
@@ -37,7 +40,6 @@ def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
         "steps": defaults["steps"],
         "cfg_scale": defaults["cfg_scale"],
         "seed": seed,
-        # sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
         "sampler_name": {"euler_a": "euler_ancestral"}.get(sampler, sampler),
     }
 

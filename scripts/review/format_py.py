@@ -20,6 +20,12 @@ def python_targets(all_files: bool) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """ruff exits non-zero only for a syntax error or an unwritable file. A pre-commit run never sees.
+
+      "files were modified" from it, because pre-commit re-stages a file a hook rewrote.
+
+    ruff names each rewritten file, which is the one signal that work was applied on the way to a commit
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="format every tracked Python file, not just the change")
     args = parser.parse_args(argv)
@@ -39,13 +45,10 @@ def main(argv: list[str] | None = None) -> int:
         text=True,
     )
     sys.stdout.write(completed.stdout)
-    # ruff exits non-zero only for a syntax error or an unwritable file. A pre-commit run never sees
-    #   "files were modified" from it, because pre-commit re-stages a file a hook rewrote
     if completed.returncode:
         sys.stderr.write(completed.stderr or "")
         print("[FAIL] ruff format failed (see above)", flush=True)
         return completed.returncode
-    # ruff names each rewritten file, which is the one signal that work was applied on the way to a commit
     rewritten = [line.strip() for line in completed.stdout.splitlines() if "reformatted" in line]
     if rewritten:
         print("[FORMAT] Stage the files again before committing", flush=True)

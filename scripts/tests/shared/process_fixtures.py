@@ -1,11 +1,13 @@
-"""Model-free Popen fixtures with explicit state and inspectable mock calls."""
+"""Model-free Popen fixtures with explicit state and inspectable mock calls.
+
+Add reusable lifecycle behavior here. Individual tests retain scenario assertions.
+"""
 
 import subprocess
 from collections.abc import Sequence
 from unittest.mock import MagicMock
 
 _POPEN_SPEC = subprocess.Popen
-# Add reusable lifecycle behavior here. Individual tests retain scenario assertions.
 
 
 def fake_process(*, pid: int = 12345, running: bool = True, exit_code: int = 0, wait_timeouts: int = 0) -> MagicMock:

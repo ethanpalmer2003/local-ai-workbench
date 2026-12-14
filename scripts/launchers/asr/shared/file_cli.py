@@ -59,10 +59,10 @@ def build_command(
 
 
 def environment(profile: FileAsrProfile, mode: str | None = None) -> dict[str, str]:
+    """Keep native auto-fetch caches inside canonical model storage, even for explicit future flags."""
     env = os.environ.copy()
     folder = (profile.mode_executables or {}).get(mode or profile.default_mode, profile.executable).parent
     env["PATH"] = os.pathsep.join((str(folder), str(folder.parent / "lib"), env.get("PATH", "")))
-    # Keep native auto-fetch caches inside canonical model storage, even for explicit future flags.
     env["NEMO_SPEECH_MODEL_DIR"] = str(project_cfg.component("asr/nemo-speechcpp").models_dir)
     env["SPEECH_MODEL_DIR"] = str(project_cfg.component("asr/speechcpp").models_dir)
     env.update(profile.environment_overrides)

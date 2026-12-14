@@ -1,4 +1,7 @@
-"""Update framework categories. Check every selected tool before applying changes."""
+"""Update framework categories. Check every selected tool before applying changes.
+
+a check plus the installs it decides on is minutes of network and unpacking
+"""
 
 import argparse
 import re
@@ -14,7 +17,6 @@ from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.coding_agent.pi import packages as pi_packages
 from scripts.shared import consent
 
-# a check plus the installs it decides on is minutes of network and unpacking
 UPDATE_SECONDS = 600
 
 
@@ -40,6 +42,12 @@ def mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> No
 
 
 def main() -> int:
+    """Inactive entries are ignored outright: no check, no network call, no listing.
+
+    asked here, before the first check, so no phase stops the progress for an answer
+
+    line buffered: a window closed mid-update must not leave the plan lost in a buffer
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skip-comfyui", action="store_true")
     parser.add_argument(
@@ -59,7 +67,6 @@ def main() -> int:
     ]
     if not tools:
         parser.error(f"No catalog entries match {args.only!r}")
-    # Inactive entries are ignored outright: no check, no network call, no listing.
     tools = [tool for tool in tools if tool.in_use]
     if not tools:
         parser.error(f"No active catalog entries match {args.only!r}")
@@ -74,14 +81,12 @@ def main() -> int:
     if pi_selected:
         additions, removals = pi_packages.sync_plan()
         summary.package_sync = [f"Install {name}" for name in additions] + [f"Remove {name}" for name in removals]
-    # asked here, before the first check, so no phase stops the progress for an answer
     cache = project_cfg.component("shared").cache_dir / "framework_updates"
     cache.mkdir(parents=True, exist_ok=True)
     log_path = project_cfg.component("shared").logs_dir / "framework_updates" / f"{time.time_ns()}" / "update.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with (
         updater.staging_scope(cache, prefix="framework-updates-") as folder,
-        # line buffered: a window closed mid-update must not leave the plan lost in a buffer
         log_path.open("w", encoding="utf-8", buffering=1) as log,
     ):
         updater.check_tools(tools, Path(folder), summary, log)

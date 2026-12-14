@@ -1,4 +1,77 @@
-"""Service settings every launcher shares: modes, generic startup, and llama.cpp builds."""
+"""Service settings every launcher shares: modes, generic startup, and llama.cpp builds.
+
+deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
+
+--- GENERIC PATHS AND LAUNCH SETTINGS ---
+
+owned by project_config beside the venv layout. Re-exported here for cfg.VENV_PYTHON readers
+
+--- LLAMACPP SETTINGS ---
+
+Named llama.cpp builds. Selecting one (--llama-cpp-build or
+  ACTIVE_LLAMACPP_BUILD) resolves its dir plus build-specific server args
+  (e.g. spec-decoding flags only the custom build supports)
+A raw --llama-cpp-dir bypasses extra_args unless it matches one of these dirs
+
+v1.1.0 release pin: the nightly published with the v1.1.0 tag (b12774), installed from its
+  win-vulkan zip rather than built. Chosen as the fallback, so it should come out if it faults.
+
+v1.0.0 release pin (nightly b12359), kept for A/B against the rolling vulkan build
+
+Unsloth's fork is retired: mainline runs Inkling 2 Mini from the Mainline_Support copy
+
+both RDNA-boosts builds are parked: measured slower than the plain Vulkan default on the 27B pair
+
+One llama.cpp default for every use: coding, embeddings and the Kobold external arm all resolve
+  through `llamacpp_build()`, so one build runs unless a use case overrides it.
+The rolling `vulkan` build is the default from b12590: a 24-text embedding request and a 27B
+  re-prefill both answered 200 on it, which are the two faults that held the v1.0.0 pin.
+v1.0.0 stays installed as the fallback, selectable without a code edit through the same
+  environment override, and ROCm still collapses past a 64K read
+  ([builds](../config/llamacpp/BUILDS.md)).
+
+Per-use overrides read from the environment. Unset means "follow the llama.cpp default"
+
+INI keys are llama-server flags without leading dashes (build_server_args
+  in llamacpp.py re-adds them via build_cli_args)
+Unknown keys pass straight through and llama-server rejects them
+
+llama-server log threshold (`-lv N`): 0 generic, 1 error, 2 warning, 3 info,
+  4 trace, 5 debug. Messages above the threshold are dropped
+4 records native fit estimates, GPU offload, and buffer allocations for the
+  shared memory report. 3 omits these details in the installed build
+
+Fixed server flags (keys carry their dashes, see build_cli_args)
+Flag-only switches are True-valued entries, and build_cli_args emits them bare
+CLI flags. Request-related flags establish initial server defaults.
+a model-specific reasoning effort belongs on the profile, not here: one global value cannot be
+  right for every chat template, and a template that rejects it fails at startup
+
+"--device": "ROCm0",
+
+Native server JSON for AudioCpp. Model modes are edited directly in that file
+
+"server" = sd-server.exe only (no wrapping). "proxy" adds the prompt-wrapping proxy
+
+ComfyUI's own default port, named once for the workspace starter, the practice launcher and screen reservers
+
+Named models -> checkpoint path. The `m` server arg picks which one loads. sd-server.exe loads one
+  model at a time, so the proxy's model field is API compatibility rather than hot-swapping
+
+Raw args passed straight to sd-server.exe on startup: model load and executable options only
+
+llama-server authenticates nothing, but clients that speak the OpenAI API
+  refuse to send a request without a key. Every local client resolves this
+  same name to this same ignored value
+
+what llama-server binds when a proxy owns the client-facing port
+
+"server" = llama-server.exe on `port`, clients talk to it directly
+"proxy"  = llamacpp_proxy.py on `port`, llama-server on `internal-port`:
+  the proxy answers /health and /v1/models from configuration without loading
+  anything, starts the server on the first request that needs the model, and
+  stops it again after `idle-timeout-s` with nothing in flight
+"""
 
 import os
 from dataclasses import dataclass, field
@@ -7,17 +80,11 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_server_cfg
-
-# deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import path as model_path
 from scripts.config.models.ids import ModelId
 
-# --- GENERIC PATHS AND LAUNCH SETTINGS ---
-
-
-# owned by project_config beside the venv layout. Re-exported here for cfg.VENV_PYTHON readers
 VENV_PYTHON = project_cfg.VENV_PYTHON
 
 
@@ -86,9 +153,6 @@ class WorkbenchStartupSettings:
 WORKBENCH = WorkbenchStartupSettings()
 
 
-# --- LLAMACPP SETTINGS ---
-
-
 @dataclass
 class LlamacppStartupBuild:
     bin_dir: Path
@@ -98,10 +162,6 @@ class LlamacppStartupBuild:
     unsupported_server_args: tuple[str, ...] = ()
 
 
-# Named llama.cpp builds. Selecting one (--llama-cpp-build or
-#   ACTIVE_LLAMACPP_BUILD) resolves its dir plus build-specific server args
-#   (e.g. spec-decoding flags only the custom build supports)
-# A raw --llama-cpp-dir bypasses extra_args unless it matches one of these dirs
 _HRX_RUNTIME_DIR = project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx/runtime"
 LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
     "hrx": LlamacppStartupBuild(
@@ -117,29 +177,16 @@ LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
         default_profile="inkling",
         unsupported_server_args=("reasoning-effort",),
     ),
-    # v1.1.0 release pin: the nightly published with the v1.1.0 tag (b12774), installed from its
-    #   win-vulkan zip rather than built. Chosen as the fallback, so it should come out if it faults.
     "vulkan-1.1.0": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "vulkan-1.1.0", extra_args={}),
-    # v1.0.0 release pin (nightly b12359), kept for A/B against the rolling vulkan build
     "vulkan": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "vulkan", extra_args={}),
-    # Unsloth's fork is retired: mainline runs Inkling 2 Mini from the Mainline_Support copy
     "rocm-lemonade": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_ROCM_LEMONADE_DIR),
-    # both RDNA-boosts builds are parked: measured slower than the plain Vulkan default on the 27B pair
     "rocm-rdna": LlamacppStartupBuild(bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "rdna/build/bin", extra_args={}),
     "rdna-vulkan": LlamacppStartupBuild(
         bin_dir=project_cfg.LLAMACPP_FRAMEWORK_DIR / "rdna/build-vulkan/bin", extra_args={}
     ),
 }
 
-# One llama.cpp default for every use: coding, embeddings and the Kobold external arm all resolve
-#   through `llamacpp_build()`, so one build runs unless a use case overrides it.
-# The rolling `vulkan` build is the default from b12590: a 24-text embedding request and a 27B
-#   re-prefill both answered 200 on it, which are the two faults that held the v1.0.0 pin.
-# v1.0.0 stays installed as the fallback, selectable without a code edit through the same
-#   environment override, and ROCm still collapses past a 64K read
-#   ([builds](../config/llamacpp/BUILDS.md)).
 LLAMACPP_DEFAULT_BUILD: str = os.environ.get("LLAMACPP_DEFAULT_BUILD") or "vulkan"
-# Per-use overrides read from the environment. Unset means "follow the llama.cpp default"
 LLAMACPP_CODING_BUILD: str | None = os.environ.get("LLAMACPP_CODING_BUILD") or None
 LLAMACPP_EMBEDDINGS_BUILD: str | None = os.environ.get("LLAMACPP_EMBEDDINGS_BUILD") or None
 
@@ -203,32 +250,13 @@ LLAMACPP_SERVICE = LlamacppStartupServiceSettings(
 
 
 LLAMACPP_INI_DIR = project_cfg.component("llamacpp").config_dir
-# INI keys are llama-server flags without leading dashes (build_server_args
-#   in llamacpp.py re-adds them via build_cli_args)
-# Unknown keys pass straight through and llama-server rejects them
 
-# llama-server log threshold (`-lv N`): 0 generic, 1 error, 2 warning, 3 info,
-#   4 trace, 5 debug. Messages above the threshold are dropped
-# 4 records native fit estimates, GPU offload, and buffer allocations for the
-#   shared memory report. 3 omits these details in the installed build
 
-# Fixed server flags (keys carry their dashes, see build_cli_args)
-# Flag-only switches are True-valued entries, and build_cli_args emits them bare
-# CLI flags. Request-related flags establish initial server defaults.
-# a model-specific reasoning effort belongs on the profile, not here: one global value cannot be
-#   right for every chat template, and a template that rejects it fails at startup
-LLAMACPP_SERVER_ARGS = {
-    # "--device": "ROCm0",
-    "--load-mode": "none",
-    "-fa": "on",
-    "--reasoning-preserve": True,
-}
+LLAMACPP_SERVER_ARGS = {"--load-mode": "none", "-fa": "on", "--reasoning-preserve": True}
 
-# Native server JSON for AudioCpp. Model modes are edited directly in that file
 AUDIOCPP_SERVER_ARGS: dict[str, str] = {"config": str(audio_server_cfg.CONFIG_PATH)}
 
 
-# "server" = sd-server.exe only (no wrapping). "proxy" adds the prompt-wrapping proxy
 @dataclass(kw_only=True)
 class SdcppStartupRequestServiceSettings(GenericStartupServiceSettings):
     """Startup and request model defaults. Request labels do not hot-swap the checkpoint."""
@@ -247,36 +275,20 @@ SDCPP_SERVICE = SdcppStartupRequestServiceSettings(
     build="vulkan",
 )
 SDCPP_BUILDS = {"rocm": project_cfg.SDCPP_ROCM_DIR, "vulkan": project_cfg.SDCPP_VULKAN_DIR}
-# ComfyUI's own default port, named once for the workspace starter, the practice launcher and screen reservers
 COMFYUI_PORT = 8188
 
-# Named models -> checkpoint path. The `m` server arg picks which one loads. sd-server.exe loads one
-#   model at a time, so the proxy's model field is API compatibility rather than hot-swapping
 SDCPP_MODELS = {"nova3d-q4": str(model_path(ModelId.SDCPP_NOVA3DCGXL_ILV90_Q4_K))}
 SDCPP_LORA_DIR = project_cfg.SDCPP_MODELS_DIR / "lora"
 
-# Raw args passed straight to sd-server.exe on startup: model load and executable options only
 SDCPP_SERVER_ARGS: dict[str, object] = {
     "m": SDCPP_MODELS[str(SDCPP_SERVICE.model)],
     "lora-model-dir": str(SDCPP_LORA_DIR),
     "diffusion-fa": True,
 }
 
-# llama-server authenticates nothing, but clients that speak the OpenAI API
-#   refuse to send a request without a key. Every local client resolves this
-#   same name to this same ignored value
 LLAMACPP_API_KEY_ENV = "LLAMACPP_API_KEY"
 LLAMACPP_API_KEY_NOOP = "noop"
-
-# what llama-server binds when a proxy owns the client-facing port
 
 
 def llama_base_url(port: int | None = None) -> str:
     return f"http://127.0.0.1:{LLAMACPP_SERVICE.port if port is None else port}/v1"
-
-
-# "server" = llama-server.exe on `port`, clients talk to it directly
-# "proxy"  = llamacpp_proxy.py on `port`, llama-server on `internal-port`:
-#   the proxy answers /health and /v1/models from configuration without loading
-#   anything, starts the server on the first request that needs the model, and
-#   stops it again after `idle-timeout-s` with nothing in flight

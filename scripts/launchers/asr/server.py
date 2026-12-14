@@ -31,8 +31,12 @@ from scripts.launchers.proxy_util import (
 
 
 class _AsrProxyHandler(ProxyHandlerMixin):
+    """set by run_proxy on the per-run subclass.
+
+    ProxyHandlerMixin owns _dispatch. Overriding it bypasses request/lifecycle guards.
+    """
+
     protocol_version = "HTTP/1.1"
-    # set by run_proxy on the per-run subclass
     engine: ClassVar[Any]
     runtime: ClassVar[Any] = None
     controls: ClassVar[Any] = None
@@ -60,7 +64,6 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         except (RuntimeError, OSError, TimeoutError) as error:
             send_json_error(self, 503, str(error), "service_start_error")
 
-    # ProxyHandlerMixin owns _dispatch. Overriding it bypasses request/lifecycle guards.
     def _route_request(self, method: str) -> None:
         path = urlsplit(self.path).path
         selected_engine = self.runtime.controls.engine if self.runtime else self.engine
@@ -167,6 +170,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         chat_url: str | None,
         image_url: str | None = None,
     ) -> None:
+        """the browser origin names the workspace port while the image server accepts only its own."""
         body = read_request_body(self)
         if method == "POST" and path in ("/v1/audio/transcriptions", "/api/extra/transcribe"):
             http_api.transcribe(self, body, selected_engine)
@@ -185,7 +189,6 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             self._relay_speech(method, body, speech_url)
             return
         if path == "/v1/images/generations" and image_url:
-            # the browser origin names the workspace port while the image server accepts only its own
             headers = {k: v for k, v in build_forward_headers(self.headers, body).items() if k.lower() != "origin"}
             relay_stream(self, method, image_url + self.path, headers, body, "image")
             return
@@ -197,12 +200,14 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         send_bytes(self, 404, b'{"error":"ASR service has no chat upstream"}', "application/json")
 
     def _relay_speech(self, method: str, body: bytes, speech_url: str) -> None:
+        """a named model or a comparison is the test view's direct request. The practice defaults.
+
+        would rewrite its model and delivery, so it is relayed untouched.
+        """
         try:
             payload = json.loads(body)
             if not isinstance(payload, dict) or not isinstance(payload.get("options", {}), dict):
                 raise ValueError("Speech request and options must be JSON objects")
-            # a named model or a comparison is the test view's direct request. The practice defaults
-            #   would rewrite its model and delivery, so it is relayed untouched
             named = payload.get("model")
             direct = payload.get("_comparison") is True or bool(named and named != practice_models.tts_spec()["id"])
             if not direct:
@@ -261,10 +266,10 @@ def run_proxy(
     speech_upstream: str | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     controls: Selection | None = None,
-    # the route tests pass their own runtime double, so this stays the shape run_proxy itself needs
     runtime: object | None = None,
     image_upstream: str | None = None,
 ) -> bool:
+    """the route tests pass their own runtime double, so this stays the shape run_proxy itself needs."""
     handler, sessions = make_handler(engine, chat_upstream, speech_upstream, controls, runtime, image_upstream)
     try:
         serve_proxy(handler, host, port, chat_upstream or selector.backend(engine).url(), "asr", on_server)

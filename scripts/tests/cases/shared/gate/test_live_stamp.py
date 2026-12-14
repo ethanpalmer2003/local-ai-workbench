@@ -9,11 +9,11 @@ from scripts.config.shared import live_stamp
 
 class LiveStampTests(unittest.TestCase):
     def test_a_recorded_target_set_is_unchanged_whatever_the_order(self) -> None:
+        """the order of targets is the subject. A real fingerprint would also hash installed files."""
         store: dict[str, dict[str, str]] = {}
         with (
             patch.object(live_stamp, "_stamps", side_effect=lambda: store),
             patch.object(live_stamp, "_save", side_effect=store.update),
-            # the order of targets is the subject. A real fingerprint would also hash installed files
             patch.object(live_stamp, "fingerprint", return_value="fixed"),
         ):
             live_stamp.record("launchers", ["sdcpp", "kobold"])

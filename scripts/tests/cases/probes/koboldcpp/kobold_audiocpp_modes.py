@@ -33,6 +33,7 @@ def simulated_underruns(chunks: list[dict[str, float]], buffer_seconds: float) -
 
 
 def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
+    """The completed chat model response is reused. These requests never overlap LLM generation."""
     started = time.perf_counter()
     case = CasePaths(__file__)
     paths = case.new_run()
@@ -48,7 +49,6 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
         for mode in MODES:
             memory.stage = f"breeze-{mode}"
             chunks = split_text(generated["text"], mode)
-            # The completed chat model response is reused. These requests never overlap LLM generation.
             pcm = bytearray()
             requests = []
             underruns = 0

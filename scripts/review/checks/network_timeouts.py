@@ -53,14 +53,16 @@ def _is_http_call(name: str, local_wrapper: bool) -> bool:
 
 
 def _unbounded_reason(node: ast.Call, local_wrapper: bool) -> str | None:
-    """Why this call has no usable bound, or None when its timeout argument is real."""
+    """Why this call has no usable bound, or None when its timeout argument is real.
+
+    `timeout=None` waits forever, which is the defect this check exists for
+    """
     if not _is_http_call(_call_name(node), local_wrapper):
         return None
     keywords = {keyword.arg: keyword.value for keyword in node.keywords if keyword.arg}
     if "timeout" not in keywords:
         return "HTTP call without a timeout"
     value = keywords["timeout"]
-    # `timeout=None` waits forever, which is the defect this check exists for
     if isinstance(value, ast.Constant) and value.value is None:
         return "HTTP call with timeout=None"
     return None

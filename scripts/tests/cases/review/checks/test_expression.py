@@ -10,8 +10,8 @@ from scripts.review.checks.expression import MAX_DEPTH, dense_lines, nesting, ov
 
 class ExpressionDepthTests(unittest.TestCase):
     def test_a_flat_condition_nests_nothing(self):
+        """a chain inside one operator node is read in one pass, so it is not nesting."""
         self.assertEqual(nesting(ast.parse("a and b", mode="eval").body), 0)
-        # a chain inside one operator node is read in one pass, so it is not nesting
         self.assertEqual(nesting(ast.parse("a or b or c or d", mode="eval").body), 0)
 
     def test_a_call_is_one_fact_whatever_it_contains(self):

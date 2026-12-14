@@ -1,4 +1,7 @@
-"""Local workbench HTTP server: dashboard, actions, and the loopback gateway for phone access."""
+"""Local workbench HTTP server: dashboard, actions, and the loopback gateway for phone access.
+
+Speech use through the gateway is public. Choosing models and managing stages behind it is not.
+"""
 
 import argparse
 import hashlib
@@ -49,17 +52,18 @@ def _workbench_token() -> str:
 
 
 def _gateway_port(service_id: str) -> int | None:
-    """Loopback port behind the gateway for one service, or None when the service is unknown."""
+    """Loopback port behind the gateway for one service, or None when the service is unknown.
+
+    Kobold's gateway port is its Lite UI server. Practice never reaches here: mounted paths dispatch in-process.
+    """
     endpoint = api.SERVICE_ENDPOINTS.get(service_id)
     if endpoint is None:
         return None
-    # Kobold's gateway port is its Lite UI server. Practice never reaches here: mounted paths dispatch in-process.
     if service_id == "koboldcpp" and endpoint.internal_port is not None:
         return endpoint.internal_port
     return endpoint.port
 
 
-# Speech use through the gateway is public. Choosing models and managing stages behind it is not.
 PRACTICE_MANAGEMENT_ROUTES = frozenset(
     {
         "/practice/models",
@@ -185,6 +189,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self) -> None:
+        """The shell itself carries no data, so it serves without a token. Every data route above stays gated."""
         parsed = urlsplit(self.path)
         if self._practice_route("GET"):
             return
@@ -200,7 +205,6 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return
             self._proxy("GET", parsed.path, parsed.query)
             return
-        # The shell itself carries no data, so it serves without a token. Every data route above stays gated.
         target = _asset_path(parsed.path)
         if target is None:
             if self._authorized():
@@ -422,15 +426,18 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _json_body(self) -> dict[str, Any]:
+        """the body is left unread, so do not reuse this connection.
+
+        drain the body before any check: a kept-alive socket with unread data
+          aborts the connection and the caller never reads the refusal
+
+        a browser sends Origin on a cross-site POST. Refuse anything that is not this page
+        """
         length = int(self.headers.get("Content-Length", "0") or 0)
         if length <= 0 or length > MAX_ACTION_BYTES:
-            # the body is left unread, so do not reuse this connection
             self.close_connection = True
             raise ValueError(f"Action payload must be 1 to {MAX_ACTION_BYTES} bytes")
-        # drain the body before any check: a kept-alive socket with unread data
-        #   aborts the connection and the caller never reads the refusal
         raw = self.rfile.read(length)
-        # a browser sends Origin on a cross-site POST. Refuse anything that is not this page
         origin = self.headers.get("Origin")
         if origin and urlsplit(origin).netloc != self.headers.get("Host"):
             raise PermissionError("Cross-origin actions are refused")

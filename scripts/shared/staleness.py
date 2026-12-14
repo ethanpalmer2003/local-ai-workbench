@@ -46,6 +46,8 @@ def tree_fingerprint(
     """Digest of every matching file under the given roots, plus anything the caller adds.
 
     `extra` carries facts a file walk cannot see, such as which models and frameworks are installed.
+
+    a file removed between the walk and the read moved as surely as an edited one
     """
     digest = hashlib.sha256()
     for relative in roots:
@@ -60,7 +62,6 @@ def tree_fingerprint(
             try:
                 digest.update(path.read_bytes())
             except OSError:
-                # a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")
     digest.update(b"\0")
     digest.update(extra)

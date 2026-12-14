@@ -9,13 +9,15 @@ from scripts.shared import changes
 
 
 def _batch(*entries: tuple[str, bytes | None]) -> bytes:
-    """`cat-file --batch` output for one path per entry, None meaning git has no such object."""
+    """`cat-file --batch` output for one path per entry, None meaning git has no such object.
+
+    a found object answers `<oid> <type> <size>`, then the bytes and one newline
+    """
     payload = b""
     for path, content in entries:
         if content is None:
             payload += f"@{{upstream}}:{path} missing\n".encode()
             continue
-        # a found object answers `<oid> <type> <size>`, then the bytes and one newline
         payload += b"0" * 40 + f" blob {len(content)}\n".encode() + content + b"\n"
     return payload
 

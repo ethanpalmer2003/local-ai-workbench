@@ -1,4 +1,10 @@
-"""ASR-only catalog. Component keys match `FRAMEWORKS_DIR/asr` and the model owners."""
+"""ASR-only catalog. Component keys match `FRAMEWORKS_DIR/asr` and the model owners.
+
+the streaming adapter loads this library in-process. Upstream publishes it as the `lib-win-cpu`
+  asset on Windows and the `lib-linux-cpu` tarball, which carries libparakeet.so, on Linux
+
+Official prebuilt packages. Preserve NeMo's bin/lib layout.
+"""
 
 from pathlib import Path
 
@@ -67,8 +73,6 @@ TOOLS = [
             else r"^parakeet-v.*-bin-linux-cpu-x64\.tar\.gz$"
         ),
     ),
-    # the streaming adapter loads this library in-process. Upstream publishes it as the `lib-win-cpu`
-    #   asset on Windows and the `lib-linux-cpu` tarball, which carries libparakeet.so, on Linux
     ToolSpec(
         "asr/parakeetcpp/cpu-stream",
         "parakeet.dll" if project_cfg.IS_WINDOWS else "libparakeet.so",
@@ -87,7 +91,6 @@ TOOLS = [
         repo="ggml-org/whisper.cpp",
         source_checkout="asr/whispercpp/additions",
     ),
-    # Official prebuilt packages. Preserve NeMo's bin/lib layout.
     ToolSpec(
         "asr/nemo-speechcpp/vulkan",
         "bin/" + project_cfg.exe_name("nemo-speech"),

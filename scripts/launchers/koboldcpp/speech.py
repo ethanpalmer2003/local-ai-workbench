@@ -29,7 +29,11 @@ def audio_command(port: int, config_path: Path | None = None, *, backend: str = 
 
 
 def speech_body(body: bytes) -> bytes:
-    """Re-encode a page request for the AudioCpp proxy that serves the selected model."""
+    """Re-encode a page request for the AudioCpp proxy that serves the selected model.
+
+    Supertonic takes a preset voice id and reads the language from the text. The proxy
+      strips a top-level voice for non-clone models, so the request option carries it.
+    """
     payload = json.loads(body)
     if not isinstance(payload, dict):
         raise ValueError("Speech request must be a JSON object")
@@ -39,8 +43,6 @@ def speech_body(body: bytes) -> bytes:
         payload.pop(key, None)
     options = payload.setdefault("options", {})
     if family() == "supertonic":
-        # Supertonic takes a preset voice id and reads the language from the text. The proxy
-        #   strips a top-level voice for non-clone models, so the request option carries it.
         payload.pop("voice", None)
         if isinstance(options, dict):
             options["voice_id"] = cfg.SUPERTONIC_TTS.voice

@@ -50,10 +50,12 @@ def first_frame(target: Path) -> Path:
 
 
 def comfy_i2v_graph(prompt: str, seed: int) -> dict[str, Any]:
-    """The saved LTX workflow as image-to-video with the benchmark first frame patched in."""
+    """The saved LTX workflow as image-to-video with the benchmark first frame patched in.
+
+    the saved mode decodes all 121 frames in one temporal tile, which spikes RAM past the guard
+    """
     saved = json.loads(comfyui_generation.DEFAULT_WORKFLOW.read_text(encoding="utf-8"))
     patch_image(saved, INPUT_NAME)
-    # the saved mode decodes all 121 frames in one temporal tile, which spikes RAM past the guard
     overrides = LTXWorkflowOverrides(
         prompt=prompt, seconds=5, fps=FPS, resolution=480, temporal_tile=16, temporal_overlap=4
     )
@@ -64,14 +66,18 @@ def comfy_i2v_graph(prompt: str, seed: int) -> dict[str, Any]:
 
 
 def sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Path, list[str], dict[str, str]]:
-    """One vid_gen command for a build, with catalog LTX assets and the shared first frame."""
+    """One vid_gen command for a build, with catalog LTX assets and the shared first frame.
+
+    flash attention matches the server launches
+    without it ROCm sampling runs about 6x slower
+
+    sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
+    """
     directory = sdcpp_server.build_dir(build)
     command = [
         str(directory / project_cfg.exe_name("sd-cli")),
         "-M",
         "vid_gen",
-        # flash attention matches the server launches
-        # without it ROCm sampling runs about 6x slower
         "--attn-type",
         "off,diffusion=flash",
         "--diffusion-model",
@@ -101,7 +107,6 @@ def sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Pat
         "--cfg-scale",
         "1.0",
         "--sampling-method",
-        # sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
         "euler_a",
         "-s",
         str(seed),
@@ -118,7 +123,10 @@ def sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Pat
 
 
 def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: float, frame: Path) -> dict[str, Any]:
-    """One sd.cpp build through sd-cli vid_gen: a fresh process per repetition, load included."""
+    """One sd.cpp build through sd-cli vid_gen: a fresh process per repetition, load included.
+
+    ROCm sampling measured about 55 s per step at this size, so its probe budget is honestly larger
+    """
 
     def run_once(seed: int, path: Path, vram: BenchmarkVram) -> dict[str, Any]:
         directory, command, env = sdcli_command(build, seed, path, frame)
@@ -141,7 +149,6 @@ def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: flo
             "command": command,
         }
 
-    # ROCm sampling measured about 55 s per step at this size, so its probe budget is honestly larger
     budget = 600.0 if build == "rocm" else 300.0
     return backend_compare.run_cli_arm(build, output, context, run_once, run_once, warmup_budget_seconds=budget)
 
@@ -168,8 +175,10 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame:
         return comfy_video_request(PROMPT, 41, output.artifacts / "warmup.mp4")
 
     def measured(index: int) -> dict[str, Any]:
-        # one constant prompt: the LTX conditioning cache then hits after warmup instead of
-        # reloading the text encoder between repetitions
+        """one constant prompt: the LTX conditioning cache then hits after warmup instead of.
+
+        reloading the text encoder between repetitions.
+        """
         row = comfy_video_request(PROMPT, 42 + index, output.artifacts / f"video-{index}.mp4")
         row["request"] = comfy_request(PROMPT, 42 + index)
         return row

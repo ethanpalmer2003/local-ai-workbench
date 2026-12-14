@@ -1,4 +1,7 @@
-"""Shared guard for native (VRAM) suites: refuse existing sessions and pin the policy."""
+"""Shared guard for native (VRAM) suites: refuse existing sessions and pin the policy.
+
+every test belongs to one suite: the model-free run, or a native one that starts real processes
+"""
 
 import os
 from collections.abc import Iterable, Iterator
@@ -9,7 +12,6 @@ from scripts.config.shared.test_plans import TEST_SUITES
 from scripts.launchers import launch_util
 from scripts.launchers.kill_all_services import configured_ports
 
-# every test belongs to one suite: the model-free run, or a native one that starts real processes
 SUITES = TEST_SUITES
 
 

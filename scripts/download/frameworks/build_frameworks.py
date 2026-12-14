@@ -1,4 +1,11 @@
-"""Check and recompile every framework that has to be built by hand."""
+"""Check and recompile every framework that has to be built by hand.
+
+a source build is minutes of compiler work, so it asks before it starts
+
+a foreground build that outlives this bound is a hang, not a slow compiler
+
+what each target last built, so a source update can be told apart from a current binary
+"""
 
 import argparse
 import json
@@ -15,11 +22,8 @@ from scripts.download.frameworks.asr import whispercpp
 from scripts.shared import consent
 from scripts.shared.tables import render_table
 
-# a source build is minutes of compiler work, so it asks before it starts
 BUILD_SECONDS = 900
-# a foreground build that outlives this bound is a hang, not a slow compiler
 BUILD_LIMIT_SECONDS = 3600
-# what each target last built, so a source update can be told apart from a current binary
 BUILD_STATE = project_cfg.component("shared").cache_dir / "framework_builds.json"
 
 HRX_ROOT = project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/hrx"
@@ -34,6 +38,13 @@ def _whisper_commit() -> str | None:
 
 @dataclass(frozen=True)
 class BuildTarget:
+    """a deferred build only runs when it is named, so a plain build never starts a test arm.
+
+    a target whose checkout is chosen at build time names its own commit instead of a fixed path
+
+    the build command clones its own checkout, so a missing source is a starting point, not a fault
+    """
+
     key: str
     label: str
     sources: tuple[Path, ...]
@@ -41,11 +52,8 @@ class BuildTarget:
     command: tuple[str, ...]
     cwd: Path
     note: str = ""
-    # a deferred build only runs when it is named, so a plain build never starts a test arm
     deferred: bool = False
-    # a target whose checkout is chosen at build time names its own commit instead of a fixed path
     commit: Callable[[], str | None] | None = None
-    # the build command clones its own checkout, so a missing source is a starting point, not a fault
     clones_source: bool = False
 
     @property
@@ -197,9 +205,9 @@ def _launch_detached(target: BuildTarget, command: str) -> None:
 
 
 def _build_env() -> dict[str, str]:
+    """lld-link finds mt.exe on PATH when it embeds a server manifest (the Avalon final link)."""
     env = os.environ.copy()
     if project_cfg.IS_WINDOWS:
-        # lld-link finds mt.exe on PATH when it embeds a server manifest (the Avalon final link)
         env["PATH"] = str(project_cfg.RC_EXE.parent) + os.pathsep + env.get("PATH", "")
     return env
 
@@ -255,6 +263,7 @@ def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: 
 
 
 def main(argv: list[str] | None = None) -> int:
+    """a plain build leaves the deferred arms alone. Naming one with --only runs it."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", nargs="+", help="limit to these targets")
     parser.add_argument("--check", action="store_true", help="print the build status and stop (the default)")
@@ -273,7 +282,6 @@ def main(argv: list[str] | None = None) -> int:
     if not args.build:
         check(selected)
         return 0
-    # a plain build leaves the deferred arms alone. Naming one with --only runs it
     to_build = selected if args.only else buildable(selected)
     if len(to_build) != len(selected):
         names = ", ".join(target.name for target in selected if target not in to_build)

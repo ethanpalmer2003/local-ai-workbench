@@ -3,6 +3,8 @@
 A timing without this cannot be compared later or marked stale, so every opt-in run records the
 workspace commit, each framework revision, each model file, the effective settings and the corpus
 revision plus manifest hash.
+
+The executable each engine actually runs. A release zip replaces these first
 """
 
 import hashlib
@@ -68,14 +70,16 @@ class ProvenanceBlock(TypedDict):
     corpus: dict[str, Any] | None
 
 
-# The executable each engine actually runs. A release zip replaces these first
 ENGINE_BINARIES = tuple(
     project_cfg.exe_name(name) for name in ("llama-server", "llama-bench", "audiocpp_server", "sd-server")
 )
 
 
 def git_state(path: Path) -> GitState:
-    """Commit and dirty flag for a checkout, or nulls when the folder is not its own repository."""
+    """Commit and dirty flag for a checkout, or nulls when the folder is not its own repository.
+
+    a plain folder inside the workspace checkout must not borrow the workspace commit
+    """
     try:
         top = subprocess.run(
             ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
@@ -84,7 +88,6 @@ def git_state(path: Path) -> GitState:
             timeout=30,
             check=True,
         ).stdout.strip()
-        # a plain folder inside the workspace checkout must not borrow the workspace commit
         if not top or Path(top).resolve() != Path(path).resolve():
             return {"commit": None, "dirty": None}
         commit = subprocess.run(
@@ -107,6 +110,8 @@ def engine_binaries(directory: Path) -> dict[str, BinaryState]:
 
     Releases are zips unpacked over the install folder, and none of them is a git checkout, so size
     and modification time are the only evidence that the build behind a number changed.
+
+    a binary replaced between the glob and the read is the change this records
     """
     if not directory.is_dir():
         return {}
@@ -118,7 +123,6 @@ def engine_binaries(directory: Path) -> dict[str, BinaryState]:
             try:
                 stat = path.stat()
             except OSError:
-                # a binary replaced between the glob and the read is the change this records
                 continue
             found[path.relative_to(directory).as_posix()] = {
                 "bytes": stat.st_size,
@@ -139,11 +143,13 @@ def changed_binaries(recorded: dict[str, BinaryState], current: dict[str, Binary
 
 
 def file_identity(label: str, path: Path) -> ModelIdentity:
-    """Weight identity that survives a rename: exact size and modification time."""
+    """Weight identity that survives a rename: exact size and modification time.
+
+    absent, or removed between the caller naming it and this read. Either way there is no weight
+    """
     try:
         stat = path.stat()
     except OSError:
-        # absent, or removed between the caller naming it and this read. Either way there is no weight
         return {"label": label, "path": str(path), "present": False}
     if not path.is_file():
         return {"label": label, "path": str(path), "present": False}

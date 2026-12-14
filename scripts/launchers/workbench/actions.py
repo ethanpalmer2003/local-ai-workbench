@@ -1,4 +1,8 @@
-"""Explicit workbench actions: owned service start/stop and per-service model load/unload."""
+"""Explicit workbench actions: owned service start/stop and per-service model load/unload.
+
+Only processes this workbench started are stopped here. One started by a batch or another
+  launcher is external and stays untouched.
+"""
 
 import threading
 from collections.abc import Callable
@@ -22,8 +26,6 @@ from scripts.launchers.workbench import api
 from scripts.shared.execution_context import execution_context
 from scripts.shared.wait import http_ready, wait_ready
 
-# Only processes this workbench started are stopped here. One started by a batch or another
-#   launcher is external and stays untouched.
 _owned: dict[str, Popen[Any]] = {}
 _state_lock = threading.RLock()
 _action_lock = threading.Lock()

@@ -18,11 +18,11 @@ _fixture_processes = ContextVar("fixture_processes", default=False)
 
 
 def _audit(event: str, args: tuple[Any, ...]) -> None:
+    """Windows may derive the executable from its command line instead."""
     if not _depth:
         return
     if event in ("subprocess.Popen", "os.system", "os.exec", "os.posix_spawn"):
         if event == "subprocess.Popen" and _fixture_processes.get():
-            # Windows may derive the executable from its command line instead.
             if args[0] is None:
                 return
             executable = Path(os.fsdecode(args[0])).absolute()

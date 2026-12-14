@@ -22,8 +22,8 @@ class _RangeFetcher:
         self.metadata = metadata
 
     def fetch(self, start: int) -> bytes:
+        """Requests strips Authorization on cross-host redirects to signed storage URLs."""
         end = min(cast(int, self.metadata.size), start + self.chunk_size) - 1
-        # Requests strips Authorization on cross-host redirects to signed storage URLs.
         response = huggingface_hub.utils.get_session().get(
             self.url, headers={**self.headers, "Range": f"bytes={start}-{end}"}, timeout=cast(Any, (15, 60))
         )

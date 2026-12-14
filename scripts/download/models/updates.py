@@ -63,14 +63,17 @@ def _release(repo_id: str) -> Release | None:
 
 
 def latest_release(api: Hub, repo_id: str) -> tuple[str, str] | None:
-    """The newest higher release repository for this family, as (repo_id, version)."""
+    """The newest higher release repository for this family, as (repo_id, version).
+
+    - a search failure only loses the hint, never a finding
+    """
     release = _release(repo_id)
     if release is None:
         return None
     stem, current = release
     try:
         repos = list(api.list_models(search=stem, limit=LIMIT))
-    except Exception:  # - a search failure only loses the hint, never a finding
+    except Exception:
         return None
     best: tuple[tuple[int, ...], str] | None = None
     for repo in repos:
@@ -98,12 +101,13 @@ def _installed(model: ModelDownload) -> int | None:
 
 
 def _pinned(api: Hub, model: ModelDownload) -> tuple[Any, Any] | None:
+    """- an unreachable repository is reported, not raised."""
     if not model.url:
         return None
     source = parse_url(model.url)
     try:
         info = api.model_info(source.repo_id, revision=source.revision, files_metadata=True)
-    except Exception:  # - an unreachable repository is reported, not raised
+    except Exception:
         return None
     sibling = next((item for item in info.siblings or [] if item.rfilename == source.filename), None)
     return sibling, source

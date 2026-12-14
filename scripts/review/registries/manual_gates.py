@@ -3,6 +3,8 @@
 A written list of these call sites would rot on the first refactor, so nothing else names them
 ask this module instead. Kinds are guard (calls consent.full_run_refused), definition (consent.py
 itself), and test.
+
+the runner, registry and validate live under scripts/tests/ too, so only cases/ counts as tests
 """
 
 import ast
@@ -15,7 +17,6 @@ from scripts.shared.tables import render_table
 
 GUARD_CALL = "full_run_refused"
 CONSENT_MODULE = "scripts/shared/consent.py"
-# the runner, registry and validate live under scripts/tests/ too, so only cases/ counts as tests
 TEST_CASES_DIR = "scripts/tests/cases/"
 
 

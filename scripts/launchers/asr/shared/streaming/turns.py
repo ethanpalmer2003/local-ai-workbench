@@ -57,11 +57,11 @@ class Turns:
         self.vad.start()
 
     def push(self, frame: bytes):
+        """Bounded history covers pre-roll plus helper scheduling delay."""
         if len(frame) != self.settings.frame_samples * 2:
             raise ValueError("Expected one 512-sample PCM16 frame")
         self.samples += len(frame) // 2
         self.history.extend(frame)
-        # Bounded history covers pre-roll plus helper scheduling delay.
         del self.history[: -self.settings.sample_rate * 4]
         self.vad.feed(frame)
         if self.active:

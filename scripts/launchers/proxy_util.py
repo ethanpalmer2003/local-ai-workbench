@@ -1,6 +1,10 @@
 """Generic JSON-rewriting HTTP proxy plumbing, shared by the service proxies.
 
 - The AUDIOCPP-specific TTS variant lives in tts_proxy.py.
+
+A streaming reply binds each read. A long generation keeps the socket busy, so the bound is idle time
+
+a browser page served from this gateway may use either loopback name for it
 """
 
 import base64
@@ -28,7 +32,6 @@ from scripts.launchers.proxy_restart import ProxyRestartController
 
 RequestScope = Callable[[str, str], AbstractContextManager[object]]
 
-# A streaming reply binds each read. A long generation keeps the socket busy, so the bound is idle time
 STREAM_TIMEOUT = 300
 RELAY_TIMEOUT = 120
 
@@ -44,7 +47,6 @@ def build_forward_headers(client_headers: Message, body: bytes) -> dict[str, str
     return headers
 
 
-# a browser page served from this gateway may use either loopback name for it
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
@@ -236,10 +238,12 @@ def _pump_stream(
     start: float,
     stats: dict[str, float],
 ) -> None:
+    """read1 returns what has arrived instead of waiting for a full chunk, so a token stream.
+
+    reaches the client as it is produced.
+    """
     first_chunk = True
     while True:
-        # read1 returns what has arrived instead of waiting for a full chunk, so a token stream
-        #   reaches the client as it is produced
         chunk = response.raw.read1(RELAY_CHUNK_BYTES)
         if not chunk:
             break
@@ -412,9 +416,11 @@ def serve_proxy(
 
 
 class _JsonProxyHandler(ProxyHandlerMixin):
-    """Relay JSON bodies, optionally transforming the request and observing the response."""
+    """Relay JSON bodies, optionally transforming the request and observing the response.
 
-    # set by run_json_proxy on the per-run subclass
+    set by run_json_proxy on the per-run subclass
+    """
+
     upstream_url: ClassVar[str] = ""
     transform: ClassVar[Any] = None
     tag: ClassVar[str] = "proxy"
@@ -434,7 +440,11 @@ class _JsonProxyHandler(ProxyHandlerMixin):
         return self.transform_paths is None or urlsplit(self.path).path in self.transform_paths
 
     def _prepare(self, method: str) -> PreparedRequest | None:
-        """Read and optionally transform the request. None means a response was already sent."""
+        """Read and optionally transform the request. None means a response was already sent.
+
+        transform gets a copy: it may mutate in place, while
+          on_response needs the request as the client sent it
+        """
         body = read_request_body(self)
         if not (self._applies() and body and (self.transform or self.on_response) and "json" in self._content_type()):
             return PreparedRequest(body, None)
@@ -448,8 +458,6 @@ class _JsonProxyHandler(ProxyHandlerMixin):
         if not self.transform:
             return PreparedRequest(body, raw_request)
         try:
-            # transform gets a copy: it may mutate in place, while
-            #   on_response needs the request as the client sent it
             payload = self.transform(dict(raw_request))
             encoded = None if payload is None else json.dumps(payload).encode("utf-8")
         except Exception:
@@ -526,6 +534,8 @@ def run_json_proxy(
       successful JSON upstream response, with the request as the CLIENT sent
       it (pre-transform)
     - Hook errors are logged, never break the relay.
+
+    plain function attributes would bind as methods and receive self
     """
     attributes: dict[str, object] = {
         "upstream_url": upstream_url,
@@ -535,7 +545,6 @@ def run_json_proxy(
         "request_scope": request_scope,
         "restart_controller": restart_controller,
     }
-    # plain function attributes would bind as methods and receive self
     if transform is not None:
         attributes["transform"] = staticmethod(transform)
     if on_response is not None:

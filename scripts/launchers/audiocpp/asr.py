@@ -1,4 +1,9 @@
-"""Shared AudioCpp speech server lifecycle and file transcription adapter."""
+"""Shared AudioCpp speech server lifecycle and file transcription adapter.
+
+The practice server hosts one ASR model plus TTS. The profile picks which recognizer
+
+the practice page names the engine it runs. The file profile names the recognizer behind it
+"""
 
 import hashlib
 import json
@@ -17,10 +22,8 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.transport.streaming_http import StreamingPost
 from scripts.shared.wait import http_ready
 
-# The practice server hosts one ASR model plus TTS. The profile picks which recognizer
 DEFAULT_ENGINE = "audiocpp-vulkan"
 LABELS = {"audiocpp-vulkan": "Nemotron + AudioCpp TTS", "audiocpp-qwen3": "Qwen3 + AudioCpp TTS"}
-# the practice page names the engine it runs. The file profile names the recognizer behind it
 ENGINE_PROFILES = {"audiocpp-nemotron": "audiocpp-vulkan"}
 
 
@@ -119,10 +122,10 @@ def _await_transcript(stream: StreamingPost, response_format: str) -> tuple[byte
 
 
 def transcribe(body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+    """The configured model is streaming. File uploads must use its live transport too."""
     request = requests.parse(body, content_type)
     _validated(request)
     pcm = _pcm(request)
-    # The configured model is streaming. File uploads must use its live transport too.
     stream = StreamingPost(_stream_url(request), timeout=30)
     try:
         stream.start()

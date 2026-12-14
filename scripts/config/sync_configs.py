@@ -1,4 +1,7 @@
-"""Validate native configuration and preview or apply ComfyUI installation copies."""
+"""Validate native configuration and preview or apply ComfyUI installation copies.
+
+<installation>/custom_nodes/<node>/__init__.py, loaded by ComfyUI at startup
+"""
 
 import argparse
 import json
@@ -15,7 +18,6 @@ from scripts.shared.tables import render_table
 
 NODE_NAME = "ltx-prompt-cache"
 NODE_SOURCE = "ltx_prompt_cache.py"
-# <installation>/custom_nodes/<node>/__init__.py, loaded by ComfyUI at startup
 NODE_INSTALL = f"custom_nodes/{NODE_NAME}/__init__.py"
 
 

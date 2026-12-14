@@ -183,9 +183,9 @@ class NativeModelSessions:
             return response.json()
 
     def start(self) -> None:
+        """a failure after the first launch must not leave that process holding its port and VRAM."""
         root = ensure_native_catalog()
         self.model_root = root
-        # a failure after the first launch must not leave that process holding its port and VRAM
         try:
             self._start_servers(root)
             self._wait_for_servers()
@@ -364,8 +364,8 @@ class ImageSessionPipeline:
         thread.start()
 
     def start(self) -> None:
+        """every step after the first launch can fail, so the whole startup owns cleanup."""
         self._check_ports()
-        # every step after the first launch can fail, so the whole startup owns cleanup
         try:
             self.kobold_process = self.start_kobold()
             self.native.start()

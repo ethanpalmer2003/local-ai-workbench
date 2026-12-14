@@ -55,6 +55,7 @@ class ResidentBackend:
         )
 
     def transcribe(self, body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+        """Parakeet v3 auto-detects. Its server does not implement language forcing."""
         request = requests.parse(body, content_type)
         if request.suppress_non_speech:
             raise ValueError("Non-speech token suppression is a Whisper-specific option")
@@ -62,7 +63,6 @@ class ResidentBackend:
         fields = {"response_format": "json"}
         if ASR_FILE_PROFILES[self.settings.profile].audio_family:
             fields["model"] = "benchmark-asr"
-        # Parakeet v3 auto-detects. Its server does not implement language forcing.
         if self.settings.profile != "parakeetcpp-v3":
             fields["language"] = request.language
         body, content_type = audio_upload(request.audio, fields)

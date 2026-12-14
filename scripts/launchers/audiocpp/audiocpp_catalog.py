@@ -1,4 +1,11 @@
-"""Configured audio models and locally usable clone references."""
+"""Configured audio models and locally usable clone references.
+
+audio.cpp accepts these spellings even though the packaged spec names only the canonical one,
+  so a client key here is not a request the server would refuse
+
+Which built reference a clone uses when several exist: the 30 s cap first, because it keeps the
+  longest clean take inside Breeze's reference budget, then the 30 s floor build, then the rest
+"""
 
 import json
 import wave
@@ -15,8 +22,6 @@ from scripts.launchers.audiocpp import tts_text_processing
 
 Payload = dict[str, object]
 ModelSpec = dict[str, Any]
-# audio.cpp accepts these spellings even though the packaged spec names only the canonical one,
-#   so a client key here is not a request the server would refuse
 REQUEST_OPTION_ALIASES = {"instruction": "instruct"}
 
 
@@ -141,6 +146,11 @@ def breeze_defaults() -> tuple[dict[str, object], str]:
 def runtime_defaults(
     service: cfg.AudiocppStartupRequestServiceSettings, model: str | None = None, specs: list[ModelSpec] | None = None
 ) -> dict[str, object]:
+    """an option the model does not declare is dropped by the proxy, so the page must not offer it.
+
+    the page's practice view starts on the language-practice voice. The test view starts on this
+      proxy's own service model, so Breeze stays one route away
+    """
     selected = model or service.model
     source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
     selected_specs: list[dict[str, Any]] = audio_cfg.read(source)["models"] if specs is None else specs
@@ -168,7 +178,6 @@ def runtime_defaults(
         proxy, inherited_tone = breeze_defaults()
     voices = voice_data(selected, spec)
     accepted = accepted_request_options(selected)
-    # an option the model does not declare is dropped by the proxy, so the page must not offer it
     instruction_option = preset.instruction_option if preset else "instruction"
     if instruction_option and instruction_option not in accepted:
         instruction_option = None
@@ -193,8 +202,6 @@ def runtime_defaults(
         **voices,
         "proxy_defaults": proxy,
         "inherited_tone": inherited_tone,
-        # the page's practice view starts on the language-practice voice. The test view starts on this
-        #   proxy's own service model, so Breeze stays one route away
         "practice_model": cfg.LANGUAGE_PRACTICE.tts_model,
         "model_preset_defaults": preset.request_options if preset else {},
         "packaged_defaults": packaged,
@@ -206,8 +213,6 @@ def runtime_defaults(
     }
 
 
-# Which built reference a clone uses when several exist: the 30 s cap first, because it keeps the
-#   longest clean take inside Breeze's reference budget, then the 30 s floor build, then the rest
 REFERENCE_VARIANTS = ("max30", "min30")
 
 
@@ -260,6 +265,12 @@ def resolve_voice_ref(voice_name: str, variant: str | None = None) -> tuple[str,
 
 
 def configured_models() -> list[dict[str, object]]:
+    """a reference-driven checkpoint clones. The light Ming checkpoint also speaks named voices.
+
+      which `voice_data` reports as both, so the two capabilities are recorded separately.
+
+    a checkpoint with a small context refuses a long reference. The launcher states its cap
+    """
     source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
     specs = audio_cfg.read(source)["models"]
     models = []
@@ -273,10 +284,7 @@ def configured_models() -> list[dict[str, object]]:
             {
                 "id": spec["id"],
                 "installed": path.is_file(),
-                # a reference-driven checkpoint clones. The light Ming checkpoint also speaks named voices,
-                #   which `voice_data` reports as both, so the two capabilities are recorded separately
                 "clone": spec["id"] != cfg.AudiocppModel.BREEZE_DESIGN.value and _accepts_reference(path),
-                # a checkpoint with a small context refuses a long reference. The launcher states its cap
                 "reference_seconds_limit": cfg.AUDIOCPP_MODEL_REFERENCE_LIMITS.get(spec["id"]),
             }
         )
@@ -339,13 +347,15 @@ def builtin_voices(path: Path) -> list[dict[str, object]]:
 
 
 def voice_data(model: str, spec: dict[str, Any] | None) -> dict[str, object]:
+    """the light Ming checkpoint takes a preset speaker or a cloned reference, so both lists apply.
+
+    and the page marks which names are references rather than packaged speakers.
+    """
     clone = next((row["clone"] for row in configured_models() if row["id"] == model), False)
     if spec and _declares_voice_presets(spec):
         path = Path(spec["path"])
         presets = builtin_voices(path) if path.is_file() else []
         if clone:
-            # the light Ming checkpoint takes a preset speaker or a cloned reference, so both lists apply
-            #   and the page marks which names are references rather than packaged speakers
             references = configured_voices()
             return {
                 "voice_mode": "both",

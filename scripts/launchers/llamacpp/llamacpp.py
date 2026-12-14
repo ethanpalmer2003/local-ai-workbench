@@ -1,6 +1,10 @@
 """llama.cpp server launcher.
 
 - base INI settings plus profile overrides.
+
+what --dry-run prints for --log-file. A real launch picks a timestamped path
+  under the same tree. Never a temporary directory: these launchers also run
+  from the harness terminal, whose sandbox only permits writes in the project
 """
 
 import argparse
@@ -35,9 +39,6 @@ from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 from scripts.shared.tables import render_table
 
-# what --dry-run prints for --log-file. A real launch picks a timestamped path
-#   under the same tree. Never a temporary directory: these launchers also run
-#   from the harness terminal, whose sandbox only permits writes in the project
 DRY_RUN_LOG_FILE = project_cfg.component("llamacpp").logs_dir / "llama_server.log"
 
 
@@ -80,6 +81,10 @@ class LlamaConfig:
         port: int | None = None,
         context_size: int | None = None,
     ) -> None:
+        """a run's context choice wins over the profile's own default and is recorded by the caller.
+
+        the profile names a catalog label. A CLI override may still pass a basename or a raw path
+        """
         build = self._resolve_build(build_name, build_dir)
         self.name: str = profile_name or build.default_profile or cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE
         profiles = profiles if profiles is not None else cfg.LLAMACPP_PROFILES
@@ -89,14 +94,12 @@ class LlamaConfig:
 
         self.profile = _merge_profile(profiles[self.name], prof_overrides)
         if context_size is not None:
-            # a run's context choice wins over the profile's own default and is recorded by the caller
             self.profile = replace(self.profile, extra_args={**self.profile.extra_args, "ctx-size": str(context_size)})
         self.build_dir: Path
         self.build_extra: dict[str, str]
         self.build_dir, self.build_extra = Path(build.bin_dir), dict(build.extra_args)
         self.build_env = dict(build.env)
         self.unsupported_server_args = build.unsupported_server_args
-        # the profile names a catalog label. A CLI override may still pass a basename or a raw path
         self.model: Path = _model_path(self.profile.model)
         self.exe: Path = self.build_dir / project_cfg.exe_name("llama-server")
         self.ini_path: Path = cfg.LLAMACPP_INI_DIR / self.profile.ini
@@ -127,16 +130,22 @@ class LlamaConfig:
         return self.model.stem
 
     def get_ini(self) -> dict[str, str]:
+        """the shared INI holds every flag each model would otherwise repeat. A profile INI carries only its.
+
+        own overrides, and llama.cpp's own defaults cover the rest.
+        """
         if self.skip_ini:
             return {}
 
         parser = configparser.ConfigParser(interpolation=None, inline_comment_prefixes=("#", ";"))
-        # the shared INI holds every flag each model would otherwise repeat. A profile INI carries only its
-        #   own overrides, and llama.cpp's own defaults cover the rest
         parser.read([str(cfg.LLAMACPP_INI_DIR / "defaults.ini"), str(self.ini_path)])
         return {**dict(parser.defaults()), **self.ini_overrides}
 
     def build_cmd(self, log_file: Path) -> list[str]:
+        """profiles override shared INI defaults, including MTP and context settings. A key the.
+
+        caller set with --ini-set stays the single source, so the command never carries both.
+        """
         args = ["-m", str(self.model), "--alias", self.alias]
         args += build_cli_args(
             {
@@ -165,8 +174,6 @@ class LlamaConfig:
                 continue
             args += build_cli_args({key: value})
 
-        # profiles override shared INI defaults, including MTP and context settings. A key the
-        #   caller set with --ini-set stays the single source, so the command never carries both
         profile_extra = {key: value for key, value in self.profile.extra_args.items() if key not in self.ini_overrides}
         if profile_extra:
             args += build_cli_args(profile_extra)
@@ -203,9 +210,11 @@ def add_config_args(parser: argparse.ArgumentParser) -> None:
 
 
 def config_from_args(args: argparse.Namespace, port: int | None = None) -> LlamaConfig:
-    """The server configuration an add_config_args CLI describes."""
-    # a named build that is not on disk is the only selection this refuses. Everything else fails where
-    #   llama-server rejects it, so a parked build stays selectable until its directory is gone
+    """The server configuration an add_config_args CLI describes.
+
+    a named build that is not on disk is the only selection this refuses. Everything else fails where
+      llama-server rejects it, so a parked build stays selectable until its directory is gone
+    """
     named = cfg.LLAMACPP_BUILDS.get(args.llama_cpp_build) if args.llama_cpp_build else None
     if named is not None and not Path(named.bin_dir).is_dir():
         raise SystemExit(
@@ -266,12 +275,14 @@ class LlamaMonitor:
         self.log_file: Path = log_file
 
     def wait_ready(self, port: int, process: subprocess.Popen[Any] | None = None) -> bool:
+        """readiness comes from /health, never from the log: "all slots are.
+
+          idle" is trace level, so any lowered --verbosity would hide it and
+          this would report a timeout against a server that was serving
+        the process we started ends the wait the moment it exits.
+        """
         print("[llm] waiting for llama-server...")
 
-        # readiness comes from /health, never from the log: "all slots are
-        #   idle" is trace level, so any lowered --verbosity would hide it and
-        #   this would report a timeout against a server that was serving
-        # the process we started ends the wait the moment it exits
         return wait_for_backend(port, cfg.LLAMACPP_SERVICE.ready_timeout_s, process=process)
 
     def allocation_report(self) -> LlamaAllocationReport:
@@ -308,6 +319,7 @@ class LlamaMonitor:
 
 
 def warmup(conf: LlamaConfig) -> None:
+    """finish before short-lived launchers exit and discard a daemon thread."""
     if cfg.LLAMACPP_SERVICE.warmup:
         print("[llm] warming up with a one-token request...")
     trigger_preload(
@@ -321,7 +333,6 @@ def warmup(conf: LlamaConfig) -> None:
             "stream": False,
         },
         on_success=lambda: print("[llm] warmup complete"),
-        # finish before short-lived launchers exit and discard a daemon thread
         background=False,
     )
 
@@ -333,6 +344,11 @@ def launch(
     log_dir: Path | None = None,
     clear_port: bool = True,
 ):
+    """a Vulkan build would otherwise see the integrated adapter too. Naming the discrete one is the.
+
+    blocker that keeps an accidental iGPU run from passing as a GPU benchmark. Resolved here, not in
+    build_cmd, so describing a command stays side-effect free.
+    """
     conf = conf or LlamaConfig()
     monitor_log = (log_dir or project_cfg.component("llamacpp").logs_dir) / f"llama_server_{time.time_ns()}.log"
     monitor_log.parent.mkdir(parents=True, exist_ok=True)
@@ -350,9 +366,6 @@ def launch(
         print(f"[llm] profile args: {profile_extra}")
 
     cmd = [*conf.build_cmd(monitor.log_file), *(extra_args or [])]
-    # a Vulkan build would otherwise see the integrated adapter too. Naming the discrete one is the
-    #   blocker that keeps an accidental iGPU run from passing as a GPU benchmark. Resolved here, not in
-    #   build_cmd, so describing a command stays side-effect free
     if (conf.build_dir / "ggml-vulkan.dll").is_file():
         cmd += build_cli_args({"--device": gpu_selection.discrete_device_id(conf.exe)})
     port = conf.port

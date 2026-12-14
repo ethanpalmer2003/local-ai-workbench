@@ -160,6 +160,7 @@ def _stop_services(
 
 
 def main() -> None:
+    """the whisper path grades Kobold's own engine on clips it already serves, so no arm is spent loading it."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--transcription-engine", choices=("whisper-vulkan", "qwen3-asr"), default="whisper-vulkan")
     parser.add_argument("--repeats", type=int, choices=range(1, 4), default=1, help="measured transcription passes")
@@ -174,7 +175,6 @@ def main() -> None:
     cfg.QWEN3_ASR.port = 18887
     run = CasePaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
-    # the whisper path grades Kobold's own engine on clips it already serves, so no arm is spent loading it
     embedded_whisper = args.transcription_engine == "whisper-vulkan"
     commands = {
         "asr": transcription.backend(cfg.KOBOLDCPP_SERVICE.transcription_engine).command(),

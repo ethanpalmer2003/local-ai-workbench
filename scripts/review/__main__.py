@@ -1,4 +1,18 @@
-"""Run the repository structure, type and size/complexity reviews."""
+"""Run the repository structure, type and size/complexity reviews.
+
+installed trees, weights, trash and run evidence hold no prose the spelling check owns
+
+basedpyright threads on the whole project: six measured fastest on this 12-core box at 7.7 s whole-project,
+  against 12.3 s at two threads measured 2026-12-09
+
+wall clock from the first section to the last, since concurrent sections sum to more than the wait
+
+which stage wrote this run: a section costs more over every unpushed change than over one commit
+
+the paths this run judged, recorded so the push stage can reuse a green commit run for the same set
+
+sections that share nothing and mostly wait rather than compute, so they run together and print in order
+"""
 
 import argparse
 import contextlib
@@ -64,20 +78,14 @@ from scripts.tools import push_schedule
 from scripts.tools.maintenance import cleanup, local_state
 from scripts.tools.maintenance.state_cleanup import prune_generated
 
-# installed trees, weights, trash and run evidence hold no prose the spelling check owns
 SPELL_EXCLUDED = tuple(
     f"{path.relative_to(project_cfg.BASE_DIR).as_posix()}/"
     for path in (project_cfg.DATA_DIR, project_cfg.FRAMEWORKS_DIR, trash.trash_root(), *project_cfg.EVIDENCE_DIRS)
 )
 TIMES: list[dict[str, Any]] = []
-# basedpyright threads on the whole project: six measured fastest on this 12-core box at 7.7 s whole-project,
-#   against 12.3 s at two threads measured 2026-12-09
 TYPE_THREADS = 6
-# wall clock from the first section to the last, since concurrent sections sum to more than the wait
 _started_at = 0.0
-# which stage wrote this run: a section costs more over every unpushed change than over one commit
 _stage = "manual"
-# the paths this run judged, recorded so the push stage can reuse a green commit run for the same set
 _checked: list[str] = []
 
 
@@ -93,9 +101,13 @@ def _spelling_targets() -> list[str]:
 
 
 def spelling_check(paths: list[str] | None = None) -> int:
-    """Codespell over the change at edit time and the whole tree at push."""
+    """Codespell over the change at edit time and the whole tree at push.
+
+    the same suffix vocabulary as the text checks: an imported patch keeps the upstream spelling
+
+    captured: --count prints one bare total per batch, which is noise on a clean run
+    """
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("codespell")
-    # the same suffix vocabulary as the text checks: an imported patch keeps the upstream spelling
     targets = [path for path in paths if file_sets.is_text(path)] if paths else _spelling_targets()
     status = 0
     for start in range(0, len(targets), 80):
@@ -106,7 +118,6 @@ def spelling_check(paths: list[str] | None = None) -> int:
             text=True,
             check=False,
         )
-        # captured: --count prints one bare total per batch, which is noise on a clean run
         print_on_failure(result)
         status |= result.returncode
     return status
@@ -250,18 +261,19 @@ def timed[T](name: str, function: Callable[..., T], *args: object) -> T | int:
 
     A section that raises is a failed section rather than a lost run, so the failure is printed and the
     timing log still records which one it was.
+
+    - a broken section must not take the whole gate down with it
     """
     started = time.perf_counter()
     try:
         status = function(*args)
-    except Exception as error:  # - a broken section must not take the whole gate down with it
+    except Exception as error:
         print(f"[FAIL] {name} raised {type(error).__name__}: {error}")
         status = 1
     TIMES.append({"section": name, "seconds": round(time.perf_counter() - started, 2), "status": status})
     return status
 
 
-# sections that share nothing and mostly wait rather than compute, so they run together and print in order
 CONCURRENT = ("types", "inventory", "dead code", "duplicates", "line length", "single-owner tokens", "docs", "spelling")
 
 
@@ -295,12 +307,15 @@ class _ThreadStream(io.TextIOBase):
 def run_alongside(
     name: str, function: Callable[[], int], stream: _ThreadStream, outcomes: dict[str, tuple[int, str]]
 ) -> None:
-    """Run one concurrent section with its output captured, recording its duration and status."""
+    """Run one concurrent section with its output captured, recording its duration and status.
+
+    - a section that raises is a failed section, not a lost thread
+    """
     started = time.perf_counter()
     try:
         with stream.collecting() as buffer:
             status = function()
-    except Exception as error:  # - a section that raises is a failed section, not a lost thread
+    except Exception as error:
         status = 1
         with stream.collecting() as buffer:
             print(f"[FAIL] {name} raised {type(error).__name__}: {error}")
@@ -413,11 +428,13 @@ def run_and_report(sections: list[Section], summary: bool) -> dict[str, str]:
 
 
 def write_timings() -> Path:
-    """One file per gate run under the prunable logs folder. A run's own sections sit inside it."""
+    """One file per gate run under the prunable logs folder. A run's own sections sit inside it.
+
+    a rewritten history has no upstream to compare against yet, and that is not a failed run
+    """
     folder = project_cfg.REVIEW_LOGS_DIR
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{time.time_ns()}.json"
-    # a rewritten history has no upstream to compare against yet, and that is not a failed run
     try:
         dirty = bool(changed_since_upstream())
     except NoUpstreamError:
@@ -466,13 +483,22 @@ def touched_gate(
 
     At the commit stage the push-only sections are dropped, so a local commit stays cheap. The push
     stage runs every section and is where a type error, an over-cap file or a dead definition lands.
+
+    a rename leaves the old name in the change set, and a deleted file has nothing to read
+
+    the orphan half reads the tracked file list, so it is worth running only when data moved
+
+    the section runs the scan with no argv: the gate's own flags are not jscpd's
+
+    a benchmark that measures time without the shared contract must say why in one place. This
+      runs in the gate so a new one cannot land unreviewed and surface on an unrelated push
+
+    one walk and one read per file for the whole run: twenty sections call the walkers otherwise
     """
     argv = list(sys.argv[1:] if argv is None else argv)
     changed = changed_since_upstream() if changed is None else changed
-    # a rename leaves the old name in the change set, and a deleted file has nothing to read
     existing = [path for path in changed if (project_cfg.BASE_DIR / path).is_file()]
     python_files = [path for path in existing if path.endswith(".py")]
-    # the orphan half reads the tracked file list, so it is worth running only when data moved
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
     selected = touched_sections(changed)
     selected |= ENV_SECTIONS if pushing else {"local state"}
@@ -514,10 +540,7 @@ def touched_gate(
             "\n=== DEAD CODE ===",
             lambda: dead_code.scoped(dead_code_targets(changed), data_changed=data_changed),
         ),
-        # the section runs the scan with no argv: the gate's own flags are not jscpd's
         ("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
-        # a benchmark that measures time without the shared contract must say why in one place. This
-        #   runs in the gate so a new one cannot land unreviewed and surface on an unrelated push
         ("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", timing_contract_check),
         ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
         ("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main(python_files)),
@@ -530,7 +553,6 @@ def touched_gate(
         ("deptry", "", declaration_check),
     )
     chosen = [Section(name, banner, function) for name, banner, function in table if name in selected]
-    # one walk and one read per file for the whole run: twenty sections call the walkers otherwise
     with file_sets.cached():
         printed = run_and_report(chosen, _flag(argv, "--summary"))
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
@@ -542,8 +564,10 @@ def touched_gate(
 
 
 def _prune_after_run() -> None:
-    """Keep every regenerable tree two deep, so the log this run wrote never becomes a backlog."""
-    # imported here because the pruners belong to the tools role, not to the gate
+    """Keep every regenerable tree two deep, so the log this run wrote never becomes a backlog.
+
+    imported here because the pruners belong to the tools role, not to the gate
+    """
 
     for line in prune_generated(7, 30, 30, dry_run=False):
         print(f"[PRUNE] {line}")
@@ -593,6 +617,8 @@ def full_gate(
 
     At push with a known change set, types, dead code, inventory and private data scope to that range.
     Unchanged files keep their commit-stage verdict. A manual --all keeps the whole-tree answers.
+
+    the push backstop scopes to the unpushed range when one is known. Everything else stays whole-tree
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
@@ -614,7 +640,6 @@ def full_gate(
         return package_audit.main(remove=args.remove)
 
     counts = _package_summary() if (args.local or args.all or pushing) else {}
-    # the push backstop scopes to the unpushed range when one is known. Everything else stays whole-tree
     scoped_push = pushing and bool(changed) and not args.all and not args.local
     python_changed = [path for path in (changed or []) if path.endswith(".py")]
     live_python = [path for path in python_changed if (project_cfg.BASE_DIR / path).is_file()]
@@ -740,9 +765,16 @@ def main(argv: list[str] | None = None) -> int:
     so an unstaged edit cannot widen the set and earlier unpushed commits do not run again. `--push` is the
     pre-push stage: every section when the unpushed commits touch Python, and only the prose sections when
     they do not, since no Python behavior changed and the last push was green.
+
+    a run's status comes from its own sections, so no earlier run in this process can fail it
+
+    the local gate judges this machine, not the change set, so git has nothing to say about it
+
+    Nothing to compare against, so no section can be narrowed on evidence. Every one runs.
+
+    a clean tree is evidence that nothing needs checking, unless a flag asked for the whole gate
     """
     argv = list(sys.argv[1:] if argv is None else argv)
-    # a run's status comes from its own sections, so no earlier run in this process can fail it
     global _started_at, _stage, _checked
     TIMES.clear()
     _started_at = time.perf_counter()
@@ -751,7 +783,6 @@ def main(argv: list[str] | None = None) -> int:
     local = _flag(argv, "--local")
     _stage = "local" if local else ("push" if pushing else ("commit" if committing else "manual"))
     argv = [argument for argument in argv if argument not in ("--push", "--commit")]
-    # the local gate judges this machine, not the change set, so git has nothing to say about it
     if local:
         return full_gate(argv)
     if pushing and not _flag(argv, "--all") and not _flag(argv, "--prune"):
@@ -766,11 +797,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[FAIL] git could not report the change: {error}")
         return 1
     except NoUpstreamError:
-        # Nothing to compare against, so no section can be narrowed on evidence. Every one runs.
         baseline = False
         changed = []
         print("[GATE] this branch has no upstream ref; every section runs", flush=True)
-    # a clean tree is evidence that nothing needs checking, unless a flag asked for the whole gate
     _checked = sorted(set(changed))
     forced = _flag(argv, "--all") or _flag(argv, "--prune")
     if not changed and not forced:

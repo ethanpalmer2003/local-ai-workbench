@@ -128,11 +128,13 @@ def _term_matches(term: str, message: str, lowered: str) -> bool:
 
 
 def find_leaks(message: str, terms: list[str], secrets: list[tuple[str, str]]) -> list[str]:
-    """Privacy findings for one commit message text."""
+    """Privacy findings for one commit message text.
+
+    a label match already covers its basename and tokens: report the longest matches only
+    """
     found = []
     lowered = message.lower()
     matched = [term for term in terms if _term_matches(term, message, lowered)]
-    # a label match already covers its basename and tokens: report the longest matches only
     for term in matched:
         if not any(term.lower() in other.lower() and term != other for other in matched):
             found.append(f"[FAIL] Privacy: overlay term {term!r} in message")

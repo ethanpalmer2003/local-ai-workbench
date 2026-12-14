@@ -17,12 +17,14 @@ from scripts.shared.tables import render_table
 
 
 def bare_any(path: Path) -> list[tuple[str, int, str]]:
-    """(path, line, signature text) for every parameter or return annotated exactly `Any`."""
+    """(path, line, signature text) for every parameter or return annotated exactly `Any`.
+
+    a caller can hand in a scratch file, and the report still has to name it
+    """
     found = []
     try:
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
-        # a caller can hand in a scratch file, and the report still has to name it
         relative = path.as_posix()
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))

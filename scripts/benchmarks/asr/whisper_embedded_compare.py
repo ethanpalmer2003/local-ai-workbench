@@ -85,7 +85,7 @@ def transcribe(engine: str, clip: dict[str, Any], deadline: float) -> dict[str, 
 def run_block(
     engine: str, clips: list[dict[str, Any]], paths: RunPaths, context: dict[str, Any], repeats: int, deadline: float
 ) -> dict[str, Any]:
-
+    """one warmup per arm: warming every clip multiplies the run's calls for no extra signal."""
     cmd = command(engine)
     result: dict[str, Any] = {"engine": engine, "command": cmd, "status": "running", "warmups": [], "samples": []}
     env = {
@@ -136,7 +136,6 @@ def run_block(
             )
             watcher.start()
             memory.stage = "warmup"
-            # one warmup per arm: warming every clip multiplies the run's calls for no extra signal
             lifecycle.warmup(lambda: result["warmups"].append(transcribe(engine, clips[0], deadline)))
             memory.stage = "measured"
             for repetition in range(repeats):

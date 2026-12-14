@@ -80,7 +80,7 @@ class StreamingPatch(unittest.TestCase):
                 self.assertEqual((root / asset.name).read_text(encoding="utf-8"), asset.read_text(encoding="utf-8"))
 
     def test_a_page_the_patch_no_longer_knows_answers_a_named_503(self):
-        # serve time is where upstream drift used to surface as a dropped connection
+        """serve time is where upstream drift used to surface as a dropped connection."""
         handler_class = type(
             "Handler",
             (kobold_lite._KoboldLiteHandler,),
@@ -139,6 +139,7 @@ class StreamingPatch(unittest.TestCase):
             patch_lite("<body>No supported TTS insertion point</body>")
 
     def test_external_llm_mode_seeds_the_provider_and_drops_the_local_model(self):
+        """a stored provider choice must survive: every write is guarded by a null check."""
         from scripts.launchers.koboldcpp import external_llm, kobold, kobold_lite
 
         try:
@@ -158,7 +159,6 @@ class StreamingPatch(unittest.TestCase):
         self.assertIn("kaihordewebui_custom_oai_endpoint", script)
         self.assertIn("http://127.0.0.1:9931/v1", script)
         self.assertIn("kaihordewebui_custom_oai_model", script)
-        # a stored provider choice must survive: every write is guarded by a null check
         self.assertEqual(script.count("localStorage.setItem"), 3)
         self.assertEqual(script.count("===null)"), 3)
 

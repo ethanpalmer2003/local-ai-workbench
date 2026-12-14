@@ -136,11 +136,15 @@ def embed(texts: list[str], base: str, batch: int = BATCH) -> np.ndarray:
 
 
 def neighbors(vectors: np.ndarray, threshold: float, top: int = NEIGHBORS) -> list[tuple[float, int, int]]:
-    """Cosine pairs above the threshold, each pair once, as (score, lower, higher)."""
+    """Cosine pairs above the threshold, each pair once, as (score, lower, higher).
+
+    a small tree has fewer pairs than the neighbor budget, and argpartition rejects a larger k
+
+    both rows see each other, so the pair is kept once and cannot pose as two matches
+    """
     count = len(vectors)
     if count < 2:
         return []
-    # a small tree has fewer pairs than the neighbor budget, and argpartition rejects a larger k
     neighbors_of_each = min(top, count - 1)
     found: dict[tuple[int, int], float] = {}
     for start in range(0, count, 512):
@@ -148,7 +152,6 @@ def neighbors(vectors: np.ndarray, threshold: float, top: int = NEIGHBORS) -> li
         scores[np.arange(scores.shape[0]), np.arange(start, start + scores.shape[0])] = -1.0
         for offset in range(scores.shape[0]):
             index = start + offset
-            # both rows see each other, so the pair is kept once and cannot pose as two matches
             for other in np.argpartition(scores[offset], -neighbors_of_each)[-neighbors_of_each:]:
                 score = float(scores[offset, other])
                 if score >= threshold:
@@ -159,7 +162,10 @@ def neighbors(vectors: np.ndarray, threshold: float, top: int = NEIGHBORS) -> li
 def findings(
     pairs: list[tuple[float, int, int]], units_: list[dict[str, Any]], require_two: bool = True
 ) -> list[dict[str, Any]]:
-    """Group unit pairs into section pairs. One lucky sentence is not a finding."""
+    """Group unit pairs into section pairs. One lucky sentence is not a finding.
+
+    a pair can arrive from either side, so count distinct pairs rather than arrivals
+    """
     grouped: dict[tuple[str, str], list[tuple[float, int, int]]] = defaultdict(list)
     for score, left, right in pairs:
         first, second = units_[left], units_[right]
@@ -169,7 +175,6 @@ def findings(
         grouped[key].append((score, left, right))
     reported = []
     for key, items in grouped.items():
-        # a pair can arrive from either side, so count distinct pairs rather than arrivals
         distinct = {(left, right) for _, left, right in items}
         longest = max(len(units_[item[1]]["text"].split()) for item in items)
         if not require_two or len(distinct) >= 2 or longest >= LONG_UNIT_WORDS:

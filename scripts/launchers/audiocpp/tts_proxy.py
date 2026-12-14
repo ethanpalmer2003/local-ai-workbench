@@ -1,4 +1,7 @@
-"""TTS HTTP relay: shared text preparation, streamed audio or complete response bytes."""
+"""TTS HTTP relay: shared text preparation, streamed audio or complete response bytes.
+
+Synthesis of a long reply can outlast a normal request. The bound is an idle wait, not total time
+"""
 
 import contextlib
 import json
@@ -36,7 +39,6 @@ from scripts.shared.http_server import QuietLog
 
 Payload = dict[str, object]
 
-# Synthesis of a long reply can outlast a normal request. The bound is an idle wait, not total time
 UPSTREAM_TIMEOUT = 300
 
 
@@ -196,18 +198,22 @@ class _Prepared:
 
 
 def _wav_duration(data: bytes) -> float:
-    """Seconds of audio in a WAV body, or zero when the body is not one. This is telemetry, not the reply."""
+    """Seconds of audio in a WAV body, or zero when the body is not one. This is telemetry, not the reply.
+
+    a truncated or mislabelled body still goes to the client. Only the duration is unknown
+    """
     if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         return 0.0
     try:
         with wave.open(BytesIO(data), "rb") as audio:
             return audio.getnframes() / audio.getframerate()
     except (wave.Error, EOFError, OSError):
-        # a truncated or mislabelled body still goes to the client. Only the duration is unknown
         return 0.0
 
 
 class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
+    """--- Request handling ---."""
+
     upstream_url = ""
     tag = "audiocpp-proxy"
     audio_service = None
@@ -241,8 +247,6 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
         self.end_headers()
         self.wfile.write(resp_body)
         self.wfile.flush()
-
-    # --- Request handling ---
 
     def _forward(self, method: str):
         if method == "GET":
@@ -302,9 +306,9 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
                 self.close_connection = True
 
     def _forward_get(self, method: str):
+        """the standalone test page belongs to this origin too, so it is served here as well."""
         asset = _test_asset(urlsplit(self.path).path)
         if asset is not None:
-            # the standalone test page belongs to this origin too, so it is served here as well
             send_bytes(self, 200, asset[0], asset[1])
             return
         if self.path == "/proxy/comparison-catalog" and self.audio_service is not None:
@@ -350,7 +354,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
         return _Prepared(payload, body, fallback, transform_ms, raw_input)
 
     def _stream(self, method: str, prepared: _Prepared, rid: str):
-        # Once headers are sent, errors must close the stream, not append JSON.
+        """Once headers are sent, errors must close the stream, not append JSON."""
         try:
             stats = relay_stream(
                 self,
@@ -399,7 +403,10 @@ def run_tts_json_proxy(
     request_scope: RequestScope | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
 ):
-    """Relay TTS requests. Serialize stateful text preparation, leaving playback to clients."""
+    """Relay TTS requests. Serialize stateful text preparation, leaving playback to clients.
+
+    a plain function attribute would bind as a method and receive self
+    """
     audio_service = service if isinstance(service, cfg.AudiocppStartupRequestServiceSettings) else None
     attributes: dict[str, object] = {
         "upstream_url": upstream_url,
@@ -410,7 +417,6 @@ def run_tts_json_proxy(
         "request_scope": request_scope,
     }
     if transform is not None:
-        # a plain function attribute would bind as a method and receive self
         attributes["transform"] = staticmethod(transform)
     handler = type("TTSProxyHandler", (_TtsProxyHandler,), attributes)
     print(f"[{tag}] service: {service}")

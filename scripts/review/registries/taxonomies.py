@@ -5,6 +5,8 @@ machine-readable copy. Kinds follow notes/GROUPINGS-INDEX.md: label families are
 value sets a second file reads, entry kinds classify entry_points.ALL, and the check-run and
 selection sets classify suites, targets and engines. main() diffs every pair for shared
 members and keeps the index's family table honest, so it is the taxonomy gate section.
+
+shared members the owners intend: the same word in two systems on purpose
 """
 
 from dataclasses import dataclass
@@ -130,7 +132,6 @@ def build_taxonomies() -> dict[str, Taxonomy]:
     }
 
 
-# shared members the owners intend: the same word in two systems on purpose
 KNOWN_OVERLAPS: dict[frozenset[str], str] = {
     frozenset(
         {"Catalog category", "Catalog role"}

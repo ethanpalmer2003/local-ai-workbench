@@ -65,12 +65,13 @@ class WindowsAdapterCounter:
         self.pdh.PdhCloseQuery(self.query)
 
     def samples(self):
+        """PDH_MORE_DATA, required size probe."""
         self.check(self.pdh.PdhCollectQueryData(self.query))
         size, count = wintypes.DWORD(), wintypes.DWORD()
         status = self.pdh.PdhGetFormattedCounterArrayW(
             self.counter, 0x200, ctypes.byref(size), ctypes.byref(count), None
         )
-        if status != 0x800007D2:  # PDH_MORE_DATA, required size probe.
+        if status != 0x800007D2:
             self.check(status)
         if not size.value:
             raise RuntimeError("Windows GPU dedicated-memory counters unavailable")

@@ -98,10 +98,12 @@ class PlatformDerivationTests(unittest.TestCase):
             self.assertEqual(binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli")
 
     def _fresh_linux(self, script: str, *, spoof_platform: bool = True) -> subprocess.CompletedProcess[str]:
-        # With the platform spoof, sys.platform is set before the first project
-        # import, so import-time constants take the Linux derivation on any host.
-        # Without it the script patches the config values itself, for imports whose
-        # own dependencies branch on the real platform (psutil inside the catalogs)
+        """With the platform spoof, sys.platform is set before the first project.
+
+        import, so import-time constants take the Linux derivation on any host.
+        Without it the script patches the config values itself, for imports whose
+        own dependencies branch on the real platform (psutil inside the catalogs).
+        """
         if spoof_platform:
             script = "import sys\nsys.platform = 'linux'\n" + script
         env = {**os.environ, "PYTHONPATH": str(project_cfg.BASE_DIR)}
@@ -139,8 +141,10 @@ class PlatformDerivationTests(unittest.TestCase):
 
     @fixture_processes()
     def test_a_fresh_linux_import_selects_linux_assets(self):
-        # mocked release asset names, checked against each catalog pattern the way
-        # the downloader's asset search checks them
+        """mocked release asset names, checked against each catalog pattern the way.
+
+        the downloader's asset search checks them.
+        """
         completed = self._fresh_linux(
             "import re\n"
             "from scripts.config import project_config as c\n"

@@ -50,10 +50,9 @@ def require_free(backend: str) -> None:
 
 
 def worker(backend: str, usage_profile: str = "standalone", llm: str = "kobold") -> None:
-
+    """Explicit measured requests replace automatic warmups in this probe only."""
     require_free(backend)
     cfg.LAUNCH.console_terminal_mode = cfg.ConsoleTerminalLaunchMode.MERGE
-    # Explicit measured requests replace automatic warmups in this probe only.
     cfg.AUDIOCPP_SERVICE.warmup = False
     cfg.SDCPP_SERVICE.warmup = False
     if backend in ("audio", "image") and usage_profile == "shared":
@@ -138,7 +137,12 @@ def backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missing: bo
 
 @contextmanager
 def owned_backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missing: bool):
-    """Lifecycle primitive for probes that supply their own mandatory resource monitor."""
+    """Lifecycle primitive for probes that supply their own mandatory resource monitor.
+
+    Refuse occupied unhealthy services before starting anything. Never clear user ports.
+
+    one stubborn process must not leave the rest of the owned set running
+    """
     owned: list[subprocess.Popen[Any]] = []
     try:
         missing = []
@@ -150,7 +154,6 @@ def owned_backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missi
                 missing.append(backend)
         if missing and not start_missing:
             raise RuntimeError(f"Missing/unhealthy backends: {missing}; automatic startup is disabled")
-        # Refuse occupied unhealthy services before starting anything. Never clear user ports.
         for backend in missing:
             require_free(backend)
         if "kobold" in missing and launch_util.llama_server_running():
@@ -167,7 +170,6 @@ def owned_backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missi
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:
-                # one stubborn process must not leave the rest of the owned set running
                 continue
 
 

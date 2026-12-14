@@ -40,6 +40,7 @@ def export_table(folder, name, table):
 
 
 def main():
+    """Discover the main table by semantic headers, rather than unstable component IDs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-size", type=float, default=5)
     args = parser.parse_args()
@@ -49,7 +50,6 @@ def main():
     config = json.loads(fetch("/config"))
     (folder / "source-config.json").write_text(json.dumps(config, ensure_ascii=True), encoding="utf-8")
     components = config["components"]
-    # Discover the main table by semantic headers, rather than unstable component IDs.
     main_table = next(
         c for c in components if c["type"] == "dataframe" and "Rank Δ" in c["props"].get("value", {}).get("headers", [])
     )

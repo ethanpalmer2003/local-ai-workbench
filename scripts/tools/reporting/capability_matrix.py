@@ -4,6 +4,16 @@ Only work worth scheduling appears: the live suites and benchmarks that start na
 take minutes. Each row keeps the numbers the last run recorded, links its evidence, and is marked
 stale when the build, weights, corpus or producing script it recorded no longer match what is
 installed. A check that never ran is listed as never run instead of being hidden.
+
+Test evidence roots. Benchmark runs use the same report layout under a second root
+
+Long opt-in work: subject under runs/tests, then the label a reader recognizes
+
+how much work one row is, which decides the runner budget: smoke 90 s, probe 300 s, benchmark 900 s
+
+which question the row answers: does the shipped default still work, or is an alternative better
+
+one table per section, same columns
 """
 
 import argparse
@@ -24,9 +34,7 @@ from scripts.shared.tables import render_table
 
 OUTPUT = project_cfg.GENERATED_CAPABILITY_PAGE
 REPORT = "artifacts/report.json"
-# Test evidence roots. Benchmark runs use the same report layout under a second root
 ROOTS = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR)
-# Long opt-in work: subject under runs/tests, then the label a reader recognizes
 CAPABILITIES = (
     ("shared/live_frameworks", "Live launcher and proxy wiring"),
     ("probes/gemma_runtime_screen", "Gemma runtime screen"),
@@ -55,7 +63,6 @@ CAPABILITIES = (
     ("language/framework_compare", "Language practice versus Lemonade"),
 )
 
-# how much work one row is, which decides the runner budget: smoke 90 s, probe 300 s, benchmark 900 s
 CATEGORY = {
     "shared/live_frameworks": "probe",
     "probes/gemma_runtime_screen": "smoke",
@@ -86,7 +93,6 @@ CATEGORY = {
 DEFAULT_CATEGORY = "probe"
 
 
-# which question the row answers: does the shipped default still work, or is an alternative better
 SECTION = {
     "shared/live_frameworks": "defaults",
     "probes/gemma_runtime_screen": "defaults",
@@ -169,10 +175,10 @@ def rows() -> list[Row]:
 
 
 def _chat_headline(row: dict[str, Any]) -> str | None:
+    """evidence written by an older runner may carry fewer keys, so a missing sample is skipped."""
     chat = (row.get("legs") or {}).get("chat")
     if not chat or chat.get("status") != "measured":
         return None
-    # evidence written by an older runner may carry fewer keys, so a missing sample is skipped
     samples = [item.get("first_token_seconds") for item in chat.get("requests") or [] if isinstance(item, dict)]
     first = [sample for sample in samples if sample]
     return f"{row.get('backend')} TTFT {reporting.mean_text(first)} s"
@@ -288,7 +294,6 @@ def _status(report: dict[str, Any] | None) -> str:
     return str(value) if value else "-"
 
 
-# one table per section, same columns
 HEADER = "| Work | Category | Last run | Status | Result | Freshness | Evidence |"
 HEADER_RULE = "| --- | --- | --- | --- | --- | --- | --- |"
 

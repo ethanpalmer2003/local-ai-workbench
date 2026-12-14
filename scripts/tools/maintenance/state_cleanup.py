@@ -3,6 +3,20 @@
 Everything here is an artifact a run rewrites from a source of truth, so it is deleted rather than moved to
 trash. Evidence a tracked file cites, and anything moved out of a tree, belongs to
 [cleanup](cleanup.py), which moves it and owns deleting the trash.
+
+the current update and the last working one are all a repair needs
+
+the same shape for the gate history: the latest run and the one before it
+
+every other log area keeps the latest entry and the one before it
+
+a PyInstaller extraction lasts one launch, so the count bound matters more than its age. A young one is
+  never touched because a running child may still own it. Each copy is ~200 MiB here, so twenty was four GiB.
+
+handled by their own rules above
+
+a suite test that builds paths writes a run folder, so the count bound, not the age window, keeps the root small
+KEEP_SUITE_RUNS is imported from shared.retention, the one owner of the keep numbers
 """
 
 import argparse
@@ -55,7 +69,10 @@ def _clear_read_only(function, target, _error) -> None:
 
 
 def _remove(path: Path) -> bool:
-    """Remove one artifact. A locked or vanished entry never counts as freed space."""
+    """Remove one artifact. A locked or vanished entry never counts as freed space.
+
+    a running service can keep its log open. Leave it for the next prune and say why
+    """
     try:
         if path.is_dir():
             shutil.rmtree(path, onexc=_clear_read_only)
@@ -64,26 +81,17 @@ def _remove(path: Path) -> bool:
     except FileNotFoundError:
         return True
     except OSError as error:
-        # a running service can keep its log open. Leave it for the next prune and say why
         print(f"[WARN] Could not remove {path}: {error}")
         return False
     return True
 
 
-# the current update and the last working one are all a repair needs
 KEEP_UPDATES = 2
-# the same shape for the gate history: the latest run and the one before it
 KEEP_REVIEW_LOGS = 2
-# every other log area keeps the latest entry and the one before it
 KEEP_LOG_ENTRIES = 2
-# a PyInstaller extraction lasts one launch, so the count bound matters more than its age. A young one is
-#   never touched because a running child may still own it. Each copy is ~200 MiB here, so twenty was four GiB.
 KEEP_EXTRACTIONS = 2
 MIN_EXTRACTION_AGE_HOURS = 24
-# handled by their own rules above
 SPECIAL_LOG_AREAS = frozenset({"shared/review", "shared/framework_updates"})
-# a suite test that builds paths writes a run folder, so the count bound, not the age window, keeps the root small
-# KEEP_SUITE_RUNS is imported from shared.retention, the one owner of the keep numbers
 
 
 def _remove_paths(paths: list[Path], dry_run: bool) -> tuple[int, int]:
@@ -131,10 +139,12 @@ def prune_update_logs(dry_run: bool) -> tuple[int, int]:
 def prune_extractions(
     root: Path, dry_run: bool, keep: int = KEEP_EXTRACTIONS, min_age_hours: float = MIN_EXTRACTION_AGE_HOURS
 ) -> tuple[int, int]:
-    """Keep the newest few `_MEI*` extractions: one belongs to a launch, and the rest are debris."""
+    """Keep the newest few `_MEI*` extractions: one belongs to a launch, and the rest are debris.
+
+    ties break by name: extraction folders created in one second keep a stable order
+    """
     if not root.is_dir():
         return 0, 0
-    # ties break by name: extraction folders created in one second keep a stable order
     entries: list[tuple[float, str, Path]] = []
     for path in root.glob("_MEI*"):
         try:
@@ -318,11 +328,15 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
     """Suite runs land under `STATE_DIR/test/runs`.
 
     Keep the newest few per case, because a test that builds paths writes a run folder of its own and an age window
-    alone let 62,000 of them accumulate."""
+    alone let 62,000 of them accumulate.
+
+    a run sits under its case's outcome and a date. Grouping by the outcome bounds it across days
+
+    a date folder that lost its last run would otherwise stay behind as an empty level
+    """
     run_root = project_cfg.TEMP_RUNS_DIR
     cases: dict[Path, list[Path]] = {}
     for run in run_folders(run_root):
-        # a run sits under its case's outcome and a date. Grouping by the outcome bounds it across days
         cases.setdefault(run.parent.parent, []).append(run)
     count = freed = 0
     for runs in cases.values():
@@ -333,7 +347,6 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
             count += 1
             freed += size
     if not dry_run:
-        # a date folder that lost its last run would otherwise stay behind as an empty level
         for folder in sorted(run_root.glob("*/*/*/*"), reverse=True):
             try:
                 if folder.is_dir() and not any(folder.iterdir()):
@@ -428,7 +441,11 @@ def _prune_run_temps(cutoff: float, dry_run: bool) -> tuple[int, float]:
 def prune_generated(
     days: int, log_days: int, cache_days: int, dry_run: bool, clear_extractions: bool = False
 ) -> list[str]:
-    """Prune every regenerable tree this workspace writes, one line per owner that had work."""
+    """Prune every regenerable tree this workspace writes, one line per owner that had work.
+
+    the framework fills this model cache on demand, so its hashed folders are the unit and a
+      re-download is the cost. The longer window keeps a repeated comparison warm
+    """
     now = time.time()
     cutoff = now - days * 86400
     log_cutoff = now - log_days * 86400
@@ -438,8 +455,6 @@ def prune_generated(
         ("old run logs", prune("*.log", project_cfg.LOGS_DIR, log_cutoff, dry_run)),
         ("aborted download blobs", prune("*.incomplete", downloads, cutoff, dry_run)),
         ("stale download locks", prune("*.lock", downloads, cutoff, dry_run)),
-        # the framework fills this model cache on demand, so its hashed folders are the unit and a
-        #   re-download is the cost. The longer window keeps a repeated comparison warm
         ("old suite run folders", _prune_suite_runs(dry_run)),
         ("stray scratch files", prune_scratch_files(cutoff, dry_run)),
         ("old area logs", prune_log_areas(dry_run)),

@@ -1,4 +1,7 @@
-"""Gate scoping: an empty change set runs every section, a change runs only what it reaches."""
+"""Gate scoping: an empty change set runs every section, a change runs only what it reaches.
+
+one unpushed commit as the reuse tests script it: sha, tree, changed paths
+"""
 
 import contextlib
 import io
@@ -22,7 +25,6 @@ def _digraph(edges: dict[str, tuple[str, ...]]) -> networkx.DiGraph[str]:
     return graph
 
 
-# one unpushed commit as the reuse tests script it: sha, tree, changed paths
 CommitSpec = tuple[str, str, list[str]]
 
 
@@ -99,6 +101,10 @@ class CommitReuseTests(unittest.TestCase):
             self.assertEqual(self._sections(folder, ["notes/TODO.md"], commits), {"layout"})
 
     def test_two_unpushed_commits_compose_and_later_paths_invalidate(self):
+        """the Python commit reaches duplicates and layout, so only spelling survives from the first.
+
+        commit, and local state is never carried to push.
+        """
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             self._log(
@@ -124,8 +130,6 @@ class CommitReuseTests(unittest.TestCase):
                 ],
             )
             commits = [("c1", "t1", ["notes/a.md"]), ("c2", "t2", ["scripts/b.py"])]
-            # the Python commit reaches duplicates and layout, so only spelling survives from the first
-            #   commit, and local state is never carried to push
             self.assertEqual(
                 self._sections(folder, ["notes/a.md", "scripts/b.py"], commits), {"spelling", "lint", "layout"}
             )
@@ -159,9 +163,9 @@ class CommitReuseTests(unittest.TestCase):
 
 class GateScopeTests(unittest.TestCase):
     def test_a_batch_rename_needs_only_the_tree_wide_sections(self):
+        """a personal name may ride in any file type, so the privacy scan never narrows to Python."""
         from scripts.review.__main__ import touched_sections
 
-        # a personal name may ride in any file type, so the privacy scan never narrows to Python
         self.assertEqual(
             touched_sections(["bat/checks/test_full.bat"]),
             {"layout", "docs", "single-owner tokens", "private data", "package markers", "overlay access"},
@@ -180,6 +184,7 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(gate.dead_code_targets(["scripts/gone.py", "notes/TODO.md"]), ["scripts/gone.py"])
 
     def test_the_dead_code_section_is_handed_deleted_paths(self):
+        """dead code is a push-stage section, so only a push hands it the change set."""
         from scripts.review import __main__ as gate
         from scripts.review.checks import dead_code
 
@@ -190,7 +195,6 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "_prune_after_run"),
             patch.object(gate, "report_sections", return_value=0),
         ):
-            # dead code is a push-stage section, so only a push hands it the change set
             gate.touched_gate([], ["scripts/gone.py", "scripts/live.py"], pushing=True)
         sections = runner.call_args.args[0]
         dead = next(section for section in sections if section.name == "dead code")
@@ -228,6 +232,7 @@ class GateScopeTests(unittest.TestCase):
         self.assertTrue(names >= gate.ENV_SECTIONS)
 
     def test_a_push_runs_the_slow_sections_and_defers_nothing(self):
+        """both push-only sections are here, and so is the environment."""
         from scripts.review import __main__ as gate
 
         printed = StringIO()
@@ -241,7 +246,6 @@ class GateScopeTests(unittest.TestCase):
             gate.touched_gate([], ["scripts/a.py"], pushing=True)
         self.assertNotIn("[DEFER]", printed.getvalue())
         names = {section.name for section in runner.call_args.args[0]}
-        # both push-only sections are here, and so is the environment
         self.assertEqual(names & gate.PUSH_ONLY_SECTIONS, {"dead code", "types"})
         self.assertTrue(names >= gate.ENV_SECTIONS)
 
@@ -346,6 +350,7 @@ class GateScopeTests(unittest.TestCase):
         touched.assert_called_once_with([], ["scripts/shared/consent.py"], pushing=False, reuse=None)
 
     def test_the_staged_change_set_reads_the_index_not_the_working_tree(self):
+        """the index against `HEAD`, with renames split so a deletion is still visible."""
         from scripts.shared import file_sets
 
         calls: list[tuple[str, ...]] = []
@@ -356,7 +361,6 @@ class GateScopeTests(unittest.TestCase):
 
         with patch.object(file_sets, "git_text", side_effect=git_text):
             self.assertEqual(file_sets.staged_since_head(), ["scripts/added.py", "scripts/gone.py", "scripts/live.py"])
-        # the index against `HEAD`, with renames split so a deletion is still visible
         self.assertEqual(calls, [("diff", "--cached", "--name-only", "--no-renames")])
 
     def test_the_uncommitted_change_set_ignores_unpushed_commits(self):

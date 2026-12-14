@@ -9,6 +9,9 @@
   the two decode numbers share one scope. Feature differences stay explicit
 - The first measured-prompt sample per arm is discarded: it pays the cold
   expert pages and is not comparable to the rest
+
+a fixed stand-in for the model's earlier answers, so each turn's prompt is a
+  byte-exact prefix of the next. The content only has to be stable, not real
 """
 
 import argparse
@@ -76,8 +79,6 @@ TURNS = [
     "What edge cases would break that shared pattern?",
     "Give a one-paragraph review of the conventions used here.",
 ]
-# a fixed stand-in for the model's earlier answers, so each turn's prompt is a
-#   byte-exact prefix of the next. The content only has to be stable, not real
 REPLY = "Noted: they all filter with `value % k` and rebuild the list each call."
 
 
@@ -156,6 +157,10 @@ def stream_chat(
 def measure(
     name: str, output: RunPaths, base_url: str, api_key: str, model: str, args: argparse.Namespace
 ) -> dict[str, Any]:
+    """in conversation mode the warmup already sent turn 0, so measured turns.
+
+    continue from it: the earlier turns are a byte-exact prefix of this one.
+    """
     conversation = args.conversation
     warmup_msgs = conversation_messages(0) if conversation else plain(WARMUP)
     warmup = stream_chat(base_url, api_key, model, warmup_msgs, 32, args.request_timeout)
@@ -163,8 +168,6 @@ def measure(
     samples = []
     total = args.warmup_samples + args.repeats
     for index in range(total):
-        # in conversation mode the warmup already sent turn 0, so measured turns
-        #   continue from it: the earlier turns are a byte-exact prefix of this one
         turn = index + 1 if conversation else index
         msgs = conversation_messages(turn) if conversation else plain(prompt(turn))
         row = stream_chat(base_url, api_key, model, msgs, args.tokens, args.request_timeout)
@@ -275,9 +278,9 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
 
 
 def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
+    """the benchmark takes draft depth from its own argument."""
     log_file = output.logs / "avalon-server.log"
     argv = avalon.command(log_file)
-    # the benchmark takes draft depth from its own argument
     argv[argv.index("--spec-draft-n-max") + 1] = str(args.draft_n_max)
     process = launch_util.launch_process(
         argv,
@@ -323,6 +326,7 @@ def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
 
 
 def main() -> None:
+    """A benchmark run owns the host: whatever holds its ports is stopped, not reported."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument(
@@ -366,7 +370,6 @@ def main() -> None:
 
     context = require_native_execution("Strata vs Avalon benchmark")
     selected_ports = {"strata": coding_clients.STRATA_SERVICE.port, "avalon": cfg.LLAMACPP_SERVICE.port}
-    # A benchmark run owns the host: whatever holds its ports is stopped, not reported.
     for name in args.engines:
         port = selected_ports[name]
         if launch_util.port_listening(port):

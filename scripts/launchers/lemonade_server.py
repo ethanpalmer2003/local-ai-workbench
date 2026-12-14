@@ -1,4 +1,8 @@
-"""Lemonade Server startup, and the config patch that points it at our own weights."""
+"""Lemonade Server startup, and the config patch that points it at our own weights.
+
+Lemonade waits up to 600 s for the llama.cpp server it wraps, and a first request is what
+  usually triggers that load. Loading explicitly keeps the wait short and visible
+"""
 
 import json
 import subprocess
@@ -18,8 +22,6 @@ from scripts.shared.wait import http_ready, wait_ready
 HEALTH_ROUTE = "/api/v0/health"
 LOAD_ROUTE = "/api/v1/load"
 LOG_DIR = project_cfg.component("lemonade_server").logs_dir
-# Lemonade waits up to 600 s for the llama.cpp server it wraps, and a first request is what
-#   usually triggers that load. Loading explicitly keeps the wait short and visible
 LOAD_TIMEOUT_S = 180.0
 
 
@@ -33,18 +35,17 @@ def health_url(port: int | None = None) -> str:
 
 @contextmanager
 def run_config(models_dir: Path, port: int | None = None) -> Iterator[None]:
-    """Serve this run's weights on this run's port, then restore the user's settings."""
+    """Serve this run's weights on this run's port, then restore the user's settings.
+
+    our GGUF tree, so a comparison loads the same weights every backend does
+
+    one server per run: a fixed websocket port would collide with an existing one
+    """
     path = cfg.LEMONADE_SERVICE.config
     original = path.read_text(encoding="utf-8")
     settings = json.loads(original)
     settings.update(
-        {
-            "port": port or cfg.LEMONADE_SERVICE.port,
-            # our GGUF tree, so a comparison loads the same weights every backend does
-            "extra_models_dir": str(models_dir),
-            # one server per run: a fixed websocket port would collide with an existing one
-            "websocket_port": "auto",
-        }
+        {"port": port or cfg.LEMONADE_SERVICE.port, "extra_models_dir": str(models_dir), "websocket_port": "auto"}
     )
     path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     try:

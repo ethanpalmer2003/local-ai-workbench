@@ -183,6 +183,7 @@ def inventory(roots: list[Path], known: dict[Path, str] | None = None, sizes: bo
 
 
 def _print(rows: list[Install]) -> None:
+    """only a full SDK needs installing. A backend folder ships its own ROCm runtime and does not."""
     if rows:
         print(
             render_table(
@@ -204,7 +205,6 @@ def _print(rows: list[Install]) -> None:
     total = sum(row.size_bytes for row in rows)
     referenced = [row for row in rows if row.used_by]
     unreferenced = [row for row in rows if not row.used_by]
-    # only a full SDK needs installing. A backend folder ships its own ROCm runtime and does not
     sdks = [row for row in rows if row.kind == "sdk install"]
     bundled = [row for row in rows if row.kind != "sdk install"]
     print(

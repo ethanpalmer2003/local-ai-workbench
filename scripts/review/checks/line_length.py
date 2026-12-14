@@ -4,6 +4,12 @@ Ruff's formatter wraps code but cannot split a literal. The rule therefore flags
 code that could be wrapped, a prose sentence written as one literal, and a long token that is not prose -
 and exempts only the two groups where wrapping would change meaning or add noise: lines inside a multi-line
 template or docstring, and single-line literals that carry no sentence (URLs, ids, encoded values).
+
+the one number this rule owns. Ruff's formatter uses the same width
+
+a literal with this many words is a sentence: it can be wrapped without changing a byte
+
+structure that marks a literal as data, a command or a template rather than a sentence
 """
 
 import argparse
@@ -19,11 +25,8 @@ from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.tables import render_table
 
-# the one number this rule owns. Ruff's formatter uses the same width
 LIMIT = 120
-# a literal with this many words is a sentence: it can be wrapped without changing a byte
 PROSE_WORDS = 8
-# structure that marks a literal as data, a command or a template rather than a sentence
 DATA_MARKERS = ("\\n", "://", "|", "&&", "::", "{", "}", "<", ">", "=", "$", "\\", ";")
 
 
@@ -73,21 +76,24 @@ def classify(line: str, number: int, spans: list[tuple[int, int, str]]) -> str:
 
 
 def audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
-    """(path, line, length, kind) for every line over the limit."""
+    """(path, line, length, kind) for every line over the limit.
+
+    tokenizing every file is the slow part. Only a file with a long line needs the classification
+
+    a caller can hand in a scratch file, and the report still has to name it
+    """
     found = []
     for path in maintained_files() if paths is None else paths:
         if path.suffix != ".py":
             continue
         text = file_sets.read_text(path, errors="replace")
         lines = text.splitlines()
-        # tokenizing every file is the slow part. Only a file with a long line needs the classification
         if all(len(line) <= LIMIT for line in lines):
             continue
         spans = string_spans(text)
         try:
             relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         except ValueError:
-            # a caller can hand in a scratch file, and the report still has to name it
             relative = path.as_posix()
         for number, line in enumerate(lines, start=1):
             if len(line) <= LIMIT:
@@ -111,10 +117,10 @@ def accepted(paths: list[Path] | None = None) -> dict[str, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """one target list for both the findings and the accepted counts, so a scoped run reads only the change."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
     args = parser.parse_args(argv)
-    # one target list for both the findings and the accepted counts, so a scoped run reads only the change
     targets = check_targets(args.paths, (".py",))
     over = findings(targets)
     if over:

@@ -125,15 +125,22 @@ class _GgufHeader:
 
 
 def gguf_architecture(path: Path) -> str:
-    """The `general.architecture` a GGUF declares, read from its header only."""
+    """The `general.architecture` a GGUF declares, read from its header only.
+
+    magic, already checked
+
+    version
+
+    tensor count
+    """
     with path.open("rb") as handle:
         data = handle.read(1 << 20)
     if data[:4] != b"GGUF":
         raise ValueError(f"not a GGUF file: {path.name}")
     header = _GgufHeader(data)
-    header.read(4)  # magic, already checked
-    header.read(4)  # version
-    header.read(8)  # tensor count
+    header.read(4)
+    header.read(4)
+    header.read(8)
     count = header.read(8)
     for _ in range(count):
         key = header.text()

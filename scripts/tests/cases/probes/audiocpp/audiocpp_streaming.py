@@ -283,11 +283,11 @@ def _sweep(
     memory: BenchmarkVram,
     deadline: float,
 ) -> SweepResult:
+    """Alternate profile order to reduce warm-cache and temperature bias."""
     results: list[dict[str, Any]] = []
     unsupported: set[str] = set()
     context = _SweepContext(args, run, lifecycle, memory, profiles, deadline, unsupported, results)
     for repeat in range(args.repeats):
-        # Alternate profile order to reduce warm-cache and temperature bias.
         names = list(profiles) if repeat % 2 == 0 else list(reversed(profiles))
         for text_case, text in texts.items():
             timed_out, transport_failed = _run_text(context, text_case, text, names, repeat)

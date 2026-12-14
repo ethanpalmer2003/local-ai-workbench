@@ -1,4 +1,7 @@
-"""Compare installed model weights with maintained runtime configuration and download sources."""
+"""Compare installed model weights with maintained runtime configuration and download sources.
+
+Catalog destinations own audit coverage, including split/shared model storage.
+"""
 
 import argparse
 import json
@@ -19,7 +22,6 @@ from scripts.download.models import download_catalog as download
 from scripts.shared.tables import render_grouped_table
 
 MODEL_SUFFIXES = {".gguf", ".safetensors", ".ckpt", ".pt", ".pth", ".onnx", ".bin"}
-# Catalog destinations own audit coverage, including split/shared model storage.
 MODEL_ROOTS = {row.group: project_cfg.component(row.group).models_dir for row in model_cfg.MODELS}
 MODEL_ROOTS.update(
     {key: project_cfg.component(key).models_dir / subdir for key, subdir in project_cfg.MODEL_DISCOVERY_SUBDIRS.items()}
@@ -114,13 +116,12 @@ def catalog_references() -> list[ModelReference]:
 
 
 def strata_references() -> list[ModelReference]:
-
+    """The app's live copy can retain old paths. The installed configuration owns the library."""
     try:
         saved = connections.saved_connections()
     except FileNotFoundError:
         return []
     references = []
-    # The app's live copy can retain old paths. The installed configuration owns the library.
     for connection in saved:
         if connection.config_path.parent.name == "native-instances":
             continue
@@ -157,6 +158,7 @@ def installed_model_files(roots: Mapping[str, Path]) -> set[Path]:
 def audit_models(
     roots: Mapping[str, Path], references: Iterable[ModelReference], sources: Iterable[Path]
 ) -> ModelSyncReport:
+    """a captured config may carry anything. An undecodable byte must not abort the audit."""
     roots = {group: path.resolve() for group, path in roots.items()}
 
     def in_roots(path: Path) -> bool:
@@ -175,7 +177,6 @@ def audit_models(
         if reference.required:
             expected[path].append(reference.source)
     installed = installed_model_files(roots)
-    # a captured config may carry anything. An undecodable byte must not abort the audit
     text = "\n".join(file.read_text(encoding="utf-8-sig", errors="replace").lower() for file in sources)
     tokens = re.findall(r"[^\s\"'<>:=,;{}\[\]()]+\.(?:gguf|safetensors|ckpt|pt|pth|onnx|bin)(?![\w.-])", text)
     names = {Path(token.replace("\\", "/")).name for token in tokens}

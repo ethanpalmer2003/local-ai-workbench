@@ -6,6 +6,8 @@
   port, waits for readiness, then streams the reply through untouched
 - Stops llama-server again after `idle-timeout-s` with nothing in flight, which
   is what gives the VRAM back
+
+what another launcher names to run this proxy as its own process
 """
 
 import argparse
@@ -31,7 +33,6 @@ from scripts.launchers.proxy_util import (
 TAG = "llamacpp-proxy"
 IDLE_POLL_SECONDS = 30
 
-# what another launcher names to run this proxy as its own process
 MODULE = "scripts.launchers.llamacpp.llamacpp_proxy"
 TITLE = "LlamaCpp Proxy"
 
@@ -86,14 +87,19 @@ class Backend:
         self._proc = llamacpp.launch(conf=self.conf, mode=cfg.ConsoleTerminalLaunchMode.MERGE)
 
     def _stop(self) -> None:
-        """Caller holds the lock."""
+        """Caller holds the lock.
+
+        taskkill clears the tree, but the harness terminal's sandbox
+          denies it. The direct handle is the fallback that still works
+
+        keep an unkillable server registered: dropping it would leak its
+          VRAM and let the next request stack a second one on the port
+        """
         proc = self._proc
         if proc is None:
             return
 
         if proc.poll() is None:
-            # taskkill clears the tree, but the harness terminal's sandbox
-            #   denies it. The direct handle is the fallback that still works
             kill_process_tree(proc.pid)
 
         if proc.poll() is None:
@@ -104,8 +110,6 @@ class Backend:
         kill_processes_on_ports(self.port)
 
         if proc.poll() is None:
-            # keep an unkillable server registered: dropping it would leak its
-            #   VRAM and let the next request stack a second one on the port
             print(f"[{TAG}] WARN: llama-server {proc.pid} survived the unload; keeping it loaded")
             return
 
@@ -126,14 +130,21 @@ class Backend:
 
 
 class Handler(ProxyHandlerMixin):
-    # re-chunked replies need HTTP/1.1. The buffering proxies stay on 1.0
+    """re-chunked replies need HTTP/1.1. The buffering proxies stay on 1.0.
+
+    the mixin prints `[tag]`. This module's tag names the backend in the log
+    """
+
     protocol_version = "HTTP/1.1"
-    # the mixin prints `[tag]`. This module's tag names the backend in the log
     tag = TAG
 
     backend: ClassVar[Backend]
 
     def _forward(self, method: str) -> None:
+        """the caller hung up mid-stream (a canceled request). There is.
+
+        nothing to report and this connection cannot be reused.
+        """
         path = self.path.split("?", 1)[0]
 
         if method == "GET" and path == "/health":
@@ -156,8 +167,6 @@ class Handler(ProxyHandlerMixin):
                 TAG,
             )
         except (BrokenPipeError, ConnectionResetError):
-            # the caller hung up mid-stream (a canceled request). There is
-            #   nothing to report and this connection cannot be reused
             self.close_connection = True
         finally:
             self.backend.release()
@@ -172,7 +181,7 @@ class Handler(ProxyHandlerMixin):
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), content_type="application/json")
 
     def _send_models(self) -> None:
-        # from the profile, so discovery costs no model load
+        """from the profile, so discovery costs no model load."""
         entry = {"id": self.backend.conf.alias, "object": "model", "owned_by": "llamacpp"}
         body = json.dumps({"object": "list", "data": [entry]}).encode("utf-8")
         send_bytes(self, 200, body, content_type="application/json")

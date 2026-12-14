@@ -1,4 +1,18 @@
-"""Other framework catalog and delegated/package update handlers."""
+"""Other framework catalog and delegated/package update handlers.
+
+Avalon is an unmodified llama.cpp fork cloned and compiled by hand with cmake.
+  The catalog records the upstream so the install is covered. A newer commit is
+  fast-forwarded with its local commit replayed, then reported as still needing
+  a build. Compiling stays manual: the updater pulls and reports, never builds.
+
+These four harnesses were retired after the coding benchmark compared them with Pi, which is
+  the only client this host launches. Their launchers stay live so any of them starts by hand
+  only the update rows and benchmark arms are parked, and `in_use=True` restores the updates.
+
+Lemonade Server is installed with its own launcher. LocalAI and Text generation WebUI are not.
+  All three stay unmanaged: each ships its own launcher, and [inference_engines.yaml] records why.
+The standalone gaiacpp binary is a release zip. The GAIA desktop installer is larger and updates itself.
+"""
 
 import ast
 import base64
@@ -35,6 +49,14 @@ def pi_tools() -> tuple[ToolSpec, ...]:
 
 
 def benchmark_tools() -> tuple[ToolSpec, ...]:
+    """review tools rather than engines: one row each, checked with the rest, and installable.
+
+      alone with `--only benchmarks/jscpd`. Inactive entries are dropped before --only, so a
+      parked row could never be installed.
+
+    the Electron bundle opens a window instead of answering --version, and its own `version`
+      file is the Electron version, so the release recorded at install is the comparable value
+    """
     return (
         ToolSpec(
             "benchmarks/aider-polyglot",
@@ -61,9 +83,6 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             source_path="tools/server/bench/speed-bench",
             group="benchmarks",
         ),
-        # review tools rather than engines: one row each, checked with the rest, and installable
-        #   alone with `--only benchmarks/jscpd`. Inactive entries are dropped before --only, so a
-        #   parked row could never be installed.
         ToolSpec(
             "benchmarks/jscpd",
             project_cfg.exe_name("jscpd"),
@@ -84,8 +103,6 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
                 if project_cfg.IS_WINDOWS
                 else r"^codecharta-visualization-linux-x64\.zip$"
             ),
-            # the Electron bundle opens a window instead of answering --version, and its own `version`
-            #   file is the Electron version, so the release recorded at install is the comparable value
             marker_version=True,
             group="review",
         ),
@@ -93,10 +110,6 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
 
 
 TOOLS = [
-    # Avalon is an unmodified llama.cpp fork cloned and compiled by hand with cmake.
-    #   The catalog records the upstream so the install is covered. A newer commit is
-    #   fast-forwarded with its local commit replayed, then reported as still needing
-    #   a build. Compiling stays manual: the updater pulls and reports, never builds.
     ToolSpec(
         "avalon",
         "build/bin/" + project_cfg.exe_name("llama-server"),
@@ -108,9 +121,6 @@ TOOLS = [
     ),
     *benchmark_tools(),
     *pi_tools(),
-    # These four harnesses were retired after the coding benchmark compared them with Pi, which is
-    #   the only client this host launches. Their launchers stay live so any of them starts by hand
-    #   only the update rows and benchmark arms are parked, and `in_use=True` restores the updates.
     ToolSpec("coding_agent/littlecoder", "", ReleaseType.NPM, package="little-coder", in_use=False),
     ToolSpec("coding_agent/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
     ToolSpec(
@@ -132,9 +142,6 @@ TOOLS = [
         in_use=False,
         deferred_reason=None if project_cfg.IS_WINDOWS else "the desktop feed is Windows x64 only",
     ),
-    # Lemonade Server is installed with its own launcher. LocalAI and Text generation WebUI are not.
-    #   All three stay unmanaged: each ships its own launcher, and [inference_engines.yaml] records why.
-    # The standalone gaiacpp binary is a release zip. The GAIA desktop installer is larger and updates itself.
     ToolSpec(
         name="coding_agent/gaiacpp",
         exe=project_cfg.exe_name("gaiacpp"),
@@ -324,6 +331,9 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
     `pause`, so a captured run waits forever. Running our copy under that same name takes the branch
     away: the update runs in this process, robocopy still installs the new script from the clone, and
     stdin is closed so the trailing `pause` cannot wait for a keypress nobody will press.
+
+    a hidden console keeps the vendor's title and banner out of this run. Its output
+      goes to the captured log, and only a failure tail reaches the terminal
     """
     environment = os.environ.copy()
     environment["PIP_REQUIRE_VIRTUALENV"] = "false"
@@ -332,8 +342,6 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
         shutil.copyfile(exe, guard)
     print("[INFO] Status: UPDATING IN THIS RUN; vendor output goes to the log")
     try:
-        # a hidden console keeps the vendor's title and banner out of this run. Its output
-        #   goes to the captured log, and only a failure tail reaches the terminal
         completed = subprocess.run(
             ["cmd.exe", "/c", str(guard)],
             cwd=dest_dir,
@@ -394,14 +402,16 @@ def _vendor_batch_state(
 def process_bat(
     tool: ToolSpec, dest_dir: Path, exe: Path, check_only: bool, summary: shared.UpdateSummary | None
 ) -> None:
-    """Compare the checkout's commit when the entry names its repo, then run its updater."""
+    """Compare the checkout's commit when the entry names its repo, then run its updater.
+
+    the check recorded an available update. Its outcome replaces that line
+    """
     if _vendor_batch_state(tool, dest_dir, exe, check_only, summary):
         return
     if not exe.exists():
         raise shared.UpdateError(f"Updater not found: {exe}")
     code = _run_updater(exe, dest_dir)
     if summary is not None:
-        # the check recorded an available update. Its outcome replaces that line
         summary.discard(tool)
         if code == 0:
             summary.record(tool, "current", "updater finished")
@@ -411,14 +421,16 @@ def process_bat(
 
 
 def installed_desktop_version(tool: ToolSpec, dest_dir: Path) -> str | None:
+    """Packaged builds keep package.json inside app.asar, so read the version the.
+
+    executable carries instead of launching the app.
+    """
     manifest = dest_dir / "resources" / "app" / "package.json"
     if manifest.is_file():
         return json.loads(manifest.read_text(encoding="utf-8"))["version"]
     exe = dest_dir / tool.exe
     if not exe.is_file():
         return None
-    # Packaged builds keep package.json inside app.asar, so read the version the
-    #   executable carries instead of launching the app.
     quoted = exe.as_posix().replace("'", "''")
     result = subprocess.run(
         ["powershell", "-NoProfile", "-Command", f"(Get-Item -LiteralPath '{quoted}').VersionInfo.FileVersion"],
@@ -508,7 +520,10 @@ def install_desktop(tool: ToolSpec, dest_dir: Path, version: str) -> None:
 
 
 def process_desktop(tool: ToolSpec, dest_dir: Path, check_only: bool, summary: shared.UpdateSummary | None) -> None:
-    """Compare the installed Electron app with its feed and install it when it is closed."""
+    """Compare the installed Electron app with its feed and install it when it is closed.
+
+    An update run owns the host: the app is stopped so the installer can replace it.
+    """
     local = installed_desktop_version(tool, dest_dir)
     if tool.feed:
         latest = feed_details(tool)[0]
@@ -521,7 +536,6 @@ def process_desktop(tool: ToolSpec, dest_dir: Path, check_only: bool, summary: s
         if summary is not None:
             summary.record(tool, "current")
         return
-    # An update run owns the host: the app is stopped so the installer can replace it.
     if app_running(dest_dir):
         stop_app(dest_dir)
     print("[INFO] Status: UPDATE AVAILABLE")

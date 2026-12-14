@@ -168,6 +168,7 @@ class LauncherBehaviors(unittest.TestCase):
             self.assertEqual("Tee-Object" in command[4], log_file is not None)
 
     def test_one_llamacpp_default_serves_every_use_and_an_override_wins(self):
+        """an override naming a build the registry does not hold fails here, not as a KeyError later."""
         from scripts.config import launcher_config as cfg
 
         self.assertEqual(cfg.LLAMACPP_DEFAULT_BUILD, "vulkan")
@@ -178,7 +179,6 @@ class LauncherBehaviors(unittest.TestCase):
             self.assertEqual(cfg.llamacpp_build("coding"), cfg.LLAMACPP_DEFAULT_BUILD)
         with self.assertRaises(ValueError):
             cfg.llamacpp_build("unknown-use")
-        # an override naming a build the registry does not hold fails here, not as a KeyError later
         with (
             patch.dict(cfg._BUILD_OVERRIDES, {"coding": "not-a-build"}),
             self.assertRaisesRegex(ValueError, "unknown build"),
@@ -216,7 +216,7 @@ class LauncherBehaviors(unittest.TestCase):
             self.assertEqual(command[index + 1], expected)
 
     def test_ini_set_replaces_a_profile_key_instead_of_repeating_it(self):
-        # a profile extra used to append after the override, so the command carried both values
+        """a profile extra used to append after the override, so the command carried both values."""
         command = LlamaConfig("qwen4", ini_overrides={"n-cpu-moe": "24", "ctx-size": "98304"}).build_cmd(
             Path("test.log")
         )

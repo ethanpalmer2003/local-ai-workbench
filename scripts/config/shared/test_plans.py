@@ -1,12 +1,16 @@
-"""Suite and probe vocabulary the test runners and the gate taxonomy share."""
+"""Suite and probe vocabulary the test runners and the gate taxonomy share.
 
-# native suite names: model-free, native launcher/proxy, both
+native suite names: model-free, native launcher/proxy, both
+
+launcher targets the live suite can start
+
+bounded native probes: module, arguments, seconds
+"""
+
 TEST_SUITES = ("launchers", "backends", "all")
 
-# launcher targets the live suite can start
 LAUNCHER_TARGETS = ("sdcpp", "audiocpp", "llamacpp", "kobold", "practice")
 
-# bounded native probes: module, arguments, seconds
 BACKEND_PROBES = {
     "parakeet": ("scripts.tests.cases.probes.asr.parakeetcpp", [], 240),
     "practice-whisper": ("scripts.tests.cases.probes.asr.language_practice_whisper", [], 240),

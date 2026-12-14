@@ -3,6 +3,9 @@
 Single quotes never appear in authored YAML. A double-quoted scalar passes only when its plain
 form would not round-trip to the same string. The .yml extension fails outside the tool-owned
 names below, because .yaml is the registered extension and the two spellings parse identically.
+
+names an external tool owns: each harness bundle names its cordis patch file with the .yml
+suffix in package.json, and the desktop loader that reads it is not ours to probe
 """
 
 from pathlib import Path
@@ -15,8 +18,6 @@ from scripts.shared import file_sets
 from scripts.shared.section_output import emit_findings
 
 YAML_SUFFIXES = {".yaml", ".yml"}
-# names an external tool owns: each harness bundle names its cordis patch file with the .yml
-# suffix in package.json, and the desktop loader that reads it is not ours to probe
 TOOL_OWNED_YML = frozenset(
     {
         "harness/auto-rag/cordis.patch.yml",

@@ -98,9 +98,11 @@ def _prompt_text(root: Path, error: str) -> str:
 
 
 def prepare_sandbox(bug: Bug, *, require_clean: bool = True) -> Sandbox:
-    """Copy, inject, reproduce, and refuse to hand over a leaking or non-reproducing copy."""
-    # the prompt names the captured failure, which only the probe in the copy can produce, so its
-    #   text is filled in from the probe result after the workspace is built
+    """Copy, inject, reproduce, and refuse to hand over a leaking or non-reproducing copy.
+
+    the prompt names the captured failure, which only the probe in the copy can produce, so its
+      text is filled in from the probe result after the workspace is built
+    """
     workspace = prepare_workspace(
         name=bug.name,
         edits=lambda root: apply_bug(root, bug),

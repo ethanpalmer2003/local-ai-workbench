@@ -1,4 +1,13 @@
-"""Test source/output mapping and temporary workspaces."""
+"""Test source/output mapping and temporary workspaces.
+
+a path whose folder is already gone. Reading it after a `with` block is the mistake this names
+
+folders whose block has exited. A child path is a separate object, so the flag lives beside the path
+
+test evidence is temp-only by design: every category's runs land in the pruned temp tree, except
+  probes, whose live evidence is permanent like benchmarks. Permanent run folders under the test
+  evidence root are probe history (plus cited runs cleanup protects), not a saving default.
+"""
 
 import contextlib
 import shutil
@@ -11,7 +20,6 @@ from scripts.benchmarks.shared.paths import Outcome, RunPaths, dated_run, groupe
 from scripts.config import project_config as project_cfg
 from scripts.shared.retention import KEEP_PROBE_RUNS, KEEP_SUITE_RUNS, KEEP_TEST_RUNS
 
-# a path whose folder is already gone. Reading it after a `with` block is the mistake this names
 GONE_REASON = "read a temporary path after its block exited, so cleanup had already removed it"
 
 
@@ -55,13 +63,12 @@ class ScratchPath(type(Path())):
         return super().iterdir()
 
     def open(self, *args, **kwargs):
-        # a write is how a test creates the file it will read, so only a read mode is judged
+        """a write is how a test creates the file it will read, so only a read mode is judged."""
         if args and isinstance(args[0], str) and not any(flag in args[0] for flag in "wax+"):
             self._gone()
         return super().open(*args, **kwargs)
 
 
-# folders whose block has exited. A child path is a separate object, so the flag lives beside the path
 _RELEASED: set[Path] = set()
 
 
@@ -90,9 +97,6 @@ def scratch_path(folder: Path) -> Iterator[ScratchPath]:
         shutil.rmtree(folder, ignore_errors=True)
 
 
-# test evidence is temp-only by design: every category's runs land in the pruned temp tree, except
-#   probes, whose live evidence is permanent like benchmarks. Permanent run folders under the test
-#   evidence root are probe history (plus cited runs cleanup protects), not a saving default.
 EVIDENCE_CATEGORIES = frozenset({"probes"})
 
 
@@ -119,10 +123,10 @@ class CasePaths:
         return project_cfg.TEMP_RUNS_DIR if self.frequent else project_cfg.TEST_OUTPUT_DIR
 
     def new_run(self, outcome: Outcome = Outcome.UNREVIEWED) -> RunPaths:
+        """replacement at write time: a fresh run supersedes the older ones in this outcome folder."""
         relative = self.relative_source.with_suffix("")
         run = RunPaths(dated_run(self.output / outcome))
         run.create()
-        # replacement at write time: a fresh run supersedes the older ones in this outcome folder
         if self.frequent:
             keep = KEEP_SUITE_RUNS
         elif relative.parts[0] == "probes":
@@ -152,10 +156,12 @@ class CasePaths:
         return run
 
     def temporary_directory(self) -> contextlib.AbstractContextManager[str]:
-        # tempfile.mkdtemp creates the directory with mode 0700, and on Windows that
-        #   DACL excludes the restricted token a sandboxed run holds, so the test cannot
-        #   write inside the directory it just made. A default-mode directory inherits
-        #   the run's permissions and stays usable both confined and unconfined.
+        """tempfile.mkdtemp creates the directory with mode 0700, and on Windows that.
+
+        DACL excludes the restricted token a sandboxed run holds, so the test cannot
+        write inside the directory it just made. A default-mode directory inherits
+        the run's permissions and stays usable both confined and unconfined.
+        """
         folder = self.new_run().temp / f"tmp{time.time_ns()}"
         folder.mkdir(parents=True)
         return removed_on_exit(folder)

@@ -59,6 +59,7 @@ def setting_cases(group: str) -> list[tuple[str, list[str]]]:
 
 
 def commands(group: str, repeat: int, reverse: bool, dry_run: bool) -> list[tuple[str, list[str]]]:
+    """argparse uses the final occurrence when a case overrides a shared value."""
     common = [
         sys.executable,
         "-m",
@@ -101,7 +102,6 @@ def commands(group: str, repeat: int, reverse: bool, dry_run: bool) -> list[tupl
     cases = setting_cases(group)
     if reverse:
         cases.reverse()
-    # argparse uses the final occurrence when a case overrides a shared value.
     return [(name, common + options) for name, options in cases]
 
 

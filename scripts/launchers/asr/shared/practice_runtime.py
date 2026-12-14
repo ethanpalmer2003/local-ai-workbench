@@ -1,4 +1,8 @@
-"""Speech workspace policy on the generic owned-service lifecycle."""
+"""Speech workspace policy on the generic owned-service lifecycle.
+
+The workspace relays every speech request to the AudioCpp proxy, which owns the engine, the tone
+  and voice transforms, and the per-model defaults. Nothing else serves TTS.
+"""
 
 import json
 import subprocess
@@ -21,8 +25,6 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 from scripts.shared.execution_context import ExecutionContext
 
-# The workspace relays every speech request to the AudioCpp proxy, which owns the engine, the tone
-#   and voice transforms, and the per-model defaults. Nothing else serves TTS.
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
 
 
@@ -119,7 +121,7 @@ class PracticeRuntime:
         return ServiceLifecycle(services, groups, self.save, models)
 
     def stage_for(self, method, path):
-        # Backend info reads boot the native UI before any chat POST, so they load the chat stage too.
+        """Backend info reads boot the native UI before any chat POST, so they load the chat stage too."""
         if path in ("/props", "/v1/models", "/slots") or path.startswith("/slots/"):
             return "llm"
         if method != "POST":
@@ -152,7 +154,7 @@ class PracticeRuntime:
         return f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}"
 
     def speech_url(self):
-        # one TTS route for the practice turns and the test view: the AudioCpp proxy
+        """one TTS route for the practice turns and the test view: the AudioCpp proxy."""
         return f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}"
 
     def llm_path(self):

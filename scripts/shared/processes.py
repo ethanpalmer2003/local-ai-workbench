@@ -1,4 +1,18 @@
-"""Process ownership, kill-on-close jobs, listener inspection and backend readiness shared by every role."""
+"""Process ownership, kill-on-close jobs, listener inspection and backend readiness shared by every role.
+
+Windows Job Object: kill-on-close backstop for SPLIT_DEPENDENT/MERGE launches -
+  every process assigned to it dies the instant the launching process exits,
+  for ANY reason: normal exit, crash, or the terminal window being closed
+  outright, where our own Python cleanup code never gets a chance to run
+SPLIT_INDEPENDENT launches skip the job entirely: the process outlives the
+  launcher and every other terminal by design
+Assigning a process to the job is enough. The OS itself enforces the kill,
+  no cooperation from us required once assigned
+Child processes spawned by an assigned process (e.g. koboldcpp.exe spawned
+  by the PowerShell tee wrapper) automatically join the same job
+
+PROCESS_SET_QUOTA | PROCESS_TERMINATE
+"""
 
 import contextlib
 import ctypes
@@ -25,16 +39,6 @@ ROUTES = {
     "strata": "/v1/models",
 }
 
-# Windows Job Object: kill-on-close backstop for SPLIT_DEPENDENT/MERGE launches -
-#   every process assigned to it dies the instant the launching process exits,
-#   for ANY reason: normal exit, crash, or the terminal window being closed
-#   outright, where our own Python cleanup code never gets a chance to run
-# SPLIT_INDEPENDENT launches skip the job entirely: the process outlives the
-#   launcher and every other terminal by design
-# Assigning a process to the job is enough. The OS itself enforces the kill,
-#   no cooperation from us required once assigned
-# Child processes spawned by an assigned process (e.g. koboldcpp.exe spawned
-#   by the PowerShell tee wrapper) automatically join the same job
 
 _job_handle = None
 
@@ -42,7 +46,7 @@ if sys.platform == "win32":
     _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
     _JOB_OBJECT_EXTENDED_LIMIT_INFO = 9
-    _PROCESS_JOB_ACCESS = 0x0101  # PROCESS_SET_QUOTA | PROCESS_TERMINATE
+    _PROCESS_JOB_ACCESS = 0x0101
     _PROCESS_TERMINATE = 0x0001
     _PROCESS_QUERY_LIMITED = 0x1000
     _kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_ulong)]
@@ -116,13 +120,15 @@ def assign_process_to_job(pid: int) -> None:
 
     - No-op on non-Windows. POSIX bound launches set the equivalent at spawn instead
     - Skip exited PIDs. Surface permission and job-assignment failures.
+
+    ERROR_INVALID_PARAMETER: PID no longer exists
     """
     if sys.platform != "win32":
         return
     handle = _kernel32.OpenProcess(_PROCESS_JOB_ACCESS, False, pid)
     if not handle:
         error = ctypes.get_last_error()
-        if error == 87:  # ERROR_INVALID_PARAMETER: PID no longer exists
+        if error == 87:
             return
         raise ctypes.WinError(error)
     try:
@@ -152,6 +158,7 @@ def assign_current_process_to_job() -> bool:
 
 
 def _pid_alive(pid: int) -> bool:
+    """STILL_ACTIVE."""
     if sys.platform != "win32":
         if not psutil.pid_exists(pid):
             return False
@@ -168,7 +175,7 @@ def _pid_alive(pid: int) -> bool:
         code = ctypes.c_ulong()
         if not _kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
             return True
-        return code.value == 259  # STILL_ACTIVE
+        return code.value == 259
     finally:
         _kernel32.CloseHandle(handle)
 
@@ -237,6 +244,9 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
       tree kill cannot reach it. The port it holds is the only reliable handle
     - `since` is the create time of the process we just killed: anything older
       predates this run and is left alone, so a user's own server is never taken
+
+    A descendant the tree kill could not reach in time is the normal case for a
+      console wrapper. Only a pid outside the tree is an actual escape
     """
     if since is None:
         return []
@@ -250,8 +260,6 @@ def sweep_escaped_children(ports: int | list[int], since: float | None, known: s
                 continue
             kill_process_tree(pid)
             killed.append(pid)
-            # A descendant the tree kill could not reach in time is the normal case for a
-            #   console wrapper. Only a pid outside the tree is an actual escape
             kinds.append("stopped remaining child" if known and pid in known else "swept escaped child")
     if killed:
         print(render_table([[kind, str(pid)] for kind, pid in zip(kinds, killed, strict=True)], ("kind", "pid")))
@@ -293,6 +301,8 @@ def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
       TerminateProcess instead of leaving an orphan holding the port and VRAM
     - ports: also sweep these service ports for descendants that escaped the
       tree (a child in its own console or session escapes a tree kill)
+
+    an already-dead pid is the normal case for a shutdown path, not a fault
     """
     started = process_start_time(pid)
     known = descendant_pids(pid)
@@ -319,7 +329,6 @@ def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
     if ports:
         sweep_escaped_children(ports, started, known)
 
-    # an already-dead pid is the normal case for a shutdown path, not a fault
     benign = ("not found", "no running instance", "could not find")
     if _pid_alive(pid):
         print(f"[launcher] WARN: pid {pid} survived taskkill{': ' + detail.splitlines()[-1] if detail else ''}")
@@ -328,6 +337,7 @@ def kill_process_tree(pid: int, ports: int | list[int] | None = None) -> None:
 
 
 def kill_processes_on_ports(ports: int | list[int]) -> None:
+    """a refused kill can still exit cleanly, so re-read the port before claiming it clear."""
     targets = {str(port) for port in ([ports] if isinstance(ports, int) else ports)}
 
     for pid in {pid for _, pid in _listening_pids(targets)}:
@@ -343,7 +353,6 @@ def kill_processes_on_ports(ports: int | list[int]) -> None:
                 finally:
                     _kernel32.CloseHandle(handle)
 
-    # a refused kill can still exit cleanly, so re-read the port before claiming it clear
     still = {port for port, _ in _listening_pids(targets)}
     for port in sorted(targets):
         if port in still:

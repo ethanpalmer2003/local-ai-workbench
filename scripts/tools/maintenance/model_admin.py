@@ -166,6 +166,7 @@ def entry_json(model: model_cfg.ModelDownload) -> str:
 
 
 def installed_files(model: model_cfg.ModelDownload) -> list[Path]:
+    """First shard may already be gone. Still collect any surviving shards."""
     target = model.path
     marker = "-00001-of-"
     if marker not in target.name:
@@ -181,7 +182,6 @@ def installed_files(model: model_cfg.ModelDownload) -> list[Path]:
     found = [path for path in expected if path.is_file()]
     if found:
         return found
-    # First shard may already be gone. Still collect any surviving shards.
     return sorted(target.parent.glob(f"{prefix}-*-of-*.gguf")) if target.parent.is_dir() else []
 
 
@@ -211,6 +211,7 @@ def move_to_trash(source: Path, stamp: str) -> None:
 
 
 def run_model_sync() -> int:
+    """unreferenced personal files are warnings, not a failed removal."""
     result = subprocess.run(
         [sys.executable, "-m", "scripts.download.models.model_sync"],
         cwd=project_cfg.BASE_DIR,
@@ -223,7 +224,6 @@ def run_model_sync() -> int:
     if result.stderr.strip():
         print(result.stderr.strip(), file=sys.stderr)
     if result.returncode and "[FAIL]" not in (result.stdout + result.stderr):
-        # unreferenced personal files are warnings, not a failed removal
         print("[WARN] model sync reported warnings only; the change is complete", file=sys.stderr)
         return 0
     return result.returncode
@@ -320,6 +320,10 @@ def _removal_plan(
     include_tests: bool,
     retirement: ProfileRetirement | None = None,
 ) -> tuple[list[str], list[tuple[Path, str]], list[Path]]:
+    """the profile references this move handles are not blockers, and neither are the.
+
+    mentions on the lines the retirement itself removes from the profiles file.
+    """
     refs, _ = references(model)
     found = mentions(model)
     blockers = blocker_lines(model, refs, found)
@@ -334,8 +338,6 @@ def _removal_plan(
         changed, leftovers = strip_references(model, include_docs, include_tests, expected)
         blockers = [*blockers, *leftovers]
     if retirement is not None:
-        # the profile references this move handles are not blockers, and neither are the
-        #   mentions on the lines the retirement itself removes from the profiles file
         prefixes = ("LLAMACPP_PROFILES[", f"{display_path(PROFILES_PATH)}:", f"{PROFILES_PATH}:")
         blockers = [line for line in blockers if not line.startswith(prefixes)]
         if retirement.names:

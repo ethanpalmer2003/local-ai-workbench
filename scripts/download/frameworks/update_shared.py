@@ -1,4 +1,18 @@
-"""Shared release/source operations and check-first update planning."""
+"""Shared release/source operations and check-first update planning.
+
+these name the exact entry. Collapsing them would hide which one broke
+
+the status column tells the reader what to do. The group title is the long internal name
+
+a release whose unpacking is specific to one entry, keyed by catalog name
+
+per-tool post-install steps. They also run on apply when the download is already current.
+
+a post-install step also runs on apply when its tool has no update, but only while
+  this predicate says the step still has work. Otherwise a no-update run stays silent.
+
+an upstream .gitmodules can list a submodule twice. Git warns about their checkout on every pull
+"""
 
 import contextlib
 import hashlib
@@ -36,9 +50,7 @@ CATEGORY_HEADINGS = (
     ("other", "OTHER"),
     ("broken", "BROKEN BUT UPDATING"),
 )
-# these name the exact entry. Collapsing them would hide which one broke
 EXPANDED_STATUSES = ("CHECK FAILED", "SKIPPED BY OPTION")
-# the status column tells the reader what to do. The group title is the long internal name
 STATUS_LABELS = {
     "CHECK FAILED": "check failed",
     "UPDATE AVAILABLE": "update available",
@@ -118,7 +130,7 @@ class UpdateSummary:
         print(render_table(rows, ("tool", "check", "update")))
 
     def groups(self) -> tuple[tuple[str, list[str]], ...]:
-        # actionable rows first, so a reader sees what changes before what is already current
+        """actionable rows first, so a reader sees what changes before what is already current."""
         return (
             ("UPDATE AVAILABLE", self.available),
             ("PI PACKAGE SYNC REQUIRED", self.package_sync),
@@ -131,10 +143,10 @@ class UpdateSummary:
         )
 
     def record(self, tool: cfg.ToolSpec, group: str, detail: str = "", actionable: bool = False) -> None:
+        """one line per component: pi packages, command-code CLI and desktop, Strata parts."""
         label = tool_label(tool)
         self.categories[label] = tool.category
         self.kinds[label] = cfg.update_kind(tool)
-        # one line per component: pi packages, command-code CLI and desktop, Strata parts
         self.group_keys[label] = tool.group or tool.name
         getattr(self, group).append(label + (f" :: {detail}" if detail else ""))
         if group == "available" or actionable:
@@ -224,12 +236,12 @@ class UpdateSummary:
         return rows
 
     def print(self) -> None:
+        """the detail column exists only when a row has something to say."""
         for category, heading in CATEGORY_HEADINGS:
             rows = self.table_rows(category)
             if not rows:
                 continue
             print(f"\n=== {heading} ===")
-            # the detail column exists only when a row has something to say
             columns = TABLE_COLUMNS if any(row[3] for row in rows) else TABLE_COLUMNS[:3]
             print(render_table(rows, columns))
             counts: dict[str, int] = {}
@@ -243,12 +255,8 @@ ManagedHandler = Callable[[cfg.ToolSpec, Path, Path, bool, UpdateSummary | None]
 ReleaseInstaller = Callable[[Asset, Path, Path, str], None]
 MANAGED_HANDLERS: dict[cfg.ReleaseType, ManagedHandler] = {}
 RELEASE_INSTALLERS: dict[cfg.ReleaseType, ReleaseInstaller] = {}
-# a release whose unpacking is specific to one entry, keyed by catalog name
 INSTALLERS: dict[str, ReleaseInstaller] = {}
-# per-tool post-install steps. They also run on apply when the download is already current.
 POST_INSTALLERS: dict[str, Callable[[cfg.ToolSpec], None]] = {}
-# a post-install step also runs on apply when its tool has no update, but only while
-#   this predicate says the step still has work. Otherwise a no-update run stays silent.
 POST_INSTALL_PENDING: dict[str, Callable[[cfg.ToolSpec], bool]] = {}
 
 
@@ -282,6 +290,7 @@ def report_local_changes(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> N
 
 
 def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
+    """a release is visible before all its assets finish uploading, so the newest one can lack this build."""
     if tool.repo is None or tool.asset_pattern is None:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
 
@@ -296,7 +305,6 @@ def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
     else:
         releases = [cast(Release, github.get_json(f"{github.API}/repos/{tool.repo}/releases/latest"))]
 
-    # a release is visible before all its assets finish uploading, so the newest one can lack this build
     for release in releases:
         asset = next((asset for asset in release["assets"] if re.search(tool.asset_pattern, asset["name"])), None)
         if asset:
@@ -317,11 +325,11 @@ def _version_cache() -> dict[str, dict[str, object]]:
 
 
 def _save_version_cache(cache: dict[str, dict[str, object]]) -> None:
+    """a cache that cannot be written only costs the next check's startup time."""
     try:
         VERSION_CACHE.parent.mkdir(parents=True, exist_ok=True)
         VERSION_CACHE.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
     except OSError:
-        # a cache that cannot be written only costs the next check's startup time
         pass
 
 
@@ -410,6 +418,7 @@ def staging_scope(parent: Path, prefix: str = "") -> Iterator[Path]:
 
 
 def update_tool(asset: Asset, dest_dir: Path, tmp_dir: Path, exe_name: str) -> None:
+    """Keep versioned standalone executables/installers at their catalog filename."""
     dest_dir = dest_dir.resolve()
     dest_dir.relative_to(project_cfg.FRAMEWORKS_DIR.resolve())
     dest_file = download_asset(asset, tmp_dir)
@@ -417,7 +426,6 @@ def update_tool(asset: Asset, dest_dir: Path, tmp_dir: Path, exe_name: str) -> N
     if any(dest_file.name.endswith(suffix) for suffix in (".zip", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar")):
         shutil.unpack_archive(str(dest_file), str(staged))
     else:
-        # Keep versioned standalone executables/installers at their catalog filename.
         shutil.copy(dest_file, staged / exe_name)
     if not (staged / exe_name).is_file():
         matches = list(staged.rglob(exe_name))
@@ -431,15 +439,17 @@ def update_tool(asset: Asset, dest_dir: Path, tmp_dir: Path, exe_name: str) -> N
 
 
 def replace_installation(staged: Path, dest_dir: Path) -> None:
+    """new files inherit installation permissions instead of cache integrity labels.
+
+    the previous install is in trash. Put it back rather than leave a half-copied one
+    """
     dest_dir = dest_dir.resolve()
     dest_dir.relative_to(project_cfg.FRAMEWORKS_DIR.resolve())
     stop_installation_processes(dest_dir)
     archived = archive_path(dest_dir, project_cfg.FRAMEWORKS_DIR) if dest_dir.exists() else None
     try:
-        # new files inherit installation permissions instead of cache integrity labels
         shutil.copytree(staged, dest_dir)
     except OSError:
-        # the previous install is in trash. Put it back rather than leave a half-copied one
         shutil.rmtree(dest_dir, ignore_errors=True)
         if archived is not None:
             shutil.move(str(archived), str(dest_dir))
@@ -510,12 +520,14 @@ def _terminate_processes(processes: list[psutil.Process], dest_dir: Path) -> Non
 
 
 def stop_installation_processes(dest_dir: Path) -> list[int]:
-    """Stop processes running from or launched with paths inside an installation."""
+    """Stop processes running from or launched with paths inside an installation.
+
+    Stop child processes as well, so a launcher cannot leave a backend alive.
+    """
     target = os.path.normcase(os.path.abspath(dest_dir))
     matches = _matching_processes(target)
     if not matches:
         return []
-    # Stop child processes as well, so a launcher cannot leave a backend alive.
     tree = _process_tree(matches)
     _terminate_processes(list(tree.values()), dest_dir)
     stopped = sorted(tree)
@@ -671,7 +683,6 @@ def _pull(command: list[str], branch: str, options: tuple[str, ...] = ()) -> Non
         raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
 
 
-# an upstream .gitmodules can list a submodule twice. Git warns about their checkout on every pull
 SUBMODULE_NOISE = "multiple configurations found for 'submodule."
 
 
@@ -683,7 +694,7 @@ def without_submodule_noise(text: str) -> str:
 def _replay_local_commit(
     tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary | None, check_only: bool
 ) -> None:
-    # Our own patch commit is replayed on top of upstream, so it stays one known change.
+    """Our own patch commit is replayed on top of upstream, so it stays one known change."""
     print("[INFO] Status: UPDATE AVAILABLE; LOCAL COMMIT REPLAYED ON PULL")
     if summary is not None:
         summary.record(tool, "source_build" if tool.rebuild_required else "available", actionable=True)
@@ -693,9 +704,11 @@ def _replay_local_commit(
 
 
 def _fast_forward(tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary | None, check_only: bool) -> None:
+    """clean checkout: fast-forward is safe, but the binary stays stale until.
+
+    someone recompiles, so this is not reported as a finished update.
+    """
     if tool.rebuild_required:
-        # clean checkout: fast-forward is safe, but the binary stays stale until
-        #   someone recompiles, so this is not reported as a finished update.
         report_source_build(tool, summary)
         if not check_only:
             _pull(command, tool.branch, ("--ff-only",))
@@ -784,10 +797,12 @@ def process_managed_tool(
 
 
 def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: Path, exe: Path) -> bool:
+    """Compare against the release timestamp recorded at install time.
+
+    not the exe's mtime (zip extraction can preserve old file dates).
+    """
     remote_stamp = release["published_at"]
     if tool.marker_version or tool.release_type in (cfg.ReleaseType.DATE, cfg.ReleaseType.WHEEL, cfg.ReleaseType.SDK):
-        # Compare against the release timestamp recorded at install time,
-        # not the exe's mtime (zip extraction can preserve old file dates).
         marker = dest_dir / MARKER_NAME
         local_stamp = marker.read_text().strip() if marker.exists() else None
         local_asset = installed_release_asset(tool, dest_dir)
@@ -817,6 +832,10 @@ def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: 
 
 
 def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: UpdateSummary | None = None) -> bool:
+    """a deferred entry is parked on purpose, so it names why instead of reading as absent.
+
+    expected per-tool failures may continue. Keep the captured reason visible
+    """
     dest_dir = project_cfg.framework_install_dir(tool.name) / tool.install_subdir
     exe = dest_dir / tool.exe
     label = tool_label(tool)
@@ -824,7 +843,6 @@ def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: U
 
     try:
         if not tool.in_use:
-            # a deferred entry is parked on purpose, so it names why instead of reading as absent
             print(
                 f"Status: DEFERRED (skipped): {tool.deferred_reason}"
                 if tool.deferred_reason
@@ -855,7 +873,6 @@ def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: U
         print(f"[FAIL] Status: FAILED; {error}")
         return False
     except subprocess.SubprocessError as error:
-        # expected per-tool failures may continue. Keep the captured reason visible
         print(f"[FAIL] Status: FAILED; {error}")
         return False
     except (requests.RequestException, OSError):

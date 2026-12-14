@@ -93,6 +93,7 @@ def complete(url: str, model: str, prompt: str, settings: dict[str, object], max
 
 
 def main(argv: list[str] | None = None) -> int:
+    """- a refused or timed-out case is data, not a crash."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8080")
     parser.add_argument("--model", default="stock")
@@ -112,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
                 result = complete(args.url, args.model, PROMPTS[name], settings, args.max_tokens)
                 summary = "; ".join(result.findings) or "clean"
                 rows.append([name, result.settings, result.finish, str(result.content_tokens), summary])
-            except Exception as error:  # - a refused or timed-out case is data, not a crash
+            except Exception as error:
                 summary = f"error: {str(error)[:80]}"
                 rows.append([name, str(settings), "error", "0", summary])
             print(f"[CASE] {name} {rows[-1][1]} -> {rows[-1][2]} {rows[-1][3]} tokens: {summary[:100]}", flush=True)

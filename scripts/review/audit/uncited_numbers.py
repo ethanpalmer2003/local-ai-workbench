@@ -5,6 +5,9 @@ states a measured value (throughput, sizes, percentages, seconds) without naming
 that produced it is a fact only prose vouches for, and it drifts silently when the run is pruned
 or the number was misremembered. This report lists those bullets so each gets its run id cited,
 or the number removed. It only reports.
+
+a measurement is a decimal with any unit, or an integer carrying an explicit unit word.
+  settings (a clip length, a context size) carry neither and stay decision prose
 """
 
 import argparse
@@ -12,8 +15,6 @@ import re
 
 from scripts.config import project_config as project_cfg
 
-# a measurement is a decimal with any unit, or an integer carrying an explicit unit word.
-#   settings (a clip length, a context size) carry neither and stay decision prose
 MEASURED = re.compile(r"\d+\.\d+\s*(?:tok/s|MiB|GB|%|s\b|seconds?\b)|\d+\s*(?:tok/s|MiB|GB|%|seconds?\b)")
 RUN_ID = re.compile(r"\b1\d{16,19}\b")
 

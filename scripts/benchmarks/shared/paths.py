@@ -1,4 +1,8 @@
-"""Shared paths and evidence layout for benchmark runs."""
+"""Shared paths and evidence layout for benchmark runs.
+
+runs this process created are still being written by their owners, so replacement never touches
+  them: only runs from earlier processes are superseded by a new run landing
+"""
 
 import contextlib
 import json
@@ -54,8 +58,6 @@ def cited_run_ids() -> frozenset[str]:
     return frozenset(cited)
 
 
-# runs this process created are still being written by their owners, so replacement never touches
-#   them: only runs from earlier processes are superseded by a new run landing
 _PROCESS_START_NS = time.time_ns()
 
 
@@ -124,6 +126,7 @@ class RunPaths:
         return self.root / "temp"
 
     def write_report(self, payload: dict[str, Any]) -> None:
+        """default=str: a report may carry a Path from a caller's settings. The text is the record."""
         vram = (self.artifacts / "vram.json").exists()
         if vram:
             payload.setdefault("vram_file", "vram.json")
@@ -135,7 +138,6 @@ class RunPaths:
             if seconds is not None
             else "unknown (not recorded)"
         )
-        # default=str: a report may carry a Path from a caller's settings. The text is the record
         (self.artifacts / "report.json").write_text(json.dumps(payload, indent=2, default=str) + "\n", encoding="utf-8")
         (self.artifacts / "report.md").write_text(
             f"# {payload['name']}\n\nCategory: {payload['category']}\n\nOutcome: {payload.get('outcome', 'unreviewed')}\n\n"

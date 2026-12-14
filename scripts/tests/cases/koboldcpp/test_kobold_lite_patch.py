@@ -7,11 +7,11 @@ from scripts.launchers.koboldcpp import kobold_lite
 
 class ExternalSeedTests(unittest.TestCase):
     def test_seed_writes_only_absent_keys_and_selects_the_provider(self):
+        """the same work Lite's own dialog does when answered yes."""
         script = kobold_lite.external_script("http://192.0.2.110:5001/v1", "chat-external")
         self.assertIn("kaihordewebui_custom_oai_endpoint')===null", script)
         self.assertIn("http://192.0.2.110:5001/v1", script)
         self.assertIn("chat-external", script)
-        # the same work Lite's own dialog does when answered yes
         self.assertIn("customapidropdown", script)
         self.assertIn("localflag=false", script)
 

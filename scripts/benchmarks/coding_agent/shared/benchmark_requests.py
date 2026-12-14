@@ -1,4 +1,8 @@
-"""OpenAI-compatible relay: common request limits and server-reported usage for every harness."""
+"""OpenAI-compatible relay: common request limits and server-reported usage for every harness.
+
+A socket timeout bounds one read, and every read resets it, so a stream that trickles forever
+  would hold a run open. The deadline bounds the whole response instead.
+"""
 
 import json
 import socket
@@ -20,8 +24,6 @@ from scripts.benchmarks.shared.benchmark import BenchmarkContractError, Benchmar
 from scripts.shared.http_server import QuietLog
 from scripts.shared.wait import wait_ready
 
-# A socket timeout bounds one read, and every read resets it, so a stream that trickles forever
-#   would hold a run open. The deadline bounds the whole response instead.
 RELAY_SOCKET_TIMEOUT_SECONDS = 600
 RELAY_DEADLINE_SECONDS = 600
 
@@ -43,11 +45,13 @@ class TimingMark(Protocol):
 
 
 def request_settings(body: dict[str, Any], endpoint: BenchmarkEndpoint, settings: dict[str, Any]) -> dict[str, Any]:
+    """a model's own sampling recommendation is sent only when the caller names it, so an arm that.
+
+    never sets these keeps the server default it was measured with.
+    """
     requested = body.get("max_tokens", body.get("max_completion_tokens"))
     cap = min(requested, endpoint.max_tokens) if isinstance(requested, int) and requested > 0 else endpoint.max_tokens
     body = {**body, "model": endpoint.model, "max_tokens": cap, "seed": settings.get("seed", 42)}
-    # a model's own sampling recommendation is sent only when the caller names it, so an arm that
-    #   never sets these keeps the server default it was measured with
     for key in ("temperature", "top_p", "top_k", "min_p"):
         value = settings.get(key)
         if value is not None:
@@ -269,12 +273,13 @@ class BenchmarkRelay:
             return [dict(record) for record in self.records if record["task"] == task]
 
     def cancel_task(self, task: str | None = None) -> None:
+        """The response may have closed after the snapshot."""
         with self.lock:
             if task:
                 self.canceled.add(task)
             sockets = [connection for label, connection in self.active.values() if task is None or task == label]
         for connection in sockets:
-            with suppress(OSError):  # The response may have closed after the snapshot.
+            with suppress(OSError):
                 connection.shutdown(socket.SHUT_RDWR)
             connection.close()
 
@@ -348,6 +353,7 @@ class _BenchmarkRelayHandler(QuietLog, BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self) -> None:
+        """The client may already have closed the connection."""
         relay = type(self).relay
         if self.path != "/v1/chat/completions":
             self.send_error(404, "This benchmark uses OpenAI chat completions")
@@ -362,7 +368,7 @@ class _BenchmarkRelayHandler(QuietLog, BaseHTTPRequestHandler):
         except (OSError, HTTPException, BenchmarkContractError) as error:
             record["error"] = str(error)
             if not request.response_started:
-                with suppress(OSError):  # The client may already have closed the connection.
+                with suppress(OSError):
                     self.send_error(502, "Backend request failed")
         finally:
             record["seconds"] = round(time.perf_counter() - request.started, 6)

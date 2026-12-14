@@ -1,4 +1,7 @@
-"""Run bounded native smoke probes sequentially, preserving failures and owned-process cleanup."""
+"""Run bounded native smoke probes sequentially, preserving failures and owned-process cleanup.
+
+these probes reach consent.require, so the answer this stage already has must travel with the command
+"""
 
 import argparse
 import os
@@ -18,7 +21,6 @@ from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.progress import ProgressBar
 
 PROBES = BACKEND_PROBES
-# these probes reach consent.require, so the answer this stage already has must travel with the command
 NEEDS_CONSENT = frozenset({"gemma"})
 
 

@@ -1,4 +1,7 @@
-"""llama.cpp release, source and support-tool catalog."""
+"""llama.cpp release, source and support-tool catalog.
+
+Unsloth's fork is retired: it existed for the root Inkling layout, which mainline now runs
+"""
 
 import json
 import re
@@ -51,7 +54,7 @@ def release_notes(release: shared.Release) -> None:
 
 
 def hrx_tools() -> tuple[ToolSpec, ...]:
-    # a source update is incomplete until the tree is compiled, so the kind is the build
+    """a source update is incomplete until the tree is compiled, so the kind is the build."""
     return (
         ToolSpec(
             "llamacpp/additions/hrx/llama.cpp",
@@ -76,6 +79,7 @@ def hrx_tools() -> tuple[ToolSpec, ...]:
 
 
 def rdna_tools() -> tuple[ToolSpec, ...]:
+    """the patch set tracks its own releases. The RDNA build that consumes it is hand-run and parked."""
     return (
         ToolSpec(
             "llamacpp/source",
@@ -91,7 +95,6 @@ def rdna_tools() -> tuple[ToolSpec, ...]:
                 "and the RDNA build resets to it and reapplies patches"
             ),
         ),
-        # the patch set tracks its own releases. The RDNA build that consumes it is hand-run and parked
         rdna_release.TOOL,
     )
 
@@ -111,7 +114,6 @@ TOOLS = [
         version_regex=r"build (\d+)",
         version_prefix="b",
     ),
-    # Unsloth's fork is retired: it existed for the root Inkling layout, which mainline now runs
     *rdna_tools(),
     ToolSpec(
         "llamacpp/additions/sccache",

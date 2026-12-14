@@ -39,6 +39,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    """tests-removed restores the feature tests only now, after the agent is done, so the.
+
+    diff evidence above still names only what the agent wrote.
+    """
     parser = build_parser()
     args = parser.parse_args()
 
@@ -88,8 +92,6 @@ def main() -> None:
                 context_window=args.context_window,
                 max_tokens=args.max_tokens,
             )
-            # tests-removed restores the feature tests only now, after the agent is done, so the
-            #   diff evidence above still names only what the agent wrote
             restore = {case.test_path: hidden_test_content(case.test_path)} if args.mode == "tests-removed" else None
             graded = grade_check(
                 workspace, before, output, check_script=case.check, restore=restore, test_paths=case.test_paths

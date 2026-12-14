@@ -2,6 +2,11 @@
 
 - Shared launcher plumbing: process spawning, kill-on-close ownership,
   GPU telemetry triggers, and CLI arg building.
+
+POSIX kill-on-close for bound launches: PR_SET_PDEATHSIG makes the kernel kill the child when
+  its parent exits. The handle loads at import so the preexec callable stays a bare syscall
+
+Windows status codes a server actually returns. Anything else prints as its hex value.
 """
 
 import contextlib
@@ -41,16 +46,17 @@ from scripts.shared.processes import ready_url as ready_url
 from scripts.shared.processes import sweep_escaped_children as sweep_escaped_children
 from scripts.shared.wait import backend_unavailable, http_ready, wait_ready
 
-# POSIX kill-on-close for bound launches: PR_SET_PDEATHSIG makes the kernel kill the child when
-#   its parent exits. The handle loads at import so the preexec callable stays a bare syscall
 _libc = ctypes.CDLL("libc.so.6", use_errno=True) if sys.platform != "win32" else None
 
 
 def _set_parent_death_signal() -> None:
-    """Run in the forked child before exec. Syscall only, because other threads may hold locks."""
+    """Run in the forked child before exec. Syscall only, because other threads may hold locks.
+
+    PR_SET_PDEATHSIG
+    """
     if _libc is None:
         return
-    _libc.prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
+    _libc.prctl(1, signal.SIGKILL)
     if os.getppid() == 1:
         os._exit(1)
 
@@ -97,7 +103,6 @@ def wait_for_backend(
         return False
 
 
-# Windows status codes a server actually returns. Anything else prints as its hex value.
 EXIT_HINTS = {
     0xC0000005: "access violation",
     0xC000001D: "illegal instruction",
@@ -115,11 +120,12 @@ def describe_exit(code: int | None) -> str:
 
     Windows hands Python the unsigned status for a crash (3221225477), and other call sites pass the
     signed form, so both are normalized before the hint lookup.
+
+    a stub process in a test reports a mock here. A diagnostic never raises on that
     """
     if code is None:
         return "still running"
     if not isinstance(code, int):
-        # a stub process in a test reports a mock here. A diagnostic never raises on that
         return "unknown"
     if 0 <= code < 0x80000000:
         return str(code)
@@ -147,9 +153,10 @@ def stop_process(
 
     The two cases carry different meaning: a status after our kill is the kill's, while a process that
     was already gone carries whatever fault ended it.
+
+    wait() reaps the handle even when the status is already known
     """
     if process.poll() is not None:
-        # wait() reaps the handle even when the status is already known
         process.wait(timeout=timeout)
         return _exit_line(process, title, "already exited")
     if graceful:
@@ -297,6 +304,9 @@ def launch_process(
       On POSIX a bound launch dies with the launcher through a parent-death
       signal set at spawn, matching the Windows job. Independent launches
       carry no such signal on either OS
+
+    the POSIX counterpart of a new console: split modes lead their own session
+      and process group, which is also what the group kill later targets
     """
     resolved = _launch_mode(mode)
     full_cmd = [*cmd, *(extra_args or [])]
@@ -304,8 +314,6 @@ def launch_process(
 
     vram_before = get_gpu_memory_snapshot() if report_vram else None
     new_console = sys.platform == "win32" and resolved != ConsoleTerminalLaunchMode.MERGE
-    # the POSIX counterpart of a new console: split modes lead their own session
-    #   and process group, which is also what the group kill later targets
     separate_session = sys.platform != "win32" and resolved != ConsoleTerminalLaunchMode.MERGE
 
     cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)

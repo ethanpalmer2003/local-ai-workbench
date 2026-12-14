@@ -34,10 +34,12 @@ class LabelVocabularyTests(unittest.TestCase):
         self.assertEqual(set(probe_runner.CATEGORY_SECONDS), BUDGET_CLASSES)
 
     def test_every_suite_and_live_target_comes_from_its_owner(self):
+        """a worker is a launcher target plus the desktop client the headless one drives.
+
+        launchers and backend probes must stay disjoint, or one test would own two names
+        """
         self.assertEqual(SUITES, ("launchers", "backends", "all"))
-        # a worker is a launcher target plus the desktop client the headless one drives
         self.assertLessEqual(set(live_frameworks.WORKER_TARGETS) - {"dsh"}, set(live_frameworks.LAUNCHER_TARGETS))
-        # launchers and backend probes must stay disjoint, or one test would own two names
         self.assertFalse(set(live_frameworks.LAUNCHER_TARGETS) & set(quick_validation.PROBES))
 
     def test_profiles_are_declared_by_the_stacks_that_run_them(self):
@@ -70,17 +72,17 @@ class LabelVocabularyTests(unittest.TestCase):
 
     @requires_model_check
     def test_voice_modes_stay_with_the_model_metadata(self):
+        """the framework's own spec is the authority the UI reads for preset vs clone."""
         from scripts.launchers.audiocpp import audiocpp_catalog
 
         for model in models.models_for("tts"):
             self.assertFalse(hasattr(model, "speech_modes"), model.label)
             if not model.label.startswith("audiocpp/") or model.path.suffix != ".gguf" or not model.path.is_file():
                 continue
-            # the framework's own spec is the authority the UI reads for preset vs clone
             self.assertIsInstance(audiocpp_catalog.packaged_spec(model.path), dict)
 
     def test_catalog_roles_mark_what_their_consumer_reads(self):
-        # only "chat" drives behavior today: the practice page's chat picker
+        """only "chat" drives behavior today: the practice page's chat picker."""
         chat = [row for row in models.MODELS if "chat" in row.roles]
         self.assertTrue(chat)
         for row in chat:

@@ -40,6 +40,11 @@ class ResidentHttp:
         return f"{process.pid}:{self.model_identity}" if process and process.poll() is None else ""
 
     def start(self) -> None:
+        """owned: this benchmark stops the server it starts.
+
+        a failure from here on is cleaned by the lifecycle that called this start, which stops the
+          process and closes the log in its own cleanup phase
+        """
         if (
             Path(self.command[0]).name.lower() == project_cfg.exe_name("llama-server")
             and launch_util.llama_server_running()
@@ -49,7 +54,7 @@ class ResidentHttp:
             raise RuntimeError(f"Port {self.port} occupied; existing session retained")
         self.log.parent.mkdir(parents=True, exist_ok=True)
         self.stream = self.log.open("wb")
-        self.process = subprocess.Popen(  # owned: this benchmark stops the server it starts
+        self.process = subprocess.Popen(
             self.command,
             cwd=str(self.cwd or Path(self.command[0]).parent),
             env={**os.environ, **(self.env or {})},
@@ -57,8 +62,6 @@ class ResidentHttp:
             stdout=self.stream,
             stderr=subprocess.STDOUT,
         )
-        # a failure from here on is cleaned by the lifecycle that called this start, which stops the
-        #   process and closes the log in its own cleanup phase
         launch_util.assign_process_to_job(self.process.pid)
         wait_ready(self.ready, self.timeout, label=f"Server; log: {self.log}", process=self.process, interval=0.1)
 

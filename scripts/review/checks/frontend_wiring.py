@@ -3,6 +3,9 @@
 Static and literal-only: paths composed of `__dirname` (or a base variable derived from it)
 plus string literals, and loop variables bound to a literal array, are resolved and must exist.
 Computed or templated paths are skipped rather than guessed.
+
+Each entry pairs a launcher that injects `window.<object>` with the scripts that read it and
+the test fixture that must stand in for it. Add a row per injected settings object.
 """
 
 import ast
@@ -46,8 +49,6 @@ STRING = re.compile(r"[\"']([^\"']*)[\"']")
 SETTINGS_READ = re.compile(r"\bsettings\.(\w+)")
 SETTINGS_OPTIONAL = re.compile(r"\bsettings\.(\w+)\s*(?:\|\||\?\?)")
 
-# Each entry pairs a launcher that injects `window.<object>` with the scripts that read it and
-# the test fixture that must stand in for it. Add a row per injected settings object.
 SETTINGS_CONTRACTS = (
     (
         "scripts/launchers/koboldcpp/kobold_lite.py",
@@ -137,9 +138,11 @@ def path_candidates(text: str, directory: Path) -> list[Path]:
 
 
 def _html_target_resolves(path: Path, target: str) -> bool:
-    # The page is served at a shallow URL (/test/, /practice/), so its relative references are
-    # resolved by the proxy, not next to the file. Accept a file-relative hit, or the same path
-    # once its leading "../" segments (clamped at the server root) are stripped.
+    """The page is served at a shallow URL (/test/, /practice/), so its relative references are.
+
+    resolved by the proxy, not next to the file. Accept a file-relative hit, or the same path
+    once its leading "../" segments (clamped at the server root) are stripped.
+    """
     if _join(path.parent, [target.replace("/", os.sep)]).is_file():
         return True
     rest = target

@@ -44,6 +44,10 @@ class DeliveryTests(unittest.TestCase):
             self.assertFalse(live.supported(cfg.AsrStartupEngine.AUDIOCPP))
 
     def test_tts_capability_and_request_format_are_preserved(self):
+        """Supertonic's packaged spec declares no locale field, so a client `language` is dropped and.
+
+        the model's own voice option stands. The language comes from the text.
+        """
         spec = {"id": cfg.LANGUAGE_PRACTICE.tts_model, "family": "supertonic", "path": "unused", "mode": "streaming"}
         with (
             patch.object(speech_delivery, "overrides", return_value={}),
@@ -57,8 +61,6 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(payload["response_format"], "pcm")
         options = payload["options"]
         assert isinstance(options, dict)
-        # Supertonic's packaged spec declares no locale field, so a client `language` is dropped and
-        #   the model's own voice option stands. The language comes from the text
         self.assertNotIn("language", options)
         self.assertEqual(options["voice_id"], cfg.SUPERTONIC_TTS.voice)
         with (

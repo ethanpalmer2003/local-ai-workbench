@@ -1,4 +1,7 @@
-"""Matched warmed decode traces at short or genuinely populated long context."""
+"""Matched warmed decode traces at short or genuinely populated long context.
+
+benchmark profiles live beside the launcher ones, so a comparison such as swift15-nospec is reachable
+"""
 
 import argparse
 import csv
@@ -30,7 +33,6 @@ from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 
-# benchmark profiles live beside the launcher ones, so a comparison such as swift15-nospec is reachable
 ALL_PROFILES = dict(LLAMACPP_PROFILES)
 
 
@@ -102,6 +104,7 @@ class StreamOutcome(NamedTuple):
 def _consume_stream(
     response: Iterator[bytes], output: TextIO, args: argparse.Namespace, deadline: float, started: float
 ) -> StreamOutcome:
+    """prompt-processing progress carries a placeholder token and is not an output token."""
     count, events, content = 0, [], []
     final = None
     for raw in response:
@@ -121,7 +124,6 @@ def _consume_stream(
             final = item
             continue
         if item.get("prompt_progress"):
-            # prompt-processing progress carries a placeholder token and is not an output token
             continue
         tokens = item.get("tokens") or []
         if tokens:
@@ -230,10 +232,10 @@ def collect_requests(
     deadline: float,
     lifecycle,
 ) -> None:
+    """bound as defaults so each iteration keeps its own prompt and label."""
     for label, prompt in prompts.items():
         monitor.stage = label
 
-        # bound as defaults so each iteration keeps its own prompt and label
         def operation(prompt=prompt, label=label):
             return stream_request(
                 "http://127.0.0.1:9952", prompt, args, run.logs / f"tokens-{build}-{label}.jsonl", deadline

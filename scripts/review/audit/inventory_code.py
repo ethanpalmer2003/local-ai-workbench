@@ -2,6 +2,25 @@
 
 `--measure` adds the whole-workspace table of file counts and bytes per tree, which needs one walk of every
 tree and is therefore not part of a gate run.
+
+a folder is validated at both ends: below the minimum it is a merge candidate, above the maximum it
+  needs another level, and a folder holding one file and nothing else is neither, so it fails
+
+layouts an external loader dictates, where a one-file folder is the required shape
+
+a Python file is validated at both ends too: past the warning it wants splitting, past the cap it fails
+
+the files already over the cap when the rule landed, with the length that allowed them. Growth fails
+
+function size is reported for context. The one gate is ruff's McCabe complexity
+
+how the workspace root splits: our source, installed engines, weights, the interpreter, run evidence,
+  trash and git history. A tree measured as evidence is subtracted from the source tree it sits in.
+
+a section header marks a stage, so a file past this many is a prompt to split, never a failure: the
+  two files over it hold their groups by subject, and a hard cap would only move them around
+
+one record shape for a folder row and one for a source-file row, named once instead of repeated
 """
 
 import ast
@@ -23,16 +42,11 @@ from scripts.shared.file_sets import tracked_files
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 
-# a folder is validated at both ends: below the minimum it is a merge candidate, above the maximum it
-#   needs another level, and a folder holding one file and nothing else is neither, so it fails
 MIN_FOLDER_ITEMS = 3
 MAX_FOLDER_ITEMS = 20
-# layouts an external loader dictates, where a one-file folder is the required shape
 SINGLE_FILE_LAYOUTS = (".agents/skills/",)
-# a Python file is validated at both ends too: past the warning it wants splitting, past the cap it fails
 WARN_FILE_LINES = 600
 MAX_FILE_LINES = 800
-# the files already over the cap when the rule landed, with the length that allowed them. Growth fails
 FILE_BASELINE = project_cfg.FILE_LENGTH_BASELINE
 
 
@@ -50,7 +64,6 @@ def save_file_baseline(rows: list[BaselineRow]) -> None:
     FILE_BASELINE.write_text(json.dumps({"files": dict(sorted(accepted.items()))}, indent=2) + "\n", encoding="utf-8")
 
 
-# function size is reported for context. The one gate is ruff's McCabe complexity
 LARGEST_FUNCTIONS = 20
 DEBT_DOC = project_cfg.GENERATED_COMPLEXITY_DEBT_PAGE
 DEBT_PREAMBLE = (
@@ -88,8 +101,6 @@ REVIEW_EXCLUDED = EXCLUDED | {
     "old",
     "retired",
 }
-# how the workspace root splits: our source, installed engines, weights, the interpreter, run evidence,
-#   trash and git history. A tree measured as evidence is subtracted from the source tree it sits in.
 TREE_KINDS = {
     "frameworks": "installs",
     "data": "weights",
@@ -102,8 +113,6 @@ TREE_KINDS = {
 }
 EVIDENCE_TREES = project_cfg.EVIDENCE_TREES
 GIB = 1024**3
-# a section header marks a stage, so a file past this many is a prompt to split, never a failure: the
-#   two files over it hold their groups by subject, and a hard cap would only move them around
 GROUP_PROMPT = 5
 SECTION_HEADER = re.compile(r"^# --- ", re.MULTILINE)
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -121,6 +130,7 @@ class FunctionSize:
 
 
 def nesting(node: ast.AST, depth: int = 0) -> int:
+    """An elif is an alternative at the same level, not a nested if."""
     if isinstance(node, (*FUNCTIONS, ast.ClassDef, ast.Lambda)):
         return depth
     current = depth + int(isinstance(node, BLOCKS))
@@ -132,7 +142,6 @@ def nesting(node: ast.AST, depth: int = 0) -> int:
         for child in children:
             if not isinstance(child, ast.AST):
                 continue
-            # An elif is an alternative at the same level, not a nested if.
             is_elif = (
                 isinstance(node, ast.If)
                 and field == "orelse"
@@ -197,7 +206,6 @@ def maintained_python(root: Path):
                 yield parent / name
 
 
-# one record shape for a folder row and one for a source-file row, named once instead of repeated
 FolderRecord = dict[str, int | str]
 SourceFileRecord = dict[str, int | str]
 
@@ -219,6 +227,7 @@ class FolderEnds(NamedTuple):
 
 
 def repository_inventory(root: Path) -> FolderInventory:
+    """a shell mirror beside its batch is the same entry point in another shell, not a second one."""
     folders: list[FolderRecord] = []
     source_files: list[SourceFileRecord] = []
     for directory, children, names in os.walk(root):
@@ -229,7 +238,6 @@ def repository_inventory(root: Path) -> FolderInventory:
         python_modules = sum(
             Path(name).suffix.lower() == ".py" and name.lower() != "__init__.py" for name in visible_names
         )
-        # a shell mirror beside its batch is the same entry point in another shell, not a second one
         batch_stems = {Path(name).stem for name in visible_names if Path(name).suffix.lower() == ".bat"}
         mirrors = sum(
             1 for name in visible_names if Path(name).suffix.lower() == ".sh" and Path(name).stem in batch_stems
@@ -500,6 +508,9 @@ def folder_validation(folders: list[FolderRecord]) -> FolderEnds:
     """Both ends of the folder rule: a one-file folder fails, a sparse one is a candidate, a full one fails.
 
     `__init__` does not count: a package holding one module is that module with a wrapper around it.
+
+    a folder with no direct files and exactly one subfolder is a wrapper around its child:
+      collapsing it changes nothing but the path, so it is always a merge candidate
     """
     single = [
         item
@@ -510,8 +521,6 @@ def folder_validation(folders: list[FolderRecord]) -> FolderEnds:
     ]
     small = [item for item in folders if 1 < int(item["rule_files"]) <= MIN_FOLDER_ITEMS]
     crowded = [item for item in folders if int(item["rule_files"]) > MAX_FOLDER_ITEMS]
-    # a folder with no direct files and exactly one subfolder is a wrapper around its child:
-    #   collapsing it changes nothing but the path, so it is always a merge candidate
     chained = [item for item in folders if int(item["rule_files"]) == 0 and int(item["subdirectories"]) == 1]
     return FolderEnds(single, small, crowded, chained)
 
@@ -750,6 +759,7 @@ def suppression_issues(root: Path) -> list[str]:
 
 
 def main(dependencies: dict[str, int] | None = None, paths: list[Path] | None = None) -> int:
+    """the folder rows and the length rules need the tree. A scoped run reads only the change's files."""
     if "--accept-files" in sys.argv[1:]:
         _folders, source_files = repository_inventory(project_cfg.BASE_DIR)
         save_file_baseline(source_files)
@@ -761,7 +771,6 @@ def main(dependencies: dict[str, int] | None = None, paths: list[Path] | None = 
         print(f"[INFO] Complexity debt rows: {complexity_debt(project_cfg.BASE_DIR)} -> {DEBT_DOC.name}")
         return 0
     root = project_cfg.SCRIPTS_DIR
-    # the folder rows and the length rules need the tree. A scoped run reads only the change's files
     files = list(maintained_python(root)) if paths is None else [path for path in paths if path.is_file()]
     results = [
         result

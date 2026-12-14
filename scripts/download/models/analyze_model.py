@@ -134,10 +134,10 @@ def _record_hub_keys(record) -> set[str]:
 
 
 def enrich_hub(records, cache) -> None:
+    """Preserve last good metadata on transient/network errors and retain the new error."""
     jobs = _hub_jobs(records)
     with ThreadPoolExecutor(max_workers=4) as pool:
         for key, result in pool.map(_fetch_hub, jobs.items()):
-            # Preserve last good metadata on transient/network errors and retain the new error.
             if result["status"] == "error" and cache.get(key, {}).get("status") == "ok":
                 cache[key]["last_error"] = result
             else:
@@ -161,6 +161,7 @@ def save_inventory(path: Path, data):
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Relocated catalog files keep source/evidence identity. Old snapshots remain in trash."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--group", nargs="+", help="Canonical group prefixes: asr, audiocpp, tts, llamacpp, ...")
     parser.add_argument("--model", nargs="+", help="Canonical ID/name substring; unselected saved records are retained")
@@ -198,7 +199,6 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("No matching models; saved inventory was not changed")
     rows = {}
     for index, (key, row) in enumerate(sorted(selected.items()), 1):
-        # Relocated catalog files keep source/evidence identity. Old snapshots remain in trash.
         if key not in saved and Path(key).is_file():
             urls = {item["url"] for item in row["registry"] if item["url"]}
             relocated = [

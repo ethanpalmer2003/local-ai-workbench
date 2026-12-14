@@ -1,4 +1,7 @@
-"""Reference-clip quality for the clone voices: sound annotations, scene text and broken characters."""
+"""Reference-clip quality for the clone voices: sound annotations, scene text and broken characters.
+
+a clone speaks the reference clip, so a transcript naming a sound teaches the model that sound
+"""
 
 from typing import TypedDict
 
@@ -6,7 +9,6 @@ from scripts.config import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.shared.tables import render_table
 
-# a clone speaks the reference clip, so a transcript naming a sound teaches the model that sound
 SOUND_TOKENS = ("cough", "laugh", "sigh", "giggle", "scream", "breathe", "chuckle", "gasp", "yawn", "groan", "moan")
 SCENE_MARKS = ("[", "]", "(", ")", "*")
 BROKEN_CHARACTERS = ("\ufffd", "Ã", "â€")

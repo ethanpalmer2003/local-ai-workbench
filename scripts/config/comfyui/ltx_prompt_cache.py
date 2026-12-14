@@ -1,4 +1,7 @@
-"""Local disk cache for the workflow's direct GGUF text encoder."""
+"""Local disk cache for the workflow's direct GGUF text encoder.
+
+The synced copy runs inside ComfyUI, whose Python ignores PYTHONPATH and the repo root.
+"""
 
 import hashlib
 import json
@@ -11,7 +14,6 @@ from typing import Any
 try:
     from scripts.config import project_config as project_cfg
 except ModuleNotFoundError:
-    # The synced copy runs inside ComfyUI, whose Python ignores PYTHONPATH and the repo root.
     for _candidate in Path(__file__).resolve().parents:
         sys.path.insert(0, str(_candidate))
         try:

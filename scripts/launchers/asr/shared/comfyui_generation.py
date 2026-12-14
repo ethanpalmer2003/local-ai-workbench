@@ -1,4 +1,7 @@
-"""ComfyUI video and image generation for the speech workspace, over its HTTP API."""
+"""ComfyUI video and image generation for the speech workspace, over its HTTP API.
+
+Nova3D SDXL components as ComfyUI lists them through the sdxl extra_model_paths section
+"""
 
 import base64
 import json
@@ -17,7 +20,6 @@ from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patc
 DEFAULT_WORKFLOW = project_cfg.SCRIPTS_DIR / "config/comfyui/video_ltx2_5_i2v_default.json"
 SUBMIT_TIMEOUT = 30
 POLL_TIMEOUT = 900
-# Nova3D SDXL components as ComfyUI lists them through the sdxl extra_model_paths section
 NOVA_UNET = "nova3DCGXL_ilV90_q4_K.gguf"
 SDXL_CLIP_L = "clip_l.safetensors"
 SDXL_CLIP_G = "clip_g.safetensors"
@@ -106,7 +108,7 @@ def _wait(base: str, prompt_id: str) -> dict[str, Any]:
 
 
 def _output_file(entry: dict[str, Any], kind: str) -> dict[str, Any]:
-    # SaveVideo reports its file under the images key with video metadata, not a videos key
+    """SaveVideo reports its file under the images key with video metadata, not a videos key."""
     keys = (kind, "images") if kind == "videos" else (kind,)
     for node in entry.get("outputs", {}).values():
         for key in keys:

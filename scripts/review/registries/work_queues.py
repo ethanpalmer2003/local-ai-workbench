@@ -12,6 +12,11 @@ One vocabulary this module does own: what each section needs before work can sta
 test, install, or long run, `decision` is an open choice only the user settles, and
 `external condition` waits on an OS, vendor, capacity, or upstream change. The
 mapping is per section, because one file mixes kinds.
+
+per document section. The test holds this mapping to the headings each file carries,
+  so a renamed or new section fails until it is classified here
+
+the two data files park on a revisit condition, never on a request made to the user
 """
 
 from dataclasses import dataclass
@@ -35,8 +40,6 @@ AUTHORIZATION = "authorization"
 DECISION = "decision"
 EXTERNAL = "external condition"
 NEEDS = (SELF, AUTHORIZATION, DECISION, EXTERNAL)
-# per document section. The test holds this mapping to the headings each file carries,
-#   so a renamed or new section fails until it is classified here
 SECTION_NEEDS: dict[str, dict[str, str]] = {
     "notes/TODO.md": {
         "Fix broken engines and models": AUTHORIZATION,
@@ -46,7 +49,6 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
     ".agents/FAILURES.md": {"Guarded": SELF, "Unguarded": SELF},
     "notes/UPSTREAM-INDEX.md": {"Fixed locally": SELF, "No local fix": SELF},
 }
-# the two data files park on a revisit condition, never on a request made to the user
 FILE_NEEDS = {"scripts/config/shared/deferred.yaml": EXTERNAL, "scripts/config/shared/inference_engines.yaml": EXTERNAL}
 
 

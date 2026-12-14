@@ -1,4 +1,7 @@
-"""One vocabulary for the text files the review checks read. A new suffix is added here."""
+"""One vocabulary for the text files the review checks read. A new suffix is added here.
+
+the pinned corpus quotes third-party transcript text verbatim, so its references are data, not our prose
+"""
 
 import argparse
 import re
@@ -6,7 +9,6 @@ from pathlib import Path
 
 from scripts.shared import file_sets
 
-# the pinned corpus quotes third-party transcript text verbatim, so its references are data, not our prose
 CORPUS_FILE = "scripts/config/benchmarks/language_corpus.json"
 REFERENCE_VALUE = re.compile(r'("reference"\s*:\s*")([^"\\]*(?:\\.[^"\\]*)*)(")')
 
@@ -25,12 +27,13 @@ def text_check_targets(
 
     The two text checks read the same arguments and the same default set, so their entry point is owned
     once. A file a check must not scan itself is dropped whether it was named or discovered.
+
+    an imported patch keeps the upstream prose it carries, so only our own text suffixes are read
     """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("paths", nargs="*", help="files to check (default: every tracked text file)")
     args = parser.parse_args(argv)
     root = file_sets.git_root()
     if args.paths:
-        # an imported patch keeps the upstream prose it carries, so only our own text suffixes are read
         return root, [path for path in args.paths if path not in skip and file_sets.is_text(path)]
     return root, file_sets.tracked_text_files(root, skip)

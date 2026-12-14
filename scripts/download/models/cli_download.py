@@ -61,6 +61,7 @@ def download_file(
 
 
 def main(argv: list[str] | None = None):
+    """Default: download full snapshot."""
     given, arguments = consent.take(sys.argv[1:] if argv is None else argv)
     if any(arg in arguments for arg in ("--list", "--model", "--active", "--inactive", "--group", "--download")):
         download.main(consent.forward(given, arguments))
@@ -103,7 +104,6 @@ def main(argv: list[str] | None = None):
         )
         return
 
-    # Default: download full snapshot
     if not repo_id:
         parser.print_help()
         sys.exit(1)

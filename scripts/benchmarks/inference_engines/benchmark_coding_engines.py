@@ -14,6 +14,9 @@
   `--engine endpoint` dials any OpenAI-compatible server (Strata, Avalon,
   Lemonade, KoboldCpp, vLLM) that is already running
 - A run stops only the server it started. An endpoint run starts nothing
+
+one task per workload class: fresh generation decodes without help from the prompt, while a
+  rewrite of given code is the copy-friendly case the draft model accelerates best
 """
 
 import argparse
@@ -42,8 +45,6 @@ from scripts.shared.execution_context import require_native_execution
 from scripts.shared.timing import timed
 from scripts.shared.wait import http_ready, wait_ready
 
-# one task per workload class: fresh generation decodes without help from the prompt, while a
-#   rewrite of given code is the copy-friendly case the draft model accelerates best
 CODING_TASKS: dict[str, str] = {
     "implement": "Add a pure function `chunk(text, limit)` that splits on whitespace without exceeding `limit`.",
     "refactor": (
@@ -85,16 +86,11 @@ class EngineSession:
 
 
 def llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSession:
+    """the ladder choice is applied here, so the profile keeps its own default."""
     profiles = dict(LLAMACPP_PROFILES)
     if args.profile not in profiles:
         raise ValueError(f"Unknown profile {args.profile}; choose from {', '.join(sorted(profiles))}")
-    config = LlamaConfig(
-        args.profile,
-        build_name=args.build,
-        profiles=profiles,
-        # the ladder choice is applied here, so the profile keeps its own default
-        context_size=args.context_size,
-    )
+    config = LlamaConfig(args.profile, build_name=args.build, profiles=profiles, context_size=args.context_size)
     log_file = output.logs / "llama-server.log"
     process = launch_util.launch_process(
         config.build_cmd(log_file),
@@ -156,6 +152,13 @@ def request_body(
 
 
 def task_rows(session: EngineSession, args: argparse.Namespace, context: str) -> dict[str, Any]:
+    """the nonce leads the context, not the task: a tail-only change leaves the shared.
+
+      prefix cached, so tasks after the first would report a cache hit as cold prefill.
+
+    one unmeasured request warms the shared prefix and the draft model. Without it the
+      first measured sample carries the ramp and pulls the reported rate down
+    """
     model = session.model or "default"
     prompt = conversation("Reply with the word ready.", "")
     body = request_body(model, prompt, 8, temperature=args.temperature, seed=args.seed)
@@ -164,8 +167,6 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
     warm: dict[str, list[dict[str, Any]]] = {}
     for index, (label, task) in enumerate(CODING_TASKS.items()):
         prompt = conversation(task, context)
-        # the nonce leads the context, not the task: a tail-only change leaves the shared
-        #   prefix cached, so tasks after the first would report a cache hit as cold prefill
         body = request_body(
             model,
             conversation(task, NONCE.format(index=index) + context),
@@ -176,8 +177,6 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
         cold[label] = stream_chat(session.connection, body, timeout=args.timeout)
         cold_rate = (cold[label].get("native_timings") or {}).get("prompt_per_second")
         print(f"  {label}: cold prefill {cold_rate} tok/s", flush=True)
-        # one unmeasured request warms the shared prefix and the draft model. Without it the
-        #   first measured sample carries the ramp and pulls the reported rate down
         stream_chat(
             session.connection,
             request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed),
@@ -214,14 +213,16 @@ def sample_spread(samples: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def summarize(rows: dict[str, Any]) -> dict[str, Any]:
+    """only the cold request fills the whole prompt. A warm sample prefills the cache miss.
+
+    alone, so a warm prefill rate would report a four-token latency as throughput.
+    """
     cold = stream_metrics(list(rows["cold"].values()))
     warm = stream_metrics([row for samples in rows["warm"].values() for row in samples])
     per_task = {label: sample_spread(samples) for label, samples in rows["warm"].items()}
     medians = [task["decode_median"] for task in per_task.values() if task["decode_median"] is not None]
     ttfts = [task["ttft_median"] for task in per_task.values() if task["ttft_median"] is not None]
     return {
-        # only the cold request fills the whole prompt. A warm sample prefills the cache miss
-        #   alone, so a warm prefill rate would report a four-token latency as throughput
         "cold_prefill_tokens_per_second": cold["prefill_tokens_per_second"],
         "cold_prefill_seconds": cold["prefill_seconds"],
         "decode_tokens_per_second": round(statistics.median(medians), 1) if medians else None,

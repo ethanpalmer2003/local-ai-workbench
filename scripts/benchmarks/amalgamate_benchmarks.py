@@ -48,7 +48,13 @@ class Row:
 
 
 def parse_summary(path: Path) -> list[Row]:
-    """Parse one summary txt into normalized rows (both formats)."""
+    """Parse one summary txt into normalized rows (both formats).
+
+    skip the header row and any non-data line
+
+    new format: build/profile  prompt  tokens  ctx_depth  avg_s  tok_s
+    old format: profile  prompt  tokens  avg_seconds  tokens_per_second
+    """
     recorded = path.with_name(path.name.replace("summary-", "csv-")).with_suffix(".csv")
     if recorded.is_file():
         with recorded.open(encoding="utf-8", newline="") as handle:
@@ -69,14 +75,11 @@ def parse_summary(path: Path) -> list[Row]:
         if not line.strip() or "\t" not in line:
             continue
         parts = [p.strip() for p in line.split("\t")]
-        # skip the header row and any non-data line
         if parts[0] in ("build/profile", "profile"):
             continue
         if parts[1] == "ERROR":
             continue
 
-        # new format: build/profile  prompt  tokens  ctx_depth  avg_s  tok_s
-        # old format: profile  prompt  tokens  avg_seconds  tokens_per_second
         if len(parts) == 6:
             run_label, prompt, tokens, ctx_depth, avg_s, tok_s = parts
         elif len(parts) == 5:
@@ -130,6 +133,7 @@ def mean_tok_s(rows: list[Row]) -> float:
 
 
 def write_outputs(rows: list[Row]) -> tuple[Path, Path]:
+    """human-readable table, one row per run, sorted by mean tok/s (desc)."""
     output = BenchmarkPaths(__file__).new_run()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
 
@@ -141,7 +145,6 @@ def write_outputs(rows: list[Row]) -> tuple[Path, Path]:
         for row in rows:
             writer.writerow(row.__dict__)
 
-    # human-readable table, one row per run, sorted by mean tok/s (desc)
     table_file = output.artifacts / f"llama-benchmark-amalgamated-{stamp}.txt"
     by_run: dict[tuple[str, str, str, str, str], list[Row]] = {}
     for row in rows:

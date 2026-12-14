@@ -82,6 +82,7 @@ def command(engine: str, port: int) -> list[str]:
 
 
 def generate(port: int, prompt: str, timing: RequestTiming | None = None) -> dict[str, Any]:
+    """Timings come exclusively from the shared request recorder, not observe_chunk's elapsed argument."""
     body = {
         "model": "gemma",
         "messages": [{"role": "user", "content": prompt}],
@@ -124,7 +125,6 @@ def generate(port: int, prompt: str, timing: RequestTiming | None = None) -> dic
                 result["reasoning"] += reasoning
                 if choice.get("finish_reason"):
                     result.update(finished=True, finish_reason=choice["finish_reason"])
-    # Timings come exclusively from the shared request recorder, not observe_chunk's elapsed argument.
     result.pop("first_token_seconds", None)
     if not result["finished"] or not result["text"].strip():
         raise ValueError(f"No complete usable response: {result}")

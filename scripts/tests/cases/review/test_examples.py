@@ -1,4 +1,11 @@
-"""The examples page covers every check the review README names, and its templates still exist."""
+"""The examples page covers every check the review README names, and its templates still exist.
+
+row name -> module that emits the quoted template, or None when the message belongs to a tool
+
+jscpd's message lives in the lists wrapper, not under checks/
+
+a row with no module must name where its message comes from, so nobody reads a paraphrase as a quote
+"""
 
 import re
 import unittest
@@ -8,14 +15,12 @@ from scripts.config import project_config as project_cfg
 REVIEW = project_cfg.SCRIPTS_DIR / "review"
 CHECKS_DIR = REVIEW / "checks"
 
-# row name -> module that emits the quoted template, or None when the message belongs to a tool
 CHECKS: dict[str, str | None] = {
     "annotations": "annotations",
     "line_length": "line_length",
     "bare_any": "bare_any",
     "layout": "layout",
     "owned_tokens": "owned_tokens",
-    # jscpd's message lives in the lists wrapper, not under checks/
     "duplicates": None,
     "docs": "docs",
     "ruff": None,
@@ -35,7 +40,6 @@ CHECKS: dict[str, str | None] = {
     "similarity": None,
 }
 
-# a row with no module must name where its message comes from, so nobody reads a paraphrase as a quote
 OWNER_WORDS = ("ruff", "basedpyright", "vulture", "deptry", "jscpd", "names the")
 
 
@@ -63,13 +67,13 @@ class ExamplesPageTests(unittest.TestCase):
         self.assertEqual(set(rows()) - set(CHECKS), set(), "name the module or tool the row quotes")
 
     def test_a_quoted_template_still_exists_in_its_checker(self):
+        """inventory_code lives under audit/, the rest under checks/."""
         for name, module in CHECKS.items():
             if module is None:
                 continue
             cell = rows()[name][1]
             chunks = [chunk.strip(" `") for chunk in cell.split("...")]
             chunks = [chunk for chunk in chunks if len(chunk.strip()) >= 2]
-            # inventory_code lives under audit/, the rest under checks/
             candidates = [CHECKS_DIR / f"{module}.py", REVIEW / "audit" / f"{module}.py"]
             source = next(path for path in candidates if path.is_file()).read_text(encoding="utf-8")
             for chunk in chunks:

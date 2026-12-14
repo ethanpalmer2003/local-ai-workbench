@@ -45,8 +45,8 @@ def _install_is_current(marker: Path, commit: str, destination: Path, force: boo
 
 
 def _toolchain() -> tuple[dict[str, str], str, str, Path]:
+    """Linux takes the Vulkan SDK and compiler chain from the environment as-is."""
     if not project_cfg.IS_WINDOWS:
-        # Linux takes the Vulkan SDK and compiler chain from the environment as-is
         env = dict(os.environ)
         sdk = Path(env.get("VULKAN_SDK") or "/usr")
         if not (sdk / "bin" / project_cfg.exe_name("glslc")).is_file() or not (sdk / "lib" / "libvulkan.so").is_file():

@@ -1,4 +1,8 @@
-"""What a gate section prints: findings only on success, everything on failure."""
+"""What a gate section prints: findings only on success, everything on failure.
+
+at or over this a section is named at the end of the run as a potential bottleneck. Layout sits at
+about 2.1 s on this box, the commit gate ceiling, so the floor keeps ordinary sections off the list
+"""
 
 import re
 from collections.abc import Mapping, Sequence
@@ -8,8 +12,6 @@ from scripts.shared.tables import render_table
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
-# at or over this a section is named at the end of the run as a potential bottleneck. Layout sits at
-# about 2.1 s on this box, the commit gate ceiling, so the floor keeps ordinary sections off the list
 SLOW_SECTION_SECONDS = 2.0
 MAX_SLOW_LISTED = 5
 

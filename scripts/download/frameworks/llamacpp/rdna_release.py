@@ -4,6 +4,8 @@ The repo publishes the patch tree as `patches.tar.gz` beside `release.json` and 
 every drop (`v17-4f9dfa0e3-r321`), so a build records the patch set it used. `release.json`'s `release` field
 is the tag and its `base` is the llama.cpp commit to check out. It is a separate asset, because the tarball
 holds only `patches/`.
+
+the combined patch beside the tarball is one squashed file, which would lose the per-patch skip report
 """
 
 import json
@@ -15,7 +17,6 @@ from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 
 REPO = "stew675/llama-cpp-rdna-boosts"
-# the combined patch beside the tarball is one squashed file, which would lose the per-patch skip report
 PATCH_ASSET = r"^patches\.tar\.gz$"
 RELEASE_ASSET = r"^release\.json$"
 RELEASE_JSON = "release.json"
@@ -42,11 +43,13 @@ def asset_named(release: shared.Release, pattern: str) -> shared.Asset:
 
 
 def install(release: shared.Release, destination: Path, temporary: Path) -> None:
-    """Unpack `patches/` and place the `release.json` that names it, in one staged tree."""
+    """Unpack `patches/` and place the `release.json` that names it, in one staged tree.
+
+    the tarball holds `patches/` at its root with no wrapper folder, so it is installed as shipped
+    """
     archive = shared.download_asset(asset_named(release, PATCH_ASSET), temporary)
     metadata = shared.download_asset(asset_named(release, RELEASE_ASSET), temporary)
     staged = shared.staging_directory(temporary, prefix="rdna-patches-")
-    # the tarball holds `patches/` at its root with no wrapper folder, so it is installed as shipped
     shutil.unpack_archive(str(archive), str(staged))
     if not (staged / "patches").is_dir():
         raise shared.UpdateError("rdna-boosts patch tarball has no patches/ folder")

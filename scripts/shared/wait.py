@@ -1,4 +1,8 @@
-"""The one bounded wait and the one readiness probe. Callers supply the condition and the budget."""
+"""The one bounded wait and the one readiness probe. Callers supply the condition and the budget.
+
+One loop, one probe. A caller that needs something else (a protocol handshake, a stream read,
+a service that runs until interrupted) is a different question and owns its own small loop.
+"""
 
 import subprocess
 import time
@@ -6,10 +10,6 @@ from collections.abc import Callable
 from typing import Any
 
 import requests
-
-# One loop, one probe. A caller that needs something else (a protocol handshake, a stream read,
-# a service that runs until interrupted) is a different question and owns its own small loop.
-
 
 UNAVAILABLE_STATUSES = (502, 503, 504)
 

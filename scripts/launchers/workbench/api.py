@@ -1,4 +1,8 @@
-"""Read-only workbench data: services, catalog models, GPU state, runs and logs."""
+"""Read-only workbench data: services, catalog models, GPU state, runs and logs.
+
+How to load each service by hand when it is not started here. Empty means the workbench Start
+button (via launch_all) is the way in because there is no dedicated batch for that service.
+"""
 
 import json
 import os
@@ -79,8 +83,6 @@ class ServiceRow(TypedDict):
     launch: str
 
 
-# How to load each service by hand when it is not started here. Empty means the workbench Start
-# button (via launch_all) is the way in because there is no dedicated batch for that service.
 SERVICE_BATS: dict[str, str] = {
     "llamacpp": "bat/launch_llamacpp_pi_agent.bat",
     "sdcpp": "bat/browser/launch_sdcpp.bat",

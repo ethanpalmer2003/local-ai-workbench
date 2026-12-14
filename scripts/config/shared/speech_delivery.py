@@ -1,4 +1,11 @@
-"""One delivery preference order and persisted model-specific overrides for speech clients."""
+"""One delivery preference order and persisted model-specific overrides for speech clients.
+
+Default delivery for every speech surface: prefer true streaming, then sentence-level chunks, then one
+whole response. Each surface passes only the modes its framework supports, so the unsupported ones fall
+through, and a saved per-model override (runs/state/shared/speech_delivery.json) replaces the default.
+
+True incremental streaming backends. ASR_CHUNKED adds VAD/segment backends that must never be called streaming.
+"""
 
 import json
 import threading
@@ -7,11 +14,7 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 
-# Default delivery for every speech surface: prefer true streaming, then sentence-level chunks, then one
-# whole response. Each surface passes only the modes its framework supports, so the unsupported ones fall
-# through, and a saved per-model override (runs/state/shared/speech_delivery.json) replaces the default.
 MODES = ("streaming", "chunked", "whole")
-# True incremental streaming backends. ASR_CHUNKED adds VAD/segment backends that must never be called streaming.
 ASR_STREAMING = ("audiocpp-nemotron", "audiocpp-qwen3", "nemo-speechcpp", "parakeetcpp-nemotron-streaming")
 ASR_CHUNKED = (
     *ASR_STREAMING,

@@ -48,9 +48,13 @@ def start_server(
     component_key: str = "shared",
     cwd: str | None = None,
 ) -> subprocess.Popen[Any] | None:
-    # Never stop an existing service: reuse it when it matches, otherwise
-    #   refuse. Port clearing belongs to explicit launcher opt-in, not a
-    #   health-checked startup path (which tests and Pi sessions share).
+    """Never stop an existing service: reuse it when it matches, otherwise.
+
+      refuse. Port clearing belongs to explicit launcher opt-in, not a
+      health-checked startup path (which tests and Pi sessions share).
+
+    the exit status is the only evidence a server that died before answering leaves
+    """
     if ready():
         if matching():
             print(f"[INFO] Reusing healthy {title} on port {port}")
@@ -74,7 +78,6 @@ def start_server(
     try:
         wait_ready(ready, timeout, label=f"{title}; logs: {logs}", process=process)
     except BaseException:
-        # the exit status is the only evidence a server that died before answering leaves
         launch_util.report_exit(process, title)
         stop_owned(process, title=title)
         raise

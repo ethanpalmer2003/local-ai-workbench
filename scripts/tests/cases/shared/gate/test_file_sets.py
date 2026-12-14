@@ -17,13 +17,13 @@ def _write(root: Path, name: str) -> None:
 
 class NestingTests(unittest.TestCase):
     def test_every_tracked_text_file_is_in_the_tracked_set(self):
+        """c.exe is binary and gone.md is deleted, so only the two text files survive."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             for name in ("a.md", "scripts/b.py", "bin/c.exe"):
                 _write(root, name)
             listed = ["a.md", "scripts/b.py", "bin/c.exe", "gone.md"]
             with patch.object(file_sets, "git_ls_files", return_value=listed):
-                # c.exe is binary and gone.md is deleted, so only the two text files survive
                 self.assertEqual(set(file_sets.tracked_text_files(root)), {"a.md", "scripts/b.py"})
                 self.assertLessEqual(set(file_sets.tracked_text_files(root)), set(listed))
 

@@ -1,4 +1,14 @@
-"""AudioCpp release catalog entries."""
+"""AudioCpp release catalog entries.
+
+upstream published Windows release assets only through the releases checked on 2026-12-10.
+  A Linux AudioCpp needs a source build path, so both entries defer off Windows
+
+If the default Vulkan build fails on this CPU, switch to the portable asset pattern.
+
+the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them
+
+the project publishes one Windows package. Msiexec unpacks it without installing anything
+"""
 
 import shutil
 import subprocess
@@ -11,14 +21,11 @@ from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.tables import render_fields
 
 TOOLS = [
-    # upstream published Windows release assets only through the releases checked on 2026-12-10.
-    #   A Linux AudioCpp needs a source build path, so both entries defer off Windows
     ToolSpec(
         "audiocpp/vulkan",
         project_cfg.exe_name("audiocpp_server"),
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
-        # If the default Vulkan build fails on this CPU, switch to the portable asset pattern.
         asset_pattern=r"audio-.*-bin-windows-x64-vulkan\.zip$",
         in_use=project_cfg.IS_WINDOWS,
         deferred_reason=None if project_cfg.IS_WINDOWS else "upstream publishes Windows release assets only",
@@ -28,7 +35,6 @@ TOOLS = [
         project_cfg.exe_name("audiocpp_server"),
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
-        # the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them
         asset_pattern=r"^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$",
         in_use=project_cfg.IS_WINDOWS,
         deferred_reason=None if project_cfg.IS_WINDOWS else "upstream publishes Windows release assets only",
@@ -38,7 +44,6 @@ TOOLS = [
         "eSpeak NG/libespeak-ng.dll",
         ReleaseType.DATE,
         repo="espeak-ng/espeak-ng",
-        # the project publishes one Windows package. Msiexec unpacks it without installing anything
         asset_pattern=r"^espeak-ng\.msi$",
         in_use=project_cfg.IS_WINDOWS,
         deferred_reason=None

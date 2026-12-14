@@ -1,4 +1,7 @@
-"""Vulkan CPU offload and VAE tile trade-offs at matched generation settings."""
+"""Vulkan CPU offload and VAE tile trade-offs at matched generation settings.
+
+the variant names only the text-encoder switch and its flags. The device is resolved per run
+"""
 
 import argparse
 import json
@@ -15,7 +18,6 @@ from scripts.config import launcher_config as cfg
 from scripts.launchers.runtime import gpu_selection, shared_gpu
 from scripts.shared import consent
 
-# the variant names only the text-encoder switch and its flags. The device is resolved per run
 VARIANTS = {
     "baseline": ("", ()),
     "text-encoder-cpu": (",te=cpu", ()),

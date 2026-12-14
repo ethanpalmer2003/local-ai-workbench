@@ -11,9 +11,16 @@ from scripts.launchers.llamacpp import chat_models
 
 class Selection:
     def __init__(self, engine: cfg.AsrStartupEngine | None = None, tts: str | None = None, llm=None):
-        # llm stays bare because the chat catalog declares an id as `str | bool`, so no single
-        #   annotation fits both that caller and the plain-id callers. A missing pick falls back to
-        #   the LANGUAGE_PRACTICE default stack, the one practice default source.
+        """llm stays bare because the chat catalog declares an id as `str | bool`, so no single.
+
+          annotation fits both that caller and the plain-id callers. A missing pick falls back to
+          the LANGUAGE_PRACTICE default stack, the one practice default source.
+
+        A saved selection can name a model the catalog no longer carries (a renamed quant, say).
+          Refresh it from the current catalog defaults, loudly: the correction rides in `error`
+          to the page catalog and the launcher logs it, and startup persists the corrected
+          values so the stale ids do not survive to the next launch.
+        """
         self.engine = engine or cfg.LANGUAGE_PRACTICE.asr_engine or cfg.AsrStartupEngine.COHERE
         self.tts = tts or practice_models.tts_id()
         self.llm = llm or chat_models.default_id()
@@ -21,10 +28,6 @@ class Selection:
         self.lock = threading.RLock()
         self.active = 0
         self.error: str | None = None
-        # A saved selection can name a model the catalog no longer carries (a renamed quant, say).
-        #   Refresh it from the current catalog defaults, loudly: the correction rides in `error`
-        #   to the page catalog and the launcher logs it, and startup persists the corrected
-        #   values so the stale ids do not survive to the next launch.
         corrections: list[str] = []
         if not any(row["id"] == self.llm for row in chat_models.catalog()):
             corrections.append(
@@ -43,12 +46,12 @@ class Selection:
             self.error = "; ".join(corrections)
 
     def catalog(self) -> dict[str, Any]:
+        """the test view starts on the AudioCpp proxy model. Practice starts on the chosen model."""
         return {
             "asr": practice_asr.asr_models(),
             "tts": practice_models.tts_models(),
             "llm": chat_models.catalog(),
             "selected": {"asr": self.engine.value, "tts": self.tts, "llm": self.llm},
-            # the test view starts on the AudioCpp proxy model. Practice starts on the chosen model
             "test_tts": cfg.AUDIOCPP_SERVICE.model,
             "error": self.error,
         }

@@ -3,6 +3,8 @@
 Every attempt uses a freshly recreated `.hub-<model>` staging folder, so a lock left behind by a
 crashed run cannot block the next transfer. The staged file is checked against the expected size and
 only then moved into place.
+
+transfer sizes are unknown before the request, and a catalog or single repo is minutes of download
 """
 
 import hashlib
@@ -15,7 +17,6 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models.types import ModelDownload
 from scripts.download.models.hub_sources import parse_url
 
-# transfer sizes are unknown before the request, and a catalog or single repo is minutes of download
 DOWNLOAD_SECONDS = 600
 
 

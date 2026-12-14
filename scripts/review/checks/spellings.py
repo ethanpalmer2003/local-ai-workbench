@@ -4,6 +4,10 @@
 - Both spellings are correct English, so this is a convention check rather than a typo check
   the point is that one spelling is used everywhere instead of drifting by author or by file
 - A word in the pinned corpus is third-party text and stays as written
+
+British form -> American form. Each entry is matched as a whole word, case preserved
+
+the checker and its fixtures quote British forms on purpose
 """
 
 import re
@@ -13,7 +17,6 @@ from scripts.review.registries import text_files
 from scripts.shared import file_sets
 from scripts.shared.tables import render_table
 
-# British form -> American form. Each entry is matched as a whole word, case preserved
 VARIANTS: dict[str, str] = {
     "analyse": "analyze",
     "analysed": "analyzed",
@@ -154,7 +157,6 @@ VARIANTS: dict[str, str] = {
     "worshipped": "worshiped",
 }
 PATTERN = re.compile(r"\b(" + "|".join(sorted(VARIANTS, key=len, reverse=True)) + r")\b", re.IGNORECASE)
-# the checker and its fixtures quote British forms on purpose
 SELF_REFERENTIAL = {"scripts/review/checks/spellings.py", "scripts/tests/cases/review/checks/test_spellings.py"}
 
 

@@ -17,7 +17,13 @@ TRANSFORM_PATHS = frozenset({"/v1/images/generations"})
 
 
 def _transform(payload: dict[str, object]) -> dict[str, object]:
-    payload.pop("_skip_save", None)  # internal marker, never forwarded upstream
+    """internal marker, never forwarded upstream.
+
+    fill in any generation params the request left out (or left null)
+
+    OpenAI image requests only accept size. Sampling controls use the native extension.
+    """
+    payload.pop("_skip_save", None)
 
     model = payload.get("model")
     if not model or str(model) not in cfg.SDCPP_PROXY_ACCEPTED_MODELS:
@@ -29,12 +35,10 @@ def _transform(payload: dict[str, object]) -> dict[str, object]:
     payload["prompt"] = cfg.SDCPP_PROXY_PROMPT.build(prompt)
     print(f"[sdcpp-proxy] wrapped prompt: {payload['prompt'][:100]}...")
 
-    # fill in any generation params the request left out (or left null)
     for key, value in cfg.SDCPP_REQUEST_DEFAULTS.items():
         if key not in payload or payload[key] is None:
             payload[key] = value
 
-    # OpenAI image requests only accept size. Sampling controls use the native extension.
     if not payload.get("size"):
         payload["size"] = f"{payload['width']}x{payload['height']}"
     if "<sd_cpp_extra_args>" not in str(payload["prompt"]):
@@ -50,6 +54,7 @@ def _transform(payload: dict[str, object]) -> dict[str, object]:
 
 
 def _trigger_sdcpp_preload(*, force: bool = False) -> None:
+    """warmup image, don't write it to SDCPP_OUT_DIR."""
     trigger_preload(
         enabled=True if force else cfg.SDCPP_SERVICE.warmup,
         tag="sdcpp",
@@ -61,7 +66,7 @@ def _trigger_sdcpp_preload(*, force: bool = False) -> None:
             "height": 256,
             "steps": 1,
             "response_format": "b64_json",
-            "_skip_save": True,  # warmup image, don't write it to SDCPP_OUT_DIR
+            "_skip_save": True,
         },
     )
 

@@ -1,4 +1,7 @@
-"""Default model-free regressions. `--suite` selects native launcher or backend checks."""
+"""Default model-free regressions. `--suite` selects native launcher or backend checks.
+
+at or over this a class total is named at the end of the suite run as a potential bottleneck
+"""
 
 import argparse
 import contextlib
@@ -45,10 +48,10 @@ from scripts.tests.shared.process_fixtures import exited_process, running_proces
 @requires_model_check
 class DefaultPaths(unittest.TestCase):
     def test_venv_and_lock(self):
+        """the floor comes from pyproject, so bumping the interpreter is one edit and not two."""
         if not project_cfg.VENV_DIR.is_dir():
             self.skipTest("this checkout has no virtual environment")
         self.assertEqual(Path(sys.prefix).resolve(), project_cfg.VENV_DIR.resolve())
-        # the floor comes from pyproject, so bumping the interpreter is one edit and not two
         declared = tomllib.loads((project_cfg.BASE_DIR / "pyproject.toml").read_text(encoding="utf-8"))
         floor = declared["project"]["requires-python"].lstrip(">=^~")
         self.assertEqual(sys.version_info[: len(floor.split("."))], tuple(int(part) for part in floor.split(".")))
@@ -70,12 +73,12 @@ class DefaultPaths(unittest.TestCase):
         self.assertTrue(Path(cfg.SDCPP_LORA_DIR).is_dir(), cfg.SDCPP_LORA_DIR)
 
     def test_audiocpp_default_files_and_voice(self):
+        """a configured default voice must resolve to a clip reference. With none, cloning stays off."""
         self.assertTrue(project_cfg.AUDIOCPP_SERVER_EXE.is_file())
         config = audio_cfg.read(Path(cfg.AUDIOCPP_SERVER_ARGS["config"]))
         models = [model for model in config["models"] if model["id"] == cfg.AUDIOCPP_SERVICE.model]
         self.assertEqual(len(models), 1, "default audio model must exist in server.json")
         self.assertTrue(Path(models[0]["path"]).is_file(), models[0]["path"])
-        # a configured default voice must resolve to a clip reference. With none, cloning stays off
         reference = audiocpp_catalog.resolve_voice_ref(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
         if cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value:
             self.assertIsNotNone(reference, "configured default voice has no reference clip")
@@ -238,6 +241,7 @@ class LaunchCommands(unittest.TestCase):
             self.assertTrue(run.call_args.kwargs["check"])
 
     def test_kobold_native_config_and_cli_launch(self):
+        """the chat stack asks for no transcription, so the built-in Whisper weight stays off."""
         original = cfg.KOBOLDCPP_SERVICE.config.read_bytes()
         with (
             CasePaths(__file__).temporary_directory() as folder,
@@ -256,7 +260,6 @@ class LaunchCommands(unittest.TestCase):
             self.assertEqual(command[command.index("--model") + 1], str(cfg.kobold_chat_model_path()))
             self.assertEqual(command[command.index("--port") + 1], str(cfg.KOBOLDCPP_KCPPS_ARGS["port"]))
             self.assertEqual(command[command.index("--usevulkan") + 1], "0")
-            # the chat stack asks for no transcription, so the built-in Whisper weight stays off
             self.assertNotIn("--whispermodel", command)
             self.assertEqual(cfg.KOBOLDCPP_SERVICE.config.read_text(encoding="utf-8").count('"whispermodel": ""'), 1)
             self.assertNotIn("--cli", command)
@@ -395,6 +398,7 @@ class LaunchCommands(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows job-object lifecycle")
     @fixture_processes()
     def test_kill_on_close_job_stops_descendants(self):
+        """harmless fixture processes only. No production ports are touched."""
         import psutil
 
         code = (
@@ -421,7 +425,6 @@ class LaunchCommands(unittest.TestCase):
                 psutil.Process(child_pid).wait(timeout=5)
             self.assertFalse(psutil.pid_exists(child_pid), "worker job left its child process running")
         finally:
-            # harmless fixture processes only. No production ports are touched
             if worker.poll() is None:
                 worker.kill()
                 worker.wait(timeout=5)
@@ -558,7 +561,7 @@ class _Tee:
         return False
 
     def __getattr__(self, name: str):
-        # pytest reads stream attributes such as encoding and errors
+        """pytest reads stream attributes such as encoding and errors."""
         return getattr(self._streams[0], name)
 
 
@@ -599,7 +602,10 @@ DEFAULT_CLASSES: tuple[type[unittest.TestCase], ...] = (
 
 
 def main(extra_classes: tuple[type[unittest.TestCase], ...] = (), reason: str = "") -> int:
+    """the caller's classes are the whole run when it has some. A direct call keeps the default block.
 
+    guard the tests themselves against accidental process/port side effects
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=SUITES, help="native suite to run: launcher wiring, backend probes, or both")
     parser.add_argument(
@@ -629,9 +635,7 @@ def main(extra_classes: tuple[type[unittest.TestCase], ...] = (), reason: str = 
     native_suite = args.suite or ("launchers" if args.live else None)
     if native_suite and not args.with_regressions:
         return _run_native_suite(native_suite, args.live, args.only, args.yes)
-    # the caller's classes are the whole run when it has some. A direct call keeps the default block
     classes = extra_classes or DEFAULT_CLASSES
-    # guard the tests themselves against accidental process/port side effects
     output = CasePaths(__file__).new_run()
     report = RunReport(
         "default regressions",
@@ -658,7 +662,7 @@ class _PytestRun:
         self.failed = 0
 
     def pytest_sessionfinish(self, session, exitstatus) -> None:
-        # pytest 9 fills testscollected at session finish, not when collection ends
+        """pytest 9 fills testscollected at session finish, not when collection ends."""
         self.collected = session.testscollected
         self.failed = session.testsfailed
 
@@ -679,7 +683,6 @@ def run_totals(collected: int, failed: int, outcomes: list[tuple[str, str, str]]
     return {"tests": collected, "passed": collected - failed - skipped, "skipped": skipped, "failed": failed}
 
 
-# at or over this a class total is named at the end of the suite run as a potential bottleneck
 SLOW_CLASS_SECONDS = 4.0
 
 
@@ -719,7 +722,10 @@ def _run_regressions(
     live: str | None,
     only: list[str],
 ) -> int:
-    """Run the registered classes through pytest, inside the model-free process guards."""
+    """Run the registered classes through pytest, inside the model-free process guards.
+
+    one file states the outcome, so nobody has to re-run the suite to read a count that scrolled past
+    """
     import pytest
 
     from scripts.tests.shared.model_free import model_free_boundary
@@ -758,7 +764,6 @@ def _run_regressions(
         report.error += f"{sum(1 for status, _, _ in runner.outcomes if status == 'error')} errors"
     report.save(output)
     totals = run_totals(runner.collected, runner.failed, runner.outcomes)
-    # one file states the outcome, so nobody has to re-run the suite to read a count that scrolled past
     summary = {
         "status": report.status,
         "reason": report.settings.get("reason"),

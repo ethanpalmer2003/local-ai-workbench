@@ -14,6 +14,21 @@
   - A single request is not a reliable signal for those profiles
 - `ignore_eos` forces every timed request to generate exactly `--max-tokens`
   - Run lengths (and accept-rate exposure) comparable across profiles
+
+Two short, fixed prompts covering the two workloads these profiles
+  actually get used for (general chat/reasoning vs. coding)
+Short on purpose: the cold request still measures a real prefill, and a
+  short prompt keeps the whole sweep quick
+
+Deliberately tricky little questions that tempt a reasoning model into
+  long thinking traces for a one-line answer
+
+Simon Willison's Qwen3.8 xhigh overthinking baits: trivial generation
+  tasks that spiral into huge thinking traces at high effort
+
+Filler for --ctx-fill: prepended to every prompt so decode is measured at a
+  given context depth. ~4 chars/token is a rough English approximation. The
+  server reports the exact depth as prompt_n, which the summary prints.
 """
 
 import argparse
@@ -40,10 +55,6 @@ from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.timing import timed
 
-# Two short, fixed prompts covering the two workloads these profiles
-#   actually get used for (general chat/reasoning vs. coding)
-# Short on purpose: the cold request still measures a real prefill, and a
-#   short prompt keeps the whole sweep quick
 output = RunPaths(BenchmarkPaths(__file__).output)
 
 DEFAULT_PROMPTS: dict[str, str] = {
@@ -54,19 +65,12 @@ DEFAULT_PROMPTS: dict[str, str] = {
     ),
 }
 
-# Deliberately tricky little questions that tempt a reasoning model into
-#   long thinking traces for a one-line answer
 OVERTHINK_PROMPTS: dict[str, str] = {
     "bait": "Which is larger, 9.11 or 9.9? Answer with just the number.",
-    # Simon Willison's Qwen3.8 xhigh overthinking baits: trivial generation
-    #   tasks that spiral into huge thinking traces at high effort
     "pelican-svg": "Generate an SVG of a pelican riding a bicycle.",
     "circle-svg": "Draw an SVG of a circle.",
 }
 
-# Filler for --ctx-fill: prepended to every prompt so decode is measured at a
-#   given context depth. ~4 chars/token is a rough English approximation. The
-#   server reports the exact depth as prompt_n, which the summary prints.
 FILLER_SENTENCE = (
     "The quick brown fox jumps over the lazy dog while the benchmark measures decode throughput at depth. "
 )
@@ -81,12 +85,17 @@ def build_filler(target_tokens: int) -> str:
 
 @dataclass
 class Sample:
+    """prompt_tokens: - actual context depth the server processed.
+
+    cached_tokens: - prompt tokens reused instead of re-read
+    """
+
     tokens: int
     seconds: float
     tokens_per_second: float
-    prompt_tokens: int = 0  # - actual context depth the server processed
+    prompt_tokens: int = 0
     prompt_seconds: float = 0.0
-    cached_tokens: int = 0  # - prompt tokens reused instead of re-read
+    cached_tokens: int = 0
 
     @property
     def prompt_tokens_per_second(self) -> float:
@@ -100,13 +109,15 @@ def completion_request(base_url: str, prompt: str, n_predict: int, timeout: floa
       latency and server startup never leak into either number
     - cache_prompt=False forces a fresh prompt processing, which is the prefill
       measurement. Cache_prompt=True reports `cache_n` for the reused prefix
+
+    - force fixed-length generation so runs are comparable
     """
     payload = {
         "prompt": prompt,
         "n_predict": n_predict,
         "temperature": 0.2,
         "stream": False,
-        "ignore_eos": True,  # - force fixed-length generation so runs are comparable
+        "ignore_eos": True,
         "cache_prompt": cache_prompt,
     }
     result = post_json(f"{base_url}/completion", payload, timeout=timeout)
@@ -144,6 +155,10 @@ def run_profile(
     build_name: str | None = None,
     ctx_fill: int = 0,
 ) -> ProfileRun:
+    """wait=False hands over the process, so the monitor samples the startup it would otherwise miss.
+
+    cache_prompt=False: the warmup is also the prefill measurement
+    """
     context = require_native_execution("llama.cpp benchmark")
 
     config = LlamaConfig(
@@ -159,7 +174,6 @@ def run_profile(
     warmup_seconds = {}
     resident = {}
     startup_started = time.perf_counter()
-    # wait=False hands over the process, so the monitor samples the startup it would otherwise miss
     with running_server(config, log_file, title="Model benchmark", ready_timeout=startup_timeout, wait=False) as (
         base_url,
         command,
@@ -178,7 +192,6 @@ def run_profile(
                 monitor.stage = f"warmup-{label}"
                 warmup_started = time.perf_counter()
                 cold: list[Sample] = []
-                # cache_prompt=False: the warmup is also the prefill measurement
                 lifecycle.warmup(
                     lambda cold=cold, full_prompt=full_prompt: cold.append(
                         completion_request(base_url, full_prompt, warmup_tokens, request_timeout, False)
@@ -259,6 +272,8 @@ def overthink_profile(
     - No max_tokens cap, so runaways get unlimited room
     - Single request, no repeats, no ignore_eos: this is a behavior probe,
       not a speed benchmark
+
+    Write all transcripts as a single JSON file
     """
     config = LlamaConfig(
         profile_name,
@@ -300,7 +315,6 @@ def overthink_profile(
             results[label]["thinking"] = thinking
             results[label]["prompt"] = prompt
 
-        # Write all transcripts as a single JSON file
         transcript_path = (
             output.artifacts / "overthink" / f"{build_name or cfg.llamacpp_build('coding')}-{profile_name}.json"
         )
@@ -311,9 +325,9 @@ def overthink_profile(
 
 
 def overthink_line(run_label: str, label: str, row: dict[str, Any]) -> str:
+    """~8k thinking tokens at ~3 chars/token."""
     total_chars = row["think_chars"] + row["answer_chars"]
     share = f"{row['think_chars'] / total_chars:.0%}" if total_chars else "-"
-    # ~8k thinking tokens at ~3 chars/token
     runaway = " RUNAWAY" if row["think_chars"] >= 24000 else ""
     return (
         f"{run_label}\t{label}\t{row['tokens']}{runaway}\t{row['tokens_per_second']:.1f}\t"
@@ -493,6 +507,7 @@ def write_csv(output: RunPaths, csv_rows: list[dict[str, str]]) -> None:
 
 
 def main() -> None:
+    """None means "whatever ACTIVE_LLAMACPP_BUILD points at"."""
     parser = argparse.ArgumentParser(description="Benchmark configured llama.cpp profiles")
     parser.add_argument(
         "--profiles",
@@ -548,7 +563,6 @@ def main() -> None:
         "model-comparison",
         reasoning=BENCHMARK_REASONING_EFFORT if args.overthink else "not applicable (raw completion)",
     ):
-        # None means "whatever ACTIVE_LLAMACPP_BUILD points at"
         builds: list[str | None] = args.builds or [None]
 
         if args.overthink:

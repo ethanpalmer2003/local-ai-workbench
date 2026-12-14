@@ -1,6 +1,8 @@
 """Every .bat resolves to a real module and its argparse entry point accepts --help.
 
 The layout check owns which batches run alone instead of through the shared runner.
+
+Modules reached by a bat but not help-smoked, with the reason.
 """
 
 import contextlib
@@ -19,7 +21,6 @@ from scripts.review.checks.layout import BATCH_RUNS_ALONE
 MODULE = re.compile(r"python(?:\.exe)?[\"']?\s+-m\s+([A-Za-z_][\w.]*)", re.IGNORECASE)
 RUN_MODULE = re.compile(r'^set\s+"?RUN_MODULE=([A-Za-z_][\w.]*)"?', re.MULTILINE)
 
-# Modules reached by a bat but not help-smoked, with the reason.
 SKIP_MODULES = {
     "scripts.tests.run": "runs through its __main__ block and has no main()",
     "scripts.download.models.download_models": "delegates argument parsing to download_catalog",
@@ -31,13 +32,13 @@ SKIP_MODULES = {
 
 
 def batch_modules(path) -> set[str]:
+    """simple batches set RUN_MODULE for the shared runner. Special ones call python -m directly."""
     lines = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if line.strip().lower().startswith(("rem ", "::")):
             continue
         lines.append(line)
     text = "\n".join(lines)
-    # simple batches set RUN_MODULE for the shared runner. Special ones call python -m directly
     return set(MODULE.findall(text)) | set(RUN_MODULE.findall(text))
 
 

@@ -5,6 +5,30 @@ this repository's language profile: llama.cpp chat, AudioCpp Supertonic speech a
 behind the practice gateway. Lemonade answers the same three legs on its own port with its kokoro and
 whisper.cpp backends. A leg a stack cannot serve is recorded as
 unavailable with the reason the server gave, never dropped.
+
+speech-rate plausibility bands, in characters per second
+
+One sentence per language the practice profile speaks. Lemonade asks for its own Kokoro voice
+  the practice arm uses the preset of whichever TTS model it serves.
+
+"whisper" is the practice stack with its other installed recogniser, kept as a third arm so
+  the recognition choice stays measured instead of being re-probed by hand
+
+the Lemonade server is parked (`inference_engines.yaml`), so a run measures the practice stack and whisper.cpp
+  unless Lemonade is named. `--backend all` stays the explicit way to include it
+
+Ports are taken from the OS per run: a stack left in TIME_WAIT must not fail the next run
+
+A sentence spoken far too fast or far too slowly is broken speech, not a speed result
+  the corpus manifest owns the bands, so a new corpus can state its own speaking rate
+
+--- CHAT LEG ---
+
+--- SPEECH LEG ---
+
+--- RECOGNITION LEG ---
+
+--- RUN AND REPORT ---
 """
 
 import argparse
@@ -39,7 +63,6 @@ from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.progress import progress
 
-# speech-rate plausibility bands, in characters per second
 Bands = dict[str, tuple[float, float]]
 
 WARMUP_PROMPT = "Say hello in one short sentence."
@@ -47,30 +70,18 @@ PROMPTS = (
     "Describe a quiet scouting mission near an enemy facility with a teammate.",
     "Explain why a small local model can still be useful for practicing a language.",
 )
-# One sentence per language the practice profile speaks. Lemonade asks for its own Kokoro voice
-#   the practice arm uses the preset of whichever TTS model it serves.
 TTS_TEXTS = (
     ("en", "en-us", "af_heart", "Good morning. I would like a ticket to the city center, please."),
     ("es", "es", "ef_dora", "Buenos días. Quisiera un billete para el centro de la ciudad, por favor."),
     ("fr", "fr-fr", "ff_siwis", "Bonjour. Je voudrais un billet pour le center-ville, s'il vous plaît."),
     ("ja", "ja", "jf_alpha", "おはようございます。市内中心部までの切符をお願いします。"),
 )
-# "whisper" is the practice stack with its other installed recogniser, kept as a third arm so
-#   the recognition choice stays measured instead of being re-probed by hand
 BACKENDS = ("practice", "whisper", "lemonade")
-# the Lemonade server is parked (`inference_engines.yaml`), so a run measures the practice stack and whisper.cpp
-#   unless Lemonade is named. `--backend all` stays the explicit way to include it
 DEFAULT_BACKENDS = ("practice", "whisper")
 LEGS = ("chat", "tts", "asr")
-# Ports are taken from the OS per run: a stack left in TIME_WAIT must not fail the next run
 DEFAULT_WEIGHTS = model_cfg.path(cfg.LANGUAGE_PRACTICE.llm_model)
-# A sentence spoken far too fast or far too slowly is broken speech, not a speed result
-#   the corpus manifest owns the bands, so a new corpus can state its own speaking rate
 CJK_LANGUAGES = frozenset({"ja", "zh", "yue", "ko"})
 SILENCE_RMS = 0.005
-
-
-# --- CHAT LEG ---
 
 
 def _sse_json(line: bytes) -> dict[str, Any] | None:
@@ -113,7 +124,11 @@ def _error_text(line: bytes) -> str | None:
 
 
 def stream_chat(served: Served, prompt: str, tokens: int) -> dict[str, Any]:
-    """One streaming completion. The first content delta is the time to first token."""
+    """One streaming completion. The first content delta is the time to first token.
+
+    Both stacks must run with thinking off, as the llm_tts and llm_tts_asr profiles configure it
+      without this the wrapped llama.cpp defaults leave a model thinking until the budget ends
+    """
     payload = {
         "model": served.chat_model,
         "messages": [{"role": "user", "content": prompt}],
@@ -121,8 +136,6 @@ def stream_chat(served: Served, prompt: str, tokens: int) -> dict[str, Any]:
         "temperature": 0,
         "seed": 42,
         "stream": True,
-        # Both stacks must run with thinking off, as the llm_tts and llm_tts_asr profiles configure it
-        #   without this the wrapped llama.cpp defaults leave a model thinking until the budget ends
         "reasoning_effort": "none",
         "chat_template_kwargs": {"enable_thinking": False},
     }
@@ -174,9 +187,6 @@ def _chat_leg(served: Served, options: Options) -> dict[str, Any]:
         "vram_before": before,
         "vram_after": _snapshot(),
     }
-
-
-# --- SPEECH LEG ---
 
 
 def _checked(response: requests.Response, what: str) -> bytes:
@@ -271,9 +281,6 @@ def _tts_leg(served: Served, run: RunPaths) -> dict[str, Any]:
     }
 
 
-# --- RECOGNITION LEG ---
-
-
 def _transcribe(served: Served, audio: bytes, language: str) -> tuple[str, float]:
     body, content_type = audio_upload(
         audio, {"model": served.asr_model, "language": language, "response_format": "json"}
@@ -325,8 +332,10 @@ def _pooled(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _asr_leg(served: Served, clips: list[dict[str, Any]]) -> dict[str, Any]:
-    # Japanese is expected to fail on the practice Nemotron backend (see notes/TODO.md). The row
-    #   keeps the upstream reason so the gap stays visible instead of turning into a missing line
+    """Japanese is expected to fail on the practice Nemotron backend (see notes/TODO.md). The row.
+
+    keeps the upstream reason so the gap stays visible instead of turning into a missing line.
+    """
     rows = [_asr_row(served, clip) for clip in clips]
     measured = [row for row in rows if row["status"] == "measured"]
     return {
@@ -337,16 +346,15 @@ def _asr_leg(served: Served, clips: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-# --- RUN AND REPORT ---
-
-
 def measure(
     backend: str, weights: Path, run: RunPaths, options: Options, clips: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    """Start one stack, exercise each selected leg, then stop it again."""
+    """Start one stack, exercise each selected leg, then stop it again.
+
+    The whisper arm is the practice stack's second recogniser, so it is not a second stack:
+      chat and speech are measured once, under the profile default
+    """
     started = time.perf_counter()
-    # The whisper arm is the practice stack's second recogniser, so it is not a second stack:
-    #   chat and speech are measured once, under the profile default
     legs = ("asr",) if backend == "whisper" else options.legs
     result: dict[str, Any] = {"backend": backend, "legs": {}}
     with serve(backend, weights, run) as served:
@@ -367,6 +375,10 @@ def _percent(value: float | None) -> str:
 
 
 def _chat_summary(results: list[dict[str, Any]]) -> list[str]:
+    """A thinking model spends the measured budget before it speaks. That is the answer.
+
+    not a missing measurement.
+    """
     lines = ["| backend | model | startup s | TTFT s | chunks/s |", "| --- | --- | ---: | ---: | ---: |"]
     for result in results:
         leg = result["legs"].get("chat")
@@ -377,8 +389,6 @@ def _chat_summary(results: list[dict[str, Any]]) -> list[str]:
             continue
         rows = [row for row in leg["requests"] if row["chunks"]]
         if not rows:
-            # A thinking model spends the measured budget before it speaks. That is the answer,
-            #   not a missing measurement
             note = "thinking only" if any(row.get("reasoning_chunks") for row in leg["requests"]) else "no content"
             lines.append(
                 f"| {result['backend']} | {leg['model']} | {result['startup_seconds']:.1f} | {note} | {note} |"
@@ -546,6 +556,7 @@ def _status(results: list[dict[str, Any]], options: Options) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Write the report before rendering: a formatting defect must not discard a finished run."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights", type=Path, help="GGUF the chat leg serves (default: the practice model)")
     parser.add_argument("--backend", choices=(*BACKENDS, "all", "default"), default="default", help="stack to measure")
@@ -598,7 +609,6 @@ def main(argv: list[str] | None = None) -> int:
         "execution_context": context,
     }
     paths.write_report(report)
-    # Write the report before rendering: a formatting defect must not discard a finished run
     table = summarize(results)
     (paths.artifacts / "summary.md").write_text(table + "\n", encoding="utf-8")
     print(table)

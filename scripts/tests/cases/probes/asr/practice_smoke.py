@@ -1,4 +1,9 @@
-"""Opt-in saved-PCM practice gateway smoke. No microphone hardware or browser access."""
+"""Opt-in saved-PCM practice gateway smoke. No microphone hardware or browser access.
+
+The installed component that owns each startup engine's files. The launcher catalog stays the path owner
+
+The page's default Silero setting: a whole-turn recognizer always waits this long for the turn to end.
+"""
 
 import argparse
 import base64
@@ -33,7 +38,6 @@ from scripts.shared.wait import http_ready
 from scripts.tests.shared.native_suites import refuse_existing_sessions
 from scripts.tests.shared.paths import CasePaths
 
-# The installed component that owns each startup engine's files. The launcher catalog stays the path owner
 ENGINE_COMPONENTS = {
     cfg.AsrStartupEngine.AUDIOCPP: "audiocpp",
     cfg.AsrStartupEngine.QWEN3_AUDIOCPP: "audiocpp",
@@ -63,7 +67,6 @@ def post(base: str, path: str, body: dict[str, Any] | bytes, binary: bool = Fals
     return response.content if path == "/v1/audio/speech" else response.json()
 
 
-# The page's default Silero setting: a whole-turn recognizer always waits this long for the turn to end.
 WHOLE_TURN_SILENCE_MS = 700
 
 
@@ -109,8 +112,9 @@ def _gateway_thread(runtime, engine, proxy_port, chat_port, on_server, errors) -
 
 
 def _start_chat(runtime, chat_port):
+    """Required existing-session discovery. Never stop it."""
     if runtime == "llamacpp":
-        launch_util.llama_server_running()  # Required existing-session discovery. Never stop it.
+        launch_util.llama_server_running()
         command = chat_command()
         files = (cfg.GEMMA_AUDIO_ASR.exe, cfg.GEMMA_AUDIO_ASR.model)
     else:
@@ -332,7 +336,11 @@ def _record_live_pass(passes: list[SavedPcmPass], report: dict[str, Any]) -> Non
 
 
 def _live_arm(session: SmokeSession, pcm: bytes, report: dict[str, Any], repeats: int) -> None:
-    """A microphone-style pass: stream the saved PCM through the gateway's automatic Silero turns."""
+    """A microphone-style pass: stream the saved PCM through the gateway's automatic Silero turns.
+
+    a fresh session per pass keeps speech_end_sample inside one turn instead of
+      accumulating across passes, which made the final-after-speech-end value negative
+    """
     token = None
 
     def start_vad():
@@ -355,8 +363,6 @@ def _live_arm(session: SmokeSession, pcm: bytes, report: dict[str, Any], repeats
             for index in range(repeats):
                 passes.append(_saved_pcm_pass(session.base, token, pcm, timer))
                 if index + 1 < repeats:
-                    # a fresh session per pass keeps speech_end_sample inside one turn instead of
-                    #   accumulating across passes, which made the final-after-speech-end value negative
                     stop_vad()
                     start_vad()
             _record_live_pass(passes, report)
@@ -384,6 +390,10 @@ def exercise(
 
 
 def main():
+    """The gateway normalizes voice fields per TTS family. The smoke uses the same call.
+
+    Kobold's own Whisper exists only once its server starts, so that arm warms it in place
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtimes", nargs="+", choices=("llamacpp", "koboldcpp"), default=("llamacpp", "koboldcpp"))
     parser.add_argument(
@@ -481,7 +491,6 @@ def main():
                 lambda: post(
                     speech_url,
                     "/v1/audio/speech",
-                    # The gateway normalizes voice fields per TTS family. The smoke uses the same call
                     practice_models.speech_body(
                         {"model": cfg.LANGUAGE_PRACTICE.tts_model, "input": "Hello.", "response_format": "wav"}
                     ),
@@ -490,7 +499,6 @@ def main():
             if selector.external(engine) and engine not in cfg.AUDIOCPP_ASR_ENGINES:
                 asr_timer.prepare(start_asr, combined=True)
             if engine is not cfg.AsrStartupEngine.EMBEDDED:
-                # Kobold's own Whisper exists only once its server starts, so that arm warms it in place
                 from scripts.launchers.shared.transport.multipart import audio_upload
 
                 upload = audio_upload(

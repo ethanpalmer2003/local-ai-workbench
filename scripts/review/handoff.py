@@ -8,6 +8,16 @@ needed to judge those files.
 
 The measurements here are prompts, never findings: a silent `except` may be deliberate, and a long function
 may be one switch. They exist so a reader spends its time on the few places that deserve it.
+
+a function past this many lines carries more than one idea, which a reader has to judge rather than fix
+
+"too many entry points" is a shape question, not a count: a module past this needs a second look
+
+a screen older than this, or one that predates this many changed files, no longer describes the tree
+
+the current bundle and the one it replaced. Anything older describes a tree nobody reads
+
+the stage runner titles its full-validation run, and its summary is the only record of that verdict
 """
 
 import argparse
@@ -29,21 +39,16 @@ from scripts.shared.section_output import emit_findings
 from scripts.tools import stage_runner
 from scripts.tools.maintenance import cleanup
 
-# a function past this many lines carries more than one idea, which a reader has to judge rather than fix
 LONG_FUNCTION = 60
-# "too many entry points" is a shape question, not a count: a module past this needs a second look
 WIDE_SURFACE = 12
 SILENT = (ast.Pass, ast.Continue, ast.Return)
 BUNDLE_NAME = "HANDOFF.md"
 REQUEST_NAME = "REVIEW-REQUEST.md"
-# a screen older than this, or one that predates this many changed files, no longer describes the tree
 STALE_DAYS = 7
-# the current bundle and the one it replaced. Anything older describes a tree nobody reads
 HANDOFF_KEEP = 2
 STALE_CHANGES = 25
 DUPLICATE_BASELINE = project_cfg.DUPLICATE_BASELINE
 SIMILARITY_ROOT = project_cfg.SIMILARITY_CODE_DIR
-# the stage runner titles its full-validation run, and its summary is the only record of that verdict
 VALIDATION_TITLE = "validate"
 
 
@@ -120,14 +125,16 @@ def broad_kind(kind: ast.expr | None) -> bool:
 
 
 def silent_except(node: ast.ExceptHandler) -> bool:
-    """Whether a handler does nothing at all, which is where a real failure disappears."""
+    """Whether a handler does nothing at all, which is where a real failure disappears.
+
+    identity, not equality: `0 == False` would make a real return value look like a swallow
+    """
     if len(node.body) != 1:
         return False
     statement = node.body[0]
     if isinstance(statement, ast.Return):
         if statement.value is None:
             return True
-        # identity, not equality: `0 == False` would make a real return value look like a swallow
         return isinstance(statement.value, ast.Constant) and (
             statement.value.value is None or statement.value.value is False or statement.value.value == ""
         )
@@ -298,9 +305,11 @@ def symbols(path: Path) -> frozenset[str]:
 
 
 def pair_exists(label: str, root: Path) -> bool:
-    """Whether the tree still has the file a pair names, and the symbol when the label names one."""
+    """Whether the tree still has the file a pair names, and the symbol when the label names one.
+
+    a code pair names the line as `name:line`, so a same-named method still resolves to its name
+    """
     relative, _, symbol = label.partition(" :: ")
-    # a code pair names the line as `name:line`, so a same-named method still resolves to its name
     symbol = symbol.split(":")[0]
     path = root / relative
     if not path.is_file():

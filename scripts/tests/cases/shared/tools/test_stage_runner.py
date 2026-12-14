@@ -47,9 +47,9 @@ class StageRunnerTests(unittest.TestCase):
         self.assertIn("[SKIP]", stage_runner._describe(stage_runner.Result("gate", "skipped", 0.1), stage))
 
     def test_a_stage_is_capped_at_twice_its_high_mark(self) -> None:
+        """a very fast stage keeps a floor, so a cold start is not mistaken for a freeze."""
         stage = stage_runner.Stage("gate", "scripts.review", typical=55, high=80)
         self.assertEqual(stage_runner.limit_for(stage), 160.0)
-        # a very fast stage keeps a floor, so a cold start is not mistaken for a freeze
         tiny = stage_runner.Stage("quick", "scripts.review", typical=1, high=5)
         self.assertEqual(stage_runner.limit_for(tiny), stage_runner.MINIMUM_LIMIT)
         explicit = stage_runner.Stage("gate", "scripts.review", typical=55, high=80, limit=42)

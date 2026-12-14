@@ -187,7 +187,10 @@ class TestBoundaries(unittest.TestCase):
         self.assertIn("ming3-tts", quick_validation.PROBES)
 
     def test_every_test_case_class_is_registered(self):
-        """Discovery is by a `TestCase` base in the source, so a class it misses is dead coverage."""
+        """Discovery is by a `TestCase` base in the source, so a class it misses is dead coverage.
+
+        what an import finds, against what the source scan in registry.py found
+        """
         from scripts.tests.registry import TEST_CLASSES
 
         registered = {(test_class.__module__, test_class.__name__) for test_class in TEST_CLASSES}
@@ -198,7 +201,6 @@ class TestBoundaries(unittest.TestCase):
                 continue
             module_name = ".".join(path.relative_to(project_cfg.BASE_DIR).with_suffix("").parts)
             module = importlib.import_module(module_name)
-            # what an import finds, against what the source scan in registry.py found
             defined = {
                 name
                 for name, value in vars(module).items()

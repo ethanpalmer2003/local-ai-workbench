@@ -2,6 +2,8 @@
 
 One record per engine project, so membership and status are read from here instead of being restated
 on a benchmark page. A record is either selected and serving, or it is not, and the status says which.
+
+a status that parks an engine must say why and what would change it. A serving one has neither
 """
 
 from dataclasses import dataclass
@@ -12,7 +14,6 @@ import yaml
 
 RECORDS_PATH = Path(__file__).with_name("inference_engines.yaml")
 REQUIRED = ("engine", "status", "evidence")
-# a status that parks an engine must say why and what would change it. A serving one has neither
 PARKED = frozenset({"broken", "blocked", "parked"})
 
 

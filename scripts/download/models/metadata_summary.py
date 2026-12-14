@@ -1,4 +1,7 @@
-"""Conservative summaries with independent source claims. Absence never proves non-support."""
+"""Conservative summaries with independent source claims. Absence never proves non-support.
+
+where a config came from, then the config itself. Each source keeps its own scope
+"""
 
 import json
 import re
@@ -22,7 +25,6 @@ class Claim(TypedDict):
     coverage_tiers: NotRequired[dict[str, list[str]] | None]
 
 
-# where a config came from, then the config itself. Each source keeps its own scope
 ScopedConfig = tuple[str, dict[str, Any]]
 
 

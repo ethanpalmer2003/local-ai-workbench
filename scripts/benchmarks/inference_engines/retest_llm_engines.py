@@ -90,6 +90,10 @@ def _free_port() -> int:
 
 
 def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
+    """a cached model makes the retest read a registration, which is what a failed lowering shows in.
+
+    the server exits when the AMD device cannot open. Staying up is the fix
+    """
     started = time.perf_counter()
     logs = run_dir / "logs"
     logs.mkdir(parents=True, exist_ok=True)
@@ -114,7 +118,6 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
     (logs / "amdf-info.json").write_text(info.stdout + info.stderr, encoding="utf-8")
     port = _free_port()
     command = [str(serve_exe), "--device=amdgpu", f"--listen=127.0.0.1:{port}"]
-    # a cached model makes the retest read a registration, which is what a failed lowering shows in
     if loom_probe.MODEL.is_file():
         command.append(f"--model={loom_probe.MODEL}")
     process = subprocess.Popen(command, cwd=BASE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -128,7 +131,6 @@ def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
         if process.poll() is None and model_probed:
             registrations = loom_probe.await_registration(read)
         output = _collect(process, timeout=20)
-        # the server exits when the AMD device cannot open. Staying up is the fix
         code = process.returncode or 1
     except subprocess.TimeoutExpired:
         process.terminate()
@@ -157,6 +159,7 @@ def _collect(process: subprocess.Popen[str], timeout: float) -> str:
 
 
 def run(kind: str) -> int:
+    """a verdict without its date reads as current later. The doc row quotes this one."""
     retests = selected(kind)
     if not retests:
         print(f"[FAIL] no {kind} retest is configured")
@@ -168,7 +171,6 @@ def run(kind: str) -> int:
     recorded = time.strftime("%Y-%m-%d")
     for retest in progress(retests, "retest"):
         result = _run_loom(retest, run_dir) if retest.probe == "loom" else _run_command(retest, run_dir)
-        # a verdict without its date reads as current later. The doc row quotes this one
         result["recorded"] = recorded
         results.append(result)
         print(f"[{str(result['status']).upper()}] {retest.label}: {result['seconds']} s as of {recorded}", flush=True)
