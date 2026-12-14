@@ -3,6 +3,8 @@ const aliases = {audio: 'practice-audio', transcript: 'box', send: 'speak', spea
 const $ = id => document.getElementById(aliases[id] || id);
 const query = new URLSearchParams(globalThis.location?.search || '');
 const practiceView = document.documentElement?.dataset.view === 'practice';
+// Workbench-served pages leave model choices and load/unload to the Model settings slider.
+const lifecycleManaged = document.documentElement?.dataset.hosted === 'true' || document.documentElement?.dataset.embedded === 'true';
 const testMode = query.get('mode');
 const asrOnly = !practiceView && testMode === 'asr';
 const llmOnly = !practiceView && testMode === 'llm';
@@ -631,7 +633,9 @@ function refreshLanguages() {
 async function stagesChanged(id) {
     if (!$('enable-asr').checked && recording) await stopListening();
     refreshLanguages();
-    if (!$(id).checked) {
+    if (!$(id).checked && lifecycleManaged) {
+        status(`${({'enable-asr': 'ASR', 'enable-llm': 'LLM', speak: 'TTS'})[id]} disabled for this page.`);
+    } else if (!$(id).checked) {
         const stage = {'enable-asr': 'asr', 'enable-llm': 'llm', speak: 'tts'}[id];
         try {
             await globalThis.SpeechLifecycle?.action(stage, 'unload');

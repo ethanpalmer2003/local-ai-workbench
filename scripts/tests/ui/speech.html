@@ -135,6 +135,9 @@
   html[data-embedded=true] .workspace { padding:16px; }
   /* Workbench tabs reach settings from the header Speech settings button, not from inside the frame. */
   html[data-hosted=true] #settings-toggle, html[data-hosted=true] #settings-panel, html[data-hosted=true] #settings-backdrop { display:none!important; }
+  /* Residency state and lifecycle notes live in Model settings on workbench-served pages. */
+  html[data-hosted=true] .residency, html[data-hosted=true] #lifecycle-note,
+  html[data-embedded=true] .residency, html[data-embedded=true] #lifecycle-note { display:none!important; }
   .chat { width:min(760px,100%); margin:0 auto; }
   .workspace .page-head { align-items:flex-start; justify-content:flex-start; }
   .rail { display:flex; flex-direction:column; gap:8px; }

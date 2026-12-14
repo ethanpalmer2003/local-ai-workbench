@@ -2,7 +2,7 @@
 
 `/practice` shows language selectors, conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` shows all settings and diagnostics. Both routes share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
 
-Model choices and stage load/unload live in the workbench Settings slider, not in this page's settings slider. The hidden selects stay in the DOM because the shared controller reads their values.
+Model choices and stage load/unload live in the workbench Model settings slider, not in this page's settings slider. The hidden selects stay in the DOM because the shared controller reads their values. On workbench-served pages the residency spans and lifecycle note are hidden and the stage toggles only enable stages for the page. Switching a toggle off no longer unloads the stage there.
 
 Use the workbench Tests row (Speech test tab) for `/test/`. It opens with every stage toggled off, so enable the ones the test needs. This workspace is the only server that serves the page. The AudioCpp proxy is the TTS service it relays speech to. Practice hides diagnostics.
 
