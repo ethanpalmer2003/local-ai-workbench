@@ -1,19 +1,15 @@
-"""Stage everything, commit with the commit-level checks deferred, and push so the full gate runs once."""
+"""Stage everything, commit through the scoped hooks, and push."""
 
 import argparse
-import os
 import subprocess
 import sys
 
 from scripts.shared.captured import visible_lines
 
-# the push stage runs the same section set over the same tree, so the commit-level copies are a rerun
-DEFERRED = ("gate-scoped", "suite-scoped")
 
-
-def _run(command: list[str], *, env: dict[str, str] | None = None) -> int:
+def _run(command: list[str]) -> int:
     print("> " + subprocess.list2cmdline(command), flush=True)
-    result = subprocess.run(command, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
     for line in visible_lines(result.stdout):
         print(line, flush=True)
     for line in visible_lines(result.stderr):
@@ -27,11 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if _run(["git", "add", "-A"]):
         return 1
-    env = dict(os.environ)
-    env["SKIP"] = ",".join(filter(None, [env.get("SKIP", "").strip(), *DEFERRED]))
-    print(f"[SKIP] {', '.join(DEFERRED)}; the push stage runs the full gate and suite", flush=True)
     if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode:
-        failed = _run(["git", "commit", "-m", args.message], env=env)
+        failed = _run(["git", "commit", "-m", args.message])
         if failed:
             return failed
     else:

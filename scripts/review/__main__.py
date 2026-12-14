@@ -60,6 +60,7 @@ from scripts.shared.section_output import (
     slow_sections,
     verdict_line,
 )
+from scripts.tools import push_schedule
 from scripts.tools.maintenance import cleanup, local_state
 from scripts.tools.maintenance.state_cleanup import prune_generated
 
@@ -753,6 +754,11 @@ def main(argv: list[str] | None = None) -> int:
     # the local gate judges this machine, not the change set, so git has nothing to say about it
     if local:
         return full_gate(argv)
+    if pushing and not _flag(argv, "--all") and not _flag(argv, "--prune"):
+        if not push_schedule.hook_due("full review gate"):
+            return 0
+        _checked = []
+        return full_gate(argv, pushing=True, changed=None)
     baseline = True
     try:
         changed = staged_since_head() if committing else changed_since_upstream()

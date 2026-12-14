@@ -291,15 +291,17 @@ class GateScopeTests(unittest.TestCase):
         full.assert_not_called()
         touched.assert_not_called()
 
-    def test_a_push_with_a_clean_tree_skips(self):
+    def test_a_normal_push_skips_without_reading_changes(self):
         from scripts.review import __main__ as gate
 
         with (
-            patch.object(gate, "changed_since_upstream", return_value=[]),
+            patch.object(gate.push_schedule, "hook_due", return_value=False),
+            patch.object(gate, "changed_since_upstream") as changed,
             patch.object(gate, "full_gate") as full,
             patch.object(gate, "touched_gate") as touched,
         ):
             self.assertEqual(gate.main(["--push"]), 0)
+        changed.assert_not_called()
         full.assert_not_called()
         touched.assert_not_called()
 
@@ -563,7 +565,7 @@ class GateScopeTests(unittest.TestCase):
         self.assertEqual(run.call_args.kwargs["cwd"], private_scan.project_cfg.BASE_DIR)
         self.assertIn(str(private_scan.project_cfg.BASE_DIR), run.call_args.kwargs["env"]["PYTHONPATH"])
 
-    def test_a_prose_only_push_runs_the_touched_sections(self):
+    def test_a_prose_only_full_push_runs_the_touched_sections(self):
         from scripts.review import __main__ as gate
 
         with (
@@ -572,24 +574,27 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "touched_gate", return_value=0) as touched,
             patch.object(gate, "full_gate") as full,
         ):
-            self.assertEqual(gate.main(["--push"]), 0)
-        touched.assert_called_once_with([], ["notes/TODO.md"], pushing=True, reuse=set())
+            self.assertEqual(gate.main(["--all", "--push"]), 0)
+        touched.assert_called_once_with(["--all"], ["notes/TODO.md"], pushing=True, reuse=set())
         full.assert_not_called()
 
-    def test_a_push_with_python_runs_every_section(self):
+    def test_a_due_push_runs_the_full_gate(self):
         from scripts.review import __main__ as gate
 
         with (
-            patch.object(gate, "changed_since_upstream", return_value=["scripts/shared/consent.py"]),
-            patch.object(gate, "committed_sections", return_value=set()),
+            patch.object(gate.push_schedule, "hook_due", return_value=True),
+            patch.object(gate, "changed_since_upstream") as changed,
+            patch.object(gate, "committed_sections") as reuse,
             patch.object(gate, "touched_gate") as touched,
             patch.object(gate, "full_gate", return_value=0) as full,
         ):
             self.assertEqual(gate.main(["--push"]), 0)
-        full.assert_called_once_with([], reuse=set(), pushing=True, changed=["scripts/shared/consent.py"])
+        full.assert_called_once_with([], pushing=True, changed=None)
+        changed.assert_not_called()
+        reuse.assert_not_called()
         touched.assert_not_called()
 
-    def test_a_push_passes_the_composed_reuse_to_the_full_gate(self):
+    def test_a_full_push_keeps_the_composed_reuse_when_explicitly_asked(self):
         from scripts.review import __main__ as gate
 
         with (
@@ -598,10 +603,10 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "touched_gate") as touched,
             patch.object(gate, "full_gate", return_value=0) as full,
         ):
-            self.assertEqual(gate.main(["--push"]), 0)
+            self.assertEqual(gate.main(["--all", "--push"]), 0)
         reuse.assert_called_once_with(["scripts/shared/consent.py"])
         full.assert_called_once_with(
-            [], reuse={"spelling", "layout"}, pushing=True, changed=["scripts/shared/consent.py"]
+            ["--all"], reuse={"spelling", "layout"}, pushing=True, changed=["scripts/shared/consent.py"]
         )
         touched.assert_not_called()
 

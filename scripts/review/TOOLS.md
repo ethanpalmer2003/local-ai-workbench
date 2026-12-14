@@ -33,12 +33,12 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 
 | Command | Covers |
 | --- | --- |
-| `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types`, `inventory`, `dead code` and `advisories` are deferred to push and named in the output |
-| ... `--push` | the same over every unpushed change, including the four deferred sections |
+| `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types`, `inventory`, `dead code` and `advisories` are deferred to the periodic full push and named in the output |
+| ... `--push` | hook stage: skip unless the periodic full run is due (every 20 pushes or 24h since the last complete full run), when every section runs on the whole tree |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
 | `scripts/review/check_repo.bat` | the full push-stage gate from a normal terminal |
 | `scripts/review/format_py.bat` | applies `ruff format` |
-| `python -m scripts.tests.run --commit` / `--push` | regression suite through pytest, timings and reports. Scoped at commit, every class at push |
+| `python -m scripts.tests.run --commit` / `--push` | regression suite through pytest, timings and reports. Scoped at commit, every class on the due pre-push run |
 | `python -m scripts.tests.validate` | frameworks, gate, suite and live suites in one bar `--models` adds the source check |
 | `python -m scripts.tools.stage_runner MODULE [ARGS...]` | wraps one long command in the same bar `--stage-known KEY` takes the range from `stage_times` |
 | ... with `AI_MODEL_CHECKS=1` | adds asset/model checks kept out of regressions |

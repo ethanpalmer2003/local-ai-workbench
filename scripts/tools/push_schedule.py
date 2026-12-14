@@ -1,0 +1,113 @@
+"""Schedule the periodic full review gate and model-free suite on the pre-push hooks.
+
+Commit hooks stay scoped to the staged change. Normal pushes skip the pre-push gate and suite.
+When 20 pushes have passed or 24h have elapsed since the last completed full run, both pre-push
+hooks run their full checks once for that pushed HEAD. State is keyed by HEAD so the two hooks count
+one push once, and a failed full run stays due for the next attempt.
+"""
+
+import json
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from scripts.config import project_config as project_cfg
+from scripts.shared import file_sets
+
+FULL_RUN_PUSHES = 20
+FULL_RUN_SECONDS = 24 * 60 * 60
+STATE_NAME = "full-run.json"
+
+
+@dataclass(frozen=True)
+class PushSchedule:
+    due: bool
+    pushes: int
+    last_full_at: float | None
+    head: str
+
+
+def state_path() -> Path:
+    return project_cfg.SHARED_STATE_DIR / STATE_NAME
+
+
+def _head() -> str:
+    return (file_sets.git_text_or_none("rev-parse", "HEAD") or "").strip()
+
+
+def _read(path: Path) -> dict[str, object]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    return {str(key): value for key, value in payload.items()}
+
+
+def _saved_time(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _saved_count(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0
+    return int(value)
+
+
+def _write(path: Path, state: dict[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
+
+
+def begin_push(now: float | None = None) -> PushSchedule:
+    """Count one push for its HEAD and report whether the full gate and suite are due."""
+    path = state_path()
+    head = _head()
+    current = time.time() if now is None else now
+    state = _read(path)
+    pushes = _saved_count(state.get("pushes"))
+    last = _saved_time(state.get("last_full_at"))
+    started = _saved_time(state.get("started_at"))
+    if head and state.get("head") == head and isinstance(state.get("due"), bool):
+        return PushSchedule(bool(state["due"]), pushes, last, head)
+    pushes += 1
+    if started is None:
+        started = current
+    anchor = last if last is not None else started
+    due = pushes >= FULL_RUN_PUSHES or current - anchor >= FULL_RUN_SECONDS
+    _write(path, {"head": head, "pushes": pushes, "last_full_at": last, "started_at": started, "due": due})
+    return PushSchedule(due, pushes, last, head)
+
+
+def complete_full_run(now: float | None = None) -> None:
+    """Reset the full-run window after the due full gate and full suite both pass."""
+    path = state_path()
+    state = _read(path)
+    if not state:
+        return
+    current = time.time() if now is None else now
+    state.update({"pushes": 0, "last_full_at": current, "started_at": current, "due": False})
+    _write(path, state)
+
+
+def describe(schedule: PushSchedule, now: float | None = None) -> str:
+    current = time.time() if now is None else now
+    if schedule.last_full_at is None:
+        age = "none recorded"
+    else:
+        age = f"{max(0.0, current - schedule.last_full_at) / 3600:.1f}h ago"
+    return f"push {schedule.pushes}/{FULL_RUN_PUSHES}, last full run {age}"
+
+
+def hook_due(label: str, now: float | None = None) -> bool:
+    """Print the schedule decision for a pre-push hook and say whether its full check runs."""
+    schedule = begin_push(now)
+    detail = describe(schedule, now)
+    if schedule.due:
+        print(f"[PUSH] {label} due at {detail}: running the full run", flush=True)
+        return True
+    print(f"[PUSH] {label} skipped until the periodic full run ({detail})", flush=True)
+    return False

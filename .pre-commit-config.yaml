@@ -1,8 +1,8 @@
 # Local hooks through uv: `uv run --no-sync` resolves the project venv in either OS layout, so one
 # config serves Windows and Linux with no activation step and no second copy of the tools.
-# Two levels, each with a natural trigger: `--commit` judges what is about to be recorded, and `--push`
-# judges everything unreviewed. Both are content gates over tracked files. `local state` joins every
-# commit, the environment sections join push, and `python -m scripts.review --local` runs both by hand.
+# `--commit` judges what is about to be recorded and keeps pushes fast. The pre-push hooks run the full
+# gate and suite only when due: every 20 pushes or 24h since the last complete full run. `local state`
+# joins every commit, the environment sections join the due push, and `--local` runs both by hand.
 repos:
   - repo: local
     hooks:
@@ -39,7 +39,7 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit, pre-push]
-      # the commit level checks what the change reaches. The push level checks everything
+      # the commit level checks what the change reaches. The pre-push hooks run the full checks when due
       - id: gate-scoped
         name: review gate (scoped)
         entry: uv run --no-sync python -m scripts.review --commit
@@ -58,9 +58,9 @@ repos:
         always_run: true
         verbose: true
         stages: [pre-commit]
-      # the push level: every section and every class when Python changed, prose only when it did not
+      # pre-push runs every section and every class only when the periodic full-run schedule is due
       - id: gate-full
-        name: review gate (push)
+        name: review gate (periodic full)
         entry: uv run --no-sync python -m scripts.review --push
         language: system
         pass_filenames: false
@@ -68,7 +68,7 @@ repos:
         verbose: true
         stages: [pre-push]
       - id: suite-full
-        name: model-free suite (push)
+        name: model-free suite (periodic full)
         entry: uv run --no-sync python -m scripts.tests.run --push
         language: system
         pass_filenames: false

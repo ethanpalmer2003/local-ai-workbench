@@ -3,8 +3,9 @@
 A class is kept when its module changed or imports a changed module within the walk. The full suite runs
 for `--all`, a code change to a `FULL_TRIGGERS` file, a deleted Python file, or a branch with no upstream.
 No classes run for a clean tree, an edit to comments, docstrings or layout only, or a change that
-touches no Python module. The pre-push stage runs this selector over the unpushed range, after
-`python_code_changed` in `shared/code_changes.py` skips a push that only edits comments or docstrings.
+touches no Python module. An explicit `--push --all` run uses this selector over the unpushed range,
+after `python_code_changed` in `shared/code_changes.py` skips a push that only edits comments or
+docstrings. Normal pushes skip the suite, and the due pre-push run keeps every class.
 
 The baseline is the stage's, not this file's. A commit passes `staged=True` with `staged_since_head()`,
 so it judges the index against `HEAD`: exactly what the commit records, and an unstaged edit to the same

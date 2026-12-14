@@ -14,6 +14,7 @@ from scripts.shared import consent
 from scripts.shared.code_changes import python_code_changed
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.timing import timed
+from scripts.tools import push_schedule
 
 
 class _Roster(Sequence[type[unittest.TestCase]]):
@@ -148,18 +149,24 @@ if __name__ == "__main__":
     sys.argv = [sys.argv[0], *[argument for argument in sys.argv[1:] if argument not in strip]]
     arguments = sys.argv[1:]
     with timed("default regressions"):
-        # --push is the pre-push stage: the classes the unpushed change reaches, none when only
-        #   comments, docstrings or prose are, through the same filter the commit stage applies
-        try:
-            upstream_changed = changed_since_upstream()
-            python_changed = python_code_changed(upstream_changed)
-        except (GitError, NoUpstreamError):
-            # No baseline is no evidence, so the push stage runs every class rather than none
-            upstream_changed = []
-            python_changed = True
-        if pushing and not python_changed:
-            print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
-            raise SystemExit(0)
+        due_run = False
+        if pushing and explicit is None and "--all" not in arguments:
+            if not push_schedule.hook_due("full model-free suite"):
+                raise SystemExit(0)
+            due_run = True
+        else:
+            # --push is the pre-push stage: the classes the unpushed change reaches, none when only
+            #   comments, docstrings or prose are, through the same filter the commit stage applies
+            try:
+                upstream_changed = changed_since_upstream()
+                python_changed = python_code_changed(upstream_changed)
+            except (GitError, NoUpstreamError):
+                # No baseline is no evidence, so the push stage runs every class rather than none
+                upstream_changed = []
+                python_changed = True
+            if pushing and not python_changed:
+                print("[PUSH] no Python code change since upstream; the suite is unchanged", flush=True)
+                raise SystemExit(0)
         # the scope follows the mode. The commit hook maps to staged, push to the unpushed range, and a
         #   manifest change or deletion still runs every class inside the selector
         from scripts.tests.scoped_selection import select_test_classes
@@ -169,7 +176,9 @@ if __name__ == "__main__":
             # the stamp records the staged set the commit run judged, captured before anything runs
             if committing and mode == "staged":
                 stamp_changed = staged_since_head()
-            selection = select_test_classes(_Roster(), full="--all" in arguments, mode=mode)
+            selection = select_test_classes(
+                _Roster(), full=due_run or "--all" in arguments, mode="full" if due_run else mode
+            )
         except GitError as error:
             print(f"[FAIL] git could not report the change: {error}", flush=True)
             raise SystemExit(1) from None
@@ -179,7 +188,7 @@ if __name__ == "__main__":
             raise SystemExit(0)
         kept = tuple(selection.kept)
         total = len(kept) + len(selection.dropped)
-        if pushing:
+        if pushing and not due_run:
             reused = committed_classes(upstream_changed, kept)
             if reused:
                 before = len(kept)
@@ -188,7 +197,8 @@ if __name__ == "__main__":
                 if not kept:
                     print("[SUITE] every class was green at commit; nothing to rerun", flush=True)
                     raise SystemExit(0)
-        if total and len(kept) == total:
+        # commit and due pre-push runs are normal operations. Only an explicit full run asks
+        if total and len(kept) == total and not due_run and not committing:
             from scripts.config.shared import stage_times
 
             if not consent.ask(
@@ -216,6 +226,9 @@ if __name__ == "__main__":
         else:
             print(buffer.getvalue(), end="", flush=True)
             print(errors.getvalue(), end="", flush=True)
+        if status == 0 and due_run:
+            push_schedule.complete_full_run()
+            print("[PUSH] full model-free suite complete: next full run after 20 pushes or 24h", flush=True)
         if status == 0 and committing and mode == "staged":
             write_suite_stamp(kept, stamp_changed)
         raise SystemExit(status)

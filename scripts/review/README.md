@@ -1,8 +1,8 @@
 ﻿# Repository review
 
-Run the complete review through the git hooks: pre-commit runs the scoped content gate, pre-push the full content gate. `<repo>/scripts/review/check_repo.bat` runs the full push-stage gate by hand. Every commit also runs `local state`, and every push the environment sections (inventory, advisories, lock, deptry). `python -m scripts.review --local` runs both machine groups by hand, and `--all` runs both gates. `python -m scripts.review` ignores `--yes` until its name leaves `consent.YES_BLOCKED`.
+Run the review through the git hooks: pre-commit runs the scoped content gate. Normal pushes skip the pre-push gate and suite. Every 20 pushes or 24h since the last complete full run, pre-push runs the full gate and full suite. `<repo>/scripts/review/check_repo.bat` runs the full push-stage gate by hand. Every commit also runs `local state`, and a due push the environment sections (inventory, advisories, lock, deptry). `python -m scripts.review --local` runs both machine groups by hand, and `--all` runs both gates. `python -m scripts.review` ignores `--yes` until its name leaves `consent.YES_BLOCKED`.
 
-The hook run is scoped to what changed since upstream at commit and covers everything at push. Push composes commit-stage records across one or more unpushed commits, reusing every green section and suite class unless a later commit touched what it checks, so a passed check is not run twice. Long runs ask first, through [consent](../shared/consent.py). `--summary` prints one line per section.
+The commit run is scoped to staged changes. The due pre-push run checks every section and class. Explicit `--all --push` runs compose commit-stage records across unpushed commits, reusing every green section and suite class unless a later commit touched what it checks. Long runs ask first, through [consent](../shared/consent.py). `--summary` prints one line per section.
 
 The gate runs the repository's own checks and three external tools: `ruff` (lint and formatting),
 `basedpyright` (types) and `deptry` (package audit). What each repository check catches is in the

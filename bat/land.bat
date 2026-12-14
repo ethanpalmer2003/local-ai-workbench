@@ -1,5 +1,5 @@
 @echo off
-rem Land one change: stage, commit with the commit-level gate deferred, and push so the full gate runs once.
+rem Land one change: stage, commit through the scoped hooks, and push.
 rem Flags: -m "message"
 set "RUN_TITLE=Land"
 set "RUN_MODULE=scripts.tools.land"
