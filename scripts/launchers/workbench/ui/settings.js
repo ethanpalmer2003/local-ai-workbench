@@ -2,9 +2,12 @@ import { api } from './api.js';
 import { el } from './components.js';
 
 let panel, body, backdrop, toggle;
+let speechPanel, speechBody, speechToggle, speechFrame;
 let opened = false;
+let speechOpened = false;
 
 function open() {
+  closeSpeechPanel();
   opened = true;
   panel.setAttribute('aria-hidden', 'false');
   toggle.setAttribute('aria-expanded', 'true');
@@ -16,6 +19,41 @@ function close() {
   opened = false;
   panel.setAttribute('aria-hidden', 'true');
   toggle.setAttribute('aria-expanded', 'false');
+  backdrop.hidden = true;
+}
+
+function closeSpeechPanel() {
+  speechOpened = false;
+  speechPanel.setAttribute('aria-hidden', 'true');
+  speechToggle.setAttribute('aria-expanded', 'false');
+}
+
+function openSpeech() {
+  close();
+  speechOpened = true;
+  speechPanel.setAttribute('aria-hidden', 'false');
+  speechToggle.setAttribute('aria-expanded', 'true');
+  backdrop.hidden = false;
+  if (!speechFrame) {
+    const loading = el('p', { class: 'muted', text: 'Loading...' });
+    speechFrame = document.createElement('iframe');
+    speechFrame.className = 'speech-settings-frame';
+    speechFrame.title = '/test/?embed=settings';
+    speechFrame.addEventListener('load', () => {
+      loading.remove();
+      try {
+        speechFrame.contentDocument?.getElementById('settings-toggle')?.click();
+      } catch {
+        // Cross-origin or not ready: the framed page keeps its own Settings button.
+      }
+    });
+    speechFrame.src = '/test/?embed=settings';
+    speechBody.replaceChildren(loading, speechFrame);
+  }
+}
+
+function closeSpeech() {
+  closeSpeechPanel();
   backdrop.hidden = true;
 }
 
@@ -172,7 +210,15 @@ export function init() {
   body = document.getElementById('settings-body');
   backdrop = document.getElementById('settings-backdrop');
   toggle = document.getElementById('settings-toggle');
+  speechPanel = document.getElementById('speech-settings-panel');
+  speechBody = document.getElementById('speech-settings-body');
+  speechToggle = document.getElementById('speech-settings-toggle');
   toggle.addEventListener('click', () => (opened ? close() : open()));
+  speechToggle.addEventListener('click', () => (speechOpened ? closeSpeech() : openSpeech()));
   document.getElementById('settings-close').addEventListener('click', close);
-  backdrop.addEventListener('click', close);
+  document.getElementById('speech-settings-close').addEventListener('click', closeSpeech);
+  backdrop.addEventListener('click', () => {
+    close();
+    closeSpeech();
+  });
 }
