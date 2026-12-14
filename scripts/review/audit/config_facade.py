@@ -14,14 +14,21 @@ from scripts.review.reuse import MAX_REPORTED
 from scripts.review.section_output import emit_findings
 
 CONFIG_MODULE = "scripts.launchers.launcher_config"
-CONFIG_PATH = project_cfg.SCRIPTS_DIR / "launchers" / "launcher_config.py"
+CONFIG_PATH = project_cfg.LAUNCHER_CONFIG_PATH
 
 
 def exports(tree: ast.Module) -> set[str]:
     """Names listed in the module's `__all__`."""
     for node in tree.body:
         if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "__all__":
-            return {element.value for element in node.value.elts if isinstance(element, ast.Constant)}
+            value = node.value
+            if not isinstance(value, (ast.List, ast.Tuple)):
+                return set()
+            return {
+                element.value
+                for element in value.elts
+                if isinstance(element, ast.Constant) and isinstance(element.value, str)
+            }
     return set()
 
 
