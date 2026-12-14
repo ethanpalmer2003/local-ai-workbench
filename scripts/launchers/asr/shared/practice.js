@@ -692,37 +692,6 @@ async function refreshPracticeStatus() {
     $('language-notes').textContent = [capabilities.asr.notes, capabilities.tts.notes].filter(Boolean).join(' ');
     refreshCaptureButton();
 }
-let workspacePid;
-const restartButton = $('restart-workspace');
-if (restartButton) restartButton.onclick = async () => {
-    restartButton.disabled = true;
-    const status = $('restart-workspace-status');
-    status.textContent = 'Restarting...';
-    try {
-        const beforeResponse = await checked(await fetch('/asr/status', {cache: 'no-store'}));
-        const before = await beforeResponse.json();
-        workspacePid = before.workspace_pid || workspacePid;
-        await checked(await fetch('/workspace/restart', {method: 'POST'}));
-        const deadline = Date.now() + 60000;
-        while (Date.now() < deadline) {
-            await new Promise(resolve => setTimeout(resolve, 350));
-            try {
-                const response = await fetch('/asr/status', {cache: 'no-store'});
-                if (!response.ok) continue;
-                const current = await response.json();
-                if (current.workspace_pid && current.workspace_pid !== before.workspace_pid) {
-                    status.textContent = 'Restarted';
-                    location.reload();
-                    return;
-                }
-            } catch (_) { /* Wait for the replacement service. */ }
-        }
-        throw new Error('Workspace did not return within 60 seconds');
-    } catch (error) {
-        status.textContent = `Restart failed: ${error.message}`;
-        restartButton.disabled = false;
-    }
-};
 function pendingModels() {
     return modelCatalog && ['asr', 'tts', 'llm'].some(kind => {
         const control = kind === 'llm' ? 'enable-llm' : kind === 'tts' ? 'speak' : 'enable-asr';

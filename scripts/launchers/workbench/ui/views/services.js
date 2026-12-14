@@ -165,7 +165,7 @@ export async function render(container) {
       ),
       card(
         'Not managed here',
-        empty('KoboldCpp, Strata and the speech practice page start from their own launchers.'),
+        empty('KoboldCpp and Strata start from their own launchers.'),
         el(
           'div',
           { class: 'grid' },
