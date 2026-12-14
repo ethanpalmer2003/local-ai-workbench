@@ -131,7 +131,7 @@ class PracticeRuntime:
 
     def stage_for(self, method, path):
         # Backend info reads boot the native UI before any chat POST, so they load the chat stage too.
-        if path in ("/props", "/v1/models", "/models", "/slots") or path.startswith("/slots/"):
+        if path in ("/props", "/v1/models", "/slots") or path.startswith("/slots/"):
             return "llm"
         if method != "POST":
             return None

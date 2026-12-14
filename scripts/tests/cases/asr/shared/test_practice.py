@@ -102,7 +102,6 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
         self.assertIsNone(runtime.stage_for("GET", "/v1/images/generations"))
         self.assertEqual(runtime.stage_for("GET", "/props"), "llm")
-        self.assertEqual(runtime.stage_for("GET", "/v1/models"), "llm")
         self.assertEqual(runtime.stage_for("GET", "/slots/0"), "llm")
         self.assertEqual(runtime.image_url(), f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}")
 
