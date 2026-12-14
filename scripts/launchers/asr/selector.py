@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Protocol
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr import koboldcpp as gemma_kobold
 from scripts.launchers.asr import whispercpp as whisper
 from scripts.launchers.asr.llamacpp import gemma_audio

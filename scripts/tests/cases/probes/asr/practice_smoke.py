@@ -17,18 +17,18 @@ import requests
 from scripts.benchmarks.asr.corpus import default_corpus
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
+from scripts.config import launcher_config as cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector, server
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.audiocpp import asr
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.llamacpp.language_practice import chat_command, start_tts
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.resources import monitor_process
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample, pcm_wav
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.process import stop_owned
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import http_ready
 from scripts.tests.shared.native_suites import refuse_existing_sessions
 from scripts.tests.shared.paths import CasePaths

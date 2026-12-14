@@ -6,10 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.coding_agent import clients as agent_settings
 from scripts.config.coding_agent.pi import packages as pi_packages
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.coding_agent import clients as agent_settings
 from scripts.launchers.coding_agent import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 

@@ -15,14 +15,14 @@ from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle, RequestTimin
 from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared.file_cli import environment
 from scripts.launchers.asr.shared.resident_profiles import audio_config, profiles
-from scripts.launchers.coding_agent import clients as coding_clients
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.launchers.shared.services.process import stop_owned
+from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
 
 # One paced replay per engine. Automatic adds the speech.cpp VAD pass to the offline run

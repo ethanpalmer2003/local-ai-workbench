@@ -15,9 +15,9 @@ from unittest.mock import patch
 
 import requests
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers import proxy_util
 from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, audiocpp_proxy, tts_proxy, tts_text_processing
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy

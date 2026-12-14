@@ -3,7 +3,7 @@
 - Pi/backend source: [strata.json](strata.json), one file with a shared block and per-model entries. The loader generates per-model files into state (`runs/state/generated/strata/profiles/`). Never edit the generated files. Strata desktop discovery only reads its own install folder (`STRATA_INSTALL_DIR` or `%LOCALAPPDATA%\Strata\install`), never this folder.
 - Which profile to run, what it was measured at and what stays unmeasured: [TUNING.md](TUNING.md).
 - Switching: `--config <repo>/scripts/config/strata/<model>.json` (generated) on the launch bat, or edit `STRATA.config_path`. A loaded model keeps its settings until restart.
-- Default location: `STRATA.config_path` in [launcher_config.py](../../launchers/launcher_config.py).
+- Saved connection loading: [connections.py](connections.py). Default location: `STRATA.config_path` in [clients.py](../coding_agent/clients.py).
 - Alternate file: `<repo>/bat/launch_strata_pi_agent.bat --config C:/path/to/config.json`.
 - Launch host/port/API key: supplied separately by the launcher. API key kept in memory.
 - Model paths/load/memory settings: edit the model's entry in `strata.json` (shared fields once in its shared block). Restart the backend.

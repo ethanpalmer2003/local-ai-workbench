@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr.shared import requests
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.shared.services import native

@@ -4,9 +4,9 @@ import os
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 
+from scripts.config import launcher_config as cfg
 from scripts.config.shared.test_plans import TEST_SUITES
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.kill_all_services import configured_ports
 
 # every test belongs to one suite: the model-free run, or a native one that starts real processes

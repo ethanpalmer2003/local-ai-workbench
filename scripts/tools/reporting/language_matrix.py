@@ -6,10 +6,10 @@ Declared coverage only: a cell says a model lists the language, never that it tr
 import argparse
 from typing import Any
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models import model_languages
-from scripts.launchers import launcher_config as cfg
 from scripts.shared.generated_page import publish
 
 OUTPUT = project_cfg.GENERATED_LANGUAGE_MATRIX_PAGE

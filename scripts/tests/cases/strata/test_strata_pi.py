@@ -8,14 +8,15 @@ from unittest.mock import Mock, patch
 
 import requests
 
+from scripts.config.strata import connections
 from scripts.launchers import launch_util
 from scripts.launchers.strata import strata_pi
 from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.process_fixtures import running_process
 
 
-def connection(port: int = 18501) -> strata_pi.StrataConnection:
-    return strata_pi.StrataConnection(Path("saved.json"), {"model_name": "swift", "args": []}, port, "test-key")
+def connection(port: int = 18501) -> connections.StrataConnection:
+    return connections.StrataConnection(Path("saved.json"), {"model_name": "swift", "args": []}, port, "test-key")
 
 
 MODEL = {"id": "swift", "meta": {"n_ctx": 32768}, "architecture": {"input_modalities": ["text"]}}
@@ -52,7 +53,7 @@ class StrataPiTests(unittest.TestCase):
                 patch.object(strata_pi.agent_clients.STRATA_SERVICE, "config_path", root / "missing.json"),
                 patch.dict(strata_pi.os.environ, {"LOCALAPPDATA": str(root / "sandbox-local")}),
             ):
-                saved = strata_pi.saved_connections()
+                saved = connections.saved_connections()
             self.assertEqual([entry.config_path for entry in saved], [source])
 
     def test_project_config_is_used_before_desktop_discovery(self):
@@ -60,7 +61,7 @@ class StrataPiTests(unittest.TestCase):
             path = Path(folder) / "server.json"
             path.write_text(json.dumps({"model_name": "swift", "port": 18501}), encoding="utf-8")
             with patch.object(strata_pi.agent_clients.STRATA_SERVICE, "config_path", path):
-                saved = strata_pi.saved_connections()
+                saved = connections.saved_connections()
             self.assertEqual([entry.config_path for entry in saved], [path])
 
     def test_context_override_rewrites_max_context_and_writes_a_variant(self):
@@ -78,7 +79,7 @@ class StrataPiTests(unittest.TestCase):
                 }
             )
             saved.config_path.write_text(json.dumps(saved.config), encoding="utf-8")
-            variant = strata_pi.with_context(saved, 65536, folder=root / "variants")
+            variant = connections.with_context(saved, 65536, folder=root / "variants")
             expected = ["--native", "model.gguf", "--max-context", "65536"]
             self.assertEqual(variant.config["args"], expected)
             self.assertEqual(variant.config["args_written"], expected)
@@ -96,7 +97,7 @@ class StrataPiTests(unittest.TestCase):
             saved = connection()
             saved.config_path = root / "saved.json"
             saved.config["args"] = ["--native", "model.gguf"]
-            variant = strata_pi.with_context(saved, 65536, folder=root / "variants")
+            variant = connections.with_context(saved, 65536, folder=root / "variants")
             self.assertEqual(variant.config["args"][-2:], ["--max-context", "65536"])
 
     def test_a_running_backend_at_another_context_is_refused(self):
@@ -195,8 +196,8 @@ class StrataPiTests(unittest.TestCase):
             saved.config_path = root / "saved.json"
             saved.config_path.write_text("{}", encoding="utf-8")
             stack.enter_context(patch("builtins.print"))
-            stack.enter_context(patch("scripts.launchers.runtime.execution_context.execution_context", return_value={}))
-            stack.enter_context(patch.object(strata_pi, "saved_connections", return_value=[saved]))
+            stack.enter_context(patch("scripts.shared.execution_context.execution_context", return_value={}))
+            stack.enter_context(patch.object(connections, "saved_connections", return_value=[saved]))
             stack.enter_context(patch.object(strata_pi, "ready_model", return_value=MODEL if ready else None))
             stack.enter_context(patch.object(launch_util, "backend_running", return_value=False))
             start = stack.enter_context(patch.object(strata_pi, "start_backend", return_value=process))

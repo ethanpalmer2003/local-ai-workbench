@@ -5,9 +5,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 
 ALIAS = "chat-external"
 

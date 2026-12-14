@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, PropertyMock, patch
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.shared.services import native
 from scripts.shared.wait import wait_ready as real_wait_ready
 from scripts.tests.shared.process_fixtures import running_process

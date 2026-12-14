@@ -9,7 +9,7 @@ python -m scripts.launchers.workbench --no-browser
 bat/browser/launch_workbench.bat
 ```
 
-The page is served on `WORKBENCH` in [launcher_config.py](../launcher_config.py). Startup loads no model
+The page is served on `WORKBENCH` in [launcher_config.py](../../config/launcher_config.py). Startup loads no model
 and starts no service. The default bind is loopback. `--host 0.0.0.0` serves the LAN (for a phone on the
 same network) behind a token. `WORKBENCH_TOKEN` env wins, otherwise a token is generated into
 `data/.env` and the page prompts for it once on a 401, then remembers it locally.

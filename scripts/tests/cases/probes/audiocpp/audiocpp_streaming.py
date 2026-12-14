@@ -17,7 +17,7 @@ from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.backends import backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.runtime.service_identity import audio_identity
 from scripts.tests.shared.paths import CasePaths, RunPaths
 

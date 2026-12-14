@@ -13,7 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.section_output import emit_findings
 
-CONFIG_MODULE = "scripts.launchers.launcher_config"
+CONFIG_MODULE = "scripts.config.launcher_config"
 CONFIG_PATH = project_cfg.LAUNCHER_CONFIG_PATH
 
 
@@ -36,7 +36,7 @@ def bound_names(tree: ast.Module) -> set[str]:
     """Local names that refer to the config module, whatever the import form calls them."""
     names: set[str] = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module == "scripts.launchers":
+        if isinstance(node, ast.ImportFrom) and node.module == "scripts.config":
             names.update((alias.asname or alias.name) for alias in node.names if alias.name == "launcher_config")
         elif isinstance(node, ast.ImportFrom) and node.module == CONFIG_MODULE:
             names.add("launcher_config")

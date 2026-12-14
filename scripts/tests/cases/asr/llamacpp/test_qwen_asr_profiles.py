@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import requests
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr import selector as transcription
 from scripts.launchers.asr.llamacpp import gemma_audio, llama_audio
 from scripts.launchers.asr.llamacpp import qwen3_asr as qwen_asr

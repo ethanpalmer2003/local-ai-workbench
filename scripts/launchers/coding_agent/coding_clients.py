@@ -5,9 +5,9 @@ from typing import Any
 
 import yaml
 
+from scripts.config import launcher_config as cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import contexts
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 
 

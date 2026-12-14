@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.koboldcpp import external_llm
 
 CHAT_MODEL = "koboldcpp/test-chat"

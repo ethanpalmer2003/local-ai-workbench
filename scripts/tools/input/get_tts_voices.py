@@ -4,8 +4,8 @@ import argparse
 import traceback
 from typing import Any
 
-from scripts.download.input.voice_model import DATA, VOICE_CONFIGS, PreparationResult, VoiceWorkspace
-from scripts.download.input.voice_workflow import (
+from scripts.tools.input.voice_model import DATA, VOICE_CONFIGS, PreparationResult, VoiceWorkspace
+from scripts.tools.input.voice_workflow import (
     cleanup_voice,
     duration_targets_for_args,
     plan_voice,

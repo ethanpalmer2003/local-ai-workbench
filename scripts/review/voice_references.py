@@ -2,7 +2,7 @@
 
 from typing import TypedDict
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.shared.tables import render_table
 

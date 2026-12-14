@@ -4,7 +4,7 @@ import threading
 from contextlib import contextmanager
 from typing import Any
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr.shared import practice_asr, practice_models
 from scripts.launchers.llamacpp import chat_models
 

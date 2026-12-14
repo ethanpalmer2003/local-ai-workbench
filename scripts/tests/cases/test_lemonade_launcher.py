@@ -5,7 +5,7 @@ import unittest
 from dataclasses import replace
 from unittest.mock import patch
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers import lemonade_server as lemonade
 from scripts.tests.shared import process_fixtures
 from scripts.tests.shared.paths import CasePaths

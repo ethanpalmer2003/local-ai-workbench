@@ -2,9 +2,9 @@
 
 import unittest
 
+from scripts.config.llamacpp import profiles as profiles
 from scripts.config.models import api as model_cfg
 from scripts.config.shared import contexts
-from scripts.launchers.llamacpp import llamacpp_profiles as profiles
 
 
 class Qwen4ProfileTests(unittest.TestCase):

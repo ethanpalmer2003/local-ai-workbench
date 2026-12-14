@@ -34,7 +34,7 @@
 - A published artifact is downloaded, not rebuilt. Check the published pack for the tensor or quant before writing a converter.
 - A broken or blocked claim names date and version or commit measured on, so a reader can tell live faults from stale ones.
 - Each invocation uses its current tool policy. Earlier approval does not change later defaults.
-- Before native/GPU work or servers, state execution context via `scripts.launchers.runtime.execution_context` and record it beside the evidence.
+- Before native/GPU work or servers, state execution context via `scripts.shared.execution_context` and record it beside the evidence.
 - Before manual llama-server startup, check `launch_util.llama_server_running()`. Manage only processes a run started and never stop an unrelated session. Port policy: [shared launcher helpers](scripts/launchers/shared/README.md).
 
 ## Structure and safety

@@ -12,12 +12,12 @@ from typing import Any
 
 from scripts.benchmarks.koboldcpp.kobold_stack_vram import generate
 from scripts.benchmarks.shared import backends
+from scripts.config import launcher_config as cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import shared_gpu
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
+from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
 SPEECH = "The path is quiet. Stay close while I check the entrance."

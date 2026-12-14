@@ -35,16 +35,16 @@ class SweepMessageTests(unittest.TestCase):
     def _sweep(self, known):
         from unittest.mock import patch
 
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         with (
-            patch.object(launch_util, "listening_process_ids", return_value=[77]),
-            patch.object(launch_util, "process_start_time", return_value=100.0),
-            patch.object(launch_util, "kill_process_tree"),
+            patch.object(processes, "listening_process_ids", return_value=[77]),
+            patch.object(processes, "process_start_time", return_value=100.0),
+            patch.object(processes, "kill_process_tree"),
             patch("builtins.print") as printed,
-            patch.object(launch_util.sys, "platform", "win32"),
+            patch.object(processes.sys, "platform", "win32"),
         ):
-            launch_util.sweep_escaped_children(5002, 99.0, known)
+            processes.sweep_escaped_children(5002, 99.0, known)
         return printed.call_args.args[0]
 
     def test_a_known_descendant_is_reported_as_stopped_not_escaped(self):
@@ -56,17 +56,17 @@ class SweepMessageTests(unittest.TestCase):
     def test_the_descendant_set_is_sampled_before_the_kill_severs_the_tree(self):
         from unittest.mock import patch
 
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         with (
-            patch.object(launch_util, "process_start_time", return_value=100.0),
-            patch.object(launch_util, "descendant_pids", return_value={5}) as sampled,
-            patch.object(launch_util, "subprocess") as run,
-            patch.object(launch_util, "sweep_escaped_children") as sweep,
-            patch.object(launch_util, "_pid_alive", return_value=False),
+            patch.object(processes, "process_start_time", return_value=100.0),
+            patch.object(processes, "descendant_pids", return_value={5}) as sampled,
+            patch.object(processes, "subprocess") as run,
+            patch.object(processes, "sweep_escaped_children") as sweep,
+            patch.object(processes, "_pid_alive", return_value=False),
         ):
             run.run.return_value = type("R", (), {"stdout": "", "stderr": "", "returncode": 0})()
-            launch_util.kill_process_tree(4242, ports=5002)
+            processes.kill_process_tree(4242, ports=5002)
         sampled.assert_called_once_with(4242)
         self.assertEqual(sweep.call_args.args[2], {5})
 
@@ -100,59 +100,59 @@ class PosixProcessTests(unittest.TestCase):
     """POSIX branches reached by patching the platform, so they run on any host."""
 
     def test_posix_tree_kill_uses_the_group_when_pid_leads_it(self):
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         with (
-            patch.object(launch_util.sys, "platform", "linux"),
-            patch.object(launch_util, "process_start_time", return_value=100.0),
-            patch.object(launch_util, "descendant_pids", return_value={4300}),
-            patch.object(launch_util.os, "getpgid", return_value=4242, create=True),
-            patch.object(launch_util.os, "killpg", create=True) as killpg,
-            patch.object(launch_util.os, "kill") as kill,
-            patch.object(launch_util, "_pid_alive", return_value=False),
+            patch.object(processes.sys, "platform", "linux"),
+            patch.object(processes, "process_start_time", return_value=100.0),
+            patch.object(processes, "descendant_pids", return_value={4300}),
+            patch.object(processes.os, "getpgid", return_value=4242, create=True),
+            patch.object(processes.os, "killpg", create=True) as killpg,
+            patch.object(processes.os, "kill") as kill,
+            patch.object(processes, "_pid_alive", return_value=False),
         ):
-            launch_util.kill_process_tree(4242)
+            processes.kill_process_tree(4242)
         killpg.assert_called_once_with(4242, 9)
         kill.assert_not_called()
 
     def test_posix_tree_kill_walks_descendants_without_a_group(self):
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         with (
-            patch.object(launch_util.sys, "platform", "linux"),
-            patch.object(launch_util, "process_start_time", return_value=100.0),
-            patch.object(launch_util, "descendant_pids", return_value={4300, 4301}),
-            patch.object(launch_util.os, "getpgid", return_value=1, create=True),
-            patch.object(launch_util.os, "killpg", create=True) as killpg,
-            patch.object(launch_util.os, "kill") as kill,
-            patch.object(launch_util, "_pid_alive", return_value=False),
+            patch.object(processes.sys, "platform", "linux"),
+            patch.object(processes, "process_start_time", return_value=100.0),
+            patch.object(processes, "descendant_pids", return_value={4300, 4301}),
+            patch.object(processes.os, "getpgid", return_value=1, create=True),
+            patch.object(processes.os, "killpg", create=True) as killpg,
+            patch.object(processes.os, "kill") as kill,
+            patch.object(processes, "_pid_alive", return_value=False),
         ):
-            launch_util.kill_process_tree(4242)
+            processes.kill_process_tree(4242)
         killpg.assert_not_called()
         self.assertEqual([call.args for call in kill.call_args_list], [(4301, 9), (4300, 9), (4242, 9)])
 
     def test_posix_owned_port_kill_refuses_unowned_listeners(self):
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         with (
-            patch.object(launch_util.sys, "platform", "linux"),
-            patch.object(launch_util, "listening_process_ids", return_value=[4242]),
-            patch.object(launch_util, "describe_process", return_value="svc"),
-            patch.object(launch_util, "kill_process_tree") as kill,
+            patch.object(processes.sys, "platform", "linux"),
+            patch.object(processes, "listening_process_ids", return_value=[4242]),
+            patch.object(processes, "describe_process", return_value="svc"),
+            patch.object(processes, "kill_process_tree") as kill,
             self.assertRaisesRegex(RuntimeError, "unowned listeners"),
         ):
-            launch_util.kill_owned_processes_on_ports([18501], owned_pids=set())
+            processes.kill_owned_processes_on_ports([18501], owned_pids=set())
         kill.assert_not_called()
 
     def test_posix_owned_port_kill_stops_only_owned_pids(self):
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         with (
-            patch.object(launch_util.sys, "platform", "linux"),
-            patch.object(launch_util, "listening_process_ids", return_value=[4242]),
-            patch.object(launch_util, "kill_process_tree") as kill,
+            patch.object(processes.sys, "platform", "linux"),
+            patch.object(processes, "listening_process_ids", return_value=[4242]),
+            patch.object(processes, "kill_process_tree") as kill,
         ):
-            launch_util.kill_owned_processes_on_ports([9931], owned_pids={4242})
+            processes.kill_owned_processes_on_ports([9931], owned_pids={4242})
         kill.assert_called_once_with(4242, ports=9931)
 
     def test_posix_split_launch_starts_a_new_session_and_merge_does_not(self):
@@ -207,7 +207,7 @@ class PosixProcessTests(unittest.TestCase):
             launch_util._set_parent_death_signal()
 
     def test_posix_listening_pids_reads_psutil_connections(self):
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         connections = [
             SimpleNamespace(
@@ -222,10 +222,10 @@ class PosixProcessTests(unittest.TestCase):
             ),
         ]
         with (
-            patch.object(launch_util.sys, "platform", "linux"),
-            patch.object(launch_util.psutil, "net_connections", return_value=connections),
+            patch.object(processes.sys, "platform", "linux"),
+            patch.object(processes.psutil, "net_connections", return_value=connections),
         ):
-            self.assertEqual(launch_util._listening_pids({"9931"}), [("9931", "4242")])
+            self.assertEqual(processes._listening_pids({"9931"}), [("9931", "4242")])
 
 
 class ExitReportTests(unittest.TestCase):
@@ -307,19 +307,19 @@ class ExitReportTests(unittest.TestCase):
 
 class ReadinessRouteTests(unittest.TestCase):
     def test_kobold_ports_are_probed_on_a_route_kobold_serves(self):
-        from scripts.launchers import launch_util
-        from scripts.launchers import launcher_config as cfg
+        from scripts.config import launcher_config as cfg
+        from scripts.shared import backend_readiness
 
-        self.assertEqual(launch_util.backend_for_port(cfg.KOBOLDCPP_PORT), "koboldcpp")
-        self.assertEqual(launch_util.backend_for_port(cfg.KOBOLDCPP_SERVICE.streaming_ui_port), "koboldcpp")
-        self.assertEqual(launch_util.ready_url("koboldcpp", 5002), "http://127.0.0.1:5002/api/v1/model")
+        self.assertEqual(backend_readiness.backend_for_port(cfg.KOBOLDCPP_PORT), "koboldcpp")
+        self.assertEqual(backend_readiness.backend_for_port(cfg.KOBOLDCPP_SERVICE.streaming_ui_port), "koboldcpp")
+        self.assertEqual(backend_readiness.ready_url("koboldcpp", 5002), "http://127.0.0.1:5002/api/v1/model")
 
     def test_other_ports_keep_the_llama_cpp_and_sd_cpp_routes(self):
-        from scripts.launchers import launch_util
-        from scripts.launchers import launcher_config as cfg
+        from scripts.config import launcher_config as cfg
+        from scripts.shared import backend_readiness
 
-        self.assertEqual(launch_util.backend_for_port(cfg.SDCPP_SERVICE.port), "sdcpp")
-        self.assertEqual(launch_util.backend_for_port(cfg.LLAMACPP_SERVICE.port), "llamacpp")
+        self.assertEqual(backend_readiness.backend_for_port(cfg.SDCPP_SERVICE.port), "sdcpp")
+        self.assertEqual(backend_readiness.backend_for_port(cfg.LLAMACPP_SERVICE.port), "llamacpp")
 
 
 class SharedRuntimeTests(unittest.TestCase):

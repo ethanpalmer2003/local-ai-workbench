@@ -4,8 +4,8 @@ import os
 import sys
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared.resident_backend import ResidentBackend
 from scripts.launchers.shared.services import native
 

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.download.input import voice_model
+from scripts.tools.input import voice_model
 
 
 class VoiceFilesTests(unittest.TestCase):

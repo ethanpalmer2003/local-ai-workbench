@@ -20,19 +20,19 @@ import requests
 
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.reporting import RunReport
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import live_stamp, stage_times
 from scripts.config.shared.test_plans import LAUNCHER_TARGETS as TEST_LAUNCHER_TARGETS
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp, audiocpp_proxy
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.shared import consent
+from scripts.shared import consent, processes
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.http_server import request
 from scripts.shared.wait import wait_ready
 from scripts.tests.shared.paths import CasePaths, RunPaths
@@ -266,7 +266,7 @@ def worker_main(framework: str, ini_set: list[str] | None = None) -> int:
 
 
 def _require_free_ports(framework: str, ports: list[int]) -> set[str]:
-    old_pids = {pid for _, pid in launch_util._listening_pids({str(port) for port in ports})}
+    old_pids = {pid for _, pid in processes._listening_pids({str(port) for port in ports})}
     if old_pids:
         raise RuntimeError(f"Existing {framework} ports are occupied; sessions retained: {sorted(old_pids)}")
     if framework == "llamacpp" and launch_util.llama_server_running():
@@ -302,7 +302,7 @@ def _ready_url(framework: str, ports: list[int]) -> str:
 
 def _ports_ready(ports: list[int], old_pids: set[str], ready_url: str) -> bool:
     try:
-        listeners = launch_util._listening_pids({str(port) for port in ports})
+        listeners = processes._listening_pids({str(port) for port in ports})
         new_ports = {int(port) for port, pid in listeners if pid not in old_pids}
         return set(ports).issubset(new_ports) and request(ready_url, timeout=2)[0] == 200
     except (requests.RequestException, ConnectionError):
@@ -334,9 +334,9 @@ def _stop_worker(worker: subprocess.Popen[Any], framework: str, ports: list[int]
         worker.wait(timeout=10)
     targets = {str(port) for port in ports}
     deadline = time.monotonic() + 10
-    while launch_util._listening_pids(targets) and time.monotonic() < deadline:
+    while processes._listening_pids(targets) and time.monotonic() < deadline:
         time.sleep(0.25)
-    if launch_util._listening_pids(targets):
+    if processes._listening_pids(targets):
         raise RuntimeError(f"{framework} shutdown left occupied ports {ports}; see {log_path}")
     print(f"[STOPPED] {framework}: ports released", flush=True)
 

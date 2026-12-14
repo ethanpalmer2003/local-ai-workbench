@@ -12,8 +12,8 @@ from scripts.config import project_config as project_cfg
 from scripts.config.shared import live_stamp, stage_times
 from scripts.config.shared.test_plans import BACKEND_PROBES
 from scripts.launchers import launch_util
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.progress import ProgressBar
 

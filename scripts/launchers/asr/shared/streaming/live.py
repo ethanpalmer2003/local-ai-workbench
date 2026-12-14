@@ -11,9 +11,9 @@ import uuid
 from dataclasses import replace
 from typing import Any
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import speech_delivery
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector
 from scripts.launchers.asr.shared.languages import capabilities
 from scripts.launchers.asr.shared.streaming.segment_stream import SegmentStream

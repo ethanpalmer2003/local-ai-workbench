@@ -6,8 +6,8 @@ from email.message import Message
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.coding_agent import clients as coding_clients
+from scripts.config import launcher_config as cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers.koboldcpp import kobold_lite
 from scripts.launchers.koboldcpp.kobold_lite import export_diff, patch_lite, preview_html, streaming_assets
 from scripts.tests.shared.model_free import fixture_processes

@@ -7,12 +7,12 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_server_cfg
+
+# deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
+from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import path as model_path
 from scripts.config.models.ids import ModelId
-
-# deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
-from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
 
 # --- GENERIC PATHS AND LAUNCH SETTINGS ---
 

@@ -12,11 +12,11 @@ from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backe
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import comfyui_generation
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import http_ready, wait_ready
 
 COMFY_PORT = 18188

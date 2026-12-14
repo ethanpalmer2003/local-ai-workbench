@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as compare
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.tests.shared.paths import CasePaths
 
 

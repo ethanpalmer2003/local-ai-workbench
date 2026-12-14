@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import gpu_selection
 
 VAE_ARGS = ("--vae-tiling", "--vae-tile-size", "512x512")

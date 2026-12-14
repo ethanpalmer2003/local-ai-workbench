@@ -11,7 +11,7 @@ import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.download.models.hub_sources import HubFile, parse_url
-from scripts.launchers.runtime.execution_context import ExecutionContext, require_native_execution
+from scripts.shared.execution_context import ExecutionContext, require_native_execution
 
 LIMIT = 8 * 1024 * 1024
 

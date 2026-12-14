@@ -7,7 +7,7 @@ from functools import partial
 import requests
 
 from scripts.config.trash import archive_path
-from scripts.download.input.voice_model import (
+from scripts.tools.input.voice_model import (
     DOWNLOAD_TIMEOUT,
     SelectionRequest,
     accumulate,
@@ -16,7 +16,7 @@ from scripts.download.input.voice_model import (
     load_json,
     save_json,
 )
-from scripts.download.input.voice_text import clean_text, get_text, is_speech, norm_key
+from scripts.tools.input.voice_text import clean_text, get_text, is_speech, norm_key
 
 
 def _sort_key(item, durations):

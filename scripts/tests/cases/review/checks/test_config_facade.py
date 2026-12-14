@@ -9,9 +9,9 @@ from scripts.review.audit import config_facade
 class ConfigFacadeTests(unittest.TestCase):
     def test_alias_forms_all_resolve(self):
         tree = ast.parse(
-            "from scripts.launchers import launcher_config as cfg\n"
-            "from scripts.launchers.launcher_config import WORKBENCH\n"
-            "import scripts.launchers.launcher_config as direct\n"
+            "from scripts.config import launcher_config as cfg\n"
+            "from scripts.config.launcher_config import WORKBENCH\n"
+            "import scripts.config.launcher_config as direct\n"
             "cfg.WORKBENCH\n"
             "direct.WORKBENCH\n"
             "WORKBENCH\n"

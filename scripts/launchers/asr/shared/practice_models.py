@@ -4,11 +4,11 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from scripts.config import launcher_config as cfg
 from scripts.config.audiocpp import server as audio_config
 from scripts.config.models import api as models
 from scripts.config.models import model_languages
 from scripts.config.shared import speech_delivery
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.launchers.audiocpp.audiocpp_catalog import resolve_voice_ref
 from scripts.launchers.audiocpp.audiocpp_proxy import _transform

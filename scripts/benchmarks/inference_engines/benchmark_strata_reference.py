@@ -12,11 +12,12 @@ from scripts.benchmarks.coding_agent.shared.benchmark_requests import stream_cha
 from scripts.benchmarks.shared import preflight as preflight_check
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.strata import connections
 from scripts.launchers import launch_util
-from scripts.launchers.coding_agent import clients as coding_clients
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.strata import strata_pi
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import wait_ready
 
 WARMUP_PROMPT = "Describe a red ball in one sentence."
@@ -36,7 +37,7 @@ def cold_prompt(approx_tokens: int) -> str:
     return "".join(parts) + "\n" + COLD_TAIL
 
 
-def request(connection: strata_pi.StrataConnection, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
+def request(connection: connections.StrataConnection, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
     body = {
         "model": connection.config["model_name"],
         "messages": messages,
@@ -51,7 +52,7 @@ def request(connection: strata_pi.StrataConnection, messages: list[dict[str, str
     return stream_chat(connection, body, timeout=900)
 
 
-def prepare(source: strata_pi.StrataConnection, arm: RunPaths) -> strata_pi.StrataConnection:
+def prepare(source: connections.StrataConnection, arm: RunPaths) -> connections.StrataConnection:
     data: dict[str, Any] = {
         **source.config,
         "host": "127.0.0.1",
@@ -66,10 +67,12 @@ def prepare(source: strata_pi.StrataConnection, arm: RunPaths) -> strata_pi.Stra
     data["api_key"] = secret = secrets.token_hex(32)
     path = arm.temp / "server.json"
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    return strata_pi.StrataConnection(path, data, coding_clients.STRATA_SERVICE.port, secret)
+    return connections.StrataConnection(path, data, coding_clients.STRATA_SERVICE.port, secret)
 
 
-def run_arm(label: str, source: strata_pi.StrataConnection, arm: RunPaths, args: argparse.Namespace) -> dict[str, Any]:
+def run_arm(
+    label: str, source: connections.StrataConnection, arm: RunPaths, args: argparse.Namespace
+) -> dict[str, Any]:
     launch_util.kill_processes_on_ports(coding_clients.STRATA_SERVICE.port)
     # the driver frees the previous engine's VRAM asynchronously. Starting at once loses the expert cache
     time.sleep(8)
@@ -175,7 +178,7 @@ def main() -> None:
     for index, path in enumerate(configs):
         arm = RunPaths(output.root / f"arm-{index}")
         arm.create()
-        source = strata_pi.saved_connections(path)[0]
+        source = connections.saved_connections(path)[0]
         print(f"[ARM] {path.name}", flush=True)
         results.append(run_arm(path.name, source, arm, args))
     (output.root / "artifacts").mkdir(parents=True, exist_ok=True)

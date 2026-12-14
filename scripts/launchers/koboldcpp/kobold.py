@@ -8,13 +8,13 @@ from pathlib import Path
 from threading import Thread
 from typing import Any, cast
 
+from scripts.config import launcher_config as cfg
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
+from scripts.config.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.asr import selector as transcription
 from scripts.launchers.koboldcpp import external_llm, speech
 from scripts.launchers.launch_util import backend_running, launch_module, launch_process, port_listening
-from scripts.launchers.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.runtime.browser import open_browser
 from scripts.shared.wait import http_ready, wait_ready
 

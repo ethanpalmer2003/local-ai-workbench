@@ -14,7 +14,7 @@ same entries.
 | `kokoro_tts` | One multilingual package kept selectable and untested. The compact, Q4 and `.pth` conversions are dropped. |
 
 Every selectable TTS row carries `coverage`: `tested` names a model a live arm speaks with
-(`LIVE_TESTED_TTS_MODELS` in [launcher_speech.py](../../launchers/launcher_speech.py)), and
+(`LIVE_TESTED_TTS_MODELS` in [launcher_speech.py](../launcher_speech.py)), and
 `untested` is reachable by hand only.
 
 Supertonic, Ming and Drama play at 44100 Hz. Lemonade cannot load audio.cpp GGUFs: its own catalog

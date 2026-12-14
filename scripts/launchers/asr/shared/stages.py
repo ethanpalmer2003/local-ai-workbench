@@ -1,6 +1,6 @@
 """Shared stage load/unload rules for the speech workspace. No HTTP or server imports."""
 
-from scripts.launchers.launcher_profiles import (
+from scripts.config.launcher_profiles import (
     DEFAULT_ASR,
     DEFAULT_LLM,
     DEFAULT_MULTILINGUAL_ASR,

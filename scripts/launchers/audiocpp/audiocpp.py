@@ -1,11 +1,11 @@
 import argparse
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
+from scripts.config.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.launch_util import build_cli_args, launch_process, print_ready, run_console_launcher
-from scripts.launchers.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.runtime import shared_gpu
 
 

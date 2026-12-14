@@ -23,16 +23,16 @@ from scripts.benchmarks.shared import backends, provenance
 from scripts.benchmarks.shared import preflight as preflight_check
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.config import launcher_config as cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.launchers.koboldcpp import external_llm, kobold
 from scripts.launchers.runtime import shared_gpu
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, get_gpu_memory_snapshot
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.http_server import request
 
 llm_mode = "kobold"

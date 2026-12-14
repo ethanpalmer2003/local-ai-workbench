@@ -12,8 +12,8 @@ import stat
 import time
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.shared.retention import KEEP_SUITE_RUNS
 from scripts.shared.tables import render_table
 

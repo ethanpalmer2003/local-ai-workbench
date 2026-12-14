@@ -28,7 +28,6 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Deferred, low priority: give the deep-scan rule an operating-system backstop. The profile guard binds only harnesses that load it, so another harness can still walk `data/` and `frameworks/`. Options are an ACL denying the agent process read access there, or one allowing only named subpaths, each proved in a fresh shell as the agent user. [Deep scan guard](../harness/policies/deep_scan.js). ~2 h plus the decision
 
-- [ ] Collapse the `cfg` re-export facade: [launcher_config](../scripts/launchers/launcher_config.py) re-exports 102 names so callers keep using `cfg.NAME`, down from 138. Coding-agent client settings now come from their owner, and [the facade audit](../scripts/review/audit/config_facade.py) fails any unused re-export. Move the remaining callers to their owners next. ~half day
+- [ ] Collapse the `cfg` re-export facade: [launcher_config](../scripts/config/launcher_config.py) re-exports 102 names so callers keep using `cfg.NAME`, down from 138. Coding-agent client settings now come from their owner, and [the facade audit](../scripts/review/audit/config_facade.py) fails any unused re-export. Move the remaining callers to their owners next. ~half day
 
-- [ ] Move launcher settings into `config` so download tools stop importing `launchers`: builds, ASR model records and profiles are the 15 remaining edges, and the import-floor rule can then ban `download` to `launchers` like the other floors. [Import floors](../scripts/review/audit/import_floors.py). ~half day
 

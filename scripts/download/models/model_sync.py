@@ -9,13 +9,13 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.models import api as model_cfg
+from scripts.config.strata import connections
 from scripts.download.models import download_catalog as download
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.strata.strata_pi import saved_connections
 from scripts.shared.tables import render_grouped_table
 
 MODEL_SUFFIXES = {".gguf", ".safetensors", ".ckpt", ".pt", ".pth", ".onnx", ".bin"}
@@ -116,12 +116,12 @@ def catalog_references() -> list[ModelReference]:
 def strata_references() -> list[ModelReference]:
 
     try:
-        connections = saved_connections()
+        saved = connections.saved_connections()
     except FileNotFoundError:
         return []
     references = []
     # The app's live copy can retain old paths. The installed configuration owns the library.
-    for connection in connections:
+    for connection in saved:
         if connection.config_path.parent.name == "native-instances":
             continue
         args = connection.config.get("args", [])

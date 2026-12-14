@@ -10,15 +10,16 @@ from unittest.mock import Mock, patch
 from scripts.config import project_config as project_cfg
 from scripts.config.trash import archive_path, trash_dir
 from scripts.download.frameworks.llamacpp import rdna_build as llamacpp_rdna_build
-from scripts.download.input import split_from_csv, voice_model, voice_workflow
 from scripts.launchers import launch_util
 from scripts.launchers.launch_util import assign_process_to_job
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig, LlamaMonitor
 from scripts.launchers.runtime import gpu_memory
+from scripts.shared import processes
 from scripts.shared.timing import timed
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.process_fixtures import running_process
+from scripts.tools.input import split_from_csv, voice_model, voice_workflow
 
 
 class LauncherBehaviors(unittest.TestCase):
@@ -167,7 +168,7 @@ class LauncherBehaviors(unittest.TestCase):
             self.assertEqual("Tee-Object" in command[4], log_file is not None)
 
     def test_one_llamacpp_default_serves_every_use_and_an_override_wins(self):
-        from scripts.launchers import launcher_config as cfg
+        from scripts.config import launcher_config as cfg
 
         self.assertEqual(cfg.LLAMACPP_DEFAULT_BUILD, "vulkan")
         self.assertEqual(cfg.llamacpp_build("coding"), cfg.LLAMACPP_DEFAULT_BUILD)
@@ -189,7 +190,7 @@ class LauncherBehaviors(unittest.TestCase):
         import tempfile
         from pathlib import Path
 
-        from scripts.launchers import launcher_config as cfg
+        from scripts.config import launcher_config as cfg
         from scripts.launchers.llamacpp import llamacpp
 
         parser = argparse.ArgumentParser()
@@ -201,7 +202,7 @@ class LauncherBehaviors(unittest.TestCase):
             llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "vulkan"]))
 
     def test_hrx_selection_uses_the_normal_profile_and_leaves_default_build_unchanged(self):
-        from scripts.launchers import launcher_config as cfg
+        from scripts.config import launcher_config as cfg
 
         hrx = LlamaConfig(build_name="hrx")
         self.assertEqual(hrx.name, "inkling")
@@ -263,10 +264,7 @@ class LauncherBehaviors(unittest.TestCase):
             kernel = Mock()
             kernel.OpenProcess.return_value = 123
             kernel.AssignProcessToJobObject.return_value = succeeds
-            with (
-                patch.object(launch_util, "_kernel32", kernel),
-                patch.object(launch_util, "_ensure_job", return_value=456),
-            ):
+            with patch.object(processes, "_kernel32", kernel), patch.object(processes, "_ensure_job", return_value=456):
                 if succeeds:
                     assign_process_to_job(42)
                 else:
@@ -279,10 +277,10 @@ class LauncherBehaviors(unittest.TestCase):
         kernel = Mock()
         kernel.CreateJobObjectW.return_value = 456
         kernel.SetInformationJobObject.return_value = False
-        with patch.object(launch_util, "_kernel32", kernel), patch.object(launch_util, "_job_handle", None):
+        with patch.object(processes, "_kernel32", kernel), patch.object(processes, "_job_handle", None):
             with self.assertRaises(OSError):
-                launch_util._ensure_job()
-            self.assertIsNone(launch_util._job_handle)
+                processes._ensure_job()
+            self.assertIsNone(processes._job_handle)
         kernel.CloseHandle.assert_called_once_with(456)
 
     def test_failed_job_assignment_stops_spawned_process(self):

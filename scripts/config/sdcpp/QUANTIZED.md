@@ -3,7 +3,7 @@
 - Working on current Vulkan sd.cpp `e41fbcf`. No conversion or new download required.
 - Default profile: `nova3d-q4`. It is the only bundled checkpoint. The former full-precision safetensors was retired on 2026-12-03 because no profile selected it.
 - Launch: `<repo>/bat/browser/launch_sdcpp.bat --build vulkan --model-profile nova3d-q4`.
-- Persistent selection: `SDCPP_SERVICE.model = "nova3d-q4"` in [launcher_config.py](../../launchers/launcher_config.py). Restart.
+- Persistent selection: `SDCPP_SERVICE.model = "nova3d-q4"` in [launcher_config.py](../launcher_config.py). Restart.
 - Model-profile selection applies at startup. Request-body model labels do not hot-swap the loaded checkpoint.
 
 ## Files / fix

@@ -146,7 +146,7 @@ class SimilaritySourceTests(unittest.TestCase):
         self.assertEqual(similarity.changed_sources({"a.md": "one"}, {"a.md": "one"}), [])
 
     def test_the_embedding_server_follows_the_llamacpp_default(self):
-        from scripts.launchers import launcher_config as cfg
+        from scripts.config import launcher_config as cfg
 
         settings = cfg.EMBEDDINGS_SERVER
         # one llama.cpp default across uses. An embedding override is the only way to diverge

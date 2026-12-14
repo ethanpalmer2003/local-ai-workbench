@@ -19,16 +19,16 @@ from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, Outcome, RunPaths
 from scripts.benchmarks.shared.vram import snapshot_dict
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES
 from scripts.launchers.runtime import gpu_selection
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 
 # benchmark profiles live beside the launcher ones, so a comparison such as swift15-nospec is reachable
 ALL_PROFILES = dict(LLAMACPP_PROFILES)

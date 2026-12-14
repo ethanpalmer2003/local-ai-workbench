@@ -14,13 +14,13 @@ import shutil
 from dataclasses import dataclass
 from datetime import date
 
+from scripts.config import launcher_config as launcher_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.llamacpp.profiles import LLMProfile
 from scripts.config.models import api as model_cfg
-from scripts.launchers import launcher_config as launcher_cfg
-from scripts.launchers.llamacpp.llamacpp_profiles import LLMProfile
 
 LLAMACPP = project_cfg.component("llamacpp")
-PROFILES_PATH = LLAMACPP.launcher_dir / "llamacpp_profiles.py"
+PROFILES_PATH = LLAMACPP.config_dir / "profiles.py"
 RETIRED_PROFILES_PATH = LLAMACPP.launcher_dir / "retired" / "profiles.py"
 INI_DIR = launcher_cfg.LLAMACPP_INI_DIR
 RETIRED_INI_DIR = INI_DIR / "retired"

@@ -5,10 +5,10 @@ import subprocess
 import sys
 from typing import Any
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.llamacpp import gemma_audio
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.audiocpp import model_management

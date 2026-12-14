@@ -15,8 +15,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.coding_agent import clients as coding_clients
+from scripts.config import launcher_config as cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 
 ResultMetadata = dict[str, Any]

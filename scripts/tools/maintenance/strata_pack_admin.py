@@ -12,8 +12,8 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
+from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import launch_util
-from scripts.launchers.coding_agent import clients as agent_settings
 from scripts.shared.progress import progress
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table

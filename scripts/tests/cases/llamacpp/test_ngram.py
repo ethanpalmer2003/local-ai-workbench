@@ -60,7 +60,7 @@ class NgramWorkloads(unittest.TestCase):
                 ini_overrides={},
                 build_env={},
             )
-            from scripts.launchers.llamacpp.llamacpp_profiles import INKLING_BASE
+            from scripts.config.llamacpp.profiles import INKLING_BASE
 
             conf.profile = INKLING_BASE
             conf.build_cmd.return_value = ["unused"]

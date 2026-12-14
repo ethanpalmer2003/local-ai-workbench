@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.audiocpp.tts_server import audio_command as audio_command_impl
 from scripts.launchers.audiocpp.tts_server import audio_environment as audio_environment

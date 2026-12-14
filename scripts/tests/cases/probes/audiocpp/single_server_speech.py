@@ -18,13 +18,13 @@ from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle, RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp.asr_turns import speech_config
 from scripts.launchers.audiocpp.tts_server import audio_environment
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
+from scripts.shared.execution_context import require_native_execution
 from scripts.tests.cases.probes.asr.latency import Client
 from scripts.tests.cases.probes.audiocpp.audiocpp_transport import AudioReader
 from scripts.tests.shared.paths import CasePaths

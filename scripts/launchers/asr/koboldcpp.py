@@ -5,7 +5,7 @@ from typing import Any
 
 import requests
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr.llamacpp import gemma_audio
 
 

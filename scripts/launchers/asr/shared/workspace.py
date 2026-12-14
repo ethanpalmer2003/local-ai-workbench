@@ -2,8 +2,8 @@
 
 import json
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.asr.shared.practice_selection import Selection
 

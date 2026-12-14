@@ -4,7 +4,7 @@ Quickly sweep SILENCE_NOISE_DB / SILENCE_MIN_DUR combos against the mp3.
 - Reports how many silences each combo finds
 - Does not touch MAX_MERGED_DUR or export any clips
 - Use to dial in the two silence settings, then copy values into split_from_csv.py
-- Usage: `python -m scripts.download.input.tune_silence --voice <id>`
+- Usage: `python -m scripts.tools.input.tune_silence --voice <id>`
 """
 
 import argparse
@@ -12,7 +12,7 @@ import re
 import subprocess
 
 from scripts.config import local_overlay
-from scripts.download.input.audio_workflow import MIN_DUR_VALUES, NOISE_DB_VALUES, source_paths
+from scripts.tools.input.audio_workflow import MIN_DUR_VALUES, NOISE_DB_VALUES, source_paths
 
 
 def detect_silences(mp3_path, noise_db, min_dur):

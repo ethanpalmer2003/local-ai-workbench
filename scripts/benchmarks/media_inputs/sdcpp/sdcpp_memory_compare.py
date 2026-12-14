@@ -11,7 +11,7 @@ from scripts.benchmarks.media_inputs.sdcpp.sdcpp_backend_compare import arm, pre
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.runtime import gpu_selection, shared_gpu
 from scripts.shared import consent
 

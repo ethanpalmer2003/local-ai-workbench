@@ -15,13 +15,13 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from scripts.config import launcher_config as launcher_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
 from scripts.config.models.gguf_metadata import inspect_metadata
 from scripts.config.models.types import ModelDownload
-from scripts.launchers import launcher_config as launcher_cfg
-from scripts.launchers.llamacpp.llamacpp_profiles import ALL_LLAMACPP_PROFILES
 from scripts.shared.tables import render_table
 
 ARCH_SOURCE = "https://raw.githubusercontent.com/ggml-org/llama.cpp/{commit}/src/llama-arch.cpp"

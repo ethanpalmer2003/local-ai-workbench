@@ -29,13 +29,13 @@ from pathlib import Path
 
 import huggingface_hub
 
+from scripts.config import launcher_config as launcher_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
 from scripts.config.trash import trash_dir
 from scripts.download.models import download_catalog, model_sync, transfer, updates
 from scripts.download.models import download_catalog as download
-from scripts.launchers import launcher_config as launcher_cfg
 from scripts.shared.lines import count_matching, remove_matching_lines
 from scripts.shared.paths import display_path
 from scripts.shared.section_output import emit_findings

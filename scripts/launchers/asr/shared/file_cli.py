@@ -11,7 +11,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES, FileAsrProfile
 from scripts.config.models import api as model_cfg
 from scripts.launchers.runtime import gpu_selection
-from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.shared.execution_context import require_native_execution
 
 
 def required_files(profile: FileAsrProfile) -> tuple[Path, ...]:

@@ -6,8 +6,8 @@ import queue
 from pathlib import Path
 from urllib.parse import urlencode
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import requests
 from scripts.launchers.asr.shared.practice_models import tts_spec
 from scripts.launchers.asr.shared.resident_profiles import audio_config

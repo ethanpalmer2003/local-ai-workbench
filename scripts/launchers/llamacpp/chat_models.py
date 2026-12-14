@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config.models import api as models
-from scripts.launchers import launcher_config as cfg
 
 
 def default_id() -> str:

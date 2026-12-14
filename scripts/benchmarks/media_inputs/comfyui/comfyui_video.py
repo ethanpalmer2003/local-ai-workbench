@@ -24,12 +24,12 @@ from scripts.benchmarks.media_inputs.comfyui.video_records import LaunchPlan, Se
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, workflow_timing
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run, write_results
+from scripts.config import launcher_config as cfg
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import CONTROL_NAMES, LTXWorkflowOverrides, VAEDecode, VideoVAE, workflow
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import gpu_memory
 from scripts.shared import consent
 from scripts.shared.wait import wait_ready

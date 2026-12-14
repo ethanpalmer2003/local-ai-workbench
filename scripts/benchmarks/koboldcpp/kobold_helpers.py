@@ -11,7 +11,7 @@ from typing import Any
 
 import requests
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 
 NODE_SEGMENTER = """
 const fs = require('node:fs');

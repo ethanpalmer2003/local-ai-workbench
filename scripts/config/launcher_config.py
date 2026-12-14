@@ -1,6 +1,6 @@
 """Launcher settings, re-exported from the base and speech modules so `cfg.NAME` keeps working."""
 
-from scripts.launchers.launcher_base import (
+from scripts.config.launcher_base import (
     _BUILD_OVERRIDES,
     AUDIOCPP_SERVER_ARGS,
     COMFYUI_PORT,
@@ -30,7 +30,7 @@ from scripts.launchers.launcher_base import (
     llama_base_url,
     llamacpp_build,
 )
-from scripts.launchers.launcher_profiles import (
+from scripts.config.launcher_profiles import (
     AUDIOCPP_ASR_ENGINES,
     DEFAULT_ASR,
     DEFAULT_CHAT_MODEL,
@@ -53,7 +53,7 @@ from scripts.launchers.launcher_profiles import (
     model_fits_profile,
     tts_class_for,
 )
-from scripts.launchers.launcher_speech import (
+from scripts.config.launcher_speech import (
     ASR_SERVICE,
     AUDIOCPP_INPUT_DIR,
     AUDIOCPP_MODEL_REFERENCE_LIMITS,

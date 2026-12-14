@@ -5,10 +5,10 @@ import os
 import subprocess
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config.models import api as model_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import gpu_selection
-from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.shared.execution_context import require_native_execution
 
 
 def _parser(settings: cfg.ParakeetcppAsrStartupRequestSettings) -> argparse.ArgumentParser:

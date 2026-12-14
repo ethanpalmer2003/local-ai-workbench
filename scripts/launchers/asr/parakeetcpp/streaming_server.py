@@ -9,8 +9,8 @@ from http.server import BaseHTTPRequestHandler
 from typing import Any, ClassVar, Protocol
 from urllib.parse import parse_qs, urlsplit
 
+from scripts.config import launcher_config as cfg
 from scripts.config.models import api as model_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.parakeetcpp.streaming import Model, clean_transcript
 from scripts.launchers.asr.shared import requests
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, read_request_body, send_bytes

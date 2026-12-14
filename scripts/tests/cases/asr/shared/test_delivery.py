@@ -6,11 +6,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from scripts.config import launcher_config as cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import speech_delivery
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import delivery, practice_models
 from scripts.launchers.asr.shared.streaming import live
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
 

@@ -10,9 +10,9 @@ from typing import Any
 
 import requests
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.shared.wait import http_ready, wait_ready
 
 HEALTH_ROUTE = "/api/v0/health"

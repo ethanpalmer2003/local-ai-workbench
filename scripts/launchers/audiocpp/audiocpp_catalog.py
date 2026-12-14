@@ -7,10 +7,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, TypedDict
 
+from scripts.config import launcher_config as cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.gguf_metadata import read_metadata
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import tts_text_processing
 
 Payload = dict[str, object]

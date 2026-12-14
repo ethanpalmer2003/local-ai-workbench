@@ -15,7 +15,7 @@ import requests
 from scripts.benchmarks.shared.audio_reader import AudioReader
 from scripts.benchmarks.shared.backends import backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.runtime.service_identity import audio_identity
 from scripts.tests.cases.probes.audiocpp.audiocpp_streaming import buffer_metrics
 from scripts.tests.shared.paths import CasePaths

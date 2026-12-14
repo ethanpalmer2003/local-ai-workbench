@@ -12,8 +12,8 @@ from scripts.benchmarks.coding_agent.shared.benchmark_backends import BenchmarkE
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_util
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 from scripts.shared import consent
 from scripts.shared.http_server import QuietLog

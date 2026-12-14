@@ -16,10 +16,9 @@ from scripts.benchmarks.koboldcpp.kobold_helpers import kobold_reply, split_text
 from scripts.benchmarks.shared import backends
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import (
     GpuMemoryMonitor,
     GpuMemorySnapshot,
@@ -27,6 +26,7 @@ from scripts.launchers.runtime.gpu_memory import (
     get_gpu_memory_snapshot,
 )
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 
 
 def process_ram(pid: int | None) -> dict[str, float] | None:

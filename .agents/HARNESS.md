@@ -9,7 +9,7 @@ its AppContainer and escalation. Each rule is stated here once, [restrictions](R
 
 - A denial is a policy, not a bug: escalate that exact operation once, then report it. A retry, a wrapper or a
   second shell is not a fix, and the denial stays in force.
-- The sandbox is per invocation. `python -m scripts.launchers.runtime.execution_context` names it. Under
+- The sandbox is per invocation. `python -m scripts.shared.execution_context` names it. Under
   `workspace-write` or AppContainer a piped child process, a loopback socket or a `0700` temp directory can fail
   while the same work succeeds outside. Say which context a result came from. A sandboxed socket error is
   inconclusive, not a service that is down.

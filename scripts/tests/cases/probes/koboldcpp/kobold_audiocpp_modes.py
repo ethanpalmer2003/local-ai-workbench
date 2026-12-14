@@ -10,9 +10,9 @@ from typing import Any
 from scripts.benchmarks.koboldcpp.kobold_helpers import kobold_reply, speech_request, split_text
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.backends import backend_sessions
+from scripts.config import launcher_config as cfg
 from scripts.config.audiocpp import server as audio_cfg
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
 
 MODES = ("narration", "sentences", "whole")

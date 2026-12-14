@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.coding_agent.pi import packages
 from scripts.download.frameworks import framework_catalog as update_config
 from scripts.download.frameworks.coding_agent.pi import packages as manager
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.tests.shared.paths import CasePaths
 

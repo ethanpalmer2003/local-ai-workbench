@@ -7,10 +7,10 @@ import subprocess
 import threading
 from pathlib import Path
 
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_util
-from scripts.launchers.coding_agent import clients as coding_clients
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.services.process import stop_owned
+from scripts.shared.execution_context import require_native_execution
 
 
 class WebSocketBridge:

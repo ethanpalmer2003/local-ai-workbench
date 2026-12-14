@@ -28,6 +28,10 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `model_support.py` answers "which engines here are configured for this model": catalog entries, llama.cpp profiles, Strata configs and Loom cards that name it, with whether each referenced file exists. `python -m scripts.tools.reporting.model_support qwen4`. An empty answer means nothing is configured, not that an engine cannot run it. `--gguf PATH` reads a GGUF's `general.architecture` and checks it against the installed llama.cpp build's `LLM_ARCH_NAMES` at its own commit, and `--list` prints that list. `--fit PATH` prints the `n-cpu-moe` rows that leave `--vram-gb` minus `--headroom-gb` on the GPU.
 - `sample_code.py` writes one review sample: a module in full, the definitions it calls from other owners copied in under one header per owner, and a footer naming what was copied and what is still needed. `--include FILE:NAME`, `--title`.
 
+## input/
+
+- `get_tts_voices.py`, `split_from_csv.py`, `tune_silence.py`.
+
 ## Runners
 
 - `probe_runner.py` runs a capability module under a hard wall-clock deadline and kills it when the budget passes (`ProbeTimeout`, exit 124), because inner timeouts bound one read only. Budgets are per category (smoke 90 s, probe 300 s, benchmark 900 s) from the table in the tool `--category` or `--deadline` overrides one run.

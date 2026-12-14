@@ -95,6 +95,9 @@ ALL: dict[str, str] = {
     "scripts.tools.maintenance.state_cleanup": "act",
     "scripts.review.audit.windows_strata_profile": "report",
     "scripts.tools.reporting.yaml_table": "report",
+    "scripts.tools.input.get_tts_voices": "act",
+    "scripts.tools.input.split_from_csv": "act",
+    "scripts.tools.input.tune_silence": "report",
 }
 
 # the review root already covers its registries and checks subtrees. Listing them again would

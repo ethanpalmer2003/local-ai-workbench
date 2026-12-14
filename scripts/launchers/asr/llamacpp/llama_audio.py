@@ -4,8 +4,8 @@ import subprocess
 from collections.abc import Callable
 from typing import Any
 
+from scripts.config import launcher_config as cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.shared.services import native
 

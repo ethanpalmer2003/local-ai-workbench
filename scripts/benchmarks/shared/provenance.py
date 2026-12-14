@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
 from scripts.config import project_config as project_cfg
-from scripts.launchers.runtime.execution_context import ExecutionContext, execution_context
 from scripts.shared import staleness
+from scripts.shared.execution_context import ExecutionContext, execution_context
 
 SHARED_DIR = Path(__file__).resolve().parent
 

@@ -16,7 +16,7 @@ import threading
 import time
 from typing import Any, ClassVar
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.launch_util import backend_running, kill_process_tree, kill_processes_on_ports, launch_module
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.proxy_util import (

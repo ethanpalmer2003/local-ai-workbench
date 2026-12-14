@@ -2,8 +2,8 @@
 
 import unittest
 
+from scripts.config import launcher_config as cfg
 from scripts.config.models import model_languages
-from scripts.launchers import launcher_config as cfg
 from scripts.tools.reporting import language_matrix
 
 

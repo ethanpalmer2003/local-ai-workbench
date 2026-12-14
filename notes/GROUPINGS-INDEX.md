@@ -52,7 +52,7 @@ The families fall into three scopes. Each family answers one question, and its o
 | Family | Decides | Owner |
 | --- | --- | --- |
 | Engine status | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
-| Workflow profile | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_config.py](../scripts/launchers/launcher_config.py) |
+| Workflow profile | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_config.py](../scripts/config/launcher_config.py) |
 | Delivery mode | How text arrives at a speech client: incremental, per segment, or once | [speech_delivery.py](../scripts/config/shared/speech_delivery.py) |
 
 ### Evidence and work
@@ -105,7 +105,7 @@ external condition.
   [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/reporting/capability_matrix.py).
 - **Selection**: a service mode, an engine or model choice, a service policy and the launcher's `--usage-profile` say
   how one session runs. Their values appear only where they are defined and imported, so no second file restates
-  them. [launcher_config.py](../scripts/launchers/launcher_config.py), `USAGE_PROFILES` in the same file.
+  them. [launcher_config.py](../scripts/config/launcher_config.py), `USAGE_PROFILES` in the same file.
 
 ## Not a vocabulary
 

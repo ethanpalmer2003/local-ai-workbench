@@ -8,8 +8,8 @@ from typing import Any
 import psutil
 import requests
 
+from scripts.config import launcher_config as cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 
 
 def audio_model_token(config: dict[str, Any]) -> str:

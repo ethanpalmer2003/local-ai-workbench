@@ -8,7 +8,7 @@ from collections.abc import Callable
 from subprocess import Popen
 from typing import Any
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp
 from scripts.launchers.launch_util import launch_module
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy

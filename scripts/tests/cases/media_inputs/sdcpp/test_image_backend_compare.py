@@ -3,7 +3,7 @@
 import unittest
 
 from scripts.benchmarks.media_inputs.sdcpp import image_backend_compare as compare
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr.shared import comfyui_generation
 
 

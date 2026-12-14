@@ -14,8 +14,8 @@ from typing import Literal
 
 import yaml
 
+from scripts.config import launcher_config as cfg
 from scripts.config import local_overlay
-from scripts.launchers import launcher_config as cfg
 
 DATA = Path(cfg.AUDIOCPP_INPUT_DIR)  # single source: launcher_config
 

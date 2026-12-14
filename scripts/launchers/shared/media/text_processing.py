@@ -4,7 +4,7 @@ import re
 
 import regex
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 
 
 def strip_emoji(text: str) -> str:

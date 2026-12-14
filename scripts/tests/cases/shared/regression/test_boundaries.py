@@ -57,26 +57,26 @@ class TestBoundaries(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "win32", "Windows port ownership only")
     def test_owned_port_kill_refuses_unowned_listeners(self):
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         with (
-            patch.object(launch_util, "listening_process_ids", return_value=[4242]),
-            patch.object(launch_util, "describe_process", return_value="node.exe | D:/work/repo/frameworks/pi"),
-            patch("scripts.launchers.launch_util.subprocess.run") as run,
+            patch.object(processes, "listening_process_ids", return_value=[4242]),
+            patch.object(processes, "describe_process", return_value="node.exe | D:/work/repo/frameworks/pi"),
+            patch.object(processes.subprocess, "run") as run,
             self.assertRaisesRegex(RuntimeError, "unowned listeners"),
         ):
-            launch_util.kill_owned_processes_on_ports([18501], owned_pids=set())
+            processes.kill_owned_processes_on_ports([18501], owned_pids=set())
         run.assert_not_called()
 
     @unittest.skipUnless(sys.platform == "win32", "Windows port ownership only")
     def test_owned_port_kill_stops_only_owned_pids(self):
-        from scripts.launchers import launch_util
+        from scripts.shared import processes
 
         with (
-            patch.object(launch_util, "listening_process_ids", return_value=[4242]),
-            patch("scripts.launchers.launch_util.subprocess.run") as run,
+            patch.object(processes, "listening_process_ids", return_value=[4242]),
+            patch.object(processes.subprocess, "run") as run,
         ):
-            launch_util.kill_owned_processes_on_ports([9931], owned_pids={4242})
+            processes.kill_owned_processes_on_ports([9931], owned_pids={4242})
         self.assertEqual(run.call_args.args[0][:4], ["taskkill", "/F", "/T", "/PID"])
 
     @unittest.skipUnless(sys.platform == "win32", "Windows taskkill behavior only")
@@ -114,7 +114,7 @@ class TestBoundaries(unittest.TestCase):
             native_suites.refuse_existing_sessions()
 
     def test_native_policy_refuses_and_restores(self):
-        from scripts.launchers import launcher_config as cfg
+        from scripts.config import launcher_config as cfg
         from scripts.tests.shared import native_suites
 
         previous = cfg.LAUNCH.existing_service_policy

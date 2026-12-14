@@ -18,12 +18,12 @@ from unittest.mock import Mock, patch
 import requests
 
 from scripts.benchmarks.shared.reporting import RunReport
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, audiocpp_proxy
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.koboldcpp import kobold
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime import gpu_selection

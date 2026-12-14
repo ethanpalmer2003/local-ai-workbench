@@ -19,14 +19,14 @@ from scripts.benchmarks.asr.metrics import word_errors
 from scripts.benchmarks.asr.requests import multipart
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.reporting import report_run
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector as transcription
 from scripts.launchers.asr import whispercpp as whisper
 from scripts.launchers.asr.llamacpp import qwen3_asr as qwen_asr
 from scripts.launchers.koboldcpp import kobold, kobold_lite
-from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import http_ready, wait_ready
 from scripts.tests.shared.paths import CasePaths, RunPaths
 

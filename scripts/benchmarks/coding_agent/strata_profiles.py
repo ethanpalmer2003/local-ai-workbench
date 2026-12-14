@@ -20,11 +20,12 @@ from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import print_range_findings, report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import benchmark_ranges
+from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.strata import connections
 from scripts.launchers import launch_util
-from scripts.launchers.coding_agent import clients as coding_clients
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.strata import strata_pi
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import wait_ready
 
 PREFIX = "\n".join(
@@ -96,7 +97,7 @@ class MemoryGuard:
                 self.stop.wait(0.5)
 
 
-def request(connection: strata_pi.StrataConnection, prompt: str, tokens: int, deadline: float) -> dict[str, Any]:
+def request(connection: connections.StrataConnection, prompt: str, tokens: int, deadline: float) -> dict[str, Any]:
     body = {
         "model": connection.config["model_name"],
         "messages": [
@@ -119,7 +120,7 @@ def request(connection: strata_pi.StrataConnection, prompt: str, tokens: int, de
 def run_arm(
     path: Path, output: RunPaths, args: argparse.Namespace, deadline: float, context: dict[str, Any]
 ) -> dict[str, Any]:
-    source = strata_pi.saved_connections(path)[0]
+    source = connections.saved_connections(path)[0]
     data: dict[str, Any] = {
         **source.config,
         "host": "127.0.0.1",
@@ -136,7 +137,7 @@ def run_arm(
     data["api_key"] = key
     runtime = output.temp / "server.json"
     runtime.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    connection = strata_pi.StrataConnection(runtime, data, coding_clients.STRATA_SERVICE.port, key)
+    connection = connections.StrataConnection(runtime, data, coding_clients.STRATA_SERVICE.port, key)
     result: dict[str, Any] = {"profile": str(path), "status": "running", "requests": []}
     (output.artifacts / "source-config.json").write_text(json.dumps(source.config, indent=2), encoding="utf-8")
     started = time.perf_counter()
@@ -220,7 +221,7 @@ def main() -> None:
         raise RuntimeError("An existing llama-server is running; it was not stopped")
     for port in {
         coding_clients.STRATA_SERVICE.port,
-        *(strata_pi.saved_connections(path)[0].port for path in args.profiles),
+        *(connections.saved_connections(path)[0].port for path in args.profiles),
     }:
         if listening(port):
             raise RuntimeError(f"Port {port} is occupied; no process was stopped")

@@ -15,8 +15,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.launchers.proxy_restart import ProxyRestartController
 from scripts.launchers.proxy_util import (

@@ -31,14 +31,14 @@ from scripts.benchmarks.coding_agent.strata_profiles import PREFIX
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
+from scripts.config import launcher_config as cfg
+from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES
 from scripts.launchers.runtime import gpu_selection
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.timing import timed
 from scripts.shared.wait import http_ready, wait_ready
 

@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr import selector as transcription
 from scripts.launchers.asr.shared import http_api, practice_models
 from scripts.launchers.asr.shared.streaming import live

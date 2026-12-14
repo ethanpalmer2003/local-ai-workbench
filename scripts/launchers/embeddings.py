@@ -7,7 +7,7 @@ Settings live with the other launcher settings in `launcher_base`.
 import subprocess
 from typing import Any
 
-from scripts.launchers.launcher_base import EMBEDDINGS_SERVER
+from scripts.config.launcher_base import EMBEDDINGS_SERVER
 from scripts.launchers.shared.services import native
 
 

@@ -29,14 +29,14 @@ from scripts.benchmarks.language.framework_compare_serving import (
 from scripts.benchmarks.shared import provenance, reporting
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.config import launcher_config as cfg
 from scripts.config.models import api as model_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import practice_models
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 from scripts.launchers.shared.media.audio import decode_audio
 from scripts.launchers.shared.transport.multipart import audio_upload
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.progress import progress
 
 # speech-rate plausibility bands, in characters per second

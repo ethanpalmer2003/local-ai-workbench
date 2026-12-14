@@ -16,6 +16,7 @@ from pathlib import Path
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.paths import RunPaths, dated_run
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import github, native_build
 from scripts.download.frameworks.framework_catalog import hrx_tools
@@ -23,8 +24,8 @@ from scripts.download.frameworks.llamacpp.hrx import fixes
 from scripts.download.frameworks.llamacpp.hrx import prepare as prepare_hrx
 from scripts.download.frameworks.llamacpp.hrx import validation as hrx_update_validation
 from scripts.download.frameworks.update_shared import Asset, download_asset
-from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
+from scripts.shared import backend_readiness as readiness
+from scripts.shared import processes
 
 HRX_ROOT = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
 # the Linux prebuilt route: upstream HRX is developed on Linux and publishes nightly tarballs
@@ -64,7 +65,7 @@ def run_step(name: str, command: list[str], paths: RunPaths, env: dict[str, str]
     with log.open("w", encoding="utf-8") as stream:
         process = subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, stdout=stream, stderr=subprocess.STDOUT)
         try:
-            launch_util.assign_process_to_job(process.pid)
+            processes.assign_process_to_job(process.pid)
             while True:
                 try:
                     code = process.wait(timeout=20)
@@ -76,7 +77,7 @@ def run_step(name: str, command: list[str], paths: RunPaths, env: dict[str, str]
                         flush=True,
                     )
         except BaseException:
-            launch_util.kill_process_tree(process.pid)
+            processes.kill_process_tree(process.pid)
             if process.poll() is None:
                 process.terminate()
             process.wait(timeout=10)
@@ -426,7 +427,7 @@ def main() -> None:
         parser.error("--merge requires rebuilding; omit --validate-only")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
-    if launch_util.llama_server_running():
+    if readiness.llama_server_running():
         raise RuntimeError("A configured llama-server is running; stop or confirm session safety before proceeding")
     run_dir = (
         args.run_dir.resolve()

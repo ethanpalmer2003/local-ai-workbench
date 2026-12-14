@@ -12,15 +12,15 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from scripts.config import launcher_config as cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as models
 from scripts.config.shared import contexts
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector, server
 from scripts.launchers.asr.shared.requests import parse
 from scripts.launchers.asr.shared.streaming import live
 from scripts.launchers.asr.shared.streaming.segment_stream import SegmentStream
 from scripts.launchers.audiocpp import asr, asr_qwen3
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.runtime import gpu_selection
 from scripts.tests.cases.probes.asr import practice_smoke

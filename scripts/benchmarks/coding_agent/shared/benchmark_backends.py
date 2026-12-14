@@ -14,11 +14,12 @@ import requests
 
 from scripts.benchmarks.inference_engines.engines import avalon
 from scripts.benchmarks.shared.paths import RunPaths
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import contexts
+from scripts.config.strata import connections as strata_connections
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.strata import strata_pi
 from scripts.shared.http_server import request
@@ -83,7 +84,7 @@ def preflight(conf: llamacpp.LlamaConfig, backends: list[str], config_path: Path
     if "llamacpp" in backends or "avalon" in backends:
         free_ports(conf.port, "llama.cpp model")
     try:
-        connections = strata_pi.saved_connections(config_path)
+        connections = strata_connections.saved_connections(config_path)
     except FileNotFoundError:
         if "strata" in backends:
             raise
@@ -128,8 +129,8 @@ def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Ben
 
 
 def strata_config(
-    source: strata_pi.StrataConnection, output: RunPaths, conf: llamacpp.LlamaConfig
-) -> strata_pi.StrataConnection:
+    source: strata_connections.StrataConnection, output: RunPaths, conf: llamacpp.LlamaConfig
+) -> strata_connections.StrataConnection:
     data: dict[str, Any] = {
         **source.config,
         "host": "127.0.0.1",
@@ -154,7 +155,7 @@ def strata_config(
         data["reasoning_effort"] = conf.ini_overrides["reasoning-effort"]
     path = output.temp / "strata-server.json"
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    return strata_pi.StrataConnection(path, data, coding_clients.STRATA_SERVICE.port, source.api_key)
+    return strata_connections.StrataConnection(path, data, coding_clients.STRATA_SERVICE.port, source.api_key)
 
 
 @contextlib.contextmanager
@@ -162,7 +163,7 @@ def strata_endpoint(
     conf: llamacpp.LlamaConfig, output: RunPaths, config_path: Path | None = None
 ) -> Iterator[BenchmarkEndpoint]:
 
-    connections = strata_pi.saved_connections(config_path)
+    connections = strata_connections.saved_connections(config_path)
     free_ports(sorted({coding_clients.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
     source = max(connections, key=lambda item: item.config_path.stat().st_mtime_ns)
     source.api_key = secrets.token_hex(32)

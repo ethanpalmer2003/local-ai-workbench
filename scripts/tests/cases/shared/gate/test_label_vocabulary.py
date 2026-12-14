@@ -4,12 +4,12 @@ import unittest
 
 from scripts.benchmarks.asr.coverage import coverage
 from scripts.benchmarks.shared.paths import Outcome
+from scripts.config import launcher_config as cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as models
 from scripts.config.models import catalog
 from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
-from scripts.launchers import launcher_config as cfg
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.model_checks import requires_model_check
 from scripts.tests.shared.native_suites import SUITES

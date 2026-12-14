@@ -7,8 +7,8 @@ from pathlib import Path
 from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent.pi import packages as pi_packages
+from scripts.config.launcher_base import LLAMACPP_API_KEY_ENV
 from scripts.config.shared import contexts
-from scripts.launchers.launcher_base import LLAMACPP_API_KEY_ENV
 
 
 def _runtime_command() -> str:

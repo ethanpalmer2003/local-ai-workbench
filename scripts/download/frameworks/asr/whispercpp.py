@@ -16,7 +16,7 @@ from scripts.download.frameworks import github, native_build
 from scripts.download.frameworks.native_build import run as run
 from scripts.download.frameworks.update_shared import UpdateError, replace_installation, staging_scope
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
-from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.shared.execution_context import require_native_execution
 
 
 def visual_studio_environment() -> dict[str, str]:

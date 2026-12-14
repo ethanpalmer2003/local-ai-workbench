@@ -9,10 +9,11 @@ from unittest.mock import patch
 
 from scripts.benchmarks.coding_agent.shared import benchmark_backends as backends
 from scripts.benchmarks.coding_agent.shared.benchmark_agents import client_command
+from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.strata import connections
+from scripts.config.strata.connections import StrataConnection
 from scripts.launchers import launch_util
-from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
-from scripts.launchers.strata.strata_pi import StrataConnection
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
 
@@ -72,7 +73,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
                 patch.object(backends, "port_in_use", return_value=True),
                 patch.object(launch_util, "listening_process_ids", return_value=[1234]),
                 patch.object(launch_util, "kill_processes_on_ports") as stop,
-                patch.object(backends.strata_pi, "saved_connections", return_value=[source]),
+                patch.object(connections, "saved_connections", return_value=[source]),
             ):
                 backends.preflight(conf, ["strata", "llamacpp"], None)
         self.assertEqual(

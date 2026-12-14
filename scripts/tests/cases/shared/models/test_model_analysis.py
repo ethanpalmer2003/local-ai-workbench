@@ -54,9 +54,8 @@ class ModelAnalysisTests(unittest.TestCase):
         )
 
     def test_voice_reference_transcriber_defaults_to_qwen_asr(self):
-        from scripts.config import project_config
+        from scripts.config import launcher_config, project_config
         from scripts.config.models import api as models
-        from scripts.launchers import launcher_config
 
         expected = project_config.component("asr/llamacpp").models_dir / "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf"
         self.assertEqual(models.path("asr/llamacpp/qwen3-asr-1.7b-q8_0"), expected)

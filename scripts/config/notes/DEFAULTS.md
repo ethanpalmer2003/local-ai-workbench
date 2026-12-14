@@ -4,15 +4,15 @@ Every default has one owner in the repository. The local overlay overrides only 
 
 | Default | Repository owner | Overlay override |
 | --- | --- | --- |
-| Ports, modes, enable flags, timeouts | [launcher_config.py](../../launchers/launcher_config.py) | none |
-| Chat LLM, chat TTS model/voice/instruction | `KOBOLD_CHAT` in [launcher_config.py](../../launchers/launcher_config.py) | `chat.llm`, `chat.tts.*` |
-| Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_config.py](../../launchers/launcher_config.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |
+| Ports, modes, enable flags, timeouts | [launcher_config.py](../launcher_config.py) | none |
+| Chat LLM, chat TTS model/voice/instruction | `KOBOLD_CHAT` in [launcher_config.py](../launcher_config.py) | `chat.llm`, `chat.tts.*` |
+| Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_config.py](../launcher_config.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |
 | AudioCpp native models and session options | [audiocpp/server.json](../audiocpp/server.json) | none |
 | Strata profile | [strata/](../strata/README.md) | none |
 | Model identity, sources, restore selection | [models/catalog.json](../models/catalog.json) | `models.overlay.yaml` |
 | ComfyUI paths and workflows | [comfyui/](../comfyui/README.md) | `video.prompt`, `video.negative` |
 | Roots, component keys | [project_config.py](../project_config.py) | none |
-| JS runtime and installs | Bun, npm fallback on failure ([npm.py](../../download/frameworks/js_installs.py), `runtime_cmd` in [launcher_base.py](../../launchers/launcher_base.py)) | none |
+| JS runtime and installs | Bun, npm fallback on failure ([npm.py](../../download/frameworks/js_installs.py), `runtime_cmd` in [clients.py](../coding_agent/clients.py)) | none |
 | Python environment tooling | uv ([toolchains.py](../../download/frameworks/toolchains.py)) | none |
 
 - A personal value goes in the overlay's `defaults.yaml`. Absence means the tracked default applies, so the same file works on any machine.

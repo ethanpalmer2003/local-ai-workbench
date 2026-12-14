@@ -7,9 +7,9 @@ one it shadows. Answers "why is this flag set" without reading four files.
 import argparse
 from pathlib import Path
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
+from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.llamacpp.llamacpp_profiles import ALL_LLAMACPP_PROFILES
 
 
 def layers(conf: LlamaConfig) -> list[tuple[str, dict[str, object]]]:

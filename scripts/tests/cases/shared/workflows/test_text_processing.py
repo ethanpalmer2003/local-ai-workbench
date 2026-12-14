@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.audiocpp import tts_text_processing
 from scripts.launchers.koboldcpp import speech
 from scripts.launchers.shared.media import text_processing

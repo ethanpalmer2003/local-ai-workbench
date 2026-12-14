@@ -28,13 +28,14 @@ from scripts.benchmarks.inference_engines.engines import avalon
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
+from scripts.config import launcher_config as cfg
+from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.strata import connections
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.coding_agent import clients as coding_clients
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.strata import strata_pi
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 from scripts.shared.progress import progress
 from scripts.shared.wait import http_ready, wait_ready
 
@@ -211,7 +212,7 @@ def measure(
 
 
 def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
-    source = strata_pi.saved_connections(coding_clients.STRATA_SERVICE.config_path)[0]
+    source = connections.saved_connections(coding_clients.STRATA_SERVICE.config_path)[0]
     data: dict[str, Any] = {
         **source.config,
         "host": "127.0.0.1",
@@ -234,7 +235,7 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
     data["api_key"] = key
     runtime = output.temp / "strata-server.json"
     runtime.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    connection = strata_pi.StrataConnection(runtime, data, coding_clients.STRATA_SERVICE.port, key)
+    connection = connections.StrataConnection(runtime, data, coding_clients.STRATA_SERVICE.port, key)
     (output.artifacts / "strata-config.json").write_text(json.dumps(source.config, indent=2) + "\n", encoding="utf-8")
 
     process = strata_pi.start_backend(connection, output.logs / "strata-server.log")

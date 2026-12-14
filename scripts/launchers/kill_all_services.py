@@ -9,12 +9,12 @@ from typing import NamedTuple
 
 import psutil
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.coding_agent import clients as coding_clients
-from scripts.launchers.runtime.execution_context import execution_context
 from scripts.shared import consent
+from scripts.shared.execution_context import execution_context
 
 ROOT = project_cfg.BASE_DIR.resolve()
 EXTRA_SERVICE_PORTS = {5551, 8080, 8188}  # Kobold RPC, Strata config, ComfyUI default.

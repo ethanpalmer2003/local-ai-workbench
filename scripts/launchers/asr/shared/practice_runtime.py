@@ -8,18 +8,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.launcher_profiles import default_video_model
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import selector
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.asr.shared.practice_selection import Selection
 from scripts.launchers.audiocpp import asr, model_management
-from scripts.launchers.launcher_profiles import default_video_model
 from scripts.launchers.llamacpp import chat_models
-from scripts.launchers.runtime.execution_context import ExecutionContext
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+from scripts.shared.execution_context import ExecutionContext
 
 # The workspace relays every speech request to the AudioCpp proxy, which owns the engine, the tone
 #   and voice transforms, and the per-model defaults. Nothing else serves TTS.

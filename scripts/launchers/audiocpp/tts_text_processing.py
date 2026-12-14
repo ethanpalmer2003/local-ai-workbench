@@ -10,9 +10,9 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 
+from scripts.config import launcher_config as cfg
 from scripts.config import local_overlay
 from scripts.config.audiocpp import tts_events
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.shared.media import text_processing
 
 

@@ -8,9 +8,9 @@ from pathlib import Path
 from unittest.mock import ANY, patch
 
 from scripts.config import project_config as project_cfg
+from scripts.config.llamacpp.profiles import LLMProfile
 from scripts.config.models import api as model_cfg
 from scripts.config.models.types import ModelDownload
-from scripts.launchers.llamacpp.llamacpp_profiles import LLMProfile
 from scripts.tests.shared.paths import CasePaths
 from scripts.tools.maintenance import model_admin, model_evidence
 

@@ -11,7 +11,11 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config.trash import archive_path
-from scripts.download.input.voice_model import (
+from scripts.launchers.asr.llamacpp import qwen3_asr
+from scripts.launchers.shared.services.process import stop_owned
+from scripts.launchers.shared.transport.multipart import audio_upload
+from scripts.shared.tables import render_table
+from scripts.tools.input.voice_model import (
     DATA,
     DEFAULT_DUR_TARGET,
     VOICE_CONFIGS,
@@ -32,7 +36,7 @@ from scripts.download.input.voice_model import (
     save_json,
     voice_files,
 )
-from scripts.download.input.voice_selection import (
+from scripts.tools.input.voice_selection import (
     _materialize_selection,
     _selection_manifest_matches,
     download,
@@ -40,11 +44,7 @@ from scripts.download.input.voice_selection import (
     select,
     sort_map,
 )
-from scripts.download.input.voice_text import clean_text, get_text, is_speech, norm_key
-from scripts.launchers.asr.llamacpp import qwen3_asr
-from scripts.launchers.shared.services.process import stop_owned
-from scripts.launchers.shared.transport.multipart import audio_upload
-from scripts.shared.tables import render_table
+from scripts.tools.input.voice_text import clean_text, get_text, is_speech, norm_key
 
 
 def get_selection(selected_dir: Path, request: SelectionRequest):

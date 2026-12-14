@@ -6,9 +6,9 @@ import json
 import shutil
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
+from scripts.shared import backend_readiness as readiness
 
 CHECKPOINT_POINTER = project_cfg.component("llamacpp").state_dir / "hrx/latest-verified.json"
 
@@ -22,7 +22,7 @@ def verify_hashes(source: Path, hashes: dict[str, str]) -> None:
 
 def install_runtime(source: Path, hashes: dict[str, str], checkpoint: Path) -> None:
 
-    if launch_util.llama_server_running():
+    if readiness.llama_server_running():
         raise RuntimeError("Stop the configured llama-server before installing the HRX checkpoint")
     verify_hashes(source, hashes)
     runtime = cfg.LLAMACPP_BUILDS["hrx"].bin_dir

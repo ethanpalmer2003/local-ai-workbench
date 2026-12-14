@@ -10,8 +10,8 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import patch
 
+from scripts.config import launcher_config as cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 

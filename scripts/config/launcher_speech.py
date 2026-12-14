@@ -7,10 +7,8 @@ from typing import cast
 
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
-from scripts.config.models import api as model_cfg
-from scripts.config.shared import contexts
-from scripts.launchers.launcher_base import LLAMACPP_BUILDS, SDCPP_MODELS, GenericStartupServiceSettings, ServiceMode
-from scripts.launchers.launcher_profiles import (
+from scripts.config.launcher_base import LLAMACPP_BUILDS, SDCPP_MODELS, GenericStartupServiceSettings, ServiceMode
+from scripts.config.launcher_profiles import (
     DEFAULT_ASR,
     DEFAULT_CHAT_MODEL,
     KOBOLD_CHAT,
@@ -22,7 +20,9 @@ from scripts.launchers.launcher_profiles import (
 )
 
 # deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
-from scripts.launchers.llamacpp.llamacpp_profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
+from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
+from scripts.config.models import api as model_cfg
+from scripts.config.shared import contexts
 
 # --- SHARED TTS REQUEST SETTINGS (AUDIOCPP, KOBOLD LITE, TEST UI) ---
 

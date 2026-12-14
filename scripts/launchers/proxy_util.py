@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.launch_util import print_ready
 from scripts.launchers.proxy_restart import ProxyRestartController
 

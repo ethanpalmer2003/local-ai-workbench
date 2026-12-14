@@ -5,8 +5,8 @@ import json
 import requests
 
 from scripts.benchmarks.shared.reporting import report_run
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.launch_util import (
     backend_running,
     build_cli_args,

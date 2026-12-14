@@ -1,6 +1,6 @@
 # Local AI workspace
 
-- Component paths: [project_config.py](config/project_config.py). Runtime settings: [launcher_config.py](launchers/launcher_config.py).
+- Component paths: [project_config.py](config/project_config.py). Runtime settings: [launcher_config.py](config/launcher_config.py).
 - Use one component key wherever files belong to one component. Matching keys do not require empty mirror folders. [folder rules](../.agents/FOLDERS.md).
 - New machine: [onboarding](../notes/ONBOARDING.md). Pending work: [TODO](../notes/TODO.md).
 - Routine batch entry points: [bat/README.md](../bat/README.md).

@@ -11,8 +11,8 @@ from scripts.benchmarks.coding_agent.shared.benchmark_requests import observe_ch
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
-from scripts.launchers import launcher_config as cfg
-from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.config import launcher_config as cfg
+from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
 
 PROMPTS = (

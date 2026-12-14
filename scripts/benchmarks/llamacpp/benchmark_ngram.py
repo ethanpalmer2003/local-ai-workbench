@@ -15,8 +15,8 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLife
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import context_category, report_run
 from scripts.config import project_config as project_cfg
+from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.llamacpp.llamacpp_profiles import ALL_LLAMACPP_PROFILES
 from scripts.shared import consent
 from scripts.shared.timing import timed
 

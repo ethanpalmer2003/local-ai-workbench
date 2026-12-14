@@ -25,7 +25,5 @@
 - `python -m scripts.download.models.download_catalog --verify` hashes every installed entry that records a digest and reports one that no longer matches it. Nothing is downloaded or moved. A bulk transfer is already checked when it lands, so this is the question a file installed earlier cannot answer. `--group`/`--model` narrow the sweep.
 - `python -m scripts.download.models.updates` checks each in-use source against the Hub: a missing or unreachable pinned file fails, a size drift is reported, and a higher version token in the same family is a hint. Swapping to a newer release by hand is `model_admin remove OLD --to NEW --apply --download` after the new label exists in the catalog.
 - Benchmark corpora: the tracked manifest in `config/benchmarks/language_corpus.json` pins the corpus revision and each clip's reference text `python -m scripts.download.benchmarks --download` fetches those clips into `data/benchmarks/corpora`. A changed manifest hash means new numbers are a new baseline.
-- Input preparation tools live in `download/input/`. Personal voice recordings/transcripts are supplied locally. [Onboarding](../../notes/ONBOARDING.md).
-- `python -m scripts.download.input.get_tts_voices --transcribe` fills missing voice-reference transcripts with Qwen3-ASR 1.7B, reusing a matching service or stopping the one it starts.
 
 Speech checkpoint language counts/lists: [offline catalog](../config/notes/MODEL-LANGUAGES.md).

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.native_abi.native_library import NativeLibrary
+from scripts.shared.execution_context import require_native_execution
 
 
 def clean_transcript(text: str) -> str:

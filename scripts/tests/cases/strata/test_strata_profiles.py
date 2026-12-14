@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 from scripts.benchmarks.coding_agent import strata_profiles as screen
 from scripts.benchmarks.coding_agent.shared import benchmark_requests
-from scripts.launchers.strata.strata_pi import StrataConnection
+from scripts.config.strata.connections import StrataConnection
 from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.process_fixtures import running_process
 

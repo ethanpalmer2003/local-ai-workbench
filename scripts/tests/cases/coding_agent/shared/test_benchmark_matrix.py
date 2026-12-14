@@ -12,7 +12,7 @@ from scripts.benchmarks.coding_agent.shared import benchmark_agents as benchmark
 from scripts.benchmarks.coding_agent.shared.benchmark_backends import BenchmarkEndpoint, benchmark_llama_config
 from scripts.benchmarks.coding_agent.shared.benchmark_requests import BenchmarkRelay
 from scripts.benchmarks.coding_agent.shared.framework_tasks import TASKS, CodingTask
-from scripts.launchers.coding_agent import clients as coding_clients
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 from scripts.tests.shared.paths import CasePaths, RunPaths
 

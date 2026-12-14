@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 
-from scripts.launchers import launcher_config as cfg
+from scripts.config import launcher_config as cfg
 from scripts.launchers.asr import selector
 from scripts.launchers.asr.shared import languages, practice_models
 from scripts.launchers.asr.shared.delivery import tts_plan

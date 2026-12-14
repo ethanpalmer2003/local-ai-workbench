@@ -7,8 +7,8 @@ from typing import cast
 from unittest.mock import Mock, patch
 
 from scripts.benchmarks.llamacpp import trial
+from scripts.config.llamacpp.profiles import INKLING_BASE
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.llamacpp.llamacpp_profiles import INKLING_BASE
 from scripts.tests.shared.process_fixtures import running_process
 
 

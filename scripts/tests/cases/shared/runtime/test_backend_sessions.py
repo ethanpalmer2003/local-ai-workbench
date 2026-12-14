@@ -23,7 +23,7 @@ class BackendSessions(unittest.TestCase):
         from scripts.tests.cases.suites import live_frameworks
 
         with (
-            patch.object(live_frameworks.launch_util, "_listening_pids", return_value=[("8888", 42)]),
+            patch.object(live_frameworks.processes, "_listening_pids", return_value=[("8888", 42)]),
             patch.object(live_frameworks.subprocess, "Popen") as start,
             patch.object(live_frameworks.launch_util, "kill_process_tree") as stop,
             self.assertRaisesRegex(RuntimeError, "sessions retained"),
@@ -34,8 +34,9 @@ class BackendSessions(unittest.TestCase):
         stop.assert_not_called()
 
     def test_shared_image_readiness_uses_models_route(self):
-        from scripts.launchers import launch_util, launcher_config
-        from scripts.launchers.runtime import backend_readiness
+        from scripts.config import launcher_config
+        from scripts.launchers import launch_util
+        from scripts.shared import backend_readiness
 
         expected = f"http://127.0.0.1:{launcher_config.SDCPP_SERVICE.port}/v1/models"
         self.assertEqual(backend_readiness.ready_url("sdcpp", launcher_config.SDCPP_SERVICE.port), expected)

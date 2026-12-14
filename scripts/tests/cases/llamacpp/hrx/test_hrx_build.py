@@ -142,7 +142,7 @@ class HrxBuildTests(unittest.TestCase):
             with (
                 patch.dict(build_hrx.cfg.LLAMACPP_BUILDS, {"hrx": SimpleNamespace(bin_dir=runtime)}),
                 patch.object(build_hrx.prepare_hrx, "CHECKPOINT_POINTER", root / "latest.json"),
-                patch.object(build_hrx.launch_util, "llama_server_running", return_value=False),
+                patch.object(build_hrx.readiness, "llama_server_running", return_value=False),
                 patch.object(hrx_update_validation, "verify_candidate_evidence", return_value=checks),
                 patch.object(hrx_update_validation, "record_sources"),
                 patch.object(build_hrx, "run_step", side_effect=RuntimeError("installed validation failed")),
@@ -156,7 +156,7 @@ class HrxBuildTests(unittest.TestCase):
     def test_failed_step_retains_output_and_reports_log(self):
         with (
             CasePaths(__file__).temporary_directory() as folder,
-            patch.object(build_hrx.launch_util, "assign_process_to_job"),
+            patch.object(build_hrx.processes, "assign_process_to_job"),
         ):
             paths = RunPaths(Path(folder))
             paths.create()
@@ -172,8 +172,8 @@ class HrxBuildTests(unittest.TestCase):
         with (
             CasePaths(__file__).temporary_directory() as folder,
             patch.object(build_hrx.subprocess, "Popen", return_value=process),
-            patch.object(build_hrx.launch_util, "assign_process_to_job"),
-            patch.object(build_hrx.launch_util, "kill_process_tree") as kill,
+            patch.object(build_hrx.processes, "assign_process_to_job"),
+            patch.object(build_hrx.processes, "kill_process_tree") as kill,
         ):
             paths = RunPaths(Path(folder))
             paths.create()

@@ -16,9 +16,11 @@ from typing import Any
 
 import requests
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.launcher_config import ConsoleTerminalLaunchMode
+from scripts.config.llamacpp import profiles as profiles
 from scripts.config.models import api as model_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.launch_util import (
     build_cli_args,
     kill_process_tree,
@@ -29,8 +31,6 @@ from scripts.launchers.launch_util import (
     trigger_preload,
     wait_for_backend,
 )
-from scripts.launchers.launcher_config import ConsoleTerminalLaunchMode
-from scripts.launchers.llamacpp import llamacpp_profiles as profiles
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 from scripts.shared.tables import render_table

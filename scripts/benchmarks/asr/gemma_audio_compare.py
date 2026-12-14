@@ -23,17 +23,17 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLife
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as models
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr import koboldcpp as gemma_kobold
 from scripts.launchers.asr.llamacpp import gemma_audio
 from scripts.launchers.koboldcpp import kobold
-from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.shared import consent
+from scripts.shared.execution_context import require_native_execution
 
 # the two runtimes that can serve the same Gemma audio weights. A check measures one arm, a comparison both
 ENGINES = ("llamacpp", "koboldcpp")

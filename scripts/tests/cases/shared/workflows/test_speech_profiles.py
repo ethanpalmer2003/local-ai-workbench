@@ -6,9 +6,9 @@ from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import hardware
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.koboldcpp import kobold, kobold_lite, speech
 from scripts.launchers.runtime import gpu_selection

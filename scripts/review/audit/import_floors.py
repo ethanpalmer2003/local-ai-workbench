@@ -3,8 +3,9 @@
 Areas sit in layers. `config` and `shared` are the floor: they may import each other and
 third-party code, never a production area or the tests. Production areas (`launchers`,
 `download`, `benchmarks`, `tools`, `review`) may import the floor and each other where the
-work needs it, never the tests. `tools` sits below `review`, so the maintenance tools never
-import the reviewer that judges them.
+work needs it, never the tests. `download` never imports a launcher: settings live in
+`config` and shared process helpers in `shared`. `tools` sits below `review`, so the
+maintenance tools never import the reviewer that judges them.
 
 Most areas predate this rule, so the edges that already cross it are a reviewed baseline.
 A new crossing fails, and moving an edge out means deleting it from the baseline.
@@ -38,6 +39,8 @@ def crossed(source_area: str, target_area: str) -> bool:
     if source_area in FOUNDATION and target_area in PRODUCTION | {"tests"}:
         return True
     if source_area in PRODUCTION and target_area == "tests":
+        return True
+    if source_area == "download" and target_area == "launchers":
         return True
     return source_area == "tools" and target_area == "review"
 

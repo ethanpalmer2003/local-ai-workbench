@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import gpu_selection
 
 

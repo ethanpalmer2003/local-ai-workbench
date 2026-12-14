@@ -14,8 +14,8 @@ import psutil
 import requests
 
 from scripts.benchmarks.shared.paths import RunPaths
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers import lemonade_server as lemonade
 from scripts.launchers.asr import selector
 from scripts.launchers.asr import server as asr_gateway

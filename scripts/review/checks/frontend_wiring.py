@@ -10,8 +10,8 @@ import os
 import re
 from pathlib import Path
 
+from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.section_output import emit_findings

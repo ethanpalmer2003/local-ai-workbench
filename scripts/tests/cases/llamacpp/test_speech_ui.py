@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from scripts.launchers.coding_agent import clients as coding_clients
+from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import speech_ui
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths

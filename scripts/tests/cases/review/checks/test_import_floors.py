@@ -25,6 +25,10 @@ class ImportFloorTests(unittest.TestCase):
         self.assertTrue(import_floors.crossed("tools", "review"))
         self.assertFalse(import_floors.crossed("review", "tools"))
 
+    def test_download_never_imports_launchers(self):
+        self.assertTrue(import_floors.crossed("download", "launchers"))
+        self.assertFalse(import_floors.crossed("launchers", "download"))
+
     def test_same_area_and_parent_edges_do_not_count(self):
         self.assertEqual(
             import_floors.crossing_edges([("scripts.review.checks.layout", "scripts.review.checks.layout")]), set()
