@@ -57,7 +57,7 @@
   kind: work
   cause: performance
   wait: broken
-  reason: screened 2026-12-09 on Lemonade-served models, gaiacpp made zero tool calls on the 12B character model and two calls with Gemma 4 E4B but changed no file both times, while Pi passed the same task in 17.6 s. Lemonade also cannot load Qwen4 from its Strata pack directory
+  reason: screened 2026-12-09 on Lemonade-served models, gaiacpp made zero tool calls on the 12B chat model and two calls with Gemma 4 E4B but changed no file both times, while Pi passed the same task in 17.6 s. Lemonade also cannot load Qwen4 from its Strata pack directory
   revisit: gaiacpp passes the whitespace screen on a supported model, and Lemonade loads Qwen4 from a single-file GGUF
   source: notes/UPSTREAM-INDEX.md
 - thing: Speech-to-speech models

@@ -29,6 +29,27 @@ Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MOD
   includes model, PID, ownership and execution context. These diagnostics do not
   replace [resident benchmarks](../../benchmarks/README.md).
 
+## Stage load times and residency
+
+Measured 2026-12-13 against the running workbench: load/unload each hosted stage through
+`POST /api/speech-stage`, adapter VRAM from `get_gpu_memory_snapshot` after each step, events in
+`runs/state/logs/asr/shared/practice-lifecycle-1797219547989308600.jsonl`. Baseline adapter use was
+about 1.95 GiB of 16.1 GiB with every stage unloaded.
+
+| Stage | Load (process + model) | VRAM delta when resident | Unload |
+| --- | --- | --- | --- |
+| TTS (Supertonic, AudioCpp proxy) | 3.2 s cold and 3.2 s after unload | about 0 GiB (inside baseline noise) | 0.1 s |
+| LLM (Gemma 4 E4B IQ4_XS, practice backend) | 5.4 s | +3.1 GiB | 0.4 s |
+| Image (Nova3D Q4, sd.cpp) | 3.2 s | +0.7 GiB | 0.1 s |
+
+- On-demand TTS costs the 3.2 s load on the first press (the proxy process stops on unload, so reload
+  pays process start plus model load again), then generation time only. Always-loaded TTS pays 0 s and
+  holds no measurable VRAM on this setup.
+- On-demand image costs the 3.2 s load on the first request. Always-loaded image pays 0 s and holds
+  about 0.7 GiB. The `with` image mode preloads image and ComfyUI at workspace start.
+- LLM plus image resident together measured 5.7 GiB adapter total, baseline included. That leaves
+  about 10 GiB spare on the 16 GiB card, so an always-loaded LLM-plus-image pairing fits comfortably.
+
 Owners: [ASR](shared/practice_asr.py), [LLM](../llamacpp/chat_models.py),
 [TTS](shared/practice_models.py), [selection](shared/practice_selection.py),
 [workspace](shared/workspace.py) and [chat adapter](../llamacpp/language_practice.py). Kobold retains launcher-selected models.

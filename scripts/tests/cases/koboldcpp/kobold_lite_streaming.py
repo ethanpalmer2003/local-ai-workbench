@@ -153,7 +153,7 @@ class StreamingPatch(unittest.TestCase):
             server = kobold.server_command("shared", no_model=True)
         self.assertIn("--nomodel", server)
         self.assertNotIn("--model", server)
-        script = kobold_lite.external_script("http://127.0.0.1:9931/v1", "character-external")
+        script = kobold_lite.external_script("http://127.0.0.1:9931/v1", "chat-external")
         self.assertIn("kaihordewebui_custom_oai_endpoint", script)
         self.assertIn("http://127.0.0.1:9931/v1", script)
         self.assertIn("kaihordewebui_custom_oai_model", script)

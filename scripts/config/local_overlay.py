@@ -33,7 +33,7 @@ def voice_sources_path() -> Path:
 
 
 def model_overlay_path() -> Path:
-    """Extra model catalog entries: character LoRAs and other personal weights."""
+    """Extra model catalog entries: chat LoRAs and other personal weights."""
     return overlay_dir() / "models.overlay.yaml"
 
 
@@ -105,8 +105,8 @@ def voice_dir(voice_id: str) -> Path:
     return voices_dir() / voice_id
 
 
-def character_cards() -> dict[str, Path]:
-    """Saved character/scenario files. The caller decides what to do with them."""
+def chat_cards() -> dict[str, Path]:
+    """Saved chat/scenario files. The caller decides what to do with them."""
     folder = kobold_dir()
     if not folder.is_dir():
         return {}

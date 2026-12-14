@@ -42,7 +42,7 @@ class CommitPrivacyTests(unittest.TestCase):
         self.assertEqual(len(findings), 1)
         self.assertIn("overlay term", findings[0])
 
-    def test_a_message_naming_only_a_character_is_refused(self):
+    def test_a_message_naming_only_a_name_is_refused(self):
         with TemporaryDirectory() as folder:
             terms, secrets = self._terms(Path(folder))
         findings = commit_privacy.find_leaks("Tweak the quorbin preset", terms, secrets)

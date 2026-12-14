@@ -41,7 +41,7 @@ class DurationTarget:
 
 
 @dataclass(frozen=True, kw_only=True)
-class CharacterConfig:
+class VoiceConfig:
     category: str | None = None
     url: str | None
     exclude: frozenset[str] = frozenset()
@@ -54,22 +54,22 @@ class CharacterConfig:
 
     def __post_init__(self) -> None:
         if self.count <= 0:
-            raise ValueError(f"Character config count must be positive: {self.count}")
+            raise ValueError(f"Voice config count must be positive: {self.count}")
 
 
 @dataclass(frozen=True)
-class CharacterWorkspace:
+class VoiceWorkspace:
     root: Path
     name: str
     category: str | None = None
 
     def __post_init__(self) -> None:
         if not self.name or Path(self.name).name != self.name or self.name in (".", ".."):
-            raise ValueError(f"Invalid character workspace name: {self.name!r}")
+            raise ValueError(f"Invalid voice workspace name: {self.name!r}")
         if self.category is not None and (
             not self.category or Path(self.category).name != self.category or self.category in (".", "..")
         ):
-            raise ValueError(f"Invalid character workspace category: {self.category!r}")
+            raise ValueError(f"Invalid voice workspace category: {self.category!r}")
 
     @property
     def directory(self) -> Path:
@@ -140,7 +140,7 @@ class SelectionResult:
 
 @dataclass
 class PreparationResult:
-    character: str
+    voice: str
     status: str
     selected: int
     method: str
@@ -149,15 +149,15 @@ class PreparationResult:
     length: float | None
 
 
-def load_character_configs() -> dict[str, CharacterConfig]:
+def load_voice_configs() -> dict[str, VoiceConfig]:
     """Voice sources live outside the repo: they describe third-party recordings, not engine code."""
     manifest = local_overlay.voice_sources_path()
     if not manifest.is_file():
         return {}
     payload = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
-    configs: dict[str, CharacterConfig] = {}
+    configs: dict[str, VoiceConfig] = {}
     for name, entry in (payload.get("voices") or {}).items():
-        configs[name] = CharacterConfig(
+        configs[name] = VoiceConfig(
             category=entry.get("category", ""),
             url=entry.get("url", ""),
             exclude=frozenset(entry.get("exclude") or ()),
@@ -171,7 +171,7 @@ def load_character_configs() -> dict[str, CharacterConfig]:
     return configs
 
 
-CHARACTER_CONFIGS: dict[str, CharacterConfig] = load_character_configs()
+VOICE_CONFIGS: dict[str, VoiceConfig] = load_voice_configs()
 
 
 def load_json(path: Path, default=None):

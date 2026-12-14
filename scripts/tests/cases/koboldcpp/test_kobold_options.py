@@ -39,10 +39,10 @@ class KoboldOptionTests(unittest.TestCase):
         chosen = next(label for label in cfg.KOBOLDCPP_MODELS if label != cfg.LANGUAGE_PRACTICE.llm_model)
         self.assertEqual(self._fold("--practice-ui", "--model", chosen), chosen)
 
-    def test_a_plain_launch_keeps_the_character_model(self):
+    def test_a_plain_launch_keeps_the_chat_model(self):
         self.assertEqual(self._fold(), cfg.KOBOLD_CHAT.llm_model)
 
-    def test_image_flags_default_to_the_character_profile_and_no_image_clears_them(self):
+    def test_image_flags_default_to_the_chat_profile_and_no_image_clears_them(self):
         plain = kobold.build_parser().parse_args([])
         self.assertEqual(plain.with_image, cfg.KOBOLD_CHAT.image == "with")
         self.assertEqual(plain.image_on_demand, cfg.KOBOLD_CHAT.image == "on-demand")

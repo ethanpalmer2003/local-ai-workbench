@@ -1,4 +1,4 @@
-"""Transcription, wav assembly, preparation, cleanup and validation for one character."""
+"""Transcription, wav assembly, preparation, cleanup and validation for one voice."""
 
 import json
 import re
@@ -12,15 +12,15 @@ from typing import Any
 
 from scripts.config.trash import archive_path
 from scripts.download.input.voice_model import (
-    CHARACTER_CONFIGS,
     DATA,
     DEFAULT_DUR_TARGET,
-    CharacterConfig,
-    CharacterWorkspace,
+    VOICE_CONFIGS,
     DurationTarget,
     PreparationResult,
     SelectionRequest,
     SelectionResult,
+    VoiceConfig,
+    VoiceWorkspace,
     audio_id,
     duration,
     get_duration,
@@ -141,7 +141,7 @@ def transcribe(files, mapping, cache, durations, excluded):
 def build_wav(
     files: list[Path],
     mapping: dict[str, str],
-    workspace: CharacterWorkspace,
+    workspace: VoiceWorkspace,
     count: int,
     duration_target: DurationTarget | None = None,
 ) -> tuple[Path, float]:
@@ -187,8 +187,8 @@ def build_wav(
     return wav, length
 
 
-def ensure_sources(config: CharacterConfig, workspace: CharacterWorkspace) -> Path:
-    """Sources = the character directory as-is (never reorganized).
+def ensure_sources(config: VoiceConfig, workspace: VoiceWorkspace) -> Path:
+    """Sources = the voice directory as-is (never reorganized).
 
     - if there's no source audio yet and a url is configured, fetch the zip and extract it into a subfolder named
     after the zip, same as a manual extract.
@@ -258,7 +258,7 @@ class VoiceInventory:
 
 
 def prepare_sources(
-    workspace: CharacterWorkspace, config: CharacterConfig, preferred: str, fallback: str | None
+    workspace: VoiceWorkspace, config: VoiceConfig, preferred: str, fallback: str | None
 ) -> VoiceInventory:
     directory = workspace.directory
     cache = workspace.cache
@@ -303,11 +303,11 @@ def prepare(
     duration_target: DurationTarget | None = None,
     top_n: int = 0,
 ) -> PreparationResult:
-    config = CHARACTER_CONFIGS[char]
+    config = VOICE_CONFIGS[char]
     count = config.count if count is None else count
     if config.superseded_by:
         print(f"[INFO] NOTE: {char} is superseded by {config.superseded_by}; preparing its own clips anyway.")
-    workspace = CharacterWorkspace(DATA, char, config.category)
+    workspace = VoiceWorkspace(DATA, char, config.category)
     excluded = set(config.exclude)
     selected_dir = workspace.selected
     cache = workspace.cache
@@ -382,7 +382,7 @@ def prepare(
         status = "OK"
 
     return PreparationResult(
-        character=char,
+        voice=char,
         status=status,
         selected=len(selected_files),
         method=method,
@@ -406,11 +406,11 @@ def duration_targets_for_args(args):
 
 
 def print_summary(results: list[PreparationResult]) -> None:
-    headers = ("Character", "Variant", "Status", "Clips", "Method", "Transcribed", "Length")
+    headers = ("Voice", "Variant", "Status", "Clips", "Method", "Transcribed", "Length")
     rows = []
     for r in results:
-        m = re.match(r"^(.*) \((.*)\)$", r.character)
-        name, variant = (m[1], m[2]) if m else (r.character, "")
+        m = re.match(r"^(.*) \((.*)\)$", r.voice)
+        name, variant = (m[1], m[2]) if m else (r.voice, "")
         length = f"{r.length:.1f}s" if r.length is not None else "-"
         rows.append((name, variant, r.status, str(r.selected), r.method, str(r.transcribed), length))
 
@@ -435,7 +435,7 @@ def print_summary(results: list[PreparationResult]) -> None:
 
     for r in results:
         if r.missing:
-            print(f"\n{r.character} missing transcripts: {', '.join(r.missing)}")
+            print(f"\n{r.voice} missing transcripts: {', '.join(r.missing)}")
 
 
 def build_mapping(raw, files):
@@ -471,26 +471,19 @@ def transcribe_top(files, mapping, cache, durations, excluded, n, empty_path):
 
 
 def source_files(char: str):
-    """(workspace, config, files) for a character without downloading anything. Files is None if no audio."""
-    config = CHARACTER_CONFIGS[char]
-    workspace = CharacterWorkspace(DATA, char, config.category)
+    """(workspace, config, files) for a voice without downloading anything. Files is None if no audio."""
+    config = VOICE_CONFIGS[char]
+    workspace = VoiceWorkspace(DATA, char, config.category)
     return workspace, config, _source_files(workspace, set(config.exclude))
 
 
-def cleanup_character(char: str, drop_orphans: bool = False) -> dict[str, Any]:
-    """Rewrite one character's subtitles.json cleanly.
+def cleanup_voice(char: str, drop_orphans: bool = False) -> dict[str, Any]:
+    """Rewrite one voice's subtitles.json cleanly.
 
     normalized keys, cleaned text, filename transcripts filled in. Original is kept once as subtitles.json.bak.
     Orphans are kept unless drop_orphans."""
     workspace, config, files = source_files(char)
-    result: dict[str, Any] = {
-        "character": char,
-        "status": "NO SOURCES",
-        "keys": 0,
-        "texts": 0,
-        "orphans": 0,
-        "dropped": 0,
-    }
+    result: dict[str, Any] = {"voice": char, "status": "NO SOURCES", "keys": 0, "texts": 0, "orphans": 0, "dropped": 0}
     if files is None:
         return result
 
@@ -540,16 +533,16 @@ def print_cleanup(rows):
                 detail.append(f"Orphan transcripts dropped: {r['dropped']}")
             elif r["orphans"]:
                 detail.append(f"Orphan transcripts kept: {r['orphans']} (use --drop-orphans to remove them)")
-        table.append([r["character"], r["status"], "; ".join(detail)])
+        table.append([r["voice"], r["status"], "; ".join(detail)])
     if table:
-        print(render_table(table, ("character", "status", "detail")))
+        print(render_table(table, ("voice", "status", "detail")))
 
 
-def plan_character(char: str, preferred, fallback, count, targets, top_n):
-    """Dry run for one character: what --transcribe / --transcribe-top would transcribe. Writes nothing."""
+def plan_voice(char: str, preferred, fallback, count, targets, top_n):
+    """Dry run for one voice: what --transcribe / --transcribe-top would transcribe. Writes nothing."""
     workspace, config, files = source_files(char)
     plan: dict[str, Any] = {
-        "character": char,
+        "voice": char,
         "status": "OK",
         "files": 0,
         "with_text": 0,
@@ -615,9 +608,9 @@ def print_plan(plans, top_n):
                 need_max = max(need_max, need)
             total_top += p["top_n"]
             total_sel += need_max
-        table.append([p["character"], p["status"], "; ".join(detail)])
+        table.append([p["voice"], p["status"], "; ".join(detail)])
     if table:
-        print(render_table(table, ("character", "status", "detail")))
+        print(render_table(table, ("voice", "status", "detail")))
     if top_n:
         print(f"\n[INFO] Total: {total_top} top clips + {total_sel} fallback clips")
     else:
@@ -625,7 +618,7 @@ def print_plan(plans, top_n):
 
 
 def _source_files(workspace, excluded) -> list[Path] | None:
-    """Every eligible audio file for one character, or None when the folder has none."""
+    """Every eligible audio file for one voice, or None when the folder has none."""
     directory = workspace.directory
     has_audio = directory.is_dir() and any(
         f.is_file() and workspace.generated not in f.parents and f.suffix.lower() in (".ogg", ".wav", ".mp3")
@@ -666,22 +659,22 @@ def _validation_status(row) -> str:
     if row["files"] and row["with_text"] == 0:
         return "NO TRANSCRIPTS"
     if row["legacy_keys"] or row["underscores"]:
-        return "NEEDS CLEANUP"  # auto-fixed the next time the character is run
+        return "NEEDS CLEANUP"  # auto-fixed the next time the voice is run
     return "OK"
 
 
-def validate_character(char: str):
-    """Read-only health check for one character.
+def validate_voice(char: str):
+    """Read-only health check for one voice.
 
     never downloads, transcribes or writes anything. Returns a dict describing key-matching / transcript problems.
     """
-    config = CHARACTER_CONFIGS[char]
+    config = VOICE_CONFIGS[char]
     name = char
-    workspace = CharacterWorkspace(DATA, name, config.category)
+    workspace = VoiceWorkspace(DATA, name, config.category)
     directory = workspace.directory
     excluded = set(config.exclude)
     row: dict[str, Any] = {
-        "character": name,
+        "voice": name,
         "status": "OK",
         "files": 0,
         "with_text": 0,
@@ -745,8 +738,8 @@ def print_validation(rows):
                 detail.append(
                     f"Transcripts matching no audio file: {len(r['orphans'])}, e.g. {', '.join(r['orphans'][:5])}"
                 )
-        table.append([r["character"], r["status"], "; ".join(detail)])
+        table.append([r["voice"], r["status"], "; ".join(detail)])
     if table:
-        print(render_table(table, ("character", "status", "detail")))
-    bad = [r["character"] for r in rows if r["status"] not in ("OK", "NO SOURCES")]
+        print(render_table(table, ("voice", "status", "detail")))
+    bad = [r["voice"] for r in rows if r["status"] not in ("OK", "NO SOURCES")]
     print(f"\n[INFO] Need attention: {', '.join(bad) if bad else 'none'}")

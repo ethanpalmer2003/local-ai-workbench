@@ -47,12 +47,12 @@ class ProfileRequirements:
     agent: bool
 
 
-# The six profiles this repository runs. The character profile needs voice-design speech, language needs
+# The six profiles this repository runs. The llm_tts profile needs voice-design speech, llm_tts_asr needs
 #   ASR plus fast multilingual speech, coding needs an agent in front of the inference engine, tool covers the
 #   non-user-facing helpers, and the media profiles carry image and video generation.
 PROFILE_REQUIREMENTS = {
-    "character": ProfileRequirements(SpeechClass.VOICE_DESIGN, asr=False, agent=False),
-    "language": ProfileRequirements(SpeechClass.FAST_MULTILINGUAL, asr=True, agent=False),
+    "llm_tts": ProfileRequirements(SpeechClass.VOICE_DESIGN, asr=False, agent=False),
+    "llm_tts_asr": ProfileRequirements(SpeechClass.FAST_MULTILINGUAL, asr=True, agent=False),
     "coding": ProfileRequirements(SpeechClass.NONE, asr=False, agent=True),
     "tool": ProfileRequirements(SpeechClass.NONE, asr=True, agent=False),
     "image": ProfileRequirements(SpeechClass.NONE, asr=False, agent=False),
@@ -123,7 +123,7 @@ IMAGE_MODES = ("off", "with", "on-demand")
 _CHAT_TTS_VOICE: str = local_overlay.default_voice()
 _CHAT_IMAGE: str = local_overlay.setting("chat.image", "off")
 KOBOLD_CHAT = SpeechWorkflowDefaults(
-    profile="character",
+    profile="llm_tts",
     framework="koboldcpp",
     asr_engine=None,
     llm_model=local_overlay.setting("chat.llm", DEFAULT_CHAT_MODEL),
@@ -137,7 +137,7 @@ _PRACTICE_IMAGE: str = local_overlay.setting("practice.image", "on-demand")
 #   engine provides. AudioCpp's Qwen3 emits its first partial 3.2 s into speech and its final 0.10 s
 #   after the end. llama.cpp keeps the same model for one-shot transcription.
 LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
-    profile="language",
+    profile="llm_tts_asr",
     framework="llamacpp",
     asr_engine=AsrStartupEngine.QWEN3_AUDIOCPP,
     llm_model=model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value,

@@ -87,8 +87,8 @@ vm.runInContext(source, context);
   // - one table: rows are characters, columns are models, so a repeat is never printed twice
   const table = context.log.children[0].children[2].children[0];
   const rows = table.children;
-  assert.equal(rows.length, 3, 'one header row and one row per character');
-  assert.deepEqual(rows[0].children.map(cell => cell.textContent), ['Character', 'breeze', 'echo']);
+  assert.equal(rows.length, 3, 'one header row and one row per voice');
+  assert.deepEqual(rows[0].children.map(cell => cell.textContent), ['Voice', 'breeze', 'echo']);
   assert.equal(rows[1].children[0].textContent, 'voice-a');
   assert.match(rows[1].children[2].children[0].textContent, /Failed: 422/);
   assert.equal(rows[1].children[1].children[1].controls, true, 'a ready cell carries its player');

@@ -239,7 +239,7 @@ class KoboldcppStartupServiceSettings:
     config: Path = project_cfg.component("koboldcpp").config_dir / "kobold_external_stack.kcpps"
     model: str = KOBOLD_CHAT.llm_model
     speech_engine: KoboldcppSpeechStartupEngine = KoboldcppSpeechStartupEngine.CONFIGURED
-    # None is no transcription at all: the character chat never transcribes, so the built-in
+    # None is no transcription at all: the chat never transcribes, so the built-in
     #   Whisper weight stays unloaded until a launcher asks for an engine.
     transcription_engine: AsrStartupEngine | None = KOBOLD_CHAT.asr_engine
     streaming_ui: bool = True
@@ -260,7 +260,7 @@ KOBOLDCPP_KCPPS_ARGS = {
     "port": 5002,
     "port_param": 5002,
     "host": "127.0.0.1",
-    "contextsize": contexts.CHARACTER,
+    "contextsize": contexts.CHAT,
     "threads": 5,
     "usevulkan": [0],
     "quantkv": "q8_0",

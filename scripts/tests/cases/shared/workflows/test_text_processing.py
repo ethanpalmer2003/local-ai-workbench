@@ -1,4 +1,4 @@
-"""Shared character/practice speech cleanup: emoji sequences, multilingual text and adapter parity."""
+"""Shared chat/practice speech cleanup: emoji sequences, multilingual text and adapter parity."""
 
 import json
 import unittest
@@ -42,7 +42,7 @@ class TextProcessingTests(unittest.TestCase):
         self.assertEqual(text_processing.clean_text(text), text)
         self.assertEqual(text_processing.clean_text("می\u200dروم"), "می\u200dروم")
 
-    def test_character_proxy_and_speech_use_identical_generic_rules(self):
+    def test_chat_proxy_and_speech_use_identical_generic_rules(self):
         text = "#Hello - `bonjour` 🙂 <END>"
         expected = text_processing.clean_text(text)
         self.assertEqual(expected, "Hello - bonjour")

@@ -1,4 +1,4 @@
-"""Pool ordering, maps and the selection a character's recordings are built from."""
+"""Pool ordering, maps and the selection a voice's recordings are built from."""
 
 import random
 import shutil

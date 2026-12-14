@@ -162,8 +162,8 @@
     urls.clear(); batches.clear();
     setStatus('WAVs cleared.');
   };
-  // - results are a table: one section per character, rows are the chosen clips, columns the models.
-  // - With a single clip there is no clip axis, so the characters themselves become the rows.
+  // - results are a table: one section per voice, rows are the chosen clips, columns the models.
+  // - With a single clip there is no clip axis, so the voices themselves become the rows.
   function headerRow(labels) {
     const row = document.createElement('tr');
     for (const label of labels) {
@@ -187,7 +187,7 @@
       const section = document.createElement('div'); section.className = 'comparison-table';
       if (caption) { const title = document.createElement('h3'); title.textContent = caption; section.append(title); }
       const table = document.createElement('table');
-      table.append(headerRow([single ? 'Character' : 'Clip', ...models]));
+      table.append(headerRow([single ? 'Voice' : 'Clip', ...models]));
       for (const label of rows) {
         const row = document.createElement('tr');
         const name = document.createElement('th'); name.textContent = label; row.append(name);
@@ -202,7 +202,7 @@
       section.append(table); batch.append(section);
     }
     return jobs.map(job => {
-      // - in the single-clip table the row is the character; otherwise the row is the clip type
+      // - in the single-clip table the row is the voice; otherwise the row is the clip type
       const rowKey = single ? job.voice : job.variant;
       const found = cells.get(`${rowKey}|${job.model}`) || {};
       return {...job, cell: found.cell, state: found.state};

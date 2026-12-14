@@ -9,7 +9,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 
-ALIAS = "character-external"
+ALIAS = "chat-external"
 
 
 def no_model_config() -> Path:
@@ -103,7 +103,7 @@ def command(build: str | None = None) -> list[str]:
         "--jinja",
         "--parallel",
         "1",
-        # Character turns rewrite early context. Checkpoint reuse keeps most of the prefix
+        # Chat turns rewrite early context. Checkpoint reuse keeps most of the prefix
         "--cache-reuse",
         "256",
         "--host",

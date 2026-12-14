@@ -414,7 +414,7 @@
 +            <fieldset><legend>Text requests</legend>
 +                <p class="kas-help">Default follows Media's Narration streaming. Per-sentence tone tags need it on or Separate sentences mode.</p>
 +                <label class="kas-field">Request mode <select id="kas-text-mode"><optgroup label="Original Kobold behavior"><option value="narration">Follow Media Narration streaming</option><option value="whole">Wait for full reply · one TTS request</option><option value="narration_on">Narration streaming ON - original chunks</option></optgroup><optgroup label="Local additions"><option value="bounded">Group text up to character limit</option><option value="sentences">Separate sentences (browser segmenter)</option></optgroup></select></label>
-+                <label class="kas-field">Character limit <input id="kas-text-limit" type="number" min="80" max="2000"><span class="kas-help">Only used by the local character-group mode.</span></label>
++                <label class="kas-field">Text limit <input id="kas-text-limit" type="number" min="80" max="2000"><span class="kas-help">Only used by the local grouping mode.</span></label>
 +                <label><input id="kas-tone-tags" type="checkbox"> Use tone tags as sentence instructions</label>
 +                <p id="kas-tone-help" class="kas-help">Optional. Available with Breeze 2 in Follow narration or Separate sentences mode.</p>
 +            </fieldset>

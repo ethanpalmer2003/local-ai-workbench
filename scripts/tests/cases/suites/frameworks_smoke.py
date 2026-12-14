@@ -245,7 +245,7 @@ class LaunchCommands(unittest.TestCase):
             self.assertEqual(command[command.index("--model") + 1], str(cfg.kobold_chat_model_path()))
             self.assertEqual(command[command.index("--port") + 1], str(cfg.KOBOLDCPP_KCPPS_ARGS["port"]))
             self.assertEqual(command[command.index("--usevulkan") + 1], "0")
-            # the character stack asks for no transcription, so the built-in Whisper weight stays off
+            # the chat stack asks for no transcription, so the built-in Whisper weight stays off
             self.assertNotIn("--whispermodel", command)
             self.assertEqual(cfg.KOBOLDCPP_SERVICE.config.read_text(encoding="utf-8").count('"whispermodel": ""'), 1)
             self.assertNotIn("--cli", command)

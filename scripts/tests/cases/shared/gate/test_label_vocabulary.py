@@ -50,7 +50,7 @@ class LabelVocabularyTests(unittest.TestCase):
         agent_profiles = {name for name, row in cfg.PROFILE_REQUIREMENTS.items() if row.agent}
         self.assertEqual(agent_profiles, {"coding"})
         recognition = {name for name, row in cfg.PROFILE_REQUIREMENTS.items() if row.asr}
-        self.assertEqual(recognition, {"language", "tool"})
+        self.assertEqual(recognition, {"llm_tts_asr", "tool"})
         self.assertIsNotNone(cfg.LANGUAGE_PRACTICE.asr_engine)
         for stack in (cfg.KOBOLD_CHAT, cfg.LANGUAGE_PRACTICE):
             with self.subTest(stack=stack.profile):

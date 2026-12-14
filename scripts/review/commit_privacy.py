@@ -2,7 +2,7 @@
 
 A commit message is tracked forever. This hook runs at commit-msg time, before the commit
 exists, and refuses a message that names anything only the local overlay or the env file
-knows: overlay model labels and filenames, the character and media tokens inside them and
+knows: overlay model labels and filenames, the name and media tokens inside them and
 their source pages, env secret values, or absolute home paths. Findings name the offending
 overlay term, and only the key name for env secrets.
 """
@@ -47,7 +47,7 @@ GENERIC_TOKENS = {
 
 
 def _media_tokens(text: str, min_len: int = 3) -> set[str]:
-    """Character and media words inside a label, filename or source page, minus generic format words."""
+    """Name and media words inside a label, filename or source page, minus generic format words."""
     return {
         token
         for token in re.split(r"[^A-Za-z0-9]+", text.lower())
@@ -56,7 +56,7 @@ def _media_tokens(text: str, min_len: int = 3) -> set[str]:
 
 
 def _source_tokens(url: str) -> set[str]:
-    """Tokens from a source page's final path segment only: scheme and host name generic places, not characters."""
+    """Tokens from a source page's final path segment only: scheme and host name generic places, not names."""
     segment = urlparse(url).path.rsplit("/", 1)[-1]
     return _media_tokens(segment, min_len=4)
 
@@ -79,7 +79,7 @@ def _public_tokens() -> set[str]:
 
 
 def _overlay_terms(overlay_path: Path) -> list[str]:
-    """Overlay labels, filenames, and the character tokens inside them and their source pages."""
+    """Overlay labels, filenames, and the name tokens inside them and their source pages."""
     payload = {}
     if overlay_path.is_file():
         try:

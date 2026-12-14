@@ -70,10 +70,10 @@ class SharedContracts(unittest.TestCase):
     def test_voice_download_records_the_build_and_digest_once(self):
         url = "https://example.test/clips.zip?updated=1755551893"
         with tempfile.TemporaryDirectory() as tmp:
-            workspace = voice_model.CharacterWorkspace(Path(tmp), "voice")
+            workspace = voice_model.VoiceWorkspace(Path(tmp), "voice")
             workspace.generated.mkdir(parents=True)
             workspace.archive.write_bytes(b"clips")
-            config = voice_model.CharacterConfig(url=url)
+            config = voice_model.VoiceConfig(url=url)
             self.assertTrue(voice_model.record_source(config, workspace))
             self.assertEqual(
                 json.loads(workspace.source_manifest.read_text(encoding="utf-8")),
@@ -83,9 +83,9 @@ class SharedContracts(unittest.TestCase):
 
     def test_voice_source_manifest_needs_a_fetched_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
-            workspace = voice_model.CharacterWorkspace(Path(tmp), "manual")
-            manual = voice_model.CharacterConfig(url=None)
-            fetched = voice_model.CharacterConfig(url="https://example.test/clips.zip")
+            workspace = voice_model.VoiceWorkspace(Path(tmp), "manual")
+            manual = voice_model.VoiceConfig(url=None)
+            fetched = voice_model.VoiceConfig(url="https://example.test/clips.zip")
             self.assertFalse(voice_model.record_source(manual, workspace))
             self.assertFalse(voice_model.record_source(fetched, workspace))
             self.assertFalse(workspace.source_manifest.exists())
@@ -97,8 +97,8 @@ class SharedContracts(unittest.TestCase):
                 archive.writestr("clip.wav", b"RIFF")
 
         with tempfile.TemporaryDirectory() as tmp:
-            workspace = voice_model.CharacterWorkspace(Path(tmp), "voice")
-            config = voice_model.CharacterConfig(url="https://example.test/clips.zip?updated=1755551893")
+            workspace = voice_model.VoiceWorkspace(Path(tmp), "voice")
+            config = voice_model.VoiceConfig(url="https://example.test/clips.zip?updated=1755551893")
             with patch.object(voice_workflow, "download", side_effect=fetch):
                 voice_workflow.ensure_sources(config, workspace)
             self.assertTrue((workspace.directory / "voice" / "clip.wav").is_file())

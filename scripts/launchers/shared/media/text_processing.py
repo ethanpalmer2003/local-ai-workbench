@@ -1,4 +1,4 @@
-"""Shared speech-text cleanup for character and practice. Model-specific controls stay in adapters."""
+"""Shared speech-text cleanup for chat and practice. Model-specific controls stay in adapters."""
 
 import re
 

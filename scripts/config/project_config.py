@@ -204,7 +204,7 @@ COMPONENTS.update(
         "loom": ComponentPaths("loom", framework_override="llm/loom"),
         # model servers share one root: they all wrap other engines rather than being one themselves
         "koboldcpp": ComponentPaths(
-            "koboldcpp", framework_override="llm/koboldcpp", models_override="huggingface/models/llm/character_models"
+            "koboldcpp", framework_override="llm/koboldcpp", models_override="huggingface/models/llm/chat_models"
         ),
         "lemonade_server": ComponentPaths("lemonade_server", framework_override="llm/lemonade_server"),
         "localai": ComponentPaths("localai", framework_override="llm/LocalAI"),

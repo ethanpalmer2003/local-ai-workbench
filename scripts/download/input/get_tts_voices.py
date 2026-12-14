@@ -1,20 +1,20 @@
-"""The voice preparation command line: argument parsing and the per-character run."""
+"""The voice preparation command line: argument parsing and the per-voice run."""
 
 import argparse
 import traceback
 from typing import Any
 
-from scripts.download.input.voice_model import CHARACTER_CONFIGS, DATA, CharacterWorkspace, PreparationResult
+from scripts.download.input.voice_model import DATA, VOICE_CONFIGS, PreparationResult, VoiceWorkspace
 from scripts.download.input.voice_workflow import (
-    cleanup_character,
+    cleanup_voice,
     duration_targets_for_args,
-    plan_character,
+    plan_voice,
     prepare,
     print_cleanup,
     print_plan,
     print_summary,
     print_validation,
-    validate_character,
+    validate_voice,
 )
 
 
@@ -31,12 +31,12 @@ def argument_parser() -> argparse.ArgumentParser:
         default="longestAudio",
     )
     p.add_argument("--count", type=int, default=None)
-    p.add_argument("--characters", nargs="+", choices=list(CHARACTER_CONFIGS), default=list(CHARACTER_CONFIGS)[:1])
-    p.add_argument("--all", action="store_true", help="Run every character")
+    p.add_argument("--voices", nargs="+", choices=list(VOICE_CONFIGS), default=list(VOICE_CONFIGS)[:1])
+    p.add_argument("--all", action="store_true", help="Run every voice")
     p.add_argument(
         "--cleanup",
         action="store_true",
-        help="Only clean subtitles.json for the chosen characters (normalize keys, clean text, fill filename "
+        help="Only clean subtitles.json for the chosen voices (normalize keys, clean text, fill filename "
         "transcripts). "
         "Backs up the original once as subtitles.json.bak. Nothing is downloaded or transcribed.",
     )
@@ -46,7 +46,7 @@ def argument_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--validate",
         action="store_true",
-        help="Read-only check of transcript/key-matching problems for the chosen characters (use with --all). Nothing "
+        help="Read-only check of transcript/key-matching problems for the chosen voices (use with --all). Nothing "
         "is downloaded, transcribed or written.",
     )
     p.add_argument(
@@ -65,14 +65,14 @@ def argument_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--dry-run",
         action="store_true",
-        help="Report how many clips --transcribe / --transcribe-top would transcribe, per character. Nothing is "
+        help="Report how many clips --transcribe / --transcribe-top would transcribe, per voice. Nothing is "
         "transcribed, "
         "downloaded or written.",
     )
     p.add_argument(
         "--force",
         action="store_true",
-        help="Recreate output even if the target wav already exists. Without this, any (character, variant) whose wav "
+        help="Recreate output even if the target wav already exists. Without this, any (voice, variant) whose wav "
         "is already on disk is skipped entirely - no re-download, re-transcribe, or re-selection.",
     )
 
@@ -99,12 +99,12 @@ def argument_parser() -> argparse.ArgumentParser:
 
 def _planned(a, targets) -> list[Any]:
     plans = []
-    for v in a.characters:
+    for v in a.voices:
         char = str(v)
-        config = CHARACTER_CONFIGS[char]
+        config = VOICE_CONFIGS[char]
         count = config.count if a.count is None else a.count
         plans.append(
-            plan_character(
+            plan_voice(
                 char, config.selection or a.selection, config.fallback or a.fallback, count, targets, a.transcribe_top
             )
         )
@@ -116,9 +116,9 @@ def _read_only_actions(a) -> bool:
     if a.drop_orphans:
         a.cleanup = True  # --drop-orphans on its own used to be silently ignored
     if a.cleanup:
-        print_cleanup([cleanup_character(str(v), a.drop_orphans) for v in a.characters])
+        print_cleanup([cleanup_voice(str(v), a.drop_orphans) for v in a.voices])
     if a.validate:
-        print_validation([validate_character(str(v)) for v in a.characters])
+        print_validation([validate_voice(str(v)) for v in a.voices])
     if a.transcribe_top:
         a.transcribe = True
     if a.dry_run:
@@ -128,7 +128,7 @@ def _read_only_actions(a) -> bool:
 
 
 def _prepare_variant(a, name: str, config, duration_target) -> PreparationResult:
-    workspace = CharacterWorkspace(DATA, name, config.category)
+    workspace = VoiceWorkspace(DATA, name, config.category)
     count = config.count if a.count is None else a.count
     variant = workspace.wav_suffix(duration_target, count)
     print(f"\n=== {name} ({variant}) ===")
@@ -138,7 +138,7 @@ def _prepare_variant(a, name: str, config, duration_target) -> PreparationResult
         print(f"[INFO] Skipping - already exists: {out_path}")
         print("[INFO] (use --force to recreate)")
         return PreparationResult(
-            character=f"{name} ({variant})",
+            voice=f"{name} ({variant})",
             status="SKIPPED (exists)",
             selected=0,
             method="-",
@@ -157,26 +157,20 @@ def _prepare_variant(a, name: str, config, duration_target) -> PreparationResult
             duration_target,
             a.transcribe_top,
         )
-        result.character = f"{name} ({variant})"
+        result.voice = f"{name} ({variant})"
         return result
     except Exception:
         traceback.print_exc()
         return PreparationResult(
-            character=f"{name} ({variant})",
-            status="FAILED",
-            selected=0,
-            method="-",
-            transcribed=0,
-            missing=[],
-            length=None,
+            voice=f"{name} ({variant})", status="FAILED", selected=0, method="-", transcribed=0, missing=[], length=None
         )
 
 
 def _prepare_all(a, duration_targets) -> list[PreparationResult]:
     results = []
-    for value in a.characters:
+    for value in a.voices:
         name = str(value)
-        config = CHARACTER_CONFIGS[name]
+        config = VOICE_CONFIGS[name]
         for duration_target in duration_targets:
             results.append(_prepare_variant(a, name, config, duration_target))
     return results
@@ -187,7 +181,7 @@ def main():
     a = p.parse_args()
 
     if a.all:
-        a.characters = list(CHARACTER_CONFIGS)
+        a.voices = list(VOICE_CONFIGS)
 
     if _read_only_actions(a):
         return

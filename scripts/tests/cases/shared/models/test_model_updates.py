@@ -138,7 +138,7 @@ class UpdateModelsTests(unittest.TestCase):
                     group="koboldcpp",
                     category="llm",
                     filename="Family-v1.1-IQ3_XXS.gguf",
-                    destination="huggingface/models/llm/character_models/Family-v1.1-IQ3_XXS.gguf",
+                    destination="huggingface/models/llm/chat_models/Family-v1.1-IQ3_XXS.gguf",
                     url="https://huggingface.co/a/Family-v1.1-GGUF/blob/main/Family-v1.1-IQ3_XXS.gguf",
                     in_use=True,
                     notes="",

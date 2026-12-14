@@ -121,7 +121,7 @@ def stream_chat(served: Served, prompt: str, tokens: int) -> dict[str, Any]:
         "temperature": 0,
         "seed": 42,
         "stream": True,
-        # Both stacks must run with thinking off, as the character and language profiles configure it
+        # Both stacks must run with thinking off, as the llm_tts and llm_tts_asr profiles configure it
         #   without this the wrapped llama.cpp defaults leave a model thinking until the budget ends
         "reasoning_effort": "none",
         "chat_template_kwargs": {"enable_thinking": False},

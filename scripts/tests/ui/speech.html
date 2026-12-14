@@ -112,7 +112,7 @@
   #measurements tbody tr[data-state=failed] td:last-child { font-weight:600; }
   #measurements tbody tr[data-state=canceled] { color:var(--dim); }
   .comparison-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:8px; }
-  /* - results are tables: one per character, models in columns, clips in rows; the log is wider on purpose */
+  /* - results are tables: one per voice, models in columns, clips in rows; the log is wider on purpose */
   .comparison-table { overflow-x:auto; margin-top:10px; }
   .comparison-table h3 { margin:0 0 6px; font-size:14px; }
   .comparison-table table { width:100%; border-collapse:collapse; font-size:13px; }
@@ -121,7 +121,7 @@
   .comparison-table audio { margin-top:4px; min-width:180px; }
   .comparison-choices label { display:flex; flex-direction:column; gap:4px; font-size:13px; }
   .comparison-choices select { min-height:132px; padding:4px 6px; }
-  /* - the voice list is the long one: it holds every configured character, so it gets the height */
+  /* - the voice list is the long one: it holds every configured voice, so it gets the height */
   #comparison-voices { min-height:240px; }
   .comparison-choices .actions { margin:4px 0 0; }
   #comparison-status[data-state=loading] { color:#ffd166; }
@@ -301,7 +301,7 @@
       </div>
     </div>
     <div class="comparison-choices">
-      <div><label>Characters / voices<select id="comparison-voices" multiple disabled aria-describedby="comparison-select-help"><option>Loading...</option></select></label>
+      <div><label>Voices<select id="comparison-voices" multiple disabled aria-describedby="comparison-select-help"><option>Loading...</option></select></label>
         <p class="actions"><button id="comparison-all-voices" type="button">All available voices</button></p></div>
       <div><label>Reference clips<select id="comparison-variants" multiple disabled aria-describedby="comparison-select-help"><option>Loading...</option></select></label>
         <p class="actions"><button id="comparison-all-variants" type="button">All built clips</button></p></div>

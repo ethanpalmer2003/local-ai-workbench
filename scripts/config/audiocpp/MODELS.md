@@ -37,7 +37,7 @@ Vulkan is the default backend, and both release arms are installed from their zi
 ## Test page
 
 - Start Speech practice from the workbench Services tab and open its Speech test tab. The TTS model selector lists the configured families.
-- Existing character voices use reference cloning.
+- Existing cloned voices use reference cloning.
 - Streaming and Complete WAV are both available except where a family rejects streaming.
 - Instruction maps to the native field each family takes (`instruction` or `instruct`).
 - Models load lazily. Selecting a dropdown does not synthesize speech.

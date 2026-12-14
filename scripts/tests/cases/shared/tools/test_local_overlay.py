@@ -1,4 +1,4 @@
-"""The local overlay supplies voices, characters and prompts, and stays optional."""
+"""The local overlay supplies voices, cards and prompts, and stays optional."""
 
 import unittest
 from pathlib import Path
@@ -31,10 +31,10 @@ class LocalOverlayTests(unittest.TestCase):
         ):
             self.assertEqual(local_overlay.voice_ids(), ())
             self.assertEqual(local_overlay.default_voice(), "")
-            self.assertEqual(local_overlay.character_cards(), {})
+            self.assertEqual(local_overlay.chat_cards(), {})
             self.assertIsNone(local_overlay.tone_prompt())
 
-    def test_character_cards_and_tone_prompt_come_from_the_overlay(self):
+    def test_chat_cards_and_tone_prompt_come_from_the_overlay(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "kobold").mkdir()
@@ -43,7 +43,7 @@ class LocalOverlayTests(unittest.TestCase):
             (root / "prompts").mkdir()
             (root / "prompts" / "tone_tags.txt").write_text("[Tone: calm]", encoding="utf-8")
             with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
-                self.assertEqual(list(local_overlay.character_cards()), ["scenario"])
+                self.assertEqual(list(local_overlay.chat_cards()), ["scenario"])
                 self.assertEqual(local_overlay.tone_prompt(), "[Tone: calm]")
 
     def test_defaults_file_replaces_code_defaults_and_ignores_bad_values(self):
