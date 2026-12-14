@@ -30,5 +30,5 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Collapse the `cfg` re-export facade: [launcher_config](../scripts/launchers/launcher_config.py) re-exports 102 names so callers keep using `cfg.NAME`, down from 138. Coding-agent client settings now come from their owner, and [the facade audit](../scripts/review/audit/config_facade.py) fails any unused re-export. Move the remaining callers to their owners next. ~half day
 
-- [ ] Pay down the import-floor baseline: [the check](../scripts/review/audit/import_floors.py) exists and accepts 23 crossing edges measured 2026-12-14, failing any new one. Move the offenders next, worst first: download to launchers 17, tools to review 5, benchmarks to tests 4. The `shared`-to-`launchers` and `config`-to-`review` inversions are the ones that need the helper moved, not just the import. ~1 day
+- [ ] Pay down the import-floor baseline: [the check](../scripts/review/audit/import_floors.py) exists and accepts 19 crossing edges after the benchmark-to-test edges were removed, failing any new one. Next: the download-to-test edges in the HRX build, then tools to review 5. The `shared`-to-`launchers` and `config`-to-`review` inversions need the helper moved, not just the import. ~1 day
 

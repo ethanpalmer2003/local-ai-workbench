@@ -8,6 +8,7 @@ from scripts.config import project_config as cfg
 LEGACY_SCOPES = {
     "koboldcpp/drama3_kobold_compare.py": "deferred by user; migration pending",
     "koboldcpp/kobold_stack_vram.py": "resource/integration probe",
+    "koboldcpp/kobold_helpers.py": "shared probe helpers; timing values arrive from the runners",
     "llamacpp/hrx/hrx_performance.py": "disabled HRX benchmark, phase import pending",
     "llamacpp/hrx/hrx_tensor_probe.py": "disabled HRX kernel probe",
     "asr/audiocpp_drama3_offload.py": "deferred resource probe",

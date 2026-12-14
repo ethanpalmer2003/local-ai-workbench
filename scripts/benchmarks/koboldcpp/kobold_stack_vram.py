@@ -18,6 +18,7 @@ from typing import Any, NamedTuple
 
 import psutil
 
+from scripts.benchmarks.koboldcpp.kobold_helpers import speech_request
 from scripts.benchmarks.shared import backends, provenance
 from scripts.benchmarks.shared import preflight as preflight_check
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
@@ -33,7 +34,6 @@ from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, get_gpu_memor
 from scripts.shared import consent
 from scripts.shared.http_server import request
 from scripts.shared.resources import summarize_resources, watch_resources
-from scripts.tests.cases.probes.koboldcpp.kobold_audiocpp_modes import speech_request
 
 llm_mode = "kobold"
 SPEECH_TEXT = "Hello there, this is a short voice test."

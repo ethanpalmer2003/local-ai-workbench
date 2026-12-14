@@ -16,6 +16,7 @@ from typing import Any
 
 import requests
 
+from scripts.benchmarks.asr.audiocpp_runtime import BUILDS, SERVER_BACKENDS, provenance, wait_for_health
 from scripts.benchmarks.shared import provenance as shared_provenance
 from scripts.benchmarks.shared.vram import process_evidence, snapshot_dict
 from scripts.config import project_config as project_cfg
@@ -73,28 +74,8 @@ PROFILES = {
 }
 PORTS = {"vulkan": 18881, "rocm-release": 18884}
 ROCM_RUNTIME_DIRS = {"rocm-release": project_cfg.ROCM_SDK_BIN_DIR}
-BUILDS = {
-    "vulkan": project_cfg.AUDIOCPP_VULKAN_BIN_DIR / "audiocpp_server.exe",
-    "rocm-release": project_cfg.AUDIOCPP_ROCM_BIN_DIR / "audiocpp_server.exe",
-}
-SERVER_BACKENDS = {"vulkan": "vulkan", "rocm-release": "hip"}
 BUILD_COMMITS = {"vulkan": "50749561"}
 BUILD_RELEASES = {"vulkan": "v0.9.2-drama3-base-small"}
-
-
-def provenance(name: str) -> dict[str, Any]:
-    exe = BUILDS[name]
-    directory = exe.parent
-    marker = directory / ".release_published_at"
-    asset = directory / ".release_asset"
-    build = directory / "BUILD.json"
-    return {
-        "exe": str(exe),
-        "exe_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
-        "release_published_at": marker.read_text().strip() if marker.is_file() else None,
-        "asset": asset.read_text().strip() if asset.is_file() else None,
-        "build": json.loads(build.read_text(encoding="utf-8")) if build.is_file() else None,
-    }
 
 
 def loader_checks(profile: TtsProfile, backends: list[str]) -> int:
@@ -138,18 +119,6 @@ def loader_checks(profile: TtsProfile, backends: list[str]) -> int:
     )
     print(f"[INFO] Report: {run.artifacts / 'report.md'}", flush=True)
     return 0 if passed else 1
-
-
-def health(port: int) -> bool:
-    from scripts.shared.wait import http_ready
-
-    return http_ready(f"http://127.0.0.1:{port}/health")
-
-
-def wait_for_health(port: int, process: subprocess.Popen[bytes], timeout_s: float = 90) -> None:
-    from scripts.shared.wait import wait_ready
-
-    wait_ready(lambda: health(port), timeout_s, label=f"AudioCpp on port {port}", process=process, interval=0.5)
 
 
 def make_config(backend: str, path: Path, profile: TtsProfile = PROFILES["breeze2"]) -> None:

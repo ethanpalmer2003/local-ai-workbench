@@ -1,67 +1,24 @@
 """Matched SSE/raw-PCM measurements. Starts only missing audio services when requested."""
 
 import argparse
-import base64
 import hashlib
 import json
 import statistics
 import time
 import wave
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 import requests
 
+from scripts.benchmarks.shared.audio_reader import AudioReader
 from scripts.benchmarks.shared.backends import backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.launchers import launcher_config as cfg
 from scripts.shared.service_identity import audio_identity
 from scripts.tests.cases.probes.audiocpp.audiocpp_streaming import buffer_metrics
 from scripts.tests.shared.paths import CasePaths
-
-
-@dataclass
-class AudioReader:
-    transport: str
-    rate: int
-    pending: bytes = b""
-    pcm: bytearray = field(default_factory=bytearray)
-    complete: bool = False
-
-    def feed(self, chunk: bytes) -> int:
-        before = len(self.pcm) // 2 * 2
-        if self.transport == "audio":
-            self.pcm.extend(chunk)
-            return len(self.pcm) // 2 * 2 - before
-        self.pending += chunk
-        while b"\n" in self.pending:
-            line, self.pending = self.pending.split(b"\n", 1)
-            self.event(line)
-        return len(self.pcm) // 2 * 2 - before
-
-    def event(self, line: bytes) -> None:
-        if not line.startswith(b"data:"):
-            return
-        data = line[5:].strip()
-        if data == b"[DONE]":
-            self.complete = True
-            return
-        event = json.loads(data)
-        if event.get("error") or event.get("type") == "error":
-            raise RuntimeError(event)
-        if event.get("type") == "speech.audio.delta":
-            self.pcm.extend(base64.b64decode(event["audio"], validate=True))
-
-    def finish(self) -> None:
-        if self.transport == "sse" and self.pending.strip():
-            self.event(self.pending)
-        if self.transport == "sse" and not self.complete:
-            raise RuntimeError("SSE stream missing completion marker")
-        if not self.pcm or len(self.pcm) % 2:
-            raise RuntimeError("Empty audio or incomplete PCM sample")
-        if self.pcm[:4] == b"RIFF":
-            raise RuntimeError("Expected headerless PCM; server returned WAV")
 
 
 def measure(transport: str, text: str, seed: int, timeout: float, path: Path) -> dict[str, Any]:

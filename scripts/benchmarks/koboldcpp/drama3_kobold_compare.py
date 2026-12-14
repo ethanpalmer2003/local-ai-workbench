@@ -12,6 +12,7 @@ from typing import Any
 import psutil
 
 from scripts.benchmarks.asr import audiocpp_drama3_offload as drama3_offload
+from scripts.benchmarks.koboldcpp.kobold_helpers import kobold_reply, split_text
 from scripts.benchmarks.shared import backends
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
@@ -26,7 +27,6 @@ from scripts.launchers.runtime.gpu_memory import (
     get_gpu_memory_snapshot,
 )
 from scripts.shared import consent
-from scripts.tests.cases.probes.koboldcpp.kobold_audiocpp_modes import kobold_reply, split_text
 
 
 def process_ram(pid: int | None) -> dict[str, float] | None:
