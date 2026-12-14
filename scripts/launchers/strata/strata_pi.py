@@ -18,8 +18,8 @@ from scripts.config.strata import connections as strata_connections
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp_coding import prepare_pi_env
 from scripts.launchers.runtime import gpu_selection
-from scripts.shared.backend_readiness import ready_url
 from scripts.shared.execution_context import execution_context
+from scripts.shared.processes import ready_url
 
 LOG_DIR = project_cfg.component("strata").logs_dir
 

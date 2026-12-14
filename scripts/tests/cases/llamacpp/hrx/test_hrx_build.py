@@ -142,7 +142,7 @@ class HrxBuildTests(unittest.TestCase):
             with (
                 patch.dict(build_hrx.cfg.LLAMACPP_BUILDS, {"hrx": SimpleNamespace(bin_dir=runtime)}),
                 patch.object(build_hrx.prepare_hrx, "CHECKPOINT_POINTER", root / "latest.json"),
-                patch.object(build_hrx.readiness, "llama_server_running", return_value=False),
+                patch.object(build_hrx.processes, "llama_server_running", return_value=False),
                 patch.object(hrx_update_validation, "verify_candidate_evidence", return_value=checks),
                 patch.object(hrx_update_validation, "record_sources"),
                 patch.object(build_hrx, "run_step", side_effect=RuntimeError("installed validation failed")),

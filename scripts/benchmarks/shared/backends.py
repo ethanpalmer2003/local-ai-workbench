@@ -16,8 +16,8 @@ from scripts.launchers import launch_util
 from scripts.launchers.audiocpp import audiocpp_proxy
 from scripts.launchers.koboldcpp import external_llm, kobold
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
-from scripts.shared.backend_readiness import ready_url
 from scripts.shared.execution_context import require_native_execution
+from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready
 
 NATIVE_BACKENDS = {"kobold": "koboldcpp", "image": "sdcpp", "audio": "audiocpp"}

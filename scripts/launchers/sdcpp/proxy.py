@@ -10,7 +10,7 @@ from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartC
 from scripts.launchers.proxy_util import run_json_proxy
 from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.shared.backend_readiness import ready_url
+from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready
 
 TRANSFORM_PATHS = frozenset({"/v1/images/generations"})

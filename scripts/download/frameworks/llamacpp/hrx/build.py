@@ -24,7 +24,6 @@ from scripts.download.frameworks.llamacpp.hrx import fixes
 from scripts.download.frameworks.llamacpp.hrx import prepare as prepare_hrx
 from scripts.download.frameworks.llamacpp.hrx import validation as hrx_update_validation
 from scripts.download.frameworks.update_shared import Asset, download_asset
-from scripts.shared import backend_readiness as readiness
 from scripts.shared import processes
 
 HRX_ROOT = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
@@ -427,7 +426,7 @@ def main() -> None:
         parser.error("--merge requires rebuilding; omit --validate-only")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
-    if readiness.llama_server_running():
+    if processes.llama_server_running():
         raise RuntimeError("A configured llama-server is running; stop or confirm session safety before proceeding")
     run_dir = (
         args.run_dir.resolve()

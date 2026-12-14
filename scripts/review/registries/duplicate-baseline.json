@@ -41,7 +41,7 @@
   "scripts/launchers/asr/llamacpp/qwen3_asr.py|scripts/launchers/asr/shared/resident_backend.py": 1,
   "scripts/launchers/asr/shared/resident_backend.py|scripts/launchers/asr/shared/resident_profiles.py": 1,
   "scripts/launchers/audiocpp/tts_proxy.py|scripts/launchers/proxy_util.py": 1,
-  "scripts/launchers/coding_agent/coding_clients.py": 1,
+  "scripts/launchers/coding_clients.py": 1,
   "scripts/launchers/llamacpp/server_args.py|scripts/review/registries/jscpd_report.py": 1,
   "scripts/launchers/llamacpp/server_args.py|scripts/tools/reporting/default_stack.py": 1,
   "scripts/launchers/runtime/gpu_memory.py": 1,

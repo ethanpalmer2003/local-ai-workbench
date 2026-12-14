@@ -36,16 +36,16 @@ class BackendSessions(unittest.TestCase):
     def test_shared_image_readiness_uses_models_route(self):
         from scripts.config import launcher_config
         from scripts.launchers import launch_util
-        from scripts.shared import backend_readiness
+        from scripts.shared import processes
 
         expected = f"http://127.0.0.1:{launcher_config.SDCPP_SERVICE.port}/v1/models"
-        self.assertEqual(backend_readiness.ready_url("sdcpp", launcher_config.SDCPP_SERVICE.port), expected)
+        self.assertEqual(processes.ready_url("sdcpp", launcher_config.SDCPP_SERVICE.port), expected)
         with patch.object(wait.requests, "get", return_value=answer(200)) as get:
             self.assertTrue(launch_util.backend_running(launcher_config.SDCPP_SERVICE.port))
         self.assertEqual(get.call_args.args[0], expected)
         with patch.object(wait.requests, "get", return_value=answer(200)) as get:
             self.assertTrue(launch_util.backend_running(18889, backend="sdcpp"))
-        self.assertEqual(get.call_args.args[0], backend_readiness.ready_url("sdcpp", 18889))
+        self.assertEqual(get.call_args.args[0], processes.ready_url("sdcpp", 18889))
 
     def setUp(self):
         self.enterContext(patch.object(backends, "require_native_execution", return_value={}))

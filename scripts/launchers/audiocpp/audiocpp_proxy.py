@@ -13,7 +13,7 @@ from scripts.launchers.audiocpp.tts_proxy import is_streaming_request, run_tts_j
 from scripts.launchers.launch_util import prepare_service_port, print_settings, trigger_preload
 from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
-from scripts.shared.backend_readiness import ready_url
+from scripts.shared.processes import ready_url
 
 Payload = dict[str, object]
 

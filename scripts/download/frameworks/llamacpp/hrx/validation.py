@@ -14,7 +14,7 @@ from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.framework_catalog import hrx_tools
-from scripts.shared import backend_readiness as readiness
+from scripts.shared import processes
 
 # Retained CPU/native golden captures for the fixed Swift model/prompt used by these probes.
 REFERENCE = project_cfg.TEST_OUTPUT_DIR / "probes/hrx_performance/inconclusive/20261010-fusion-routing"
@@ -77,7 +77,7 @@ def build_operator_probe(paths: RunPaths) -> Path:
 
 
 def validate_candidate(paths: RunPaths) -> None:
-    if readiness.llama_server_running() or any(readiness.backend_running(port) for port in (9950, 9951)):
+    if processes.llama_server_running() or any(processes.backend_running(port) for port in (9950, 9951)):
         raise RuntimeError("A llama-server/probe port is occupied; confirm session safety before validation")
     candidate = paths.temp / "bin"
     operator = build_operator_probe(paths)
@@ -183,7 +183,7 @@ def verify_candidate_evidence(paths: RunPaths) -> dict[str, Any]:
     speeds = verify_generation(result, baseline)
     hashes = json.loads((paths.artifacts / "candidate-binaries.json").read_text(encoding="utf-8"))
     _verify_binaries(hashes, paths, result)
-    if readiness.llama_server_running() or any(readiness.backend_running(port) for port in (9950, 9951)):
+    if processes.llama_server_running() or any(processes.backend_running(port) for port in (9950, 9951)):
         raise RuntimeError("Probe server cleanup is incomplete")
     checks = {
         "performance_run": str(run),
@@ -230,7 +230,7 @@ def verify_installed_runtime(paths: RunPaths) -> dict[str, Any]:
                 or installed["hashes"].get(name) != expected
             ):
                 raise RuntimeError(f"Installed binary differs from validated candidate: {name}")
-    if readiness.llama_server_running() or any(readiness.backend_running(port) for port in (9950, 9951)):
+    if processes.llama_server_running() or any(processes.backend_running(port) for port in (9950, 9951)):
         raise RuntimeError("Probe server cleanup is incomplete")
     record = {
         "runtime": str(runtime),

@@ -25,7 +25,7 @@ from scripts.launchers.koboldcpp import kobold_lite
 from scripts.launchers.proxy_util import run_json_proxy
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.shared.backend_readiness import ready_url
+from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready
 
 IMAGE_REQUESTS = frozenset(
