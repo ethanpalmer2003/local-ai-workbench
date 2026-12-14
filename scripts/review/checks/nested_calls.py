@@ -10,8 +10,8 @@ resolve to functions defined or imported here.
 import ast
 
 from scripts.config import project_config as project_cfg
-from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.sources import check_targets
 from scripts.shared.tables import render_table
 
 # wrappers every Python codebase nests idiomatically, so they never count toward a chain

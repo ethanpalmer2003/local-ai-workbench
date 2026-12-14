@@ -13,8 +13,8 @@ import ast
 import re
 from pathlib import Path
 
-from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.sources import check_targets
 from scripts.shared.paths import display_path
 from scripts.shared.section_output import emit_findings
 
