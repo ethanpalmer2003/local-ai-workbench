@@ -14,7 +14,7 @@ STAGES = ("asr", "tts", "llm", "image", "video")
 # Combination names encode residency per stage. Stages listed before the on_demand marker load
 #   now. Stages listed after it stay unloaded until first use. Unlisted stages unload. A leading
 #   language_ picks the multilingual defaults. Every other combination uses the plain defaults.
-_TOKENS = {"asr": "asr", "tts": "tts", "llm": "llm", "image": "image", "video": "video", "comfyui": "video"}
+_TOKENS = {"asr": "asr", "tts": "tts", "llm": "llm", "image": "image", "video": "video"}
 
 _MULTILINGUAL_PICKS = {
     "asr": DEFAULT_MULTILINGUAL_ASR.value,
@@ -67,8 +67,6 @@ def _available(runtime, stages):
 def change(runtime, body, sessions):
     """Apply one load/unload action to a stage or all stages, then answer the lifecycle snapshot."""
     stage, action = body.get("stage"), body.get("action")
-    if stage == "comfyui":
-        stage = "video"
     if stage not in (*STAGES, "all") or action not in ("load", "unload"):
         raise ValueError("Choose an ASR, TTS, LLM, image or video stage and load/unload action")
     stages = ("asr", "tts", "llm", "image") if stage == "all" else (stage,)
