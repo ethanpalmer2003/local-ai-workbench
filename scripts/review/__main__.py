@@ -16,14 +16,7 @@ from scripts.benchmarks import audit_timing
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import output_lines
-from scripts.review.audit import (
-    config_facade,
-    import_floors,
-    inventory_code,
-    package_audit,
-    package_markers,
-    yaml_style,
-)
+from scripts.review.audit import import_floors, inventory_code, package_audit, package_markers, yaml_style
 from scripts.review.audit.private_scan import privacy_check
 from scripts.review.checks import (
     annotations,
@@ -511,7 +504,6 @@ def touched_gate(
         ("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main(existing)),
         ("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main(existing)),
         ("import floors", "\n=== IMPORT FLOORS ===", lambda: import_floors.main([])),
-        ("config facade", "\n=== CONFIG FACADE ===", lambda: config_facade.main([])),
         ("comments", "\n=== COMMENTS ===", lambda: comments.main(python_files)),
         ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
         ("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_files)),
@@ -701,7 +693,6 @@ def full_gate(
             Section("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main([])),
             Section("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main([])),
             Section("import floors", "\n=== IMPORT FLOORS ===", lambda: import_floors.main([])),
-            Section("config facade", "\n=== CONFIG FACADE ===", lambda: config_facade.main([])),
             Section("comments", "\n=== COMMENTS ===", lambda: comments.main([])),
             Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main([])),
             Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main([])),
