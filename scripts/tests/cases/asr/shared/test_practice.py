@@ -173,7 +173,7 @@ class PracticeTests(unittest.TestCase):
         entry = {"outputs": {"23": {"images": [{"filename": "clip.mp4", "subfolder": "", "type": "output"}]}}}
         self.assertEqual(comfyui_generation._output_file(entry, "videos")["filename"], "clip.mp4")
 
-    def test_the_comfyui_service_joins_the_lifecycle_only_when_supplied(self):
+    def test_the_video_service_joins_the_lifecycle_only_when_supplied(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
         from scripts.launchers.asr.shared.practice_selection import Selection
 
@@ -184,14 +184,14 @@ class PracticeTests(unittest.TestCase):
         runtime.start_comfyui = None
         with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
             plain = runtime.build()
-        self.assertNotIn("comfyui", plain.groups)
+        self.assertNotIn("video", plain.groups)
         runtime.start_comfyui = Mock()
         with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
             with_comfyui = runtime.build()
-        self.assertEqual(with_comfyui.groups["comfyui"], "comfyui")
-        self.assertIsNotNone(runtime.comfyui_url())
+        self.assertEqual(with_comfyui.groups["video"], "video")
+        self.assertIsNotNone(runtime.video_url())
         runtime.start_comfyui = None
-        self.assertIsNone(runtime.comfyui_url())
+        self.assertIsNone(runtime.video_url())
 
     def test_supplied_image_service_joins_the_lifecycle_unloaded(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
@@ -327,7 +327,7 @@ class PracticeTests(unittest.TestCase):
 
         runtime, sessions = Mock(), Mock()
         speech_stages.apply_combination(runtime, "llm_image", sessions)
-        self.assertEqual([call.args[0] for call in runtime.lifecycle.release.call_args_list], ["asr", "tts", "comfyui"])
+        self.assertEqual([call.args[0] for call in runtime.lifecycle.release.call_args_list], ["asr", "tts", "video"])
         self.assertEqual([call.args[0] for call in runtime.load.call_args_list], ["llm", "image"])
         sessions.reset.assert_called_once_with(runtime.controls.engine)
         self.assertEqual(
@@ -346,10 +346,14 @@ class PracticeTests(unittest.TestCase):
             speech_stages.combination_picks("llm_image"),
             {"asr": cfg.DEFAULT_ASR.value, "tts": cfg.DEFAULT_TTS, "llm": cfg.DEFAULT_LLM},
         )
+        self.assertEqual(
+            speech_stages.combination_picks("video"),
+            {"asr": cfg.DEFAULT_ASR.value, "tts": cfg.DEFAULT_TTS, "llm": cfg.DEFAULT_LLM},
+        )
         demand_runtime, demand_sessions = Mock(), Mock()
         speech_stages.apply_combination(demand_runtime, "llm_tts_on_demand_image", demand_sessions)
         self.assertEqual(
-            [call.args[0] for call in demand_runtime.lifecycle.release.call_args_list], ["asr", "image", "comfyui"]
+            [call.args[0] for call in demand_runtime.lifecycle.release.call_args_list], ["asr", "image", "video"]
         )
         self.assertEqual([call.args[0] for call in demand_runtime.load.call_args_list], ["tts", "llm"])
         with self.assertRaisesRegex(ValueError, "Unknown combination"):
@@ -359,8 +363,8 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.lifecycle_http import change
 
         runtime, sessions = Mock(), Mock()
-        change("/workspace/lifecycle", {"stage": "comfyui", "action": "load"}, runtime, sessions)
-        runtime.load.assert_called_once_with("comfyui")
+        change("/workspace/lifecycle", {"stage": "video", "action": "load"}, runtime, sessions)
+        runtime.load.assert_called_once_with("video")
 
     def test_practice_and_tests_have_one_html_without_duplicate_controls(self):
         from html.parser import HTMLParser

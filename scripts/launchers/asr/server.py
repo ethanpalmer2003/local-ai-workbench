@@ -106,15 +106,15 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         )
 
     def _generate(self) -> bool:
-        url = self.runtime.comfyui_url() if hasattr(self.runtime, "comfyui_url") else None
+        url = self.runtime.video_url() if hasattr(self.runtime, "video_url") else None
         if not url:
-            send_json_error(self, 503, "ComfyUI generation is not part of this workspace", "service_start_error")
+            send_json_error(self, 503, "Video generation is not part of this workspace", "service_start_error")
             return True
         try:
             body = json.loads(read_request_body(self))
             if not isinstance(body, dict):
                 raise ValueError("Generation request must be a JSON object")
-            with self.runtime.lifecycle.use("comfyui", "request"):
+            with self.runtime.lifecycle.use("video", "request"):
                 value = comfyui_generation.generate(url, body, project_cfg.OUTPUT_DIR)
         except ValueError as error:
             send_json_error(self, 400, str(error), "invalid_request_error")

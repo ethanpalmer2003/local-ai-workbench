@@ -113,9 +113,9 @@ class PracticeRuntime:
             models["image"] = cfg.SDCPP_SERVICE.model
         start_comfyui = getattr(self, "start_comfyui", None)
         if start_comfyui is not None:
-            services["comfyui"] = Service(start_comfyui)
-            groups["comfyui"] = "comfyui"
-            models["comfyui"] = default_video_model()
+            services["video"] = Service(start_comfyui)
+            groups["video"] = "video"
+            models["video"] = default_video_model()
         return ServiceLifecycle(services, groups, self.save, models)
 
     def stage_for(self, method, path):
@@ -141,7 +141,7 @@ class PracticeRuntime:
             raise ValueError("TTS is disabled by --no-tts")
         self.lifecycle.ensure(stage)
 
-    def comfyui_url(self):
+    def video_url(self):
         if getattr(self, "start_comfyui", None) is None:
             return None
         return f"http://127.0.0.1:{cfg.COMFYUI_PORT}"

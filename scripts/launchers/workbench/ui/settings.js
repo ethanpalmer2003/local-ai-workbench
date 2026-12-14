@@ -115,6 +115,7 @@ const COMBINATIONS = [
   'llm_tts_on_demand_image',
   'llm_on_demand_tts',
   'llm_on_demand_image',
+  'video',
 ];
 
 async function combinationAction(name) {
@@ -183,9 +184,9 @@ function renderSettings(catalog, lifecycle, services) {
     }),
     stageSection({
       title: 'Video',
-      state: stageState(lifecycle, 'comfyui'),
-      control: el('p', { class: 'muted', text: modelText(models.comfyui, 'ComfyUI') }),
-      buttons: loadButtons('comfyui'),
+      state: stageState(lifecycle, 'video'),
+      control: el('p', { class: 'muted', text: modelText(models.video, 'ComfyUI') }),
+      buttons: loadButtons('video'),
     }),
   );
 
