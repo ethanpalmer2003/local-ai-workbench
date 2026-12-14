@@ -16,6 +16,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as agent_clients
 from scripts.launchers.llamacpp.llamacpp_coding import prepare_pi_env
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.runtime.backend_readiness import ready_url
@@ -62,8 +63,8 @@ def _config_entries(file: Path, data: dict[str, Any]) -> list[tuple[Path, dict[s
 
 
 def saved_connections(config_path: Path | None = None) -> list[StrataConnection]:
-    if config_path is None and cfg.STRATA_SERVICE.config_path.is_file():
-        config_path = cfg.STRATA_SERVICE.config_path
+    if config_path is None and agent_clients.STRATA_SERVICE.config_path.is_file():
+        config_path = agent_clients.STRATA_SERVICE.config_path
     local_roots = {Path.home() / "AppData" / "Local"}
     if os.environ.get("LOCALAPPDATA"):
         local_roots.add(Path(os.environ["LOCALAPPDATA"]))
@@ -73,7 +74,7 @@ def saved_connections(config_path: Path | None = None) -> list[StrataConnection]
         else [
             *sorted((Path.home() / ".strata" / "data" / "native-instances").glob("*.json")),
             *(
-                local / "Strata" / "install" / f"strata-{cfg.STRATA_SERVICE.model}.json"
+                local / "Strata" / "install" / f"strata-{agent_clients.STRATA_SERVICE.model}.json"
                 for local in sorted(local_roots)
             ),
         ]
@@ -89,14 +90,14 @@ def saved_connections(config_path: Path | None = None) -> list[StrataConnection]
             aliases = entry.get("aliases") or []
             if (
                 not config_path
-                and cfg.STRATA_SERVICE.model not in aliases
-                and entry.get("model_name") != cfg.STRATA_SERVICE.model_name
+                and agent_clients.STRATA_SERVICE.model not in aliases
+                and entry.get("model_name") != agent_clients.STRATA_SERVICE.model_name
             ):
                 continue
             entry.setdefault("api_key", LOCAL_API_KEY)
             key = os.environ.get("STRATA_API_KEY") or entry.get("api_key") or LOCAL_API_KEY
             connections.append(
-                StrataConnection(entry_path, entry, int(entry.get("port") or cfg.STRATA_SERVICE.port), key)
+                StrataConnection(entry_path, entry, int(entry.get("port") or agent_clients.STRATA_SERVICE.port), key)
             )
     if not connections:
         raise FileNotFoundError("No saved Strata model configuration. Prepare the model in Strata or pass --config.")
@@ -190,12 +191,12 @@ def prepare_backend(connection: StrataConnection) -> StrataConnection:
         raise ValueError("Strata config contains MCP servers. Use --config with a backend-only native config.")
     key = os.environ.get("STRATA_API_KEY") or LOCAL_API_KEY
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    return StrataConnection(connection.config_path, connection.config, cfg.STRATA_SERVICE.port, key)
+    return StrataConnection(connection.config_path, connection.config, agent_clients.STRATA_SERVICE.port, key)
 
 
 def start_backend(connection: StrataConnection, log_file: Path | None = None) -> subprocess.Popen[Any]:
 
-    control = cfg.STRATA_SERVICE.control_dir
+    control = agent_clients.STRATA_SERVICE.control_dir
     python = control / "python" / project_cfg.exe_name("python")
     if not python.is_file():
         raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
@@ -238,7 +239,7 @@ def start_backend(connection: StrataConnection, log_file: Path | None = None) ->
 
 
 def wait_for_model(connection: StrataConnection, process: subprocess.Popen[Any]) -> dict[str, Any]:
-    deadline = time.monotonic() + cfg.STRATA_SERVICE.startup_timeout_s
+    deadline = time.monotonic() + agent_clients.STRATA_SERVICE.startup_timeout_s
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"Strata exited with code {process.returncode}; see {LOG_DIR / 'pi-server.log'}")
@@ -250,7 +251,7 @@ def wait_for_model(connection: StrataConnection, process: subprocess.Popen[Any])
 
 
 def pi_command(connection: StrataConnection, model: dict[str, Any]) -> list[str]:
-    path = cfg.PI_CLIENT.agent_dir / "models.json"
+    path = agent_clients.PI_CLIENT.agent_dir / "models.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     context = int(model.get("meta", {}).get("n_ctx") or contexts.QUICK)
     inputs = model.get("architecture", {}).get("input_modalities", ["text"])
@@ -272,9 +273,9 @@ def pi_command(connection: StrataConnection, model: dict[str, Any]) -> list[str]
     }
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return [
-        cfg.PI_CLIENT.runtime_cmd,
-        str(cfg.PI_CLIENT.entry),
-        *cfg.PI_CLIENT.cli_args,
+        agent_clients.PI_CLIENT.runtime_cmd,
+        str(agent_clients.PI_CLIENT.entry),
+        *agent_clients.PI_CLIENT.cli_args,
         "--provider",
         "strata",
         "--model",
@@ -299,15 +300,20 @@ def main(argv: list[str] | None = None) -> None:
     connection, model = running_connection(connections, args.context)
     if connection is None:
         connection = next(
-            (saved for saved in connections if saved.config.get("model_name") == cfg.STRATA_SERVICE.model_name), None
+            (
+                saved
+                for saved in connections
+                if saved.config.get("model_name") == agent_clients.STRATA_SERVICE.model_name
+            ),
+            None,
         ) or max(connections, key=lambda saved: saved.config_path.stat().st_mtime_ns)
     process = None
     try:
         if model is None:
             if args.no_start:
                 raise RuntimeError("Strata is not ready. Load the model in Strata or omit --no-start.")
-            if launch_util.backend_running(cfg.STRATA_SERVICE.port):
-                raise RuntimeError(f"Port {cfg.STRATA_SERVICE.port} is occupied; no process was stopped.")
+            if launch_util.backend_running(agent_clients.STRATA_SERVICE.port):
+                raise RuntimeError(f"Port {agent_clients.STRATA_SERVICE.port} is occupied; no process was stopped.")
             connection = prepare_backend(connection)
             print(f"[strata_pi] Starting backend; log: {LOG_DIR / 'pi-server.log'}", flush=True)
             process = start_backend(connection)

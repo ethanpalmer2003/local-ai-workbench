@@ -11,7 +11,7 @@ import { commandText } from './shell_command.js';
 //   registries/ mixes checks with reports, so those check modules name explicitly, as does the one
 //   check module at the top level. policies.test.js ties this pattern to the entry_points census,
 //   so a check module anywhere else fails there until named
-const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.checks\.\w+|\.audit\.(?:import_floors|inventory_code|package_audit|package_markers|private_scan|yaml_style)|\.(?:output_lines|commit_privacy)|\.registries\.(?:hardcoded_paths|taxonomies))?|tests\.run|tests\.validate)(?![\w.])/;
+const FULL_RUN = /(?<![\w.-])scripts\.(?:review(?:\.checks\.\w+|\.audit\.(?:config_facade|import_floors|inventory_code|package_audit|package_markers|private_scan|yaml_style)|\.(?:output_lines|commit_privacy)|\.registries\.(?:hardcoded_paths|taxonomies))?|tests\.run|tests\.validate)(?![\w.])/;
 const FULL_BATCH = /\b(?:check_repo|test_full)\.bat\b/i;
 // - the same hook-only modules named as imports: a temp script importing one duplicates the hook
 //   the command-text pattern above cannot see, so scratch writes and runs are content-checked too

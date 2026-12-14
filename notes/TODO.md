@@ -28,7 +28,7 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Deferred, low priority: give the deep-scan rule an operating-system backstop. The profile guard binds only harnesses that load it, so another harness can still walk `data/` and `frameworks/`. Options are an ACL denying the agent process read access there, or one allowing only named subpaths, each proved in a fresh shell as the agent user. [Deep scan guard](../harness/policies/deep_scan.js). ~2 h plus the decision
 
-- [ ] Collapse the `cfg` re-export facade: [launcher_config](../scripts/launchers/launcher_config.py) re-exports 110 names so callers keep using `cfg.NAME`, down from 138 after 28 unused ones were dropped. Move callers to the owning modules and re-export only what launchers genuinely share. ~half day
+- [ ] Collapse the `cfg` re-export facade: [launcher_config](../scripts/launchers/launcher_config.py) re-exports 102 names so callers keep using `cfg.NAME`, down from 138. Coding-agent client settings now come from their owner, and [the facade audit](../scripts/review/audit/config_facade.py) fails any unused re-export. Move the remaining callers to their owners next. ~half day
 
 - [ ] Pay down the import-floor baseline: [the check](../scripts/review/audit/import_floors.py) exists and accepts 23 crossing edges measured 2026-12-14, failing any new one. Move the offenders next, worst first: download to launchers 17, tools to review 5, benchmarks to tests 4. The `shared`-to-`launchers` and `config`-to-`review` inversions are the ones that need the helper moved, not just the import. ~1 day
 

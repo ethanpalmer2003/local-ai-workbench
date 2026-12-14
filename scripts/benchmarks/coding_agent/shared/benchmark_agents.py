@@ -27,6 +27,7 @@ from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as agent_settings
 from scripts.launchers.coding_agent import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime.execution_context import require_native_execution
@@ -107,8 +108,8 @@ def client_command(
 
 
 def isolated_client(
-    source: cfg.SharedStartupRequestCodingClientSettings, state_dir: Path
-) -> cfg.SharedStartupRequestCodingClientSettings:
+    source: agent_settings.SharedStartupRequestCodingClientSettings, state_dir: Path
+) -> agent_settings.SharedStartupRequestCodingClientSettings:
     state_dir.mkdir(parents=True, exist_ok=True)
     for name in ("settings.json", "keybindings.json", "skills", "extensions"):
         original = source.agent_dir / name
@@ -187,7 +188,7 @@ def run_task(
     else:
         cmd, env = client_command(client, conf, state_dir=folder / "agent-state", pi_extensions=pi_extensions)
     if client == "pi" and not pi_extensions:
-        for extension in cfg.PI_CLIENT.extensions:
+        for extension in agent_settings.PI_CLIENT.extensions:
             cmd.extend(["--extension", str(extension)])
     if client == "nanocoder":
         env["NANOCODER_MAX_TURNS"] = str(max_turns)

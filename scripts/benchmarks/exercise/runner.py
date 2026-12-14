@@ -33,6 +33,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 
 GUARD = """
@@ -188,7 +189,7 @@ def run_agent(
     print(f"[INFO] context: {effective}", flush=True)
     endpoint = BenchmarkEndpoint(label, model, base_url, api_key, context_window=effective, max_tokens=max_tokens)
     cmd, env = client_command("pi", llamacpp.LlamaConfig(), endpoint=endpoint, state_dir=state_dir)
-    for extension in cfg.PI_CLIENT.extensions:
+    for extension in coding_clients.PI_CLIENT.extensions:
         target = workspace.home / extension.name
         shutil.copy2(extension, target)
         cmd.extend(["--extension", str(target)])

@@ -12,7 +12,7 @@ from scripts.benchmarks.coding_agent.shared import benchmark_agents as benchmark
 from scripts.benchmarks.coding_agent.shared.benchmark_backends import BenchmarkEndpoint, benchmark_llama_config
 from scripts.benchmarks.coding_agent.shared.benchmark_requests import BenchmarkRelay
 from scripts.benchmarks.coding_agent.shared.framework_tasks import TASKS, CodingTask
-from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
@@ -102,11 +102,11 @@ class BenchmarkMatrixTests(unittest.TestCase):
             package = root / "pi" / "package.json"
             package.parent.mkdir()
             package.write_text('{"version":"test-version"}', encoding="utf-8")
-            client = replace(cfg.PI_CLIENT, entry=package.parent / "dist" / "cli.js")
+            client = replace(coding_clients.PI_CLIENT, entry=package.parent / "dist" / "cli.js")
             result = benchmark.Result(
                 "pi", "proverb", 1, False, 3, 1, False, "workspace", True, 12, backend="strata", model="big-swift"
             )
-            with patch.object(cfg, "PI_CLIENT", client):
+            with patch.object(coding_clients, "PI_CLIENT", client):
                 benchmark.save_results(root, [result], benchmark_llama_config({}))
             data = json.loads((root / "results.json").read_text(encoding="utf-8"))
             self.assertEqual(data["model"], "big-swift")

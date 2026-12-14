@@ -20,6 +20,7 @@ from scripts.launchers.asr.shared.requests import parse
 from scripts.launchers.asr.shared.streaming import live
 from scripts.launchers.asr.shared.streaming.segment_stream import SegmentStream
 from scripts.launchers.audiocpp import asr, asr_qwen3
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.runtime import gpu_selection
 from scripts.tests.cases.probes.asr import practice_smoke
@@ -583,7 +584,7 @@ class PracticeTests(unittest.TestCase):
         for mode in ([], ["--asr"], ["--off"], ["--practice"], ["--cached"], ["--practice", "--cached"]):
             with self.subTest(mode=mode):
                 result = subprocess.run(
-                    [cfg.PI_CLIENT.runtime_cmd, str(Path(__file__).with_name("practice.cjs")), *mode],
+                    [coding_clients.PI_CLIENT.runtime_cmd, str(Path(__file__).with_name("practice.cjs")), *mode],
                     capture_output=True,
                     text=True,
                     timeout=20,

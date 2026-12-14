@@ -25,6 +25,7 @@ from scripts.config.shared import stage_times
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp, audiocpp_proxy
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime.execution_context import require_native_execution
@@ -106,11 +107,11 @@ class LiveFrameworks(unittest.TestCase):
         self.assertEqual(status, 200, body[:1000])
         self.assertIn(llamacpp.LlamaConfig().alias, [entry["id"] for entry in json.loads(body)["data"]])
         # Pi is the coding client this repository starts, tests and updates. The rest are parked
-        env = llamacpp_coding.prepare_pi_env(cfg.PI_CLIENT)
-        self.check_coding_client(cfg.PI_CLIENT, llamacpp_coding.pi_command(llamacpp.LlamaConfig()), env)
+        env = llamacpp_coding.prepare_pi_env(coding_clients.PI_CLIENT)
+        self.check_coding_client(coding_clients.PI_CLIENT, llamacpp_coding.pi_command(llamacpp.LlamaConfig()), env)
 
     def check_coding_client(
-        self, client: cfg.SharedStartupRequestCodingClientSettings, cmd: list[str], env: dict[str, str]
+        self, client: coding_clients.SharedStartupRequestCodingClientSettings, cmd: list[str], env: dict[str, str]
     ):
         sessions = client.agent_dir / "sessions"
         previous_sessions = set(sessions.rglob("*.jsonl"))

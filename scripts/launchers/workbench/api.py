@@ -14,6 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.runtime.backend_readiness import ready_url
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
 from scripts.shared.wait import http_ready
@@ -50,7 +51,7 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         "koboldcpp",
         cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
     ),
-    "strata": ServiceEndpoint("Strata", "coding", cfg.STRATA_SERVICE.port, "strata"),
+    "strata": ServiceEndpoint("Strata", "coding", coding_clients.STRATA_SERVICE.port, "strata"),
 }
 
 

@@ -13,7 +13,7 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 from scripts.shared import consent
 from scripts.shared.http_server import QuietLog
@@ -71,7 +71,7 @@ def main() -> None:
     output = BenchmarkPaths(__file__).new_run()
     bodies: list[dict[str, Any]] = []
     conf = llamacpp.LlamaConfig()
-    model = cfg.STRATA_SERVICE.model_name if args.backend == "strata" else conf.alias
+    model = coding_clients.STRATA_SERVICE.model_name if args.backend == "strata" else conf.alias
 
     class Handler(QuietLog, BaseHTTPRequestHandler):
         def do_GET(self) -> None:

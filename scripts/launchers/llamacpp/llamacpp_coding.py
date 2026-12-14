@@ -9,17 +9,18 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent.pi import packages as pi_packages
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as agent_settings
 from scripts.launchers.coding_agent import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 
 
 def _previous_agent_dir(
-    client: cfg.SharedStartupRequestCodingClientSettings, seed_dir: Path | None, env: dict[str, str]
+    client: agent_settings.SharedStartupRequestCodingClientSettings, seed_dir: Path | None, env: dict[str, str]
 ) -> Path:
     if seed_dir is not None:
         return seed_dir
-    if client is cfg.LITTLECODER_CLIENT and not env.get("PI_CODING_AGENT_DIR"):
-        return cfg.PI_CLIENT.agent_dir
+    if client is agent_settings.LITTLECODER_CLIENT and not env.get("PI_CODING_AGENT_DIR"):
+        return agent_settings.PI_CLIENT.agent_dir
     return Path(env.get("PI_CODING_AGENT_DIR") or Path.home() / ".pi" / "agent").expanduser()
 
 
@@ -42,14 +43,14 @@ def _seed_state(previous_dir: Path, agent_dir: Path) -> None:
                 shutil.copy2(source, target)
 
 
-def _install_extensions(agent_dir: Path, client: cfg.SharedStartupRequestCodingClientSettings) -> None:
+def _install_extensions(agent_dir: Path, client: agent_settings.SharedStartupRequestCodingClientSettings) -> None:
     extension_dir = agent_dir / "extensions"
     extension_dir.mkdir(exist_ok=True)
     for source in client.extensions:
         shutil.copy2(source, extension_dir / source.name)
 
 
-def _merge_settings(agent_dir: Path, client: cfg.SharedStartupRequestCodingClientSettings) -> None:
+def _merge_settings(agent_dir: Path, client: agent_settings.SharedStartupRequestCodingClientSettings) -> None:
     settings_path = agent_dir / "settings.json"
     settings = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.exists() else {}
     settings["packages"] = [
@@ -78,11 +79,11 @@ def _probe_writes(agent_dir: Path, sessions_dir: Path) -> None:
 
 
 def _export_env(
-    client: cfg.SharedStartupRequestCodingClientSettings, agent_dir: Path, env: dict[str, str]
+    client: agent_settings.SharedStartupRequestCodingClientSettings, agent_dir: Path, env: dict[str, str]
 ) -> dict[str, str]:
     env["PI_CODING_AGENT_DIR"] = str(agent_dir)
     env.update(pi_packages.environment(client.packages, env))
-    if client is cfg.LITTLECODER_CLIENT:
+    if client is agent_settings.LITTLECODER_CLIENT:
         env["LITTLE_CODER_MODELS_FILE"] = str(agent_dir / "models.json")
     cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
     env["TEMP"] = str(cfg.LAUNCH.temp_dir)
@@ -103,9 +104,9 @@ def _export_env(
 
 
 def prepare_pi_env(
-    client: cfg.SharedStartupRequestCodingClientSettings | None = None, seed_dir: Path | None = None
+    client: agent_settings.SharedStartupRequestCodingClientSettings | None = None, seed_dir: Path | None = None
 ) -> dict[str, str]:
-    client = cfg.PI_CLIENT if client is None else client
+    client = agent_settings.PI_CLIENT if client is None else client
     env = os.environ.copy()
     previous_dir = _previous_agent_dir(client, seed_dir, env)
     agent_dir = client.agent_dir
@@ -124,10 +125,10 @@ def prepare_pi_env(
 
 
 def pi_command(
-    conf: llamacpp.LlamaConfig, client: cfg.SharedStartupRequestCodingClientSettings | None = None
+    conf: llamacpp.LlamaConfig, client: agent_settings.SharedStartupRequestCodingClientSettings | None = None
 ) -> list[str]:
     # single-model server uses the compatible API, rather than Pi's router provider
-    client = cfg.PI_CLIENT if client is None else client
+    client = agent_settings.PI_CLIENT if client is None else client
     models_path = client.agent_dir / "models.json"
     models = json.loads(models_path.read_text(encoding="utf-8")) if models_path.exists() else {}
     models.setdefault("providers", {})["llamacpp"] = coding_clients.model_provider(conf)
@@ -156,10 +157,10 @@ def main(default_client: str = "pi"):
         return
 
     client = {
-        "little-coder": cfg.LITTLECODER_CLIENT,
-        "ohmypi": cfg.OHMYPI_CLIENT,
-        "nanocoder": cfg.NANOCODER_CLIENT,
-    }.get(args.client, cfg.PI_CLIENT)
+        "little-coder": agent_settings.LITTLECODER_CLIENT,
+        "ohmypi": agent_settings.OHMYPI_CLIENT,
+        "nanocoder": agent_settings.NANOCODER_CLIENT,
+    }.get(args.client, agent_settings.PI_CLIENT)
     cmd = None
     if args.client == "ohmypi":
         cmd, env = coding_clients.prepare_ohmypi(conf)

@@ -7,6 +7,7 @@ import yaml
 
 from scripts.config.shared import contexts
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 
 
@@ -35,10 +36,10 @@ def prepare_ohmypi(
     conf: llamacpp.LlamaConfig,
     provider: dict[str, Any] | None = None,
     provider_name: str = "llamacpp",
-    client: cfg.SharedStartupRequestCodingClientSettings | None = None,
+    client: coding_clients.SharedStartupRequestCodingClientSettings | None = None,
 ) -> tuple[list[str], dict[str, str]]:
 
-    client = cfg.OHMYPI_CLIENT if client is None else client
+    client = coding_clients.OHMYPI_CLIENT if client is None else client
     client.agent_dir.mkdir(parents=True, exist_ok=True)
     models_path = client.agent_dir / "models.yml"
     models = yaml.safe_load(models_path.read_text(encoding="utf-8")) if models_path.exists() else {}
@@ -62,9 +63,9 @@ def prepare_nanocoder(
     conf: llamacpp.LlamaConfig,
     provider: dict[str, Any] | None = None,
     provider_name: str = "llamacpp",
-    client: cfg.SharedStartupRequestCodingClientSettings | None = None,
+    client: coding_clients.SharedStartupRequestCodingClientSettings | None = None,
 ) -> tuple[list[str], dict[str, str]]:
-    client = cfg.NANOCODER_CLIENT if client is None else client
+    client = coding_clients.NANOCODER_CLIENT if client is None else client
     client.agent_dir.mkdir(parents=True, exist_ok=True)
     provider = model_provider(conf) if provider is None else provider
     env = os.environ.copy()

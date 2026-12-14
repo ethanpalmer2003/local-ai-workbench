@@ -7,6 +7,7 @@ from unittest.mock import patch
 from scripts.config.models import api as models
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import practice_models
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import chat_models
 
 
@@ -50,7 +51,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual(cfg.ASR_SERVICE.engine, cfg.DEFAULT_ASR)
         self.assertEqual(cfg.DEFAULT_ASR, cfg.DEFAULT_MULTILINGUAL_ASR)
         self.assertEqual(cfg.SDCPP_SERVICE.model, cfg.DEFAULT_IMAGEGEN)
-        self.assertEqual(cfg.STRATA_SERVICE.model_name, cfg.DEFAULT_CODING_AGENT_MODEL)
+        self.assertEqual(coding_clients.STRATA_SERVICE.model_name, coding_clients.DEFAULT_CODING_AGENT_MODEL)
         self.assertTrue(cfg.default_video_model().startswith("ltx-2.5"))
 
     def test_derived_defaults_read_the_profile_rather_than_each_other(self):

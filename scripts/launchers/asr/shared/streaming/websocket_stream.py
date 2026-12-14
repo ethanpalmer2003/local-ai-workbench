@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.services.process import stop_owned
 
@@ -30,7 +30,10 @@ class WebSocketBridge:
         self.stderr = self.log.open("wb")
         worker = Path(__file__).parents[2] / "shared/websocket_worker.mjs"
         self.process = subprocess.Popen(
-            [cfg.PI_CLIENT.runtime_cmd, str(worker)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr
+            [coding_clients.PI_CLIENT.runtime_cmd, str(worker)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=self.stderr,
         )
         launch_util.assign_process_to_job(self.process.pid)
         self.reader = threading.Thread(target=self._read, daemon=True)

@@ -13,7 +13,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as launcher_cfg
+from scripts.launchers.coding_agent import clients as agent_settings
 from scripts.review.section_output import emit_findings
 from scripts.shared.progress import progress
 from scripts.shared.tables import render_table
@@ -68,7 +68,7 @@ def references(name: str) -> tuple[Path, ...]:
 
 def app_mtp(control: Path | None = None) -> dict[str, Any]:
     """The app's own MTP constants, read from its module so an app update moves them with it."""
-    control = control or launcher_cfg.STRATA_SERVICE.control_dir
+    control = control or agent_settings.STRATA_SERVICE.control_dir
     python = control / "python" / project_cfg.exe_name("python")
     if not python.is_file():
         raise FileNotFoundError(f"Strata's bundled Python was not found: {python}")
@@ -222,7 +222,7 @@ def command_refresh(name: str, revision: str, apply: bool) -> int:
         print(f"[FAIL] No model folder holds the source shards of {name}; nothing to refresh.")
         return 1
     facts = app_mtp()
-    control = launcher_cfg.STRATA_SERVICE.control_dir
+    control = agent_settings.STRATA_SERVICE.control_dir
     runtime = str(facts["runtime"])
     target = str(facts["revision"]) if revision == "pinned" else revision
     if target == "latest":
@@ -245,7 +245,7 @@ def command_refresh(name: str, revision: str, apply: bool) -> int:
     if not apply:
         print(f"\n[NEXT] --apply rebuilds {old['path']}, trashes current")
         return 0
-    if launch_util.backend_running(launcher_cfg.STRATA_SERVICE.port):
+    if launch_util.backend_running(agent_settings.STRATA_SERVICE.port):
         print("\n[FAIL] A Strata backend is running; stop it before replacing its drafter.")
         return 1
     print()

@@ -10,7 +10,7 @@ from unittest.mock import patch
 from scripts.config.coding_agent.pi import packages
 from scripts.download.frameworks import framework_catalog as update_config
 from scripts.download.frameworks.coding_agent.pi import packages as manager
-from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.tests.shared.paths import CasePaths
 
@@ -89,15 +89,15 @@ class PiPackageTests(unittest.TestCase):
 
     def test_normal_pi_launcher_has_the_manifest_flags(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            with patch.object(cfg.PI_CLIENT, "agent_dir", Path(folder)):
+            with patch.object(coding_clients.PI_CLIENT, "agent_dir", Path(folder)):
                 command = llamacpp_coding.pi_command(llamacpp.LlamaConfig())
             for argument in packages.cli_args():
                 self.assertIn(argument, command)
-            environment = packages.environment(cfg.PI_CLIENT.packages, {"PATH": "original"})
+            environment = packages.environment(coding_clients.PI_CLIENT.packages, {"PATH": "original"})
             self.assertEqual(environment["PI_LENS_NO_CONTEXT_INJECTION"], "1")
 
     def test_lens_configuration_is_an_editable_file(self):
-        environment = packages.environment(cfg.PI_CLIENT.packages, {})
+        environment = packages.environment(coding_clients.PI_CLIENT.packages, {})
         path = Path(environment["PI_LENS_CONFIG_PATH"])
         self.assertTrue(path.is_relative_to(packages.project_cfg.CONFIG_DIR))
         self.assertEqual(

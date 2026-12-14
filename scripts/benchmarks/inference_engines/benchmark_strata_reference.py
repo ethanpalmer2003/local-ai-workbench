@@ -13,7 +13,7 @@ from scripts.benchmarks.shared import preflight as preflight_check
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.strata import strata_pi
 from scripts.shared import consent
@@ -55,7 +55,7 @@ def prepare(source: strata_pi.StrataConnection, arm: RunPaths) -> strata_pi.Stra
     data: dict[str, Any] = {
         **source.config,
         "host": "127.0.0.1",
-        "port": cfg.STRATA_SERVICE.port,
+        "port": coding_clients.STRATA_SERVICE.port,
         "open_browser": False,
         "log": str(arm.logs / "engine.log"),
         "reasoning_effort": "none",
@@ -66,11 +66,11 @@ def prepare(source: strata_pi.StrataConnection, arm: RunPaths) -> strata_pi.Stra
     data["api_key"] = secret = secrets.token_hex(32)
     path = arm.temp / "server.json"
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    return strata_pi.StrataConnection(path, data, cfg.STRATA_SERVICE.port, secret)
+    return strata_pi.StrataConnection(path, data, coding_clients.STRATA_SERVICE.port, secret)
 
 
 def run_arm(label: str, source: strata_pi.StrataConnection, arm: RunPaths, args: argparse.Namespace) -> dict[str, Any]:
-    launch_util.kill_processes_on_ports(cfg.STRATA_SERVICE.port)
+    launch_util.kill_processes_on_ports(coding_clients.STRATA_SERVICE.port)
     # the driver frees the previous engine's VRAM asynchronously. Starting at once loses the expert cache
     time.sleep(8)
     connection = prepare(source, arm)
@@ -148,7 +148,7 @@ def run_arm(label: str, source: strata_pi.StrataConnection, arm: RunPaths, args:
         result["total_seconds"] = time.perf_counter() - started
         if process.poll() is None:
             launch_util.kill_process_tree(process.pid)
-        launch_util.sweep_escaped_children(cfg.STRATA_SERVICE.port, process_started)
+        launch_util.sweep_escaped_children(coding_clients.STRATA_SERVICE.port, process_started)
         process.wait(timeout=20)
         (arm.artifacts / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
@@ -164,13 +164,13 @@ def main() -> None:
     parser.add_argument("--startup-timeout", type=float, default=300)
     args = parser.parse_args()
     context = require_native_execution("Strata reference benchmark")
-    configs = args.strata_config or [cfg.STRATA_SERVICE.config_path]
+    configs = args.strata_config or [coding_clients.STRATA_SERVICE.config_path]
     output = BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {output.root}", flush=True)
     results = []
     inputs = {str(path): path for path in configs}
     preflight_check.require_paths(inputs)
-    preflight_check.require_free_ports({"strata": cfg.STRATA_SERVICE.port})
+    preflight_check.require_free_ports({"strata": coding_clients.STRATA_SERVICE.port})
     preflight_check.announce("strata reference harness")
     for index, path in enumerate(configs):
         arm = RunPaths(output.root / f"arm-{index}")

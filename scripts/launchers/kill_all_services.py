@@ -12,6 +12,7 @@ import psutil
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.runtime.execution_context import execution_context
 from scripts.shared import consent
 
@@ -70,14 +71,19 @@ def agent_roots() -> list[Path]:
         project_cfg.component("llamacpp").framework_dir,
         project_cfg.component("strata").framework_dir,
     ]
-    for client in (cfg.PI_CLIENT, cfg.LITTLECODER_CLIENT, cfg.OHMYPI_CLIENT, cfg.NANOCODER_CLIENT):
+    for client in (
+        coding_clients.PI_CLIENT,
+        coding_clients.LITTLECODER_CLIENT,
+        coding_clients.OHMYPI_CLIENT,
+        coding_clients.NANOCODER_CLIENT,
+    ):
         roots.extend((client.entry, client.agent_dir))
-    roots.extend((cfg.DEEPSEEK_CLIENT.exe, cfg.DEEPSEEK_CLIENT.home))
+    roots.extend((coding_clients.DEEPSEEK_CLIENT.exe, coding_clients.DEEPSEEK_CLIENT.home))
     return [root.resolve() for root in roots]
 
 
 def agent_ports() -> set[int]:
-    return {cfg.LLAMACPP_SERVICE.port, cfg.LLAMACPP_SERVICE.internal_port, cfg.STRATA_SERVICE.port}
+    return {cfg.LLAMACPP_SERVICE.port, cfg.LLAMACPP_SERVICE.internal_port, coding_clients.STRATA_SERVICE.port}
 
 
 def is_agent_process(info: Mapping[str, object], roots: list[Path]) -> bool:
@@ -99,10 +105,9 @@ def is_agent_process(info: Mapping[str, object], roots: list[Path]) -> bool:
     return False
 
 
-def configured_ports() -> list[int]:
-    """Collect configured service ports, including nested launcher dictionaries."""
-    ports = set(EXTRA_SERVICE_PORTS)
-    for name, value in vars(cfg).items():
+def _collect_ports(module: object, ports: set[int]) -> None:
+    """Add every port a settings module names, at the top level or inside a settings record."""
+    for name, value in vars(module).items():
         if not name.isupper():
             continue
         if is_dataclass(value):
@@ -116,6 +121,13 @@ def configured_ports() -> list[int]:
                     ports.add(number)
         elif name.endswith("_PORT") and type(value) is int and 0 < value < 65536:
             ports.add(value)
+
+
+def configured_ports() -> list[int]:
+    """Collect configured service ports from the launcher config and the coding-agent settings."""
+    ports = set(EXTRA_SERVICE_PORTS)
+    for module in (cfg, coding_clients):
+        _collect_ports(module, ports)
     return sorted(ports)
 
 

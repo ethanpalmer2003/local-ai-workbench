@@ -116,7 +116,7 @@ class LauncherBehaviors(unittest.TestCase):
         ports = shutdown.agent_ports()
         self.assertIn(shutdown.cfg.LLAMACPP_SERVICE.port, ports)
         self.assertIn(shutdown.cfg.LLAMACPP_SERVICE.internal_port, ports)
-        self.assertIn(shutdown.cfg.STRATA_SERVICE.port, ports)
+        self.assertIn(shutdown.coding_clients.STRATA_SERVICE.port, ports)
         agents = (
             {
                 "name": "node.exe",

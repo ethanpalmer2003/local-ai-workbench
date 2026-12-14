@@ -8,6 +8,7 @@ from unittest.mock import patch
 from scripts.benchmarks.coding_agent.shared import benchmark_agents as benchmark
 from scripts.benchmarks.coding_agent.shared.framework_tasks import TASKS
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as agent_settings
 from scripts.launchers.coding_agent import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.shared.timing import timed
@@ -45,9 +46,12 @@ class FrameworkClients(unittest.TestCase):
     def test_provider_and_state_isolation(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            omp = replace(cfg.OHMYPI_CLIENT, agent_dir=root / "omp" / "agent")
-            nano = replace(cfg.NANOCODER_CLIENT, agent_dir=root / "nano")
-            with patch.object(cfg, "OHMYPI_CLIENT", omp), patch.object(cfg, "NANOCODER_CLIENT", nano):
+            omp = replace(agent_settings.OHMYPI_CLIENT, agent_dir=root / "omp" / "agent")
+            nano = replace(agent_settings.NANOCODER_CLIENT, agent_dir=root / "nano")
+            with (
+                patch.object(agent_settings, "OHMYPI_CLIENT", omp),
+                patch.object(agent_settings, "NANOCODER_CLIENT", nano),
+            ):
                 conf = llamacpp.LlamaConfig(port=54321)
                 cmd, env = coding_clients.prepare_ohmypi(conf)
                 self.assertEqual(cmd[0], str(omp.entry))

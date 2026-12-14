@@ -18,6 +18,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.strata import strata_pi
 from scripts.shared.http_server import request
@@ -87,7 +88,7 @@ def preflight(conf: llamacpp.LlamaConfig, backends: list[str], config_path: Path
         if "strata" in backends:
             raise
         connections = []
-    free_ports(sorted({cfg.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
+    free_ports(sorted({coding_clients.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
 
 
 @contextlib.contextmanager
@@ -132,7 +133,7 @@ def strata_config(
     data: dict[str, Any] = {
         **source.config,
         "host": "127.0.0.1",
-        "port": cfg.STRATA_SERVICE.port,
+        "port": coding_clients.STRATA_SERVICE.port,
         "open_browser": False,
         "log": str(output.logs / "strata-engine.log"),
         "api_key": source.api_key,
@@ -153,7 +154,7 @@ def strata_config(
         data["reasoning_effort"] = conf.ini_overrides["reasoning-effort"]
     path = output.temp / "strata-server.json"
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    return strata_pi.StrataConnection(path, data, cfg.STRATA_SERVICE.port, source.api_key)
+    return strata_pi.StrataConnection(path, data, coding_clients.STRATA_SERVICE.port, source.api_key)
 
 
 @contextlib.contextmanager
@@ -162,12 +163,12 @@ def strata_endpoint(
 ) -> Iterator[BenchmarkEndpoint]:
 
     connections = strata_pi.saved_connections(config_path)
-    free_ports(sorted({cfg.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
+    free_ports(sorted({coding_clients.STRATA_SERVICE.port, *(item.port for item in connections)}), "Strata backend")
     source = max(connections, key=lambda item: item.config_path.stat().st_mtime_ns)
     source.api_key = secrets.token_hex(32)
     connection = strata_config(source, output, conf)
     # Runtime paths are scoped to this run. Normal Pi/Strata launcher state is not rewritten.
-    control = cfg.STRATA_SERVICE.control_dir
+    control = coding_clients.STRATA_SERVICE.control_dir
     command = [
         str(control / "python" / project_cfg.exe_name("python")),
         str(control / "serve" / "server.py"),

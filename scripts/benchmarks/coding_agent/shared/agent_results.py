@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 
 ResultMetadata = dict[str, Any]
@@ -128,12 +129,12 @@ class SummaryPayload(TypedDict):
     results: list[ResultRow]
 
 
-def client_sources() -> dict[str, cfg.SharedStartupRequestCodingClientSettings]:
+def client_sources() -> dict[str, coding_clients.SharedStartupRequestCodingClientSettings]:
     return {
-        "pi": cfg.PI_CLIENT,
-        "littlecoder": cfg.LITTLECODER_CLIENT,
-        "ohmypi": cfg.OHMYPI_CLIENT,
-        "nanocoder": cfg.NANOCODER_CLIENT,
+        "pi": coding_clients.PI_CLIENT,
+        "littlecoder": coding_clients.LITTLECODER_CLIENT,
+        "ohmypi": coding_clients.OHMYPI_CLIENT,
+        "nanocoder": coding_clients.NANOCODER_CLIENT,
     }
 
 

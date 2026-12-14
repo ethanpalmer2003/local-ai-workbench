@@ -35,15 +35,21 @@ class StrataPiTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             source = (
-                root / "AppData" / "Local" / "Strata" / "install" / f"strata-{strata_pi.cfg.STRATA_SERVICE.model}.json"
+                root
+                / "AppData"
+                / "Local"
+                / "Strata"
+                / "install"
+                / f"strata-{strata_pi.agent_clients.STRATA_SERVICE.model}.json"
             )
             source.parent.mkdir(parents=True)
             source.write_text(
-                json.dumps({"model_name": strata_pi.cfg.STRATA_SERVICE.model_name, "port": 8080}), encoding="utf-8"
+                json.dumps({"model_name": strata_pi.agent_clients.STRATA_SERVICE.model_name, "port": 8080}),
+                encoding="utf-8",
             )
             with (
                 patch.object(strata_pi.Path, "home", return_value=root),
-                patch.object(strata_pi.cfg.STRATA_SERVICE, "config_path", root / "missing.json"),
+                patch.object(strata_pi.agent_clients.STRATA_SERVICE, "config_path", root / "missing.json"),
                 patch.dict(strata_pi.os.environ, {"LOCALAPPDATA": str(root / "sandbox-local")}),
             ):
                 saved = strata_pi.saved_connections()
@@ -53,7 +59,7 @@ class StrataPiTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "server.json"
             path.write_text(json.dumps({"model_name": "swift", "port": 18501}), encoding="utf-8")
-            with patch.object(strata_pi.cfg.STRATA_SERVICE, "config_path", path):
+            with patch.object(strata_pi.agent_clients.STRATA_SERVICE, "config_path", path):
                 saved = strata_pi.saved_connections()
             self.assertEqual([entry.config_path for entry in saved], [path])
 
@@ -122,7 +128,7 @@ class StrataPiTests(unittest.TestCase):
             root = Path(folder)
             path = root / "models.json"
             path.write_text(json.dumps({"providers": {"llamacpp": {"apiKey": "noop"}}}), encoding="utf-8")
-            with patch.object(strata_pi.cfg.PI_CLIENT, "agent_dir", root):
+            with patch.object(strata_pi.agent_clients.PI_CLIENT, "agent_dir", root):
                 command = strata_pi.pi_command(connection(), MODEL)
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIn("llamacpp", data["providers"])
@@ -147,7 +153,7 @@ class StrataPiTests(unittest.TestCase):
             self.assertEqual(ready.config_path, saved.config_path)
             self.assertEqual(ready.config, saved.config)
             self.assertEqual(ready.api_key, "test-env-key")
-            self.assertEqual(ready.port, strata_pi.cfg.STRATA_SERVICE.port)
+            self.assertEqual(ready.port, strata_pi.agent_clients.STRATA_SERVICE.port)
             self.assertEqual(saved.config_path.read_bytes(), original)
             self.assertEqual(list((root / "logs").iterdir()), [])
 

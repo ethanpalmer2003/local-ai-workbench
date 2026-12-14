@@ -10,6 +10,7 @@ from scripts.config.shared import speech_delivery
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared import delivery, practice_models
 from scripts.launchers.asr.shared.streaming import live
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
 
@@ -87,7 +88,7 @@ class DeliveryTests(unittest.TestCase):
     @fixture_processes()
     def test_browser_delivery_negotiation(self):
         result = subprocess.run(
-            [cfg.PI_CLIENT.runtime_cmd, str(Path(__file__).with_name("delivery.cjs"))],
+            [coding_clients.PI_CLIENT.runtime_cmd, str(Path(__file__).with_name("delivery.cjs"))],
             capture_output=True,
             text=True,
             timeout=20,

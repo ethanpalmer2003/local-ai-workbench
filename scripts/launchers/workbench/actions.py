@@ -14,6 +14,7 @@ from scripts.launchers.asr.server import DispatchServer, make_handler
 from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.asr.shared import workspace as speech_workspace
 from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import language_practice
 from scripts.launchers.runtime.execution_context import execution_context
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
@@ -171,7 +172,7 @@ def practice_lifecycle() -> dict[str, Any]:
     payload: dict[str, Any] = (
         cast(dict[str, Any], _practice_runtime.snapshot()) if _practice_runtime is not None else {"loaded": False}
     )
-    payload["coding_model"] = cfg.DEFAULT_CODING_AGENT_MODEL
+    payload["coding_model"] = coding_clients.DEFAULT_CODING_AGENT_MODEL
     return payload
 
 

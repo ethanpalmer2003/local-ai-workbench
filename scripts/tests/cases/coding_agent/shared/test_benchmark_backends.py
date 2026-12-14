@@ -10,7 +10,7 @@ from unittest.mock import patch
 from scripts.benchmarks.coding_agent.shared import benchmark_backends as backends
 from scripts.benchmarks.coding_agent.shared.benchmark_agents import client_command
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.strata.strata_pi import StrataConnection
 from scripts.tests.shared.paths import CasePaths, RunPaths
@@ -29,7 +29,7 @@ class BenchmarkBackendsTests(unittest.TestCase):
             source.mkdir()
             original = '{"packages":["npm:unrelated-extension"],"defaultTools":["+codemode"]}'
             (source / "settings.json").write_text(original)
-            with patch.object(cfg, "PI_CLIENT", replace(cfg.PI_CLIENT, agent_dir=source)):
+            with patch.object(coding_clients, "PI_CLIENT", replace(coding_clients.PI_CLIENT, agent_dir=source)):
                 for backend in ("llamacpp", "strata"):
                     endpoint = backends.BenchmarkEndpoint(backend, "swift", "http://127.0.0.1:19999/v1", "noop")
                     state = root / backend
@@ -75,7 +75,9 @@ class BenchmarkBackendsTests(unittest.TestCase):
                 patch.object(backends.strata_pi, "saved_connections", return_value=[source]),
             ):
                 backends.preflight(conf, ["strata", "llamacpp"], None)
-        self.assertEqual({call.args[0] for call in stop.call_args_list}, {conf.port, cfg.STRATA_SERVICE.port, 18501})
+        self.assertEqual(
+            {call.args[0] for call in stop.call_args_list}, {conf.port, coding_clients.STRATA_SERVICE.port, 18501}
+        )
 
     def test_context_override_reaches_final_llama_command(self):
         conf = benchmark_config()
@@ -88,14 +90,14 @@ class BenchmarkBackendsTests(unittest.TestCase):
             root = Path(folder)
             endpoint = backends.BenchmarkEndpoint("strata", "swift", "http://127.0.0.1:19999/v1", "noop")
             clients = {
-                name: replace(getattr(cfg, name.upper() + "_CLIENT"), agent_dir=root / name / "agent")
+                name: replace(getattr(coding_clients, name.upper() + "_CLIENT"), agent_dir=root / name / "agent")
                 for name in ("pi", "littlecoder", "ohmypi", "nanocoder")
             }
             with (
-                patch.object(cfg, "PI_CLIENT", clients["pi"]),
-                patch.object(cfg, "LITTLECODER_CLIENT", clients["littlecoder"]),
-                patch.object(cfg, "OHMYPI_CLIENT", clients["ohmypi"]),
-                patch.object(cfg, "NANOCODER_CLIENT", clients["nanocoder"]),
+                patch.object(coding_clients, "PI_CLIENT", clients["pi"]),
+                patch.object(coding_clients, "LITTLECODER_CLIENT", clients["littlecoder"]),
+                patch.object(coding_clients, "OHMYPI_CLIENT", clients["ohmypi"]),
+                patch.object(coding_clients, "NANOCODER_CLIENT", clients["nanocoder"]),
                 patch.dict("os.environ", {"PI_CODING_AGENT_DIR": str(root / "empty-source")}),
             ):
                 for name in clients:

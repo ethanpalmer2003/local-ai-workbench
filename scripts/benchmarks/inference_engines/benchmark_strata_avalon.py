@@ -30,6 +30,7 @@ from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
 from scripts.launchers.strata import strata_pi
@@ -210,11 +211,11 @@ def measure(
 
 
 def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
-    source = strata_pi.saved_connections(cfg.STRATA_SERVICE.config_path)[0]
+    source = strata_pi.saved_connections(coding_clients.STRATA_SERVICE.config_path)[0]
     data: dict[str, Any] = {
         **source.config,
         "host": "127.0.0.1",
-        "port": cfg.STRATA_SERVICE.port,
+        "port": coding_clients.STRATA_SERVICE.port,
         "open_browser": False,
         "log": str(output.logs / "engine.log"),
         "reasoning_effort": "none",
@@ -233,7 +234,7 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
     data["api_key"] = key
     runtime = output.temp / "strata-server.json"
     runtime.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    connection = strata_pi.StrataConnection(runtime, data, cfg.STRATA_SERVICE.port, key)
+    connection = strata_pi.StrataConnection(runtime, data, coding_clients.STRATA_SERVICE.port, key)
     (output.artifacts / "strata-config.json").write_text(json.dumps(source.config, indent=2) + "\n", encoding="utf-8")
 
     process = strata_pi.start_backend(connection, output.logs / "strata-server.log")
@@ -266,7 +267,7 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
     finally:
         if process.poll() is None:
             launch_util.kill_process_tree(process.pid)
-        launch_util.sweep_escaped_children(cfg.STRATA_SERVICE.port, process_started)
+        launch_util.sweep_escaped_children(coding_clients.STRATA_SERVICE.port, process_started)
         process.wait(timeout=15)
         if result is not None:
             result["prompt_reuse"] = prompt_reuse(output.logs / "engine.log", "strata")
@@ -363,7 +364,7 @@ def main() -> None:
     args = parser.parse_args()
 
     context = require_native_execution("Strata vs Avalon benchmark")
-    selected_ports = {"strata": cfg.STRATA_SERVICE.port, "avalon": cfg.LLAMACPP_SERVICE.port}
+    selected_ports = {"strata": coding_clients.STRATA_SERVICE.port, "avalon": cfg.LLAMACPP_SERVICE.port}
     # A benchmark run owns the host: whatever holds its ports is stopped, not reported.
     for name in args.engines:
         port = selected_ports[name]

@@ -23,6 +23,7 @@ from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, audiocpp_proxy
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.koboldcpp import kobold
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime import gpu_selection
@@ -83,9 +84,15 @@ class DefaultPaths(unittest.TestCase):
 
     def test_llamacpp_coding_default_files(self):
         conf = llamacpp.LlamaConfig()
-        for path in (conf.exe, conf.model, conf.ini_path, cfg.LITTLECODER_CLIENT.entry, cfg.PI_CLIENT.entry):
+        for path in (
+            conf.exe,
+            conf.model,
+            conf.ini_path,
+            coding_clients.LITTLECODER_CLIENT.entry,
+            coding_clients.PI_CLIENT.entry,
+        ):
             self.assertTrue(path.is_file(), str(path))
-        self.assertIsNotNone(shutil.which(cfg.PI_CLIENT.runtime_cmd), "JS runtime missing")
+        self.assertIsNotNone(shutil.which(coding_clients.PI_CLIENT.runtime_cmd), "JS runtime missing")
         self.assertTrue(conf.get_ini(), "default INI is empty or unreadable")
 
     def test_kobold_default_files(self):
@@ -93,7 +100,7 @@ class DefaultPaths(unittest.TestCase):
             self.assertTrue(path.is_file(), str(path))
 
     def test_dsh_default_files(self):
-        for path in (cfg.DEEPSEEK_CLIENT.exe, cfg.DEEPSEEK_CLIENT.patch_path()):
+        for path in (coding_clients.DEEPSEEK_CLIENT.exe, coding_clients.DEEPSEEK_CLIENT.patch_path()):
             self.assertTrue(path.is_file(), str(path))
 
 
@@ -210,20 +217,24 @@ class LaunchCommands(unittest.TestCase):
     def test_pi_default_client_command(self):
         with CasePaths(__file__).temporary_directory() as folder, contextlib.ExitStack() as stack:
             stack.enter_context(
-                patch.object(cfg, "PI_CLIENT", replace(cfg.PI_CLIENT, agent_dir=Path(folder) / "agent"))
+                patch.object(
+                    coding_clients, "PI_CLIENT", replace(coding_clients.PI_CLIENT, agent_dir=Path(folder) / "agent")
+                )
             )
             stack.enter_context(patch.object(llamacpp, "launch", autospec=True))
             run = stack.enter_context(patch.object(llamacpp_coding.subprocess, "run", autospec=True))
             stack.enter_context(patch.object(sys, "argv", ["llamacpp_coding"]))
             llamacpp_coding.main()
             cmd = run.call_args.args[0]
-            self.assertEqual(cmd[:2], [cfg.PI_CLIENT.runtime_cmd, str(cfg.PI_CLIENT.entry)])
+            self.assertEqual(cmd[:2], [coding_clients.PI_CLIENT.runtime_cmd, str(coding_clients.PI_CLIENT.entry)])
             self.assertEqual(cmd[cmd.index("--model") + 1], llamacpp.LlamaConfig().alias)
-            settings = json.loads((cfg.PI_CLIENT.agent_dir / "settings.json").read_text(encoding="utf-8"))
+            settings = json.loads((coding_clients.PI_CLIENT.agent_dir / "settings.json").read_text(encoding="utf-8"))
             self.assertIn("+codemode", settings["defaultTools"])
-            self.assertIn(cfg.PI_CLIENT.packages[0].as_posix(), settings["packages"])
+            self.assertIn(coding_clients.PI_CLIENT.packages[0].as_posix(), settings["packages"])
             self.assertEqual(run.call_args.kwargs["cwd"], project_cfg.BASE_DIR)
-            self.assertEqual(run.call_args.kwargs["env"]["PI_CODING_AGENT_DIR"], str(cfg.PI_CLIENT.agent_dir))
+            self.assertEqual(
+                run.call_args.kwargs["env"]["PI_CODING_AGENT_DIR"], str(coding_clients.PI_CLIENT.agent_dir)
+            )
             self.assertTrue(run.call_args.kwargs["check"])
 
     def test_kobold_native_config_and_cli_launch(self):
@@ -489,7 +500,7 @@ class StateAndReadiness(unittest.TestCase):
             (old / "sessions" / "history.jsonl").write_text("history", encoding="utf-8")
             with (
                 patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(old), "LITTLE_CODER_BASH_ALLOW": "custom-command"}),
-                patch.object(cfg, "PI_CLIENT", replace(cfg.PI_CLIENT, agent_dir=new)),
+                patch.object(coding_clients, "PI_CLIENT", replace(coding_clients.PI_CLIENT, agent_dir=new)),
             ):
                 env = llamacpp_coding.prepare_pi_env()
                 self.assertIn("custom-command", env["LITTLE_CODER_BASH_ALLOW"])
@@ -498,7 +509,7 @@ class StateAndReadiness(unittest.TestCase):
                 llamacpp_coding.prepare_pi_env()
                 self.assertEqual(json.loads((new / "settings.json").read_text())["theme"], "light")
                 self.assertEqual(os.environ["PI_CODING_AGENT_DIR"], str(old))
-                for extension in cfg.PI_CLIENT.extensions:
+                for extension in coding_clients.PI_CLIENT.extensions:
                     self.assertEqual((new / "extensions" / extension.name).read_bytes(), extension.read_bytes())
 
     def test_health_polling_waits_for_real_success(self):

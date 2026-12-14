@@ -21,7 +21,7 @@ from scripts.benchmarks.shared.reporting import print_range_findings, report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import benchmark_ranges
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.strata import strata_pi
 from scripts.shared import consent
@@ -123,7 +123,7 @@ def run_arm(
     data: dict[str, Any] = {
         **source.config,
         "host": "127.0.0.1",
-        "port": cfg.STRATA_SERVICE.port,
+        "port": coding_clients.STRATA_SERVICE.port,
         "open_browser": False,
         "log": str(output.logs / "engine.log"),
         "reasoning_effort": "none",
@@ -136,7 +136,7 @@ def run_arm(
     data["api_key"] = key
     runtime = output.temp / "server.json"
     runtime.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    connection = strata_pi.StrataConnection(runtime, data, cfg.STRATA_SERVICE.port, key)
+    connection = strata_pi.StrataConnection(runtime, data, coding_clients.STRATA_SERVICE.port, key)
     result: dict[str, Any] = {"profile": str(path), "status": "running", "requests": []}
     (output.artifacts / "source-config.json").write_text(json.dumps(source.config, indent=2), encoding="utf-8")
     started = time.perf_counter()
@@ -218,7 +218,10 @@ def main() -> None:
     context = dict(require_native_execution("Strata profile benchmark"))
     if launch_util.llama_server_running():
         raise RuntimeError("An existing llama-server is running; it was not stopped")
-    for port in {cfg.STRATA_SERVICE.port, *(strata_pi.saved_connections(path)[0].port for path in args.profiles)}:
+    for port in {
+        coding_clients.STRATA_SERVICE.port,
+        *(strata_pi.saved_connections(path)[0].port for path in args.profiles),
+    }:
         if listening(port):
             raise RuntimeError(f"Port {port} is occupied; no process was stopped")
     output = BenchmarkPaths(__file__).new_run()

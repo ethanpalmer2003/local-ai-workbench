@@ -17,9 +17,9 @@ from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
-from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.shared.file_cli import environment
 from scripts.launchers.asr.shared.resident_profiles import audio_config, profiles
+from scripts.launchers.coding_agent import clients as coding_clients
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.launchers.shared.services.process import stop_owned
@@ -73,7 +73,7 @@ class Client:
     def start(self):
         self.log = (self.run.logs / "transport.log").open("a", encoding="utf-8")
         self.process = subprocess.Popen(
-            [cfg.PI_CLIENT.runtime_cmd, str(project_cfg.TEST_CASES_DIR / "asr/shared/paced_client.mjs")],
+            [coding_clients.PI_CLIENT.runtime_cmd, str(project_cfg.TEST_CASES_DIR / "asr/shared/paced_client.mjs")],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=self.log,

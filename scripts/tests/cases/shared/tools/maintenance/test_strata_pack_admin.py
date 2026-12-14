@@ -140,7 +140,7 @@ class StrataMtpTests(unittest.TestCase):
             with (
                 patch.object(strata_pack_admin, "app_mtp", return_value=dict(self._FACTS)),
                 patch.object(strata_pack_admin, "model_folder", return_value=folder),
-                patch.object(strata_pack_admin.launcher_cfg, "STRATA_SERVICE", service),
+                patch.object(strata_pack_admin.agent_settings, "STRATA_SERVICE", service),
                 redirect_stdout(io.StringIO()) as output,
             ):
                 self.assertEqual(strata_pack_admin.command_refresh("pack", "pinned", False), 0)
