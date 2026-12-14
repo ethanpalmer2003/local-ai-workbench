@@ -35,14 +35,13 @@ next, tagged `[NEXT]`. Prose findings are report-only until the census reaches z
 like every other shape here.
 """
 
-import argparse
 import ast
 from collections import Counter
 from pathlib import Path
 
 from scripts.review.checks.line_length import sentence_like
 from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_targets
+from scripts.review.sources import check_parser, check_targets
 from scripts.shared.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
@@ -530,8 +529,7 @@ def census(paths: list[Path]) -> Counter[int]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
+    parser = check_parser(__doc__)
     parser.add_argument("--census", action="store_true", help="count prints by content lines instead of checking")
     parser.add_argument(
         "--lists", action="store_true", help="report printed lists that are neither tables nor grouped (report-only)"

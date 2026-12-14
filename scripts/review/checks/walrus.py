@@ -7,13 +7,12 @@ read()` header stays allowed: there the assignment is the whole point of the lin
 `--census` counts the shapes the rule still permits, which is how a decision to widen it starts.
 """
 
-import argparse
 import ast
 from collections import Counter
 from pathlib import Path
 
 from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_targets
+from scripts.review.sources import check_parser, check_targets
 from scripts.shared.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
@@ -73,8 +72,7 @@ def contexts(paths: list[Path]) -> Counter[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
+    parser = check_parser(__doc__)
     parser.add_argument("--census", action="store_true", help="count walruses by shape instead of checking")
     args = parser.parse_args(argv)
     files = check_targets(args.paths, (".py",))

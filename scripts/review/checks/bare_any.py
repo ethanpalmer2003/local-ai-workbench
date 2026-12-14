@@ -5,27 +5,20 @@
 tree is the only exemption and only because fixtures double for arbitrary doubles.
 """
 
-import argparse
 import ast
 from pathlib import Path
 
-from scripts.config import project_config as project_cfg
 from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_targets
+from scripts.review.sources import check_parser, check_targets
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.paths import display_path
 from scripts.shared.tables import render_table
 
 
 def bare_any(path: Path) -> list[tuple[str, int, str]]:
-    """(path, line, signature text) for every parameter or return annotated exactly `Any`.
-
-    a caller can hand in a scratch file, and the report still has to name it
-    """
+    """(path, line, signature text) for every parameter or return annotated exactly `Any`."""
     found = []
-    try:
-        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        relative = path.as_posix()
+    relative = display_path(path)
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
     except SyntaxError:
@@ -52,16 +45,14 @@ def findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     for path in maintained_files() if paths is None else paths:
         if path.suffix != ".py":
             continue
-        if path.relative_to(project_cfg.BASE_DIR).as_posix().startswith("scripts/tests/"):
+        if display_path(path).startswith("scripts/tests/"):
             continue
         found.extend(bare_any(path))
     return found
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
-    args = parser.parse_args(argv)
+    args = check_parser(__doc__).parse_args(argv)
     over = findings(check_targets(args.paths, (".py",)))
     if over:
         print(

@@ -3,7 +3,6 @@
 the check names the patterns it looks for, and the overlay test sets the variables on purpose
 """
 
-import argparse
 import ast
 import json
 import re
@@ -11,7 +10,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import PLACEHOLDER_IMAGE
-from scripts.review.sources import check_targets
+from scripts.review.sources import check_parser, check_targets
 from scripts.shared.file_sets import read_text, tracked_files
 from scripts.shared.section_output import emit_findings
 
@@ -139,9 +138,7 @@ def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[st
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
-    args = parser.parse_args(argv)
+    args = check_parser(__doc__).parse_args(argv)
     found = issues(paths=check_targets(args.paths, (".py", ".json", ".jinja", *TEXT_SUFFIXES)) if args.paths else None)
     emit_findings(found)
     if not found:

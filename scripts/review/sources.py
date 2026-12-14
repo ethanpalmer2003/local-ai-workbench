@@ -1,5 +1,6 @@
 """The files a check reads: maintained Python, Markdown and batch sources."""
 
+import argparse
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -15,3 +16,10 @@ def check_targets(argv: list[str] | None, suffixes: tuple[str, ...]) -> list[Pat
     if argv:
         return [project_cfg.BASE_DIR / path for path in argv]
     return [path for path in maintained_files() if path.suffix in suffixes]
+
+
+def check_parser(description: str) -> argparse.ArgumentParser:
+    """A check parser with the shared positional path arguments."""
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
+    return parser

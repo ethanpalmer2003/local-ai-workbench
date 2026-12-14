@@ -25,17 +25,16 @@ a chain deeper than three subscripts fails on its own, the one signal the flat s
 config modules here are imported by name and read as attributes, so a default naming one freezes it
 """
 
-import argparse
 import ast
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.config import project_config as project_cfg
 from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_targets
+from scripts.review.sources import check_parser, check_targets
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.paths import display_path
 from scripts.shared.tables import render_table
 
 WARN_SCORE = 14
@@ -110,19 +109,28 @@ def annotation_score(node: ast.AST | None) -> Annotation | None:
     return Annotation("", "", 0, pieces + 2 * depth + 2 * union, pieces, depth, union)
 
 
-def annotations_in(path: Path) -> Iterable[Annotation]:
-    """Every parameter and return annotation in one file, scored.
+def _python_sources(paths: list[Path] | None) -> list[Path]:
+    return [path for path in (maintained_files() if paths is None else paths) if path.suffix == ".py"]
+
+
+def _parsed_relative(path: Path, errors: str) -> tuple[ast.Module, str] | None:
+    """Parse one file and name it relative to the repository when possible.
 
     a caller can hand in a scratch file, and the report still has to name it
     """
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        tree = ast.parse(path.read_text(encoding="utf-8", errors=errors))
     except (OSError, SyntaxError, UnicodeDecodeError):
+        return None
+    return tree, display_path(path)
+
+
+def annotations_in(path: Path) -> Iterable[Annotation]:
+    """Every parameter and return annotation in one file, scored."""
+    parsed = _parsed_relative(path, "replace")
+    if parsed is None:
         return
-    try:
-        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        relative = path.as_posix()
+    tree, relative = parsed
     for node in ast.walk(tree):
         if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             continue
@@ -137,18 +145,11 @@ def annotations_in(path: Path) -> Iterable[Annotation]:
 
 
 def alias_annotations(path: Path) -> Iterable[Annotation]:
-    """Module-level type aliases, scored like a signature so a hard type cannot hide behind a name.
-
-    a caller can hand in a scratch file, and the report still has to name it
-    """
-    try:
-        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
-    except (OSError, SyntaxError, UnicodeDecodeError):
+    """Module-level type aliases, scored like a signature so a hard type cannot hide behind a name."""
+    parsed = _parsed_relative(path, "replace")
+    if parsed is None:
         return
-    try:
-        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        relative = path.as_posix()
+    tree, relative = parsed
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             name, value = node.targets[0].id, node.value
@@ -171,7 +172,7 @@ def findings(paths: list[Path] | None = None) -> list[Annotation]:
 
     one function with four heavy parameters is one thing to fix, not four findings
     """
-    sources = [path for path in (maintained_files() if paths is None else paths) if path.suffix == ".py"]
+    sources = _python_sources(paths)
     scored = [
         item
         for path in sources
@@ -189,13 +190,13 @@ def future_imports(paths: list[Path] | None = None) -> list[Path]:
 
     The statement is read as syntax, not as text, so this module and its test can name it.
     """
-    sources = [path for path in (maintained_files() if paths is None else paths) if path.suffix == ".py"]
+    sources = _python_sources(paths)
     stale = []
     for path in sources:
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
-        except (OSError, SyntaxError):
+        parsed = _parsed_relative(path, "ignore")
+        if parsed is None:
             continue
+        tree, _relative = parsed
         imports_future = any(
             isinstance(node, ast.ImportFrom)
             and node.module == "__future__"
@@ -326,11 +327,11 @@ def default_kind(argument: ast.arg, default: ast.expr, function: ast.FunctionDef
 def default_census(paths: list[Path] | None = None) -> Counter[str]:
     """How many defaults of each category the given files hold, which is how the categories stay honest."""
     census: Counter[str] = Counter()
-    for path in [path for path in (maintained_files() if paths is None else paths) if path.suffix == ".py"]:
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
-        except (OSError, SyntaxError):
+    for path in _python_sources(paths):
+        parsed = _parsed_relative(path, "ignore")
+        if parsed is None:
             continue
+        tree, _relative = parsed
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 for argument, default in _parameters(node):
@@ -345,16 +346,11 @@ def unannotated_defaults(paths: list[Path] | None = None) -> list[tuple[str, int
     signatures where only the default states it.
     """
     rows = []
-    sources = [path for path in (maintained_files() if paths is None else paths) if path.suffix == ".py"]
-    for path in sources:
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
-        except (OSError, SyntaxError):
+    for path in _python_sources(paths):
+        parsed = _parsed_relative(path, "ignore")
+        if parsed is None:
             continue
-        try:
-            relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        except ValueError:
-            relative = path.as_posix()
+        tree, relative = parsed
         for node in ast.walk(tree):
             if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 continue
@@ -366,17 +362,12 @@ def unannotated_defaults(paths: list[Path] | None = None) -> list[tuple[str, int
 
 def default_findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     """Repo-relative path, line and reason for every default that is computed when the module loads."""
-    sources = [path for path in (maintained_files() if paths is None else paths) if path.suffix == ".py"]
     found = []
-    for path in sources:
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
-        except (OSError, SyntaxError):
+    for path in _python_sources(paths):
+        parsed = _parsed_relative(path, "ignore")
+        if parsed is None:
             continue
-        try:
-            relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        except ValueError:
-            relative = path.as_posix()
+        tree, relative = parsed
         for node in ast.walk(tree):
             if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 continue
@@ -396,8 +387,7 @@ def default_findings(paths: list[Path] | None = None) -> list[tuple[str, int, st
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")
+    parser = check_parser(__doc__)
     parser.add_argument("--census", action="store_true", help="count defaults by category instead of checking")
     parser.add_argument(
         "--unannotated", action="store_true", help="list defaults beside a parameter that states no type"
@@ -447,11 +437,7 @@ def main(argv: list[str] | None = None) -> int:
     if stale:
         print(
             render_table(
-                [
-                    [path.relative_to(project_cfg.BASE_DIR).as_posix(), "drop the future import"]
-                    for path in stale[:MAX_REPORTED]
-                ],
-                ("file", "finding"),
+                [[display_path(path), "drop the future import"] for path in stale[:MAX_REPORTED]], ("file", "finding")
             )
         )
     defaults = default_findings(targets)
