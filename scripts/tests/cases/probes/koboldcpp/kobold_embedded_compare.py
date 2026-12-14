@@ -277,7 +277,14 @@ def main() -> None:
     context = dict(require_native_execution("Embedded/external image comparison"))
     import psutil
 
-    native_names = {"koboldcpp-nocuda.exe", "koboldcpp.exe", "audiocpp_server.exe", "sd-server.exe", "llama-server.exe"}
+    native_names = {
+        "koboldcpp-nocuda.exe",
+        "koboldcpp.exe",
+        "koboldcpp-launcher.exe",
+        "audiocpp_server.exe",
+        "sd-server.exe",
+        "llama-server.exe",
+    }
     active = [p.info["name"] for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() in native_names]
     if active:
         raise RuntimeError(f"Existing native sessions detected: {active}; no service was stopped")

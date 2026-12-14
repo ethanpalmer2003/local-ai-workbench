@@ -167,7 +167,7 @@ TOOLS = [
     ToolSpec(
         name="koboldcpp",
         repo="LostRuins/koboldcpp",
-        exe=project_cfg.exe_name("koboldcpp-nocuda"),
+        exe=project_cfg.KOBOLDCPP_EXE.name,
         asset_pattern=(r"koboldcpp-nocuda\.exe" if project_cfg.IS_WINDOWS else r"^koboldcpp-linux-x64-nocuda$"),
         release_type=ReleaseType.RELEASE,
         version_regex=r"(\d+\.\d+(?:\.\d+)*)",
@@ -184,6 +184,38 @@ TOOLS = [
         deferred_reason=None if project_cfg.IS_WINDOWS else "the vendor updater is a Windows batch script",
     ),
 ]
+
+
+def install_koboldcpp(asset: shared.Asset, destination: Path, temporary: Path, exe_name: str) -> None:
+    """Unpack KoboldCpp's single-file release once and replace the install with that tree.
+
+    The launcher in the unpacked tree loads Python and its libraries from disk, so starts and
+    version checks no longer extract the archive into a temporary folder.
+    """
+    destination = destination.resolve()
+    destination.relative_to(project_cfg.FRAMEWORKS_DIR.resolve())
+    release = shared.download_asset(asset, temporary)
+    if not project_cfg.IS_WINDOWS:
+        release.chmod(release.stat().st_mode | 0o111)
+    staged = shared.staging_directory(temporary, prefix=destination.name + "-")
+    env = os.environ.copy()
+    env["TEMP"] = env["TMP"] = env["TMPDIR"] = str(temporary)
+    result = subprocess.run(
+        [str(release), "--unpack", str(staged)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+        timeout=600,
+        check=False,
+    )
+    if result.returncode or not (staged / exe_name).is_file() or not (staged / "koboldcpp.py").is_file():
+        tail = (result.stderr or result.stdout or "").strip().splitlines()[-1:]
+        raise shared.UpdateError(f"KoboldCpp unpack failed (exit {result.returncode}): {' '.join(tail) or staged}")
+    if not project_cfg.IS_WINDOWS:
+        (staged / exe_name).chmod(0o755)
+    shared.replace_installation(staged, destination)
 
 
 def process_js_package(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> bool:

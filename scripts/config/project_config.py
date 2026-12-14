@@ -280,8 +280,9 @@ AVALON_MTP_GGUF = AVALON_MODELS_DIR / "mtp" / "mtp-Qwen3.8-Flash-Next-shared-IQ3
 # --- strata (app-managed GGUF weights, served by the Strata engine or Avalon) ---
 STRATA_MODELS_DIR = component("strata").models_dir
 
-# --- koboldcpp (GGUF storage only, no install dir/exe tracked here) ---
+# --- koboldcpp (release unpacked once into its install tree) ---
 KOBOLDCPP_FRAMEWORK_DIR = component("koboldcpp").framework_dir
+KOBOLDCPP_EXE = KOBOLDCPP_FRAMEWORK_DIR / exe_name("koboldcpp-launcher")
 
 # --- llamacpp (LLM inference) ---
 # Build dir selection lives in launcher_config.py (LLAMACPP_BUILDS /

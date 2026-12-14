@@ -48,6 +48,7 @@ def _require_free_sessions() -> None:
     names = {
         "koboldcpp-nocuda.exe",
         "koboldcpp.exe",
+        "koboldcpp-launcher.exe",
         "whisper-server.exe",
         "llama-server.exe",
         "audiocpp_server.exe",

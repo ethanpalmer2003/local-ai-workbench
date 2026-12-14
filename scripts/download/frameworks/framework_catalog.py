@@ -40,6 +40,7 @@ update_shared.POST_INSTALL_PENDING["asr/handy/installer"] = asr_updates.install_
 update_shared.MANAGED_HANDLERS[ReleaseType.NATIVE_BUILD] = asr_updates.process_whisper
 update_shared.MANAGED_HANDLERS[ReleaseType.PYPI] = audiocpp_updates.process_pypi
 update_shared.INSTALLERS["audiocpp/additions/espeak-ng"] = audiocpp_updates.extract_espeak
+update_shared.INSTALLERS["koboldcpp"] = other_updates.install_koboldcpp
 update_shared.RELEASE_INSTALLERS[ReleaseType.SDK] = loom_updates.install_sdk
 update_shared.SOURCE_PATCH_WRITER = llamacpp_updates.snapshot_source_patches
 update_shared.SOURCE_DIRTY_CHECK = llamacpp_updates.source_dirty

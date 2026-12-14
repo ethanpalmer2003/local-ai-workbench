@@ -248,7 +248,15 @@ def main() -> None:
     context = dict(require_native_execution("Whisper embedded/standalone comparison"))
     names = {
         project_cfg.exe_name(name)
-        for name in ("koboldcpp-nocuda", "koboldcpp", "whisper-server", "audiocpp_server", "sd-server", "llama-server")
+        for name in (
+            "koboldcpp-nocuda",
+            "koboldcpp",
+            "koboldcpp-launcher",
+            "whisper-server",
+            "audiocpp_server",
+            "sd-server",
+            "llama-server",
+        )
     }
     active = [
         process.info["name"]
@@ -266,9 +274,9 @@ def main() -> None:
         "execution_context": context,
         "model": str(MODEL),
         "model_sha256": model_hash,
-        "kobold_version": subprocess.check_output(
-            [str(cfg.KOBOLDCPP_SERVICE.exe), "--version"], text=True, timeout=30
-        ).strip(),
+        "kobold_version": subprocess.check_output([str(cfg.KOBOLDCPP_SERVICE.exe), "--version"], text=True, timeout=30)
+        .strip()
+        .splitlines()[-1],
         "standalone_release_published": (STANDALONE / ".release_published_at").read_text().strip(),
         "standalone_asset": (STANDALONE / ".release_asset").read_text().strip(),
         "standalone_upstream_version": "unknown; runtime details retained in logs",

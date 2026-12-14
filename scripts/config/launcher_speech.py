@@ -236,7 +236,7 @@ AUDIOCPP_VAD = AudiocppVadSettings()
 
 @dataclass
 class KoboldcppStartupServiceSettings:
-    exe: Path = project_cfg.KOBOLDCPP_FRAMEWORK_DIR / project_cfg.exe_name("koboldcpp-nocuda")
+    exe: Path = project_cfg.KOBOLDCPP_EXE
     config: Path = project_cfg.component("koboldcpp").config_dir / "kobold_external_stack.kcpps"
     model: str = KOBOLD_CHAT.llm_model
     speech_engine: KoboldcppSpeechStartupEngine = KoboldcppSpeechStartupEngine.CONFIGURED

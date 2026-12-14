@@ -301,7 +301,15 @@ def preflight() -> dict[str, Any]:
         raise RuntimeError("Existing backend detected; no process stopped")
     names = {
         project_cfg.exe_name(name)
-        for name in ("sd-cli", "sd-server", "strata", "audiocpp_server", "koboldcpp", "koboldcpp-nocuda")
+        for name in (
+            "sd-cli",
+            "sd-server",
+            "strata",
+            "audiocpp_server",
+            "koboldcpp",
+            "koboldcpp-nocuda",
+            "koboldcpp-launcher",
+        )
     }
     if any((p.info["name"] or "").lower() in names for p in psutil.process_iter(["name"])):
         raise RuntimeError("Existing native model process detected; no process stopped")

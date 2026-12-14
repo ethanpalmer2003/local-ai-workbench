@@ -551,20 +551,20 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(audio.install_subdir, "")
         self.assertEqual(project_cfg.AUDIOCPP_VULKAN_BIN_DIR, project_cfg.AUDIOCPP_VULKAN_DIR)
 
-    def test_kobold_patch_version_is_preserved(self):
+    def test_kobold_launcher_version_is_read_from_unpacked_tree(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "koboldcpp")
-        result = Mock(stdout="1.122.1\n", stderr="")
+        result = Mock(stdout="Augmenting PYD directory...\n1.122.1\n", stderr="")
         with (
             patch.object(Path, "exists", return_value=True),
             patch.object(updater.subprocess, "run", return_value=result),
         ):
-            self.assertEqual(updater.get_local_version(tool, Path("koboldcpp-nocuda.exe")), "v1.122.1")
+            self.assertEqual(updater.get_local_version(tool, Path(tool.exe)), "v1.122.1")
 
     def test_an_unchanged_exe_reuses_its_cached_version(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "koboldcpp")
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            exe = root / "koboldcpp-nocuda.exe"
+            exe = root / tool.exe
             exe.write_bytes(b"exe")
             with (
                 patch.object(updater, "VERSION_CACHE", root / "versions.json"),

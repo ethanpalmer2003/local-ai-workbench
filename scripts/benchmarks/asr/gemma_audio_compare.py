@@ -165,7 +165,14 @@ def main() -> None:
         raise RuntimeError("Existing llama.cpp session retained; close it before this isolated comparison")
     names = {
         project_cfg.exe_name(name)
-        for name in ("koboldcpp-nocuda", "llama-server", "whisper-server", "audiocpp_server", "sd-server")
+        for name in (
+            "koboldcpp-nocuda",
+            "koboldcpp-launcher",
+            "llama-server",
+            "whisper-server",
+            "audiocpp_server",
+            "sd-server",
+        )
     }
     active = [p.info for p in psutil.process_iter(["pid", "name"]) if (p.info["name"] or "").lower() in names]
     if active or any(launch_util.port_listening(port) for port in (18891, 18892)):

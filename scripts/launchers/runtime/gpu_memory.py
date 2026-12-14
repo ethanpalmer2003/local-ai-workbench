@@ -329,7 +329,7 @@ def _get_windows_processes(pid: int) -> tuple[set[int], dict[int, WindowsProcess
 
 _AI_PROCESS_NAMES = {
     project_cfg.exe_name(name)
-    for name in ("koboldcpp", "koboldcpp-nocuda", "audiocpp_server", "llama-server", "sd-server")
+    for name in ("koboldcpp", "koboldcpp-nocuda", "koboldcpp-launcher", "audiocpp_server", "llama-server", "sd-server")
 }
 
 
