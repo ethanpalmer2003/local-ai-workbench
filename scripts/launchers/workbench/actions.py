@@ -170,7 +170,7 @@ def practice_lifecycle() -> dict[str, Any]:
     payload: dict[str, Any] = (
         cast(dict[str, Any], _practice_runtime.snapshot()) if _practice_runtime is not None else {"loaded": False}
     )
-    payload["coding_model"] = cfg.STRATA_SERVICE.model_name
+    payload["coding_model"] = cfg.DEFAULT_CODING_AGENT_MODEL
     return payload
 
 

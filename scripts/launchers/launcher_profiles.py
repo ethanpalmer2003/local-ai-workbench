@@ -9,7 +9,7 @@ from enum import Enum
 
 from scripts.config import local_overlay
 from scripts.config.models import api as model_cfg
-from scripts.config.models.catalog import SpeechClass
+from scripts.config.models.catalog import SpeechClass, models_for
 
 
 class KoboldcppSpeechStartupEngine(str, Enum):
@@ -110,9 +110,34 @@ KOKORO_MODEL = model_cfg.ModelId.AUDIOCPP_KOKORO_AUDIOCPP_MULTILINGUAL_Q8_0.valu
 PRACTICE_LANGUAGES = ("en", "es", "fr", "ja", "de")
 
 
-# The tracked chat model: the profile falls back to it and it heads the KoboldCpp allowlist, so a
+# The tracked multilingual chat model: the profile falls back to it and it heads the KoboldCpp allowlist, so a
 #   clone with no overlay resolves a model it can download.
-DEFAULT_CHAT_MODEL = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value
+DEFAULT_MULTILINGUAL_LLM = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value
+DEFAULT_CHAT_MODEL = DEFAULT_MULTILINGUAL_LLM
+
+# Named defaults: one value per pick, referenced by every stack and service that needs it, so the
+#   same pick cannot drift between owners. A pick whose weights live only in the local overlay
+#   resolves through its setting here: the public fallback stays downloadable and the overlay wins.
+DEFAULT_MULTILINGUAL_TTS = SUPERTONIC_MODEL
+DEFAULT_MULTILINGUAL_ASR = AsrStartupEngine.COHERE
+DEFAULT_LLM = local_overlay.setting("chat.llm", DEFAULT_MULTILINGUAL_LLM)
+DEFAULT_TTS = local_overlay.setting("chat.tts.model", model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value)
+DEFAULT_ASR = AsrStartupEngine.COHERE
+DEFAULT_IMAGEGEN = "nova3d-q4"
+
+
+def default_video_model() -> str:
+    """Short name of the active ComfyUI video model, for lifecycle reporting."""
+    active = next(
+        (
+            row
+            for row in models_for("video")
+            if row.in_use and row.group == "comfyui" and (row.filename or "").startswith("unet/")
+        ),
+        None,
+    )
+    return active.label.split("/", 1)[-1] if active else "LTX 2.5"
+
 
 # KOBOLD_CHAT: Gemma E4B chat on the tracked catalog. The overlay's `chat.llm` names the heavier
 #   personal weights. Breeze voice-design TTS goes through the AudioCpp proxy, and there is no
@@ -126,8 +151,8 @@ KOBOLD_CHAT = SpeechWorkflowDefaults(
     profile="llm_tts",
     framework="koboldcpp",
     asr_engine=None,
-    llm_model=local_overlay.setting("chat.llm", DEFAULT_CHAT_MODEL),
-    tts_model=local_overlay.setting("chat.tts.model", model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value),
+    llm_model=DEFAULT_LLM,
+    tts_model=DEFAULT_TTS,
     tts_voice=_CHAT_TTS_VOICE,
     image=_CHAT_IMAGE if _CHAT_IMAGE in IMAGE_MODES else "off",
 )
@@ -138,9 +163,9 @@ _PRACTICE_IMAGE: str = local_overlay.setting("practice.image", "on-demand")
 LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
     profile="llm_tts_asr",
     framework="llamacpp",
-    asr_engine=AsrStartupEngine.COHERE,
-    llm_model=model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value,
-    tts_model=SUPERTONIC_MODEL,
+    asr_engine=DEFAULT_MULTILINGUAL_ASR,
+    llm_model=DEFAULT_MULTILINGUAL_LLM,
+    tts_model=DEFAULT_MULTILINGUAL_TTS,
     tts_voice="F1",
     image=_PRACTICE_IMAGE if _PRACTICE_IMAGE in IMAGE_MODES else "on-demand",
 )

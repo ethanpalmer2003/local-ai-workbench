@@ -11,6 +11,7 @@ from scripts.config.models import api as model_cfg
 from scripts.config.shared import contexts
 from scripts.launchers.launcher_base import LLAMACPP_BUILDS, SDCPP_MODELS, GenericStartupServiceSettings, ServiceMode
 from scripts.launchers.launcher_profiles import (
+    DEFAULT_ASR,
     DEFAULT_CHAT_MODEL,
     KOBOLD_CHAT,
     KOKORO_MODEL,
@@ -66,7 +67,7 @@ class SharedTtsStreamingRequestSettings:
 class SharedAsrStartupServiceSettings:
     # Transcription gateway default: AudioCpp Cohere Transcribe 2.0 resident, measured 2026-12-09
     #   ahead of Qwen3-ASR resident medians on the same clips in every language.
-    engine: AsrStartupEngine = AsrStartupEngine.COHERE
+    engine: AsrStartupEngine = DEFAULT_ASR
     host: str = "127.0.0.1"
     port: int = 8895
 

@@ -2,6 +2,7 @@
 
 from scripts.launchers.coding_agent.clients import (
     DEEPSEEK_CLIENT,
+    DEFAULT_CODING_AGENT_MODEL,
     LITTLECODER_CLIENT,
     NANOCODER_CLIENT,
     OHMYPI_CLIENT,
@@ -52,7 +53,14 @@ from scripts.launchers.launcher_base import (
 )
 from scripts.launchers.launcher_profiles import (
     AUDIOCPP_ASR_ENGINES,
+    DEFAULT_ASR,
     DEFAULT_CHAT_MODEL,
+    DEFAULT_IMAGEGEN,
+    DEFAULT_LLM,
+    DEFAULT_MULTILINGUAL_ASR,
+    DEFAULT_MULTILINGUAL_LLM,
+    DEFAULT_MULTILINGUAL_TTS,
+    DEFAULT_TTS,
     IMAGE_MODES,
     KOBOLD_CHAT,
     KOKORO_MODEL,
@@ -65,6 +73,7 @@ from scripts.launchers.launcher_profiles import (
     KoboldcppSpeechStartupEngine,
     ProfileRequirements,
     SpeechWorkflowDefaults,
+    default_video_model,
     model_fits_profile,
     tts_class_for,
 )
@@ -159,8 +168,16 @@ __all__ = (
     "COHERE_ASR",
     "ConsoleTerminalLaunchMode",
     "DEEPSEEK_CLIENT",
+    "DEFAULT_ASR",
     "DEFAULT_AUDIOCPP_PROXY_VOICE",
     "DEFAULT_CHAT_MODEL",
+    "DEFAULT_CODING_AGENT_MODEL",
+    "DEFAULT_IMAGEGEN",
+    "DEFAULT_LLM",
+    "DEFAULT_MULTILINGUAL_ASR",
+    "DEFAULT_MULTILINGUAL_LLM",
+    "DEFAULT_MULTILINGUAL_TTS",
+    "DEFAULT_TTS",
     "DeepseekStartupRequestClientSettings",
     "EMBEDDINGS_SERVER",
     "EmbeddingsServerSettings",
@@ -266,6 +283,7 @@ __all__ = (
     "kobold_chat_model_path",
     "llama_base_url",
     "llamacpp_build",
+    "default_video_model",
     "model_fits_profile",
     "tts_class_for",
 )

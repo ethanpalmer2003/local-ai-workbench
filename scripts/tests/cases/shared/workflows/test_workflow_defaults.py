@@ -40,6 +40,19 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual(cfg.GEMMA_AUDIO_ASR.model, models.path(cfg.LANGUAGE_PRACTICE.llm_model))
         self.assertEqual(models.path(cfg.LANGUAGE_PRACTICE.tts_model).name, "supertonic-3-q8_0.gguf")
 
+    def test_named_defaults_match_the_stacks_and_services_that_use_them(self):
+        self.assertEqual(cfg.LANGUAGE_PRACTICE.llm_model, cfg.DEFAULT_MULTILINGUAL_LLM)
+        self.assertEqual(cfg.LANGUAGE_PRACTICE.tts_model, cfg.DEFAULT_MULTILINGUAL_TTS)
+        self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.DEFAULT_MULTILINGUAL_ASR)
+        self.assertEqual(cfg.KOBOLD_CHAT.llm_model, cfg.DEFAULT_LLM)
+        self.assertEqual(cfg.KOBOLD_CHAT.tts_model, cfg.DEFAULT_TTS)
+        self.assertEqual(cfg.DEFAULT_CHAT_MODEL, cfg.DEFAULT_MULTILINGUAL_LLM)
+        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.DEFAULT_ASR)
+        self.assertEqual(cfg.DEFAULT_ASR, cfg.DEFAULT_MULTILINGUAL_ASR)
+        self.assertEqual(cfg.SDCPP_SERVICE.model, cfg.DEFAULT_IMAGEGEN)
+        self.assertEqual(cfg.STRATA_SERVICE.model_name, cfg.DEFAULT_CODING_AGENT_MODEL)
+        self.assertTrue(cfg.default_video_model().startswith("ltx-2.5"))
+
     def test_derived_defaults_read_the_profile_rather_than_each_other(self):
         with patch.object(cfg, "LANGUAGE_PRACTICE", replace(cfg.LANGUAGE_PRACTICE, llm_model="elsewhere/chat")):
             self.assertEqual(chat_models.default_id(), "elsewhere/chat")

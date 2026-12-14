@@ -66,6 +66,9 @@ def _strata_profile() -> tuple[Path, str]:
 
 _STRATA_CONFIG_PATH, _STRATA_MODEL_NAME = _strata_profile()
 
+# The one named coding-agent default model. The profile file records which saved runtime it names.
+DEFAULT_CODING_AGENT_MODEL = _STRATA_MODEL_NAME
+
 
 @dataclass
 class StrataStartupServiceSettings:
@@ -73,7 +76,7 @@ class StrataStartupServiceSettings:
     # Profile file is the tracked default. Its own model_name decides which saved runtime the launcher targets
     config_path: Path = _STRATA_CONFIG_PATH
     model: str = "swift-qwen4-35b-a3b-gsq-iq3_s"
-    model_name: str = _STRATA_MODEL_NAME
+    model_name: str = DEFAULT_CODING_AGENT_MODEL
     port: int = 18501
     startup_timeout_s: float = 180
 
