@@ -7,9 +7,9 @@ function frame(container, src) {
   container.replaceChildren(el('div', { class: 'frame-wrap' }, loading, view));
 }
 
-export const langPractice = { render: (container) => frame(container, '/practice') };
-export const speechTest = { render: (container) => frame(container, '/test/') };
-export const ttsTest = { render: (container) => frame(container, '/test/#comparison') };
+export const langPractice = { render: (container) => frame(container, '/practice?embed=workbench') };
+export const speechTest = { render: (container) => frame(container, '/test/?embed=workbench') };
+export const ttsTest = { render: (container) => frame(container, '/test/?embed=workbench#comparison') };
 export const llamaUi = {
   render: (container) =>
     container.replaceChildren(

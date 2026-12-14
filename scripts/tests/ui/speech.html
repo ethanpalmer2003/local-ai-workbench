@@ -8,6 +8,7 @@
   // Shared document and chat controller; the route selects presentation before first paint.
   document.documentElement.dataset.view = /^\/practice\/?$/.test(location.pathname) ? 'practice' : 'test';
   document.documentElement.dataset.embedded = new URLSearchParams(location.search).get('embed') === 'settings' ? 'true' : 'false';
+  document.documentElement.dataset.hosted = new URLSearchParams(location.search).get('embed') === 'workbench' ? 'true' : 'false';
 </script>
 <style>
   :root { color-scheme:dark; --bg:#11151c; --panel:#1b2330; --bubble:#17202b; --fg:#e9edf4; --dim:#a9b6c7; --line:#364354; --focus:#86b7ff; }
@@ -132,6 +133,8 @@
   audio { display:block; width:100%; margin-top:10px; } pre { font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
   html[data-embedded=true] .workspace header { display:none; }
   html[data-embedded=true] .workspace { padding:16px; }
+  /* Workbench tabs reach settings from the header Speech settings button, not from inside the frame. */
+  html[data-hosted=true] #settings-toggle, html[data-hosted=true] #settings-panel, html[data-hosted=true] #settings-backdrop { display:none!important; }
   .chat { width:min(760px,100%); margin:0 auto; }
   .workspace .page-head { align-items:flex-start; justify-content:flex-start; }
   .rail { display:flex; flex-direction:column; gap:8px; }
