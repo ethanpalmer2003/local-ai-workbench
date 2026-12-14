@@ -83,6 +83,8 @@ h3 { font-size: 15px; }
 #settings-panel[aria-hidden="true"] { display: none; }
 #settings-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 45%); z-index: 19; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+#settings-body label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+#settings-body select { width: 100%; }
 #loadingbar[hidden] { display: none; }
 @keyframes loadslide {
   from { transform: translateX(-110%); }
