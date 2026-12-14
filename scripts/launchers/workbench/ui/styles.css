@@ -85,6 +85,12 @@ h3 { font-size: 15px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 #settings-body label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 #settings-body select { width: 100%; }
+.settings-stage { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.settings-stage .stage-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.settings-stage .stage-head h3 { margin: 0; }
+.settings-stage p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.stage-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.apply-models { margin-bottom: 12px; }
 #loadingbar[hidden] { display: none; }
 @keyframes loadslide {
   from { transform: translateX(-110%); }

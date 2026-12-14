@@ -161,8 +161,10 @@ def practice_stage(action: str, stage: str) -> dict[str, Any]:
 
 
 def practice_lifecycle() -> dict[str, Any]:
-    """Lifecycle snapshot of the hosted workspace, or an empty answer while it starts."""
-    return cast(dict[str, Any], _practice_runtime.snapshot()) if _practice_runtime is not None else {"loaded": False}
+    """Lifecycle snapshot of the hosted workspace plus the Strata coding profile model it does not own."""
+    payload = cast(dict[str, Any], _practice_runtime.snapshot()) if _practice_runtime is not None else {"loaded": False}
+    payload["coding_model"] = cfg.STRATA_SERVICE.model_name
+    return payload
 
 
 def practice_hosted() -> bool:

@@ -19,6 +19,10 @@ function close() {
   backdrop.hidden = true;
 }
 
+function showError(error) {
+  body.replaceChildren(el('p', { class: 'muted', text: String(error.message || error) }));
+}
+
 function option(row, selectedId) {
   const choice = el('option', { value: row.id, text: row.label + (row.available ? '' : ' (missing)') });
   if (!row.available) choice.disabled = true;
@@ -28,82 +32,132 @@ function option(row, selectedId) {
 
 async function load() {
   try {
-    const [catalog, lifecycle] = await Promise.all([api.speechModels(), api.speechLifecycle()]);
-    renderSettings(catalog, lifecycle);
+    const [catalog, lifecycle, services] = await Promise.all([
+      api.speechModels(),
+      api.speechLifecycle(),
+      api.services(),
+    ]);
+    renderSettings(catalog, lifecycle, services);
   } catch (error) {
-    body.replaceChildren(el('p', { class: 'muted', text: String(error.message || error) }));
+    showError(error);
   }
 }
 
-function renderSettings(catalog, lifecycle) {
-  const selected = catalog.selected || {};
-  const fields = [];
-  for (const kind of ['asr', 'tts', 'llm']) {
-    const rows = catalog[kind];
-    if (!rows?.length) continue;
-    const select = el('select', { id: `wb-${kind}-model` });
-    for (const row of rows) select.append(option(row, selected[kind]));
-    fields.push(el('label', { text: kind.toUpperCase() }, select));
-  }
-  const apply = el('button', {
-    type: 'button',
-    text: 'Apply model choices',
-    onclick: async () => {
-      apply.disabled = true;
-      try {
-        await api.speechSelect({
-          asr: document.getElementById('wb-asr-model')?.value,
-          tts: document.getElementById('wb-tts-model')?.value,
-          llm: document.getElementById('wb-llm-model')?.value,
-        });
-        await load();
-      } catch (error) {
-        body.replaceChildren(el('p', { class: 'muted', text: String(error.message || error) }));
-      } finally {
-        apply.disabled = false;
-      }
-    },
-  });
-  const stages = [];
-  for (const [stage, label] of [['asr', 'ASR'], ['tts', 'TTS'], ['llm', 'LLM'], ['image', 'Image'], ['all', 'All']]) {
-    stages.push(
-      el('button', {
-        type: 'button',
-        text: `Load ${label}`,
-        onclick: () => void stageAction(stage, 'load'),
-      }),
-      el('button', {
-        type: 'button',
-        text: `Unload ${label}`,
-        onclick: () => void stageAction(stage, 'unload'),
-      }),
-    );
-  }
-  body.replaceChildren(
-    ...fields,
-    el('p', { class: 'actions' }, apply),
-    el('p', { class: 'actions' }, ...stages),
-    el('p', { class: 'muted', text: lifecycleText(lifecycle) }),
-  );
+function stageState(lifecycle, stage) {
+  return lifecycle.stages?.[stage]?.state || 'unknown';
 }
 
-function lifecycleText(lifecycle) {
-  const stages = lifecycle.stages;
-  if (stages && typeof stages === 'object') {
-    const parts = Object.entries(stages).map(([name, value]) => `${name.toUpperCase()} ${value.state || value}`);
-    if (parts.length) return parts.join(' · ');
-  }
-  return lifecycle.summary || JSON.stringify(lifecycle);
+function strataState(services) {
+  const row = (services || []).find((service) => service.id === 'strata');
+  if (!row) return 'unknown';
+  return row.ready ? 'ready' : row.listening ? 'listening' : 'down';
 }
 
 async function stageAction(stage, action) {
   try {
     await api.speechStage(stage, action);
   } catch (error) {
-    body.replaceChildren(el('p', { class: 'muted', text: String(error.message || error) }));
+    showError(error);
     return;
   }
   await load();
+}
+
+async function serviceAction(action) {
+  try {
+    await api.action('strata', action);
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  await load();
+}
+
+function stageSection({ title, state, control, buttons }) {
+  return el(
+    'section',
+    { class: 'settings-stage' },
+    el('div', { class: 'stage-head' }, el('h3', { text: title }), el('span', { class: 'muted', text: state })),
+    control,
+    el('div', { class: 'stage-buttons' }, ...buttons),
+  );
+}
+
+function loadButtons(stage, loadLabel = 'Load', unloadLabel = 'Unload') {
+  return [
+    el('button', { type: 'button', text: loadLabel, onclick: () => void stageAction(stage, 'load') }),
+    el('button', { type: 'button', text: unloadLabel, onclick: () => void stageAction(stage, 'unload') }),
+  ];
+}
+
+function renderSettings(catalog, lifecycle, services) {
+  const selected = catalog.selected || {};
+  const models = lifecycle.models || {};
+  const sections = [];
+
+  for (const kind of ['asr', 'tts', 'llm']) {
+    const rows = catalog[kind];
+    if (!rows?.length) continue;
+    const select = el('select', { id: `wb-${kind}-model` });
+    for (const row of rows) select.append(option(row, selected[kind]));
+    sections.push(
+      stageSection({
+        title: kind.toUpperCase(),
+        state: stageState(lifecycle, kind),
+        control: el('label', { text: 'Model' }, select),
+        buttons: loadButtons(kind),
+      }),
+    );
+    if (kind === 'llm') {
+      const apply = el('button', {
+        type: 'button',
+        text: 'Apply model choices',
+        class: 'apply-models',
+        onclick: async () => {
+          apply.disabled = true;
+          try {
+            await api.speechSelect({
+              asr: document.getElementById('wb-asr-model')?.value,
+              tts: document.getElementById('wb-tts-model')?.value,
+              llm: document.getElementById('wb-llm-model')?.value,
+            });
+            await load();
+          } catch (error) {
+            showError(error);
+          } finally {
+            apply.disabled = false;
+          }
+        },
+      });
+      sections.push(el('p', { class: 'actions' }, apply));
+    }
+  }
+
+  sections.push(
+    stageSection({
+      title: 'Coding LLM',
+      state: strataState(services),
+      control: el('p', { class: 'muted', text: lifecycle.coding_model || 'Strata' }),
+      buttons: [
+        el('button', { type: 'button', text: 'Start', onclick: () => void serviceAction('start') }),
+        el('button', { type: 'button', text: 'Stop', onclick: () => void serviceAction('stop') }),
+      ],
+    }),
+    stageSection({
+      title: 'Image',
+      state: stageState(lifecycle, 'image'),
+      control: el('p', { class: 'muted', text: models.image || 'sd.cpp' }),
+      buttons: loadButtons('image'),
+    }),
+    stageSection({
+      title: 'Video',
+      state: stageState(lifecycle, 'comfyui'),
+      control: el('p', { class: 'muted', text: models.comfyui || 'ComfyUI' }),
+      buttons: loadButtons('comfyui'),
+    }),
+  );
+
+  body.replaceChildren(...sections);
 }
 
 export function init() {

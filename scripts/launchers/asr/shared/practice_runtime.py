@@ -184,7 +184,12 @@ class PracticeRuntime:
         )
 
     def snapshot(self):
-        return {**self.lifecycle.snapshot(), "log": str(self.log), "on_demand": True}
+        return {
+            **self.lifecycle.snapshot(),
+            "models": dict(self.lifecycle.models),
+            "log": str(self.log),
+            "on_demand": True,
+        }
 
     def select(self, value: dict[str, Any], before_change: Callable[[], None] = lambda: None):
         selected = self.controls.select(value)
