@@ -26,7 +26,7 @@ ALL: dict[str, str] = {
     "scripts.review.checks.dynamic_imports": "check",
     "scripts.review.checks.expression": "check",
     "scripts.review.checks.frontend_wiring": "check",
-    "scripts.review.checks.import_floors": "check",
+    "scripts.review.audit.import_floors": "check",
     "scripts.review.registries.hardcoded_paths": "check",
     "scripts.review.audit.inventory_code": "check",
     "scripts.review.checks.layout": "check",

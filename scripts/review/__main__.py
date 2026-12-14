@@ -16,7 +16,7 @@ from scripts.benchmarks import audit_timing
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import output_lines
-from scripts.review.audit import inventory_code, package_audit, package_markers, yaml_style
+from scripts.review.audit import import_floors, inventory_code, package_audit, package_markers, yaml_style
 from scripts.review.audit.private_scan import privacy_check
 from scripts.review.checks import (
     annotations,
@@ -27,7 +27,6 @@ from scripts.review.checks import (
     dynamic_imports,
     expression,
     frontend_wiring,
-    import_floors,
     layout,
     line_length,
     model_references,

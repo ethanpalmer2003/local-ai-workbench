@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from scripts.review.checks import import_floors
+from scripts.review.audit import import_floors
 
 
 class ImportFloorTests(unittest.TestCase):

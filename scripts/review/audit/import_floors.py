@@ -16,6 +16,7 @@ from collections.abc import Iterable
 
 from scripts.config import project_config as project_cfg
 from scripts.review.reuse import MAX_REPORTED
+from scripts.review.section_output import emit_findings
 from scripts.shared.import_graph import import_graph
 
 FOUNDATION = {"config", "shared"}
@@ -67,15 +68,14 @@ def check() -> int:
     current = census()
     accepted = load_baseline()
     new = sorted(current - accepted)
-    for edge in new[:MAX_REPORTED]:
-        print(f"[FAIL] {edge}")
     if new:
-        print(f"[FAIL] Import floors: {len(new)} crossing edge(s) outside the baseline")
+        emit_findings(new[:MAX_REPORTED])
+        print(f"[FAIL] Import floors: {len(new)} edge(s) beyond the baseline")
         return 1
     stale = sorted(accepted - current)
     if stale:
-        print(f"[INFO] {len(stale)} accepted edge(s) no longer cross; run --update to lock that in")
-    print(f"[OK] Import floors: {len(current)} accepted crossing edge(s), none new")
+        print(f"[INFO] Import floors: {len(stale)} accepted edge(s) no longer cross")
+    print(f"[OK] Import floors: {len(current)} accepted edge(s), none new")
     return 0
 
 

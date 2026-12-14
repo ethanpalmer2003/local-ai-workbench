@@ -30,5 +30,5 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Collapse the `cfg` re-export facade: [launcher_config](../scripts/launchers/launcher_config.py) re-exports 110 names so callers keep using `cfg.NAME`, down from 138 after 28 unused ones were dropped. Move callers to the owning modules and re-export only what launchers genuinely share. ~half day
 
-- [ ] Pay down the import-floor baseline: [the check](../scripts/review/checks/import_floors.py) exists and accepts 23 crossing edges measured 2026-12-14, failing any new one. Move the offenders next, worst first: download to launchers 17, tools to review 5, benchmarks to tests 4. The `shared`-to-`launchers` and `config`-to-`review` inversions are the ones that need the helper moved, not just the import. ~1 day
+- [ ] Pay down the import-floor baseline: [the check](../scripts/review/audit/import_floors.py) exists and accepts 23 crossing edges measured 2026-12-14, failing any new one. Move the offenders next, worst first: download to launchers 17, tools to review 5, benchmarks to tests 4. The `shared`-to-`launchers` and `config`-to-`review` inversions are the ones that need the helper moved, not just the import. ~1 day
 
