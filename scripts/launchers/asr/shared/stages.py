@@ -11,39 +11,50 @@ from scripts.launchers.launcher_profiles import (
 
 STAGES = ("asr", "tts", "llm", "image", "comfyui")
 
-# Combination presets: which stages stay resident, plus the default picks applied with them.
-#   Only the language combination uses the multilingual defaults. Every other combination,
-#   including the regular llm_tts_asr, uses the plain defaults, which resolve through the
-#   overlay settings where private picks live.
-COMBINATIONS = {
-    "language_llm_tts_asr": ("asr", "tts", "llm"),
-    "llm_tts_asr": ("asr", "tts", "llm"),
-    "llm_tts": ("tts", "llm"),
-    "llm_tts_image": ("tts", "llm", "image"),
-    "llm_image": ("llm", "image"),
-}
+# Combination names encode residency per stage. Stages listed before the on_demand marker load
+#   now. Stages listed after it stay unloaded until first use. Unlisted stages unload. A leading
+#   language_ picks the multilingual defaults. Every other combination uses the plain defaults.
+_TOKENS = {"asr": "asr", "tts": "tts", "llm": "llm", "image": "image", "video": "comfyui"}
 
+_MULTILINGUAL_PICKS = {
+    "asr": DEFAULT_MULTILINGUAL_ASR.value,
+    "tts": DEFAULT_MULTILINGUAL_TTS,
+    "llm": DEFAULT_MULTILINGUAL_LLM,
+}
 _PLAIN_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM}
 
-COMBINATION_PICKS = {
-    "language_llm_tts_asr": {
-        "asr": DEFAULT_MULTILINGUAL_ASR.value,
-        "tts": DEFAULT_MULTILINGUAL_TTS,
-        "llm": DEFAULT_MULTILINGUAL_LLM,
-    },
-    "llm_tts_asr": _PLAIN_PICKS,
-    "llm_tts": _PLAIN_PICKS,
-    "llm_tts_image": _PLAIN_PICKS,
-    "llm_image": _PLAIN_PICKS,
-}
+
+def _stage_tokens(part):
+    if not part:
+        return ()
+    tokens = part.split("_")
+    if any(token not in _TOKENS for token in tokens):
+        raise ValueError(f"Unknown combination stage in {part}")
+    return tuple(_TOKENS[token] for token in tokens)
+
+
+def parse_combination(name):
+    """(loaded-now stages, on-demand stages, default picks) for one combination name."""
+    multilingual = name.startswith("language_")
+    rest = name.removeprefix("language_")
+    on_part, marker, demand_part = rest.partition("_on_demand_")
+    if marker and not demand_part:
+        raise ValueError(f"Unknown combination {name}")
+    if name.startswith("on_demand_"):
+        on_part, demand_part = "", rest.removeprefix("on_demand_")
+    on = _stage_tokens(on_part)
+    demand = _stage_tokens(demand_part)
+    if not on and not demand:
+        raise ValueError(f"Unknown combination {name}")
+    if set(on) & set(demand):
+        raise ValueError(f"Combination {name} lists a stage twice")
+    picks = _MULTILINGUAL_PICKS if multilingual else _PLAIN_PICKS
+    return on, demand, dict(picks)
 
 
 def combination_picks(name):
     """Default model picks for one combination, as a selection value."""
-    if name not in COMBINATIONS:
-        choices = ", ".join(COMBINATIONS)
-        raise ValueError(f"Unknown combination {name}; choose {choices}")
-    return dict(COMBINATION_PICKS[name])
+    return parse_combination(name)[2]
 
 
 def _available(runtime, stages):
@@ -71,11 +82,9 @@ def change(runtime, body, sessions):
 
 
 def apply_combination(runtime, name, sessions):
-    """Make the resident stages exactly one combination preset, then answer the lifecycle snapshot."""
-    if name not in COMBINATIONS:
-        choices = ", ".join(COMBINATIONS)
-        raise ValueError(f"Unknown combination {name}; choose {choices}")
-    desired = set(COMBINATIONS[name])
+    """Load the combination's listed stages now, leave its on-demand stages for first use."""
+    desired, _demand, _picks = parse_combination(name)
+    desired = set(desired)
     available = set(_available(runtime, STAGES))
     unload = [stage for stage in STAGES if stage in available and stage not in desired]
     if "asr" in unload:

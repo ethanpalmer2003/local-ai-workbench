@@ -375,8 +375,14 @@ class PracticeTests(unittest.TestCase):
             speech_stages.combination_picks("llm_image"),
             {"asr": cfg.DEFAULT_ASR.value, "tts": cfg.DEFAULT_TTS, "llm": cfg.DEFAULT_LLM},
         )
+        demand_runtime, demand_sessions = Mock(), Mock()
+        speech_stages.apply_combination(demand_runtime, "llm_tts_on_demand_image", demand_sessions)
+        self.assertEqual(
+            [call.args[0] for call in demand_runtime.lifecycle.release.call_args_list], ["asr", "image", "comfyui"]
+        )
+        self.assertEqual([call.args[0] for call in demand_runtime.load.call_args_list], ["tts", "llm"])
         with self.assertRaisesRegex(ValueError, "Unknown combination"):
-            speech_stages.apply_combination(runtime, "llm_tts_video", sessions)
+            speech_stages.apply_combination(runtime, "llm_tts_bogus", sessions)
 
     def test_video_stage_loads_through_the_same_change_route(self):
         from scripts.launchers.asr.shared.lifecycle_http import change
