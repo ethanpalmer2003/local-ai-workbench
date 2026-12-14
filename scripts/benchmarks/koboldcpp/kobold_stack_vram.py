@@ -31,9 +31,9 @@ from scripts.launchers.koboldcpp import external_llm, kobold
 from scripts.launchers.runtime import shared_gpu
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor, get_gpu_memory_snapshot
+from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.shared import consent
 from scripts.shared.http_server import request
-from scripts.shared.resources import summarize_resources, watch_resources
 
 llm_mode = "kobold"
 SPEECH_TEXT = "Hello there, this is a short voice test."

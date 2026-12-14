@@ -9,30 +9,15 @@ import time
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.reporting import RunReport
 from scripts.config import project_config as project_cfg
-from scripts.config.shared import stage_times
+from scripts.config.shared import live_stamp, stage_times
+from scripts.config.shared.test_plans import BACKEND_PROBES
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.shared import consent
-from scripts.tests.shared import live_stamp
 from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.progress import ProgressBar
 
-PROBES = {
-    "parakeet": ("scripts.tests.cases.probes.asr.parakeetcpp", [], 240),
-    "practice-whisper": ("scripts.tests.cases.probes.asr.language_practice_whisper", [], 240),
-    "practice-qwen": (
-        "scripts.tests.cases.probes.asr.language_practice_whisper",
-        ["--transcription-engine", "llamacpp-qwen-1.7b"],
-        240,
-    ),
-    "gemma": ("scripts.benchmarks.asr.gemma_audio_compare", ["--engines", "llamacpp", "--repeats", "1"], 300),
-    "images": (
-        "scripts.tests.cases.probes.koboldcpp.kobold_embedded_compare",
-        ["--arms", "internal", "--repeats", "1"],
-        300,
-    ),
-    "ming3-tts": ("scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare", ["--case", "ming3-tts"], 180),
-}
+PROBES = BACKEND_PROBES
 # these probes reach consent.require, so the answer this stage already has must travel with the command
 NEEDS_CONSENT = frozenset({"gemma"})
 

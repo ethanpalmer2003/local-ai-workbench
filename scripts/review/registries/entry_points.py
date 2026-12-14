@@ -61,7 +61,7 @@ ALL: dict[str, str] = {
     "scripts.review.commit_privacy": "check",
     "scripts.review.registries.restrictions": "report",
     "scripts.review.ruff_ignores": "report",
-    "scripts.tools.reporting.tree_sizes": "report",
+    "scripts.review.registries.tree_sizes": "report",
     "scripts.review.voice_references": "report",
     "scripts.tools.reporting.capability_matrix": "generate",
     "scripts.tools.reporting.default_stack": "generate",

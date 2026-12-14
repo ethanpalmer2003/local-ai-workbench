@@ -17,7 +17,7 @@ from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime import shared_gpu
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
-from scripts.shared.resources import summarize_resources, watch_resources
+from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
 SPEECH = "The path is quiet. Stay close while I check the entrance."

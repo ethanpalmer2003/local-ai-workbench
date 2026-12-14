@@ -1,4 +1,4 @@
-"""Run long stages one at a time behind a single progress bar.
+"""Stage fingerprints, then run long stages one at a time behind a single progress bar.
 
 Shared by the full validation runner and by any job that wants visible progress instead of a silent
 wait: each stage is a module command with an expected duration, the bar is sized by those durations,
@@ -23,10 +23,45 @@ from typing import Any
 from tqdm import tqdm
 
 from scripts.config import project_config as project_cfg
-from scripts.config.shared import stage_times
+from scripts.config.shared import live_stamp, stage_times
 from scripts.launchers import launch_util
 from scripts.shared import staleness
+from scripts.shared.file_sets import maintained_files
 from scripts.shared.tables import render_table
+
+
+def _stage_files() -> dict[str, list[Path]]:
+    """The files each hashed stage reads, shared by its fingerprint and its manifest."""
+    files = maintained_files()
+    python = [path for path in files if path.suffix == ".py"]
+    updaters = [
+        path
+        for path in files
+        if path.is_relative_to(project_cfg.SCRIPTS_DIR / "download") or path.is_relative_to(project_cfg.CONFIG_DIR)
+    ]
+    return {
+        "frameworks": updaters,
+        "models": [path for path in updaters if path.suffix == ".py"],
+        "gate": files,
+        "suite": python,
+    }
+
+
+def stage_fingerprints() -> dict[str, str]:
+    """What each stage reads, hashed: a stage whose digest still matches is skipped."""
+    digests = {key: staleness.fingerprint(paths, project_cfg.BASE_DIR) for key, paths in _stage_files().items()}
+    # a requested build is explicit, so it is never skipped for an unchanged fingerprint
+    digests["build"] = ""
+    live = live_stamp.fingerprint()
+    digests["launchers"] = live
+    digests["backends"] = live
+    return digests
+
+
+def stage_manifests() -> dict[str, dict[str, str]]:
+    """Per-file digests behind each stage fingerprint, so a stale verdict names its files."""
+    return {key: staleness.manifest(paths, project_cfg.BASE_DIR) for key, paths in _stage_files().items()}
+
 
 STEP_RE = re.compile(r"^=== (.+) ===$")
 PROGRESS_RE = re.compile(r"^\[PROGRESS\] \S+ \[[#-]*\] (\d+)/(\d+)(?: (.*))?$")

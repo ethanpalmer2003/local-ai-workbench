@@ -28,9 +28,9 @@ from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.runtime.backend_readiness import ready_url
 from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared import consent
-from scripts.shared.resources import summarize_resources, watch_resources
 from scripts.shared.wait import http_ready, wait_ready
 
 PORT = 18889

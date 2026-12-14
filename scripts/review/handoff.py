@@ -26,7 +26,6 @@ from scripts.review.audit.inventory_code import maintained_python
 from scripts.shared import staleness
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.section_output import emit_findings
-from scripts.tests import validate
 from scripts.tools import stage_runner
 from scripts.tools.maintenance import cleanup
 
@@ -448,7 +447,7 @@ def full_run_issues(run: FullRun | None, current: dict[str, str] | None = None) 
     failed = [key for key, status, _ in run.stages if status == "failed"]
     if failed:
         return [f"The last full validation failed at {', '.join(failed)}; fix it before handing off"]
-    fingerprints = validate.stage_fingerprints() if current is None else current
+    fingerprints = stage_runner.stage_fingerprints() if current is None else current
     stale = [
         key
         for key, status, _ in run.stages

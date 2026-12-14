@@ -21,7 +21,8 @@ import requests
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.reporting import RunReport
 from scripts.config import project_config as project_cfg
-from scripts.config.shared import stage_times
+from scripts.config.shared import live_stamp, stage_times
+from scripts.config.shared.test_plans import LAUNCHER_TARGETS as TEST_LAUNCHER_TARGETS
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.audiocpp import audiocpp, audiocpp_proxy
@@ -34,7 +35,6 @@ from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared import consent
 from scripts.shared.http_server import request
 from scripts.shared.wait import wait_ready
-from scripts.tests.shared import live_stamp
 from scripts.tests.shared.paths import CasePaths, RunPaths
 from scripts.tests.shared.progress import ProgressBar
 from scripts.tests.shared.timing import TimedTextTestResult
@@ -42,7 +42,7 @@ from scripts.tests.shared.timing import TimedTextTestResult
 live_timeout = 300.0
 # One target per user-facing launch entry. Backend probes cover engines/models
 #   that launchers do not exercise. The two sets must stay disjoint.
-LAUNCHER_TARGETS: tuple[str, ...] = ("sdcpp", "audiocpp", "llamacpp", "kobold", "practice")
+LAUNCHER_TARGETS: tuple[str, ...] = TEST_LAUNCHER_TARGETS
 # the processes a launcher target may need in its own console. `dsh` is the desktop client the
 #   headless target drives, and `practice` runs in this process instead of spawning a worker
 WORKER_TARGETS: tuple[str, ...] = ("sdcpp", "audiocpp", "llamacpp", "kobold")

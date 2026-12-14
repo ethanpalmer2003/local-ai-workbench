@@ -15,17 +15,16 @@ from pathlib import Path
 
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe
 from scripts.benchmarks.shared import provenance
-from scripts.benchmarks.shared.paths import dated_run
+from scripts.benchmarks.shared.paths import RunPaths, dated_run
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import github, native_build
 from scripts.download.frameworks.framework_catalog import hrx_tools
 from scripts.download.frameworks.llamacpp.hrx import fixes
 from scripts.download.frameworks.llamacpp.hrx import prepare as prepare_hrx
+from scripts.download.frameworks.llamacpp.hrx import validation as hrx_update_validation
 from scripts.download.frameworks.update_shared import Asset, download_asset
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
-from scripts.tests.cases.probes.llamacpp import hrx_update_validation
-from scripts.tests.shared.paths import RunPaths
 
 HRX_ROOT = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
 # the Linux prebuilt route: upstream HRX is developed on Linux and publishes nightly tarballs

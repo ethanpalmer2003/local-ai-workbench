@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe as probe
+from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.framework_catalog import hrx_tools
 from scripts.launchers import launch_util
 from scripts.launchers import launcher_config as cfg
-from scripts.tests.shared.paths import RunPaths
 
 # Retained CPU/native golden captures for the fixed Swift model/prompt used by these probes.
 REFERENCE = project_cfg.TEST_OUTPUT_DIR / "probes/hrx_performance/inconclusive/20261010-fusion-routing"

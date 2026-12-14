@@ -28,8 +28,8 @@ from scripts.launchers.asr.shared.file_cli import environment
 from scripts.launchers.asr.shared.requests import parse
 from scripts.launchers.asr.shared.resident_profiles import audio_config, clean_transcript, profiles
 from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.launchers.runtime.resources import monitor_process
 from scripts.shared import consent
-from scripts.shared.resources import monitor_process
 
 
 def _file_sha256(path: Path) -> str:

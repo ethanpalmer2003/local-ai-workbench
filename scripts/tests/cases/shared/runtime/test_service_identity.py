@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from scripts.shared import service_identity
+from scripts.launchers.runtime import service_identity
 
 
 class EndpointIdentityTests(unittest.TestCase):

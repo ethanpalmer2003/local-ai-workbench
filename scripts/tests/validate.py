@@ -8,14 +8,10 @@ ranges live in `scripts/config/shared/stage_times.py`.
 
 import argparse
 import os
-from pathlib import Path
 
-from scripts.config import project_config as project_cfg
 from scripts.config.shared import stage_times
-from scripts.shared import consent, staleness
-from scripts.shared.file_sets import maintained_files
+from scripts.shared import consent
 from scripts.shared.tables import render_table
-from scripts.tests.shared import live_stamp
 from scripts.tools import stage_runner
 
 MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -29,44 +25,6 @@ MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 ALL_KEYS = ("frameworks", "models", "gate", "suite", "launchers", "backends")
 DEFAULT_KEYS = tuple(key for key in ALL_KEYS if key != "models")
-
-
-def _stage_files() -> dict[str, list[Path]]:
-    """The files each hashed stage reads, shared by its fingerprint and its manifest."""
-    files = maintained_files()
-    python = [path for path in files if path.suffix == ".py"]
-    updaters = [
-        path
-        for path in files
-        if path.is_relative_to(project_cfg.SCRIPTS_DIR / "download") or path.is_relative_to(project_cfg.CONFIG_DIR)
-    ]
-    return {
-        "frameworks": updaters,
-        "models": [path for path in updaters if path.suffix == ".py"],
-        "gate": files,
-        "suite": python,
-    }
-
-
-def stage_fingerprints() -> dict[str, str]:
-    """What each stage reads, hashed: a stage whose digest still matches is skipped.
-
-    The gate reads every maintained file, the suite reads the Python ones, the preflights read the updater
-    and config trees, and both live suites read what `live_stamp` already hashes. Documentation therefore
-    invalidates only the gate.
-    """
-    digests = {key: staleness.fingerprint(paths, project_cfg.BASE_DIR) for key, paths in _stage_files().items()}
-    # a requested build is explicit, so it is never skipped for an unchanged fingerprint
-    digests["build"] = ""
-    live = live_stamp.fingerprint()
-    digests["launchers"] = live
-    digests["backends"] = live
-    return digests
-
-
-def stage_manifests() -> dict[str, dict[str, str]]:
-    """Per-file digests behind each stage fingerprint, so a stale verdict names its files."""
-    return {key: staleness.manifest(paths, project_cfg.BASE_DIR) for key, paths in _stage_files().items()}
 
 
 def _stage(key: str, fingerprints: dict[str, str], manifests: dict[str, dict[str, str]]) -> stage_runner.Stage:
@@ -105,8 +63,8 @@ def plan(
     `build` adds a separate build stage after the framework preflight, so the updater never builds.
     """
     keys = list(only) if only else [key for key in ALL_KEYS if models or key in DEFAULT_KEYS]
-    fingerprints = stage_fingerprints()
-    manifests = stage_manifests()
+    fingerprints = stage_runner.stage_fingerprints()
+    manifests = stage_runner.stage_manifests()
     stages = []
     for key in keys:
         stages.append(_stage(key, fingerprints, manifests))
@@ -168,8 +126,8 @@ def main(argv: list[str] | None = None) -> int:
         title="validate",
         stream=args.verbose,
         # a stage that installs or updates what a later stage reads records the state it left behind
-        fingerprint_after=lambda key: stage_fingerprints()[key],
-        manifest_after=lambda key: stage_manifests().get(key, {}),
+        fingerprint_after=lambda key: stage_runner.stage_fingerprints()[key],
+        manifest_after=lambda key: stage_runner.stage_manifests().get(key, {}),
     )
     return 0 if all(result.status != "failed" for result in results) else 1
 

@@ -6,7 +6,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from scripts.shared import resources
+from scripts.launchers.runtime import resources
 from scripts.tests.shared.process_fixtures import running_process
 
 
@@ -17,7 +17,7 @@ class ResourceTests(unittest.TestCase):
         gpu = MagicMock()
         gpu.summary.return_value = {"peak_process_used_mb": None}
         with (
-            patch("scripts.shared.resources.GpuMemoryMonitor", return_value=gpu) as factory,
+            patch("scripts.launchers.runtime.resources.GpuMemoryMonitor", return_value=gpu) as factory,
             patch.object(resources, "watch_resources"),
             self.assertRaisesRegex(RuntimeError, "fixture"),
             resources.monitor_process(running_process(pid=123), Path("unused.jsonl")) as result,
@@ -38,7 +38,7 @@ class ResourceTests(unittest.TestCase):
             samples.append({"phase": "resident", "abort": "Available RAM below 1 GiB"})
 
         with (
-            patch("scripts.shared.resources.GpuMemoryMonitor", return_value=gpu),
+            patch("scripts.launchers.runtime.resources.GpuMemoryMonitor", return_value=gpu),
             patch.object(resources, "watch_resources", side_effect=sample_once),
             resources.monitor_process(running_process(pid=123), Path("unused.jsonl")) as result,
         ):

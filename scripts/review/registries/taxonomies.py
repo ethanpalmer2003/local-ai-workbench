@@ -18,11 +18,10 @@ from scripts.config.models import api as models
 from scripts.config.models import catalog, model_languages
 from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
+from scripts.config.shared.test_plans import BACKEND_PROBES, LAUNCHER_TARGETS, TEST_SUITES
 from scripts.launchers import launcher_config as cfg
 from scripts.review.registries import entry_points
 from scripts.shared.section_output import emit_findings
-from scripts.tests.cases.suites import live_frameworks, quick_validation
-from scripts.tests.shared.native_suites import SUITES
 from scripts.tools.reporting import capability_matrix
 
 GROUPINGS_INDEX = project_cfg.NOTES_DIR / "GROUPINGS-INDEX.md"
@@ -94,18 +93,14 @@ def build_taxonomies() -> dict[str, Taxonomy]:
         "Workflow profile": Taxonomy(
             "Workflow profile", "label", "scripts/launchers/launcher_config.py", frozenset(cfg.PROFILE_REQUIREMENTS)
         ),
-        "Test suite": Taxonomy("Test suite", "check-run", "scripts/tests/shared/native_suites.py", frozenset(SUITES)),
+        "Test suite": Taxonomy(
+            "Test suite", "check-run", "scripts/config/shared/test_plans.py", frozenset(TEST_SUITES)
+        ),
         "Launcher target": Taxonomy(
-            "Launcher target",
-            "check-run",
-            "scripts/tests/cases/suites/live_frameworks.py",
-            frozenset(live_frameworks.LAUNCHER_TARGETS),
+            "Launcher target", "check-run", "scripts/config/shared/test_plans.py", frozenset(LAUNCHER_TARGETS)
         ),
         "Backend probe": Taxonomy(
-            "Backend probe",
-            "check-run",
-            "scripts/tests/cases/suites/quick_validation.py",
-            frozenset(quick_validation.PROBES),
+            "Backend probe", "check-run", "scripts/config/shared/test_plans.py", frozenset(BACKEND_PROBES)
         ),
         "Budget class": Taxonomy(
             "Budget class",

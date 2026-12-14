@@ -31,15 +31,15 @@ class ImportFloorTests(unittest.TestCase):
         )
         self.assertEqual(import_floors.crossing_edges([("scripts.shared.tables", "scripts.shared")]), set())
         self.assertEqual(
-            import_floors.crossing_edges([("scripts.shared.resources", "scripts.launchers.launch_util")]),
-            {"scripts.shared.resources -> scripts.launchers.launch_util"},
+            import_floors.crossing_edges([("scripts.shared.tables", "scripts.tests.shared.paths")]),
+            {"scripts.shared.tables -> scripts.tests.shared.paths"},
         )
 
     def test_only_new_edges_fail_and_removed_ones_are_reported_stale(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         baseline = Path(folder.name) / "baseline.json"
-        accepted = {"scripts.shared.resources -> scripts.launchers.launch_util"}
+        accepted = {"scripts.shared.tables -> scripts.tests.shared.paths"}
         baseline.write_text(json.dumps({"edges": sorted(accepted)}), encoding="utf-8")
         with (
             patch.object(import_floors, "BASELINE", baseline),

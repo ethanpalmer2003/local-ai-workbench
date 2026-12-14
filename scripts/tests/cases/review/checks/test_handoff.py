@@ -403,7 +403,7 @@ class BundleTests(unittest.TestCase):
             with (
                 unittest.mock.patch.object(handoff, "index", return_value=[record]),
                 unittest.mock.patch.object(handoff, "last_full_run", return_value=run),
-                unittest.mock.patch.object(handoff.validate, "stage_fingerprints", return_value={"gate": ""}),
+                unittest.mock.patch.object(handoff.stage_runner, "stage_fingerprints", return_value={"gate": ""}),
             ):
                 self.assertEqual(handoff.main(["--out", str(destination)]), 0)
             self.assertTrue((destination / "HANDOFF.md").is_file())

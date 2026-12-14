@@ -25,7 +25,7 @@ from scripts.launchers import launch_util
 from scripts.launchers.audiocpp.tts_server import audio_environment
 from scripts.launchers.runtime.execution_context import require_native_execution
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
-from scripts.shared.resources import summarize_resources, watch_resources
+from scripts.launchers.runtime.resources import summarize_resources, watch_resources
 from scripts.tests.shared.paths import CasePaths, Outcome, RunPaths
 
 TEXT = "Good morning. How are you today?"

@@ -31,8 +31,8 @@ from scripts.launchers.coding_agent import clients as agent_settings
 from scripts.launchers.coding_agent import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime.execution_context import require_native_execution
+from scripts.launchers.runtime.service_identity import endpoint_identity
 from scripts.shared import consent
-from scripts.shared.service_identity import endpoint_identity
 from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
 
