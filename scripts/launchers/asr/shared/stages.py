@@ -1,15 +1,44 @@
 """Shared stage load/unload rules for the speech workspace. No HTTP or server imports."""
 
+from scripts.launchers.launcher_profiles import (
+    DEFAULT_ASR,
+    DEFAULT_LLM,
+    DEFAULT_MULTILINGUAL_ASR,
+    DEFAULT_MULTILINGUAL_LLM,
+    DEFAULT_MULTILINGUAL_TTS,
+    DEFAULT_TTS,
+)
+
 STAGES = ("asr", "tts", "llm", "image", "comfyui")
 
-# Stage-only presets: which stages stay resident. They never choose models. Model picks live in
-#   the selection defaults and saved runtime selection.
+# Combination presets: which stages stay resident, plus the default picks applied with them.
+#   The language combination uses the multilingual defaults. Every other combination uses the
+#   plain defaults, which resolve through the overlay settings where private picks live.
 COMBINATIONS = {
     "llm_tts_asr": ("asr", "tts", "llm"),
     "llm_tts": ("tts", "llm"),
     "llm_tts_image": ("tts", "llm", "image"),
     "llm_image": ("llm", "image"),
 }
+
+COMBINATION_PICKS = {
+    "llm_tts_asr": {
+        "asr": DEFAULT_MULTILINGUAL_ASR.value,
+        "tts": DEFAULT_MULTILINGUAL_TTS,
+        "llm": DEFAULT_MULTILINGUAL_LLM,
+    },
+    "llm_tts": {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM},
+    "llm_tts_image": {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM},
+    "llm_image": {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM},
+}
+
+
+def combination_picks(name):
+    """Default model picks for one combination, as a selection value."""
+    if name not in COMBINATIONS:
+        choices = ", ".join(COMBINATIONS)
+        raise ValueError(f"Unknown combination {name}; choose {choices}")
+    return dict(COMBINATION_PICKS[name])
 
 
 def _available(runtime, stages):

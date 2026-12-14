@@ -159,9 +159,11 @@ def practice_stage(action: str, stage: str) -> dict[str, Any]:
 
 
 def practice_combination(name: str) -> dict[str, Any]:
-    """Apply one stage-only combination preset in the hosted workspace, then answer its lifecycle snapshot."""
+    """Reset picks to the combination defaults, then make its stages the resident set."""
     if _practice_runtime is None:
         raise RuntimeError("speech workspace is still starting")
+    picks = speech_stages.combination_picks(name)
+    _practice_runtime.select(picks, lambda: _practice_sessions.reset(_practice_runtime.controls.engine))
     return cast(dict[str, Any], speech_stages.apply_combination(_practice_runtime, name, _practice_sessions))
 
 
