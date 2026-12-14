@@ -547,6 +547,35 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(chosen.reason, "no upstream ref, every class ran")
 
 
+class AffectedClassTests(unittest.TestCase):
+    def test_manifest_and_deleted_paths_keep_every_class(self):
+        name = f"{TestSelection.__module__}.{TestSelection.__qualname__}"
+        for paths in (["scripts/tests/run.py"], ["scripts/tools/removed.py"]):
+            with self.subTest(paths=paths):
+                self.assertEqual(scoped_selection.affected_class_names((TestSelection,), paths), {name})
+
+    def test_later_python_paths_reach_only_their_importers(self):
+        from scripts.tests.cases.koboldcpp.test_kobold_options import KoboldOptionTests
+        from scripts.tests.cases.review.checks.test_docs import PointerTests
+
+        edges = _graph(
+            {
+                "scripts.review.checks.docs": (),
+                "scripts.launchers.koboldcpp.kobold": (),
+                "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
+                "scripts.tests.cases.koboldcpp.test_kobold_options": ("scripts.launchers.koboldcpp.kobold",),
+            }
+        )
+        with patch.object(scoped_selection, "import_graph", return_value=edges):
+            names = scoped_selection.affected_class_names(
+                (PointerTests, KoboldOptionTests), ["scripts/review/checks/docs.py"]
+            )
+        self.assertEqual(names, {f"{PointerTests.__module__}.{PointerTests.__qualname__}"})
+
+    def test_non_python_and_document_paths_reach_no_class(self):
+        self.assertEqual(scoped_selection.affected_class_names((TestSelection,), ["notes/TODO.md"]), set())
+
+
 class SuiteStampTests(unittest.TestCase):
     class One(unittest.TestCase):
         pass
@@ -554,45 +583,126 @@ class SuiteStampTests(unittest.TestCase):
     class Two(unittest.TestCase):
         pass
 
-    def _run(self, stamp: Path, tree: str, changed: list[str], uncommitted: list[str]) -> set[str]:
+    @staticmethod
+    def _name(test_class: type[unittest.TestCase]) -> str:
+        return f"{test_class.__module__}.{test_class.__qualname__}"
+
+    @staticmethod
+    def _git_answer(commits: list[tuple[str, str, list[str]]], head_tree: str = ""):
+        def answer(*args: str, **_: object) -> str:
+            if args[:2] == ("rev-list", "--reverse"):
+                return "\n".join(sha for sha, _tree, _paths in commits)
+            if args[0] == "rev-parse" and args[1] == "HEAD^{tree}":
+                return head_tree or (commits[-1][1] if commits else "")
+            if args[0] == "rev-parse" and args[1].endswith("^{tree}"):
+                return next((tree for sha, tree, _paths in commits if f"{sha}^{{tree}}" == args[1]), "")
+            if args[0] == "rev-parse" and args[1].endswith("^"):
+                return "parent"
+            if args[0] == "diff":
+                return "\n".join(next((paths for sha, _tree, paths in commits if sha == args[-1]), []))
+            return ""
+
+        return answer
+
+    def _stamp(self, stamp: Path, tree: str, classes: list[type[unittest.TestCase]], changed: list[str]) -> None:
         from scripts.shared import file_sets
         from scripts.tests import run
 
         with (
             patch.object(run, "_stamp_path", return_value=stamp),
             patch.object(file_sets, "git_text_or_none", return_value=tree),
-            patch.object(file_sets, "changed_since_head", return_value=uncommitted),
         ):
-            return run.committed_classes(changed)
+            run.write_suite_stamp(classes, changed)
+
+    def _run(
+        self,
+        stamp: Path,
+        commits: list[tuple[str, str, list[str]]],
+        changed: list[str],
+        uncommitted: list[str] | None = None,
+        classes: tuple[type[unittest.TestCase], ...] = (),
+        head_tree: str = "",
+        invalidated: set[str] | None = None,
+    ):
+        from scripts.shared import file_sets
+        from scripts.tests import run
+
+        with (
+            patch.object(run, "_stamp_path", return_value=stamp),
+            patch.object(file_sets, "git_text_or_none", side_effect=self._git_answer(commits, head_tree)),
+            patch.object(file_sets, "changed_since_head", return_value=list(uncommitted or [])),
+            patch(
+                "scripts.tests.scoped_selection.affected_class_names", return_value=set(invalidated or ())
+            ) as affected,
+        ):
+            reused = run.committed_classes(changed, classes)
+        return reused, affected
 
     def test_a_green_commit_stamp_is_reused_for_the_same_tree_and_paths(self):
-        from scripts.shared import file_sets
-        from scripts.tests import run
-
         with CasePaths(__file__).temporary_directory() as folder:
             stamp = Path(folder) / "suite-stamp.json"
-            with (
-                patch.object(run, "_stamp_path", return_value=stamp),
-                patch.object(file_sets, "git_text_or_none", return_value="abc"),
-            ):
-                run.write_suite_stamp([self.One], ["notes/TODO.md"])
-            reused = self._run(stamp, "abc", ["notes/TODO.md"], [])
-        self.assertEqual(reused, {f"{self.One.__module__}.{self.One.__qualname__}"})
+            self._stamp(stamp, "abc", [self.One], ["notes/TODO.md"])
+            reused, _affected = self._run(
+                stamp, [("c1", "abc", ["notes/TODO.md"])], ["notes/TODO.md"], classes=(self.One,)
+            )
+        self.assertEqual(reused, {self._name(self.One)})
 
     def test_a_different_tree_or_path_set_is_not_reused(self):
-        from scripts.shared import file_sets
-        from scripts.tests import run
-
         with CasePaths(__file__).temporary_directory() as folder:
             stamp = Path(folder) / "suite-stamp.json"
-            with (
-                patch.object(run, "_stamp_path", return_value=stamp),
-                patch.object(file_sets, "git_text_or_none", return_value="abc"),
-            ):
-                run.write_suite_stamp([self.One, self.Two], ["notes/TODO.md"])
-            self.assertEqual(self._run(stamp, "def", ["notes/TODO.md"], []), set())
-            self.assertEqual(self._run(stamp, "abc", ["notes/OTHER.md"], []), set())
-            self.assertEqual(self._run(stamp, "abc", ["notes/TODO.md"], ["notes/OTHER.md"]), set())
+            self._stamp(stamp, "abc", [self.One, self.Two], ["notes/TODO.md"])
+            self.assertEqual(self._run(stamp, [("c1", "def", ["notes/TODO.md"])], ["notes/TODO.md"])[0], set())
+            self.assertEqual(self._run(stamp, [("c1", "abc", ["notes/OTHER.md"])], ["notes/TODO.md"])[0], set())
+            self.assertEqual(
+                self._run(stamp, [("c1", "abc", ["notes/TODO.md"])], ["notes/TODO.md"], ["notes/OTHER.md"])[0], set()
+            )
+
+    def test_two_unpushed_commits_compose_and_later_paths_invalidate(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            stamp = Path(folder) / "suite-stamp.json"
+            self._stamp(stamp, "t1", [self.One], ["notes/a.md"])
+            self._stamp(stamp, "t2", [self.Two], ["notes/b.md"])
+            commits = [("c1", "t1", ["notes/a.md"]), ("c2", "t2", ["notes/b.md"])]
+            reused, affected = self._run(
+                stamp,
+                commits,
+                ["notes/a.md", "notes/b.md"],
+                classes=(self.One, self.Two),
+                invalidated={self._name(self.One)},
+            )
+        self.assertEqual(reused, {self._name(self.Two)})
+        affected.assert_called_once_with([self.One, self.Two], ["notes/b.md"])
+
+    def test_a_commit_without_a_record_invalidates_the_earlier_stamps(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            stamp = Path(folder) / "suite-stamp.json"
+            self._stamp(stamp, "t1", [self.One], ["scripts/a.py"])
+            commits = [("c1", "t1", ["scripts/a.py"]), ("c2", "t2", ["scripts/b.py"])]
+            reused, _affected = self._run(
+                stamp,
+                commits,
+                ["scripts/a.py", "scripts/b.py"],
+                classes=(self.One, self.Two),
+                invalidated={self._name(self.One)},
+            )
+        self.assertEqual(reused, set())
+
+    def test_without_an_upstream_range_the_exact_match_still_applies(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            stamp = Path(folder) / "suite-stamp.json"
+            self._stamp(stamp, "abc", [self.One], ["notes/TODO.md"])
+            reused, _affected = self._run(stamp, [], ["notes/TODO.md"], classes=(self.One,), head_tree="abc")
+        self.assertEqual(reused, {self._name(self.One)})
+
+    def test_the_legacy_single_record_file_is_read(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            stamp = Path(folder) / "suite-stamp.json"
+            stamp.write_text(
+                '{"tree": "abc", "changed": ["notes/TODO.md"], "classes": ["' + self._name(self.One) + '"]}\n',
+                encoding="utf-8",
+            )
+            reused, _affected = self._run(stamp, [("c1", "abc", ["notes/TODO.md"])], ["notes/TODO.md"])
+        self.assertEqual(reused, {self._name(self.One)})
 
 
 if __name__ == "__main__":

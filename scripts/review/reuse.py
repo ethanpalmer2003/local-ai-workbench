@@ -126,32 +126,6 @@ def _exact_match(records: list[dict[str, Any]], changed: list[str]) -> set[str]:
     return set()
 
 
-def _unpushed_commits() -> list[str]:
-    """The commits upstream lacks, oldest first. Empty when git cannot name a range."""
-    text = file_sets.git_text_or_none("rev-list", "--reverse", "@{upstream}..HEAD") or ""
-    return [line.strip() for line in text.splitlines() if line.strip()]
-
-
-def _commit_tree(sha: str) -> str:
-    """The tree one commit records."""
-    return (file_sets.git_text_or_none("rev-parse", f"{sha}^{{tree}}") or "").strip()
-
-
-def _commit_paths(sha: str) -> list[str]:
-    """The paths one commit changes against its first parent, renames split."""
-    parent = (file_sets.git_text_or_none("rev-parse", f"{sha}^") or "").strip()
-    if parent:
-        text = file_sets.git_text_or_none("diff", "--name-only", "--no-renames", parent, sha) or ""
-    else:
-        text = (
-            file_sets.git_text_or_none(
-                "diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "--root", sha
-            )
-            or ""
-        )
-    return sorted({line.strip() for line in text.splitlines() if line.strip()})
-
-
 def _latest_green(records: list[dict[str, Any]], tree: str, paths: list[str]) -> set[str]:
     """The green sections of the newest commit record for one commit's tree and path set."""
     wanted = sorted(set(paths))
@@ -177,13 +151,13 @@ def committed_sections(changed: list[str], folder: Path | None = None) -> set[st
     except file_sets.GitError:
         return set()
     records = _logs(folder or review_logs())
-    commits = _unpushed_commits()
+    commits = file_sets.unpushed_commits()
     if not commits:
         return _exact_match(records, changed)
-    per_commit = [_commit_paths(sha) for sha in commits]
+    per_commit = [file_sets.commit_paths(sha) for sha in commits]
     reused: set[str] = set()
     for index, sha in enumerate(commits):
-        green = _latest_green(records, _commit_tree(sha), per_commit[index])
+        green = _latest_green(records, file_sets.commit_tree(sha), per_commit[index])
         if not green:
             continue
         later = [path for paths in per_commit[index + 1 :] for path in paths]

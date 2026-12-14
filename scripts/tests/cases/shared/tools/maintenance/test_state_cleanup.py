@@ -1,5 +1,6 @@
 """State cleanup removes only old leftovers, and the model cache is pruned one folder at a time."""
 
+import json
 import os
 import stat
 import tempfile
@@ -109,6 +110,22 @@ class StateCleanupTests(unittest.TestCase):
             count, _ = state_cleanup.prune_review_reports(False)
         self.assertEqual(count, 1)
         self.assertEqual(sorted(item.name for item in reports.iterdir()), ["2", "3"])
+
+    def test_gate_logs_for_unpushed_commits_survive_the_retention_cap(self):
+        root = self.root()
+        for name, tree in (("1.json", "old"), ("2.json", "t2"), ("3.json", "t3"), ("4.json", "t4")):
+            (root / name).write_text(
+                json.dumps({"stage": "commit", "tree": tree, "changed": ["scripts/a.py"]}), encoding="utf-8"
+            )
+        with (
+            unittest.mock.patch.object(state_cleanup.project_cfg, "REVIEW_LOGS_DIR", root),
+            unittest.mock.patch.object(state_cleanup.file_sets, "unpushed_commits", return_value=["c1"]),
+            unittest.mock.patch.object(state_cleanup.file_sets, "commit_tree", return_value="old"),
+            unittest.mock.patch.object(state_cleanup.file_sets, "commit_paths", return_value=["scripts/a.py"]),
+        ):
+            count, _ = state_cleanup.prune_review_logs(False)
+        self.assertEqual(count, 1)
+        self.assertEqual(sorted(item.name for item in root.iterdir()), ["1.json", "3.json", "4.json"])
 
     def test_launch_scratch_keeps_in_extractions_and_new_entries(self):
         root = self.root()

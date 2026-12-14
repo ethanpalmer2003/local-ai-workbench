@@ -218,6 +218,30 @@ def _depth_and_reach(
         depth, reachable = depth + 1, deeper
 
 
+def affected_class_names(test_classes: Sequence[TestClass], paths: list[str], *, root: Path | None = None) -> set[str]:
+    """Class names a raw path set can reach, without comparing source content.
+
+    Later unpushed commits use this to invalidate an earlier green suite stamp. Any manifest edit or
+    deleted Python path keeps every class, matching the selector's conservative rules. Non-Python and
+    non-batch paths reach no class on their own.
+    """
+    python_paths = [path for path in paths if path.endswith(".py")]
+    batches = [path for path in paths if path.endswith((".bat", ".sh"))]
+    if any(path in FULL_TRIGGERS for path in python_paths) or _module_deleted(python_paths, root):
+        return {f"{item.__module__}.{item.__qualname__}" for item in test_classes}
+    changed_modules = module_names(python_paths)
+    if batches:
+        changed_modules.add(BATCH_LAUNCHER_TEST)
+    if any(path in BUG_TARGET_PATHS for path in python_paths):
+        changed_modules.add(BUG_HUNT_TEST)
+    if any(path.startswith(ENTRY_HELP_ROOTS) for path in python_paths):
+        changed_modules.add(ENTRY_HELP_TEST)
+    if not changed_modules:
+        return set()
+    _, reachable = _depth_and_reach(import_graph(root), changed_modules, test_classes)
+    return {f"{item.__module__}.{item.__qualname__}" for item in test_classes if item.__module__ in reachable}
+
+
 def _build_selection(test_classes: Sequence[TestClass], reachable: set[str], reason: str) -> Selection:
     """Split `test_classes` into kept and dropped sets by checking whether each class's module was reached."""
     # Match each test class by the module it is defined in.

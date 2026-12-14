@@ -39,7 +39,7 @@ class CommitReuseTests(unittest.TestCase):
 
     @staticmethod
     def _git_answer(commits: list[CommitSpec], head_tree: str = ""):
-        def answer(*args: str) -> str:
+        def answer(*args: str, **_: object) -> str:
             if args[:2] == ("rev-list", "--reverse"):
                 return "\n".join(sha for sha, _tree, _paths in commits)
             if args[0] == "rev-parse" and args[1] == "HEAD^{tree}":

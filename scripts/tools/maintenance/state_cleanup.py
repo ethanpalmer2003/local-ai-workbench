@@ -6,6 +6,7 @@ trash. Evidence a tracked file cites, and anything moved out of a tree, belongs 
 """
 
 import argparse
+import json
 import os
 import shutil
 import stat
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
+from scripts.shared import file_sets
 from scripts.shared.retention import KEEP_SUITE_RUNS
 from scripts.shared.tables import render_table
 
@@ -84,6 +86,18 @@ SPECIAL_LOG_AREAS = frozenset({"shared/review", "shared/framework_updates"})
 # KEEP_SUITE_RUNS is imported from shared.retention, the one owner of the keep numbers
 
 
+def _remove_paths(paths: list[Path], dry_run: bool) -> tuple[int, int]:
+    """Remove these artifacts, returning the count and bytes freed."""
+    count = freed = 0
+    for path in paths:
+        size = path_size(path)
+        if not dry_run and not _remove(path):
+            continue
+        count += 1
+        freed += size
+    return count, freed
+
+
 def prune(pattern: str, root: Path, cutoff: float, dry_run: bool, recursive: bool = True) -> tuple[int, int]:
     """Remove entries under `root` matching `pattern` whose mtime is older than `cutoff`."""
     if not root.is_dir():
@@ -111,14 +125,7 @@ def prune_update_logs(dry_run: bool) -> tuple[int, int]:
     folders = sorted(path for path in root.iterdir() if path.is_dir())
     legacy = sorted(path for path in root.iterdir() if path.is_file())
     stale = [*folders[:-KEEP_UPDATES], *legacy[:-KEEP_UPDATES]]
-    count = freed = 0
-    for path in stale:
-        size = path_size(path)
-        if not dry_run and not _remove(path):
-            continue
-        count += 1
-        freed += size
-    return count, freed
+    return _remove_paths(stale, dry_run)
 
 
 def prune_extractions(
@@ -154,14 +161,7 @@ def prune_review_reports(dry_run: bool) -> tuple[int, int]:
     if not root.is_dir():
         return 0, 0
     folders = sorted(path for path in root.iterdir() if path.is_dir())
-    count = freed = 0
-    for path in folders[:-KEEP_REVIEW_LOGS]:
-        size = path_size(path)
-        if not dry_run and not _remove(path):
-            continue
-        count += 1
-        freed += size
-    return count, freed
+    return _remove_paths(folders[:-KEEP_REVIEW_LOGS], dry_run)
 
 
 def prune_launch_cache(cutoff: float, dry_run: bool) -> tuple[int, int]:
@@ -222,32 +222,39 @@ def prune_cache_root(cutoff: float, dry_run: bool) -> tuple[int, int]:
     launch = cfg.LAUNCH.temp_dir
     if not root.is_dir():
         return 0, 0
-    count = freed = 0
-    for path in _stale_cache_files(root, launch, cutoff):
-        size = path_size(path)
-        if not dry_run and not _remove(path):
-            continue
-        count += 1
-        freed += size
+    count, freed = _remove_paths(_stale_cache_files(root, launch, cutoff), dry_run)
     if count and not dry_run:
         _drop_empty_folders(root, launch)
     return count, freed
 
 
+def _unpushed_commit_logs(logs: list[Path]) -> set[Path]:
+    """Commit-stage gate records that still back an unpushed commit's push reuse."""
+    commits = file_sets.unpushed_commits()
+    if not commits:
+        return set()
+    signatures = {(file_sets.commit_tree(sha), tuple(sorted(file_sets.commit_paths(sha)))) for sha in commits}
+    kept: set[Path] = set()
+    for path in logs:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, dict) or data.get("stage") != "commit":
+            continue
+        if (str(data.get("tree") or ""), tuple(sorted(data.get("changed") or []))) in signatures:
+            kept.add(path)
+    return kept
+
+
 def prune_review_logs(dry_run: bool) -> tuple[int, int]:
-    """Keep the latest gate runs and the one before them. Older timings are history nobody reads."""
+    """Keep the latest gate runs plus the records unpushed commits still reuse at push."""
     root = project_cfg.REVIEW_LOGS_DIR
     if not root.is_dir():
         return 0, 0
     logs = sorted(root.glob("*.json"))
-    count = freed = 0
-    for path in logs[:-KEEP_REVIEW_LOGS]:
-        size = path_size(path)
-        if not dry_run and not _remove(path):
-            continue
-        count += 1
-        freed += size
-    return count, freed
+    keep = set(logs[-KEEP_REVIEW_LOGS:]) | _unpushed_commit_logs(logs)
+    return _remove_paths([path for path in logs if path not in keep], dry_run)
 
 
 def prune_log_areas(dry_run: bool) -> tuple[int, int]:

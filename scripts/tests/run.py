@@ -7,7 +7,7 @@ import sys
 import unittest
 from collections.abc import Sequence
 from pathlib import Path
-from typing import overload
+from typing import Any, overload
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import consent
@@ -43,25 +43,65 @@ def _class_name(test_class: type[unittest.TestCase]) -> str:
     return f"{test_class.__module__}.{test_class.__qualname__}"
 
 
+STAMP_LIMIT = 100
+
+
 def _stamp_path() -> Path:
     return project_cfg.SHARED_CACHE_DIR / "suite-stamp.json"
 
 
+def _read_stamps() -> list[dict[str, Any]]:
+    """Every readable commit-stage suite record, oldest first."""
+    try:
+        payload = json.loads(_stamp_path().read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    if not isinstance(payload, dict):
+        return []
+    records = payload.get("records")
+    if isinstance(records, list):
+        return [item for item in records if isinstance(item, dict)]
+    # the earlier single-record format is still readable after the move to a history
+    return [payload] if "tree" in payload else []
+
+
 def write_suite_stamp(classes: Sequence[type[unittest.TestCase]], changed: list[str]) -> None:
-    """Record the commit-stage classes that passed, for the push stage to skip on the same tree."""
+    """Record the commit-stage classes that passed, for the push stage to reuse on later commits."""
     from scripts.shared import file_sets
 
     tree = (file_sets.git_text_or_none("write-tree") or "").strip()
     if not tree:
         return
-    payload = {"tree": tree, "changed": sorted(set(changed)), "classes": sorted(_class_name(item) for item in classes)}
+    record: dict[str, Any] = {
+        "tree": tree,
+        "changed": sorted(set(changed)),
+        "classes": sorted(_class_name(item) for item in classes),
+    }
+    records = [
+        item
+        for item in _read_stamps()
+        if item.get("tree") != tree or sorted(item.get("changed") or []) != record["changed"]
+    ]
+    records.append(record)
     path = _stamp_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload), encoding="utf-8")
+    path.write_text(json.dumps({"records": records[-STAMP_LIMIT:]}, indent=1) + "\n", encoding="utf-8")
 
 
-def committed_classes(changed: list[str]) -> set[str]:
-    """The classes a green commit-stage run covered for this exact tree and path set."""
+def _stamp_classes(records: list[dict[str, Any]], tree: str, paths: list[str]) -> set[str]:
+    """The green classes for one commit tree and path set, newest record first."""
+    wanted = sorted(set(paths))
+    for item in reversed(records):
+        if item.get("tree") != tree:
+            continue
+        if sorted(item.get("changed") or []) != wanted:
+            continue
+        return {str(name) for name in item.get("classes") or []}
+    return set()
+
+
+def committed_classes(changed: list[str], test_classes: Sequence[type[unittest.TestCase]] = ()) -> set[str]:
+    """Classes green at earlier unpushed commits that later commits did not invalidate."""
     from scripts.shared import file_sets
 
     try:
@@ -69,14 +109,26 @@ def committed_classes(changed: list[str]) -> set[str]:
             return set()
     except file_sets.GitError:
         return set()
-    tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
-    try:
-        payload = json.loads(_stamp_path().read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return set()
-    if payload.get("tree") != tree or sorted(payload.get("changed") or []) != sorted(set(changed)):
-        return set()
-    return {str(name) for name in payload.get("classes") or []}
+    records = _read_stamps()
+    commits = file_sets.unpushed_commits()
+    if not commits:
+        tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
+        return _stamp_classes(records, tree, changed) if tree else set()
+    per_commit = [file_sets.commit_paths(sha) for sha in commits]
+    reused: set[str] = set()
+    for index, sha in enumerate(commits):
+        classes = _stamp_classes(records, file_sets.commit_tree(sha), per_commit[index])
+        if not classes:
+            continue
+        later = [path for paths in per_commit[index + 1 :] for path in paths]
+        if later:
+            if not test_classes:
+                continue
+            from scripts.tests.scoped_selection import affected_class_names
+
+            classes -= affected_class_names(list(test_classes), later)
+        reused |= classes
+    return reused
 
 
 if __name__ == "__main__":
@@ -132,7 +184,7 @@ if __name__ == "__main__":
         kept = tuple(selection.kept)
         total = len(kept) + len(selection.dropped)
         if pushing:
-            reused = committed_classes(upstream_changed)
+            reused = committed_classes(upstream_changed, kept)
             if reused:
                 before = len(kept)
                 kept = tuple(item for item in kept if _class_name(item) not in reused)

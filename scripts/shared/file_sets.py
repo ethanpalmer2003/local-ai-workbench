@@ -235,3 +235,29 @@ def changed_since_upstream(root: Path | None = None) -> list[str]:
         path for path in git_text("diff", "--name-only", "@{upstream}...HEAD", root=root).splitlines() if path.strip()
     )
     return sorted(set(paths))
+
+
+def unpushed_commits(root: Path | None = None) -> list[str]:
+    """The commits upstream lacks, oldest first. Empty when git cannot name a range."""
+    text = git_text_or_none("rev-list", "--reverse", "@{upstream}..HEAD", root=root) or ""
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+def commit_tree(sha: str, root: Path | None = None) -> str:
+    """The tree one commit records."""
+    return (git_text_or_none("rev-parse", f"{sha}^{{tree}}", root=root) or "").strip()
+
+
+def commit_paths(sha: str, root: Path | None = None) -> list[str]:
+    """The paths one commit changes against its first parent, renames split."""
+    parent = (git_text_or_none("rev-parse", f"{sha}^", root=root) or "").strip()
+    if parent:
+        text = git_text_or_none("diff", "--name-only", "--no-renames", parent, sha, root=root) or ""
+    else:
+        text = (
+            git_text_or_none(
+                "diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "--root", sha, root=root
+            )
+            or ""
+        )
+    return sorted({line.strip() for line in text.splitlines() if line.strip()})
