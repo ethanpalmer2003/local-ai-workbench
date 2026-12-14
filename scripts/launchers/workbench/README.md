@@ -32,6 +32,9 @@ per-service controls.
 | `/api/logs` | recent files under the log and generated roots |
 | `/api/log-tail?path=...&lines=...` | bounded tail of one allowlisted file |
 | `/api/health` | process liveness |
+| `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
+| `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
+| `POST /api/speech-stage` | load or unload one speech stage: `{"stage": "tts", "action": "load"}` (token-gated) |
 
 ## Actions
 
@@ -48,7 +51,8 @@ Load and unload go to the service that owns the model:
 | `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
 | `llamacpp` | not exposed. The raw server owns its model | stop the service |
 
-KoboldCpp, Strata and the speech practice page are not managed here. A configured service that is disabled
+KoboldCpp and Strata are not managed here. Speech model choices and stage load/unload are managed from the
+Settings slider above the views, against the hosted speech workspace. A configured service that is disabled
 for the all-stack launch still appears here so it can be started on demand. Single actions and start-many
 batches run one request at a time, and a second request while one runs is refused. A batch starts its
 services sequentially in request order, and one failure is reported per service without stopping the rest.
@@ -60,5 +64,6 @@ services sequentially in request order, and one failure is reported per service 
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
-- `/test/` stays the owner of speech controls and measurements. The Speech tab embeds it.
+- `/test/` stays the owner of speech measurements and per-turn controls. The Tests row embeds it. Model
+  choices and stage load/unload live in the Settings slider instead.
 - The front end is static ES modules, so it needs no Node build or package manager.

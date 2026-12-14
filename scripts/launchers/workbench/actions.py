@@ -3,7 +3,7 @@
 import threading
 from collections.abc import Callable
 from subprocess import Popen
-from typing import Any
+from typing import Any, cast
 
 import requests
 
@@ -11,6 +11,7 @@ from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_all, launch_util
 from scripts.launchers import launcher_config as cfg
 from scripts.launchers.asr.server import DispatchServer, make_handler
+from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.asr.shared import workspace as speech_workspace
 from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
 from scripts.launchers.llamacpp import language_practice
@@ -25,7 +26,7 @@ from scripts.shared.wait import http_ready, wait_ready
 _owned: dict[str, Popen[Any]] = {}
 _state_lock = threading.RLock()
 _action_lock = threading.Lock()
-_practice_handler: type | None = None
+_practice_handler_class: type | None = None
 _practice_dispatch_server: DispatchServer | None = None
 _practice_runtime: Any = None
 _practice_sessions: Any = None
@@ -102,11 +103,11 @@ def snapshot() -> list[dict[str, Any]]:
 
 def _teardown_practice() -> None:
     """Close the hosted workspace runtime and sessions. Idempotent. Also the dispatch stop callback."""
-    global _practice_dispatch_server, _practice_handler, _practice_runtime, _practice_sessions
+    global _practice_dispatch_server, _practice_handler_class, _practice_runtime, _practice_sessions
     with _state_lock:
         runtime, sessions = _practice_runtime, _practice_sessions
         _practice_dispatch_server = None
-        _practice_handler = None
+        _practice_handler_class = None
         _practice_runtime = None
         _practice_sessions = None
     if sessions is not None:
@@ -117,9 +118,9 @@ def _teardown_practice() -> None:
 
 def _ensure_practice() -> None:
     """Build the hosted speech workspace once, in this process. Selection restarts rebuild it on next use."""
-    global _practice_dispatch_server, _practice_handler, _practice_runtime, _practice_sessions
+    global _practice_dispatch_server, _practice_handler_class, _practice_runtime, _practice_sessions
     with _state_lock:
-        if _practice_handler is not None:
+        if _practice_handler_class is not None:
             return
         controls = speech_workspace.saved_controls()
         runtime = PracticeRuntime(
@@ -139,20 +140,41 @@ def _ensure_practice() -> None:
         except BaseException:
             runtime.close()
             raise
-        _practice_runtime, _practice_sessions, _practice_handler = runtime, sessions, handler
+        _practice_runtime, _practice_sessions, _practice_handler_class = runtime, sessions, handler
         _practice_dispatch_server = DispatchServer(_teardown_practice)
+
+
+def practice_catalog() -> dict[str, Any]:
+    """Speech model catalog, or an empty-shape response when the workspace is still starting."""
+    return cast(dict[str, Any], _practice_runtime.controls.catalog()) if _practice_runtime is not None else {}
+
+
+def practice_stage(action: str, stage: str) -> dict[str, Any]:
+    """Load or unload one speech stage in the hosted workspace, then answer its lifecycle snapshot."""
+    if _practice_runtime is None:
+        raise RuntimeError("speech workspace is still starting")
+    if stage not in ("asr", "tts", "llm", "image", "all") or action not in ("load", "unload"):
+        raise ValueError("Choose an ASR, TTS, LLM or image stage and load/unload action")
+    return cast(
+        dict[str, Any], speech_stages.change(_practice_runtime, {"stage": stage, "action": action}, _practice_sessions)
+    )
+
+
+def practice_lifecycle() -> dict[str, Any]:
+    """Lifecycle snapshot of the hosted workspace, or an empty answer while it starts."""
+    return cast(dict[str, Any], _practice_runtime.snapshot()) if _practice_runtime is not None else {"loaded": False}
 
 
 def practice_hosted() -> bool:
     """Whether the speech workspace handler is hosted in this process."""
-    return _practice_handler is not None
+    return _practice_handler_class is not None
 
 
 def practice_handler() -> tuple[type, DispatchServer] | None:
     """The hosted speech workspace handler and its dispatch server, or None when not hosted."""
-    if _practice_handler is None or _practice_dispatch_server is None:
+    if _practice_handler_class is None or _practice_dispatch_server is None:
         return None
-    return _practice_handler, _practice_dispatch_server
+    return _practice_handler_class, _practice_dispatch_server
 
 
 def autostart_practice() -> None:

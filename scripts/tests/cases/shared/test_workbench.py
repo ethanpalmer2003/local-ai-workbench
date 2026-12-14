@@ -498,6 +498,36 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(other_service.status_code, 401)
         self.assertEqual(proxied.call_count, 0)
 
+    def test_speech_settings_routes_are_token_gated_on_a_lan_bind(self):
+        lan_ip = socket.gethostbyname(socket.gethostname())
+        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://{lan_ip}:{httpd.server_port}"
+            with (
+                patch.object(server, "_workbench_token", return_value="test-token"),
+                patch.object(server.actions, "practice_stage", return_value={"loaded": True}) as stage,
+            ):
+                refused_models = requests.get(base + "/api/speech-models", timeout=2)
+                refused_stage = requests.post(
+                    base + "/api/speech-stage", json={"stage": "tts", "action": "load"}, timeout=2
+                )
+                allowed_stage = requests.post(
+                    base + "/api/speech-stage",
+                    json={"stage": "tts", "action": "load"},
+                    headers={"Cookie": "wb_token=test-token"},
+                    timeout=2,
+                )
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(refused_models.status_code, 401)
+        self.assertEqual(refused_stage.status_code, 401)
+        stage.assert_called_once_with("load", "tts")
+        self.assertEqual(allowed_stage.status_code, 200)
+
     def test_start_many_route_starts_the_named_services(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)

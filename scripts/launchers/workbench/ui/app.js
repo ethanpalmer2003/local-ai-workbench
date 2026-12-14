@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { init as initSettings } from './settings.js';
 import * as benchmarks from './views/benchmarks.js';
 import * as images from './views/images.js';
 import * as logs from './views/logs.js';
@@ -77,6 +78,7 @@ async function initialRender() {
   }
 }
 
+initSettings();
 void initialRender();
 void refreshConnection();
 setInterval(refreshConnection, 10000);

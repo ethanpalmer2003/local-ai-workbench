@@ -135,6 +135,8 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/actions": actions.snapshot,
     "/api/runs": api.recent_runs,
     "/api/logs": api.log_rows,
+    "/api/speech-models": actions.practice_catalog,
+    "/api/speech-lifecycle": actions.practice_lifecycle,
 }
 
 
@@ -221,6 +223,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/token":
             self._guarded(self._token_login)
+            return
+        if parsed.path == "/api/speech-stage":
+            if not self._authorized():
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
+                return
+            self._guarded(self._speech_stage)
             return
         if parsed.path not in ("/api/action", "/api/start-many"):
             send_json_error(self, 404, f"Unknown API route: {parsed.path}", "not_found")
@@ -376,6 +384,14 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         )
         self.end_headers()
         self.wfile.write(b'{"ok": true}')
+
+    def _speech_stage(self) -> None:
+        body = self._json_body()
+        stage, action = body.get("stage"), body.get("action")
+        if not isinstance(stage, str) or not isinstance(action, str):
+            raise ValueError("Expected string stage and action fields")
+        payload = actions.practice_stage(action, stage)
+        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _dispatch(self, path: str) -> None:
         body = self._json_body()

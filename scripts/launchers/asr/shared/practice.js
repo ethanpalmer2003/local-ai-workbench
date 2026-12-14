@@ -682,7 +682,6 @@ async function refreshPracticeStatus() {
     chatAvailable = value.chat_runtime !== 'none'; $('enable-llm').disabled = !chatAvailable;
     if (!chatAvailable) $('enable-llm').checked = false;
     serviceReady = value.ready; automatic = value.automatic_turns; capabilities = value.languages;
-    workspacePid = value.workspace_pid || workspacePid;
     if (!capabilities) throw new Error('Language capabilities unavailable. Restart the service.');
     refreshTtsVoices();
     $('enable-asr').disabled = !serviceReady;
@@ -747,7 +746,7 @@ refreshPracticeStatus().then(loadModelChoices).catch(error => {
     for (const id of ['enable-asr', 'enable-llm']) { $(id).checked = false; $(id).disabled = true; }
     // - a TTS-only page has no speech or reply choices to offer, so the stages are hidden rather than
     //   filled with placeholder labels
-    for (const id of ['asr-choice', 'llm-choice']) $(id).hidden = true;
+    for (const id of ['asr-choice', 'llm-choice']) if ($(id)) $(id).hidden = true;
     $('record').disabled = true; $('upload').disabled = true; $('upload-turns').disabled = true;
     $('llm-runtime').textContent = 'Open practice launcher for ASR/chat';
     languageProfiles = {auto: {locale: 'auto', label: 'Detect automatically'}};

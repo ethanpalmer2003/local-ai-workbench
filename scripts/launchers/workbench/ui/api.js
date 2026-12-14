@@ -111,4 +111,8 @@ export const api = {
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),
   action: (service, action) => postJson('/api/action', { service, action }),
   startMany: (services) => postJson('/api/start-many', { services }),
+  speechModels: () => getJson('/api/speech-models'),
+  speechSelect: (choices) => postJson('/practice/models', choices),
+  speechLifecycle: () => getJson('/api/speech-lifecycle'),
+  speechStage: (stage, action) => postJson('/api/speech-stage', { stage, action }),
 };

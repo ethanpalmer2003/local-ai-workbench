@@ -2,6 +2,7 @@
 
 import json
 
+from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.proxy_util import read_request_body, send_bytes, send_json_error
 
 
@@ -34,18 +35,4 @@ def change(path, body, runtime, sessions):
         value = runtime.select(body, lambda: sessions.reset(runtime.controls.engine))
         sessions.engine = runtime.controls.engine
         return value
-    stage, action = body.get("stage"), body.get("action")
-    if stage not in ("asr", "tts", "llm", "image", "all") or action not in ("load", "unload"):
-        raise ValueError("Choose an ASR, LLM, TTS or image stage and load/unload action")
-    stages = ("asr", "tts", "llm", "image") if stage == "all" else (stage,)
-    groups = getattr(runtime.lifecycle, "groups", None)
-    if isinstance(groups, dict):
-        stages = tuple(selected for selected in stages if selected in groups)
-    if action == "unload" and stage in ("asr", "all"):
-        sessions.reset(runtime.controls.engine)
-    for selected in stages:
-        if action == "load":
-            runtime.load(selected)
-        else:
-            runtime.lifecycle.release(selected)
-    return runtime.snapshot()
+    return speech_stages.change(runtime, body, sessions)
