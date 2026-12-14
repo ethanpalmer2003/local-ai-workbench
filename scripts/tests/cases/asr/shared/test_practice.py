@@ -181,7 +181,6 @@ class PracticeTests(unittest.TestCase):
         runtime = PracticeRuntime.__new__(PracticeRuntime)
         runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
         runtime.start_image = None
-        runtime.image_mode = "on-demand"
         runtime.start_comfyui = None
         with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
             plain = runtime.build()
@@ -191,10 +190,10 @@ class PracticeTests(unittest.TestCase):
             with_comfyui = runtime.build()
         self.assertEqual(with_comfyui.groups["comfyui"], "comfyui")
         self.assertIsNotNone(runtime.comfyui_url())
-        runtime.image_mode = "off"
+        runtime.start_comfyui = None
         self.assertIsNone(runtime.comfyui_url())
 
-    def test_image_off_mode_keeps_the_service_out_of_the_lifecycle(self):
+    def test_supplied_image_service_joins_the_lifecycle_unloaded(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
         from scripts.launchers.asr.shared.practice_selection import Selection
 
@@ -202,40 +201,12 @@ class PracticeTests(unittest.TestCase):
         runtime = PracticeRuntime.__new__(PracticeRuntime)
         runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
         runtime.start_image = Mock()
-        runtime.image_mode = "off"
         with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
             lifecycle = runtime.build()
-        self.assertNotIn("image", lifecycle.groups)
-        self.assertIsNone(runtime.stage_for("POST", "/v1/images/generations"))
-        self.assertIsNone(runtime.image_url())
-
-    def test_permanent_image_mode_preloads_on_demand_does_not(self):
-        from tempfile import TemporaryDirectory
-
-        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
-        from scripts.launchers.asr.shared.practice_selection import Selection
-        from scripts.launchers.runtime.execution_context import execution_context
-        from scripts.launchers.shared.services import service_lifecycle as owner
-
-        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
-        runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
-        runtime.start_image = Mock(return_value=running_process(pid=123))
-        runtime.image_mode = "on-demand"
-        folder = TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        runtime.log = Path(folder.name) / "lifecycle.jsonl"
-        runtime.context = execution_context()
-        with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
-            runtime.lifecycle = runtime.build()
-            runtime.preload_image()
-            runtime.start_image.assert_not_called()
-            runtime.image_mode = "with"
-            runtime.preload_image()
-            runtime.start_image.assert_called_once()
-            self.assertEqual(runtime.lifecycle.states["image"], "loaded")
-            with patch.object(owner, "stop_owned"):
-                runtime.lifecycle.close()
+        self.assertIn("image", lifecycle.groups)
+        self.assertEqual(lifecycle.states["image"], "unloaded")
+        self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
+        self.assertIsNotNone(runtime.image_url())
 
     def test_http_entry_runs_lifecycle_before_forwarding_a_cold_request(self):
         from scripts.launchers.shared.services import service_lifecycle as owner

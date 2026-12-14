@@ -49,13 +49,11 @@ class PracticeRuntime:
         context: ExecutionContext,
         no_tts: bool = False,
         start_image: Callable[[], Any] | None = None,
-        image_mode: str = "on-demand",
         start_comfyui: Callable[[], Any] | None = None,
     ):
         self.controls, self.start_chat, self.context = controls, start_chat, context
         self.no_tts = no_tts
         self.start_image = start_image
-        self.image_mode = image_mode
         self.start_comfyui = start_comfyui
         folder = project_cfg.component("asr/shared").logs_dir
         folder.mkdir(parents=True, exist_ok=True)
@@ -64,7 +62,6 @@ class PracticeRuntime:
         if self.controls.error:
             print(f"[INFO] Saved speech selection refreshed: {self.controls.error}", flush=True)
             self.persist()
-        self.preload_image()
 
     def save(self, event):
         with self.log.open("a", encoding="utf-8") as file:
@@ -109,26 +106,17 @@ class PracticeRuntime:
         }
         groups = {"asr": "audio" if shared else "asr", "tts": "tts", "llm": "asr" if gemma else "llm"}
         models = {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name}
-        image_off = getattr(self, "image_mode", "on-demand") == "off"
         start_image = self.start_image
-        if start_image is not None and not image_off:
+        if start_image is not None:
             services["image"] = Service(start_image)
             groups["image"] = "image"
             models["image"] = cfg.SDCPP_SERVICE.model
         start_comfyui = getattr(self, "start_comfyui", None)
-        if start_comfyui is not None and not image_off:
+        if start_comfyui is not None:
             services["comfyui"] = Service(start_comfyui)
             groups["comfyui"] = "comfyui"
             models["comfyui"] = default_video_model()
         return ServiceLifecycle(services, groups, self.save, models)
-
-    def preload_image(self):
-        """Permanent image mode: load generation services alongside the workspace instead of on first request."""
-        if getattr(self, "image_mode", "on-demand") != "with":
-            return
-        for stage in ("image", "comfyui"):
-            if stage in self.lifecycle.groups:
-                self.lifecycle.ensure(stage)
 
     def stage_for(self, method, path):
         # Backend info reads boot the native UI before any chat POST, so they load the chat stage too.
@@ -144,11 +132,7 @@ class PracticeRuntime:
             return "tts"
         if path in ("/v1/chat/completions", "/completion", "/v1/completions"):
             return "llm"
-        if (
-            path == "/v1/images/generations"
-            and getattr(self, "start_image", None) is not None
-            and getattr(self, "image_mode", "on-demand") != "off"
-        ):
+        if path == "/v1/images/generations" and getattr(self, "start_image", None) is not None:
             return "image"
         return None
 
@@ -158,12 +142,12 @@ class PracticeRuntime:
         self.lifecycle.ensure(stage)
 
     def comfyui_url(self):
-        if getattr(self, "start_comfyui", None) is None or getattr(self, "image_mode", "on-demand") == "off":
+        if getattr(self, "start_comfyui", None) is None:
             return None
         return f"http://127.0.0.1:{cfg.COMFYUI_PORT}"
 
     def image_url(self):
-        if getattr(self, "start_image", None) is None or getattr(self, "image_mode", "on-demand") == "off":
+        if getattr(self, "start_image", None) is None:
             return None
         return f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}"
 
@@ -205,7 +189,6 @@ class PracticeRuntime:
                 self.controls.llm = selected.get("llm", self.controls.llm)
                 practice_models.active_tts_id = self.controls.tts
                 self.lifecycle = self.build()
-                self.preload_image()
                 self.controls.error = None
                 self.persist()
         finally:

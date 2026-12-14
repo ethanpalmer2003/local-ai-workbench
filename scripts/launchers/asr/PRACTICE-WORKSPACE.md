@@ -46,7 +46,8 @@ about 1.95 GiB of 16.1 GiB with every stage unloaded.
   pays process start plus model load again), then generation time only. Always-loaded TTS pays 0 s and
   holds no measurable VRAM on this setup.
 - On-demand image costs the 3.2 s load on the first request. Always-loaded image pays 0 s and holds
-  about 0.7 GiB. The `with` image mode preloads image and ComfyUI at workspace start.
+  about 0.7 GiB. Residency is decided by combinations and manual load/unload only. Nothing preloads
+  image or ComfyUI at workspace start or on selection rebuilds.
 - LLM plus image resident together measured 5.7 GiB adapter total, baseline included. That leaves
   about 10 GiB spare on the 16 GiB card, so an always-loaded LLM-plus-image pairing fits comfortably.
 

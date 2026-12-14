@@ -129,7 +129,6 @@ def _ensure_practice() -> None:
             execution_context(),
             False,
             language_practice.start_image,
-            cfg.LANGUAGE_PRACTICE.image,
             language_practice.start_comfyui,
         )
         try:
