@@ -25,6 +25,18 @@ class ConsentTests(unittest.TestCase):
         with patch("scripts.shared.consent.sys.stdin", Mock(isatty=lambda: False)):
             self.assertTrue(consent.ask("Full validation", 600, True))
 
+    def test_environment_reports_consent_without_arguments(self):
+        with patch.dict(consent.os.environ, {consent.CONSENT_ENV: "1"}):
+            self.assertTrue(consent.environment_given())
+        with patch.dict(consent.os.environ, {}, clear=True):
+            self.assertFalse(consent.environment_given())
+
+    def test_an_always_run_asks_below_the_duration_bound(self):
+        printed = io.StringIO()
+        with patch("scripts.shared.consent.sys.stdin", Mock(isatty=lambda: False)), contextlib.redirect_stdout(printed):
+            self.assertFalse(consent.ask("Full model-free suite", 80, always=True))
+        self.assertIn("--yes or set AI_CONSENT=1", printed.getvalue())
+
     def test_the_person_at_the_terminal_answers(self):
         cases = (("yes\n", True), (" YES \n", True), ("no\n", False), ("", False))
         for answer, expected in cases:

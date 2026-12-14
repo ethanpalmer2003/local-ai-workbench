@@ -188,6 +188,20 @@ if __name__ == "__main__":
                 if not kept:
                     print("[SUITE] every class was green at commit; nothing to rerun", flush=True)
                     raise SystemExit(0)
+        if total and len(kept) == total:
+            from scripts.config.shared import stage_times
+
+            if not consent.ask(
+                "Full model-free suite (all test classes)",
+                stage_times.high("suite"),
+                consent.environment_given(),
+                always=True,
+            ):
+                print(
+                    f"[NEXT] full suite needs consent: answer yes at the prompt or set {consent.CONSENT_ENV}=1",
+                    flush=True,
+                )
+                raise SystemExit(1)
         print(f"[SCOPE] {len(kept)} of {total} test classes ({selection.reason})", flush=True)
         from scripts.tests.cases.suites import frameworks_smoke
 

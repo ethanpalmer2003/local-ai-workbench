@@ -18,6 +18,7 @@ modes are the exceptions: they judge this machine or a scoped change, take secon
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -25,6 +26,8 @@ from pathlib import Path
 LONG_RUN_SECONDS = 300
 # the one spelling of the flag a caller passes instead of answering the prompt
 FLAG = "--yes"
+# hooks have no command-line arguments to carry the flag, so an explicit environment value confirms them
+CONSENT_ENV = "AI_CONSENT"
 # hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
 HOOK_STAGES = ("--commit", "--push")
 # the gates a person runs by hand at these entry points: the machine gate, both gates together, and
@@ -62,14 +65,24 @@ def _agree(prompt: str, refusal: str) -> bool:
     return False
 
 
-def ask(what: str, expected_seconds: float, given: bool = False) -> bool:
-    """Whether `what` may start: a short run always may, a long one needs `--yes` or an answer."""
-    if not is_long(expected_seconds) or given:
+def environment_given() -> bool:
+    """Whether AI_CONSENT confirms an unattended run started without command-line arguments."""
+    return os.environ.get(CONSENT_ENV, "").strip().lower() in {"1", "yes", "true"}
+
+
+def ask(what: str, expected_seconds: float, given: bool = False, *, always: bool = False) -> bool:
+    """Whether `what` may start: a short run always may, a long one needs `--yes` or an answer.
+
+    `always=True` asks even for a run under the duration bound, used for a non-default escalation.
+    """
+    if given:
+        return True
+    if not always and not is_long(expected_seconds):
         return True
     minutes = _minutes(expected_seconds)
     return _agree(
         f"{what} takes about {minutes}. Type yes to continue:",
-        f"[FAIL] {what} takes about {minutes}; pass --yes when the user asked for it.",
+        f"[FAIL] {what} takes about {minutes}; pass --yes or set {CONSENT_ENV}=1 when the user asked for it.",
     )
 
 
