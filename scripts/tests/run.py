@@ -88,15 +88,11 @@ def write_suite_stamp(classes: Sequence[type[unittest.TestCase]], changed: list[
     path.write_text(json.dumps({"records": records[-STAMP_LIMIT:]}, indent=1) + "\n", encoding="utf-8")
 
 
-def _stamp_classes(records: list[dict[str, Any]], tree: str, paths: list[str]) -> set[str]:
-    """The green classes for one commit tree and path set, newest record first."""
-    wanted = sorted(set(paths))
+def _stamp_classes(records: list[dict[str, Any]], tree: str) -> set[str]:
+    """The green classes for one commit tree, newest record first."""
     for item in reversed(records):
-        if item.get("tree") != tree:
-            continue
-        if sorted(item.get("changed") or []) != wanted:
-            continue
-        return {str(name) for name in item.get("classes") or []}
+        if item.get("tree") == tree:
+            return {str(name) for name in item.get("classes") or []}
     return set()
 
 
@@ -113,11 +109,11 @@ def committed_classes(changed: list[str], test_classes: Sequence[type[unittest.T
     commits = file_sets.unpushed_commits()
     if not commits:
         tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
-        return _stamp_classes(records, tree, changed) if tree else set()
+        return _stamp_classes(records, tree) if tree else set()
     per_commit = [file_sets.commit_paths(sha) for sha in commits]
     reused: set[str] = set()
     for index, sha in enumerate(commits):
-        classes = _stamp_classes(records, file_sets.commit_tree(sha), per_commit[index])
+        classes = _stamp_classes(records, file_sets.commit_tree(sha))
         if not classes:
             continue
         later = [path for paths in per_commit[index + 1 :] for path in paths]

@@ -113,26 +113,25 @@ def _green(data: dict[str, Any]) -> set[str]:
     return {str(item.get("section")) for item in data.get("sections", []) if item.get("status") == 0}
 
 
-def _exact_match(records: list[dict[str, Any]], changed: list[str]) -> set[str]:
-    """The single-run answer: a green commit record for this exact tree and path set."""
+def _exact_match(records: list[dict[str, Any]]) -> set[str]:
+    """The single-run answer: a green commit record for this exact tree."""
     tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
     if not tree:
         return set()
-    wanted = sorted(set(changed))
     for data in reversed(records):
-        if data.get("stage") != "commit" or data.get("tree") != tree or sorted(data.get("changed") or []) != wanted:
-            continue
-        return _green(data) - NEVER_REUSED
+        if data.get("stage") == "commit" and data.get("tree") == tree:
+            return _green(data) - NEVER_REUSED
     return set()
 
 
-def _latest_green(records: list[dict[str, Any]], tree: str, paths: list[str]) -> set[str]:
-    """The green sections of the newest commit record for one commit's tree and path set."""
-    wanted = sorted(set(paths))
+def _latest_green(records: list[dict[str, Any]], tree: str) -> set[str]:
+    """The green sections of the newest commit record for one commit's tree.
+
+    The tree is the content identity: an amend can change the staged path set while recording the
+    same tree, and a green verdict still belongs to that content.
+    """
     for data in reversed(records):
-        if data.get("stage") != "commit":
-            continue
-        if data.get("tree") == tree and sorted(data.get("changed") or []) == wanted:
+        if data.get("stage") == "commit" and data.get("tree") == tree:
             return _green(data)
     return set()
 
@@ -153,11 +152,11 @@ def committed_sections(changed: list[str], folder: Path | None = None) -> set[st
     records = _logs(folder or review_logs())
     commits = file_sets.unpushed_commits()
     if not commits:
-        return _exact_match(records, changed)
+        return _exact_match(records)
     per_commit = [file_sets.commit_paths(sha) for sha in commits]
     reused: set[str] = set()
     for index, sha in enumerate(commits):
-        green = _latest_green(records, file_sets.commit_tree(sha), per_commit[index])
+        green = _latest_green(records, file_sets.commit_tree(sha))
         if not green:
             continue
         later = [path for paths in per_commit[index + 1 :] for path in paths]

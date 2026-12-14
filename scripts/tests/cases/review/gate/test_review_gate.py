@@ -84,13 +84,19 @@ class CommitReuseTests(unittest.TestCase):
             commits = [("c1", "abc", ["notes/TODO.md"])]
             self.assertEqual(self._sections(folder, ["notes/TODO.md"], commits, uncommitted=("notes/OTHER.md",)), set())
 
-    def test_a_different_tree_or_path_set_is_not_reused(self):
+    def test_a_different_tree_is_not_reused(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             self._log(folder, name="1.json", tree="def")
-            self._log(folder, name="2.json", changed=["notes/OTHER.md"])
             commits = [("c1", "abc", ["notes/TODO.md"])]
             self.assertEqual(self._sections(folder, ["notes/TODO.md"], commits), set())
+
+    def test_the_same_tree_reuses_after_an_amend_path_change(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            self._log(folder, changed=["notes/OTHER.md"])
+            commits = [("c1", "abc", ["notes/TODO.md"])]
+            self.assertEqual(self._sections(folder, ["notes/TODO.md"], commits), {"layout"})
 
     def test_two_unpushed_commits_compose_and_later_paths_invalidate(self):
         with tempfile.TemporaryDirectory() as name:
