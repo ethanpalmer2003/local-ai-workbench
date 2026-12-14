@@ -106,7 +106,7 @@ async function stageAction(stage, action) {
   await load();
 }
 
-const COMBINATIONS = ['llm_tts_asr', 'llm_tts', 'llm_tts_image', 'llm_image'];
+const COMBINATIONS = ['language_llm_tts_asr', 'llm_tts_asr', 'llm_tts', 'llm_tts_image', 'llm_image'];
 
 async function combinationAction(name) {
   try {

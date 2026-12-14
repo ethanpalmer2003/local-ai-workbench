@@ -12,24 +12,29 @@ from scripts.launchers.launcher_profiles import (
 STAGES = ("asr", "tts", "llm", "image", "comfyui")
 
 # Combination presets: which stages stay resident, plus the default picks applied with them.
-#   The language combination uses the multilingual defaults. Every other combination uses the
-#   plain defaults, which resolve through the overlay settings where private picks live.
+#   Only the language combination uses the multilingual defaults. Every other combination,
+#   including the regular llm_tts_asr, uses the plain defaults, which resolve through the
+#   overlay settings where private picks live.
 COMBINATIONS = {
+    "language_llm_tts_asr": ("asr", "tts", "llm"),
     "llm_tts_asr": ("asr", "tts", "llm"),
     "llm_tts": ("tts", "llm"),
     "llm_tts_image": ("tts", "llm", "image"),
     "llm_image": ("llm", "image"),
 }
 
+_PLAIN_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM}
+
 COMBINATION_PICKS = {
-    "llm_tts_asr": {
+    "language_llm_tts_asr": {
         "asr": DEFAULT_MULTILINGUAL_ASR.value,
         "tts": DEFAULT_MULTILINGUAL_TTS,
         "llm": DEFAULT_MULTILINGUAL_LLM,
     },
-    "llm_tts": {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM},
-    "llm_tts_image": {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM},
-    "llm_image": {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM},
+    "llm_tts_asr": _PLAIN_PICKS,
+    "llm_tts": _PLAIN_PICKS,
+    "llm_tts_image": _PLAIN_PICKS,
+    "llm_image": _PLAIN_PICKS,
 }
 
 

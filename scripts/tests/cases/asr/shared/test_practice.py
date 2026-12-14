@@ -360,12 +360,16 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual([call.args[0] for call in runtime.load.call_args_list], ["llm", "image"])
         sessions.reset.assert_called_once_with(runtime.controls.engine)
         self.assertEqual(
-            speech_stages.combination_picks("llm_tts_asr"),
+            speech_stages.combination_picks("language_llm_tts_asr"),
             {
                 "asr": cfg.DEFAULT_MULTILINGUAL_ASR.value,
                 "tts": cfg.DEFAULT_MULTILINGUAL_TTS,
                 "llm": cfg.DEFAULT_MULTILINGUAL_LLM,
             },
+        )
+        self.assertEqual(
+            speech_stages.combination_picks("llm_tts_asr"),
+            {"asr": cfg.DEFAULT_ASR.value, "tts": cfg.DEFAULT_TTS, "llm": cfg.DEFAULT_LLM},
         )
         self.assertEqual(
             speech_stages.combination_picks("llm_image"),
