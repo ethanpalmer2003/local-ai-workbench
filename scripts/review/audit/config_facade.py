@@ -11,7 +11,7 @@ import ast
 
 from scripts.config import project_config as project_cfg
 from scripts.review.reuse import MAX_REPORTED
-from scripts.review.section_output import emit_findings
+from scripts.shared.section_output import emit_findings
 
 CONFIG_MODULE = "scripts.launchers.launcher_config"
 CONFIG_PATH = project_cfg.LAUNCHER_CONFIG_PATH

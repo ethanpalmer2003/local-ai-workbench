@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
-from scripts.review.section_output import emit_findings
+from scripts.shared.section_output import emit_findings
 
 OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd"
 REPORT = OUTPUT_DIR / "jscpd-report.json"

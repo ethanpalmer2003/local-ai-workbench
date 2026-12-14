@@ -20,7 +20,7 @@ from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
 from scripts.launchers import launcher_config as cfg
 from scripts.review.registries import entry_points
-from scripts.review.section_output import emit_findings
+from scripts.shared.section_output import emit_findings
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.shared.native_suites import SUITES
 from scripts.tools.reporting import capability_matrix

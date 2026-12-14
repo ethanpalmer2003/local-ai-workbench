@@ -12,7 +12,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from scripts.review.section_output import emit_findings
+from scripts.shared.section_output import emit_findings
 
 NODE_CLASS = "LocalLTXCachedTextEncode"
 REQUIRED_INPUTS = ("cache_enabled", "clip", "text")

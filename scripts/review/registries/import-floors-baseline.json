@@ -1,6 +1,5 @@
 {
  "edges": [
-  "scripts.config.comfyui.verify_node -> scripts.review.section_output",
   "scripts.download.frameworks.llamacpp.hrx.build -> scripts.tests.cases.probes.llamacpp",
   "scripts.download.frameworks.llamacpp.hrx.build -> scripts.tests.cases.probes.llamacpp.hrx_update_validation",
   "scripts.download.frameworks.llamacpp.hrx.build -> scripts.tests.shared.paths",
@@ -14,9 +13,6 @@
   "scripts.shared.resources -> scripts.launchers.shared.services.process",
   "scripts.shared.service_identity -> scripts.launchers.launch_util",
   "scripts.shared.service_identity -> scripts.launchers.launcher_config",
-  "scripts.tools.maintenance.local_state -> scripts.review.section_output",
-  "scripts.tools.maintenance.model_admin -> scripts.review.section_output",
-  "scripts.tools.maintenance.strata_pack_admin -> scripts.review.section_output",
   "scripts.tools.reporting.tree_sizes -> scripts.review.audit",
   "scripts.tools.reporting.tree_sizes -> scripts.review.audit.inventory_code"
  ]

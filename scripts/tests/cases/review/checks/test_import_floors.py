@@ -51,7 +51,7 @@ class ImportFloorTests(unittest.TestCase):
             patch.object(
                 import_floors,
                 "census",
-                return_value=accepted | {"scripts.config.comfyui.verify_node -> scripts.review.section_output"},
+                return_value=accepted | {"scripts.config.comfyui.verify_node -> scripts.shared.section_output"},
             ),
         ):
             self.assertEqual(import_floors.check(), 1)

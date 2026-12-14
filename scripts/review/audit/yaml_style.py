@@ -11,8 +11,8 @@ import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 
 from scripts.review.registries import text_files
-from scripts.review.section_output import emit_findings
 from scripts.shared import file_sets
+from scripts.shared.section_output import emit_findings
 
 YAML_SUFFIXES = {".yaml", ".yml"}
 # names an external tool owns: each harness bundle names its cordis patch file with the .yml

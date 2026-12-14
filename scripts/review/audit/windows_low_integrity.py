@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.section_output import emit_findings
+from scripts.shared.section_output import emit_findings
 
 # data/ holds model weights and needs no launch. The rest can carry executables
 SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")

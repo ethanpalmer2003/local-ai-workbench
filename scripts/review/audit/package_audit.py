@@ -20,8 +20,8 @@ from packaging.markers import default_environment
 from packaging.requirements import Requirement
 
 from scripts.config import project_config as project_cfg
-from scripts.review.section_output import emit_findings
 from scripts.shared.captured import print_on_failure
+from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 
 SKIP_DIRS = {".venv", "state", "output", "trash", "frameworks", "data", "__pycache__", "old", "retired"}

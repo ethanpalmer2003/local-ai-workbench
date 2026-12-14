@@ -41,14 +41,6 @@ from scripts.review.checks import (
 )
 from scripts.review.registries import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
-from scripts.review.section_output import (
-    actionable_lines,
-    emit_findings,
-    emit_section,
-    skipped,
-    slow_sections,
-    verdict_line,
-)
 from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
@@ -59,6 +51,14 @@ from scripts.shared.import_graph import (
     import_graph,
     module_names,
     module_paths,
+)
+from scripts.shared.section_output import (
+    actionable_lines,
+    emit_findings,
+    emit_section,
+    skipped,
+    slow_sections,
+    verdict_line,
 )
 from scripts.tools.maintenance import cleanup, local_state
 from scripts.tools.maintenance.state_cleanup import prune_generated

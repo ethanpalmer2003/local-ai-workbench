@@ -7,8 +7,8 @@ The content gate reads tracked files only. These rules read this machine, so the
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.section_output import emit_findings
 from scripts.shared.file_sets import tracked_files
+from scripts.shared.section_output import emit_findings
 
 REPORT_LIMIT = 60
 

@@ -17,8 +17,8 @@ from collections.abc import Iterable
 from scripts.config import project_config as project_cfg
 from scripts.review.audit import config_facade
 from scripts.review.reuse import MAX_REPORTED
-from scripts.review.section_output import emit_findings
 from scripts.shared.import_graph import import_graph
+from scripts.shared.section_output import emit_findings
 
 FOUNDATION = {"config", "shared"}
 PRODUCTION = {"launchers", "download", "benchmarks", "tools", "review"}

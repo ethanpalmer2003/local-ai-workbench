@@ -13,8 +13,8 @@ from pathlib import Path
 
 from scripts.review.registries.sources import check_targets
 from scripts.review.reuse import MAX_REPORTED
-from scripts.review.section_output import emit_findings
 from scripts.shared.paths import display_path
+from scripts.shared.section_output import emit_findings
 
 MARKER = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b")
 SEPARATOR = re.compile(r"^#\s*([=*#_-])\1{7,}\s*$")

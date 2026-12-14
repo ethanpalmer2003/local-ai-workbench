@@ -13,8 +13,8 @@ from scripts.download.frameworks import framework_catalog as update_config
 from scripts.launchers import launcher_config as cfg
 from scripts.review.audit.inventory_code import empty_folders
 from scripts.review.reuse import MAX_REPORTED
-from scripts.review.section_output import emit_findings
 from scripts.shared.file_sets import maintained_files, tracked_files
+from scripts.shared.section_output import emit_findings
 
 # the host refuses a file past 100 MiB, so this sits below it and leaves room to act
 LARGE_FILE_MIB = 50

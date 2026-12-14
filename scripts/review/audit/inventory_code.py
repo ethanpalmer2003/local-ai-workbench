@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from scripts.config import project_config as project_cfg
-from scripts.review.section_output import emit_findings
 from scripts.shared.file_sets import tracked_files
+from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 
 # a folder is validated at both ends: below the minimum it is a merge candidate, above the maximum it

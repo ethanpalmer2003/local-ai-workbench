@@ -17,7 +17,7 @@ import yaml
 
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
-from scripts.review.section_output import emit_findings
+from scripts.shared.section_output import emit_findings
 
 HOME_PATH = re.compile(r"[A-Za-z]:\\Users\\[^\s\\]+")
 MIN_SECRET = 6
