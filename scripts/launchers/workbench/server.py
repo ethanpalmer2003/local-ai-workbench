@@ -284,7 +284,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _practice_raw_request(self, method: str, mount_path: str, body: bytes) -> bytes:
         """Rebuild the request inside this process for the hosted workspace handler."""
-        headers = [(key, value) for key, value in self.headers.raw_items() if key.lower() != "content-length"]
+        headers = [
+            (key, value)
+            for key, value in self.headers.raw_items()
+            if key.lower() not in ("content-length", "connection")
+        ]
+        headers.append(("Connection", "close"))
         if body:
             headers.append(("Content-Length", str(len(body))))
         lines = [
@@ -318,6 +323,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError) as error:
             print(f"[workbench] practice dispatch failed: {error}", flush=True)
         finally:
+            handler_sock.close()
             pump.join(timeout=30)
             client_sock.close()
 
