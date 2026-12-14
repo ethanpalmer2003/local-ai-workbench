@@ -1,0 +1,27 @@
+{
+ "edges": [
+  "scripts.benchmarks.asr.audiocpp_drama3_offload -> scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare",
+  "scripts.benchmarks.asr.audiocpp_drama3_offload -> scripts.tests.cases.probes.audiocpp.audiocpp_transport",
+  "scripts.benchmarks.koboldcpp.drama3_kobold_compare -> scripts.tests.cases.probes.koboldcpp.kobold_audiocpp_modes",
+  "scripts.benchmarks.koboldcpp.kobold_stack_vram -> scripts.tests.cases.probes.koboldcpp.kobold_audiocpp_modes",
+  "scripts.config.comfyui.verify_node -> scripts.review.section_output",
+  "scripts.download.frameworks.llamacpp.hrx.build -> scripts.tests.cases.probes.llamacpp",
+  "scripts.download.frameworks.llamacpp.hrx.build -> scripts.tests.cases.probes.llamacpp.hrx_update_validation",
+  "scripts.download.frameworks.llamacpp.hrx.build -> scripts.tests.shared.paths",
+  "scripts.review.handoff -> scripts.tests.validate",
+  "scripts.review.registries.taxonomies -> scripts.tests.cases.suites",
+  "scripts.review.registries.taxonomies -> scripts.tests.cases.suites.live_frameworks",
+  "scripts.review.registries.taxonomies -> scripts.tests.cases.suites.quick_validation",
+  "scripts.review.registries.taxonomies -> scripts.tests.shared.native_suites",
+  "scripts.shared.resources -> scripts.launchers.launch_util",
+  "scripts.shared.resources -> scripts.launchers.runtime.gpu_memory",
+  "scripts.shared.resources -> scripts.launchers.shared.services.process",
+  "scripts.shared.service_identity -> scripts.launchers.launch_util",
+  "scripts.shared.service_identity -> scripts.launchers.launcher_config",
+  "scripts.tools.maintenance.local_state -> scripts.review.section_output",
+  "scripts.tools.maintenance.model_admin -> scripts.review.section_output",
+  "scripts.tools.maintenance.strata_pack_admin -> scripts.review.section_output",
+  "scripts.tools.reporting.tree_sizes -> scripts.review.audit",
+  "scripts.tools.reporting.tree_sizes -> scripts.review.audit.inventory_code"
+ ]
+}

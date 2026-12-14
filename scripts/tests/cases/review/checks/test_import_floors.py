@@ -1,0 +1,66 @@
+"""The import-floor rules and their baseline."""
+
+import json
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from scripts.review.checks import import_floors
+
+
+class ImportFloorTests(unittest.TestCase):
+    def test_the_floor_never_imports_production_or_tests(self):
+        self.assertTrue(import_floors.crossed("shared", "launchers"))
+        self.assertTrue(import_floors.crossed("config", "review"))
+        self.assertTrue(import_floors.crossed("shared", "tests"))
+        self.assertFalse(import_floors.crossed("shared", "config"))
+
+    def test_production_never_imports_tests(self):
+        for area in ("launchers", "download", "benchmarks", "tools", "review"):
+            with self.subTest(area=area):
+                self.assertTrue(import_floors.crossed(area, "tests"))
+
+    def test_tools_sit_below_review(self):
+        self.assertTrue(import_floors.crossed("tools", "review"))
+        self.assertFalse(import_floors.crossed("review", "tools"))
+
+    def test_same_area_and_parent_edges_do_not_count(self):
+        self.assertEqual(
+            import_floors.crossing_edges([("scripts.review.checks.layout", "scripts.review.checks.layout")]), set()
+        )
+        self.assertEqual(import_floors.crossing_edges([("scripts.shared.tables", "scripts.shared")]), set())
+        self.assertEqual(
+            import_floors.crossing_edges([("scripts.shared.resources", "scripts.launchers.launch_util")]),
+            {"scripts.shared.resources -> scripts.launchers.launch_util"},
+        )
+
+    def test_only_new_edges_fail_and_removed_ones_are_reported_stale(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        baseline = Path(folder.name) / "baseline.json"
+        accepted = {"scripts.shared.resources -> scripts.launchers.launch_util"}
+        baseline.write_text(json.dumps({"edges": sorted(accepted)}), encoding="utf-8")
+        with (
+            patch.object(import_floors, "BASELINE", baseline),
+            patch.object(import_floors, "census", return_value=accepted),
+        ):
+            self.assertEqual(import_floors.check(), 0)
+        with (
+            patch.object(import_floors, "BASELINE", baseline),
+            patch.object(
+                import_floors,
+                "census",
+                return_value=accepted | {"scripts.config.comfyui.verify_node -> scripts.review.section_output"},
+            ),
+        ):
+            self.assertEqual(import_floors.check(), 1)
+        with (
+            patch.object(import_floors, "BASELINE", baseline),
+            patch.object(import_floors, "census", return_value=set()),
+        ):
+            self.assertEqual(import_floors.check(), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
