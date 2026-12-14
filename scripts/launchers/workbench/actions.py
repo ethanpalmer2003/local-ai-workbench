@@ -153,11 +153,16 @@ def practice_stage(action: str, stage: str) -> dict[str, Any]:
     """Load or unload one speech stage in the hosted workspace, then answer its lifecycle snapshot."""
     if _practice_runtime is None:
         raise RuntimeError("speech workspace is still starting")
-    if stage not in ("asr", "tts", "llm", "image", "all") or action not in ("load", "unload"):
-        raise ValueError("Choose an ASR, TTS, LLM or image stage and load/unload action")
     return cast(
         dict[str, Any], speech_stages.change(_practice_runtime, {"stage": stage, "action": action}, _practice_sessions)
     )
+
+
+def practice_combination(name: str) -> dict[str, Any]:
+    """Apply one stage-only combination preset in the hosted workspace, then answer its lifecycle snapshot."""
+    if _practice_runtime is None:
+        raise RuntimeError("speech workspace is still starting")
+    return cast(dict[str, Any], speech_stages.apply_combination(_practice_runtime, name, _practice_sessions))
 
 
 def practice_lifecycle() -> dict[str, Any]:

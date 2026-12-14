@@ -35,6 +35,7 @@ per-service controls.
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
 | `POST /api/speech-stage` | load or unload one speech stage: `{"stage": "tts", "action": "load"}` (token-gated) |
+| `POST /api/speech-combination` | apply one stage-only combination preset: `{"combination": "llm_tts"}` (token-gated) |
 
 ## Actions
 

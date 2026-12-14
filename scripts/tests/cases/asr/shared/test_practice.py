@@ -351,6 +351,24 @@ class PracticeTests(unittest.TestCase):
         sessions.reset.assert_not_called()
         runtime.lifecycle.release.assert_called_once_with("tts")
 
+    def test_combination_makes_exactly_its_stages_resident(self):
+        from scripts.launchers.asr.shared import stages as speech_stages
+
+        runtime, sessions = Mock(), Mock()
+        speech_stages.apply_combination(runtime, "llm_image", sessions)
+        self.assertEqual([call.args[0] for call in runtime.lifecycle.release.call_args_list], ["asr", "tts", "comfyui"])
+        self.assertEqual([call.args[0] for call in runtime.load.call_args_list], ["llm", "image"])
+        sessions.reset.assert_called_once_with(runtime.controls.engine)
+        with self.assertRaisesRegex(ValueError, "Unknown combination"):
+            speech_stages.apply_combination(runtime, "llm_tts_video", sessions)
+
+    def test_video_stage_loads_through_the_same_change_route(self):
+        from scripts.launchers.asr.shared.lifecycle_http import change
+
+        runtime, sessions = Mock(), Mock()
+        change("/workspace/lifecycle", {"stage": "comfyui", "action": "load"}, runtime, sessions)
+        runtime.load.assert_called_once_with("comfyui")
+
     def test_practice_and_tests_have_one_html_without_duplicate_controls(self):
         from html.parser import HTMLParser
 
@@ -677,7 +695,7 @@ class PracticeTests(unittest.TestCase):
             [model["id"] for model in config["models"]], ["benchmark-asr", cfg.LANGUAGE_PRACTICE.tts_model]
         )
         self.assertFalse(config["lazy_load"])
-        self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.AsrStartupEngine.QWEN3_AUDIOCPP)
+        self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.AsrStartupEngine.COHERE)
         self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.COHERE)
 
     def test_both_audiocpp_recognizers_share_the_server_that_speaks(self):

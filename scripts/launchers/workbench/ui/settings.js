@@ -106,6 +106,18 @@ async function stageAction(stage, action) {
   await load();
 }
 
+const COMBINATIONS = ['llm_tts_asr', 'llm_tts', 'llm_tts_image', 'llm_image'];
+
+async function combinationAction(name) {
+  try {
+    await api.speechCombination(name);
+  } catch (error) {
+    showError(error);
+    return;
+  }
+  await load();
+}
+
 async function serviceAction(action) {
   try {
     await api.action('strata', action);
@@ -199,7 +211,21 @@ function renderSettings(catalog, lifecycle, services) {
     ],
   });
 
+  const combination = stageSection({
+    title: 'Combination',
+    state: '',
+    control: el(
+      'div',
+      { class: 'stage-buttons' },
+      ...COMBINATIONS.map((name) =>
+        el('button', { type: 'button', text: name, onclick: () => void combinationAction(name) }),
+      ),
+    ),
+    buttons: [],
+  });
+
   body.replaceChildren(
+    combination,
     el('div', { class: 'settings-group' }, ...sections, el('p', { class: 'actions' }, apply)),
     coding,
   );

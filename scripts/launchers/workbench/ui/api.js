@@ -115,4 +115,5 @@ export const api = {
   speechSelect: (choices) => postJson('/practice/models', choices),
   speechLifecycle: () => getJson('/api/speech-lifecycle'),
   speechStage: (stage, action) => postJson('/api/speech-stage', { stage, action }),
+  speechCombination: (combination) => postJson('/api/speech-combination', { combination }),
 };

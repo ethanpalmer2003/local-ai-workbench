@@ -28,9 +28,8 @@ class WorkflowDefaultsTests(unittest.TestCase):
 
     def test_language_practice_profile_owns_the_gemma_supertonic_and_asr_defaults(self):
         self.assertEqual(cfg.LANGUAGE_PRACTICE.framework, "llamacpp")
-        # Practice needs microphone turns and captions, so it streams from AudioCpp. The shared
-        #   transcription gateway keeps llama.cpp, whose one-shot request is faster on the same model.
-        self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.AsrStartupEngine.QWEN3_AUDIOCPP)
+        # Practice needs microphone turns and captions, so its default engine streams.
+        self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.AsrStartupEngine.COHERE)
         self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.COHERE)
         self.assertEqual(chat_models.default_id(), cfg.LANGUAGE_PRACTICE.llm_model)
         with patch.object(practice_models, "active_tts_id", None):
