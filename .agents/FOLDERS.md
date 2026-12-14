@@ -48,7 +48,7 @@ Generated files split by owner. Ours is everything derived from this tree by our
 - A role that owns a module keeps it at that role's root even when another role calls it: a benchmark area owns its corpus, scoring and reporting modules. `scripts/shared/` is for modules no role owns, so no role tree needs its own `shared`.
 - A name states its scope: a folder says the workload or engine, an entry point says what it runs, and a document uses an uppercase common noun. Widen the behavior, not the name `tests` is test code only and vendor scripts keep their names. General mechanisms live at general owners with domain specifics below them (see [groupings](../notes/GROUPINGS-INDEX.md)).
 - Historical results keep their paths `CasePaths` mirrors sources without empty parallel folders.
-- Exceptions are explicit in `COMPONENTS`/`MODEL_ALIASES`: shared llama.cpp/Kobold installs, native app casing, ComfyUI typed storage. Preserve portable data, junctions, shared weights and vendor archive internals.
+- Exceptions are explicit in `COMPONENTS`: shared llama.cpp/Kobold installs, native app casing, ComfyUI typed storage. Preserve portable data, junctions, shared weights and vendor archive internals.
 
 ## Moves
 

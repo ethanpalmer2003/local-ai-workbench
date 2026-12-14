@@ -1,6 +1,5 @@
 // Shared chat behavior for the conversation-only practice route and detailed test route.
-const aliases = {audio: 'practice-audio', transcript: 'box', send: 'speak', speak: 'enable-tts'};
-const $ = id => document.getElementById(aliases[id] || id);
+const $ = id => document.getElementById(id);
 const query = new URLSearchParams(globalThis.location?.search || '');
 const practiceView = document.documentElement?.dataset.view === 'practice';
 // Workbench-served pages leave model choices and load/unload to the Model settings slider.
@@ -11,7 +10,7 @@ const llmOnly = !practiceView && testMode === 'llm';
 const noStages = !practiceView && testMode === 'off';
 const {checked, wav} = SpeechTools;
 const speechClient = new SpeechClient();
-for (const id of ['enable-asr', 'enable-llm', 'speak', 'auto-send', 'assistant-practice-toggle']) SpeechTools.toggle($(id));
+for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'auto-send', 'assistant-practice-toggle']) SpeechTools.toggle($(id));
 const preferencesKey = 'speech-workspace.preferences.v1';
 function readPreferences() {
     try {
@@ -33,7 +32,7 @@ let capabilities, serviceReady = false, llmModel;
 let pendingTtsDefault = null;
 $('enable-asr').checked = !llmOnly && !noStages && (practiceView || asrOnly);
 $('enable-llm').checked = !asrOnly && !noStages && (practiceView || llmOnly);
-$('speak').checked = !asrOnly && !llmOnly && !noStages;
+$('enable-tts').checked = !asrOnly && !llmOnly && !noStages;
 $('auto-send').checked = preferences.autoSend ?? true;
 const savedCorrection = preferences.corrections === true ? 'brief' : preferences.corrections === false ? 'none' : preferences.corrections;
 $('correction-mode').value = ['brief', 'full', 'none'].includes(savedCorrection) ? savedCorrection : 'brief';
@@ -121,7 +120,7 @@ function modelFor(stage) {
     if (role === 'llm') return llmModel || 'Not recorded';
     if (role === 'tts') return modelCatalog?.selected.tts || capabilities?.tts.model || 'Not recorded';
     if (role === 'asr') return modelCatalog?.asr.find(row => row.id === modelCatalog.selected.asr)?.model_id || capabilities?.asr.model || 'Not recorded';
-    return ['llm', 'tts'].filter(key => $(key === 'llm' ? 'enable-llm' : 'speak').checked).map(modelFor).join(' → ') || 'No model';
+    return ['llm', 'tts'].filter(key => $(key === 'llm' ? 'enable-llm' : 'enable-tts').checked).map(modelFor).join(' → ') || 'No model';
 }
 function cleanAssistantText(text) {
     return text.replace(/\s+([\p{Pe}\p{Pf},.;:!?...%‰])/gu, '$1');
@@ -251,13 +250,13 @@ function refreshTtsVoices() {
 }
 async function applyModels() {
     if (busy) { status('Wait for the reply to finish.'); return; }
-    await stopListening(); $('audio').pause();
+    await stopListening(); $('practice-audio').pause();
     const selection = {asr: resolvedAsr()?.id, tts: $('tts-model').value};
     if (modelCatalog?.llm) selection.llm = $('llm-model').value;
-    if (!$('speak').checked || !$('enable-asr').checked || !$('enable-llm').checked) {
+    if (!$('enable-tts').checked || !$('enable-asr').checked || !$('enable-llm').checked) {
         try {
             const current = (await (await checked(await fetch('/practice/models'))).json()).selected;
-            if (!$('speak').checked) selection.tts = current.tts;
+            if (!$('enable-tts').checked) selection.tts = current.tts;
             if (!$('enable-asr').checked) selection.asr = current.asr;
             if ('llm' in selection && !$('enable-llm').checked) selection.llm = current.llm;
         }
@@ -297,12 +296,12 @@ function handleLiveEvents(events, onDone) {
         if (event.type === 'transcript.text.done' && !busy && recording) {
             const text = event.text || event.transcript;
             if (typeof text === 'string' && text.trim()) {
-                $('transcript').value = text;
+                $('box').value = text;
                 if (utteranceStarted !== undefined) record('ASR live turn including capture/VAD', Date.now() - utteranceStarted, 'complete', modelFor('asr'));
                 utteranceStarted = undefined;
                 $('interim-transcript').textContent = '';
                 status('Transcript ready.');
-                if ($('auto-send').checked && ($('enable-llm').checked || $('speak').checked)) void sendMessage();
+                if ($('auto-send').checked && ($('enable-llm').checked || $('enable-tts').checked)) void sendMessage();
             }
             onDone?.();
         }
@@ -418,8 +417,8 @@ function status(text) {
     $('status').dataset.state = /^(Starting .* if needed|Transcribing...)/.test(text) ? 'loading' : '';
 }
 function setBusy(value) {
-    busy = value; $('send').disabled = value;
-    for (const id of ['enable-asr', 'enable-llm', 'speak', 'upload', 'upload-turns', 'assistant-practice-toggle']) $(id).disabled = value;
+    busy = value; $('enable-tts').disabled = value;
+    for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'upload', 'upload-turns', 'assistant-practice-toggle']) $(id).disabled = value;
     $('load-active-models').disabled = value || !globalThis.SpeechLifecycle?.available();
     $('unload-all').disabled = value || !globalThis.SpeechLifecycle?.available();
     $('learning-level').disabled = value || !$('assistant-practice-toggle').checked;
@@ -432,7 +431,7 @@ function setBusy(value) {
 }
 function cancelTurn() {
     turnController?.abort(); speechClient.stop();
-    globalThis.SpeechDiagnostics?.stop(); $('audio').pause();
+    globalThis.SpeechDiagnostics?.stop(); $('practice-audio').pause();
     globalThis.SpeechLifecycle?.release?.();
     pendingFrames = pendingFrames.map(() => new Float32Array(512));
     status('Canceling request and playback...');
@@ -446,10 +445,10 @@ async function transcribe(blob) {
         const value = await measured('ASR upload', () => speechClient.transcribe(blob, selectedLanguage().asr_language, turnController.signal));
         turnController.signal.throwIfAborted();
         if (typeof value.text !== 'string' || !value.text.trim()) throw new Error('No speech recognized. Try a clearer recording.');
-        $('transcript').value = value.text; status('Transcript ready.'); complete = true;
+        $('box').value = value.text; status('Transcript ready.'); complete = true;
     } catch (error) { status(error.name === 'AbortError' ? 'Transcription canceled.' : error.message); }
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
-    if (complete && $('auto-send').checked && ($('enable-llm').checked || $('speak').checked)) await sendMessage();
+    if (complete && $('auto-send').checked && ($('enable-llm').checked || $('enable-tts').checked)) await sendMessage();
 }
 async function stopRecording() {
     if (!recording) return;
@@ -522,7 +521,7 @@ async function replyTo(text, onText) {
             reasoning_effort: 'none', chat_template_kwargs: {enable_thinking: false}
     }, turnController.signal, delta => {
         if (!partial && document.documentElement.dataset.gateway !== 'practice') {
-            status($('speak').checked ? 'LLM ready · preparing speech...' : 'LLM ready · generating reply...');
+            status($('enable-tts').checked ? 'LLM ready · preparing speech...' : 'LLM ready · generating reply...');
         }
         partial += delta;
         $('history').textContent = [...next, {role: 'assistant', content: cleanAssistantText(partial)}]
@@ -542,7 +541,7 @@ async function replyTo(text, onText) {
 }
 function speechOptions() {
     const options = globalThis.SpeechDiagnostics?.requestSettings?.() || {};
-    return {...options, audio: $('audio'), onMode: mode => status(`TTS ready · ${mode} playback`)};
+    return {...options, audio: $('practice-audio'), onMode: mode => status(`TTS ready · ${mode} playback`)};
 }
 async function speakText(text) {
     await measured('TTS response', () => speechClient.say(text, selectedLanguage(), turnController.signal, speechOptions()));
@@ -551,24 +550,24 @@ async function sendMessage() {
     if (busy) return;
     if (pendingModels() && !await applyModels()) return;
     if (busy) return;
-    const text = $('transcript').value.trim(); if (!text) return;
+    const text = $('box').value.trim(); if (!text) return;
     setBusy(true); turnController = new AbortController();
     if ($('enable-llm').checked) globalThis.SpeechLifecycle?.loading('llm');
-    if ($('speak').checked) globalThis.SpeechLifecycle?.loading('tts');
+    if ($('enable-tts').checked) globalThis.SpeechLifecycle?.loading('tts');
     pendingFrames = pendingFrames.map(() => new Float32Array(512));
     try {
-        if ($('speak').checked && speechClient.policy?.tts?.mode === 'streaming') await speechClient.prepare();
+        if ($('enable-tts').checked && speechClient.policy?.tts?.mode === 'streaming') await speechClient.prepare();
         await measured('Turn including playback', async () => {
             if (document.documentElement.dataset.gateway === 'practice') {
                 status($('enable-llm').checked ? 'Thinking...' : 'Processing text...');
             } else if ($('enable-llm').checked) {
                 status('Starting LLM model if needed...');
-            } else if ($('speak').checked) {
+            } else if ($('enable-tts').checked) {
                 status('Starting TTS model if needed...');
             } else {
                 status('Processing text...');
             }
-            const spoken = $('enable-llm').checked && $('speak').checked
+            const spoken = $('enable-llm').checked && $('enable-tts').checked
                 ? speechClient.utterance(selectedLanguage(), turnController.signal,
                     {...speechOptions(), textMode: $('speech-start').value}) : null;
             const speechStarted = globalThis.performance?.now() ?? Date.now();
@@ -577,7 +576,7 @@ async function sendMessage() {
             if (spoken) {
                 await spoken.finish();
                 record('TTS response', (globalThis.performance?.now() ?? Date.now()) - speechStarted, 'reply pipeline including overlap', modelFor('tts'));
-            } else if ($('speak').checked) await speakText(output);
+            } else if ($('enable-tts').checked) await speakText(output);
             turnController.signal.throwIfAborted();
         });
         status(recording ? 'Listening. Pause to finish your next turn.' : 'Ready.');
@@ -586,11 +585,11 @@ async function sendMessage() {
 }
 // The diagnostic form and keyboard use this controller; fixtures can invoke the same action directly.
 globalThis.SpeechWorkspace = {run: sendMessage, record, cancel: cancelTurn, busy: () => busy, modelFor};
-if (!globalThis.SpeechDiagnostics) $('send').onclick = sendMessage;
+if (!globalThis.SpeechDiagnostics) $('speak').onclick = sendMessage;
 $('clear').onclick = async () => {
     cancelTurn(); await stopListening(); messages = [];
     $('history').textContent = '';
-    $('transcript').value = ''; $('audio').hidden = true; $('audio').src = '';
+    $('box').value = ''; $('practice-audio').hidden = true; $('practice-audio').src = '';
     status('Conversation cleared.');
 };
 $('save-conversation').onclick = () => {
@@ -611,7 +610,7 @@ function refreshLanguages() {
         ...capabilities.asr.languages.filter(row => !capabilities.asr.ready_languages || capabilities.asr.ready_languages.includes(row.code))
             .map(row => ({code: row.code, locale: row.code, label: row.name, asr_language: row.code}))];
     const voices = capabilities.tts.profiles?.map(profile => ({...profile, label: names[profile.code] || profile.code, asr_language: 'auto'})) || capabilities.common;
-    const profiles = $('speak').checked ? ($('enable-asr').checked ? capabilities.common : voices) : recognition;
+    const profiles = $('enable-tts').checked ? ($('enable-asr').checked ? capabilities.common : voices) : recognition;
     const usable = profiles.filter(profile => profile.available !== false);
     languageProfiles = Object.fromEntries(usable.map(profile => [profile.locale, profile]));
     $('language').replaceChildren(...profiles.map(profile => modelOption(profile.label, profile.locale, profile.available !== false, profile.unavailable_reason)));
@@ -628,25 +627,25 @@ function refreshLanguages() {
     refreshCaptureButton();
     $('upload').disabled = !$('enable-asr').checked || !serviceReady;
     $('upload-turns').disabled = !automatic || !$('enable-asr').checked || !serviceReady;
-    buttonLabel($('send'), $('enable-llm').checked ? 'Send' : $('speak').checked ? 'Speak text' : 'Keep transcript');
+    buttonLabel($('speak'), $('enable-llm').checked ? 'Send' : $('enable-tts').checked ? 'Speak text' : 'Keep transcript');
 }
 async function stagesChanged(id) {
     if (!$('enable-asr').checked && recording) await stopListening();
     refreshLanguages();
     if (!$(id).checked && lifecycleManaged) {
-        status(`${({'enable-asr': 'ASR', 'enable-llm': 'LLM', speak: 'TTS'})[id]} disabled for this page.`);
+        status(`${({'enable-asr': 'ASR', 'enable-llm': 'LLM', 'enable-tts': 'TTS'})[id]} disabled for this page.`);
     } else if (!$(id).checked) {
-        const stage = {'enable-asr': 'asr', 'enable-llm': 'llm', speak: 'tts'}[id];
+        const stage = {'enable-asr': 'asr', 'enable-llm': 'llm', 'enable-tts': 'tts'}[id];
         try {
             await globalThis.SpeechLifecycle?.action(stage, 'unload');
             status(`${stage.toUpperCase()} unloaded.`);
         }
         catch (error) { $(id).checked = true; refreshLanguages(); status(error.message); }
-    } else status(`${({'enable-asr': 'ASR', 'enable-llm': 'LLM', speak: 'TTS'})[id]} enabled; loads on request.`);
+    } else status(`${({'enable-asr': 'ASR', 'enable-llm': 'LLM', 'enable-tts': 'TTS'})[id]} enabled; loads on request.`);
 }
-for (const id of ['enable-asr', 'enable-llm', 'speak']) $(id).onchange = () => stagesChanged(id);
+for (const id of ['enable-asr', 'enable-llm', 'enable-tts']) $(id).onchange = () => stagesChanged(id);
 function activeStages() {
-    return [['asr', 'enable-asr'], ['llm', 'enable-llm'], ['tts', 'speak']]
+    return [['asr', 'enable-asr'], ['llm', 'enable-llm'], ['tts', 'enable-tts']]
         .filter(([, toggle]) => $(toggle).checked).map(([stage]) => stage);
 }
 $('load-active-models').onclick = async () => {
@@ -672,7 +671,7 @@ $('unload-all').onclick = async () => {
     try {
         await stopListening();
         await globalThis.SpeechLifecycle?.action('all', 'unload');
-        for (const id of ['enable-asr', 'enable-llm', 'speak']) $(id).checked = false;
+        for (const id of ['enable-asr', 'enable-llm', 'enable-tts']) $(id).checked = false;
         refreshLanguages(); status('All models unloaded.');
     } catch (error) { status(error.message); }
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
@@ -697,7 +696,7 @@ async function refreshPracticeStatus() {
 }
 function pendingModels() {
     return modelCatalog && ['asr', 'tts', 'llm'].some(kind => {
-        const control = kind === 'llm' ? 'enable-llm' : kind === 'tts' ? 'speak' : 'enable-asr';
+        const control = kind === 'llm' ? 'enable-llm' : kind === 'tts' ? 'enable-tts' : 'enable-asr';
         return $(control).checked && modelCatalog.selected[kind] && (kind === 'asr' ? resolvedAsr()?.id : $(`${kind}-model`).value) !== modelCatalog.selected[kind];
     });
 }
@@ -755,7 +754,7 @@ refreshPracticeStatus().then(loadModelChoices).catch(error => {
     $('llm-runtime').textContent = 'Open practice launcher for ASR/chat';
     languageProfiles = {auto: {locale: 'auto', label: 'Detect automatically'}};
     $('language').replaceChildren(new Option('Model default', 'auto')); $('language').value = 'auto';
-    buttonLabel($('send'), 'Speak text');
+    buttonLabel($('speak'), 'Speak text');
     status('TTS available; ASR/chat need practice service.');
 });
 window.addEventListener('pagehide', () => {
