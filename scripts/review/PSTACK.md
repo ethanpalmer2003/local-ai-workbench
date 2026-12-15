@@ -37,18 +37,22 @@ new rule.
   Markdown page, no `etc.`, no `(s)`, and no `simply`, `easy` or `quickly` in prose live in
   [technical_writing.py](checks/technical_writing.py). Rhythm, mode, voice, sentence meaning,
   sentence-case headings and the tab-indent rule stay prose.
+- [x] `no-comments`: already applied by [comments.py](checks/comments.py). The skill is a review
+  workflow, not a new rule.
+- [x] `benchmark-checklist`: mostly covered. The timing contract,
+  [kind_audit](audit/kind_audit.py), [minimality_audit](audit/minimality_audit.py) and
+  [uncited_numbers](audit/uncited_numbers.py) own the tree-decidable parts. No missing deterministic
+  rule was found. Repeats, alternation, limits, tuning and reporting need a live run or judgment.
 - [x] Triage of the other 59 skills at `dc4938d`, 2026-12-14. Only `unslop` publishes stable
   numbered ids. Beyond `technical-writing`, no remaining skill adds a deterministic source or tree
   rule beyond rules already owned by a check. Everything else stays prose or a handoff procedure.
 
 ## Triage of the 59 remaining skills
 
-- Owned by existing checks: `no-comments` by [comments.py](checks/comments.py).
-  `technical-writing` is converted above. Its deterministic punctuation and wording parts still map
-  to [typography.py](checks/typography.py), [semicolons.py](checks/semicolons.py) and
+- Converted above: `technical-writing` punctuation and wording map to
+  [typography.py](checks/typography.py), [semicolons.py](checks/semicolons.py) and
   [unslop.py](checks/unslop.py), with heading jumps in [docs.py](checks/docs.py).
-- Live or model-judged: `benchmark-checklist` and `no-prose`. `benchmark-checklist` pairs with the
-  timing contract and `uncited_numbers.py`. `no-prose` runs a blinded model evaluation.
+- Live or model-judged: `no-prose` runs a blinded model evaluation.
 - Conditional candidates, not gated: `typescript-best-practices` needs a TypeScript-aware checker
   and baseline before its deterministic cast and logging rules can run. `show-me-your-work` needs a
   tracked decision log before its TSV shape can be checked.
