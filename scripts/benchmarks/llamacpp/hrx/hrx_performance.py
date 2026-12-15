@@ -9,15 +9,13 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.llamacpp.trial import await_http, post_json, stop_server
+from scripts.benchmarks.llamacpp.trial import await_http, launch_server, post_json, stop_server
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.runtime import gpu_selection
 from scripts.shared import consent
 
 
@@ -150,14 +148,7 @@ def main() -> None:
         "requests": [],
     }
     started = time.monotonic()
-    process = launch_util.launch_process(
-        command,
-        title="HRX short probe",
-        cwd=str(conf.build_dir),
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
-        log_file=str(log),
-        env=gpu_selection.resolve_env(conf.build_env),
-    )
+    process = launch_server(conf, command, log, title="HRX short probe")
     try:
         base = f"http://127.0.0.1:{port}"
         await_http(base, process, 90)

@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.cli import inventory_parser
 from scripts.shared.sizes import human_size
 from scripts.shared.tables import render_table
 
@@ -215,10 +216,7 @@ def _print(rows: list[Install]) -> None:
 
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true", help="Print machine-readable rows")
-    parser.add_argument("--no-sizes", action="store_true", help="Skip walking each tree, for a fast list")
-    return parser.parse_args(argv)
+    return inventory_parser(__doc__, "Skip walking each tree, for a fast list").parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:

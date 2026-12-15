@@ -165,6 +165,9 @@ class GpuMemoryMonitor:
             "memory": None if snapshot is None else {**asdict(snapshot), "available_mb": snapshot.available_mb},
         }
 
+    def _error_sample(self, error: Exception) -> dict[str, Any]:
+        return {"seconds": time.monotonic() - self.started, "stage": self.stage, "memory": None, "error": str(error)}
+
     def _run(self) -> None:
         with self.log_path.open("w", encoding="utf-8") as stream, contextlib.ExitStack() as stack:
             reader = None
@@ -179,12 +182,7 @@ class GpuMemoryMonitor:
 
                     reader = read_counter
                 except Exception as error:
-                    sample = {
-                        "seconds": time.monotonic() - self.started,
-                        "stage": self.stage,
-                        "memory": None,
-                        "error": str(error),
-                    }
+                    sample = self._error_sample(error)
                     self.samples.append(sample)
                     stream.write(json.dumps(sample) + "\n")
                     return
@@ -192,12 +190,7 @@ class GpuMemoryMonitor:
                 try:
                     sample = self._sample(reader)
                 except Exception as error:
-                    sample = {
-                        "seconds": time.monotonic() - self.started,
-                        "stage": self.stage,
-                        "memory": None,
-                        "error": str(error),
-                    }
+                    sample = self._error_sample(error)
                 self.samples.append(sample)
                 stream.write(json.dumps(sample) + "\n")
                 stream.flush()

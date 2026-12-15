@@ -72,6 +72,16 @@ def git_root() -> Path:
     return Path(top.stdout.strip())
 
 
+def git_run(*args: str, root: Path | None = None, input: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
+    """Run one git command, raising `GitError` with the command name and stderr on failure."""
+    base = project_cfg.BASE_DIR if root is None else root
+    result = subprocess.run(["git", "-C", str(base), *args], input=input, capture_output=True, check=False)
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", errors="replace").strip() or f"exit {result.returncode}"
+        raise GitError(f"git {' '.join(args)}: {detail}")
+    return result
+
+
 def git_text(*args: str, root: Path | None = None) -> str:
     """The command's stdout, raising `GitError` when git fails.
 
@@ -79,12 +89,7 @@ def git_text(*args: str, root: Path | None = None) -> str:
     content: a source file with an accented name or letter is not decodable by every console codec, and
     a reader thread that raises leaves the caller with None instead of text.
     """
-    base = project_cfg.BASE_DIR if root is None else root
-    result = subprocess.run(["git", "-C", str(base), *args], capture_output=True, check=False)
-    if result.returncode != 0:
-        detail = result.stderr.decode("utf-8", errors="replace").strip() or f"exit {result.returncode}"
-        raise GitError(f"git {' '.join(args)}: {detail}")
-    return result.stdout.decode("utf-8", errors="replace")
+    return git_run(*args, root=root).stdout.decode("utf-8", errors="replace")
 
 
 def git_text_or_none(*args: str, root: Path | None = None) -> str | None:
@@ -101,11 +106,7 @@ def git_ls_files(root: Path | None = None) -> list[str]:
     Raises `GitError` when git fails, because a broken read is not the same answer as an empty one
     `tracked_files` reads that failure as an empty list.
     """
-    base = project_cfg.BASE_DIR if root is None else root
-    result = subprocess.run(["git", "-C", str(base), "ls-files", "-z"], capture_output=True, check=False)
-    if result.returncode != 0:
-        detail = result.stderr.decode("utf-8", errors="replace").strip() or f"exit {result.returncode}"
-        raise GitError(f"git ls-files: {detail}")
+    result = git_run("ls-files", "-z", root=root)
     return [name for name in result.stdout.decode("utf-8", errors="replace").split("\0") if name]
 
 
@@ -161,6 +162,24 @@ def tracked_files() -> list[Path]:
     return list(paths)
 
 
+def files_under(
+    root: Path, suffixes: set[str] | frozenset[str], excluded: set[str] | frozenset[str] = EXCLUDED
+) -> list[Path]:
+    """Files under one root with the given suffixes, skipping links and excluded folders."""
+    files: list[Path] = []
+    pending = [root]
+    while pending:
+        directory = pending.pop()
+        for path in directory.iterdir():
+            if path.is_junction() or path.is_symlink():
+                continue
+            if path.is_dir() and path.name not in excluded:
+                pending.append(path)
+            elif path.is_file() and path.suffix in suffixes:
+                files.append(path)
+    return files
+
+
 def maintained_files() -> list[Path]:
     """Every Python, Markdown and batch source the checks read, parked trees excluded.
 
@@ -176,15 +195,8 @@ def maintained_files() -> list[Path]:
         project_cfg.BASE_DIR / "notes",
         project_cfg.BASE_DIR / ".agents",
     ):
-        pending = [root]
-        while pending:
-            for path in pending.pop().iterdir():
-                if path.is_junction() or path.is_symlink():
-                    continue
-                if path.is_dir() and path.name not in EXCLUDED:
-                    pending.append(path)
-                elif path.is_file() and path.suffix in (".py", ".md", ".bat"):
-                    files.append(path)
+        files.extend(files_under(root, {".py", ".md", ".bat"}))
+    files.sort()
     if _CACHE.get("enabled"):
         _CACHE["maintained"] = files
     return list(files)

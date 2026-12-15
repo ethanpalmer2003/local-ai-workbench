@@ -36,6 +36,7 @@ from scripts.config.models import catalog
 from scripts.config.trash import trash_dir
 from scripts.download.models import download_catalog, model_sync, transfer, updates
 from scripts.download.models import download_catalog as download
+from scripts.shared.cli import add_subcommands
 from scripts.shared.lines import count_matching, remove_matching_lines
 from scripts.shared.paths import display_path
 from scripts.shared.section_output import emit_findings
@@ -665,7 +666,7 @@ def command_digests(apply: bool) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = add_subcommands(parser)
     status = sub.add_parser("status", help="Show one catalog entry and its references")
     status.add_argument("label")
     where = sub.add_parser("where", help="List every reference and source mention")

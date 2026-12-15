@@ -17,6 +17,7 @@ from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.review.reuse import MAX_REPORTED
+from scripts.shared.file_sets import files_under
 from scripts.shared.section_output import emit_findings
 
 EXCLUDED = {
@@ -71,18 +72,7 @@ def _read(path: Path) -> str:
 
 
 def frontend_files() -> list[Path]:
-    files = []
-    pending = [project_cfg.SCRIPTS_DIR]
-    while pending:
-        directory = pending.pop()
-        for path in directory.iterdir():
-            if path.is_junction() or path.is_symlink():
-                continue
-            if path.is_dir() and path.name not in EXCLUDED:
-                pending.append(path)
-            elif path.is_file() and path.suffix in SUFFIXES:
-                files.append(path)
-    return sorted(files)
+    return sorted(files_under(project_cfg.SCRIPTS_DIR, SUFFIXES, EXCLUDED))
 
 
 def _join(base: Path, segments: list[str]) -> Path:

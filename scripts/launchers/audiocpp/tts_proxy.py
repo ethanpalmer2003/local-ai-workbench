@@ -28,10 +28,10 @@ from scripts.launchers.proxy_util import (
     build_forward_headers,
     forward_upstream_error,
     read_request_body,
-    relay_response_headers,
     relay_stream,
     send_bytes,
     send_json_error,
+    send_relayed_body,
     serve_proxy,
     streamed_speech_response_headers,
 )
@@ -242,10 +242,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
         return response, response.content, time.perf_counter() - upstream_start, ttfb
 
     def _send_audio(self, response: requests.Response, resp_body: bytes):
-        self.send_response(response.status_code)
-        relay_response_headers(self, list(response.headers.items()), len(resp_body))
-        self.end_headers()
-        self.wfile.write(resp_body)
+        send_relayed_body(self, response, resp_body)
         self.wfile.flush()
 
     def _forward(self, method: str):

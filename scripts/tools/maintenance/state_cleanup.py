@@ -29,7 +29,7 @@ from pathlib import Path
 
 from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
-from scripts.shared import file_sets
+from scripts.shared import file_sets, sizes
 from scripts.shared.retention import KEEP_SUITE_RUNS
 from scripts.shared.tables import render_table
 
@@ -41,22 +41,7 @@ def path_size(path: Path) -> int:
             return path.stat().st_size
     except OSError:
         return 0
-    total = 0
-    pending = [path]
-    while pending:
-        try:
-            entries = list(os.scandir(pending.pop()))
-        except OSError:
-            continue
-        for entry in entries:
-            try:
-                if entry.is_dir(follow_symlinks=False):
-                    pending.append(Path(entry.path))
-                elif entry.is_file(follow_symlinks=False):
-                    total += entry.stat().st_size
-            except OSError:
-                continue
-    return total
+    return sizes.tree_usage(path)[1]
 
 
 def _clear_read_only(function, target, _error) -> None:
@@ -106,12 +91,9 @@ def _remove_paths(paths: list[Path], dry_run: bool) -> tuple[int, int]:
     return count, freed
 
 
-def prune(pattern: str, root: Path, cutoff: float, dry_run: bool, recursive: bool = True) -> tuple[int, int]:
-    """Remove entries under `root` matching `pattern` whose mtime is older than `cutoff`."""
-    if not root.is_dir():
-        return 0, 0
+def _prune_entries(paths, cutoff: float, dry_run: bool) -> tuple[int, int]:
     count = freed = 0
-    for path in root.rglob(pattern) if recursive else root.glob(pattern):
+    for path in paths:
         try:
             if path.stat().st_mtime >= cutoff:
                 continue
@@ -123,6 +105,13 @@ def prune(pattern: str, root: Path, cutoff: float, dry_run: bool, recursive: boo
         count += 1
         freed += size
     return count, freed
+
+
+def prune(pattern: str, root: Path, cutoff: float, dry_run: bool, recursive: bool = True) -> tuple[int, int]:
+    """Remove entries under `root` matching `pattern` whose mtime is older than `cutoff`."""
+    if not root.is_dir():
+        return 0, 0
+    return _prune_entries(root.rglob(pattern) if recursive else root.glob(pattern), cutoff, dry_run)
 
 
 def prune_update_logs(dry_run: bool) -> tuple[int, int]:
@@ -366,21 +355,7 @@ def prune_scratch_files(cutoff: float, dry_run: bool) -> tuple[int, int]:
     if not root.is_dir():
         return 0, 0
     keep = {"runs"}
-    count = freed = 0
-    for path in root.iterdir():
-        if path.name in keep:
-            continue
-        try:
-            if path.stat().st_mtime >= cutoff:
-                continue
-        except OSError:
-            continue
-        size = path_size(path)
-        if not dry_run and not _remove(path):
-            continue
-        count += 1
-        freed += size
-    return count, freed
+    return _prune_entries((path for path in root.iterdir() if path.name not in keep), cutoff, dry_run)
 
 
 def _prune_graphify(cache_cutoff: float, dry_run: bool) -> tuple[int, float]:

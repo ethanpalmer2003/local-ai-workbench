@@ -473,6 +473,14 @@ def _flag(argv: list[str], name: str) -> bool:
     return name in argv
 
 
+def _report_timings() -> None:
+    slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
+    summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
+    timings = write_timings()
+    if any(item["status"] for item in TIMES):
+        print(f"\n[TIME] {timings} (slowest: {summary})")
+
+
 def touched_gate(
     argv: list[str] | None = None,
     changed: list[str] | None = None,
@@ -555,11 +563,7 @@ def touched_gate(
     chosen = [Section(name, banner, function) for name, banner, function in table if name in selected]
     with file_sets.cached():
         printed = run_and_report(chosen, _flag(argv, "--summary"))
-    slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
-    summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
-    timings = write_timings()
-    if any(item["status"] for item in TIMES):
-        print(f"\n[TIME] {timings} (slowest: {summary})")
+    _report_timings()
     return report_sections(printed)
 
 
@@ -747,12 +751,7 @@ def full_gate(
     )
     sections = _by_gate(sections, args.local, args.all, pushing)
     printed = run_and_report(_without_reused(sections, reuse), args.summary)
-
-    slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
-    summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
-    timings = write_timings()
-    if any(item["status"] for item in TIMES):
-        print(f"\n[TIME] {timings} (slowest: {summary})")
+    _report_timings()
     if args.local or args.all or pushing:
         _prune_after_run()
     return report_sections(printed)

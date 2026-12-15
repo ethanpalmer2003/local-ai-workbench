@@ -47,7 +47,6 @@ REQUEST_NAME = "REVIEW-REQUEST.md"
 STALE_DAYS = 7
 HANDOFF_KEEP = 2
 STALE_CHANGES = 25
-DUPLICATE_BASELINE = project_cfg.DUPLICATE_BASELINE
 SIMILARITY_ROOT = project_cfg.SIMILARITY_CODE_DIR
 VALIDATION_TITLE = "validate"
 
@@ -252,17 +251,6 @@ def areas(records: list[FileRecord], shown: int = 8) -> list[tuple[str, int, int
         bucket[1] += weight(record)
     ordered = sorted(totals.items(), key=lambda item: (-item[1][1], item[0]))
     return [(name, counts[0], counts[1]) for name, counts in ordered[:shown]]
-
-
-def duplicate_pairs(limit: int = 10) -> list[tuple[str, int]]:
-    """The verbatim pairs the baseline already accepts, heaviest first, straight from its reviewed list."""
-    try:
-        payload = json.loads(DUPLICATE_BASELINE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    pairs = payload.get("pairs") or {}
-    ordered = sorted(((pair, int(count)) for pair, count in pairs.items()), key=lambda item: (-item[1], item[0]))
-    return ordered[:limit]
 
 
 def similarity_evidence(limit: int = 10, root: Path | None = None) -> SimilarityEvidence | None:
@@ -575,22 +563,10 @@ def evidence_report(root: Path | None = None) -> list[str]:
         "",
         "## Evidence the opt-in checks already hold",
         "",
-        "Verbatim duplicate blocks the baseline accepts, so they are expected rather than new:",
+        "Semantic code pairs from the last `--code` similarity run:",
         "",
     ]
-    pairs = duplicate_pairs()
-    if pairs:
-        lines.extend(
-            (
-                "| Pair | Blocks |",
-                "| --- | ---: |",
-                *(f"| {pair.replace('|', ' <-> ')} | {blocks} |" for pair, blocks in pairs),
-            )
-        )
-    else:
-        lines.append("None recorded; `bat/checks/review_jscpd.bat --update` writes the list.")
     evidence = similarity_evidence(root=root)
-    lines.extend(("", "Semantic code pairs from the last `--code` similarity run:", ""))
     if evidence is None:
         lines.append(
             "None available. That check needs the embedding model, so it is opt-in: "

@@ -6,11 +6,9 @@ a second copy of the facts. Every claim in a row is one the data file already ma
 Status order is the reading order: what serves, then what was measured behind, then faults and gaps
 """
 
-import argparse
-
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import inference_engines as engines
-from scripts.shared.generated_page import publish
+from scripts.shared.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_ENGINES_PAGE
 HEADER = "| Engine | Status | As of | Backend here | Evidence | Cause | Revisit |"
@@ -65,9 +63,7 @@ def render(records: list[engines.Engine]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Report a stale page and exit non-zero")
-    args = parser.parse_args(argv)
+    args = page_arguments(__doc__, argv)
     text = render(engines.engines())
     status = publish(OUTPUT, text, args.check, "scripts.tools.reporting.engine_roster")
     if status == 0 and not args.check:

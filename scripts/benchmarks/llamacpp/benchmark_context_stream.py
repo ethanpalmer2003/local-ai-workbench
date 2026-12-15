@@ -10,7 +10,7 @@ import json
 import statistics
 import time
 import traceback
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, NamedTuple, TextIO
@@ -322,6 +322,13 @@ def benchmark_build(
     )
 
 
+def _write_csv(path: Path, columns: list[str], fill: Callable[[csv.DictWriter], None]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=columns)
+        writer.writeheader()
+        fill(writer)
+
+
 def write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
     evidence["limitations"] = (
         "Short exploratory screen with fixed model/settings and varying task suffixes. "
@@ -342,9 +349,8 @@ def write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
         "reference_rate_time_fraction",
         "vram_peak_process_mib",
     ]
-    with (run.artifacts / "summary.csv").open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=columns)
-        writer.writeheader()
+
+    def fill_summary(writer: csv.DictWriter) -> None:
         for build, result in evidence["results"].items():
             for row in result["requests"]:
                 writer.writerow(
@@ -358,13 +364,16 @@ def write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
                         "vram_peak_process_mib": result["vram"]["peak_process_used_mb"],
                     }
                 )
+
+    _write_csv(run.artifacts / "summary.csv", columns, fill_summary)
     columns = ["build", "request", "start_token", "end_token", "seconds", "tokens_per_second"]
-    with (run.artifacts / "windows.csv").open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=columns)
-        writer.writeheader()
+
+    def fill_windows(writer: csv.DictWriter) -> None:
         for build, result in evidence["results"].items():
             for row in result["requests"]:
                 writer.writerows({"build": build, "request": row["label"], **window} for window in row["windows"])
+
+    _write_csv(run.artifacts / "windows.csv", columns, fill_windows)
     run.write_report(
         {
             "name": "llamacpp/benchmark_context_stream",

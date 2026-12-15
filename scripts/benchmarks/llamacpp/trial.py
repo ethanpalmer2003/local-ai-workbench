@@ -74,6 +74,21 @@ def speculation_config(conf: LlamaConfig, options: dict[str, str]) -> LlamaConfi
     return trial
 
 
+def launch_server(
+    conf: LlamaConfig, command: list[str], log: Path, *, title: str, kill_ports: int | list[int] | None = None
+) -> subprocess.Popen[bytes]:
+    """Launch one llama.cpp server process with the benchmark environment and merged log."""
+    return launch_util.launch_process(
+        command,
+        title=title,
+        cwd=str(conf.build_dir),
+        kill_ports=kill_ports,
+        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        log_file=str(log),
+        env=gpu_selection.resolve_env(conf.build_env),
+    )
+
+
 @contextmanager
 def running_server(
     trial: LlamaConfig,
@@ -97,15 +112,7 @@ def running_server(
         command[command.index("--alias") + 1] = alias
     if guard and (launch_util.llama_server_running() or launch_util.port_listening(trial.port)):
         raise RuntimeError("Existing llama.cpp session retained; benchmark requires a free test session")
-    process = launch_util.launch_process(
-        command,
-        title=title,
-        cwd=str(trial.build_dir),
-        kill_ports=trial.port,
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
-        log_file=str(log),
-        env=gpu_selection.resolve_env(trial.build_env),
-    )
+    process = launch_server(trial, command, log, title=title, kill_ports=trial.port)
     base = f"http://127.0.0.1:{trial.port}"
     try:
         if wait:

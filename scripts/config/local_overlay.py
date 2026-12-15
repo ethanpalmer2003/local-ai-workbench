@@ -42,17 +42,22 @@ def private_audit_script() -> Path:
     return overlay_dir() / "tools" / "private_audit.py"
 
 
+def _yaml_mapping(path: Path) -> dict[str, Any]:
+    """Read one YAML mapping, or an empty mapping when the file cannot be read or parsed."""
+    try:
+        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
 def _manifest(path: Path) -> dict[str, Any]:
     """One hand-authored overlay manifest. YAML so the file can carry comments.
 
     A malformed or unreadable overlay reads as empty, the same rule `overrides` keeps: the overlay may
     change what a launcher does, never whether it starts.
     """
-    try:
-        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    return _yaml_mapping(path)
 
 
 def voice_ids() -> tuple[str, ...]:
@@ -131,11 +136,7 @@ def overrides() -> dict[str, object]:
     path = overrides_path()
     if not path.is_file():
         return {}
-    try:
-        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    return _yaml_mapping(path)
 
 
 def setting[T](key: str, fallback: T) -> T:

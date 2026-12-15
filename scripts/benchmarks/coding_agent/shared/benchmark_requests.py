@@ -138,15 +138,32 @@ def stream_metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def stream_chat(
-    connection: ChatConnection, body: dict[str, Any], *, timeout: float, extra: dict[str, Any] | None = None
+def chat_body(model: str, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
+    """The deterministic Strata benchmark chat request body."""
+    return {
+        "model": model,
+        "messages": messages,
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": tokens,
+        "reasoning_effort": "none",
+        "reasoning_budget_tokens": 0,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+
+
+def stream_chat_request(
+    base_url: str, api_key: str, body: dict[str, Any], *, timeout: float, extra: dict[str, Any] | None = None
 ) -> dict[str, Any]:
-    """One streaming chat completion, recorded the same way for every Strata benchmark."""
-    headers = {"Authorization": "Bearer " + connection.api_key}
+    """Stream one chat completion from a URL, recording chunks, finish state and accounting."""
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = "Bearer " + api_key
     started = time.perf_counter()
     record: dict[str, Any] = {"content": "", "finished": False, **(extra or {})}
     with requests.post(
-        connection.base_url + "/chat/completions", json=body, headers=headers, timeout=timeout, stream=True
+        base_url + "/chat/completions", json=body, headers=headers, timeout=timeout, stream=True
     ) as response:
         response.raise_for_status()
         for line in response.iter_lines():
@@ -167,6 +184,13 @@ def stream_chat(
     record["seconds"] = time.perf_counter() - started
     record["accounting"] = summarize_requests([record])
     return record
+
+
+def stream_chat(
+    connection: ChatConnection, body: dict[str, Any], *, timeout: float, extra: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """One streaming chat completion, recorded the same way for every Strata benchmark."""
+    return stream_chat_request(connection.base_url, connection.api_key, body, timeout=timeout, extra=extra)
 
 
 def summarize_requests(records: list[dict[str, Any]]) -> dict[str, Any]:

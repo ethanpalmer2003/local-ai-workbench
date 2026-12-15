@@ -8,7 +8,6 @@ prompt and the report shape.
 
 import argparse
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -17,7 +16,7 @@ from typing import Any
 
 import requests
 
-from scripts.benchmarks.coding_agent.shared.benchmark_agents import client_command
+from scripts.benchmarks.coding_agent.shared.benchmark_agents import client_command, configure_python_env
 from scripts.benchmarks.coding_agent.shared.benchmark_backends import BenchmarkEndpoint
 from scripts.benchmarks.exercise.sandbox import (
     VENV_PYTHON,
@@ -29,12 +28,12 @@ from scripts.benchmarks.exercise.sandbox import (
 )
 from scripts.benchmarks.shared.benchmark import measure_cold_process
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import llamacpp
+from scripts.shared import consent
 
 GUARD = """
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -80,10 +79,8 @@ def write_guard(home: Path) -> Path:
 def agent_environment(workspace: Workspace, env: dict[str, str]) -> dict[str, str]:
     """Add the copy's interpreter and remove every route to the real repository's git."""
     env = dict(env)
-    env["PATH"] = str(cfg.VENV_PYTHON.parent) + os.pathsep + env.get("PATH", "")
-    env["VIRTUAL_ENV"] = str(cfg.VENV_PYTHON.parent.parent)
+    configure_python_env(env)
     env["PYTHONPATH"] = str(workspace.root)
-    env["PYTHONIOENCODING"] = "utf-8"
     env.pop("PYTHONHOME", None)
     for key in (
         "GITHUB_TOKEN",
@@ -145,6 +142,14 @@ def add_agent_arguments(parser: argparse.ArgumentParser, context_type) -> None:
     )
     parser.add_argument("--keep-sandbox", action="store_true", help="Keep the copy after grading for inspection")
     parser.add_argument("--allow-dirty", action="store_true", help="Snapshot a dirty checkout while developing")
+
+
+def validate_agent_run(parser: argparse.ArgumentParser, args: argparse.Namespace, label: str) -> None:
+    """Refuse a missing endpoint before preparation, and ask consent before a model run."""
+    if not args.prepare_only and (not args.base_url or not args.model):
+        parser.error("--base-url and --model are required unless --prepare-only or --list is used")
+    if not args.prepare_only and not consent.ask(label, args.timeout, args.yes):
+        raise SystemExit(1)
 
 
 def finish_workspace(workspace: Workspace | None, output: RunPaths, keep: bool) -> None:

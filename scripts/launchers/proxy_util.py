@@ -66,6 +66,14 @@ def same_workspace_origin(origin: str | None, host_header: str | None) -> bool:
     return not port.isdigit() or parsed.port == int(port)
 
 
+def send_relayed_body(handler: BaseHTTPRequestHandler, response: requests.Response, body: bytes) -> None:
+    """Write one completed upstream response through a proxy handler."""
+    handler.send_response(response.status_code)
+    relay_response_headers(handler, list(response.headers.items()), len(body))
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
 def relay_response_headers(
     handler: BaseHTTPRequestHandler, resp_headers: Iterable[tuple[str, str]], content_length: int
 ):
@@ -485,10 +493,7 @@ class _JsonProxyHandler(ProxyHandlerMixin):
             resp_body = response.content
             if self.on_response and raw_request is not None:
                 self._notify_response(resp_body, raw_request)
-            self.send_response(response.status_code)
-            relay_response_headers(self, list(response.headers.items()), len(resp_body))
-            self.end_headers()
-            self.wfile.write(resp_body)
+            send_relayed_body(self, response, resp_body)
         except requests.RequestException as e:
             forward_upstream_error(self, self.tag, e)
             if self.request_scope is not None and method == "POST":

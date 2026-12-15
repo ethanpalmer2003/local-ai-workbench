@@ -527,6 +527,15 @@ def cleanup_voice(char: str, drop_orphans: bool = False) -> dict[str, Any]:
     return result
 
 
+def _voice_row(table, row, detail) -> None:
+    table.append([row["voice"], row["status"], "; ".join(detail)])
+
+
+def _print_voice_table(table) -> None:
+    if table:
+        print(render_table(table, ("voice", "status", "detail")))
+
+
 def print_cleanup(rows):
     print("\n=== CLEANUP ===")
     table = []
@@ -539,9 +548,8 @@ def print_cleanup(rows):
                 detail.append(f"Orphan transcripts dropped: {r['dropped']}")
             elif r["orphans"]:
                 detail.append(f"Orphan transcripts kept: {r['orphans']} (use --drop-orphans to remove them)")
-        table.append([r["voice"], r["status"], "; ".join(detail)])
-    if table:
-        print(render_table(table, ("voice", "status", "detail")))
+        _voice_row(table, r, detail)
+    _print_voice_table(table)
 
 
 def plan_voice(char: str, preferred, fallback, count, targets, top_n):
@@ -647,16 +655,7 @@ def _duplicate_detail(files, directory) -> list[tuple[str, list[str]]]:
 
 def _transcript_map(raw, files) -> dict[str, str]:
     """Cached transcripts win over the sidecar text. Both are keyed by normalized audio id."""
-    mapping = {}
-    for k, v in raw.items():
-        key = norm_key(k)
-        text = clean_text(v)
-        if text or key not in mapping:
-            mapping[key] = text
-    for k, v in get_text(files).items():
-        if not mapping.get(k, "").strip():
-            mapping[k] = v
-    return mapping
+    return build_mapping(raw, files)
 
 
 def _validation_status(row) -> str:
@@ -745,8 +744,7 @@ def print_validation(rows):
                 detail.append(
                     f"Transcripts matching no audio file: {len(r['orphans'])}, e.g. {', '.join(r['orphans'][:5])}"
                 )
-        table.append([r["voice"], r["status"], "; ".join(detail)])
-    if table:
-        print(render_table(table, ("voice", "status", "detail")))
+        _voice_row(table, r, detail)
+    _print_voice_table(table)
     bad = [r["voice"] for r in rows if r["status"] not in ("OK", "NO SOURCES")]
     print(f"\n[INFO] Need attention: {', '.join(bad) if bad else 'none'}")

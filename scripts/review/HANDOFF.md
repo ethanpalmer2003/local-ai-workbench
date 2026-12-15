@@ -19,8 +19,8 @@ Two files:
 
 - `HANDOFF.md` carries the rules that decide quality, the shape of the repository, where the weight sits per
   folder, the files ranked by how much judgment they ask for, and the full test behind the bundle. It also
-  holds the evidence the opt-in checks already produced - the duplicate pairs the baseline accepts, and the
-  last `--code` similarity run with the date it ran.
+  holds the evidence the opt-in checks already produced - the last `--code` similarity run with the date
+  it ran.
 - `REVIEW-REQUEST.md` is the instruction: read the brief and the listed files, review them for quality from its own
   knowledge, and avoid the listed things - a blacklist, not a checklist of answers.
 - `ast_map.json` holds every maintained Python file's public functions with their signature, span and whether

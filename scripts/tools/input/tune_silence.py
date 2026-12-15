@@ -9,21 +9,14 @@ Quickly sweep SILENCE_NOISE_DB / SILENCE_MIN_DUR combos against the mp3.
 
 import argparse
 import re
-import subprocess
 
 from scripts.config import local_overlay
-from scripts.tools.input.audio_workflow import MIN_DUR_VALUES, NOISE_DB_VALUES, source_paths
+from scripts.tools.input.audio_workflow import MIN_DUR_VALUES, NOISE_DB_VALUES, silencedetect, source_paths
 
 
 def detect_silences(mp3_path, noise_db, min_dur):
-    result = subprocess.run(
-        ["ffmpeg", "-i", str(mp3_path), "-af", f"silencedetect=noise={noise_db}dB:d={min_dur}", "-f", "null", "-"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    starts = [float(m) for m in re.findall(r"silence_start:\s*(-?[\d.]+)", result.stderr)]
-    return len(starts)
+    result = silencedetect(mp3_path, noise_db, min_dur)
+    return len(re.findall(r"silence_start:\s*(-?[\d.]+)", result.stderr))
 
 
 def main():

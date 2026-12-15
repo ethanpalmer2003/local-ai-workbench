@@ -12,6 +12,7 @@ from scripts.benchmarks.exercise.runner import (
     finish_workspace,
     grade_check,
     run_agent,
+    validate_agent_run,
     write_summary,
 )
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
@@ -51,10 +52,7 @@ def main() -> None:
     if args.list:
         print(render_table([[name, bug.summary] for name, bug in sorted(BUGS.items())], ("bug", "summary")))
         return
-    if not args.prepare_only and (not args.base_url or not args.model):
-        parser.error("--base-url and --model are required unless --prepare-only or --list is used")
-    if not args.prepare_only and not consent.ask("Bug hunt", args.timeout, args.yes):
-        raise SystemExit(1)
+    validate_agent_run(parser, args, "Bug hunt")
 
     output = BenchmarkPaths(__file__).new_run()
     bug = BUGS[args.bug]

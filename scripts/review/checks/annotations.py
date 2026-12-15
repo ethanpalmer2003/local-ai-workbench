@@ -125,6 +125,13 @@ def _parsed_relative(path: Path, errors: str) -> tuple[ast.Module, str] | None:
     return tree, display_path(path)
 
 
+def _parsed_sources(paths: list[Path] | None) -> Iterable[tuple[Path, ast.Module, str]]:
+    for path in _python_sources(paths):
+        parsed = _parsed_relative(path, "ignore")
+        if parsed is not None:
+            yield path, *parsed
+
+
 def annotations_in(path: Path) -> Iterable[Annotation]:
     """Every parameter and return annotation in one file, scored."""
     parsed = _parsed_relative(path, "replace")
@@ -190,13 +197,8 @@ def future_imports(paths: list[Path] | None = None) -> list[Path]:
 
     The statement is read as syntax, not as text, so this module and its test can name it.
     """
-    sources = _python_sources(paths)
     stale = []
-    for path in sources:
-        parsed = _parsed_relative(path, "ignore")
-        if parsed is None:
-            continue
-        tree, _relative = parsed
+    for path, tree, _relative in _parsed_sources(paths):
         imports_future = any(
             isinstance(node, ast.ImportFrom)
             and node.module == "__future__"
@@ -324,18 +326,21 @@ def default_kind(argument: ast.arg, default: ast.expr, function: ast.FunctionDef
     return _value_kind(default)
 
 
-def default_census(paths: list[Path] | None = None) -> Counter[str]:
-    """How many defaults of each category the given files hold, which is how the categories stay honest."""
-    census: Counter[str] = Counter()
-    for path in _python_sources(paths):
-        parsed = _parsed_relative(path, "ignore")
-        if parsed is None:
-            continue
-        tree, _relative = parsed
+def _function_defaults(
+    paths: list[Path] | None,
+) -> Iterable[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef, ast.arg, ast.expr]]:
+    for _path, tree, relative in _parsed_sources(paths):
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 for argument, default in _parameters(node):
-                    census[default_kind(argument, default, node)] += 1
+                    yield relative, node, argument, default
+
+
+def default_census(paths: list[Path] | None = None) -> Counter[str]:
+    """How many defaults of each category the given files hold, which is how the categories stay honest."""
+    census: Counter[str] = Counter()
+    for _relative, node, argument, default in _function_defaults(paths):
+        census[default_kind(argument, default, node)] += 1
     return census
 
 
@@ -346,43 +351,23 @@ def unannotated_defaults(paths: list[Path] | None = None) -> list[tuple[str, int
     signatures where only the default states it.
     """
     rows = []
-    for path in _python_sources(paths):
-        parsed = _parsed_relative(path, "ignore")
-        if parsed is None:
-            continue
-        tree, relative = parsed
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-                continue
-            for argument, default in _parameters(node):
-                if argument.annotation is None:
-                    rows.append((relative, default.lineno, node.name, argument.arg))
+    for relative, node, argument, default in _function_defaults(paths):
+        if argument.annotation is None:
+            rows.append((relative, default.lineno, node.name, argument.arg))
     return rows
 
 
 def default_findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     """Repo-relative path, line and reason for every default that is computed when the module loads."""
     found = []
-    for path in _python_sources(paths):
-        parsed = _parsed_relative(path, "ignore")
-        if parsed is None:
-            continue
-        tree, relative = parsed
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-                continue
-            for argument, default in _parameters(node):
-                kind = default_kind(argument, default, node)
-                if kind == "mutable":
-                    found.append((relative, default.lineno, f"{node.name}({argument.arg}) is a mutable default"))
-                elif kind == "call":
-                    found.append(
-                        (relative, default.lineno, f"{node.name}({argument.arg}) default {_default_problem(default)}")
-                    )
-                elif kind == "config":
-                    found.append(
-                        (relative, default.lineno, f"{node.name}({argument.arg}) default {_config_read(default)}")
-                    )
+    for relative, node, argument, default in _function_defaults(paths):
+        kind = default_kind(argument, default, node)
+        if kind == "mutable":
+            found.append((relative, default.lineno, f"{node.name}({argument.arg}) is a mutable default"))
+        elif kind == "call":
+            found.append((relative, default.lineno, f"{node.name}({argument.arg}) default {_default_problem(default)}"))
+        elif kind == "config":
+            found.append((relative, default.lineno, f"{node.name}({argument.arg}) default {_config_read(default)}"))
     return found
 
 

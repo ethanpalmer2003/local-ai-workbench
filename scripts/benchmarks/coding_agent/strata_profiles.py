@@ -13,7 +13,8 @@ from typing import Any
 
 import psutil
 
-from scripts.benchmarks.coding_agent.shared.benchmark_requests import stream_chat
+from scripts.benchmarks.coding_agent.shared.benchmark_requests import chat_body, stream_chat
+from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
@@ -98,20 +99,11 @@ class MemoryGuard:
 
 
 def request(connection: connections.StrataConnection, prompt: str, tokens: int, deadline: float) -> dict[str, Any]:
-    body = {
-        "model": connection.config["model_name"],
-        "messages": [
-            {"role": "system", "content": "Follow the request precisely. Do not use tools."},
-            {"role": "user", "content": prompt},
-        ],
-        "temperature": 0,
-        "seed": 42,
-        "max_tokens": tokens,
-        "reasoning_effort": "none",
-        "reasoning_budget_tokens": 0,
-        "stream": True,
-        "stream_options": {"include_usage": True},
-    }
+    messages = [
+        {"role": "system", "content": "Follow the request precisely. Do not use tools."},
+        {"role": "user", "content": prompt},
+    ]
+    body = chat_body(connection.config["model_name"], messages, tokens)
     return stream_chat(
         connection, body, timeout=max(1, min(90, deadline - time.monotonic())), extra={"output_limit": tokens}
     )
@@ -121,20 +113,10 @@ def run_arm(
     path: Path, output: RunPaths, args: argparse.Namespace, deadline: float, context: dict[str, Any]
 ) -> dict[str, Any]:
     source = connections.saved_connections(path)[0]
-    data: dict[str, Any] = {
-        **source.config,
-        "host": "127.0.0.1",
-        "port": coding_clients.STRATA_SERVICE.port,
-        "open_browser": False,
-        "log": str(output.logs / "engine.log"),
-        "reasoning_effort": "none",
-        "reasoning_budget_tokens": 0,
-    }
-    for key in ("mcp_servers", "mcpServers", "mcp", "vision"):
-        data.pop(key, None)
-    data["args"] = [value for value in data["args"] if value != "--vision"]
     key = secrets.token_hex(32)
-    data["api_key"] = key
+    data = strata_benchmark.runtime_config(
+        source, output.logs / "engine.log", api_key=key, reasoning_off=True, strip_vision=True
+    )
     runtime = output.temp / "server.json"
     runtime.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     connection = connections.StrataConnection(runtime, data, coding_clients.STRATA_SERVICE.port, key)

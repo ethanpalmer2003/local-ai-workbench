@@ -7,12 +7,12 @@ matrix when only part of the answer is in question. This report flags repeat def
 kind's limit and multi-case screens with no subset selector. It only reports.
 """
 
-import argparse
 import ast
 import re
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.cli import report_scan
 
 REPEAT_LIMITS = {"probes": 2, "benchmarks": 5}
 MAX_GROUP_CASES = 4
@@ -94,12 +94,8 @@ def scan() -> list[str]:
     return found
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args(argv)
-    for line in scan():
-        print(line)
-    return 0
+def main() -> int:
+    return report_scan(__doc__, scan)
 
 
 if __name__ == "__main__":

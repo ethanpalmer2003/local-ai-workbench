@@ -23,11 +23,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-import requests
-
-from scripts.benchmarks.coding_agent.shared.benchmark_requests import observe_chunk, summarize_requests
+from scripts.benchmarks.coding_agent.shared.benchmark_requests import chat_body, stream_chat_request
 from scripts.benchmarks.coding_agent.strata_profiles import PREFIX
 from scripts.benchmarks.inference_engines.engines import avalon
+from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
@@ -114,44 +113,8 @@ def conversation_messages(index: int) -> list[dict[str, str]]:
 def stream_chat(
     base_url: str, api_key: str, model: str, messages: list[dict[str, str]], tokens: int, timeout: float
 ) -> dict[str, Any]:
-    body = {
-        "model": model,
-        "messages": messages,
-        "temperature": 0,
-        "seed": 42,
-        "max_tokens": tokens,
-        "reasoning_effort": "none",
-        "reasoning_budget_tokens": 0,
-        "stream": True,
-        "stream_options": {"include_usage": True},
-    }
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = "Bearer " + api_key
-    started = time.perf_counter()
-    record: dict[str, Any] = {"content": "", "finished": False, "output_limit": tokens}
-    with requests.post(
-        base_url + "/chat/completions", json=body, headers=headers, timeout=timeout, stream=True
-    ) as response:
-        response.raise_for_status()
-        for line in response.iter_lines():
-            if not line.startswith(b"data:"):
-                continue
-            payload = line[5:].strip()
-            if payload == b"[DONE]":
-                record["finished"] = True
-                break
-            chunk = json.loads(payload)
-            if chunk.get("error"):
-                raise RuntimeError(chunk["error"])
-            observe_chunk(record, chunk, time.perf_counter() - started)
-            for choice in chunk.get("choices", []):
-                record["content"] += choice.get("delta", {}).get("content") or ""
-                if choice.get("finish_reason"):
-                    record["finish_reason"] = choice["finish_reason"]
-    record["seconds"] = time.perf_counter() - started
-    record["accounting"] = summarize_requests([record])
-    return record
+    body = chat_body(model, messages, tokens)
+    return stream_chat_request(base_url, api_key, body, timeout=timeout, extra={"output_limit": tokens})
 
 
 def measure(
@@ -216,26 +179,16 @@ def measure(
 
 def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
     source = connections.saved_connections(coding_clients.STRATA_SERVICE.config_path)[0]
-    data: dict[str, Any] = {
-        **source.config,
-        "host": "127.0.0.1",
-        "port": coding_clients.STRATA_SERVICE.port,
-        "open_browser": False,
-        "log": str(output.logs / "engine.log"),
-        "reasoning_effort": "none",
-        "reasoning_budget_tokens": 0,
-    }
-    for key in ("mcp_servers", "mcpServers", "mcp", "vision"):
-        data.pop(key, None)
-    data["args"] = [value for value in data["args"] if value != "--vision"]
+    key = secrets.token_hex(32)
+    data = strata_benchmark.runtime_config(
+        source, output.logs / "engine.log", api_key=key, reasoning_off=True, strip_vision=True
+    )
     if args.strata_cache_floor_mib is not None:
         data["args"] += ["--conversation-cache-min-free-mib", str(args.strata_cache_floor_mib)]
     if args.strata_resident_experts and "--resident-cpu-experts" not in data["args"]:
         data["args"].append("--resident-cpu-experts")
     if args.strata_kv_grow and "--kv-grow" not in data["args"]:
         data["args"].append("--kv-grow")
-    key = secrets.token_hex(32)
-    data["api_key"] = key
     runtime = output.temp / "strata-server.json"
     runtime.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     connection = connections.StrataConnection(runtime, data, coding_clients.STRATA_SERVICE.port, key)
@@ -280,8 +233,7 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
 def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
     """the benchmark takes draft depth from its own argument."""
     log_file = output.logs / "avalon-server.log"
-    argv = avalon.command(log_file)
-    argv[argv.index("--spec-draft-n-max") + 1] = str(args.draft_n_max)
+    argv = avalon.command(log_file, draft_n_max=args.draft_n_max)
     process = launch_util.launch_process(
         argv,
         "Strata vs Avalon benchmark",

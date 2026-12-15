@@ -49,7 +49,7 @@ class EngineResult:
     log: str = ""
 
 
-def skipped(engine: str, spec: RunSpec, reason: str) -> EngineResult:
+def _result(engine: str, spec: RunSpec, status: str, reason: str) -> EngineResult:
     return EngineResult(
         engine=engine,
         identifier=spec.identifier,
@@ -57,19 +57,14 @@ def skipped(engine: str, spec: RunSpec, reason: str) -> EngineResult:
         quant=spec.quant,
         backend=spec.backend,
         settings=spec.settings,
-        status="skipped",
+        status=status,
         reason=reason,
     )
 
 
+def skipped(engine: str, spec: RunSpec, reason: str) -> EngineResult:
+    return _result(engine, spec, "skipped", reason)
+
+
 def failed(engine: str, spec: RunSpec, error: Exception) -> EngineResult:
-    return EngineResult(
-        engine=engine,
-        identifier=spec.identifier,
-        model=spec.model,
-        quant=spec.quant,
-        backend=spec.backend,
-        settings=spec.settings,
-        status="failed",
-        reason=str(error),
-    )
+    return _result(engine, spec, "failed", str(error))

@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from scripts.config import project_config as project_cfg
+from scripts.shared import sizes
 from scripts.shared.file_sets import tracked_files
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
@@ -285,24 +286,7 @@ class TreeTotal(NamedTuple):
 
 def tree_totals(root: Path) -> tuple[int, int]:
     """File count and bytes under one tree, from one scandir pass that follows no links."""
-    files = 0
-    size = 0
-    pending = [root]
-    while pending:
-        try:
-            entries = list(os.scandir(pending.pop()))
-        except OSError:
-            continue
-        for entry in entries:
-            try:
-                if entry.is_dir(follow_symlinks=False):
-                    pending.append(Path(entry.path))
-                elif entry.is_file(follow_symlinks=False):
-                    files += 1
-                    size += entry.stat(follow_symlinks=False).st_size
-            except OSError:
-                continue
-    return files, size
+    return sizes.tree_usage(root)
 
 
 def workspace_totals(root: Path) -> list[TreeTotal]:

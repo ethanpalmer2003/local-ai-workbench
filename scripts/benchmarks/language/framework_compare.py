@@ -266,6 +266,18 @@ def _tts_row(served: Served, run: RunPaths, text: tuple[str, str, str, str]) -> 
     }
 
 
+def _leg_result(rows: list[dict[str, Any]], *, languages: bool = False) -> dict[str, Any]:
+    measured = [row for row in rows if row["status"] == "measured"]
+    result = {
+        "status": "measured" if measured else "unavailable",
+        "reason": "" if measured else next((row.get("reason", "") for row in rows), ""),
+        "rows": rows,
+    }
+    if languages:
+        result["languages"] = _pooled(measured)
+    return result
+
+
 def _tts_leg(served: Served, run: RunPaths) -> dict[str, Any]:
     """Warm the speaker first: its first call carries the backend's own model load."""
     try:
@@ -273,12 +285,7 @@ def _tts_leg(served: Served, run: RunPaths) -> dict[str, Any]:
     except (requests.RequestException, RuntimeError, ValueError) as error:
         return {"status": "unavailable", "reason": str(error), "rows": []}
     rows = [_tts_row(served, run, text) for text in TTS_TEXTS]
-    measured = [row for row in rows if row["status"] == "measured"]
-    return {
-        "status": "measured" if measured else "unavailable",
-        "reason": "" if measured else next((row.get("reason", "") for row in rows), ""),
-        "rows": rows,
-    }
+    return _leg_result(rows)
 
 
 def _transcribe(served: Served, audio: bytes, language: str) -> tuple[str, float]:
@@ -337,13 +344,7 @@ def _asr_leg(served: Served, clips: list[dict[str, Any]]) -> dict[str, Any]:
     keeps the upstream reason so the gap stays visible instead of turning into a missing line.
     """
     rows = [_asr_row(served, clip) for clip in clips]
-    measured = [row for row in rows if row["status"] == "measured"]
-    return {
-        "status": "measured" if measured else "unavailable",
-        "reason": "" if measured else next((row.get("reason", "") for row in rows), ""),
-        "rows": rows,
-        "languages": _pooled(measured),
-    }
+    return _leg_result(rows, languages=True)
 
 
 def measure(

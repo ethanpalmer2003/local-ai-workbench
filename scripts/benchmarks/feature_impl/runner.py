@@ -10,6 +10,7 @@ from scripts.benchmarks.exercise.runner import (
     grade_check,
     hidden_test_content,
     run_agent,
+    validate_agent_run,
     write_summary,
 )
 from scripts.benchmarks.exercise.sandbox import tree_manifest
@@ -49,10 +50,7 @@ def main() -> None:
     if args.list:
         print(render_table([[name, case.summary] for name, case in sorted(CASES.items())], ("case", "summary")))
         return
-    if not args.prepare_only and (not args.base_url or not args.model):
-        parser.error("--base-url and --model are required unless --prepare-only or --list is used")
-    if not args.prepare_only and not consent.ask("Feature implementation", args.timeout, args.yes):
-        raise SystemExit(1)
+    validate_agent_run(parser, args, "Feature implementation")
 
     output = BenchmarkPaths(__file__).new_run()
     case = CASES[args.case]

@@ -40,6 +40,48 @@ PROMPT = (
 )
 
 
+def comparison_arguments(description: str, arms: list[str], argv: list[str] | None = None) -> argparse.Namespace:
+    """The shared CLI arguments for one backend comparison benchmark."""
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--arm", action="append", choices=arms, help="run only this arm (repeatable)")
+    parser.add_argument("--resume", help="reuse completed arms from this existing run folder")
+    consent.flag(parser)
+    return parser.parse_args(argv)
+
+
+def comparison_output(args: argparse.Namespace, source_file: str) -> RunPaths:
+    """Open the resumed output folder or create a new benchmark run."""
+    output = RunPaths(Path(args.resume).resolve()) if args.resume else BenchmarkPaths(source_file).new_run()
+    if args.resume:
+        output.create()
+    print(f"[OUTPUT] {output.root}", flush=True)
+    return output
+
+
+def subprocess_environment(build: str, directory: Path) -> dict[str, str]:
+    """Build an sd.cpp subprocess environment with the selected build's DLL folder first on PATH."""
+    env = os.environ.copy()
+    paths = [str(directory)]
+    if build == "rocm":
+        paths.append(str(project_cfg.ROCM_SDK_BIN_DIR))
+    env["PATH"] = os.pathsep.join([*paths, env.get("PATH", "")])
+    env.pop("PYTHONHOME", None)
+    return env
+
+
+def _run_samples(
+    result: dict[str, Any], name: str, lifecycle: BenchmarkLifecycle, measured: Callable[[int], dict[str, Any]]
+) -> None:
+    for index in range(2):
+        row, timing = lifecycle.measure(lambda index=index: measured(index))
+        row.update(timing)
+        result["samples"].append(row)
+        print(f"[{name}] measured {index + 1}/2: {row['seconds']:.2f}s", flush=True)
+    result["median_seconds"] = statistics.median(row["seconds"] for row in result["samples"])
+    result["status"] = "completed"
+    result["benchmark"] = lifecycle.record()
+
+
 def request_body(prompt: str = PROMPT) -> dict[str, Any]:
     defaults = cfg.SDCPP_REQUEST_DEFAULTS
     native = {
@@ -98,13 +140,7 @@ def _launch_context(build: str, extra_args: tuple[str, ...]) -> tuple[Path, list
         "8",
         *extra_args,
     ]
-    env = os.environ.copy()
-    paths = [str(directory)]
-    if build == "rocm":
-        paths.append(str(project_cfg.ROCM_SDK_BIN_DIR))
-    env["PATH"] = os.pathsep.join([*paths, env.get("PATH", "")])
-    env.pop("PYTHONHOME", None)
-    return directory, command, env
+    return directory, command, subprocess_environment(build, directory)
 
 
 def _await_ready(process: subprocess.Popen[bytes], deadline: float) -> None:
@@ -176,14 +212,7 @@ def run_server_arm(
             lifecycle.warmup(lambda: result.update(warmup=warmup()), includes_model_load=True)
             _check_warmup_budget(result, name, warmup_budget_seconds)
             vram.stage = "measured"
-            for index in range(2):
-                row, timing = lifecycle.measure(lambda index=index: measured(index))
-                row.update(timing)
-                result["samples"].append(row)
-                print(f"[{name}] measured {index + 1}/2: {row['seconds']:.2f}s", flush=True)
-            result["median_seconds"] = statistics.median(row["seconds"] for row in result["samples"])
-            result["status"] = "completed"
-            result["benchmark"] = lifecycle.record()
+            _run_samples(result, name, lifecycle, measured)
         except Exception as error:
             result["status"], result["error"] = "failed", str(error)
         finally:
@@ -231,16 +260,12 @@ def run_cli_arm(
             )
             _check_warmup_budget(result, name, warmup_budget_seconds)
             vram.stage = "measured"
-            for index in range(2):
-                row, timing = lifecycle.measure(
-                    lambda index=index: measured(42 + index, output.artifacts / f"video-{index}.mp4", vram)
-                )
-                row.update(timing)
-                result["samples"].append(row)
-                print(f"[{name}] measured {index + 1}/2: {row['seconds']:.2f}s", flush=True)
-            result["median_seconds"] = statistics.median(row["seconds"] for row in result["samples"])
-            result["status"] = "completed"
-            result["benchmark"] = lifecycle.record()
+            _run_samples(
+                result,
+                name,
+                lifecycle,
+                lambda index: measured(42 + index, output.artifacts / f"video-{index}.mp4", vram),
+            )
         except Exception as error:
             result["status"], result["error"] = "failed", str(error)
         finally:

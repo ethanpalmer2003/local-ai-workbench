@@ -12,6 +12,12 @@ from scripts.config import project_config as project_cfg
 
 ROOTS = ("scripts/benchmarks", "scripts/launchers", "scripts/download")
 DELEGATES = {
+    "scripts.benchmarks.media_inputs.sdcpp.image_backend_compare": (
+        "scripts/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare.py"
+    ),
+    "scripts.benchmarks.media_inputs.sdcpp.video_backend_compare": (
+        "scripts/benchmarks/media_inputs/sdcpp/sdcpp_backend_compare.py"
+    ),
     "scripts.download.models.download_models": "scripts/download/models/download_catalog.py",
     "scripts.launchers.llamacpp.llamacpp_littlecoder": "scripts/launchers/llamacpp/llamacpp_coding.py",
     "scripts.launchers.llamacpp.llamacpp_nanocoder": "scripts/launchers/llamacpp/llamacpp_coding.py",

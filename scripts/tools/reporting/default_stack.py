@@ -5,12 +5,11 @@ each filled with the numbers it cites. Editing a stat or a pick in the YAML and 
 the only way the justification changes, so the committed page cannot silently go stale.
 """
 
-import argparse
 import textwrap
 
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import default_stack
-from scripts.shared.generated_page import publish
+from scripts.shared.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_DEFAULT_STACK_PAGE
 WIDTH = 88
@@ -67,9 +66,7 @@ def render(stack: default_stack.DefaultStack) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Report a stale page and exit non-zero")
-    args = parser.parse_args(argv)
+    args = page_arguments(__doc__, argv)
     stack = default_stack.load()
     return publish(OUTPUT, render(stack), args.check, "scripts.tools.reporting.default_stack")
 

@@ -25,14 +25,18 @@ class BackendSurface(NamedTuple):
     start: Launch
 
 
-class AsrBackend(Protocol):
-    """The surface a llama.cpp ASR backend module exposes to the runner."""
+class AsrProbe(Protocol):
+    """The read-only surface shared by llama.cpp ASR and external transcription backends."""
 
     def url(self) -> str: ...
 
     def ready(self) -> bool: ...
 
     def command(self) -> list[str]: ...
+
+
+class AsrBackend(AsrProbe, Protocol):
+    """The surface a llama.cpp ASR backend module exposes to the runner."""
 
     def matching_server(self) -> bool: ...
 

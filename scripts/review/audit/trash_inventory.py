@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from scripts.config import trash
+from scripts.shared.cli import inventory_parser
 from scripts.shared.sizes import human_size
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import cleanup, state_cleanup
@@ -122,9 +123,7 @@ def _print(rows: list[Entry]) -> None:
 
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true", help="Print machine-readable rows")
-    parser.add_argument("--no-sizes", action="store_true", help="Skip walking each entry, for a fast list")
+    parser = inventory_parser(__doc__, "Skip walking each entry, for a fast list")
     parser.add_argument("--day", help="Only this YYYY-MM-DD folder")
     return parser.parse_args(argv)
 

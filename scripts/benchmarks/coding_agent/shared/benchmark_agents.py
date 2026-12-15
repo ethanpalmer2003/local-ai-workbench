@@ -47,6 +47,13 @@ DEFAULT_CLIENTS = ("pi",)
 PROFILES = dict(cfg.LLAMACPP_PROFILES)
 
 
+def configure_python_env(env: dict[str, str]) -> None:
+    """Put this repository's interpreter first on PATH for a child agent."""
+    env["PATH"] = str(cfg.VENV_PYTHON.parent) + os.pathsep + env.get("PATH", "")
+    env["VIRTUAL_ENV"] = str(cfg.VENV_PYTHON.parent.parent)
+    env["PYTHONIOENCODING"] = "utf-8"
+
+
 def client_command(
     name: str,
     conf: llamacpp.LlamaConfig,
@@ -198,9 +205,7 @@ def run_task(
     else:
         env["HARNESS_BENCHMARK_MAX_TURNS"] = str(max_turns)
         cmd.extend(["--extension", str(Path(__file__).with_name("turn_budget.mjs"))])
-    env["PATH"] = str(cfg.VENV_PYTHON.parent) + os.pathsep + env.get("PATH", "")
-    env["VIRTUAL_ENV"] = str(cfg.VENV_PYTHON.parent.parent)
-    env["PYTHONIOENCODING"] = "utf-8"
+    configure_python_env(env)
     env.pop("PYTHONHOME", None)
     prompt = task.prompt + " Edit the files in the working directory, then stop. Do not merely show a proposed patch."
     if any(name.endswith("_test.py") for name in task.files):

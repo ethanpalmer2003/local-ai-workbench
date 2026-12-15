@@ -8,8 +8,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.coding_agent.shared.benchmark_requests import stream_chat
+from scripts.benchmarks.coding_agent.shared.benchmark_requests import chat_body, stream_chat
 from scripts.benchmarks.shared import preflight as preflight_check
+from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.config.coding_agent import clients as coding_clients
@@ -38,33 +39,13 @@ def cold_prompt(approx_tokens: int) -> str:
 
 
 def request(connection: connections.StrataConnection, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
-    body = {
-        "model": connection.config["model_name"],
-        "messages": messages,
-        "temperature": 0,
-        "seed": 42,
-        "max_tokens": tokens,
-        "reasoning_effort": "none",
-        "reasoning_budget_tokens": 0,
-        "stream": True,
-        "stream_options": {"include_usage": True},
-    }
+    body = chat_body(connection.config["model_name"], messages, tokens)
     return stream_chat(connection, body, timeout=900)
 
 
 def prepare(source: connections.StrataConnection, arm: RunPaths) -> connections.StrataConnection:
-    data: dict[str, Any] = {
-        **source.config,
-        "host": "127.0.0.1",
-        "port": coding_clients.STRATA_SERVICE.port,
-        "open_browser": False,
-        "log": str(arm.logs / "engine.log"),
-        "reasoning_effort": "none",
-        "reasoning_budget_tokens": 0,
-    }
-    for key in ("mcp_servers", "mcpServers", "mcp"):
-        data.pop(key, None)
-    data["api_key"] = secret = secrets.token_hex(32)
+    secret = secrets.token_hex(32)
+    data = strata_benchmark.runtime_config(source, arm.logs / "engine.log", api_key=secret, reasoning_off=True)
     path = arm.temp / "server.json"
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return connections.StrataConnection(path, data, coding_clients.STRATA_SERVICE.port, secret)

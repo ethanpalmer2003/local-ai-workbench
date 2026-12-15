@@ -19,11 +19,8 @@ from pathlib import Path
 
 def content_digest(path: Path) -> str:
     """SHA256 of one file's bytes: what a manifest stores per path."""
-    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def fingerprint(files: Iterable[Path], root: Path) -> str:

@@ -3,14 +3,13 @@
 Declared coverage only: a cell says a model lists the language, never that it transcribes it well.
 """
 
-import argparse
 from typing import Any
 
 from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models import model_languages
-from scripts.shared.generated_page import publish
+from scripts.shared.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_LANGUAGE_MATRIX_PAGE
 HEADER = "| Model | Stage | " + " | ".join(cfg.PRACTICE_LANGUAGES) + " | Declared | Tiers |"
@@ -84,9 +83,7 @@ def render(catalog) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Report a stale page and exit non-zero")
-    args = parser.parse_args(argv)
+    args = page_arguments(__doc__, argv)
     catalog = model_languages.read_catalog()
     text = render(catalog)
     status = publish(OUTPUT, text, args.check, "scripts.tools.reporting.language_matrix")

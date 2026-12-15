@@ -74,6 +74,20 @@ def _written(current: str, replace_text: str | None, append_text: str | None) ->
     return None
 
 
+def _prompt_overrides(
+    positive: str | None, negative: str | None, positive_append: str | None, negative_append: str | None
+) -> tuple[tuple[str, str | None, str | None], ...]:
+    return (("positive", positive, positive_append), ("negative", negative, negative_append))
+
+
+def _apply_prompt_overrides(targets, overrides, apply) -> None:
+    for kind, replace_text, append_text in overrides:
+        key = targets.get(kind)
+        if key is None or (kind == "negative" and targets.get("positive") == key):
+            continue
+        apply(key, replace_text, append_text)
+
+
 def patch_prompts(
     saved: dict[str, Any],
     positive: str | None = None,
@@ -87,19 +101,16 @@ def patch_prompts(
     links = {link[0]: link for link in saved.get("links") or []}
     by_id = {str(node["id"]): node for node in saved.get("nodes") or []}
     targets = dict(text_nodes(saved.get("nodes") or [], links))
-    for kind, replace_text, append_text in (
-        ("positive", positive, positive_append),
-        ("negative", negative, negative_append),
-    ):
-        key = targets.get(kind)
-        if key is None or (kind == "negative" and targets.get("positive") == key):
-            continue
+
+    def apply(key: str, replace_text: str | None, append_text: str | None) -> None:
         widgets = by_id[key].get("widgets_values_named")
         if not isinstance(widgets, dict) or not isinstance(widgets.get("text"), str):
-            continue
+            return
         text = _written(widgets["text"], replace_text, append_text)
         if text is not None:
             widgets["text"] = text
+
+    _apply_prompt_overrides(targets, _prompt_overrides(positive, negative, positive_append, negative_append), apply)
     return saved
 
 
@@ -156,7 +167,8 @@ def _apply_prompt(graph: dict[str, Any], key: str, replace_text: str | None, app
 
 
 def patch_graph_prompts(
-    graph: dict[str, Any],
+    api_graph: dict[str, Any],
+    /,
     positive: str | None = None,
     negative: str | None = None,
     positive_append: str | None = None,
@@ -165,15 +177,12 @@ def patch_graph_prompts(
     """Apply the same prompt override to an already-converted API graph."""
     if all(value is None for value in (positive, negative, positive_append, negative_append)):
         return
-    targets = _prompt_targets(graph)
-    for kind, replace_text, append_text in (
-        ("positive", positive, positive_append),
-        ("negative", negative, negative_append),
-    ):
-        key = targets.get(kind)
-        if key is None or (kind == "negative" and targets.get("positive") == key):
-            continue
-        _apply_prompt(graph, key, replace_text, append_text)
+    targets = _prompt_targets(api_graph)
+    _apply_prompt_overrides(
+        targets,
+        _prompt_overrides(positive, negative, positive_append, negative_append),
+        lambda key, replace_text, append_text: _apply_prompt(api_graph, key, replace_text, append_text),
+    )
 
 
 class VideoVAE(StrEnum):

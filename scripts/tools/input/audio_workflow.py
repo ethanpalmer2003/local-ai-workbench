@@ -4,6 +4,7 @@
 - Silence/tuning values are consumed by split_from_csv.py and tune_silence.py
 """
 
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,6 +28,16 @@ class SourcePaths:
     out_dir: Path
     subtitles_path: Path
     silence_cache_path: Path
+
+
+def silencedetect(mp3_path, noise_db, min_dur) -> subprocess.CompletedProcess[str]:
+    """Run ffmpeg's silencedetect filter once and return the completed process."""
+    return subprocess.run(
+        ["ffmpeg", "-i", str(mp3_path), "-af", f"silencedetect=noise={noise_db}dB:d={min_dur}", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
 
 
 def source_paths(voice: str) -> SourcePaths:

@@ -293,6 +293,18 @@ def _pairs(moves: dict[str, str], root: Path = ROOT) -> tuple[list[tuple[str, st
     return pairs, local
 
 
+def _rewrite_file(
+    path: Path,
+    pairs: list[tuple[str, str]],
+    dotted: list[DottedPair],
+    collapsed: list[CollapsedRename] | None,
+    local: LocalForms,
+) -> tuple[str, str, int]:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    updated, changes = rewrite_text(text, pairs, dotted, path=path, collapsed=collapsed, local=local.get(path.parent))
+    return text, updated, changes
+
+
 def plan_forms(
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
@@ -305,10 +317,7 @@ def plan_forms(
     local = local or {}
     planned = []
     for path in text_files(root):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        updated, changes = rewrite_text(
-            text, pairs, dotted, path=path, collapsed=collapsed, local=local.get(path.parent)
-        )
+        text, updated, changes = _rewrite_file(path, pairs, dotted, collapsed, local)
         if updated != text:
             planned.append((path, changes))
     return planned
@@ -334,10 +343,7 @@ def rewrite_forms(
     local = local or {}
     changed = []
     for path in text_files(root):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        updated, changes = rewrite_text(
-            text, pairs, dotted, path=path, collapsed=collapsed, local=local.get(path.parent)
-        )
+        text, updated, changes = _rewrite_file(path, pairs, dotted, collapsed, local)
         if updated == text:
             continue
         print(f"[UPDATE] {path.relative_to(root).as_posix()} ({changes} reference(s))")

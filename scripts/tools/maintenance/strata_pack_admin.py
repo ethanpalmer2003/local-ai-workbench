@@ -14,6 +14,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import launch_util
+from scripts.shared.cli import add_subcommands
 from scripts.shared.progress import progress
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
@@ -314,7 +315,7 @@ def command_remove(name: str, apply: bool, force: bool, include: list[Path]) -> 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = add_subcommands(parser)
     where = sub.add_parser("where", help="Show the pack, its model folders and any config references")
     where.add_argument("name")
     remove = sub.add_parser("remove", help="Dry-run or move a pack, its model folders and extra paths to trash")

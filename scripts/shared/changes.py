@@ -10,11 +10,10 @@ answer as an empty one. The callers that deliberately read failure as no evidenc
 `git_text_or_none`, which answers None.
 """
 
-import subprocess
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.file_sets import GitError, git_text_or_none
+from scripts.shared.file_sets import git_run, git_text_or_none
 
 
 def committed_paths(root: Path | None = None) -> list[str]:
@@ -50,12 +49,7 @@ def _revision_texts(prefix: str, paths: list[str], root: Path | None = None) -> 
         return {}
     base = project_cfg.BASE_DIR if root is None else root
     request = "".join(f"{prefix}{path}\n" for path in paths).encode()
-    result = subprocess.run(
-        ["git", "-C", str(base), "cat-file", "--batch"], input=request, capture_output=True, check=False
-    )
-    if result.returncode != 0:
-        detail = result.stderr.decode("utf-8", errors="replace").strip() or f"exit {result.returncode}"
-        raise GitError(f"git cat-file --batch: {detail}")
+    result = git_run("cat-file", "--batch", input=request, root=base)
     return split_batch(result.stdout, paths)
 
 

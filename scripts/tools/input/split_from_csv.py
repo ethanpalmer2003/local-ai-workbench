@@ -28,7 +28,13 @@ from collections.abc import Sequence
 from typing import Any, NamedTuple
 
 from scripts.config import local_overlay
-from scripts.tools.input.audio_workflow import MAX_MERGED_DUR, SILENCE_MIN_DUR, SILENCE_NOISE_DB, source_paths
+from scripts.tools.input.audio_workflow import (
+    MAX_MERGED_DUR,
+    SILENCE_MIN_DUR,
+    SILENCE_NOISE_DB,
+    silencedetect,
+    source_paths,
+)
 
 
 class MergedClip(NamedTuple):
@@ -64,13 +70,7 @@ def detect_silences(mp3_path, noise_db, min_dur, cache_path):
             pass
 
     print(f"[INFO] Scanning for silence (noise={noise_db}dB, min_dur={min_dur}s) - this reads the whole file once...")
-    result = subprocess.run(
-        ["ffmpeg", "-i", str(mp3_path), "-af", f"silencedetect=noise={noise_db}dB:d={min_dur}", "-f", "null", "-"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-
+    result = silencedetect(mp3_path, noise_db, min_dur)
     starts = [float(m) for m in re.findall(r"silence_start:\s*(-?[\d.]+)", result.stderr)]
     ends = [float(m) for m in re.findall(r"silence_end:\s*(-?[\d.]+)", result.stderr)]
     silences = list(zip(starts, ends, strict=False))

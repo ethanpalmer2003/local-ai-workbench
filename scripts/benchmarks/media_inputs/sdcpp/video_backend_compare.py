@@ -1,8 +1,6 @@
 """Matched LTX-2.5 image-to-video comparison across ComfyUI, sd.cpp Vulkan and sd.cpp ROCm, with VRAM evidence."""
 
-import argparse
 import json
-import os
 import shutil
 import subprocess
 import time
@@ -15,7 +13,7 @@ from scripts.benchmarks.media_inputs.sdcpp import image_backend_compare
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backend_compare
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
-from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
+from scripts.benchmarks.shared.paths import RunPaths
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
@@ -113,13 +111,7 @@ def sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Pat
         "-o",
         str(output),
     ]
-    env = os.environ.copy()
-    paths = [str(directory)]
-    if build == "rocm":
-        paths.append(str(project_cfg.ROCM_SDK_BIN_DIR))
-    env["PATH"] = os.pathsep.join([*paths, env.get("PATH", "")])
-    env.pop("PYTHONHOME", None)
-    return directory, command, env
+    return directory, command, backend_compare.subprocess_environment(build, directory)
 
 
 def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: float, frame: Path) -> dict[str, Any]:
@@ -189,22 +181,13 @@ def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--arm", action="append", choices=["comfyui", "vulkan", "rocm"], help="run only this arm (repeatable)"
-    )
-    parser.add_argument("--resume", help="reuse completed arms from this existing run folder")
-    consent.flag(parser)
-    args = parser.parse_args(argv)
+    args = backend_compare.comparison_arguments(__doc__, ["comfyui", "vulkan", "rocm"], argv)
     print(f"[PLAN] arms x (warmup + 2 measured) {WIDTH}x{HEIGHT} {FRAMES}f {STEPS}s: ~15-25 min total", flush=True)
     consent.require(BENCHMARK_SECONDS)
     context = backend_compare.preflight()
     if listening(COMFY_PORT):
         raise RuntimeError("Existing ComfyUI detected on the comparison port; no process stopped")
-    output = RunPaths(Path(args.resume).resolve()) if args.resume else BenchmarkPaths(__file__).new_run()
-    if args.resume:
-        output.create()
-    print(f"[OUTPUT] {output.root}", flush=True)
+    output = backend_compare.comparison_output(args, __file__)
     frame = first_frame(output.artifacts / "first_frame.png")
     deadline = time.monotonic() + 2400
     arms = [

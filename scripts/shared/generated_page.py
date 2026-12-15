@@ -5,9 +5,17 @@ stale page. Otherwise write it. The command that regenerates is named in the mes
 sees a stale report knows where to run it.
 """
 
+import argparse
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+
+
+def page_arguments(description: str, argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse a generated-page CLI with the shared `--check` flag."""
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--check", action="store_true", help="Report a stale page and exit non-zero")
+    return parser.parse_args(argv)
 
 
 def publish(page: Path, text: str, check: bool, command: str) -> int:

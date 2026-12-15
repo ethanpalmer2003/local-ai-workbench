@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.shared import changes
+from scripts.shared import changes, file_sets
 
 
 def _batch(*entries: tuple[str, bytes | None]) -> bytes:
@@ -27,7 +27,7 @@ class UpstreamTextTests(unittest.TestCase):
         paths = ["scripts/a.py", "scripts/b.py", "scripts/gone.py"]
         payload = _batch(("scripts/a.py", b"x = 1\n"), ("scripts/b.py", b"y = 2\n"), ("scripts/gone.py", None))
         with patch.object(
-            changes.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, payload, b"")
+            file_sets.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, payload, b"")
         ) as run:
             texts = changes.upstream_texts(paths, Path("root"))
         self.assertEqual(texts, {"scripts/a.py": "x = 1\n", "scripts/b.py": "y = 2\n"})
@@ -36,15 +36,15 @@ class UpstreamTextTests(unittest.TestCase):
     def test_content_holding_a_blank_line_survives_the_size_header(self):
         content = b'"""Doc."""\n\nVALUE = 1\n'
         payload = _batch(("scripts/a.py", content))
-        with patch.object(changes.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, payload, b"")):
+        with patch.object(file_sets.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, payload, b"")):
             texts = changes.upstream_texts(["scripts/a.py"], Path("root"))
         self.assertEqual(texts["scripts/a.py"], content.decode())
 
     def test_an_empty_change_set_asks_git_nothing(self):
-        with patch.object(changes.subprocess, "run", side_effect=AssertionError("git was asked")):
+        with patch.object(file_sets.subprocess, "run", side_effect=AssertionError("git was asked")):
             self.assertEqual(changes.upstream_texts([], Path("root")), {})
 
     def test_a_failed_read_raises_instead_of_reporting_every_path_missing(self):
         failure = subprocess.CompletedProcess([], 128, b"", b"fatal: no upstream configured")
-        with patch.object(changes.subprocess, "run", return_value=failure), self.assertRaises(changes.GitError):
+        with patch.object(file_sets.subprocess, "run", return_value=failure), self.assertRaises(file_sets.GitError):
             changes.upstream_texts(["scripts/a.py"], Path("root"))

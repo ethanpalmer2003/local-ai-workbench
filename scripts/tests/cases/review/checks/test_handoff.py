@@ -257,11 +257,9 @@ class BundleTests(unittest.TestCase):
         self.assertIn("| scripts/launchers | 1 | 3 |", text)
         self.assertIn("| scripts/tools | 1 | 0 |", text)
 
-    def test_evidence_reads_the_accepted_pairs_and_a_live_similarity_report(self):
+    def test_evidence_reads_a_live_similarity_report(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            baseline = root / "duplicate-baseline.json"
-            baseline.write_text('{"pairs": {"a.py|b.py": 2}}', encoding="utf-8")
             (root / "x.py").write_text("def run():\n    pass\n", encoding="utf-8")
             (root / "y.py").write_text("def run():\n    pass\n", encoding="utf-8")
             report_folder = root / "similarity" / "1800000000000000000"
@@ -272,12 +270,10 @@ class BundleTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with (
-                unittest.mock.patch.object(handoff, "DUPLICATE_BASELINE", baseline),
                 unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", root / "similarity"),
                 unittest.mock.patch.object(handoff, "changed_since_report", return_value=0),
             ):
                 text = "\n".join(handoff.evidence_report(root=root))
-        self.assertIn("| a.py <-> b.py | 2 |", text)
         self.assertIn("| x.py :: run | y.py :: run | 0.99 |", text)
         self.assertIn("0 file(s) changed since", text)
 
@@ -295,7 +291,6 @@ class BundleTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with (
-                unittest.mock.patch.object(handoff, "DUPLICATE_BASELINE", root / "absent.json"),
                 unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", root / "similarity"),
                 unittest.mock.patch.object(handoff, "changed_since_report", return_value=0),
             ):
@@ -312,10 +307,7 @@ class BundleTests(unittest.TestCase):
             (report_folder / "report.json").write_text(
                 '{"created": "2026-11-19", "threshold": 0.95, "findings": []}', encoding="utf-8"
             )
-            with (
-                unittest.mock.patch.object(handoff, "DUPLICATE_BASELINE", root / "absent.json"),
-                unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", root / "similarity"),
-            ):
+            with unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", root / "similarity"):
                 text = "\n".join(handoff.evidence_report(root=root))
         self.assertIn("No pair cleared the threshold in that run.", text)
         self.assertNotIn("None available", text)
@@ -337,12 +329,8 @@ class BundleTests(unittest.TestCase):
     def test_evidence_says_so_when_the_opt_in_checks_have_not_run(self):
         with CasePaths(__file__).temporary_directory() as folder:
             missing = Path(folder) / "absent"
-            with (
-                unittest.mock.patch.object(handoff, "DUPLICATE_BASELINE", missing),
-                unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", missing),
-            ):
+            with unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", missing):
                 text = "\n".join(handoff.evidence_report())
-        self.assertIn("None recorded", text)
         self.assertIn("None available", text)
 
     def test_a_stale_screen_is_flagged(self):

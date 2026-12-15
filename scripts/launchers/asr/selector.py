@@ -10,16 +10,14 @@ from scripts.launchers.asr import whispercpp as whisper
 from scripts.launchers.asr.llamacpp import gemma_audio
 from scripts.launchers.asr.llamacpp import qwen3_asr as qwen_asr
 from scripts.launchers.asr.llamacpp.audio_chat_backend import AudioChatBackend
+from scripts.launchers.asr.llamacpp.module_api import AsrProbe
 from scripts.launchers.asr.parakeetcpp.streaming_backend import CpuBackend
 from scripts.launchers.asr.shared.resident_backend import ResidentBackend
 from scripts.launchers.audiocpp import asr as audio_asr
 from scripts.launchers.audiocpp import asr_qwen3
 
 
-class TranscriptionBackend(Protocol):
-    def url(self) -> str: ...
-    def ready(self) -> bool: ...
-    def command(self) -> list[str]: ...
+class TranscriptionBackend(AsrProbe, Protocol):
     def start(self) -> subprocess.Popen[Any] | None: ...
     def transcribe(
         self, body: bytes, content_type: str, headers: dict[str, str] | None = None

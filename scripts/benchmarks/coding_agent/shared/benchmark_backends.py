@@ -13,6 +13,7 @@ from typing import Any
 import requests
 
 from scripts.benchmarks.inference_engines.engines import avalon
+from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
@@ -130,16 +131,7 @@ def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Ben
 def strata_config(
     source: strata_connections.StrataConnection, output: RunPaths, conf: llamacpp.LlamaConfig
 ) -> strata_connections.StrataConnection:
-    data: dict[str, Any] = {
-        **source.config,
-        "host": "127.0.0.1",
-        "port": coding_clients.STRATA_SERVICE.port,
-        "open_browser": False,
-        "log": str(output.logs / "strata-engine.log"),
-        "api_key": source.api_key,
-    }
-    for key in ("mcp_servers", "mcpServers", "mcp"):
-        data.pop(key, None)
+    data = strata_benchmark.runtime_config(source, output.logs / "strata-engine.log", api_key=source.api_key)
     args = list(data["args"])
     context = conf.ini_overrides["ctx-size"]
     if "--max-context" in args:
@@ -224,54 +216,7 @@ def avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Be
         if not check.is_file():
             raise RuntimeError(f"Avalon component missing: {check}")
     ctx = str(conf.ini_overrides["ctx-size"])
-    argv = [
-        str(avalon.server_exe()),
-        "-m",
-        str(avalon.model_path()),
-        "-md",
-        str(avalon.mtp_path()),
-        "--alias",
-        avalon.ALIAS,
-        "-c",
-        ctx,
-        "-b",
-        "9536",
-        "-ub",
-        "9536",
-        "-fa",
-        "on",
-        "-ctk",
-        "q8_0",
-        "-ctv",
-        "q8_0",
-        "--spec-type",
-        "draft-mtp",
-        "--spec-draft-n-max",
-        "2",
-        "-ubd",
-        "256",
-        "-ctkd",
-        "q8_0",
-        "-ctvd",
-        "q8_0",
-        "--moe-cache",
-        "auto",
-        "--cache-ram",
-        avalon.CACHE_RAM_MIB,
-        "--fit",
-        "on",
-        "--jinja",
-        "--parallel",
-        "1",
-        "--host",
-        cfg.LLAMACPP_SERVICE.listen_ip,
-        "--port",
-        str(port),
-        "-lv",
-        str(cfg.LLAMACPP_SERVICE.verbosity),
-        "--log-file",
-        str(output.logs / "avalon-server.log"),
-    ]
+    argv = avalon.command(output.logs / "avalon-server.log", ctx)
     started = time.perf_counter()
     process = launch_util.launch_process(
         argv,

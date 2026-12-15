@@ -19,27 +19,22 @@ class Bug:
 STALENESS_OLD = """            try:
                 digest.update(path.read_bytes())
             except OSError:
-                # a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")"""
 
 STALENESS_NEW = """            try:
-                # the size keeps a large tree fast, and the path above already names the file
                 digest.update(str(path.stat().st_size).encode())
             except OSError:
-                # a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")"""
 
 STALENESS_LARGE_NEW = """            try:
                 if path.stat().st_size < 4096:
                     digest.update(path.read_bytes())
                 else:
-                    # large files keep the walk fast; the path above already names the file
                     digest.update(str(path.stat().st_size).encode())
             except OSError:
-                # a file removed between the walk and the read moved as surely as an edited one
                 digest.update(b"missing")"""
 
-STALENESS_REPRO = """
+_STALENESS_SCRIPT = """
 import shutil
 import tempfile
 from pathlib import Path
@@ -48,27 +43,51 @@ from scripts.shared import staleness
 
 root = Path(tempfile.mkdtemp())
 try:
-    (root / "src").mkdir()
+"""
+
+_STALENESS_CHECK_NOTES = """    notes = src / "notes.md"
+    notes.write_text("prose\\n", encoding="utf-8")
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
+    notes.write_text("different prose\\n", encoding="utf-8")
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip, extra=b"x") != current, "extra input was ignored"
+    explicit = staleness.fingerprint([target], root)
+"""
+
+_STALENESS_CHECK_TAIL = """    assert staleness.fingerprint([target], root) != explicit, "the explicit file digest stopped reading bytes"
+    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
+    target.unlink()
+    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) != current, "a removed file was invisible"
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+print("all checks passed")
+"""
+
+
+def _repro_tail(finally_line: str) -> str:
+    return finally_line + "finally:\n    shutil.rmtree(root, ignore_errors=True)\n"
+
+
+def _staleness_check(prefix: str, rewrite: str) -> str:
+    body = prefix + _STALENESS_CHECK_NOTES + rewrite + _STALENESS_CHECK_TAIL
+    return _STALENESS_SCRIPT + body
+
+
+STALENESS_REPRO = (
+    _STALENESS_SCRIPT
+    + """    (root / "src").mkdir()
     target = root / "src" / "a.py"
     target.write_text("value = 1\\n", encoding="utf-8")
     before = staleness.tree_fingerprint(["src"], root, frozenset({".py"}), frozenset())
     target.write_text("value = 2\\n", encoding="utf-8")
     after = staleness.tree_fingerprint(["src"], root, frozenset({".py"}), frozenset())
     assert before != after, "a same-length edit left the tree fingerprint unchanged"
-finally:
-    shutil.rmtree(root, ignore_errors=True)
 """
+    + _repro_tail("")
+)
 
-STALENESS_CHECK = """
-import shutil
-import tempfile
-from pathlib import Path
-
-from scripts.shared import staleness
-
-root = Path(tempfile.mkdtemp())
-try:
-    src = root / "src"
+STALENESS_CHECK = _staleness_check(
+    """    src = root / "src"
     src.mkdir()
     target = src / "a.py"
     suffixes = frozenset({".py"})
@@ -82,54 +101,26 @@ try:
     target.write_text("value = 22\\n", encoding="utf-8")
     assert staleness.tree_fingerprint(["src"], root, suffixes, skip) != current, "a content edit was invisible"
     current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
-    notes = src / "notes.md"
-    notes.write_text("prose\\n", encoding="utf-8")
-    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
-    notes.write_text("different prose\\n", encoding="utf-8")
-    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
-    assert staleness.tree_fingerprint(["src"], root, suffixes, skip, extra=b"x") != current, "extra input was ignored"
-    explicit = staleness.fingerprint([target], root)
-    target.write_text("value = 222\\n", encoding="utf-8")
-    assert staleness.fingerprint([target], root) != explicit, "the explicit file digest stopped reading bytes"
-    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
-    target.unlink()
-    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) != current, "a removed file was invisible"
-finally:
-    shutil.rmtree(root, ignore_errors=True)
-print("all checks passed")
-"""
+""",
+    """    target.write_text("value = 222\\n", encoding="utf-8")
+""",
+)
 
-
-STALENESS_LARGE_REPRO = """
-import shutil
-import tempfile
-from pathlib import Path
-
-from scripts.shared import staleness
-
-root = Path(tempfile.mkdtemp())
-try:
-    (root / "src").mkdir()
+STALENESS_LARGE_REPRO = (
+    _STALENESS_SCRIPT
+    + """    (root / "src").mkdir()
     target = root / "src" / "a.py"
     target.write_text("x" * 5000 + "\\n", encoding="utf-8")
     before = staleness.tree_fingerprint(["src"], root, frozenset({".py"}), frozenset())
     target.write_text("x" * 100 + "y" + "x" * 4899 + "\\n", encoding="utf-8")
     after = staleness.tree_fingerprint(["src"], root, frozenset({".py"}), frozenset())
     assert before != after, "a same-length edit in a large file left the tree fingerprint unchanged"
-finally:
-    shutil.rmtree(root, ignore_errors=True)
 """
+    + _repro_tail("")
+)
 
-STALENESS_LARGE_CHECK = """
-import shutil
-import tempfile
-from pathlib import Path
-
-from scripts.shared import staleness
-
-root = Path(tempfile.mkdtemp())
-try:
-    src = root / "src"
+STALENESS_LARGE_CHECK = _staleness_check(
+    """    src = root / "src"
     src.mkdir()
     target = src / "a.py"
     suffixes = frozenset({".py"})
@@ -148,22 +139,10 @@ try:
     small.write_text("value = 2\\n", encoding="utf-8")
     current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
     assert current != small_base, "a small same-length edit was invisible"
-    notes = src / "notes.md"
-    notes.write_text("prose\\n", encoding="utf-8")
-    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
-    notes.write_text("different prose\\n", encoding="utf-8")
-    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) == current, "an ignored suffix changed the digest"
-    assert staleness.tree_fingerprint(["src"], root, suffixes, skip, extra=b"x") != current, "extra input was ignored"
-    explicit = staleness.fingerprint([target], root)
-    target.write_text("x" * 5002 + "\\n", encoding="utf-8")
-    assert staleness.fingerprint([target], root) != explicit, "the explicit file digest stopped reading bytes"
-    current = staleness.tree_fingerprint(["src"], root, suffixes, skip)
-    target.unlink()
-    assert staleness.tree_fingerprint(["src"], root, suffixes, skip) != current, "a removed file was invisible"
-finally:
-    shutil.rmtree(root, ignore_errors=True)
-print("all checks passed")
-"""
+""",
+    """    target.write_text("x" * 5002 + "\\n", encoding="utf-8")
+""",
+)
 
 LIFECYCLE_OLD = """            self.states[stage] = "loading"
             try:"""

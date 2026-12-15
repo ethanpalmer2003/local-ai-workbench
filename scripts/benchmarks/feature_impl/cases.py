@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from scripts.config import project_config as project_cfg
+
 
 @dataclass(frozen=True)
 class FeatureCase:
@@ -18,18 +20,14 @@ class FeatureCase:
     test_paths: tuple[str, ...]
 
 
-SPEECH_RATE_CODE = """# Characters per second a real speaker produces. The manifest may tune it per corpus
-DEFAULT_SPEECH_RATE = {"latin": (9.0, 28.0), "cjk": (2.5, 14.0)}
+def _speech_rate_code() -> str:
+    path = project_cfg.BASE_DIR / "scripts/benchmarks/language/language_corpus.py"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("DEFAULT_SPEECH_RATE = ")
+    return text[start : text.index("\n\n\ndef missing()", start)]
 
 
-def speech_rate() -> dict[str, tuple[float, float]]:
-    \"\"\"Rate bands a synthesized sentence must fall inside to count as speech.\"\"\"
-    recorded = fleurs.spec().get("speech_rate") or {}
-    bands = dict(DEFAULT_SPEECH_RATE)
-    for script, values in recorded.items():
-        if script in bands and isinstance(values, list) and len(values) == 2:
-            bands[script] = (float(values[0]), float(values[1]))
-    return bands"""
+SPEECH_RATE_CODE = _speech_rate_code()
 
 SPEECH_RATE_TEST = """    def test_the_manifest_states_the_speaking_rate_each_script_must_fall_inside(self):
         bands = language_corpus.speech_rate()

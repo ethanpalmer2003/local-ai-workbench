@@ -12,12 +12,12 @@ suite drivers run live targets but their own output is suite evidence by design:
   drive live under cases/probes, the drivers stay with the suites that schedule them
 """
 
-import argparse
 import subprocess
 import sys
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.cli import report_scan
 from scripts.tools.reporting import capability_matrix
 
 LIVE_SIGNALS = ("require_native_execution", "start_server", "backend_running", "llama_server_running", "subprocess.run")
@@ -147,12 +147,8 @@ def scan() -> list[str]:
     return found
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args(argv)
-    for line in scan():
-        print(line)
-    return 0
+def main() -> int:
+    return report_scan(__doc__, scan)
 
 
 if __name__ == "__main__":

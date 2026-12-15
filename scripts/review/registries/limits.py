@@ -7,23 +7,12 @@ change would let through.
 """
 
 import argparse
-import json
 
 from scripts.config import project_config as project_cfg
 from scripts.review.audit import inventory_code
 from scripts.review.checks import annotations as annotation_check
 from scripts.review.checks import bare_any, line_length, owned_tokens
 from scripts.shared.tables import render_table
-
-DUPLICATE_BASELINE = project_cfg.DUPLICATE_BASELINE
-
-
-def duplicate_baseline() -> tuple[int, int]:
-    """(pairs, blocks) accepted by the duplicate check."""
-    if not DUPLICATE_BASELINE.is_file():
-        return 0, 0
-    pairs = json.loads(DUPLICATE_BASELINE.read_text(encoding="utf-8"))["pairs"]
-    return len(pairs), sum(int(count) for count in pairs.values())
 
 
 def borderline_annotations() -> list[annotation_check.Annotation]:
@@ -41,7 +30,6 @@ def report() -> list[str]:
     over_annotations = [
         item for item in watched if item.score > annotation_check.MAX_SCORE or item.depth > annotation_check.MAX_DEPTH
     ]
-    accepted_duplicates = duplicate_baseline()
     lines = [
         "# Rule limits",
         "",
@@ -64,8 +52,7 @@ def report() -> list[str]:
         f"{'owned tokens':<16} {'checks/owned_tokens.py':<24} "
         f"{'one spelling per token':<34} {len(owned_tokens.RULES)} token(s), "
         f"{sum(len(rule.owners) for rule in owned_tokens.RULES)} accepted owners",
-        f"{'duplicates':<16} {'checks/duplicates.py':<24} "
-        f"{'reviewed baseline':<34} {accepted_duplicates[0]} pairs, {accepted_duplicates[1]} blocks accepted",
+        f"{'duplicates':<16} {'registries/jscpd_report.py':<24} {'no duplicate blocks':<34} 0 accepted",
     ]
     lines.extend(("", "## Borderline annotations (what a stricter limit would catch)", ""))
     lines.extend(f"- {item}" for item in watched) if watched else lines.append("None.")

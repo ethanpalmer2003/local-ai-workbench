@@ -44,7 +44,7 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 | ... with `AI_MODEL_CHECKS=1` | adds asset/model checks kept out of regressions |
 | `pre-commit run --all-files` | ruff lint and format, codespell |
 | the overlay's `tools/private_audit.py` | the tree screen the gate runs, run directly |
-| `python -m scripts.review.registries.jscpd_report` | jscpd verbatim blocks against the reviewed baseline. Needs `frameworks/benchmarks/jscpd` |
+| `python -m scripts.review.registries.jscpd_report` | jscpd verbatim duplicate blocks, with no baseline accepted. Needs `frameworks/benchmarks/jscpd` |
 | `python -m scripts.review.checks.similarity --code` | semantic duplicate pairs. Needs the model |
 | `python -m scripts.benchmarks.audit_timing` | benchmark timing-contract inventory (printed, not gated) |
 | `python -m coverage run -m scripts.tests.run --commit` | line coverage on the commit scope, then `coverage report` |

@@ -60,7 +60,7 @@ def mtp_path() -> Path:
     return Path(override) if override else project_cfg.AVALON_MTP_GGUF
 
 
-def command(log_file: Path) -> list[str]:
+def command(log_file: Path, context: str | int = contexts.REPO_LIGHT, draft_n_max: int = 2) -> list[str]:
     """Avalon flags for the Strata weights, mirroring the Strata run settings."""
     return [
         str(server_exe()),
@@ -71,7 +71,7 @@ def command(log_file: Path) -> list[str]:
         "--alias",
         ALIAS,
         "-c",
-        str(contexts.REPO_LIGHT),
+        str(context),
         "-b",
         "9536",
         "-ub",
@@ -85,7 +85,7 @@ def command(log_file: Path) -> list[str]:
         "--spec-type",
         "draft-mtp",
         "--spec-draft-n-max",
-        "2",
+        str(draft_n_max),
         "-ubd",
         "256",
         "-ctkd",

@@ -10,10 +10,10 @@ a measurement is a decimal with any unit, or an integer carrying an explicit uni
   settings (a clip length, a context size) carry neither and stay decision prose
 """
 
-import argparse
 import re
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.cli import report_scan
 
 MEASURED = re.compile(r"\d+\.\d+\s*(?:tok/s|MiB|GB|%|s\b|seconds?\b)|\d+\s*(?:tok/s|MiB|GB|%|seconds?\b)")
 RUN_ID = re.compile(r"\b1\d{16,19}\b")
@@ -60,12 +60,8 @@ def scan() -> list[str]:
     return found
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args(argv)
-    for line in scan():
-        print(line)
-    return 0
+def main() -> int:
+    return report_scan(__doc__, scan)
 
 
 if __name__ == "__main__":

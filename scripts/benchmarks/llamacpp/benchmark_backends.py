@@ -8,16 +8,14 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.llamacpp.trial import await_http, post_json, stop_server
+from scripts.benchmarks.llamacpp.trial import await_http, launch_server, post_json, stop_server
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.launchers.runtime import gpu_selection
 from scripts.shared import consent
 
 
@@ -52,14 +50,7 @@ def run_trial(
     evidence["trials"].append(trial)
     print(f"[RUN] round {round_index + 1}: {build}", flush=True)
     load_start = time.monotonic()
-    process = launch_util.launch_process(
-        command,
-        title="Backend benchmark",
-        cwd=str(conf.build_dir),
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
-        log_file=str(log),
-        env=gpu_selection.resolve_env(conf.build_env),
-    )
+    process = launch_server(conf, command, log, title="Backend benchmark")
     try:
         base = f"http://127.0.0.1:{port}"
         await_http(base, process, 90)
@@ -156,6 +147,23 @@ def main() -> None:
     evidence: dict[str, Any] = {"settings": vars(args), "prompts": prompts, "trials": []}
     model: Path | None = None
     start = time.monotonic()
+
+    def report(status: str, details: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "name": "llamacpp/benchmark_backends",
+            "category": "llamacpp",
+            "status": status,
+            "reasoning": "Matched settings; alternating fresh servers; no blanket answer-quality grading",
+            "total_seconds": time.monotonic() - start,
+            **details,
+            "provenance": provenance.block(
+                subject="llamacpp/benchmark_backends",
+                config=evidence["settings"],
+                frameworks=[provenance.framework_state("llamacpp")],
+                models=[] if model is None else [provenance.file_identity("chat", model)],
+            ),
+        }
+
     try:
         for round_index in range(args.repeats):
             order = ("rocm-lemonade", "hrx") if round_index % 2 == 0 else ("hrx", "rocm-lemonade")
@@ -169,40 +177,10 @@ def main() -> None:
             for pair in pairs
             if len(pair) == 2 and pair[0]["requests"] and pair[1]["requests"]
         ]
-        paths.write_report(
-            {
-                "name": "llamacpp/benchmark_backends",
-                "category": "llamacpp",
-                "status": "completed",
-                "reasoning": "Matched settings; alternating fresh servers; no blanket answer-quality grading",
-                "total_seconds": time.monotonic() - start,
-                "summary": summary,
-                "provenance": provenance.block(
-                    subject="llamacpp/benchmark_backends",
-                    config=evidence["settings"],
-                    frameworks=[provenance.framework_state("llamacpp")],
-                    models=[] if model is None else [provenance.file_identity("chat", model)],
-                ),
-            }
-        )
+        paths.write_report(report("completed", {"summary": summary}))
         print(json.dumps(summary, indent=2))
     except BaseException as error:
-        paths.write_report(
-            {
-                "name": "llamacpp/benchmark_backends",
-                "category": "llamacpp",
-                "status": "failed",
-                "reasoning": "Matched settings; alternating fresh servers; no blanket answer-quality grading",
-                "total_seconds": time.monotonic() - start,
-                "error": str(error),
-                "provenance": provenance.block(
-                    subject="llamacpp/benchmark_backends",
-                    config=evidence["settings"],
-                    frameworks=[provenance.framework_state("llamacpp")],
-                    models=[] if model is None else [provenance.file_identity("chat", model)],
-                ),
-            }
-        )
+        paths.write_report(report("failed", {"error": str(error)}))
         raise
     finally:
         (paths.artifacts / "results.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
