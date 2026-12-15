@@ -187,7 +187,7 @@ class LaunchCommands(unittest.TestCase):
             audiocpp.launch(port=speech_cfg.AUDIOCPP_SERVICE.internal_port, report_vram=False)
         cmd = spawn.call_args.args[0]
         self.assertEqual(cmd[cmd.index("--port") + 1], str(speech_cfg.AUDIOCPP_SERVICE.internal_port))
-        self.assertEqual(cmd[cmd.index("--model") + 1], speech_cfg.AUDIOCPP_SERVICE.model)
+        self.assertEqual(cmd[cmd.index("--model-id") + 1], speech_cfg.AUDIOCPP_SERVICE.model)
         self.assertFalse(spawn.call_args.kwargs["report_vram"])
 
     def test_sdcpp_proxy_wiring(self):

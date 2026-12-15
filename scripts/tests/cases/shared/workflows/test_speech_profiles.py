@@ -69,7 +69,7 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(config["threads"], speech_cfg.AUDIOCPP_SPEECH.threads)
         self.assertEqual([model["id"] for model in config["models"]], [spec["id"]])
         self.assertEqual(config["models"][0]["path"], spec["path"])
-        self.assertEqual(command[-2:], ["--model", spec["id"]])
+        self.assertEqual(command[-2:], ["--model-id", spec["id"]])
 
     def test_a_vulkan_backend_records_the_resolved_device(self):
         spec = practice_models.tts_spec()

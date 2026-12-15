@@ -2,7 +2,26 @@ import { api } from './api.js';
 import { el, modelText } from './components.js';
 
 let panel, body, backdrop, toggle, opened = false;
+let actionBusy = false;
 const embeds = [];
+
+function setActionBusy(busy) {
+  actionBusy = busy;
+  for (const button of body.querySelectorAll('button')) button.disabled = busy;
+}
+
+async function runAction(action) {
+  if (actionBusy) return;
+  setActionBusy(true);
+  try {
+    await action();
+    await load();
+  } catch (error) {
+    showError(error);
+  } finally {
+    setActionBusy(false);
+  }
+}
 
 function setOpen(panelElement, toggleElement, open) {
   panelElement.setAttribute('aria-hidden', String(!open));
@@ -101,34 +120,16 @@ function serviceState(services, serviceId) {
   return row.ready ? 'ready' : row.listening ? 'listening' : 'down';
 }
 
-async function stageAction(stage, action) {
-  try {
-    await api.speechStage(stage, action);
-  } catch (error) {
-    showError(error);
-    return;
-  }
-  await load();
+function stageAction(stage, action) {
+  return runAction(() => api.speechStage(stage, action));
 }
 
-async function combinationAction(name) {
-  try {
-    await api.speechCombination(name);
-  } catch (error) {
-    showError(error);
-    return;
-  }
-  await load();
+function combinationAction(name) {
+  return runAction(() => api.speechCombination(name));
 }
 
-async function serviceAction(serviceId, action) {
-  try {
-    await api.action(serviceId, action);
-  } catch (error) {
-    showError(error);
-    return;
-  }
-  await load();
+function serviceAction(serviceId, action) {
+  return runAction(() => api.action(serviceId, action));
 }
 
 function stageSection({ title, state, control, buttons }) {
@@ -184,19 +185,11 @@ function renderSettings(catalog, lifecycle, services, ui) {
     type: 'button',
     text: 'Apply model choices',
     class: 'apply-models',
-    onclick: async () => {
-      apply.disabled = true;
-      try {
-        const choices = Object.fromEntries(
-          selectStages.map((stageId) => [stageId, formValue(`wb-${stageId}-model`)]),
-        );
-        await api.speechSelect(choices);
-        await load();
-      } catch (error) {
-        showError(error);
-      } finally {
-        apply.disabled = false;
-      }
+    onclick: () => {
+      const choices = Object.fromEntries(
+        selectStages.map((stageId) => [stageId, formValue(`wb-${stageId}-model`)]),
+      );
+      void runAction(() => api.speechSelect(choices));
     },
   });
 
@@ -236,6 +229,7 @@ function renderSettings(catalog, lifecycle, services, ui) {
     el('div', { class: 'settings-group' }, ...sections, el('p', { class: 'actions' }, apply)),
     coding,
   );
+  if (actionBusy) for (const button of body.querySelectorAll('button')) button.disabled = true;
 }
 
 export function init() {

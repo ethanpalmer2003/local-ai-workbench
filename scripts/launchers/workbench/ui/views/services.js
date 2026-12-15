@@ -43,10 +43,17 @@ export async function render(container) {
   const selected = new Set();
   const startSelected = el('button', { type: 'button', text: 'Start selected (0)', disabled: '' });
   const status = el('span', { class: 'muted', text: '' });
+  let busy = false;
+
+  const setBusy = (value) => {
+    busy = value;
+    startSelected.disabled = value || selected.size === 0;
+    for (const button of host.querySelectorAll('button')) button.disabled = value;
+  };
 
   const syncStartSelected = () => {
     startSelected.textContent = `Start selected (${selected.size})`;
-    startSelected.disabled = selected.size === 0;
+    startSelected.disabled = busy || selected.size === 0;
   };
 
   const reload = async () => {
@@ -58,6 +65,8 @@ export async function render(container) {
   };
 
   const run = async (serviceId, action) => {
+    if (busy) return;
+    setBusy(true);
     status.textContent = `${action} ${serviceId}...`;
     status.dataset.tone = 'warning';
     try {
@@ -67,13 +76,16 @@ export async function render(container) {
     } catch (error) {
       status.textContent = `${action} ${serviceId}: ${error instanceof Error ? error.message : String(error)}`;
       status.dataset.tone = 'error';
+    } finally {
+      await reload();
+      setBusy(false);
     }
-    await reload();
   };
 
   const runStartMany = async () => {
     const ids = [...selected];
-    if (!ids.length) return;
+    if (!ids.length || busy) return;
+    setBusy(true);
     status.textContent = `starting ${ids.join(', ')}...`;
     status.dataset.tone = 'warning';
     try {
@@ -87,10 +99,12 @@ export async function render(container) {
     } catch (error) {
       status.textContent = `start-many: ${error instanceof Error ? error.message : String(error)}`;
       status.dataset.tone = 'error';
+    } finally {
+      selected.clear();
+      syncStartSelected();
+      await reload();
+      setBusy(false);
     }
-    selected.clear();
-    syncStartSelected();
-    await reload();
   };
 
   startSelected.addEventListener('click', () => void runStartMany());

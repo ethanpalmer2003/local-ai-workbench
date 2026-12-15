@@ -25,7 +25,7 @@ def launch(
         **base_cfg.AUDIOCPP_SERVER_ARGS,
         "config": str(paths.materialize(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))),
         "port": port,
-        "model": str(speech_cfg.AUDIOCPP_SERVICE.model),
+        "model-id": str(speech_cfg.AUDIOCPP_SERVICE.model),
     }
     if selection.usage_profile == "shared":
         server_args["config"] = str(shared_gpu.audio_config(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]), port))

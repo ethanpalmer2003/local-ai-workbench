@@ -32,7 +32,7 @@ def audio_command(
         config["device"] = gpu_selection.device_for_binary(project_cfg.AUDIOCPP_SERVER_EXE).index
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-    return [str(project_cfg.AUDIOCPP_SERVER_EXE), "--config", str(path), "--model", str(spec["id"])]
+    return [str(project_cfg.AUDIOCPP_SERVER_EXE), "--config", str(path), "--model-id", str(spec["id"])]
 
 
 def audio_environment() -> dict[str, str]:
