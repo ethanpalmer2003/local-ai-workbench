@@ -94,6 +94,7 @@ ALL: dict[str, str] = {
     "scripts.review.audit.minimality_audit": "report",
     "scripts.review.audit.uncited_numbers": "report",
     "scripts.review.audit.visibility_audit": "check",
+    "scripts.tools.maintenance.framework_admin": "act",
     "scripts.tools.maintenance.model_admin": "act",
     "scripts.tools.maintenance.strata_pack_admin": "act",
     "scripts.tools.probe_runner": "act",
