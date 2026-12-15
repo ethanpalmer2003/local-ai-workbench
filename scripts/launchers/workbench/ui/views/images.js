@@ -1,12 +1,12 @@
 import { api } from '../api.js';
 import { badge, card, commandList, el, failure, modelText, serviceTone, table, timeAgo } from '../components.js';
 
-export async function render(container) {
+export async function render(container, viewId) {
   try {
     const [services, runs, ui] = await Promise.all([api.services(), api.runs(), api.ui()]);
-    const stage = ui.stages.find((item) => item.id === 'image');
+    const stage = ui.stages.find((item) => item.view === viewId);
     const image = services.find((service) => service.id === stage.service_id);
-    const imageRuns = runs.filter((run) => run.views.includes('images'));
+    const imageRuns = runs.filter((run) => run.views.includes(viewId));
     container.replaceChildren(
       card(
         modelText(stage.model, stage.framework),

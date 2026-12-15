@@ -68,6 +68,7 @@ SETTINGS_CONTRACTS = (
 )
 WORKBENCH_UI = project_cfg.SCRIPTS_DIR / "launchers" / "workbench" / "ui"
 API_PATH = re.compile(r"""["'`]/(?:api|gateway)/""")
+ROUTE_PATH = re.compile(r"""["'`]/(?:practice|test/|\?ui=llama)""")
 DATA_VIEW_ATTR = re.compile(r"\bdata-view\s*=")
 
 
@@ -274,6 +275,9 @@ def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
     coding = metadata.get("coding")
     if isinstance(coding, dict):
         _add_fields(owners, coding, ("model", "framework"), "workbench /api/ui metadata")
+    routes = metadata.get("routes")
+    if isinstance(routes, dict):
+        _add_values(owners, (value for value in routes.values() if isinstance(value, str)), "workbench routes")
     return owners
 
 
@@ -290,6 +294,7 @@ def backend_owned_literals() -> dict[str, str]:
     for link in workbench_api.GATEWAY_LINKS.values():
         _add_values(owners, (link["label"], link["href"]), "workbench gateway links")
     _add_values(owners, (model.label for model in model_cfg.MODELS), "model catalog")
+    _add_values(owners, (model.label.split("/", 1)[-1] for model in model_cfg.MODELS), "model catalog short name")
     return owners
 
 
@@ -306,6 +311,8 @@ def literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
                     )
             if path.name != "api.js" and API_PATH.search(line):
                 found.append(f"{relative}:{number}: API path outside api.js")
+            if path.name != "api.js" and ROUTE_PATH.search(line):
+                found.append(f"{relative}:{number}: UI route outside /api/ui metadata")
             if path.name == "index.html" and DATA_VIEW_ATTR.search(line):
                 found.append(f"{relative}:{number}: view tabs are rendered from app.js")
     return found

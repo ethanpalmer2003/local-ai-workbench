@@ -9,7 +9,7 @@ import * as services from './views/services.js';
 import * as video from './views/video.js';
 import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 
-/** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement) => unknown }[]} */
+/** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement, viewId: string, label: string) => unknown }[]} */
 const VIEWS = [
   { id: 'overview', label: 'Overview', group: 'main', render: overview.render },
   { id: 'models', label: 'Models', group: 'main', render: models.render },
@@ -76,7 +76,7 @@ async function render(name = currentView()) {
   loading.textContent = 'Loading...';
   view.replaceChildren(loading);
   const holder = document.createElement('div');
-  await selected.render(holder);
+  await selected.render(holder, selected.id, selected.label);
   if (seq !== renderSeq) return;
   view.replaceChildren(...holder.childNodes);
   loadingbar.hidden = true;

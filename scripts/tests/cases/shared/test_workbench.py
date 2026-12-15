@@ -105,8 +105,10 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows["image"]["model"], base_cfg.SDCPP_SERVICE.model)
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
         self.assertEqual(ui["combinations"], list(speech_stages.COMBINATIONS))
+        self.assertEqual(rows["video"]["view"], "video")
         self.assertIn("bat/browser/comfyui/launch_comfyui.bat", ui["commands"]["video"])
         self.assertEqual(ui["gateway_links"]["sdcpp"]["href"], "/gateway/sdcpp/v1/models")
+        self.assertEqual(ui["routes"]["practice"], "/practice?embed=workbench")
 
     def test_recent_runs_reads_the_report_status(self):
         with TemporaryDirectory() as folder:

@@ -35,6 +35,7 @@ class EmittedKeyTests(unittest.TestCase):
         self.assertIn("llm_tts_image", owners)
         self.assertIn("bat/browser/comfyui/launch_comfyui.bat", owners)
         self.assertIn("/gateway/sdcpp/v1/models", owners)
+        self.assertIn("/practice?embed=workbench", owners)
 
     def test_a_backend_owned_literal_in_workbench_ui_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -51,6 +52,13 @@ class EmittedKeyTests(unittest.TestCase):
             issues = frontend_wiring.literal_issues([path], {})
         self.assertEqual(len(issues), 1)
         self.assertIn("API path outside api.js", issues[0])
+
+    def test_a_ui_route_outside_api_metadata_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "view.js"
+            path.write_text("const route = '/practice?embed=workbench';\n", encoding="utf-8")
+            issues = frontend_wiring.literal_issues([path], {})
+        self.assertTrue(any("UI route outside" in issue for issue in issues))
 
     def test_view_tabs_in_workbench_html_are_reported(self):
         with tempfile.TemporaryDirectory() as folder:

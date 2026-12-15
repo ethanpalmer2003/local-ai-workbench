@@ -112,6 +112,13 @@ GATEWAY_LINKS: dict[str, dict[str, str]] = {
     "sdcpp": {"label": "sd.cpp API", "href": "/gateway/sdcpp/v1/models"},
     "llamacpp": {"label": "llama.cpp models", "href": "/gateway/llamacpp/v1/models"},
 }
+UI_ROUTES: dict[str, str] = {
+    "practice": "/practice?embed=workbench",
+    "speech_test": "/test/?embed=workbench",
+    "tts_comparison": "/test/?embed=workbench#comparison",
+    "llama_ui": "/?ui=llama",
+    "speech_settings": "/test/?embed=settings",
+}
 IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)
 VIDEO_RUN_NAME = re.compile(r"video|ltx", re.IGNORECASE)
 
@@ -486,9 +493,9 @@ def ui_metadata() -> dict[str, object]:
         }
         if stage == "image":
             endpoint = SERVICE_ENDPOINTS["sdcpp"]
-            row.update(model=base_cfg.SDCPP_SERVICE.model, framework=endpoint.label, service_id="sdcpp")
+            row.update(model=base_cfg.SDCPP_SERVICE.model, framework=endpoint.label, service_id="sdcpp", view="images")
         elif stage == "video":
-            row.update(model=profile_cfg.default_video_model(), framework=COMFYUI_LABEL)
+            row.update(model=profile_cfg.default_video_model(), framework=COMFYUI_LABEL, view="video")
         stage_rows.append(row)
     strata = SERVICE_ENDPOINTS["strata"]
     return {
@@ -502,6 +509,7 @@ def ui_metadata() -> dict[str, object]:
         "combinations": list(stages.COMBINATIONS),
         "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
         "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
+        "routes": dict(UI_ROUTES),
     }
 
 

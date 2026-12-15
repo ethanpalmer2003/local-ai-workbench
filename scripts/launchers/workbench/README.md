@@ -32,7 +32,7 @@ per-service controls.
 | `/api/logs` | recent files under the log and generated roots |
 | `/api/log-tail?path=...&lines=...` | bounded tail of one allowlisted file |
 | `/api/health` | process liveness |
-| `/api/ui` | stage labels and models, combinations, launch commands and gateway links |
+| `/api/ui` | stage labels and models, combinations, launch commands, gateway links and UI routes |
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
 | `POST /api/speech-stage` | load or unload one speech stage: `{"stage": "tts", "action": "load"}` (token-gated) |
@@ -64,7 +64,7 @@ services sequentially in request order, and one failure is reported per service 
 - The UI reads existing owners: `model_cfg`, [launcher_base.py](../../config/launcher_base.py),
   [launcher_profiles.py](../../config/launcher_profiles.py), [launcher_speech.py](../../config/launcher_speech.py),
   `launch_util`, `gpu_memory`, `cleanup` and the log/generated roots. Backend-owned stage labels, model
-  names, combinations, commands, gateway links and run view tags come from `/api/ui` and `/api/runs`.
+  names, combinations, commands, gateway links, routes and run view tags come from `/api/ui` and `/api/runs`.
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.

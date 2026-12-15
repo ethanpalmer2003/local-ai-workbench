@@ -1,4 +1,5 @@
-import { card, el } from '../components.js';
+import { api } from '../api.js';
+import { card, el, failure } from '../components.js';
 
 function frame(container, src) {
   const loading = el('span', { class: 'frame-loading', text: 'Loading...' });
@@ -7,19 +8,39 @@ function frame(container, src) {
   container.replaceChildren(el('div', { class: 'frame-wrap' }, loading, view));
 }
 
-export const langPractice = { render: (container) => frame(container, '/practice?embed=workbench') };
-export const speechTest = { render: (container) => frame(container, '/test/?embed=workbench') };
-export const ttsTest = { render: (container) => frame(container, '/test/?embed=workbench#comparison') };
-export const llamaUi = {
-  render: (container) =>
+async function renderFrame(container, routeKey) {
+  try {
+    const ui = await api.ui();
+    frame(container, ui.routes[routeKey]);
+  } catch (error) {
+    container.replaceChildren(failure(error));
+  }
+}
+
+async function renderLink(container, label, routeKey) {
+  try {
+    const ui = await api.ui();
     container.replaceChildren(
       card(
-        'Llama UI',
+        label,
         el(
           'p',
           {},
-          el('a', { href: '/?ui=llama', target: '_blank', rel: 'noopener', text: 'Open Llama UI in a new tab' }),
+          el('a', {
+            href: ui.routes[routeKey],
+            target: '_blank',
+            rel: 'noopener',
+            text: `Open ${label} in a new tab`,
+          }),
         ),
       ),
-    ),
-};
+    );
+  } catch (error) {
+    container.replaceChildren(failure(error));
+  }
+}
+
+export const langPractice = { render: (container) => renderFrame(container, 'practice') };
+export const speechTest = { render: (container) => renderFrame(container, 'speech_test') };
+export const ttsTest = { render: (container) => renderFrame(container, 'tts_comparison') };
+export const llamaUi = { render: (container, _viewId, label) => renderLink(container, label, 'llama_ui') };

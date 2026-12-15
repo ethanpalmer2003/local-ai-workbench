@@ -14,5 +14,5 @@ literal-only. It never executes the pages.
   reader scripts and test fixture. Reads the launcher never emits, or (ignoring `||`/`??` fallbacks) the
   fixture never provides, are reported. Add a row per injected settings object.
 - Workbench data: UI source may not copy backend-owned combinations, model labels, service ids, command
-  paths or gateway links. It fetches them from `/api/ui` and `/api/runs`. Raw API paths outside `api.js`
-  and view tabs hardcoded in HTML are reported. app.js owns the single view manifest.
+  paths, gateway links or routes. It fetches them from `/api/ui` and `/api/runs`. Raw API paths outside
+  `api.js` and view tabs hardcoded in HTML are reported. app.js owns the single view manifest.
