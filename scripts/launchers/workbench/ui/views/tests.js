@@ -73,7 +73,4 @@ export const langPractice = {
 export const speechTest = {
   render: (container, _viewId, label) => renderFrame(container, 'speech_test', label),
 };
-export const ttsTest = {
-  render: (container, _viewId, label) => renderFrame(container, 'tts_comparison', label),
-};
 export const llamaUi = { render: (container, _viewId, label) => renderLink(container, label, 'llama_ui') };

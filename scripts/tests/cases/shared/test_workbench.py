@@ -101,6 +101,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertIn("bat/browser/comfyui/launch_comfyui.bat", ui["commands"]["video"])
         self.assertEqual(ui["gateway_links"]["sdcpp"]["href"], "/gateway/sdcpp/v1/models")
         self.assertEqual(ui["routes"]["practice"], "/practice?embed=workbench")
+        self.assertNotIn("tts_comparison", ui["routes"])
 
     def test_recent_runs_reads_the_report_status(self):
         with TemporaryDirectory() as folder:
