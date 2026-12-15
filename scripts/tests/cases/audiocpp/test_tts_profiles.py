@@ -85,9 +85,6 @@ class TtsProfiles(unittest.TestCase):
         profile = compare.PROFILES["ming3-tts"]
         self.assertEqual(profile.seed, 1895)
         self.assertEqual(profile.options, {"language": "en", "template_name": "ip", "voice_id": "US_James"})
-        heavy = compare.PROFILES["ming3-audio"]
-        self.assertEqual((heavy.family, heavy.seed), ("ming3_audio", 42))
-        self.assertEqual(heavy.options, {"language": "en", "voice_id": "US_James"})
 
     def test_a_voice_reference_comes_from_the_directory_named_for_it(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -132,22 +129,6 @@ class TtsProfiles(unittest.TestCase):
                 )
                 self.assertIsNone(audiocpp_catalog.resolve_voice_ref("placeholder_name_1", "max60"))
                 self.assertEqual(audiocpp_catalog.voice_variants("placeholder_name_1"), ["1", "max30", "min30"])
-
-    @requires_model_check
-    def test_heavier_ming_is_offline_and_rejects_explicit_streaming(self):
-        model = speech_cfg.AudiocppModel.MING3_AUDIO.value
-        defaults = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
-        self.assertFalse(defaults["streaming_supported"])
-        self.assertFalse(defaults["streaming_enabled"])
-        self.assertIsNone(defaults["instruction_option"])
-        payload: dict[str, object] = {"model": model, "input": "Good morning."}
-        audiocpp_proxy._apply_stream_defaults(payload)
-        self.assertIs(payload["stream"], False)
-        self.assertEqual(payload["response_format"], "wav")
-        with self.assertRaisesRegex(ValueError, "Complete WAV"):
-            audiocpp_proxy._apply_stream_defaults({"model": model, "stream": True})
-        with self.assertRaisesRegex(ValueError, "Complete WAV"):
-            audiocpp_proxy._apply_stream_defaults({"model": model, "stream_format": "sse"})
 
 
 if __name__ == "__main__":

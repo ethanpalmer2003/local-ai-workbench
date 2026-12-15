@@ -25,7 +25,7 @@ class QwenAsrProfiles(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_alternative_selects_separate_model_projector_and_disables_embedded_whisper(self):
+    def test_alternative_selects_separate_model_projector_and_keeps_kobold_whisper_unloaded(self):
         with patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.QWEN3_ASR):
             self.assertTrue(transcription.external(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine))
             self.assertIs(transcription.backend(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine), qwen_asr)

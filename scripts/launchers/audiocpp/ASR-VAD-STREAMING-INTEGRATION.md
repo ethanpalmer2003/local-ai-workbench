@@ -2,18 +2,17 @@
 
 Companion to [ASR-VAD.md](ASR-VAD.md), which owns the Silero model, settings and launcher command. This page covers the browser page loop, engine alternatives, gateway session and generated configs.
 
-Both language-practice batches open `/practice` with this backend by default.
-Press **Start listening** and grant microphone access. Continuous 16 kHz PCM feeds
-Silero. A 700 ms pause submits the transcript to Gemma, then Kokoro speaks the
+Both language-practice batches open `/practice` with the shared Silero language-practice controller
+and AudioCpp Cohere 2.0 by default. Press **Start listening** and grant microphone access. Continuous 16 kHz PCM feeds
+Silero. A 700 ms pause submits the transcript to Gemma, then Supertonic speaks the
 reply. Recognition receives silence during generation/playback to avoid tutor
 self-transcription. This is sequential conversation, without voice interruption.
-Choose English/Spanish/French for the corresponding Kokoro voice. Auto detection
-currently uses the English voice. Uploads and manual text remain available.
+Uploads and manual text remain available.
 
 `ASR_SERVICE.engine` selects the Cohere default. The Kobold practice batch passes
 `--transcription-engine audiocpp-nemotron`. Alternatives `speechcpp`,
 `whispercpp-vulkan-fa` and `parakeetcpp-v3` use the same Silero settings and completed
-turns, with separate resident ASR and Vulkan Kokoro servers. Parakeet v3 detects
+turns, with separate resident ASR and TTS servers. Parakeet v3 detects
 language automatically. `llamacpp-qwen-1.7b` and `llamacpp-gemma-audio` retain manual turns.
 `nemo-speechcpp` and `parakeetcpp-nemotron-streaming` retain incremental recognition
 with shared Silero. See [streaming alternatives](../asr/NEMOTRON-STREAMING.md).

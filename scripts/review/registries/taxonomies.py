@@ -143,7 +143,6 @@ KNOWN_OVERLAPS: dict[frozenset[str], str] = {
         {"Catalog category", "Workflow profile"}
     ): "image names both the image model category and the workflow image profile",
     frozenset({"Catalog role", "Workflow profile"}): "the coding profile is named after the role it serves",
-    frozenset({"Speech class", "Test runner"}): "both use none for absent",
 }
 
 

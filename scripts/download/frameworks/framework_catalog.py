@@ -35,8 +35,6 @@ update_shared.MANAGED_HANDLERS.update(
         ReleaseType.PATCHES: rdna_release.process_tool,
     }
 )
-update_shared.POST_INSTALLERS["asr/handy/installer"] = asr_updates.install_handy
-update_shared.POST_INSTALL_PENDING["asr/handy/installer"] = asr_updates.install_handy_pending
 update_shared.MANAGED_HANDLERS[ReleaseType.NATIVE_BUILD] = asr_updates.process_whisper
 update_shared.MANAGED_HANDLERS[ReleaseType.PYPI] = audiocpp_updates.process_pypi
 update_shared.INSTALLERS["audiocpp/additions/espeak-ng"] = audiocpp_updates.extract_espeak

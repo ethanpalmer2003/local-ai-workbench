@@ -67,14 +67,6 @@ PROFILES = {
         1895,
         {"language": "en", "template_name": "ip", "voice_id": "US_James"},
     ),
-    "ming3-audio": TtsProfile(
-        "ming3-audio-test",
-        "Ming 3.0 Audio Tiny Q4_K",
-        model_cfg.path("audiocpp/ming3-audio-tiny-q4_k"),
-        "ming3_audio",
-        42,
-        {"language": "en", "voice_id": "US_James"},
-    ),
 }
 PORTS = {"vulkan": 18881, "rocm-release": 18884}
 ROCM_RUNTIME_DIRS = {"rocm-release": project_cfg.ROCM_SDK_BIN_DIR}

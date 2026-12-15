@@ -72,6 +72,7 @@ ALL: dict[str, str] = {
     "scripts.review.tools.ruff_ignores": "report",
     "scripts.review.tools.tree_sizes": "report",
     "scripts.review.voice_references": "report",
+    "scripts.tools.reporting.asr_engines": "generate",
     "scripts.tools.reporting.capability_matrix": "generate",
     "scripts.tools.reporting.default_stack": "generate",
     "scripts.tools.maintenance.cleanup": "act",

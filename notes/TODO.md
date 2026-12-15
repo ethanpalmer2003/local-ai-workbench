@@ -8,7 +8,7 @@
 ## Fix broken engines and models
 Engines, models and tools already in the set that failed when last tried. Diagnosis before new comparisons.
 
-- [ ] One live microphone session: validate Handy selection, dictation and paste (device suspect, 0 samples on the last attempt), finish live voice-practice on both chat consumers (pipelining, capture, playback, echo), and measure microphone latency in the same sitting. [Scenario matrix](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live with you
+- [ ] One live microphone session: finish live voice-practice on both chat consumers (pipelining, capture, playback, echo), and measure microphone latency in the same sitting. [Scenario matrix](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live with you
 
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.

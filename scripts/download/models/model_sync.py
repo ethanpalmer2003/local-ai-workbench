@@ -92,9 +92,7 @@ def runtime_references() -> list[ModelReference]:
         for name, profile in ASR_FILE_PROFILES.items()
         for label in profile.models
     ]
-    references.append(
-        ModelReference(Path(str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"])), "KOBOLDCPP_KCPPS_ARGS[whispermodel]")
-    )
+    references.append(ModelReference(speech_cfg.WHISPERCPP_ASR.model, "WHISPERCPP_ASR.model"))
     references += [
         ModelReference(speech_cfg.QWEN3_ASR.model, "QWEN3_ASR.model"),
         ModelReference(speech_cfg.QWEN3_ASR.mmproj, "QWEN3_ASR.mmproj"),

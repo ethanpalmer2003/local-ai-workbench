@@ -1,6 +1,6 @@
 # ASR capability notes
 
-Counts, terminology and status that support the [ASR capabilities](CAPABILITIES.md) profile table.
+Counts, terminology and status that support the [ASR capabilities](CAPABILITIES.md) and [generated engine inventory](GENERATED-ASR-ENGINES.md).
 
 Each installed engine or model variant is one profile. CPU/GPU variants are profiles, not different
 recognition models. This groups the selected models, not every model each framework can run. The

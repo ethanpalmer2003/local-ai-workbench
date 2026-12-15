@@ -5,7 +5,7 @@
 
 - `whispercpp/`: Whisper profiles `llamacpp/`: Qwen profiles and Gemma boundary/response contracts.
 - `parakeetcpp/parakeetcpp.py`: CPU/Vulkan transcription with/without Silero, plus VAD-only checks.
-- Dedicated Handy and KoboldCpp test coverage is deferred. Shared probes exercise embedded Whisper/Gemma.
+- Dedicated KoboldCpp ASR test coverage is deferred. Shared probes exercise standalone Whisper and Gemma.
 - `shared/`: corpus preparation, metrics, multipart fixtures and cross-runtime/integration probes.
 - Global updater/catalog contracts stay under `cases/shared/`.
 

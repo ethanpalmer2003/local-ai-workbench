@@ -2,15 +2,15 @@
 
 AudioCpp Vulkan remains the default Nemotron option. Two alternatives use the same shared Silero
 controller: threshold 0.5, 700 ms silence, 300 ms pre-roll and 16 kHz mono PCM16.
-All pair with Gemma E4B in llama.cpp or Kobold and Vulkan Kokoro. Each runtime
+All pair with Gemma E4B in llama.cpp or Kobold and AudioCpp Supertonic TTS. Each runtime
 uses its compatible Nemotron 3.5 Q8 conversion. GGUF files are not interchangeable
 by assumption. No streaming option silently falls back to offline decoding.
 
 | Engine option | Settings | Transport |
 | --- | --- | --- |
-| `audiocpp-nemotron` | `AUDIOCPP_VAD`, port 8894 | Chunked PCM/SSE. One ASR/Kokoro server |
-| `nemo-speechcpp` | `NEMO_SPEECHCPP_ASR`, port 8899 | Realtime WebSocket. Separate Kokoro server |
-| `parakeetcpp-nemotron-streaming` | `PARAKEETCPP_STREAM_ASR`, port 8900 | CPU C API behind owned chunked PCM/SSE server. Separate Kokoro |
+| `audiocpp-nemotron` | `AUDIOCPP_VAD`, port 8894 | Chunked PCM/SSE. One AudioCpp ASR/TTS server |
+| `nemo-speechcpp` | `NEMO_SPEECHCPP_ASR`, port 8899 | Realtime WebSocket. Separate TTS server |
+| `parakeetcpp-nemotron-streaming` | `PARAKEETCPP_STREAM_ASR`, port 8900 | CPU C API behind owned chunked PCM/SSE server. Separate TTS |
 
 Start Speech practice from the workbench Services tab, select the engine on the
 Speech test tab (`nemo-speechcpp` or `parakeetcpp-nemotron-streaming`), then press **Start listening**.

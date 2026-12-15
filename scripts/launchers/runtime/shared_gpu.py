@@ -9,10 +9,7 @@ from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers.runtime import gpu_selection
 
 VAE_ARGS = ("--vae-tiling", "--vae-tile-size", "512x512")
-AUDIO_SESSION_OPTIONS = {
-    "fish_drama3": {"fish_drama3.cpu_expert_layers": 40},
-    "ming3_audio": {"ming3_audio.disk_experts": True, "ming3_audio.pin_experts": False},
-}
+AUDIO_SESSION_OPTIONS = {"fish_drama3": {"fish_drama3.cpu_expert_layers": 40}}
 
 
 def server_exe(build: str | None = None) -> Path:

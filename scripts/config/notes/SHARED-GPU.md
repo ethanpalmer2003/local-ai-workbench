@@ -10,7 +10,6 @@
 | sd.cpp | Selected Q4 model, CPU text encoder, 512 VAE tiles |
 | AudioCpp Breeze | Selected quantized GPU model. No supported partial CPU offload |
 | AudioCpp Drama | 40 CPU expert layers. Other native session settings preserved |
-| Ming Tiny | Only with compatible loaders/config. Not enabled/tested |
 | Configured chat model | Vulkan, 16 GPU layers, original 16K context/Q8 KV |
 
 - Layer policy is model-specific. Other Kobold models retain their configured overrides.

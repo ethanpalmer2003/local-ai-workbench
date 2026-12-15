@@ -6,7 +6,6 @@ The page's default Silero setting: a whole-turn recognizer always waits this lon
 """
 
 import argparse
-import base64
 import json
 import subprocess
 import threading
@@ -31,7 +30,7 @@ from scripts.launchers.audiocpp import asr
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.llamacpp.language_practice import _start_tts, chat_command
 from scripts.launchers.runtime.resources import monitor_process
-from scripts.launchers.shared.media.audio import decode_audio, mono_resample, pcm_wav
+from scripts.launchers.shared.media.audio import decode_audio, mono_resample
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.execution_context import require_native_execution
@@ -50,9 +49,6 @@ ENGINE_COMPONENTS = {
     profile_cfg.AsrStartupEngine.WHISPER_VULKAN: "asr/whispercpp",
     profile_cfg.AsrStartupEngine.QWEN3_ASR: "llamacpp",
     profile_cfg.AsrStartupEngine.GEMMA_AUDIO: "llamacpp",
-    profile_cfg.AsrStartupEngine.GRANITE: "llamacpp",
-    profile_cfg.AsrStartupEngine.GEMMA_KOBOLD: "koboldcpp",
-    profile_cfg.AsrStartupEngine.EMBEDDED: "koboldcpp",
 }
 
 
@@ -68,23 +64,8 @@ def post(base: str, path: str, body: dict[str, Any] | bytes, binary: bool = Fals
     return response.content if path == "/v1/audio/speech" else response.json()
 
 
-WHOLE_TURN_SILENCE_MS = 700
-
-
-def whole_turn_body(wav: bytes, language: str = "en") -> bytes:
-    """Kobold's own Whisper takes one base64 WAV per completed turn."""
-    return json.dumps({"audio_data": base64.b64encode(wav).decode(), "langcode": language}).encode()
-
-
-def final_after_speech_end(decode_seconds: float, silence_ms: int = WHOLE_TURN_SILENCE_MS) -> float:
-    """Whole-turn latency from speech end: the silence the VAD waits for, then the upload it decodes."""
-    return silence_ms / 1000 + decode_seconds
-
-
 def engine_model(engine: profile_cfg.AsrStartupEngine) -> Path:
-    """The weights a startup engine loads. Kobold's built-in Whisper has no selector entry of its own."""
-    if engine is profile_cfg.AsrStartupEngine.EMBEDDED:
-        return Path(str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"]))
+    """The weights a startup engine loads."""
     return selector.model(engine)
 
 
@@ -219,22 +200,6 @@ def _saved_pcm_pass(base: str, token: str | None, pcm: bytes, timer: BenchmarkLi
     return SavedPcmPass(timing, started, events, final, text, audio)
 
 
-def _whole_turn_pass(base: str, wav: bytes, timer: BenchmarkLifecycle, language: str) -> tuple[SavedPcmPass, float]:
-    """One completed turn through Kobold's own Whisper, which decodes the whole upload after the turn ends."""
-    with timer.request() as timing:
-        started = time.perf_counter()
-        reply = post(base, "/api/extra/transcribe", whole_turn_body(wav, language), binary=True)
-        decode_seconds = time.perf_counter() - started
-        final: dict[str, Any] = {
-            "type": "transcript.text.done",
-            "text": reply["text"],
-            "observed_at": time.perf_counter(),
-        }
-        text = _chat_reply(base, final["text"] + " Reply in one short English sentence.")
-        audio = _speech(base, text)
-    return SavedPcmPass(timing, started, [final], final, text, audio), decode_seconds
-
-
 class SmokeSession:
     """One runtime's chat server with the practice gateway in front of it, on the smoke's fixed ports."""
 
@@ -272,35 +237,6 @@ class SmokeSession:
         return BenchmarkLifecycle(
             lambda: str(self.process.pid) if self.process else "reused-matching-server", self.cleanup
         )
-
-
-def _whole_turn_arm(base: str, wav: bytes, report: dict[str, Any], timer: BenchmarkLifecycle, setup: Any, repeats: int):
-    """Kobold's own Whisper has no automatic turns: the page uploads the finished turn, so time that upload."""
-    try:
-        with timer:
-            timer.prepare(setup, combined=True)
-            timer.warmup(lambda: http_ready(base + "/health"))
-            post(base, "/api/extra/transcribe", whole_turn_body(wav), binary=True)
-            passes = [_whole_turn_pass(base, wav, timer, "en") for _ in range(repeats)]
-            last, decode_seconds = passes[-1]
-            report.update(
-                status="completed",
-                transcript=last.final["text"],
-                reply=last.text,
-                wav_bytes=len(last.audio),
-                timing=last.timing.record(),
-                automatic_turns=False,
-                passes=[{"decode_request_seconds": seconds} for _, seconds in passes],
-                first_partial_seconds=None,
-                decode_request_seconds=decode_seconds,
-                final_event=last.final,
-                final_after_vad_end_seconds=final_after_speech_end(decode_seconds),
-            )
-    except Exception as error:
-        report.update(status="failed", error=str(error))
-        raise
-    finally:
-        report["benchmark"] = timer.record()
 
 
 def _live_latency(item: SavedPcmPass) -> dict[str, float | None]:
@@ -378,23 +314,16 @@ def _live_arm(session: SmokeSession, pcm: bytes, report: dict[str, Any], repeats
 def exercise(
     runtime: str,
     pcm: bytes,
-    wav: bytes,
     report: dict[str, Any],
     engine: profile_cfg.AsrStartupEngine = profile_cfg.AsrStartupEngine.AUDIOCPP,
     repeats: int = 1,
 ):
     session = SmokeSession(runtime, engine, [])
-    if engine is profile_cfg.AsrStartupEngine.EMBEDDED:
-        _whole_turn_arm(session.base, wav, report, session.timer(), session.setup, repeats)
-    else:
-        _live_arm(session, pcm, report, repeats)
+    _live_arm(session, pcm, report, repeats)
 
 
 def main():
-    """The gateway normalizes voice fields per TTS family. The smoke uses the same call.
-
-    Kobold's own Whisper exists only once its server starts, so that arm warms it in place
-    """
+    """The gateway normalizes voice fields per TTS family. The smoke uses the same call."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtimes", nargs="+", choices=("llamacpp", "koboldcpp"), default=("llamacpp", "koboldcpp"))
     parser.add_argument(
@@ -407,7 +336,6 @@ def main():
             "speechcpp",
             "whispercpp-vulkan-fa",
             "parakeetcpp-v3",
-            "embedded",
         ),
         default="audiocpp-nemotron",
     )
@@ -415,8 +343,6 @@ def main():
     parser.add_argument("--repeats", type=int, choices=range(1, 4), default=1, help="saved-PCM passes per runtime")
     args = parser.parse_args()
     engine = profile_cfg.AsrStartupEngine(args.engine)
-    if engine is profile_cfg.AsrStartupEngine.EMBEDDED and "koboldcpp" not in args.runtimes:
-        parser.error("Embedded Whisper runs inside KoboldCpp; include koboldcpp in --runtimes")
     context = require_native_execution("Practice gateway smoke")
     refuse_existing_sessions([19193, 19194, 19195, 19196])
     run = CasePaths(__file__).new_run()
@@ -443,7 +369,6 @@ def main():
     pcm = (clip_samples * 32767).astype("<i2").tobytes()
     pcm += bytes(64000)
     pcm = pcm.ljust((len(pcm) + 1023) // 1024 * 1024, b"\0")
-    wav = pcm_wav(clip_samples, 16000)
     process = None
     started = time.perf_counter()
 
@@ -501,14 +426,13 @@ def main():
             )
             if selector.external(engine) and engine not in profile_cfg.AUDIOCPP_ASR_ENGINES:
                 asr_timer.prepare(start_asr, combined=True)
-            if engine is not profile_cfg.AsrStartupEngine.EMBEDDED:
-                from scripts.launchers.shared.transport.multipart import audio_upload
+            from scripts.launchers.shared.transport.multipart import audio_upload
 
-                upload = audio_upload(
-                    Path(_default_corpus()[0]["file"]).read_bytes(), {"language": "en", "response_format": "json"}
-                )
-                recognizer_timer = speech_timer if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else asr_timer
-                recognizer_timer.warmup(lambda: selector.backend(engine).transcribe(*upload))
+            upload = audio_upload(
+                Path(_default_corpus()[0]["file"]).read_bytes(), {"language": "en", "response_format": "json"}
+            )
+            recognizer_timer = speech_timer if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else asr_timer
+            recognizer_timer.warmup(lambda: selector.backend(engine).transcribe(*upload))
             target = asr_process or process
             module = (
                 "scripts.launchers.asr.parakeetcpp.streaming_server"
@@ -523,7 +447,7 @@ def main():
             with monitor as resources:
                 for runtime in args.runtimes:
                     row = report["runtimes"][runtime] = {}
-                    exercise(runtime, pcm, wav, row, engine, args.repeats)
+                    exercise(runtime, pcm, row, engine, args.repeats)
             report["asr_resources"] = resources
     finally:
         report.update(

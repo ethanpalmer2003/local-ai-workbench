@@ -50,22 +50,10 @@ def _service_config() -> dict[str, Any]:
     return base
 
 
-def _server_options(usage_profile: str, embedded_whisper: bool = False) -> dict[str, Any]:
-    """Only the embedded engine loads Kobold's own Whisper model. Every other setting either owns.
-
-    its own process or turns transcription off, so the flag is dropped and the config's empty
-    whispermodel keeps the weight unloaded.
-    """
+def _server_options(usage_profile: str) -> dict[str, Any]:
+    """KoboldCpp owns no Whisper model here, so the config's empty whispermodel keeps it unloaded."""
     options = {**speech_cfg.KOBOLDCPP_KCPPS_ARGS, **model_overrides(usage_profile)}
-    if (
-        not embedded_whisper
-        and speech_cfg.KOBOLDCPP_SERVICE.transcription_engine != profile_cfg.AsrStartupEngine.EMBEDDED
-    ):
-        options["whispermodel"] = None
-    if speech_cfg.KOBOLDCPP_SERVICE.transcription_engine == profile_cfg.AsrStartupEngine.GEMMA_KOBOLD:
-        if speech_cfg.kobold_chat_model_path() != speech_cfg.GEMMA_AUDIO_ASR.model:
-            raise ValueError("Gemma audio needs the matching Gemma 4 E4B chat model")
-        options["mmproj"] = str(speech_cfg.GEMMA_AUDIO_ASR.mmproj)
+    options.pop("whispermodel", None)
     if speech_cfg.KOBOLDCPP_ADMIN_PASSWORD:
         options["adminpassword"] = speech_cfg.KOBOLDCPP_ADMIN_PASSWORD
     return options
@@ -93,12 +81,10 @@ def _override_arguments(options: dict[str, Any]) -> list[str]:
     return command
 
 
-def server_command(
-    usage_profile: str = "standalone", no_model: bool = False, embedded_whisper: bool = False
-) -> list[str]:
-    """The Kobold command line. `embedded_whisper` loads Kobold's own Whisper model beside a separate engine."""
+def server_command(usage_profile: str = "standalone", no_model: bool = False) -> list[str]:
+    """The Kobold command line with its own Whisper weight left unloaded."""
     _ = _service_config()
-    options = _server_options(usage_profile, embedded_whisper)
+    options = _server_options(usage_profile)
     alias_port = options.pop("port_param", options.get("port"))
     if alias_port != options.get("port"):
         raise ValueError("Kobold port and port_param overrides must agree")
@@ -147,10 +133,8 @@ def print_summary(log_path: Path, usage_profile: str = "standalone") -> None:
     engine = speech_cfg.KOBOLDCPP_SERVICE.transcription_engine
     if engine is None:
         print("[INFO] STT:       off")
-    elif transcription.external(engine):
-        print(f"[INFO] STT:       {transcription.model(engine)} ({engine.value})")
     else:
-        print(f"[INFO] Whisper:   {speech_cfg.KOBOLDCPP_KCPPS_ARGS['whispermodel']} (built-in)")
+        print(f"[INFO] STT:       {transcription.model(engine)} ({engine.value})")
     print(f"[INFO] Speech:    {speech_cfg.KOBOLDCPP_SERVICE.speech_engine.value}")
     if speech.selected():
         backend = "CPU"

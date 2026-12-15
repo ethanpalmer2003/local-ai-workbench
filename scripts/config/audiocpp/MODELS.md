@@ -9,7 +9,7 @@ same entries.
 | --- | --- |
 | `supertonic` | Practice default. 31 languages, preset voices `M1`-`M5`/`F1`-`F5`, no cloning, streaming. One self-contained GGUF. |
 | `breeze_tts` | Two selectable rows: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction. Streaming. |
-| `ming3_tts`, `ming3_audio` | Named voices such as `US_James`. The heavier checkpoint is Complete WAV only. |
+| `ming3_tts` | Named voices such as `US_James`. |
 | `fish_drama3` | Heavy, CPU-expert offload. Streaming. Selectable and untested: no arm runs it. |
 | `kokoro_tts` | One multilingual package kept selectable and untested. The compact, Q4 and `.pth` conversions are dropped. |
 
@@ -46,8 +46,6 @@ Vulkan is the default backend, and both release arms are installed from their zi
 
 ```powershell
 python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case ming3-tts
-python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case ming3-audio --loaders-only
-python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case ming3-audio --backend vulkan
 ```
 
 - Omit `--backend` to check both official builds sequentially. Default: one short warmup and one
@@ -57,8 +55,7 @@ python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case mi
 - A single sentence is a compatibility screen, not a quality or ranking benchmark.
 - Supertonic synthesized English, French and Japanese on the Vulkan backend in a one-request check.
 
-Editable native model and session options: [server.json](server.json). Model guides:
-[TTS](https://github.com/0xShug0/audio.cpp/blob/v0.9.4/docs/models/ming3_tts.md),
-[heavier](https://github.com/0xShug0/audio.cpp/blob/v0.9.4/docs/models/ming3_audio.md).
+Editable native model and session options: [server.json](server.json). Model guide:
+[TTS](https://github.com/0xShug0/audio.cpp/blob/v0.9.4/docs/models/ming3_tts.md).
 Pinned download identities stay in the [model catalog](../models/catalog.json). Bulk restore
 remains opt-in.

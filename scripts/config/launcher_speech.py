@@ -194,7 +194,7 @@ WHISPERCPP_ASR = WhispercppAsrStartupRequestSettings()
 @dataclass
 class ParakeetcppAsrStartupRequestSettings:
     build: str = "vulkan"
-    model: Path = model_cfg.path(model_cfg.ModelId.ASR_PARAKEETCPP_PARAKEET_TDT_CTC_110M_Q8_0)
+    model: Path = model_cfg.path(model_cfg.ModelId.ASR_PARAKEETCPP_PARAKEET_TDT_0_6B_V3_Q8_0)
     vad_model: Path = model_cfg.path(model_cfg.ModelId.ASR_PARAKEETCPP_SILERO_VAD_F16)
     vad: bool = True
     threads: int = 4
@@ -241,11 +241,6 @@ class GemmaAudioAsrStartupRequestSettings:
 
 
 GEMMA_AUDIO_ASR = GemmaAudioAsrStartupRequestSettings()
-GRANITE_AUDIO_ASR = GemmaAudioAsrStartupRequestSettings(
-    model=model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_GRANITE_SPEECH_5_0_2B_Q8_0),
-    mmproj=model_cfg.path(model_cfg.ModelId.ASR_LLAMACPP_GRANITE_SPEECH_5_0_2B_MMPROJ_F16),
-    port=8902,
-)
 
 
 @dataclass
@@ -350,7 +345,6 @@ KOBOLDCPP_KCPPS_ARGS = {
     "quantkv": "q8_0",
     "reasoningeffort": "none",
     "splitmode": "layer",
-    "whispermodel": str(model_cfg.path(model_cfg.ModelId.ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)),
 }
 
 KOBOLDCPP_CHAT_LABELS = (
@@ -416,7 +410,6 @@ class AudiocppModel(str, Enum):
     BREEZE_TTS = model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value
     BREEZE_DESIGN = "audiocpp/breeze-tts-2-q4_0-design"
     MING3_TTS = model_cfg.ModelId.AUDIOCPP_MING3_TTS_0_5B_Q8_0.value
-    MING3_AUDIO = model_cfg.ModelId.AUDIOCPP_MING3_AUDIO_TINY_Q4_K.value
     SUPERTONIC_3 = SUPERTONIC_MODEL
     KOKORO_MULTILINGUAL = KOKORO_MODEL
 
@@ -486,12 +479,6 @@ AUDIOCPP_PROXY_MODEL_PRESETS = {
     ),
     AudiocppModel.MING3_TTS: AudiocppProxyRequestModelPreset(
         pcm_sample_rate=44100, playback_buffer_ms=1000, instruction_option="instruct"
-    ),
-    AudiocppModel.MING3_AUDIO: AudiocppProxyRequestModelPreset(
-        pcm_sample_rate=44100,
-        playback_note="Complete WAV only; streaming is unavailable for this model.",
-        streaming_supported=False,
-        instruction_option=None,
     ),
     AudiocppModel.SUPERTONIC_3: AudiocppProxyRequestModelPreset(pcm_sample_rate=44100, playback_buffer_ms=1000),
     AudiocppModel.KOKORO_MULTILINGUAL: AudiocppProxyRequestModelPreset(pcm_sample_rate=24000, playback_buffer_ms=1000),

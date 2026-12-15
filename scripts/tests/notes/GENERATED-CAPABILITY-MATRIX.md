@@ -12,18 +12,18 @@ Does the shipped default still work?
 | Work | Category | Last run | Status | Result | Freshness | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | Live launcher and proxy wiring | probe | 2026-11-10 | completed | 13 s | [OK] | report (../../../runs/tests/shared/live_frameworks/unreviewed/1794354726910208000/artifacts/report.json) |
-| Gemma runtime screen | smoke | 2026-11-12 | - | - | [OK] | report (../../../runs/tests/suites/gemma_runtime_screen/unreviewed/1794447366979245600/artifacts/report.json) |
-| Silero VAD turns | probe | 2026-11-12 | completed | - | [OK] | report (../../../runs/tests/audiocpp/vad_turns/unreviewed/1794445645261693400/artifacts/report.json) |
-| Single AudioCpp server speech | probe | 2026-11-12 | completed | - | [OK] | report (../../../runs/tests/audiocpp/single_server_speech/unreviewed/1794445669079681300/artifacts/report.json) |
-| AudioCpp streaming | probe | 2026-11-12 | completed | 182 s | [WARN] stale: audiocpp/fish-drama3-q2 changed | report (../../../runs/tests/audiocpp/audiocpp_streaming/unreviewed/1794445688187145700/artifacts/report.json) |
-| Practice gateway smoke | probe | 2026-11-13 | completed | 31 s | [WARN] stale: audiocpp rebuilt: rocm/audiocpp_server.exe, llamacpp rebuilt: vulkan/llama-bench.exe, producer changed: scripts/tests/cases/probes/asr/practice_smoke.py | report (../../../runs/tests/asr/shared/practice_smoke/unreviewed/1794605473032495300/artifacts/report.json) |
-| Paced ASR latency | probe | 2026-11-12 | - | - | [OK] | report (../../../runs/tests/asr/shared/latency/unreviewed/1794455126476096900/artifacts/report.json) |
-| Kobold speech modes | smoke | 2026-11-12 | completed | 72 s | [OK] | report (../../../runs/tests/koboldcpp/kobold_audiocpp_modes/unreviewed/1794446797528993200/artifacts/report.json) |
-| Kobold stacked VRAM | probe | 2026-11-12 | passed | 167 s | [OK] | report (../../../data/benchmarks/koboldcpp/kobold_stack_vram/unreviewed/1794446249040548000/artifacts/report.json) |
-| Speculative decoding benchmark | smoke | 2026-11-12 | completed | 72 s | [WARN] stale: chat missing | report (../../../data/benchmarks/llamacpp/benchmark_specspeed/unreviewed/1794442124305395400/artifacts/report.json) |
-| Context stream benchmark | smoke | 2026-11-15 | completed | 40 s | [WARN] stale: llama.cpp profile missing, llamacpp rebuilt: vulkan/llama-bench.exe, producer changed: scripts/benchmarks/llamacpp/benchmark_context_stream.py | report (../../../data/benchmarks/llamacpp/benchmark_context_stream/inconclusive/1794778208574993200/artifacts/report.json) |
-| N-gram benchmark | benchmark | 2026-11-15 | failed | 538 s | [WARN] last run failed | report (../../../data/benchmarks/llamacpp/benchmark_ngram/unreviewed/1794785407401151200/artifacts/report.json) |
-| Gemma with Breeze speech | probe | 2026-11-12 | completed | 65 s | [OK] | report (../../../runs/tests/llamacpp/gemma_breeze/unreviewed/1794446128468734800/artifacts/report.json) |
+| Gemma runtime screen | smoke | - | - | - | never run | - |
+| Silero VAD turns | probe | - | - | - | never run | - |
+| Single AudioCpp server speech | probe | - | - | - | never run | - |
+| AudioCpp streaming | probe | - | - | - | never run | - |
+| Practice gateway smoke | probe | - | - | - | never run | - |
+| Paced ASR latency | probe | - | - | - | never run | - |
+| Kobold speech modes | smoke | - | - | - | never run | - |
+| Kobold stacked VRAM | probe | 2026-11-12 | passed | 167 s | [WARN] stale: chat missing | report (../../../data/benchmarks/koboldcpp/kobold_stack_vram/unreviewed/1794446249040548000/artifacts/report.json) |
+| Speculative decoding benchmark | smoke | - | - | - | never run | - |
+| Context stream benchmark | smoke | 2026-11-09 | incomplete | 273 s | [WARN] last run incomplete | report (../../../data/benchmarks/llamacpp/benchmark_context_stream/inconclusive/1794265265718855500/artifacts/report.json) |
+| N-gram benchmark | benchmark | 2026-12-11 | completed | 288 s | [WARN] stale: producer changed: scripts/benchmarks/llamacpp/benchmark_ngram.py | report (../../../data/benchmarks/llamacpp/benchmark_ngram/unreviewed/2026-12-10/1796965613593464400/artifacts/report.json) |
+| Gemma with Breeze speech | probe | - | - | - | never run | - |
 
 ## Alternatives testing
 
@@ -31,17 +31,16 @@ Is an alternative better than the default?
 
 | Work | Category | Last run | Status | Result | Freshness | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| AudioCpp backend comparison | probe | 2026-11-12 | completed | 21 s | [OK] | report (../../../runs/tests/audiocpp/audiocpp_backend_compare/inconclusive/1794448807011598500/artifacts/report.json) |
-| Ming page smoke | smoke | 2026-11-12 | completed | 8 s | [OK] | report (../../../runs/tests/audiocpp/ming_page_smoke/unreviewed/1794449521522386700/artifacts/report.json) |
-| Resident ASR comparison | probe | 2026-11-12 | - | - | [WARN] stale: llamacpp-qwen-1.7b changed | report (../../../data/benchmarks/asr/asr_resident_compare/unreviewed/1794453879199198100/artifacts/report.json) |
-| Practice Whisper recognition | probe | 2026-11-12 | completed | 15 s | [WARN] stale: asr changed | report (../../../runs/tests/asr/shared/language_practice_whisper/unreviewed/1794448603234647200/artifacts/report.json) |
-| Embedded Whisper comparison | probe | 2026-11-12 | completed | 24 s | [OK] | report (../../../data/benchmarks/asr/whisper_embedded_compare/unreviewed/1794448554903429400/artifacts/report.json) |
-| Gemma audio comparison | probe | 2026-11-12 | completed | 72 s | [OK] | report (../../../data/benchmarks/asr/gemma_audio_compare/unreviewed/1794448621016870500/artifacts/report.json) |
-| Parakeet Vulkan smoke | smoke | 2026-11-12 | completed | 26 s | [OK] | report (../../../runs/tests/asr/parakeetcpp/smoke/unreviewed/1794448527478985500/artifacts/report.json) |
-| Kobold embedded image comparison | probe | 2026-11-12 | completed | 52 s | [OK] | report (../../../runs/tests/koboldcpp/kobold_embedded_compare/unreviewed/1794448754179222500/artifacts/report.json) |
-| Speed benchmark | benchmark | 2026-11-12 | completed | 505 s | [WARN] stale: chat missing | report (../../../data/benchmarks/llamacpp/benchmark_speedbench/unreviewed/1794447475746582600/artifacts/report.json) |
-| HRX build and benchmark | probe | - | passed | - | [defer] | report (../../../runs/tests/probes/hrx_updates/verified/20261015-rebuild/artifacts/report.json) |
+| AudioCpp backend comparison | probe | - | - | - | never run | - |
+| Ming page smoke | smoke | - | - | - | never run | - |
+| Resident ASR comparison | probe | 2026-12-11 | - | - | [WARN] stale: audiocpp-cohere2-nano missing, producer changed: scripts/benchmarks/asr/asr_resident_compare.py | report (../../../data/benchmarks/asr/asr_resident_compare/unreviewed/2026-12-10/1796963857976069600/artifacts/report.json) |
+| Practice Whisper recognition | probe | - | - | - | never run | - |
+| Gemma audio comparison | probe | 2026-11-22 | completed | 24 s | [WARN] stale: chat missing, mmproj missing, llamacpp rebuilt: unsloth/llama-bench.exe, producer changed: scripts/benchmarks/asr/gemma_audio_compare.py | report (../../../data/benchmarks/asr/gemma_audio_compare/unreviewed/2026-11-22/1795375135721959600/artifacts/report.json) |
+| Parakeet Vulkan smoke | smoke | 2026-11-12 | completed | 26 s | [WARN] stale: asr missing | report (../../../runs/tests/asr/parakeetcpp/smoke/unreviewed/1794448527478985500/artifacts/report.json) |
+| Kobold embedded image comparison | probe | - | - | - | never run | - |
+| Speed benchmark | benchmark | 2026-10-04 | completed | 518 s | [WARN] unprovenanced | report (../../../runs/tests/llamacpp/benchmark_speedbench/verified/1791093433528713400/artifacts/report.json) |
+| HRX build and benchmark | probe | - | - | - | [defer] | - |
 | Drama offload screen | benchmark | 2026-10-28 | completed | 107 s | [defer] | report (../../../runs/tests/shared/drama3_offload/unreviewed/1793151003911821700/artifacts/report.json) |
-| Language practice versus Lemonade | benchmark | 2026-11-12 | passed | practice TTFT 0.07 s, lemonade TTFT 0.08 s, kobold TTFT 0.39 s | [WARN] stale: practice asr changed, kobold tts missing, kobold server changed | report (../../../data/benchmarks/shared/framework_compare/unreviewed/1794449538297774600/artifacts/report.json) |
+| Language practice versus Lemonade | benchmark | - | - | - | never run | - |
 
 Deferred, no rerun planned: HRX build and benchmark (HRX work is paused by the user, so its build and the benchmark comparing it with the ROCm Lemonade build stay out of the rerun set), Drama offload screen (the installed 15.9 GiB TTS model ran at best RTF 1.21 here, slower than real time, so this machine cannot carry it).

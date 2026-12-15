@@ -1,7 +1,6 @@
 """Resident ASR comparison using the domain-neutral benchmark lifecycle."""
 
 import argparse
-import base64
 import functools
 import hashlib
 import json
@@ -45,7 +44,6 @@ def _component(name: str) -> str:
         ("parakeetcpp-", "asr/parakeetcpp"),
         ("whispercpp-", "asr/whispercpp"),
         ("llamacpp-", "llamacpp"),
-        ("koboldcpp-", "koboldcpp"),
         ("nemo-", "asr/nemo-speechcpp"),
         ("speechcpp", "asr/speechcpp"),
     ):
@@ -70,29 +68,9 @@ def _request_payloads(name: str, clips: list[dict[str, Any]]) -> tuple[str, list
         for clip in clips
     ]
     endpoint = "/inference" if name == "whispercpp-vulkan-fa" else "/v1/audio/transcriptions"
-    if name == "koboldcpp-whisper":
-        endpoint = "/api/extra/transcribe"
-        payloads = [
-            (
-                json.dumps(
-                    {"audio_data": base64.b64encode(_clip_audio(clip)).decode(), "langcode": clip.get("language", "en")}
-                ).encode(),
-                "application/json",
-            )
-            for clip in clips
-        ]
-    if name in ("llamacpp-gemma-audio", "llamacpp-granite-5-2b"):
+    if name == "llamacpp-gemma-audio":
         endpoint = "/v1/chat/completions"
         payloads = [(gemma_audio.chat_request(parse(body, kind)), "application/json") for body, kind in payloads]
-        if name == "llamacpp-granite-5-2b":
-            for index, (body, _) in enumerate(payloads):
-                request = json.loads(body)
-                if not isinstance(request, dict):
-                    raise ValueError("Expected a JSON object")
-                request["messages"][0]["content"][0]["text"] = (
-                    "Transcribe the speech with proper punctuation and capitalization."
-                )
-                payloads[index] = (json.dumps(request).encode(), "application/json")
     return endpoint, payloads
 
 
@@ -126,7 +104,7 @@ def _infer(server, endpoint, payloads, index, deadline, name):
         status = error.response.status_code if error.response is not None else "unknown"
         detail = error.response.text[:8192] if error.response is not None else ""
         raise RuntimeError(f"HTTP {status}: {detail}") from error
-    if name in ("llamacpp-gemma-audio", "llamacpp-granite-5-2b"):
+    if name == "llamacpp-gemma-audio":
         choice = value["choices"][0]
         if choice.get("finish_reason") == "length":
             raise ValueError("Gemma output truncated")
@@ -155,7 +133,7 @@ def _run_engine(name, command, clips, samples, run, port, deadline, resources, r
         run.logs / f"{name}.log",
         model_identity=result["model_sha256"],
         env=environment(ASR_FILE_PROFILES[name]) if name in ASR_FILE_PROFILES else None,
-        readiness="/api/extra/version" if name == "koboldcpp-whisper" else "/health",
+        readiness="/health",
     )
     try:
         with server.lifecycle as timer, ExitStack() as monitors:

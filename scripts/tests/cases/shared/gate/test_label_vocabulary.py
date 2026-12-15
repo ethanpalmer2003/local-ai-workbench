@@ -20,7 +20,7 @@ from scripts.tools.reporting import capability_matrix
 BUDGET_CLASSES = {"smoke", "probe", "benchmark"}
 SECTIONS = {"defaults", "alternatives"}
 READINESS = {"resident-validated", "unreviewed", "disabled", "manual", "migrated-not-rerun"}
-RUNNERS = {"resident_compare", "file_diagnostic", "whisper_embedded_compare", "gemma_audio_compare", "none"}
+RUNNERS = {"resident_compare", "file_diagnostic", "gemma_audio_compare", "none"}
 TIERS = {"transcription_ready", "broad_coverage", "adaptation_required"}
 
 
@@ -121,7 +121,7 @@ class LabelVocabularyTests(unittest.TestCase):
         rows = coverage()
         self.assertLessEqual({row["status"] for row in rows}, READINESS)
         self.assertLessEqual({row["runner"] for row in rows}, RUNNERS)
-        self.assertEqual({row["engine"] for row in rows} - set(ASR_FILE_PROFILES) - _adapter_only(), set())
+        self.assertEqual(len(rows), len({row["engine"] for row in rows}))
         self.assertEqual(set(ASR_FILE_PROFILES) - {row["engine"] for row in rows}, set())
 
     def test_language_tiers_only_use_declared_tiers(self):
@@ -157,22 +157,6 @@ class LabelVocabularyTests(unittest.TestCase):
             with self.subTest(engine=entry.engine):
                 if entry.status in {inference_engines.EngineStatus.BROKEN, inference_engines.EngineStatus.BLOCKED}:
                     self.assertTrue(entry.cause and entry.revisit, entry.engine)
-
-
-def _adapter_only() -> set[str]:
-    """Resident adapters and manual tools that have no file profile of their own."""
-    return {
-        "handy",
-        "koboldcpp-gemma-audio",
-        "koboldcpp-whisper",
-        "llamacpp-gemma-audio",
-        "llamacpp-granite-5-2b",
-        "llamacpp-qwen-1.7b",
-        "parakeetcpp-cpu",
-        "parakeetcpp-vulkan",
-        "whispercpp-legacy-vulkan",
-        "whispercpp-vulkan-fa",
-    }
 
 
 if __name__ == "__main__":

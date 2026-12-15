@@ -13,15 +13,17 @@ from scripts.tests.shared.paths import CasePaths
 
 
 class ModelAnalysisTests(unittest.TestCase):
-    def test_high_ranking_group_has_seven_distinct_registered_models(self):
+    def test_high_ranking_group_has_distinct_registered_models(self):
         from scripts.config import project_config
         from scripts.config.models import api as models
 
         group = json.loads((project_config.CONFIG_DIR / "asr/leaderboard_group.json").read_text(encoding="utf-8"))
         self.assertEqual(group["name"], "ASR leaderboard high-ranking")
-        self.assertEqual(len({row["model"] for row in group["members"]}), 7)
+        self.assertTrue(group["members"])
+        self.assertEqual(len(group["members"]), len({row["model"] for row in group["members"]}))
+        self.assertEqual(len(group["members"]), len({row["model_id"] for row in group["members"]}))
         for row in group["members"]:
-            self.assertTrue(models.path(row["model_id"]).suffix == ".gguf")
+            self.assertEqual(models.path(row["model_id"]).suffix, ".gguf")
 
     def test_measurements_preserve_context_failed_scope_and_unknown_resources(self):
         with CasePaths(__file__).temporary_directory() as folder:

@@ -73,5 +73,4 @@ No Linux path yet. The catalog entry's `deferred_reason` owns the detail:
 - AudioCpp Vulkan and ROCm releases: upstream Windows assets only, so Linux needs a source build path.
 - eSpeak NG MSI unpack: Linux uses the system eSpeak NG package.
 - MeCab portable provisioning: reads the Windows wheel only.
-- Handy portable install: the Linux AppImage has no silent portable install here.
 - ComfyUI vendor updater: a Windows batch script.

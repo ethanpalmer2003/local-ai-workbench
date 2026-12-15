@@ -9,21 +9,9 @@ Official prebuilt packages. Preserve NeMo's bin/lib layout.
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.download.frameworks.asr import handy, whispercpp
+from scripts.download.frameworks.asr import whispercpp
 from scripts.download.frameworks.update_shared import UpdateSummary
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
-
-
-def install_handy(tool: ToolSpec) -> None:
-    """Post-install hook: run the portable setup when the app is missing."""
-
-    handy.install_app()
-
-
-def install_handy_pending(tool: ToolSpec) -> bool:
-    """A current installer still needs its post-install step while the app is absent."""
-
-    return handy.app_missing()
 
 
 def process_whisper(
@@ -37,20 +25,6 @@ def process_whisper(
 
 
 TOOLS = [
-    ToolSpec(
-        "asr/handy/installer",
-        "Handy-setup.exe",
-        ReleaseType.DATE,
-        repo="cjpais/Handy",
-        asset_pattern=r"^Handy_.*_x64-setup\.exe$",
-        in_use=project_cfg.IS_WINDOWS,
-        deferred_reason=(
-            None
-            if project_cfg.IS_WINDOWS
-            else "the portable install runs a Windows setup executable. "
-            "Linux ships an AppImage, which has no silent portable install here"
-        ),
-    ),
     ToolSpec(
         "asr/parakeetcpp/vulkan",
         project_cfg.exe_name("parakeet-cli"),

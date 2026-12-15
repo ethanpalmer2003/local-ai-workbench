@@ -277,6 +277,35 @@ def _line_is_only_reference(text: str, needles: set[str]) -> bool:
     return stripped in needles
 
 
+def _prune_metadata_reference(path: Path, label: str) -> tuple[str, list[str]]:
+    """Drop one model label from a metadata JSON entry, removing the entry only when it empties."""
+    original = path.read_text(encoding="utf-8-sig", errors="replace")
+    try:
+        payload = json.loads(original)
+    except ValueError as error:
+        return original, [f"{display_path(path)}: invalid JSON: {error}"]
+    if not isinstance(payload, dict):
+        return original, [f"{display_path(path)}: expected a JSON object"]
+    key = "models" if path.name == "model_languages.json" else "results"
+    rows = payload.get(key)
+    if not isinstance(rows, list):
+        return original, [f"{display_path(path)}: expected a {key} list"]
+    kept = []
+    changed = False
+    for row in rows:
+        if isinstance(row, dict) and isinstance(row.get("model_ids"), list) and label in row["model_ids"]:
+            changed = True
+            remaining = [item for item in row["model_ids"] if item != label]
+            if not remaining:
+                continue
+            row["model_ids"] = remaining
+        kept.append(row)
+    if not changed:
+        return original, []
+    payload[key] = kept
+    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n", []
+
+
 def strip_references(
     model: model_cfg.ModelDownload,
     include_docs: bool,
@@ -285,8 +314,9 @@ def strip_references(
 ) -> tuple[list[tuple[Path, str]], list[str]]:
     """Delete standalone reference lines and return the rest for a human to decide.
 
-    `expected_removed` counts the standalone lines an earlier scan found per file. A file whose count moved
-    since that scan is left rewritten by nobody and reported as a blocker, never silently kept.
+    Metadata JSON rows that become empty lose the whole row. `expected_removed` counts the standalone
+    lines an earlier scan found per file. A file whose count moved since that scan is left rewritten by
+    nobody and reported as a blocker, never silently kept.
     """
     needles = {model.label, model.path.name, model.destination}
 
@@ -297,6 +327,12 @@ def strip_references(
     leftovers: list[str] = []
     for file in rewrite_files(include_docs, include_tests):
         text = file.read_text(encoding="utf-8-sig", errors="replace")
+        if file.parent == catalog.CATALOG_PATH.parent and file.name in {"model_languages.json", "model_quality.json"}:
+            updated, problems = _prune_metadata_reference(file, model.label)
+            leftovers.extend(problems)
+            if updated != text:
+                changed.append((file, updated))
+            continue
         lines = text.splitlines(keepends=True)
         expected = expected_removed.get(file, 0) if expected_removed is not None else count_matching(lines, standalone)
         try:

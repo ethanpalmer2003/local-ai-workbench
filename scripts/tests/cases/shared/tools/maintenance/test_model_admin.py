@@ -1,6 +1,7 @@
 import contextlib
 import hashlib
 import io
+import json
 import tempfile
 import unittest
 import uuid
@@ -63,6 +64,53 @@ class ModelAdminTests(unittest.TestCase):
             self.assertNotIn(f'"{model.label}"', changed[0][1])
             self.assertEqual(len(leftovers), 1)
             self.assertIn("keep-", leftovers[0])
+
+    def test_strip_references_prunes_metadata_rows_that_become_empty(self):
+        model = model_admin.model_for(self.inkling)
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            languages = root / "model_languages.json"
+            languages.write_text(
+                json.dumps(
+                    {
+                        "models": [
+                            {"distribution": "gone", "model_ids": [model.label]},
+                            {"distribution": "kept", "model_ids": [model.label, "other/model"]},
+                            {"distribution": "unrelated", "model_ids": ["other/model"]},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            quality = root / "model_quality.json"
+            quality.write_text(
+                json.dumps(
+                    {
+                        "results": [
+                            {"publisher_model": "gone", "model_ids": [model.label]},
+                            {"publisher_model": "unrelated", "model_ids": ["other/model"]},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with (
+                patch.object(model_admin, "rewrite_files", return_value=[languages, quality]),
+                patch.object(model_admin.catalog, "CATALOG_PATH", root / "catalog.json"),
+            ):
+                changed, leftovers = model_admin.strip_references(model, True, False)
+        self.assertEqual(leftovers, [])
+        updated = {path.name: json.loads(text) for path, text in changed}
+        self.assertEqual(
+            updated["model_languages.json"]["models"],
+            [
+                {"distribution": "kept", "model_ids": ["other/model"]},
+                {"distribution": "unrelated", "model_ids": ["other/model"]},
+            ],
+        )
+        self.assertEqual(
+            updated["model_quality.json"]["results"], [{"publisher_model": "unrelated", "model_ids": ["other/model"]}]
+        )
 
     def test_strip_references_refuses_a_count_that_moved_since_the_scan(self):
         model = model_admin.model_for(self.inkling)

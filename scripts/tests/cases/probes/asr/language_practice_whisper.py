@@ -1,4 +1,4 @@
-"""Bounded Gemma + selected standalone ASR + Kobold's embedded Whisper + Lite integration smoke on temporary ports."""
+"""Bounded Gemma + selected standalone ASR + Kobold Lite integration smoke on temporary ports."""
 
 import argparse
 import base64
@@ -113,21 +113,6 @@ def _transcribe(lite: str, clips: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return transcripts
 
 
-def _transcribe_embedded(native: str, clips: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Kobold's own Whisper on the same corpus, graded the same way. Its server already runs."""
-    transcripts: list[dict[str, Any]] = []
-    for clip in clips[:2]:
-        body = json.dumps(
-            {"audio_data": base64.b64encode(Path(clip["file"]).read_bytes()).decode(), "langcode": "en"}
-        ).encode()
-        result = request(native + "/api/extra/transcribe", body)
-        accuracy = word_errors(clip["reference"], result["text"])
-        assert result["text"].strip() and accuracy["wer"] < 0.1
-        transcripts.append({"path": "embedded", "text": result["text"], **accuracy})
-        print(f"[OK] embedded: {result['text']}", flush=True)
-    return transcripts
-
-
 def _chat(lite: str, transcripts: list[dict[str, Any]]) -> Any:
     return request(
         lite + "/v1/chat/completions",
@@ -162,32 +147,31 @@ def _stop_services(
 
 
 def main() -> None:
-    """the whisper path grades Kobold's own engine on clips it already serves, so no arm is spent loading it."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--transcription-engine", choices=("whisper-vulkan", "qwen3-asr"), default="whisper-vulkan")
+    parser.add_argument(
+        "--transcription-engine",
+        choices=(profile_cfg.AsrStartupEngine.WHISPER_VULKAN.value, profile_cfg.AsrStartupEngine.QWEN3_ASR.value),
+        default=profile_cfg.AsrStartupEngine.WHISPER_VULKAN.value,
+    )
     parser.add_argument("--repeats", type=int, choices=range(1, 4), default=1, help="measured transcription passes")
     args = parser.parse_args()
+    engine = profile_cfg.AsrStartupEngine(args.transcription_engine)
     context = dict(require_native_execution("Language-practice ASR integration"))
     _require_free_sessions()
     speech_cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
-    speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = profile_cfg.AsrStartupEngine(args.transcription_engine)
+    speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = engine
     speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_host, speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port = "127.0.0.1", 18886
     speech_cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18885, port_param=18885)
     speech_cfg.WHISPERCPP_ASR.port = 18887
     speech_cfg.QWEN3_ASR.port = 18887
     run = CasePaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
-    embedded_whisper = args.transcription_engine == "whisper-vulkan"
-    commands = {
-        "asr": transcription.backend(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine).command(),
-        "kobold": kobold.server_command("shared", embedded_whisper=embedded_whisper),
-    }
+    commands = {"asr": transcription.backend(engine).command(), "kobold": kobold.server_command("shared")}
     settings = {
         "execution_context": context,
         "commands": commands,
         "transcription_engine": args.transcription_engine,
-        "asr_model": str(transcription.model(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine)),
-        "embedded_whisper": embedded_whisper,
+        "asr_model": str(transcription.model(engine)),
     }
     base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "TEMP": str(base_cfg.LAUNCH.temp_dir), "TMP": str(base_cfg.LAUNCH.temp_dir)}
@@ -209,28 +193,24 @@ def main() -> None:
                 reporting.record_inputs(
                     report,
                     frameworks=(
-                        "llamacpp" if args.transcription_engine == "qwen3-asr" else "asr/whispercpp",
+                        "llamacpp" if engine is profile_cfg.AsrStartupEngine.QWEN3_ASR else "asr/whispercpp",
                         "koboldcpp",
                     ),
-                    models={
-                        "asr": transcription.model(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine),
-                        "chat": speech_cfg.GEMMA_AUDIO_ASR.model,
-                    },
+                    models={"asr": transcription.model(engine), "chat": speech_cfg.GEMMA_AUDIO_ASR.model},
                 )
                 native_caps = request("http://127.0.0.1:18885/api/extra/version")
                 proxy_caps = request(lite + "/api/extra/version")
-                assert native_caps["transcribe"] is embedded_whisper and proxy_caps["transcribe"] is True
+                assert native_caps["transcribe"] is False and proxy_caps["transcribe"] is True
                 page = requests.get(lite, timeout=30)
                 page.raise_for_status()
                 html = page.text
                 assert "kobold_streaming.js" in html
                 transcripts = [row for _pass in range(args.repeats) for row in _transcribe(lite, clips)]
-                embedded = _transcribe_embedded("http://127.0.0.1:18885", clips) if embedded_whisper else []
                 reply = _chat(lite, transcripts)
                 assert reply["choices"][0]["message"]["content"].strip()
                 assert (
                     qwen_asr.matching_server()
-                    if args.transcription_engine == "qwen3-asr"
+                    if engine is profile_cfg.AsrStartupEngine.QWEN3_ASR
                     else whisper.matching_server()
                 )
                 report.results.append(
@@ -239,7 +219,6 @@ def main() -> None:
                         "native_capabilities": native_caps,
                         "proxy_capabilities": proxy_caps,
                         "transcripts": transcripts,
-                        "embedded_transcripts": embedded,
                         "reply": reply,
                     }
                 )

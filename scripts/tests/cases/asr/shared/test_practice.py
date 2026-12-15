@@ -1,6 +1,5 @@
 """Practice routing/lifecycle contracts without models, microphones or GPU access."""
 
-import base64
 import io
 import json
 import queue
@@ -25,7 +24,6 @@ from scripts.launchers.asr.shared.streaming.segment_stream import SegmentStream
 from scripts.launchers.audiocpp import asr, asr_qwen3
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.runtime import gpu_selection
-from scripts.tests.cases.probes.asr import practice_smoke
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.process_fixtures import running_process
 
@@ -730,33 +728,6 @@ class PracticeTests(unittest.TestCase):
                 kobold_lite.speech_server(profile_cfg.AsrStartupEngine.SPEECHCPP),
                 f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}",
             )
-
-
-class WholeTurnTests(unittest.TestCase):
-    """Kobold's own Whisper recognizes one uploaded turn, which is what the embedded engine can offer."""
-
-    def test_a_whole_turn_upload_carries_base64_wav_and_language(self):
-        body = json.loads(practice_smoke.whole_turn_body(b"RIFFwav", "fr"))
-        self.assertEqual(base64.b64decode(body["audio_data"]), b"RIFFwav")
-        self.assertEqual(body["langcode"], "fr")
-
-    def test_whole_turn_latency_starts_at_the_silence_the_page_waits_for(self):
-        self.assertAlmostEqual(practice_smoke.final_after_speech_end(0.43), 1.13)
-        self.assertAlmostEqual(practice_smoke.final_after_speech_end(0.43, 200), 0.63)
-
-    def test_the_embedded_engine_reports_no_automatic_turns(self):
-        self.assertFalse(live.supported(profile_cfg.AsrStartupEngine.EMBEDDED))
-        self.assertTrue(live.supported(profile_cfg.AsrStartupEngine.AUDIOCPP))
-
-    def test_embedded_weights_come_from_the_kobold_whisper_setting(self):
-        self.assertEqual(
-            practice_smoke.engine_model(profile_cfg.AsrStartupEngine.EMBEDDED),
-            Path(str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"])),
-        )
-        self.assertEqual(
-            practice_smoke.engine_model(profile_cfg.AsrStartupEngine.AUDIOCPP),
-            selector.model(profile_cfg.AsrStartupEngine.AUDIOCPP),
-        )
 
 
 if __name__ == "__main__":

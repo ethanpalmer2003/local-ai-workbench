@@ -285,11 +285,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--engine",
-        choices=[
-            item.value
-            for item in profile_cfg.AsrStartupEngine
-            if item not in (profile_cfg.AsrStartupEngine.EMBEDDED, profile_cfg.AsrStartupEngine.GEMMA_KOBOLD)
-        ],
+        choices=[item.value for item in profile_cfg.AsrStartupEngine],
         default=speech_cfg.ASR_SERVICE.engine.value,
     )
     parser.add_argument("--port", type=int, default=speech_cfg.ASR_SERVICE.port)

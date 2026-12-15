@@ -4,18 +4,13 @@ from enum import StrEnum
 
 
 class ModelId(StrEnum):
-    ASR_AUDIOCPP_COHERE_TRANSCRIBE_03_2026_Q8_0 = "asr/audiocpp/cohere-transcribe-03-2026-q8_0"
-    ASR_AUDIOCPP_COHERE_TRANSCRIBE_2_0_NANO_Q8_0 = "asr/audiocpp/cohere-transcribe-2.0-nano-q8_0"
     ASR_AUDIOCPP_COHERE_TRANSCRIBE_2_0_Q8_0 = "asr/audiocpp/cohere-transcribe-2.0-q8_0"
     ASR_AUDIOCPP_QWEN3_ASR_1_7B_Q8_0 = "asr/audiocpp/qwen3-asr-1.7b-q8_0"
-    ASR_LLAMACPP_GRANITE_SPEECH_5_0_2B_MMPROJ_F16 = "asr/llamacpp/granite-speech-5.0-2b-mmproj-f16"
-    ASR_LLAMACPP_GRANITE_SPEECH_5_0_2B_Q8_0 = "asr/llamacpp/granite-speech-5.0-2b-q8_0"
     ASR_LLAMACPP_QWEN3_ASR_1_7B_MMPROJ_Q8_0 = "asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0"
     ASR_LLAMACPP_QWEN3_ASR_1_7B_Q8_0 = "asr/llamacpp/qwen3-asr-1.7b-q8_0"
     ASR_NEMO_SPEECHCPP_NEMOTRON_3_5_Q8_0 = "asr/nemo-speechcpp/nemotron-3.5-q8_0"
     ASR_PARAKEETCPP_NEMOTRON_3_5_STREAMING_Q8_0 = "asr/parakeetcpp/nemotron-3.5-streaming-q8_0"
     ASR_PARAKEETCPP_PARAKEET_TDT_0_6B_V3_Q8_0 = "asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"
-    ASR_PARAKEETCPP_PARAKEET_TDT_CTC_110M_Q8_0 = "asr/parakeetcpp/parakeet-tdt-ctc-110m-q8_0"
     ASR_PARAKEETCPP_SILERO_VAD_F16 = "asr/parakeetcpp/silero-vad-f16"
     ASR_SPEECHCPP_QWEN3_ASR_0_6B_Q8_0 = "asr/speechcpp/qwen3-asr-0.6b-q8_0"
     ASR_SPEECHCPP_SILERO_VAD = "asr/speechcpp/silero-vad"
@@ -26,7 +21,6 @@ class ModelId(StrEnum):
     AUDIOCPP_KOKORO_VOICE_AF_HEART = "audiocpp/kokoro-voice-af-heart"
     AUDIOCPP_KOKORO_VOICE_EF_DORA = "audiocpp/kokoro-voice-ef-dora"
     AUDIOCPP_KOKORO_VOICE_FF_SIWIS = "audiocpp/kokoro-voice-ff-siwis"
-    AUDIOCPP_MING3_AUDIO_TINY_Q4_K = "audiocpp/ming3-audio-tiny-q4_k"
     AUDIOCPP_MING3_TTS_0_5B_Q8_0 = "audiocpp/ming3-tts-0.5b-q8_0"
     AUDIOCPP_NEMOTRON_3_5_Q8_0 = "audiocpp/nemotron-3.5-q8_0"
     AUDIOCPP_SILERO_VAD = "audiocpp/silero-vad"

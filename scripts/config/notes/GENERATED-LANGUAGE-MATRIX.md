@@ -12,19 +12,14 @@ open question, and no per-language measurement exists.
 | Qwen3-ASR 0.6B | asr | yes | yes | yes | yes | yes | 30 | declared |
 | Qwen3-ASR 1.7B | asr | yes | yes | yes | yes | yes | 30 | declared |
 | Parakeet TDT 0.6B v3 | asr | yes | yes | yes |  | yes | 25 | declared |
-| Parakeet TDT/CTC 110M | asr | yes |  |  |  |  | 1 | declared |
 | Gemma 4 E4B audio | asr |  |  |  |  |  | unknown | declared |
-| Ming 3.0 Audio Tiny | asr+tts | yes |  |  |  |  | 2 | declared |
 | Kokoro v1.0 / 82M | tts | yes | yes | yes | yes |  | 8 | declared |
 | Breeze TTS 2 clone/design | tts | yes |  |  |  |  | 2 | declared |
 | Ming 3.0 TTS 0.5B | tts | yes | yes | yes | yes | yes | 7 | declared |
 | Fish Audio Drama 3 | tts | yes | yes | yes | yes | yes | 83 | declared |
 | Supertonic 3 | tts | yes | yes | yes | yes | yes | 31 | declared |
-| Cohere Transcribe 03-2026 | asr | yes | yes | yes | yes | yes | 14 | declared |
 | Cohere Transcribe 2.0 | asr | yes | yes | yes | yes | yes | 14 | declared |
-| Cohere Transcribe 2.0 Nano | asr | yes | yes | yes | yes | yes | 14 | declared |
-| Granite Speech 5.0 2B | asr | yes | yes | yes | yes | yes | 6 | declared |
 
-17 speech checkpoints. Practice languages are en, es, fr, ja, de.
+12 speech checkpoints. Practice languages are en, es, fr, ja, de.
 `Declared` counts listed languages. `Tiers` names coverage tiers where a checkpoint publishes them.
 Unknown: Gemma 4 E4B audio.

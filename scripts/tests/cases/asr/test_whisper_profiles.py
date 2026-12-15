@@ -27,7 +27,7 @@ class WhisperProfiles(unittest.TestCase):
 
     def test_external_cli_refuses_an_existing_kobold_session_before_starting_whisper(self):
         with (
-            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.EMBEDDED),
+            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", None),
             patch.object(kobold, "backend_running", return_value=False),
             patch.object(kobold, "port_listening", return_value=True),
             patch.object(whisper, "start") as start,

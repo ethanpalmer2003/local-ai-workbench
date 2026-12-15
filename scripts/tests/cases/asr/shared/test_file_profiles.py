@@ -10,8 +10,6 @@ from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.shared.file_cli import _build_command, _required_files
 from scripts.launchers.runtime import gpu_selection
-from scripts.tests.shared.paths import CasePaths, RunPaths
-from scripts.tests.shared.process_fixtures import running_process
 
 
 class FileProfiles(unittest.TestCase):
@@ -30,53 +28,15 @@ class FileProfiles(unittest.TestCase):
         self.assertAlmostEqual(result["final_after_estimated_speech_end_seconds"], 0.7)
         self.assertAlmostEqual(result["pacing_elapsed_seconds"], 5.3)
 
-    def test_ming_resident_path_normalizes_transcript_after_warmup(self):
-        import time
-
-        from scripts.benchmarks.asr.asr_resident_compare import _run_engine_result
-        from scripts.benchmarks.shared.resident_http import ResidentHttp
-
-        with CasePaths(__file__).temporary_directory() as folder:
-            run = RunPaths(Path(folder))
-            run.create()
-            model = run.temp / "fixture.gguf"
-            model.write_bytes(b"fixture model")
-            audio = run.temp / "fixture.wav"
-            audio.write_bytes(b"fixture audio")
-            clip = {"file": str(audio), "id": "clip", "language": "en", "duration_seconds": 1, "reference": "Hello"}
-            with (
-                patch.object(ResidentHttp, "start", lambda server: setattr(server, "process", running_process())),
-                patch.object(ResidentHttp, "stop", lambda server: setattr(server, "process", None)),
-                patch.object(ResidentHttp, "post", return_value={"text": "en\tHello"}) as post,
-            ):
-                result = _run_engine_result(
-                    "audiocpp-ming-audio-tiny",
-                    ["fixture", "{config}"],
-                    model,
-                    [clip],
-                    1,
-                    run,
-                    12345,
-                    time.monotonic() + 10,
-                )
-            self.assertEqual(result["status"], "completed", result)
-            self.assertEqual(result["samples"][0]["text"], "Hello")
-            self.assertEqual(post.call_count, 2)
-
     def test_new_asr_profiles_keep_modes_models_and_generated_configs_distinct(self):
         from scripts.launchers.asr.shared.resident_profiles import audio_config, clean_transcript, profiles
 
-        ming = audio_config("audiocpp-ming-audio-tiny")
-        self.assertEqual(ming["models"][0]["family"], "ming3_audio")
-        self.assertEqual(ming["models"][0]["task"], "asr")
-        self.assertTrue(ming["models"][0]["session_options"]["ming3_audio.disk_experts"])
         self.assertEqual(audio_config("audiocpp-vulkan")["models"][0]["family"], "nemotron_asr")
         from scripts.launchers.audiocpp import asr as audiocpp_asr
 
         practice = audiocpp_asr.speech_config(9999, "audiocpp-nemotron")
         self.assertEqual(practice["models"][0]["family"], "nemotron_asr", "practice engine ids map to their profile")
         self.assertEqual(audiocpp_asr.profile_for("audiocpp-qwen3"), "audiocpp-qwen3")
-        self.assertEqual(clean_transcript("audiocpp-ming-audio-tiny", "en\tHello there"), "Hello there")
         self.assertEqual(clean_transcript("audiocpp-vulkan", "en\tHello there"), "en\tHello there")
         audio = Path("sample.wav")
         qwen = audio_config("audiocpp-qwen3")
@@ -89,8 +49,6 @@ class FileProfiles(unittest.TestCase):
         self.assertEqual(streaming["mode"], "streaming")
         self.assertEqual(streaming["default_request_options"]["audio_chunk_duration_sec"], 3)
         self.assertIn("--session-option", _build_command("audiocpp-qwen3", audio))
-        self.assertIn("enable_thinking=false", _build_command("audiocpp-ming-audio-tiny", audio))
-        self.assertTrue(audio_config("audiocpp-ming-audio-tiny")["models"][0]["default_request_options"])
         command = _build_command("parakeetcpp-nemotron-streaming", audio, "streaming")
         self.assertIn("--stream", command)
         self.assertNotIn("--vad", command)
@@ -101,9 +59,8 @@ class FileProfiles(unittest.TestCase):
         self.assertEqual(environment(profile, "streaming")["PARAKEET_DEVICE"], "cpu")
         self.assertEqual(environment(profile, "offline")["PARAKEET_DEVICE"], "gpu")
         self.assertIn("--vad", _build_command("parakeetcpp-v3", audio))
-        for key in ("parakeetcpp-v3", "audiocpp-ming-audio-tiny"):
-            with self.assertRaises(ValueError):
-                _build_command(key, audio, "streaming")
+        with self.assertRaises(ValueError):
+            _build_command("parakeetcpp-v3", audio, "streaming")
         self.assertTrue(profiles(12345)["parakeetcpp-v3"][0][0].endswith("parakeet-server.exe"))
 
     def test_summary_pools_error_counts_instead_of_averaging_clip_rates(self):

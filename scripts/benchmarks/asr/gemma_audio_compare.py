@@ -1,7 +1,4 @@
-"""Same-weight Gemma audio comparison under llama.cpp and KoboldCpp.
-
-the two runtimes that can serve the same Gemma audio weights. A check measures one arm, a comparison both
-"""
+"""Gemma audio check under llama.cpp."""
 
 import argparse
 import base64
@@ -26,20 +23,17 @@ from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import launcher_base as base_cfg
-from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as models
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
-from scripts.launchers.asr import koboldcpp as gemma_kobold
 from scripts.launchers.asr.llamacpp import gemma_audio
-from scripts.launchers.koboldcpp import kobold
 from scripts.launchers.runtime.resources import start_resource_watcher, stop_watched_process, summarize_resources
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 
-ENGINES = ("llamacpp", "koboldcpp")
+ENGINES = ("llamacpp",)
 
 
 def _run_arm(
@@ -50,9 +44,9 @@ def _run_arm(
     deadline: float,
     repeats: int = 2,
 ) -> dict[str, Any]:
-    """one bad clip must not throw away the other arm's measurements."""
-    backend = gemma_audio if engine == "llamacpp" else gemma_kobold
-    command = gemma_audio.command() if engine == "llamacpp" else kobold.server_command()
+    """one bad clip must not throw away the other samples' measurements."""
+    backend = gemma_audio
+    command = gemma_audio.command()
     result: dict[str, Any] = {"engine": engine, "command": command, "samples": [], "warmups": []}
     traces, stop = [], threading.Event()
     base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
@@ -72,12 +66,7 @@ def _run_arm(
                 lambda: f"{process.pid}:{speech_cfg.GEMMA_AUDIO_ASR.model}" if process.poll() is None else ""
             )
             lifecycle.adopt_prepared(result["startup_seconds"])
-            children = [
-                p
-                for p in psutil.Process(process.pid).children(recursive=True)
-                if p.name().lower() == speech_cfg.KOBOLDCPP_SERVICE.exe.name.lower()
-            ]
-            pid = children[-1].pid if children else process.pid
+            pid = process.pid
             memory.watch_backend(engine, [pid])
             watcher = start_resource_watcher(process, pid, stop, traces, deadline, lambda: memory.stage, started)
             plan = [clips[0], *(clip for _ in range(repeats) for clip in clips)]
@@ -143,9 +132,7 @@ def _run_arm(
 def main() -> None:
     """the catalog owns the recorded identity. A hardcoded digest goes stale when upstream rebuilds."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--engines", nargs="+", choices=ENGINES, default=list(ENGINES), help="engines to measure (default: every arm)"
-    )
+    parser.add_argument("--engines", nargs="+", choices=ENGINES, default=list(ENGINES), help="engines to measure")
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=2, help="measured rounds per arm")
     args = parser.parse_args()
     context = dict(require_native_execution("Gemma audio runtime comparison"))
@@ -165,9 +152,6 @@ def main() -> None:
     active = [p.info for p in psutil.process_iter(["pid", "name"]) if (p.info["name"] or "").lower() in names]
     if active or any(launch_util.port_listening(port) for port in (18891, 18892)):
         raise RuntimeError(f"Existing native sessions/test ports; nothing was stopped: {active}")
-    speech_cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
-    speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = profile_cfg.AsrStartupEngine.GEMMA_KOBOLD
-    speech_cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18891, port_param=18891, contextsize=contexts.ASR_LITE, threads=4)
     speech_cfg.GEMMA_AUDIO_ASR.port = 18892
     run = BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
@@ -205,8 +189,7 @@ def main() -> None:
             "sha256": integrity,
             "clips": clips,
             "controls": f"Same Q4_0 main weights, Q8_0 projector, {contexts.ASR_LITE} context, "
-            "4 threads, GPU 0, strict ASR prompt, temperature 0, one warmup excluded; "
-            "runtime revisions and kernels differ",
+            "4 threads, GPU 0, strict ASR prompt, temperature 0, one warmup excluded",
         },
     ) as report:
         for engine in args.engines:
@@ -216,7 +199,7 @@ def main() -> None:
             report.save(run)
         reporting.record_inputs(
             report,
-            frameworks=("llamacpp", "koboldcpp"),
+            frameworks=("llamacpp",),
             models={"chat": speech_cfg.GEMMA_AUDIO_ASR.model, "mmproj": speech_cfg.GEMMA_AUDIO_ASR.mmproj},
         )
         summary = {result["engine"]: _summarize_results(result) for result in report.results}

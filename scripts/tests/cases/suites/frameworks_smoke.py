@@ -306,13 +306,6 @@ class LaunchCommands(unittest.TestCase):
             command = kobold.server_command()
         self.assertNotIn("--whispermodel", command)
 
-    def test_kobold_embedded_engine_keeps_the_built_in_whisper_model(self):
-        with patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.EMBEDDED):
-            command = kobold.server_command()
-        self.assertEqual(
-            command[command.index("--whispermodel") + 1], str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"])
-        )
-
     def test_kobold_opens_localhost_proxy_only_after_page_is_ready(self):
         with (
             patch.object(kobold, "http_ready", side_effect=[False, True, True]) as probe,

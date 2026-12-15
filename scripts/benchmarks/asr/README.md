@@ -5,8 +5,7 @@ writes the shared report shape. The comparison table and its caveats live in
 [MODEL-COMPARISONS](../MODEL-COMPARISONS.md).
 
 - `asr_resident_compare.py` warms every configured resident ASR profile and times one clip.
-- `whisper_embedded_compare.py` and `gemma_audio_compare.py` compare an embedded fixture against
-  the standalone llama.cpp engine on the same weights.
+- `gemma_audio_compare.py` checks the llama.cpp Gemma audio path on saved clips.
 - `audiocpp_drama3_offload.py` isolates AudioCpp speech while Drama3 holds VRAM.
 - Measurement contract: [benchmark harness](../shared/benchmark.py). Profile list:
   [ASR capabilities](../../launchers/asr/CAPABILITIES.md).

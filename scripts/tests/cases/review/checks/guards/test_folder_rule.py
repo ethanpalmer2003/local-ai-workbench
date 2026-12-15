@@ -36,8 +36,8 @@ class FolderRuleTests(unittest.TestCase):
         self.assertEqual(ends.single, [])
 
     def test_a_package_init_is_not_counted(self):
-        ends = inventory_code.folder_validation([folder("scripts/launchers/asr/handy", 1, 0, inits=1)])
-        self.assertEqual([item["directory"] for item in ends.single], ["scripts/launchers/asr/handy"])
+        ends = inventory_code.folder_validation([folder("scripts/launchers/asr/speechcpp", 1, 0, inits=1)])
+        self.assertEqual([item["directory"] for item in ends.single], ["scripts/launchers/asr/speechcpp"])
 
     def test_a_folder_wrapping_one_subfolder_is_a_chain(self):
         ends = inventory_code.folder_validation(

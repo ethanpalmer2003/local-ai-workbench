@@ -5,12 +5,16 @@ import { WRITE_TOOLS } from './launcher_scripts.js';
 
 // - owned local scratch and private overlay config are the only ignored paths an agent edits directly;
 //   installed engines, packages, caches, datasets and weights stay read-only to the write tools
-const ALLOWED = ['runs/', 'data/local_overlay/', 'harness/overlay/'];
+const ALLOWED = [
+  ['runs'],
+  ['data', 'local_overlay'],
+  ['harness', 'overlay'],
+].map((parts) => parts.join('/') + '/');
 
 export const REASON =
   'Ignored third-party tree write refused: edit tracked repository sources or add an explicit patch in the ' +
   'tracked tree instead of changing installed frameworks, dependencies, caches or data. Local scratch lives ' +
-  'under runs/state/temp/.';
+  'under the repository temp folder.';
 
 /** Whether one workspace-relative path is an owned local scratch or overlay path. */
 function allowedRelative(relative) {

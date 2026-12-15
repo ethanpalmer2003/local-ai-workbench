@@ -173,22 +173,6 @@
     },
     {
       "model_ids": [
-        "asr/audiocpp/cohere-transcribe-03-2026-q8_0"
-      ],
-      "publisher_model": "CohereLabs/cohere-transcribe-03-2026",
-      "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
-      "observed_date": "2026-10-29",
-      "verification": "Downloaded directly from public Gradio API; exact filters saved",
-      "snapshot": "scripts/tests/notes/asr-leaderboards-2026-10-29/english-local-under-5b.csv",
-      "benchmark": "English default datasets; local models <=5B filter",
-      "rank": 3,
-      "average_wer_percent": 5.77,
-      "publisher_rtfx": 902.46,
-      "publisher_parameters_billion": 2.0,
-      "limits": "RTFx is publisher hardware/runtime throughput, not local AMD speed, VRAM or interactive latency. GGUF accuracy parity unverified."
-    },
-    {
-      "model_ids": [
         "asr/speechcpp/qwen3-asr-0.6b-q8_0"
       ],
       "publisher_model": "Qwen/Qwen3-ASR-0.6B-hf",
@@ -217,22 +201,6 @@
       "average_wer_percent": 6.18,
       "publisher_rtfx": 6132.34,
       "publisher_parameters_billion": 0.6,
-      "limits": "RTFx is publisher hardware/runtime throughput, not local AMD speed, VRAM or interactive latency. GGUF accuracy parity unverified."
-    },
-    {
-      "model_ids": [
-        "asr/llamacpp/granite-speech-5.0-2b-q8_0"
-      ],
-      "publisher_model": "ibm-granite/granite-speech-5.0-2b",
-      "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard",
-      "observed_date": "2026-10-29",
-      "verification": "Downloaded directly from public Gradio API; exact filters saved",
-      "snapshot": "scripts/tests/notes/asr-leaderboards-2026-10-29/english-local-under-5b.csv",
-      "benchmark": "English default datasets; local models <=5B filter",
-      "rank": 2,
-      "average_wer_percent": 5.68,
-      "publisher_rtfx": 544.52,
-      "publisher_parameters_billion": 2.31,
       "limits": "RTFx is publisher hardware/runtime throughput, not local AMD speed, VRAM or interactive latency. GGUF accuracy parity unverified."
     }
   ]

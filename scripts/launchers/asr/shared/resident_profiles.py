@@ -1,6 +1,5 @@
 """ASR resident command catalog shared by launchers and benchmark consumers."""
 
-import re
 from pathlib import Path
 from typing import Any
 
@@ -52,38 +51,18 @@ def audio_config(engine: str, mode: str = "offline") -> dict[str, Any]:
 
 
 def clean_transcript(engine: str, text: str) -> str:
-    if engine == "audiocpp-ming-audio-tiny":
-        text = re.sub(r"^(?:[a-z]{2,3}(?:-[A-Za-z]{2})?|English|Chinese|French|Spanish)\t", "", text.strip())
     return text.strip()
 
 
-def whisper_model() -> Path:
-    return Path(str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"]))
+def _whisper_model() -> Path:
+    return speech_cfg.WHISPERCPP_ASR.model
 
 
-def whisper_frameworks() -> dict[str, Path]:
+def _whisper_command(engine: str, port: int) -> list[str]:
     root = project_cfg.component("asr/whispercpp").framework_dir
-    return {"external": root / "vulkan", "latest-vulkan": root / "vulkan-build", "vulkan-fa": root / "vulkan-build"}
-
-
-def whisper_command(engine: str, port: int) -> list[str]:
-    model = whisper_model()
-    if engine == "internal":
-        return [
-            str(speech_cfg.KOBOLDCPP_SERVICE.exe),
-            "--nomodel",
-            "--usevulkan",
-            "0",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(port),
-            "--whispermodel",
-            str(model),
-        ]
     return server_command(
-        whisper_frameworks()[engine] / project_cfg.exe_name("whisper-server"),
-        model,
+        root / "vulkan-build" / project_cfg.exe_name("whisper-server"),
+        _whisper_model(),
         port,
         4,
         0,
@@ -102,23 +81,9 @@ def profiles(port: int) -> dict[str, tuple[list[str], Path]]:
         for name in ASR_FILE_PROFILES
         if ASR_FILE_PROFILES[name].server_arguments is not None
     }
-    model = model_cfg.path("asr/parakeetcpp/parakeet-tdt-ctc-110m-q8_0")
-    for backend in ("cpu", "vulkan"):
-        exe = project_cfg.component("asr/parakeetcpp").framework_dir / backend / project_cfg.exe_name("parakeet-server")
-        result["parakeetcpp-" + backend] = (
-            [str(exe), "--model", str(model), "--port", str(port), "--threads", "4"],
-            model,
-        )
-    for key, engine in (("whispercpp-vulkan-fa", "vulkan-fa"), ("koboldcpp-whisper", "internal")):
-        result[key] = (whisper_command(engine, port), whisper_model())
-
+    result["whispercpp-vulkan-fa"] = (_whisper_command("vulkan-fa", port), _whisper_model())
     for key, backend, settings in (("llamacpp-qwen-1.7b", qwen3_asr, speech_cfg.QWEN3_ASR),):
         command = backend.command()
         command[command.index("--port") + 1] = str(port)
         result[key] = (command, settings.model)
-    granite = list(result["llamacpp-qwen-1.7b"][0])
-    granite[granite.index("-m") + 1] = str(model_cfg.path("asr/llamacpp/granite-speech-5.0-2b-q8_0"))
-    granite[granite.index("--mmproj") + 1] = str(model_cfg.path("asr/llamacpp/granite-speech-5.0-2b-mmproj-f16"))
-    granite[granite.index("--alias") + 1] = "granite-asr"
-    result["llamacpp-granite-5-2b"] = (granite, model_cfg.path("asr/llamacpp/granite-speech-5.0-2b-q8_0"))
     return result

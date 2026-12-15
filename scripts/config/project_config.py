@@ -138,6 +138,7 @@ MODELS_CONFIG_DIR = CONFIG_DIR / "models"
 NOTES_DIR = BASE_DIR / "notes"
 AGENTS_DIR = BASE_DIR / ".agents"
 GENERATED_LANGUAGE_MATRIX_PAGE = CONFIG_DIR / "notes" / "GENERATED-LANGUAGE-MATRIX.md"
+GENERATED_ASR_ENGINES_PAGE = SCRIPTS_DIR / "launchers" / "asr" / "GENERATED-ASR-ENGINES.md"
 SDCPP_OUTPUT_DIR = OUTPUT_DIR / "images" / "sdcpp"
 TOOLS_DIR = SCRIPTS_DIR / "tools"
 REVIEW_DIR = SCRIPTS_DIR / "review"
@@ -223,7 +224,6 @@ COMPONENTS = {
         "asr",
         "asr/whispercpp",
         "asr/parakeetcpp",
-        "asr/handy",
         "asr/shared",
         "asr/nemo-speechcpp",
         "asr/speechcpp",
@@ -264,9 +264,7 @@ COMPONENTS.update(
         "text-generation-webui": ComponentPaths(
             "text-generation-webui", framework_override="llm/text-generation-webui"
         ),
-        "asr/handy": ComponentPaths("asr/handy", state_in_framework="app/Data", models_in_state="models"),
         "asr/llamacpp": ComponentPaths("asr/llamacpp", framework_override="llamacpp"),
-        "asr/koboldcpp": ComponentPaths("asr/koboldcpp", framework_override="llm/koboldcpp"),
         "asr/audiocpp": ComponentPaths("asr/audiocpp", framework_override="audiocpp"),
         "comfyui": ComponentPaths("comfyui", models_override="videogen"),
         "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding"),
@@ -274,7 +272,7 @@ COMPONENTS.update(
         "strata": ComponentPaths("strata", framework_override="llm/strata"),
     }
 )
-MODEL_DISCOVERY_SUBDIRS = {"strata": "models", "asr/handy": ""}
+MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}
 
 
 def component(key: str) -> ComponentPaths:
@@ -331,7 +329,6 @@ KOBOLDCPP_EXE = KOBOLDCPP_FRAMEWORK_DIR / exe_name("koboldcpp-launcher")
 LLAMACPP_FRAMEWORK_DIR = component("llamacpp").framework_dir
 LLAMACPP_ROCM_LEMONADE_DIR = LLAMACPP_FRAMEWORK_DIR / "rocm/lemonade"
 LLAMACPP_SPEECH_UI_DIR = LLAMACPP_FRAMEWORK_DIR / "additions/speech-ui"
-HANDY_APP_DIR = component("asr/handy").framework_dir / "app"
 LLMS_MODELS_DIR = component("llamacpp").models_dir
 LLMS_CODING_MODELS_DIR = LLMS_MODELS_DIR / "coding_models"
 LLMS_MULTILINGUAL_MODELS_DIR = LLMS_MODELS_DIR / "multilingual_models"

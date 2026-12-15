@@ -14,7 +14,7 @@ the steps a run can pick without editing a profile
 
 Kobold chat and language practice: equal today, separate so either can move alone
 
-small ASR backends (Qwen3-ASR, Gemma/Granite audio): short audio turns, not chat context
+small ASR backends (Qwen3-ASR, Gemma audio): short audio turns, not chat context
 
 small fixed context for backend, context-stream and probe benchmark arms
 """

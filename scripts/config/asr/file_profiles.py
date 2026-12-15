@@ -54,27 +54,6 @@ def _options(flag: str, values: dict[str, object]) -> tuple[str, ...]:
 
 
 ASR_FILE_PROFILES = {
-    "audiocpp-cohere-03-2026": FileAsrProfile(
-        "asr/audiocpp",
-        _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
-        (
-            "--task",
-            "asr",
-            "--family",
-            "cohere_asr",
-            "--model",
-            _weight("asr/audiocpp/cohere-transcribe-03-2026-q8_0"),
-            "--audio",
-            "{input}",
-            "--language",
-            "{language}",
-        ),
-        ("asr/audiocpp/cohere-transcribe-03-2026-q8_0",),
-        {"offline": ()},
-        server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-        server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
-        audio_family="cohere_asr",
-    ),
     "audiocpp-cohere2": FileAsrProfile(
         "asr/audiocpp",
         _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
@@ -91,27 +70,6 @@ ASR_FILE_PROFILES = {
             "{language}",
         ),
         ("asr/audiocpp/cohere-transcribe-2.0-q8_0",),
-        {"offline": ()},
-        server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-        server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
-        audio_family="cohere_asr2",
-    ),
-    "audiocpp-cohere2-nano": FileAsrProfile(
-        "asr/audiocpp",
-        _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
-        (
-            "--task",
-            "asr",
-            "--family",
-            "cohere_asr2",
-            "--model",
-            _weight("asr/audiocpp/cohere-transcribe-2.0-nano-q8_0"),
-            "--audio",
-            "{input}",
-            "--language",
-            "{language}",
-        ),
-        ("asr/audiocpp/cohere-transcribe-2.0-nano-q8_0",),
         {"offline": ()},
         server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
         server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
@@ -156,66 +114,29 @@ ASR_FILE_PROFILES = {
     ),
 }
 
-for variant, backend in (("vulkan", "vulkan"), ("rocm", "hip")):
-    ASR_FILE_PROFILES["audiocpp-" + variant] = FileAsrProfile(
-        "audiocpp",
-        _binary("audiocpp", variant + "/audiocpp_cli.exe"),
-        (
-            "--task",
-            "asr",
-            "--family",
-            "nemotron_asr",
-            "--model",
-            _weight("audiocpp/nemotron-3.5-q8_0"),
-            "--backend",
-            backend,
-            "--audio",
-            "{input}",
-            "--language",
-            "{language}",
-        ),
-        ("audiocpp/nemotron-3.5-q8_0",),
-        {"offline": (), "streaming": ("--mode", "streaming")},
-        streaming_kind="cache-aware Nemotron; recorded chunks; separate AudioCpp GGUF",
-        server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-        server_executable=_binary("audiocpp", variant + "/audiocpp_server.exe"),
-        audio_family="nemotron_asr",
-    )
-
-MING_SESSION: dict[str, object] = {
-    "ming3_audio.disk_experts": True,
-    "ming3_audio.pin_experts": False,
-    "ming3_audio.expert_cache_size": 8,
-    "ming3_audio.disk_expert_read_threads": 4,
-}
-MING_REQUEST: dict[str, object] = {"max_tokens": 96, "enable_thinking": False}
-
-ASR_FILE_PROFILES["audiocpp-ming-audio-tiny"] = FileAsrProfile(
+ASR_FILE_PROFILES["audiocpp-vulkan"] = FileAsrProfile(
     "audiocpp",
     _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
     (
         "--task",
         "asr",
         "--family",
-        "ming3_audio",
+        "nemotron_asr",
         "--model",
-        _weight("audiocpp/ming3-audio-tiny-q4_k"),
+        _weight("audiocpp/nemotron-3.5-q8_0"),
         "--backend",
         "vulkan",
         "--audio",
         "{input}",
-        *_options("--request-option", MING_REQUEST),
-        *_options("--session-option", MING_SESSION),
+        "--language",
+        "{language}",
     ),
-    ("audiocpp/ming3-audio-tiny-q4_k",),
-    {"offline": ()},
-    languages=("auto",),
-    streaming_kind="offline prompted transcription; resident adapter normalizes the language label",
+    ("audiocpp/nemotron-3.5-q8_0",),
+    {"offline": (), "streaming": ("--mode", "streaming")},
+    streaming_kind="cache-aware Nemotron; recorded chunks; separate AudioCpp GGUF",
     server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
     server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
-    audio_family="ming3_audio",
-    session_options=MING_SESSION,
-    request_options=MING_REQUEST,
+    audio_family="nemotron_asr",
 )
 
 QWEN3_SESSION: dict[str, object] = {

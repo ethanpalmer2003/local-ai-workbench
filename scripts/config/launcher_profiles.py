@@ -41,8 +41,9 @@ A voice id from the overlay's defaults.yaml enables cloning. Without one, Breeze
 `chat.image` in that file attaches image generation to this stack without editing code.
 
 Language practice: Gemma chat, Supertonic TTS without cloning, and Cohere ASR. The practice page
-  needs automatic microphone turns and interim captions, which only a streaming engine provides.
-  This stack is the single practice default: runtime selection falls back to it when nothing is saved.
+  uses automatic microphone turns through the shared Silero controller. Streaming engines add
+  interim captions. This stack is the single practice default: runtime selection falls back to it
+  when nothing is saved.
 """
 
 from dataclasses import dataclass
@@ -66,14 +67,11 @@ class AsrStartupEngine(str, Enum):
     PARAKEET_STREAM = "parakeetcpp-nemotron-streaming"
     SPEECHCPP = "speechcpp"
     PARAKEET_V3 = "parakeetcpp-v3"
-    EMBEDDED = "embedded"
     WHISPER_VULKAN = "whispercpp-vulkan-fa"
     QWEN3_ASR = "llamacpp-qwen-1.7b"
     QWEN3_AUDIOCPP = "audiocpp-qwen3"
     GEMMA_AUDIO = "llamacpp-gemma-audio"
-    GEMMA_KOBOLD = "koboldcpp-gemma-audio"
     COHERE = "audiocpp-cohere2"
-    GRANITE = "llamacpp-granite-5-2b"
 
 
 AUDIOCPP_ASR_ENGINES = (AsrStartupEngine.AUDIOCPP, AsrStartupEngine.QWEN3_AUDIOCPP)

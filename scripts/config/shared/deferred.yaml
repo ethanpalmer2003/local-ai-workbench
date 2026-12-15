@@ -47,10 +47,10 @@
   reason: OpenChamber through the OpenCode adapter is this host's harness, so the other policy adapters, the dsh overlay copy and their notes stay in place without updates
   revisit: another agent harness becomes the daily one
   source: harness/README.md
-- thing: ASR test execution, Handy and Kobold coverage
+- thing: ASR test execution and Kobold coverage
   kind: work
   cause: unplanned
-  reason: Handy has no validated microphone and no multilingual corpus is configured, so these checks wait for an instruction
+  reason: no multilingual corpus is configured, so these checks wait for an instruction
   revisit: an explicit instruction
   source: scripts/tests/cases/asr/README.md
 - thing: gaiacpp agent harness

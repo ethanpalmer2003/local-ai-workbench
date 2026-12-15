@@ -169,7 +169,7 @@ class PlatformDerivationTests(unittest.TestCase):
             "assert not by_name['audiocpp/vulkan'].in_use\n"
             "assert 'Windows' in by_name['audiocpp/vulkan'].deferred_reason\n"
             "assert not by_name['audiocpp/additions/espeak-ng'].in_use\n"
-            "assert not by_name['asr/handy/installer'].in_use\n"
+            "assert matches('asr/speechcpp/vulkan', 'speech-0.9.0-linux-x64-vulkan.zip')\n"
             "comfy = next(tool for tool in TOOLS if tool.exe == 'comfyui-rocm-updater.bat')\n"
             "assert not comfy.in_use\n"
             "print('ok')\n",

@@ -8,24 +8,30 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as models
 from scripts.launchers.asr import selector
 
+LABELS = {
+    profile_cfg.AsrStartupEngine.COHERE: ("AudioCpp", "Cohere Transcribe 2.0"),
+    profile_cfg.AsrStartupEngine.AUDIOCPP: ("AudioCpp", "Nemotron 3.5 Streaming 0.6B"),
+    profile_cfg.AsrStartupEngine.NEMO: ("NeMo-Speech.cpp", "Nemotron 3.5 Streaming 0.6B"),
+    profile_cfg.AsrStartupEngine.PARAKEET_STREAM: ("parakeet.cpp (CPU streaming)", "Nemotron 3.5 Streaming 0.6B"),
+    profile_cfg.AsrStartupEngine.PARAKEET_V3: ("parakeet.cpp (Vulkan)", "Parakeet TDT v3 0.6B"),
+    profile_cfg.AsrStartupEngine.SPEECHCPP: ("speech.cpp", "Qwen3-ASR 0.6B"),
+    profile_cfg.AsrStartupEngine.WHISPER_VULKAN: ("whisper.cpp", "Whisper large-v3-turbo Q5"),
+    profile_cfg.AsrStartupEngine.QWEN3_ASR: ("llama.cpp", "Qwen3-ASR 1.7B"),
+    profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: ("AudioCpp", "Qwen3-ASR 1.7B"),
+    profile_cfg.AsrStartupEngine.GEMMA_AUDIO: ("llama.cpp", "Gemma 4 E4B audio"),
+}
+
+
+def definitions() -> list[dict[str, str]]:
+    return [
+        {"id": engine.value, "framework": framework, "label": label} for engine, (framework, label) in LABELS.items()
+    ]
+
 
 def asr_models() -> list[dict[str, Any]]:
 
     rows = []
-    labels = {
-        profile_cfg.AsrStartupEngine.COHERE: ("AudioCpp", "Cohere Transcribe 2.0"),
-        profile_cfg.AsrStartupEngine.GRANITE: ("llama.cpp", "Granite Speech 5.0 2B"),
-        profile_cfg.AsrStartupEngine.AUDIOCPP: ("AudioCpp", "Nemotron 3.5 Streaming 0.6B"),
-        profile_cfg.AsrStartupEngine.NEMO: ("NeMo-Speech.cpp", "Nemotron 3.5 Streaming 0.6B"),
-        profile_cfg.AsrStartupEngine.PARAKEET_STREAM: ("parakeet.cpp (CPU streaming)", "Nemotron 3.5 Streaming 0.6B"),
-        profile_cfg.AsrStartupEngine.PARAKEET_V3: ("parakeet.cpp (Vulkan)", "Parakeet TDT v3 0.6B"),
-        profile_cfg.AsrStartupEngine.SPEECHCPP: ("speech.cpp", "Qwen3-ASR 0.6B"),
-        profile_cfg.AsrStartupEngine.WHISPER_VULKAN: ("whisper.cpp", "Whisper large-v3-turbo Q5"),
-        profile_cfg.AsrStartupEngine.QWEN3_ASR: ("llama.cpp", "Qwen3-ASR 1.7B"),
-        profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: ("AudioCpp", "Qwen3-ASR 1.7B"),
-        profile_cfg.AsrStartupEngine.GEMMA_AUDIO: ("llama.cpp", "Gemma 4 E4B audio"),
-    }
-    for engine, (framework, label) in labels.items():
+    for engine, (framework, label) in LABELS.items():
         path = selector.model(engine)
         key = next((model.label for model in models.MODELS if model.path == path), None)
         command = selector.backend(engine).command()

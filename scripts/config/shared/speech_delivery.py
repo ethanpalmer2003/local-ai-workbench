@@ -16,14 +16,7 @@ from scripts.config import project_config as project_cfg
 
 MODES = ("streaming", "chunked", "whole")
 ASR_STREAMING = ("audiocpp-nemotron", "audiocpp-qwen3", "nemo-speechcpp", "parakeetcpp-nemotron-streaming")
-ASR_CHUNKED = (
-    *ASR_STREAMING,
-    "speechcpp",
-    "whispercpp-vulkan-fa",
-    "parakeetcpp-v3",
-    "audiocpp-cohere2",
-    "llamacpp-granite-5-2b",
-)
+ASR_CHUNKED = (*ASR_STREAMING, "speechcpp", "whispercpp-vulkan-fa", "parakeetcpp-v3", "audiocpp-cohere2")
 _LOCK = threading.RLock()
 
 

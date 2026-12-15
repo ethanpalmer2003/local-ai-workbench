@@ -13,7 +13,7 @@ bat/models/check_installed_models.bat
 
 - Review the plan before updates/downloads. `in_use` controls restore coverage, not launcher model choice. Disabled/manual entries remain separate.
 - Framework updater covers its catalog only. Native desktop apps, optional services, custom ComfyUI nodes and personal settings may require manual installation.
-- ASR: current Whisper Vulkan needs Visual Studio C++ Build Tools/CMake/Ninja/Vulkan SDK for explicit rebuild. Parakeet has CPU/Vulkan prebuilts. Handy has a portable installer.
+- ASR: current Whisper Vulkan needs Visual Studio C++ Build Tools/CMake/Ninja/Vulkan SDK for explicit rebuild. Parakeet has CPU/Vulkan prebuilts.
 - External AudioCpp speech needs the separate eSpeak DLL/data under `audiocpp/additions/espeak-ng`. Native model formats differ between AudioCpp and Kobold.
 - ComfyUI uses mapped typed model folders and the config/workflow sync kept here. Strata keeps native registered paths and model/pack layout.
 - Personal inputs live in the untracked local overlay ([layout](../scripts/config/notes/INPUTS.md)): clips, transcripts, cards and extra model entries. Downloads do not restore them, and custom voice variants cannot be recreated.

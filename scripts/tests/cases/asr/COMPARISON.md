@@ -2,7 +2,7 @@
 
 High-ranking group: [selection](../../../config/asr/leaderboard_group.json).
 Use `--group leaderboard-high-ranking --resources --language en --run --repeats 3 --clips 2`
-with the resident runner. All five candidates remain visible, including missing
+with the resident runner. All four candidates remain visible, including missing
 assets/runtime failures. Isolated resources do not establish LLM/TTS coexistence
 capacity. Publisher RTFx remains separate from local speed.
 
@@ -20,11 +20,10 @@ unknown. No estimated loading cost is subtracted.
 python -m scripts.benchmarks.asr.coverage
 ```
 
-Preview does not start native code. Default is every configured resident profile: AudioCpp Cohere, NeMo, Ming and Qwen3-ASR
-speech.cpp. Parakeet CPU/Vulkan, v3 and Nemotron streaming. Whisper Vulkan and embedded Kobold Whisper
-llama.cpp Qwen, Gemma and Granite. Qwen3-ASR is measured once per framework, and llama.cpp keeps serving it. Cohere and Granite have brief saved checks
-on two synthetic English clips, three repeats each. This does not establish multilingual/noisy quality.
-The original Parakeet CPU/Vulkan profiles use English 110M.
+Preview does not start native code. The default engine set is every configured resident profile in the
+[generated engine inventory](../../../launchers/asr/GENERATED-ASR-ENGINES.md#coverage-and-capabilities).
+Qwen3-ASR is measured once per framework, and llama.cpp keeps serving it. Cohere has a saved check on two
+synthetic English clips, three repeats each. This does not establish multilingual/noisy quality.
 `--engines` selects a subset `--budget` bounds the whole inference sequence.
 The default corpus is saved synthetic English Kokoro audio from the retained comparison runs the Kokoro TTS arm produced before it was parked. `--corpus` accepts the
 shared JSON manifest. Inputs are prepared before timing. Response transfer and JSON
@@ -34,16 +33,12 @@ summaries. Missing assets/failures remain visible. Servers are task-owned and
 occupied ports are refused.
 
 The [coverage ledger](../../../benchmarks/asr/coverage.py) explicitly lists every current ASR option,
-including missing resident adapters, manual Handy dictation, disabled legacy Whisper,
-and any unsupported alternatives. New file profiles automatically appear as unreviewed.
-Do not interpret a coverage entry as a completed test. Real microphone pacing,
+including missing resident adapters and unsupported alternatives. New file profiles automatically
+appear as unreviewed. Do not interpret a coverage entry as a completed test. Real microphone pacing,
 first-partial latency and multilingual/noisy accuracy remain separate checks.
 
-[Whisper/Kobold](../../../benchmarks/asr/whisper_embedded_compare.py) and
-[Gemma audio](../../../benchmarks/asr/gemma_audio_compare.py) now record the same lifecycle, but retain
-their existing orchestration and decoder controls. They have not been rerun after
-migration. Handy requires manual evaluation. Kobold Gemma uses the separate migrated runner. This is not
-a complete quality or speed ranking.
+[Gemma audio](../../../benchmarks/asr/gemma_audio_compare.py) uses the same lifecycle with the llama.cpp
+runtime. This is not a complete quality or speed ranking.
 
 The old cold CLI runner and leaderboard were archived under `<repo>/trash/benchmark-cleanup-2026-10-28/`. Functional transcript parsing remains in `file_diagnostic.py`.
 Its process-inclusive results are [historical evidence](../../../../notes/asr/ASR-COMPARISON.md),
