@@ -214,6 +214,37 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
         self.assertIsNotNone(runtime.image_url())
 
+    def test_stage_modes_control_demand_loaded_and_disabled(self):
+        from scripts.launchers.asr.shared import stages as speech_stages
+        from scripts.launchers.shared.services import service_lifecycle as owner
+        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+
+        process = running_process(pid=321)
+        manager = ServiceLifecycle({"chat": Service(Mock(return_value=process))}, {"llm": "chat"})
+        runtime = SimpleNamespace(
+            lifecycle=manager,
+            controls=SimpleNamespace(engine="engine"),
+            load=lambda stage: manager.ensure(stage),
+            snapshot=manager.snapshot,
+        )
+        sessions = Mock()
+        with patch.object(owner, "stop_owned"):
+            speech_stages.change(runtime, {"stage": "llm", "action": "disabled"}, sessions)
+            self.assertEqual(manager.modes["llm"], "disabled")
+            with self.assertRaisesRegex(RuntimeError, "LLM is disabled"):
+                manager.ensure("llm")
+            speech_stages.change(runtime, {"stage": "llm", "action": "loaded"}, sessions)
+            self.assertEqual(manager.modes["llm"], "loaded")
+            self.assertEqual(manager.states["llm"], "loaded")
+            speech_stages.change(runtime, {"stage": "llm", "action": "on_demand"}, sessions)
+            self.assertEqual(manager.modes["llm"], "on_demand")
+            self.assertEqual(manager.states["llm"], "unloaded")
+            with manager.use("llm"):
+                pass
+            self.assertEqual(manager.modes["llm"], "on_demand")
+            self.assertEqual(manager.states["llm"], "loaded")
+            manager.close()
+
     def test_http_entry_runs_lifecycle_before_forwarding_a_cold_request(self):
         from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle

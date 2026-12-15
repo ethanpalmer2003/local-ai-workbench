@@ -4,85 +4,71 @@ import { el, modelText } from './components.js';
 let panel, body, backdrop, toggle, opened = false;
 let actionBusy = false;
 let stageBusy = false;
-let stageButtons = [];
+let stageSelects = [];
 let lastLifecycle = null;
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
-const LOADED_STATES = new Set(['loaded', 'external', 'shared resident']);
 
-function imageEnabled() {
+function syncImageAvailability(lifecycle) {
+  const value = (lifecycle?.stages?.image?.mode || 'on_demand') === 'disabled' ? '0' : '1';
   try {
-    return localStorage.getItem(IMAGE_KEY) !== '0';
+    if (localStorage.getItem(IMAGE_KEY) !== value) localStorage.setItem(IMAGE_KEY, value);
   } catch {
-    return true;
+    // Storage unavailable: the backend still blocks disabled image requests.
   }
 }
 
-function syncImageToggle() {
-  const button = document.getElementById('image-generation-toggle');
-  if (button) button.setAttribute('aria-pressed', String(imageEnabled()));
-}
-
-function syncStageButtons(lifecycle) {
+function syncStageModes(lifecycle) {
   if (lifecycle) lastLifecycle = lifecycle;
-  for (const button of stageButtons) {
-    const state = lastLifecycle?.stages?.[button.dataset.stage]?.state || 'unknown';
-    button.setAttribute('aria-pressed', String(LOADED_STATES.has(state)));
-    button.dataset.state = state;
-    button.disabled = stageBusy || actionBusy || state === 'loading';
+  for (const select of stageSelects) {
+    const info = lastLifecycle?.stages?.[select.dataset.stage];
+    if (!info) {
+      select.disabled = true;
+      continue;
+    }
+    select.value = info.mode || 'on_demand';
+    select.disabled = stageBusy || actionBusy || info.state === 'loading';
   }
+  syncImageAvailability(lastLifecycle);
 }
 
-async function refreshStageSwitches() {
+async function refreshStageModes() {
   if (stageBusy) return;
   try {
-    syncStageButtons(await api.speechLifecycle());
+    syncStageModes(await api.speechLifecycle());
   } catch {
-    // Leave the last known switch state when lifecycle status is unavailable.
+    // Leave the last known stage modes when lifecycle status is unavailable.
   }
 }
 
-async function toggleStage(button) {
+async function changeStageMode(select) {
   if (stageBusy || actionBusy) return;
-  const stage = button.dataset.stage;
-  const unload = LOADED_STATES.has(button.dataset.state);
+  const stage = select.dataset.stage;
+  const mode = select.value;
   stageBusy = true;
-  syncStageButtons();
+  syncStageModes();
   try {
-    await api.speechStage(stage, unload ? 'unload' : 'load');
+    await api.speechStage(stage, mode);
   } catch (error) {
-    button.title = error instanceof Error ? error.message : String(error);
+    select.title = error instanceof Error ? error.message : String(error);
   } finally {
     stageBusy = false;
-    await refreshStageSwitches();
+    await refreshStageModes();
     if (opened) void load();
   }
 }
 
 function initStageSwitches() {
-  stageButtons = [...document.querySelectorAll('.stage-toggle[data-stage]')];
-  for (const button of stageButtons) button.addEventListener('click', () => void toggleStage(button));
-  const image = document.getElementById('image-generation-toggle');
-  if (image) {
-    syncImageToggle();
-    image.addEventListener('click', () => {
-      const enabled = !imageEnabled();
-      try {
-        localStorage.setItem(IMAGE_KEY, enabled ? '1' : '0');
-      } catch {
-        // Storage unavailable: keep the visual toggle only.
-      }
-      syncImageToggle();
-    });
-  }
-  void refreshStageSwitches();
-  setInterval(() => void refreshStageSwitches(), 5000);
+  stageSelects = [...document.querySelectorAll('.stage-mode[data-stage]')];
+  for (const select of stageSelects) select.addEventListener('change', () => void changeStageMode(select));
+  void refreshStageModes();
+  setInterval(() => void refreshStageModes(), 5000);
 }
 
 function setActionBusy(busy) {
   actionBusy = busy;
   for (const button of body.querySelectorAll('button')) button.disabled = busy;
-  syncStageButtons();
+  syncStageModes();
 }
 
 async function runAction(action) {
@@ -179,25 +165,17 @@ async function load() {
       api.services(),
       api.ui(),
     ]);
-    syncStageButtons(lifecycle);
-    renderSettings(catalog, lifecycle, services, ui);
+    syncStageModes(lifecycle);
+    renderSettings(catalog, services, ui);
   } catch (error) {
     showError(error);
   }
-}
-
-function stageState(lifecycle, stage) {
-  return lifecycle.stages?.[stage]?.state || 'unknown';
 }
 
 function serviceState(services, serviceId) {
   const row = (services || []).find((service) => service.id === serviceId);
   if (!row) return 'unknown';
   return row.ready ? 'ready' : row.listening ? 'listening' : 'down';
-}
-
-function stageAction(stage, action) {
-  return runAction(() => api.speechStage(stage, action));
 }
 
 function combinationAction(name) {
@@ -208,24 +186,17 @@ function serviceAction(serviceId, action) {
   return runAction(() => api.action(serviceId, action));
 }
 
-function stageSection({ title, state, control, buttons }) {
+function stageSection({ title, state = '', control, buttons = [] }) {
   return el(
     'section',
     { class: 'settings-stage' },
-    el('div', { class: 'stage-head' }, el('h3', { text: title }), el('span', { class: 'muted', text: state })),
+    el('div', { class: 'stage-head' }, el('h3', { text: title }), ...(state ? [el('span', { class: 'muted', text: state })] : [])),
     control,
-    el('div', { class: 'stage-buttons' }, ...buttons),
+    ...(buttons.length ? [el('div', { class: 'stage-buttons' }, ...buttons)] : []),
   );
 }
 
-function loadButtons(stage, loadLabel = 'Load', unloadLabel = 'Unload') {
-  return [
-    el('button', { type: 'button', text: loadLabel, onclick: () => void stageAction(stage, 'load') }),
-    el('button', { type: 'button', text: unloadLabel, onclick: () => void stageAction(stage, 'unload') }),
-  ];
-}
-
-function renderSettings(catalog, lifecycle, services, ui) {
+function renderSettings(catalog, services, ui) {
   const selected = catalog.selected || {};
   const sections = [];
   const selectStages = [];
@@ -236,22 +207,13 @@ function renderSettings(catalog, lifecycle, services, ui) {
       if (!rows?.length) continue;
       const select = el('select', { id: `wb-${stage.id}-model` });
       for (const row of rows) select.append(option(row, selected[stage.id]));
-      sections.push(
-        stageSection({
-          title: stage.title,
-          state: stageState(lifecycle, stage.id),
-          control: el('label', { text: 'Model' }, select),
-          buttons: loadButtons(stage.id),
-        }),
-      );
+      sections.push(stageSection({ title: stage.title, control: el('label', { text: 'Model' }, select) }));
       selectStages.push(stage.id);
     } else {
       sections.push(
         stageSection({
           title: stage.title,
-          state: stageState(lifecycle, stage.id),
           control: el('p', { class: 'muted', text: modelText(stage.model, stage.framework) }),
-          buttons: loadButtons(stage.id),
         }),
       );
     }

@@ -11,7 +11,9 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   the registered weights. Conversions remain separate files.
 - LLM and TTS choices retain their registered model identities.
 - Breeze TTS 2 has two selectable rows over the same weights: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction.
-- Opening the page starts only the gateway. Requests start required services
+- Opening the page starts only the gateway. Each stage header select is Disabled,
+  Loaded, or On demand. Disabled unloads and refuses requests. Loaded preloads and
+  stays resident. On demand loads on first request. Requests start required services
   typed messages skip ASR. Load all active preloads enabled stages. Send and
   Listen apply pending choices for enabled stages first. Changes stop
   capture and unload the previous owned setup. Conversation history stays.

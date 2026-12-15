@@ -15,10 +15,11 @@
   <div class="topbar-actions">
     <span id="connection" class="badge" data-tone="neutral">connecting</span>
     <div id="stage-switches" class="stage-switches" role="group" aria-label="Speech stages">
-      <button type="button" class="stage-toggle" data-stage="asr" aria-pressed="false">ASR</button>
-      <button type="button" class="stage-toggle" data-stage="tts" aria-pressed="false">TTS</button>
-      <button type="button" class="stage-toggle" data-stage="llm" aria-pressed="false">LLM</button>
-      <button type="button" id="image-generation-toggle" class="stage-toggle" aria-pressed="true">Image</button>
+      <label class="stage-select">ASR<select class="stage-mode" data-stage="asr" aria-label="ASR mode" disabled><option value="disabled">Disabled</option><option value="loaded">Loaded</option><option value="on_demand" selected>On demand</option></select></label>
+      <label class="stage-select">TTS<select class="stage-mode" data-stage="tts" aria-label="TTS mode" disabled><option value="disabled">Disabled</option><option value="loaded">Loaded</option><option value="on_demand" selected>On demand</option></select></label>
+      <label class="stage-select">LLM<select class="stage-mode" data-stage="llm" aria-label="LLM mode" disabled><option value="disabled">Disabled</option><option value="loaded">Loaded</option><option value="on_demand" selected>On demand</option></select></label>
+      <label class="stage-select">Image<select class="stage-mode" data-stage="image" aria-label="Image mode" disabled><option value="disabled">Disabled</option><option value="loaded">Loaded</option><option value="on_demand" selected>On demand</option></select></label>
+      <label class="stage-select">Video<select class="stage-mode" data-stage="video" aria-label="Video mode" disabled><option value="disabled">Disabled</option><option value="loaded">Loaded</option><option value="on_demand" selected>On demand</option></select></label>
     </div>
     <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
     <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings-panel">Model</button>

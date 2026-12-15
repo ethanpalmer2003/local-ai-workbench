@@ -73,31 +73,55 @@ def _available(runtime, stages):
     return stages
 
 
+def _set_mode(runtime, stage, mode):
+    modes = getattr(getattr(runtime, "lifecycle", None), "modes", None)
+    if isinstance(modes, dict):
+        modes[stage] = mode
+
+
 def change(runtime, body, sessions):
-    """Apply one load/unload action to a stage or all stages, then answer the lifecycle snapshot."""
+    """Apply one stage mode or load/unload action, then answer the lifecycle snapshot."""
     stage, action = body.get("stage"), body.get("action")
-    if stage not in (*STAGES, "all") or action not in ("load", "unload"):
-        raise ValueError("Choose an ASR, TTS, LLM, image or video stage and load/unload action")
-    stages = ("asr", "tts", "llm", "image") if stage == "all" else (stage,)
+    if stage not in (*STAGES, "all") or action not in ("load", "unload", "disabled", "loaded", "on_demand"):
+        raise ValueError("Choose an ASR, TTS, LLM, image or video stage and disabled, loaded or on demand mode")
+    stages = STAGES if stage == "all" else (stage,)
     stages = _available(runtime, stages)
-    if action == "unload" and stage in ("asr", "all"):
+    mode = {
+        "load": "loaded",
+        "loaded": "loaded",
+        "on_demand": "on_demand",
+        "disabled": "disabled",
+        "unload": "on_demand",
+    }[action]
+    releasing = action in ("unload", "on_demand", "disabled")
+    if releasing and stage in ("asr", "all"):
         sessions.reset(runtime.controls.engine)
     for selected in stages:
-        if action == "load":
+        _set_mode(runtime, selected, mode)
+        if action in ("load", "loaded"):
             runtime.load(selected)
         else:
-            runtime.lifecycle.release(selected)
+            states = getattr(getattr(runtime, "lifecycle", None), "states", None)
+            state = states.get(selected) if isinstance(states, dict) else None
+            if state != "external":
+                runtime.lifecycle.release(selected)
     return runtime.snapshot()
 
 
 def apply_combination(runtime, name, sessions):
     """Load the combination's listed stages now, leave its on-demand stages for first use."""
-    desired, _demand, _picks = _parse_combination(name)
+    desired, demand, _picks = _parse_combination(name)
     desired = set(desired)
+    demand = set(demand)
     available = set(_available(runtime, STAGES))
     unload = [stage for stage in STAGES if stage in available and stage not in desired]
     if "asr" in unload:
         sessions.reset(runtime.controls.engine)
+    for stage in STAGES:
+        if stage not in available:
+            continue
+        selected_mode = "loaded" if stage in desired else "on_demand" if stage in demand else "disabled"
+        _set_mode(runtime, stage, selected_mode)
     for stage in unload:
         runtime.lifecycle.release(stage)
     for stage in STAGES:

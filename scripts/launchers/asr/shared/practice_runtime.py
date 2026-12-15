@@ -198,6 +198,7 @@ class PracticeRuntime:
             with self.lifecycle.lock:
                 if self.lifecycle.active:
                     raise RuntimeError("Wait for model requests before switching")
+                modes = dict(self.lifecycle.modes)
                 before_change()
                 self.lifecycle.close()
                 self.controls.engine = profile_cfg.AsrStartupEngine(selected["asr"])
@@ -205,6 +206,9 @@ class PracticeRuntime:
                 self.controls.llm = selected.get("llm", self.controls.llm)
                 practice_models.active_tts_id = self.controls.tts
                 self.lifecycle = self.build()
+                for stage, mode in modes.items():
+                    if stage in self.lifecycle.modes:
+                        self.lifecycle.modes[stage] = "on_demand" if mode == "loaded" else mode
                 self.controls.error = None
                 self.persist()
         finally:

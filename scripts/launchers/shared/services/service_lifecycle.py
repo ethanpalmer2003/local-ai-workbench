@@ -34,6 +34,7 @@ class ServiceLifecycle:
         self.events: list[dict[str, Any]] = []
         self.active = 0
         self.states = dict.fromkeys(groups, "unloaded")
+        self.modes = dict.fromkeys(groups, "on_demand")
 
     def event(self, stage: str, phase: str, started: float, **fields):
         service = self.services[self.groups[stage]]
@@ -54,6 +55,8 @@ class ServiceLifecycle:
 
     def ensure(self, stage: str):
         with self.lock:
+            if self.modes.get(stage, "on_demand") == "disabled":
+                raise RuntimeError(f"{stage.upper()} is disabled")
             service = self.services[self.groups[stage]]
             if service.process is not None and service.process.poll() is not None:
                 service.process = None
@@ -129,6 +132,7 @@ class ServiceLifecycle:
                 "stages": {
                     stage: {
                         "state": state,
+                        "mode": self.modes.get(stage, "on_demand"),
                         "group": self.groups[stage],
                         "pid": getattr(self.services[self.groups[stage]].process, "pid", None),
                         "owned": not self.services[self.groups[stage]].external,
