@@ -102,7 +102,7 @@ class FullRun:
     fingerprints: dict[str, str] = field(default_factory=dict)
 
 
-def signature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+def _signature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
     """The call shape a reader needs, without the body: arguments, return annotation and span."""
     arguments = [ast.unparse(argument) for argument in node.args.args]
     returns = ast.unparse(node.returns) if node.returns else "-"
@@ -112,18 +112,18 @@ def signature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
 BROAD_NAMES = frozenset({"Exception", "BaseException"})
 
 
-def broad_kind(kind: ast.expr | None) -> bool:
+def _broad_kind(kind: ast.expr | None) -> bool:
     """Whether a caught type set includes everything: bare, `Exception`, or a tuple holding one."""
     if kind is None:
         return True
     if isinstance(kind, ast.Name):
         return kind.id in BROAD_NAMES
     if isinstance(kind, ast.Tuple):
-        return any(broad_kind(element) for element in kind.elts)
+        return any(_broad_kind(element) for element in kind.elts)
     return False
 
 
-def silent_except(node: ast.ExceptHandler) -> bool:
+def _silent_except(node: ast.ExceptHandler) -> bool:
     """Whether a handler does nothing at all, which is where a real failure disappears.
 
     identity, not equality: `0 == False` would make a real return value look like a swallow
@@ -142,10 +142,10 @@ def silent_except(node: ast.ExceptHandler) -> bool:
 
 def broad_except(node: ast.ExceptHandler) -> bool:
     """Whether a handler catches everything, bare or as `Exception`, rather than what it expects."""
-    return broad_kind(node.type)
+    return _broad_kind(node.type)
 
 
-def suppress_call(item: ast.withitem) -> ast.Call | None:
+def _suppress_call(item: ast.withitem) -> ast.Call | None:
     """The `suppress(...)` call a `with` item makes, bare or through `contextlib`."""
     expression = item.context_expr
     if not isinstance(expression, ast.Call):
@@ -163,7 +163,7 @@ def suppress_call(item: ast.withitem) -> ast.Call | None:
     return None
 
 
-def suppression_sites(tree: ast.AST) -> list[tuple[int, bool]]:
+def _suppression_sites(tree: ast.AST) -> list[tuple[int, bool]]:
     """Every `with suppress(...)` block: its line and whether it swallows everything.
 
     `contextlib.suppress` is a silent handler spelled another way, so a file that uses it must weigh the
@@ -174,13 +174,13 @@ def suppression_sites(tree: ast.AST) -> list[tuple[int, bool]]:
         if not isinstance(node, ast.With | ast.AsyncWith):
             continue
         for item in node.items:
-            call = suppress_call(item)
+            call = _suppress_call(item)
             if call is not None and call.args:
-                sites.append((node.lineno, broad_kind(call.args[0])))
+                sites.append((node.lineno, _broad_kind(call.args[0])))
     return sites
 
 
-def file_record(path: Path, workspace: Path) -> FileRecord:
+def _file_record(path: Path, workspace: Path) -> FileRecord:
     """Everything the bundle says about one module, from a single parse."""
     source = path.read_text(encoding="utf-8-sig", errors="replace")
     tree = ast.parse(source)
@@ -193,19 +193,19 @@ def file_record(path: Path, workspace: Path) -> FileRecord:
                 "name": node.name,
                 "line": node.lineno,
                 "span": (node.end_lineno or node.lineno) - node.lineno + 1,
-                "signature": signature(node),
+                "signature": _signature(node),
                 "documented": bool(ast.get_docstring(node)),
             }
         )
     handlers = [node for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler)]
-    suppressed = suppression_sites(tree)
+    suppressed = _suppression_sites(tree)
     return {
         "path": path.relative_to(workspace).as_posix(),
         "lines": len(source.splitlines()),
         "functions": functions,
         "classes": [node.name for node in tree.body if isinstance(node, ast.ClassDef)],
         "silent_excepts": sorted(
-            [node.lineno for node in handlers if silent_except(node)] + [line for line, _ in suppressed]
+            [node.lineno for node in handlers if _silent_except(node)] + [line for line, _ in suppressed]
         ),
         "broad_excepts": sorted(
             [node.lineno for node in handlers if broad_except(node)] + [line for line, broad in suppressed if broad]
@@ -214,7 +214,7 @@ def file_record(path: Path, workspace: Path) -> FileRecord:
     }
 
 
-def weight(record: FileRecord) -> int:
+def _weight(record: FileRecord) -> int:
     """How much a file asks of a reader: a silent handler and a long function cost the most."""
     long_functions = sum(1 for item in record["functions"] if int(item["span"]) > LONG_FUNCTION)
     return (
@@ -225,30 +225,30 @@ def weight(record: FileRecord) -> int:
     )
 
 
-def index(workspace: Path, scope: Path | None = None) -> list[FileRecord]:
+def _index(workspace: Path, scope: Path | None = None) -> list[FileRecord]:
     """One record per maintained Python file under `scope` (a subtree of `scripts`), heaviest first."""
     records = []
     for path in maintained_python(scope or workspace / "scripts"):
         try:
-            records.append(file_record(path, workspace))
+            records.append(_file_record(path, workspace))
         except (OSError, SyntaxError):
             continue
-    return sorted(records, key=lambda record: (-weight(record), -int(record["lines"])))
+    return sorted(records, key=lambda record: (-_weight(record), -int(record["lines"])))
 
 
-def area(record: FileRecord) -> str:
+def _area(record: FileRecord) -> str:
     """The folder a file reports under, so a reader sees where the weight sits before the files."""
     parts = Path(record["path"]).parts
     return "/".join(parts[:3]) if len(parts) > 3 else "/".join(parts[:-1])
 
 
-def areas(records: list[FileRecord], shown: int = 8) -> list[tuple[str, int, int]]:
+def _areas(records: list[FileRecord], shown: int = 8) -> list[tuple[str, int, int]]:
     """(area, files, weight) for the heaviest folders, so one crowded area is visible as one line."""
     totals: dict[str, list[int]] = {}
     for record in records:
-        bucket = totals.setdefault(area(record), [0, 0])
+        bucket = totals.setdefault(_area(record), [0, 0])
         bucket[0] += 1
-        bucket[1] += weight(record)
+        bucket[1] += _weight(record)
     ordered = sorted(totals.items(), key=lambda item: (-item[1][1], item[0]))
     return [(name, counts[0], counts[1]) for name, counts in ordered[:shown]]
 
@@ -268,7 +268,7 @@ def _similarity_findings(raw: object) -> list[SimilarityFinding]:
     return findings
 
 
-def similarity_evidence(limit: int = 10, root: Path | None = None) -> SimilarityEvidence | None:
+def _similarity_evidence(limit: int = 10, root: Path | None = None) -> SimilarityEvidence | None:
     """What the newest code-similarity run still describes, or None when no run wrote a report.
 
     The check needs the embedding model, so this reads whatever the last opt-in run wrote and starts
@@ -286,11 +286,11 @@ def similarity_evidence(limit: int = 10, root: Path | None = None) -> Similarity
         if not isinstance(payload, dict):
             continue
         findings = _similarity_findings(payload.get("findings"))
-        live = [row for row in findings if pair_exists(row["a"], directory) and pair_exists(row["b"], directory)]
+        live = [row for row in findings if _pair_exists(row["a"], directory) and _pair_exists(row["b"], directory)]
         return SimilarityEvidence(
             created=str(payload.get("created") or "unknown"),
             threshold=float(payload.get("threshold") or 0.0),
-            changed=changed_since_report(payload.get("sources")),
+            changed=_changed_since_report(payload.get("sources")),
             findings=live[:limit],
             dropped=len(findings) - len(live),
         )
@@ -298,7 +298,7 @@ def similarity_evidence(limit: int = 10, root: Path | None = None) -> Similarity
 
 
 @cache
-def symbols(path: Path) -> frozenset[str]:
+def _symbols(path: Path) -> frozenset[str]:
     """Every function and class name one file holds, at any depth, so a named symbol can be looked up."""
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
@@ -309,7 +309,7 @@ def symbols(path: Path) -> frozenset[str]:
     )
 
 
-def pair_exists(label: str, root: Path) -> bool:
+def _pair_exists(label: str, root: Path) -> bool:
     """Whether the tree still has the file a pair names, and the symbol when the label names one.
 
     a code pair names the line as `name:line`, so a same-named method still resolves to its name
@@ -319,10 +319,10 @@ def pair_exists(label: str, root: Path) -> bool:
     path = root / relative
     if not path.is_file():
         return False
-    return not symbol or symbol in symbols(path)
+    return not symbol or symbol in _symbols(path)
 
 
-def changed_since_report(recorded: object) -> int:
+def _changed_since_report(recorded: object) -> int:
     """How many of the files that report recorded have changed since it ran.
 
     The report's own `changed_since_last` counts what moved before that run, so reading it would describe
@@ -335,7 +335,7 @@ def changed_since_report(recorded: object) -> int:
     return sum(1 for relative, digest in recorded.items() if current.get(relative) != digest)
 
 
-def stale_note(evidence: SimilarityEvidence) -> str | None:
+def _stale_note(evidence: SimilarityEvidence) -> str | None:
     """Why a similarity screen no longer describes the tree, or None when it still does.
 
     A reader judges what the report shows, so a screen older than the working tree answers the wrong
@@ -365,7 +365,7 @@ def stale_note(evidence: SimilarityEvidence) -> str | None:
     return None
 
 
-def review_request(records: list[FileRecord], ranked: int = 12) -> list[str]:
+def _review_request(records: list[FileRecord], ranked: int = 12) -> list[str]:
     """The instruction a heavier model is given: review for quality, and do not do these things."""
     lines = [
         "# Review request",
@@ -422,7 +422,7 @@ def review_request(records: list[FileRecord], ranked: int = 12) -> list[str]:
     return lines
 
 
-def last_full_run(directory: Path | None = None) -> FullRun | None:
+def _last_full_run(directory: Path | None = None) -> FullRun | None:
     """The newest recorded validation run, or None when none left a summary behind.
 
     The logs hold each child's output but not its verdict, so the runner writes one summary beside them
@@ -450,7 +450,7 @@ def last_full_run(directory: Path | None = None) -> FullRun | None:
     return None
 
 
-def full_run_issues(run: FullRun | None, current: dict[str, str] | None = None) -> list[str]:
+def _full_run_issues(run: FullRun | None, current: dict[str, str] | None = None) -> list[str]:
     """Why this bundle may not be handed off yet: no run, a failed stage, or a stage whose inputs moved.
 
     Comparison is by content, not by clock: a stage whose recorded fingerprint still matches what it reads is
@@ -478,7 +478,7 @@ def full_run_issues(run: FullRun | None, current: dict[str, str] | None = None) 
     return []
 
 
-def full_run_report(run: FullRun | None) -> list[str]:
+def _full_run_report(run: FullRun | None) -> list[str]:
     """The block at the top of the brief: when the full test ran and what every stage returned."""
     lines = ["## The full test behind this bundle", ""]
     if run is None:
@@ -500,7 +500,7 @@ def full_run_report(run: FullRun | None) -> list[str]:
     return lines
 
 
-def brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
+def _brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
     """The markdown a heavier model reads first, and the only thing it needs before opening files."""
     total_functions = sum(len(record["functions"]) for record in records)
     silent = sum(len(record["silent_excepts"]) for record in records)
@@ -512,7 +512,7 @@ def brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
         "Read this, then the files under **Where to look first**. The rest of the repository does not have to",
         "be read to judge them: the mechanical findings are already the gate's job, and this bundle omits them.",
         "",
-        *full_run_report(last_full_run()),
+        *_full_run_report(_last_full_run()),
         "",
         "## What this is",
         "",
@@ -543,7 +543,7 @@ def brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
         "| Area | Files | Weight |",
         "| --- | ---: | ---: |",
     ]
-    lines.extend(f"| {name} | {files} | {total} |" for name, files, total in areas(records))
+    lines.extend(f"| {name} | {files} | {total} |" for name, files, total in _areas(records))
     lines.extend(
         (
             "",
@@ -561,7 +561,7 @@ def brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
             f"| {record['path']} | {record['lines']} | {len(record['functions'])} | "
             f"{len(record['silent_excepts'])} | {len(record['broad_excepts'])} | {long_functions} |"
         )
-    lines.extend(evidence_report())
+    lines.extend(_evidence_report())
     lines.extend(
         (
             "",
@@ -577,7 +577,7 @@ def brief(records: list[FileRecord], ranked: int = 12) -> list[str]:
     return lines
 
 
-def evidence_report(root: Path | None = None) -> list[str]:
+def _evidence_report(root: Path | None = None) -> list[str]:
     """What the opt-in checks already found, read from their last run rather than re-run here."""
     lines = [
         "",
@@ -586,7 +586,7 @@ def evidence_report(root: Path | None = None) -> list[str]:
         "Semantic code pairs from the last `--code` similarity run:",
         "",
     ]
-    evidence = similarity_evidence(root=root)
+    evidence = _similarity_evidence(root=root)
     if evidence is None:
         lines.append(
             "None available. That check needs the embedding model, so it is opt-in: "
@@ -599,7 +599,7 @@ def evidence_report(root: Path | None = None) -> list[str]:
                 f"{evidence.changed} file(s) changed since.",
             )
         )
-        note = stale_note(evidence)
+        note = _stale_note(evidence)
         if note:
             lines.append(note)
         if evidence.findings:
@@ -623,7 +623,7 @@ def evidence_report(root: Path | None = None) -> list[str]:
 BUNDLE_FILES = frozenset({"HANDOFF.md", "REVIEW-REQUEST.md", "ast_map.json"})
 
 
-def carry_reviews(stale: list[Path], destination: Path) -> list[Path]:
+def _carry_reviews(stale: list[Path], destination: Path) -> list[Path]:
     """Copy a bundle's saved reviews into the current bundle before the old folder moves to trash.
 
     A reviewer's findings are the one file in a bundle this builder did not write, so they outlive the
@@ -642,7 +642,7 @@ def carry_reviews(stale: list[Path], destination: Path) -> list[Path]:
     return carried
 
 
-def prune_superseded(destination: Path) -> list[Path]:
+def _prune_superseded(destination: Path) -> list[Path]:
     """Move every bundle but the newest two to trash: a handoff is superseded by the next one.
 
     The folder grows once a day at most, so two cover the current review and the one it replaced. Anything
@@ -653,7 +653,7 @@ def prune_superseded(destination: Path) -> list[Path]:
         (path for path in destination.parent.iterdir() if path.is_dir()), key=lambda path: path.name, reverse=True
     )
     stale = cleanup.superseded(bundles, cited=set(), keep=HANDOFF_KEEP, older_days=-1)
-    for path in carry_reviews(stale, destination):
+    for path in _carry_reviews(stale, destination):
         print(f"[KEEP] review copied into this bundle: {path.name}")
     if stale:
         cleanup.move_to_trash(stale, datetime.now().strftime("%Y-%m-%d"), dry_run=False)
@@ -678,20 +678,20 @@ def main(argv: list[str] | None = None) -> int:
         if not scope.is_dir():
             print(f"[FAIL] No such folder: {args.path}")
             return 1
-    issues = full_run_issues(last_full_run())
+    issues = _full_run_issues(_last_full_run())
     if issues:
         emit_findings(issues)
         return 1
-    records = index(project_cfg.BASE_DIR, scope)
+    records = _index(project_cfg.BASE_DIR, scope)
     destination = (
         Path(args.out) if args.out else project_cfg.component("shared").generated_dir / "handoff" / str(time.time_ns())
     )
     destination.mkdir(parents=True, exist_ok=False)
-    (destination / BUNDLE_NAME).write_text("\n".join(brief(records, args.ranked)) + "\n", encoding="utf-8")
-    (destination / REQUEST_NAME).write_text("\n".join(review_request(records, args.ranked)) + "\n", encoding="utf-8")
+    (destination / BUNDLE_NAME).write_text("\n".join(_brief(records, args.ranked)) + "\n", encoding="utf-8")
+    (destination / REQUEST_NAME).write_text("\n".join(_review_request(records, args.ranked)) + "\n", encoding="utf-8")
     (destination / "ast_map.json").write_text(json.dumps({"files": records}, indent=2) + "\n", encoding="utf-8")
     silent = sum(len(record["silent_excepts"]) for record in records)
-    for stale in prune_superseded(destination):
+    for stale in _prune_superseded(destination):
         print(f"[PRUNE] superseded bundle moved to trash: {stale.name}")
     print(f"[OK] Handoff: {len(records)} files, {silent} silent handler(s)")
     print(f"[OK] Bundle: {destination / BUNDLE_NAME}")

@@ -28,4 +28,6 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Deferred: give the deep-scan rule an operating-system backstop. The profile guard binds only harnesses that load it, so another harness can still walk `data/` and `frameworks/`. Options are an ACL denying the agent process read access there, or one allowing only named subpaths, each proved in a fresh shell as the agent user. [Deep scan guard](../harness/policies/deep_scan.js). ~2 h plus the decision
 
+- [ ] Deferred: decide whether to split `handoff._brief`, a 75-line markdown assembler whose long-function trade-off is not settled. [Handoff](../scripts/review/tools/handoff.py). ~30 min
+
 

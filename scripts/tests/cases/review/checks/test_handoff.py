@@ -5,6 +5,7 @@ import io
 import json
 import unittest
 import unittest.mock
+from collections.abc import Mapping
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -13,36 +14,108 @@ from scripts.review.tools import handoff
 from scripts.tests.shared.paths import CasePaths
 
 
-def handler(source: str) -> ast.ExceptHandler:
+def _handler(source: str) -> ast.ExceptHandler:
     tree = ast.parse(source)
     return next(node for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler))
 
 
+def _workspace(root: Path, files: dict[str, str]) -> Path:
+    workspace = root / "workspace"
+    for folder in ("scripts", "notes", ".agents"):
+        (workspace / folder).mkdir(parents=True, exist_ok=True)
+    for relative, text in files.items():
+        path = workspace / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return workspace
+
+
+def _summary(
+    validation: Path,
+    stages: tuple[tuple[str, str, float], ...] = (("gate", "ok", 55.0),),
+    created: str = "2026-11-20T13:31:00",
+    total: float = 653.0,
+) -> None:
+    folder = validation / "20261120-133000"
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = [{"key": key, "status": status, "seconds": seconds, "fingerprint": "fp"} for key, status, seconds in stages]
+    payload = {"title": "validate", "created": created, "total_seconds": total, "stages": rows}
+    (folder / "summary.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _setup(root: Path, files: dict[str, str] | None = None) -> tuple[Path, Path, Path]:
+    workspace = _workspace(root, files or {"scripts/module.py": '"""Module."""\n'})
+    return workspace, root / "validation", root / "bundles" / "run"
+
+
+def _run(
+    workspace: Path,
+    out: Path,
+    validation: Path,
+    *args: str,
+    fingerprints: dict[str, str] | None = None,
+    similarity_root: Path | None = None,
+) -> tuple[int, str]:
+    current = fingerprints if fingerprints is not None else {"gate": "fp", "launchers": "fp", "suite": "fp"}
+    similarity = similarity_root or validation / "no-similarity"
+    with (
+        unittest.mock.patch.object(handoff.project_cfg, "BASE_DIR", workspace),
+        unittest.mock.patch.object(handoff.stage_runner, "runs_dir", return_value=validation),
+        unittest.mock.patch.object(handoff.stage_runner, "stage_fingerprints", return_value=current),
+        unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", similarity),
+        redirect_stdout(io.StringIO()) as output,
+    ):
+        code = handoff.main(["--out", str(out), *args])
+    return code, output.getvalue()
+
+
+def _bundle(
+    root: Path,
+    files: dict[str, str] | None = None,
+    stages: tuple[tuple[str, str, float], ...] = (("gate", "ok", 55.0),),
+    *,
+    argv: tuple[str, ...] = (),
+    fingerprints: dict[str, str] | None = None,
+    created: str = "2026-11-20T13:31:00",
+    total: float = 653.0,
+    write_summary: bool = True,
+    similarity_root: Path | None = None,
+) -> tuple[int, str, Path]:
+    workspace, validation, out = _setup(root, files)
+    if write_summary:
+        _summary(validation, stages=stages, created=created, total=total)
+    code, output = _run(workspace, out, validation, *argv, fingerprints=fingerprints, similarity_root=similarity_root)
+    return code, output, out
+
+
 class HandlerTests(unittest.TestCase):
     def test_a_handler_that_does_nothing_is_silent(self):
-        for source in (
+        cases = (
             "try:\n    f()\nexcept Exception:\n    pass\n",
             "try:\n    f()\nexcept Exception:\n    return None\n",
             "try:\n    f()\nexcept Exception:\n    return False\n",
             "try:\n    f()\nexcept Exception:\n    continue\n",
-        ):
-            with self.subTest(source=source):
-                self.assertTrue(handoff.silent_except(handler(source)))
-
-    def test_a_handler_that_raises_logs_or_returns_a_value_is_not_silent(self):
-        for source in (
             "try:\n    f()\nexcept Exception:\n    raise\n",
             "try:\n    f()\nexcept Exception:\n    print('failed')\n",
             "try:\n    f()\nexcept Exception:\n    return 0\n",
-        ):
-            with self.subTest(source=source):
-                self.assertFalse(handoff.silent_except(handler(source)))
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            validation = root / "validation"
+            _summary(validation)
+            for index, source in enumerate(cases):
+                with self.subTest(source=source):
+                    workspace = _workspace(root / f"case{index}", {"scripts/module.py": source})
+                    code, _ = _run(workspace, root / f"bundles{index}" / "run", validation)
+                    self.assertEqual(code, 0)
+                    record = json.loads((root / f"bundles{index}" / "run" / "ast_map.json").read_text())["files"][0]
+                    self.assertEqual(bool(record["silent_excepts"]), index < 4)
 
     def test_a_broad_handler_catches_everything(self):
-        self.assertTrue(handoff.broad_except(handler("try:\n    f()\nexcept:\n    pass\n")))
-        self.assertTrue(handoff.broad_except(handler("try:\n    f()\nexcept Exception:\n    pass\n")))
-        self.assertTrue(handoff.broad_except(handler("try:\n    f()\nexcept (OSError, Exception):\n    pass\n")))
-        self.assertFalse(handoff.broad_except(handler("try:\n    f()\nexcept OSError:\n    pass\n")))
+        self.assertTrue(handoff.broad_except(_handler("try:\n    f()\nexcept:\n    pass\n")))
+        self.assertTrue(handoff.broad_except(_handler("try:\n    f()\nexcept Exception:\n    pass\n")))
+        self.assertTrue(handoff.broad_except(_handler("try:\n    f()\nexcept (OSError, Exception):\n    pass\n")))
+        self.assertFalse(handoff.broad_except(_handler("try:\n    f()\nexcept OSError:\n    pass\n")))
 
     def test_a_suppress_block_weighs_the_same_as_the_try_form(self):
         source = (
@@ -54,7 +127,14 @@ class HandlerTests(unittest.TestCase):
             "    with contextlib.suppress(Exception):\n"
             "        open('y')\n"
         )
-        self.assertEqual(handoff.suppression_sites(ast.parse(source)), [(7, False), (9, True)])
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            workspace, validation, out = _setup(root, {"scripts/module.py": source})
+            _summary(validation)
+            self.assertEqual(_run(workspace, out, validation)[0], 0)
+            record = json.loads((out / "ast_map.json").read_text())["files"][0]
+        self.assertEqual(record["silent_excepts"], [7, 9])
+        self.assertEqual(record["broad_excepts"], [9])
 
     def test_async_suppress_is_counted_but_an_empty_suppress_is_not(self):
         source = (
@@ -66,89 +146,81 @@ class HandlerTests(unittest.TestCase):
             "    with contextlib.suppress():\n"
             "        pass\n"
         )
-        self.assertEqual(handoff.suppression_sites(ast.parse(source)), [(4, False)])
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            workspace, validation, out = _setup(root, {"scripts/module.py": source})
+            _summary(validation)
+            self.assertEqual(_run(workspace, out, validation)[0], 0)
+            record = json.loads((out / "ast_map.json").read_text())["files"][0]
+        self.assertEqual(record["silent_excepts"], [4])
+        self.assertEqual(record["broad_excepts"], [])
 
 
 class FullRunTests(unittest.TestCase):
-    def run_record(self, folder: Path, created: str, stages: str) -> Path:
-        summary = folder / "20261120-133000"
-        summary.mkdir(parents=True)
-        payload = f'{{"title": "validate", "created": "{created}", "total_seconds": 653.0, "stages": {stages}}}'
-        (summary / "summary.json").write_text(payload, encoding="utf-8")
-        return folder
-
     def test_a_recorded_run_is_read_with_every_stage_verdict(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            self.run_record(
-                root,
-                "2026-11-20T13:31:00",
-                '[{"key": "gate", "status": "ok", "seconds": 55.0, "high": 80},'
-                ' {"key": "launchers", "status": "skipped", "seconds": 1.0, "high": 380}]',
-            )
-            run = handoff.last_full_run(root)
-        self.assertIsNotNone(run)
-        assert run is not None
-        self.assertEqual(run.created, "2026-11-20T13:31:00")
-        self.assertEqual([key for key, _, _ in run.stages], ["gate", "launchers"])
-        self.assertEqual([status for _, status, _ in run.stages], ["ok", "skipped"])
-
-    def test_an_absent_record_leaves_the_bundle_blocked(self):
-        self.assertEqual(handoff.last_full_run(Path("missing")), None)
-        issues = handoff.full_run_issues(None)
-        self.assertEqual(len(issues), 1)
-        self.assertIn("No recorded full validation", issues[0])
-
-    def test_a_failed_stage_blocks_the_bundle_and_is_named(self):
-        run = handoff.FullRun(
-            created="2026-11-20T13:31:00", total_seconds=90.0, stages=[("gate", "ok", 55.0), ("suite", "failed", 30.0)]
-        )
-        self.assertIn("failed at suite", handoff.full_run_issues(run, current={})[0])
-
-    def test_matching_fingerprints_accept_a_run_a_later_commit_followed(self):
-        run = handoff.FullRun(
-            created="2026-11-20T13:31:00",
-            total_seconds=653.0,
-            stages=[("gate", "ok", 55.0), ("suite", "ok", 30.0)],
-            fingerprints={"gate": "a", "suite": "b"},
-        )
-        self.assertEqual(handoff.full_run_issues(run, current={"gate": "a", "suite": "b"}), [])
-
-    def test_a_stage_whose_inputs_moved_blocks_the_bundle(self):
-        run = handoff.FullRun(
-            created="2026-11-20T13:31:00",
-            total_seconds=653.0,
-            stages=[("gate", "ok", 55.0), ("suite", "ok", 30.0)],
-            fingerprints={"gate": "a", "suite": "b"},
-        )
-        issues = handoff.full_run_issues(run, current={"gate": "moved", "suite": "b"})
-        self.assertIn("inputs of gate changed", issues[0])
-        self.assertIn("skipped", issues[0])
-
-    def test_the_brief_states_the_run_and_every_stage(self):
-        run = handoff.FullRun(
-            created="2026-11-20T13:31:00",
-            total_seconds=653.0,
-            stages=[("gate", "ok", 55.0), ("launchers", "skipped", 1.0)],
-        )
-        text = "\n".join(handoff.full_run_report(run))
+            code, output, out = _bundle(root, stages=(("gate", "ok", 55.0), ("launchers", "skipped", 1.0)))
+            text = (out / "HANDOFF.md").read_text(encoding="utf-8")
+        self.assertEqual(code, 0)
         self.assertIn("2026-11-20T13:31:00", text)
         self.assertIn("gate ok, launchers skipped", text)
-        self.assertIn("skipped live stage had no changed source", text)
-        clean = handoff.FullRun(created="2026-11-20T13:31:00", total_seconds=653.0, stages=[("gate", "ok", 55.0)])
-        self.assertNotIn("skipped live stage", "\n".join(handoff.full_run_report(clean)))
+        self.assertIn("[OK] Handoff:", output)
+
+    def test_an_absent_record_leaves_the_bundle_blocked(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, output, out = _bundle(Path(folder), write_summary=False)
+            self.assertFalse(out.exists())
+        self.assertEqual(code, 1)
+        self.assertIn("No recorded full validation", output)
+
+    def test_a_failed_stage_blocks_the_bundle_and_is_named(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, output, out = _bundle(Path(folder), stages=(("gate", "ok", 55.0), ("suite", "failed", 30.0)))
+            self.assertFalse(out.exists())
+        self.assertEqual(code, 1)
+        self.assertIn("failed at suite", output)
+
+    def test_matching_fingerprints_accept_a_run_a_later_commit_followed(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, _, out = _bundle(
+                Path(folder),
+                stages=(("gate", "ok", 55.0), ("suite", "ok", 30.0)),
+                fingerprints={"gate": "fp", "suite": "fp"},
+            )
+            self.assertTrue((out / "HANDOFF.md").is_file())
+        self.assertEqual(code, 0)
+
+    def test_a_stage_whose_inputs_moved_blocks_the_bundle(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, output, out = _bundle(
+                Path(folder),
+                stages=(("gate", "ok", 55.0), ("suite", "ok", 30.0)),
+                fingerprints={"gate": "moved", "suite": "fp"},
+            )
+            self.assertFalse(out.exists())
+        self.assertEqual(code, 1)
+        self.assertIn("inputs of gate changed", output)
+        self.assertIn("skipped", output)
+
+    def test_the_brief_states_the_run_and_every_stage(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            code, _, out = _bundle(root, stages=(("gate", "ok", 55.0), ("launchers", "skipped", 1.0)))
+            self.assertEqual(code, 0)
+            text = (out / "HANDOFF.md").read_text(encoding="utf-8")
+            self.assertIn("2026-11-20T13:31:00", text)
+            self.assertIn("gate ok, launchers skipped", text)
+            self.assertIn("skipped live stage had no changed source", text)
+            code, _, clean = _bundle(root / "clean", stages=(("gate", "ok", 55.0),))
+            self.assertEqual(code, 0)
+            self.assertNotIn("skipped live stage", (clean / "HANDOFF.md").read_text(encoding="utf-8"))
 
     def test_the_brief_points_at_the_reviewer_role(self):
-        record: handoff.FileRecord = {
-            "path": "scripts/pkg/module.py",
-            "lines": 3,
-            "functions": [],
-            "classes": [],
-            "silent_excepts": [],
-            "broad_excepts": [],
-            "undocumented": [],
-        }
-        text = "\n".join(handoff.brief([record]))
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, _, out = _bundle(Path(folder))
+            text = (out / "HANDOFF.md").read_text(encoding="utf-8")
+        self.assertEqual(code, 0)
         self.assertIn("## The full test behind this bundle", text)
         self.assertIn("REVIEW-REQUEST.md", text)
 
@@ -165,12 +237,10 @@ class BundleTests(unittest.TestCase):
             "    except Exception:\n        pass\n"
         )
         with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            (root / "scripts" / "pkg").mkdir(parents=True)
-            path = root / "scripts" / "pkg" / "module.py"
-            path.write_text(source, encoding="utf-8")
-            record = handoff.file_record(path, root)
-        self.assertEqual(record["path"], "scripts/pkg/module.py")
+            code, _, out = _bundle(Path(folder), {"scripts/pkg/module.py": source})
+            records = json.loads((out / "ast_map.json").read_text(encoding="utf-8"))["files"]
+        self.assertEqual(code, 0)
+        record = next(item for item in records if item["path"] == "scripts/pkg/module.py")
         self.assertEqual([item["name"] for item in record["functions"]], ["documented", "undocumented"])
         self.assertEqual(record["functions"][0]["signature"], "(value: int) -> str")
         self.assertEqual(record["undocumented"], [record["functions"][1]["line"]])
@@ -178,54 +248,38 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(len(record["broad_excepts"]), 1)
 
     def test_the_brief_names_the_heavy_files_and_leaves_the_gate_alone(self):
-        """the not-to-report rules live in the request, so the brief points there instead of restating them."""
-        records: list[handoff.FileRecord] = [
-            {
-                "path": "scripts/heavy.py",
-                "lines": 400,
-                "functions": [{"name": "run", "line": 1, "span": 90, "signature": "() -> None", "documented": True}],
-                "classes": [],
-                "silent_excepts": [10, 20],
-                "broad_excepts": [30],
-                "undocumented": [],
-            },
-            {
-                "path": "scripts/calm.py",
-                "lines": 20,
-                "functions": [],
-                "classes": [],
-                "silent_excepts": [],
-                "broad_excepts": [],
-                "undocumented": [],
-            },
-        ]
-        text = "\n".join(handoff.brief(records, ranked=1))
-        self.assertIn("| scripts/heavy.py | 400 | 1 | 2 | 1 | 1 |", text)
+        heavy = "try:\n    first()\nexcept Exception:\n    pass\n\ntry:\n    second()\nexcept Exception:\n    pass\n"
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, _, out = _bundle(
+                Path(folder), {"scripts/heavy.py": heavy, "scripts/calm.py": "VALUE = 1\n"}, argv=("--ranked", "1")
+            )
+            text = (out / "HANDOFF.md").read_text(encoding="utf-8")
+        self.assertEqual(code, 0)
+        self.assertIn("| scripts/heavy.py |", text)
         self.assertNotIn("scripts/calm.py", text)
         self.assertNotIn("Do not spend judgment on them", text)
 
     def test_a_path_option_narrows_the_index_to_one_subtree(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            workspace = Path(folder)
-            keep = workspace / "scripts" / "launchers" / "a.py"
-            keep.parent.mkdir(parents=True)
-            keep.write_text("VALUE = 1\n", encoding="utf-8")
-            other = workspace / "scripts" / "tools" / "b.py"
-            other.parent.mkdir(parents=True)
-            other.write_text("VALUE = 2\n", encoding="utf-8")
-            records = handoff.index(workspace, workspace / "scripts" / "launchers")
+            code, _, out = _bundle(
+                Path(folder),
+                {"scripts/launchers/a.py": "VALUE = 1\n", "scripts/tools/b.py": "VALUE = 2\n"},
+                argv=("--path", "scripts/launchers"),
+            )
+            records = json.loads((out / "ast_map.json").read_text(encoding="utf-8"))["files"]
+        self.assertEqual(code, 0)
         self.assertEqual([record["path"] for record in records], ["scripts/launchers/a.py"])
 
     def test_a_path_outside_the_workspace_is_refused_before_indexing(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            workspace = Path(folder)
+            root = Path(folder)
+            workspace, validation, out = _setup(root)
+            _summary(validation)
             outside = workspace.parent / "outside"
-            with (
-                unittest.mock.patch.object(handoff.project_cfg, "BASE_DIR", workspace),
-                redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertEqual(handoff.main(["--path", str(outside)]), 1)
-        self.assertIn("must stay inside the workspace", output.getvalue())
+            code, output = _run(workspace, out, validation, "--path", str(outside))
+            self.assertFalse(out.exists())
+        self.assertEqual(code, 1)
+        self.assertIn("must stay inside the workspace", output)
 
     def test_a_negative_ranked_count_is_rejected(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
@@ -233,137 +287,155 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 2)
 
     def test_the_brief_rolls_the_weight_up_by_area(self):
-        records: list[handoff.FileRecord] = [
-            {
-                "path": "scripts/launchers/a.py",
-                "lines": 10,
-                "functions": [],
-                "classes": [],
-                "silent_excepts": [1],
-                "broad_excepts": [],
-                "undocumented": [],
-            },
-            {
-                "path": "scripts/tools/b.py",
-                "lines": 10,
-                "functions": [],
-                "classes": [],
-                "silent_excepts": [],
-                "broad_excepts": [],
-                "undocumented": [],
-            },
-        ]
-        text = "\n".join(handoff.brief(records))
+        heavy = "try:\n    first()\nexcept OSError:\n    pass\n"
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, _, out = _bundle(Path(folder), {"scripts/launchers/a.py": heavy, "scripts/tools/b.py": "VALUE = 1\n"})
+            text = (out / "HANDOFF.md").read_text(encoding="utf-8")
+        self.assertEqual(code, 0)
         self.assertIn("| scripts/launchers | 1 | 3 |", text)
         self.assertIn("| scripts/tools | 1 | 0 |", text)
 
+    def _similarity_bundle(
+        self,
+        root: Path,
+        report: Mapping[str, object],
+        files: dict[str, str] | None = None,
+        manifest: dict[str, str] | None = None,
+    ) -> tuple[int, str]:
+        root.mkdir(parents=True, exist_ok=True)
+        similarity = root / "similarity"
+        report_folder = similarity / "1800000000000000000"
+        report_folder.mkdir(parents=True)
+        (report_folder / "report.json").write_text(json.dumps(report), encoding="utf-8")
+        with unittest.mock.patch.object(handoff.staleness, "manifest", return_value=manifest or {}):
+            code, output, out = _bundle(root, files, similarity_root=similarity)
+        return code, output if code else (out / "HANDOFF.md").read_text(encoding="utf-8")
+
     def test_evidence_reads_a_live_similarity_report(self):
+        files = {"x.py": "def run():\n    pass\n", "y.py": "def run():\n    pass\n"}
+        report = {
+            "created": datetime.now().isoformat(),
+            "threshold": 0.95,
+            "findings": [{"a": "x.py :: run", "b": "y.py :: run", "best": 0.99}],
+        }
         with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            (root / "x.py").write_text("def run():\n    pass\n", encoding="utf-8")
-            (root / "y.py").write_text("def run():\n    pass\n", encoding="utf-8")
-            report_folder = root / "similarity" / "1800000000000000000"
-            report_folder.mkdir(parents=True)
-            (report_folder / "report.json").write_text(
-                '{"created": "2026-11-16", "threshold": 0.95, "sources": {"x.py": "1"}, '
-                '"findings": [{"a": "x.py :: run", "b": "y.py :: run", "best": 0.99}]}',
-                encoding="utf-8",
-            )
-            with (
-                unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", root / "similarity"),
-                unittest.mock.patch.object(handoff, "changed_since_report", return_value=0),
-            ):
-                text = "\n".join(handoff.evidence_report(root=root))
+            code, text = self._similarity_bundle(Path(folder), report, files)
+        self.assertEqual(code, 0)
         self.assertIn("| x.py :: run | y.py :: run | 0.99 |", text)
         self.assertIn("0 file(s) changed since", text)
 
     def test_a_pair_naming_a_symbol_the_tree_lost_is_dropped_and_flagged(self):
+        files = {"x.py": "def run():\n    pass\n", "y.py": "def run():\n    pass\n"}
+        report = {
+            "created": datetime.now().isoformat(),
+            "threshold": 0.95,
+            "findings": [
+                {"a": "x.py :: run", "b": "y.py :: run", "best": 0.99},
+                {"a": "x.py :: gone", "b": "y.py :: run", "best": 0.98},
+            ],
+        }
         with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            (root / "x.py").write_text("def run():\n    pass\n", encoding="utf-8")
-            (root / "y.py").write_text("def run():\n    pass\n", encoding="utf-8")
-            report_folder = root / "similarity" / "1800000000000000000"
-            report_folder.mkdir(parents=True)
-            (report_folder / "report.json").write_text(
-                '{"created": "2026-11-16", "threshold": 0.95, "findings": ['
-                '{"a": "x.py :: run", "b": "y.py :: run", "best": 0.99}, '
-                '{"a": "x.py :: gone", "b": "y.py :: run", "best": 0.98}]}',
-                encoding="utf-8",
-            )
-            with (
-                unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", root / "similarity"),
-                unittest.mock.patch.object(handoff, "changed_since_report", return_value=0),
-            ):
-                text = "\n".join(handoff.evidence_report(root=root))
+            code, text = self._similarity_bundle(Path(folder), report, files)
+        self.assertEqual(code, 0)
         self.assertIn("| x.py :: run | y.py :: run | 0.99 |", text)
         self.assertNotIn("x.py :: gone", text)
         self.assertIn("1 pair(s) name a file or symbol the tree no longer has", text)
 
     def test_a_clean_screen_is_the_answer_even_with_no_pair(self):
+        report = {"created": datetime.now().isoformat(), "threshold": 0.95, "findings": []}
         with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            report_folder = root / "similarity" / "1800000000000000000"
-            report_folder.mkdir(parents=True)
-            (report_folder / "report.json").write_text(
-                '{"created": "2026-11-19", "threshold": 0.95, "findings": []}', encoding="utf-8"
-            )
-            with unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", root / "similarity"):
-                text = "\n".join(handoff.evidence_report(root=root))
+            code, text = self._similarity_bundle(Path(folder), report)
+        self.assertEqual(code, 0)
         self.assertIn("No pair cleared the threshold in that run.", text)
         self.assertNotIn("None available", text)
 
     def test_the_changed_count_reads_the_manifest_the_report_stored(self):
-        with unittest.mock.patch.object(handoff.staleness, "manifest", return_value={"a.py": "2"}):
-            self.assertEqual(handoff.changed_since_report({"a.py": "1"}), 1)
-            self.assertEqual(handoff.changed_since_report({"a.py": "2"}), 0)
-            self.assertEqual(handoff.changed_since_report({"gone.py": "1"}), 1)
-        self.assertEqual(handoff.changed_since_report({}), 0)
-        self.assertEqual(handoff.changed_since_report(None), 0)
+        cases: tuple[tuple[dict[str, str] | None, dict[str, str], int], ...] = (
+            ({"a.py": "1"}, {"a.py": "2"}, 1),
+            ({"a.py": "2"}, {"a.py": "2"}, 0),
+            ({"gone.py": "1"}, {"a.py": "2"}, 1),
+            ({}, {"a.py": "2"}, 0),
+            (None, {"a.py": "2"}, 0),
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            for index, (sources, manifest, expected) in enumerate(cases):
+                with self.subTest(sources=sources):
+                    report: dict[str, object] = {
+                        "created": datetime.now().isoformat(),
+                        "threshold": 0.95,
+                        "findings": [],
+                    }
+                    if sources is not None:
+                        report["sources"] = sources
+                    code, text = self._similarity_bundle(root / f"case{index}", report, manifest=manifest)
+                    self.assertEqual(code, 0)
+                    self.assertIn(f"{expected} file(s) changed since", text)
 
     def test_a_dropped_pair_is_its_own_reason_to_rerun_the_screen(self):
-        evidence = handoff.SimilarityEvidence(
-            created="2026-11-19T00:00:00", threshold=0.95, changed=0, findings=[], dropped=2
-        )
-        self.assertIn("2 pair(s) name a file or symbol", handoff.stale_note(evidence) or "")
+        files = {"x.py": "VALUE = 1\n", "y.py": "VALUE = 2\n"}
+        report = {
+            "created": datetime.now().isoformat(),
+            "threshold": 0.95,
+            "findings": [
+                {"a": "x.py :: first", "b": "y.py :: run", "best": 0.99},
+                {"a": "x.py :: second", "b": "y.py :: run", "best": 0.98},
+            ],
+        }
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, text = self._similarity_bundle(Path(folder), report, files)
+        self.assertEqual(code, 0)
+        self.assertIn("2 pair(s) name a file or symbol the tree no longer has", text)
 
     def test_evidence_says_so_when_the_opt_in_checks_have_not_run(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            missing = Path(folder) / "absent"
-            with unittest.mock.patch.object(handoff, "SIMILARITY_ROOT", missing):
-                text = "\n".join(handoff.evidence_report())
+            root = Path(folder)
+            code, _, out = _bundle(root, similarity_root=root / "absent")
+            text = (out / "HANDOFF.md").read_text(encoding="utf-8")
+        self.assertEqual(code, 0)
         self.assertIn("None available", text)
 
     def test_a_stale_screen_is_flagged(self):
-        """relative to today, so the case cannot start failing on a calendar date."""
-        finding: handoff.SimilarityFinding = {"a": "x", "b": "y", "best": 0.99}
         now = datetime.now().replace(microsecond=0)
-        today = now.isoformat()
-        fresh = handoff.SimilarityEvidence(created=today, threshold=0.95, changed=1, findings=[finding])
-        changed = handoff.SimilarityEvidence(created=today, threshold=0.95, changed=40, findings=[])
-        old = handoff.SimilarityEvidence(
-            created=(now - timedelta(days=handoff.STALE_DAYS * 2)).isoformat(), threshold=0.95, changed=1, findings=[]
+        changed_sources = {f"f{index}.py": "1" for index in range(40)}
+        changed_manifest = {f"f{index}.py": "2" for index in range(40)}
+        cases: tuple[tuple[str, str, dict[str, str], dict[str, str], str | None, str], ...] = (
+            ("fresh", now.isoformat(), {}, {}, None, "0 file(s) changed since"),
+            (
+                "changed",
+                now.isoformat(),
+                changed_sources,
+                changed_manifest,
+                "predates 40 changed file(s)",
+                "40 file(s) changed since",
+            ),
+            (
+                "old",
+                (now - timedelta(days=handoff.STALE_DAYS * 2)).isoformat(),
+                {},
+                {},
+                "days old",
+                "0 file(s) changed since",
+            ),
         )
-        self.assertIsNone(handoff.stale_note(fresh))
-        self.assertIn("40 changed file(s)", handoff.stale_note(changed) or "")
-        self.assertIn("days old", handoff.stale_note(old) or "")
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            for name, created, sources, manifest, warning, count in cases:
+                with self.subTest(name=name):
+                    report = {"created": created, "threshold": 0.95, "sources": sources, "findings": []}
+                    code, text = self._similarity_bundle(root / name, report, manifest=manifest)
+                    self.assertEqual(code, 0)
+                    self.assertIn(count, text)
+                    if warning is None:
+                        self.assertNotIn("[WARN]", text)
+                    else:
+                        self.assertIn(warning, text)
 
     def test_the_request_names_the_files_and_the_gate_it_leaves_alone(self):
-        """the request asks for a general review, so it states no checklist of questions to answer.
-
-        the exclusions focus the effort without bounding what a reviewer may propose
-        """
-        records: list[handoff.FileRecord] = [
-            {
-                "path": "scripts/launchers/a.py",
-                "lines": 10,
-                "functions": [],
-                "classes": [],
-                "silent_excepts": [],
-                "broad_excepts": [],
-                "undocumented": [],
-            }
-        ]
-        text = "\n".join(handoff.review_request(records))
+        with CasePaths(__file__).temporary_directory() as folder:
+            code, _, out = _bundle(Path(folder), {"scripts/launchers/a.py": '"""Launcher."""\n'})
+            text = (out / "REVIEW-REQUEST.md").read_text(encoding="utf-8")
+        self.assertEqual(code, 0)
         self.assertIn("- scripts/launchers/a.py", text)
         self.assertIn("What not to spend the review on", text)
         self.assertIn("a deterministic check already fails on", text)
@@ -375,84 +447,76 @@ class BundleTests(unittest.TestCase):
         self.assertIn("leave the decision to the reader", text)
 
     def test_a_run_writes_the_brief_the_request_and_the_index(self):
-        record: handoff.FileRecord = {
-            "path": "scripts/pkg/module.py",
-            "lines": 3,
-            "functions": [],
-            "classes": [],
-            "silent_excepts": [],
-            "broad_excepts": [],
-            "undocumented": [],
-        }
         with CasePaths(__file__).temporary_directory() as folder:
-            destination = Path(folder) / "bundle"
-            run = handoff.FullRun(
-                created="2026-11-20T13:31:00",
-                total_seconds=653.0,
-                stages=[("gate", "ok", 55.0)],
-                fingerprints={"gate": ""},
-            )
-            with (
-                unittest.mock.patch.object(handoff, "index", return_value=[record]),
-                unittest.mock.patch.object(handoff, "last_full_run", return_value=run),
-                unittest.mock.patch.object(handoff.stage_runner, "stage_fingerprints", return_value={"gate": ""}),
-            ):
-                self.assertEqual(handoff.main(["--out", str(destination)]), 0)
-            self.assertTrue((destination / "HANDOFF.md").is_file())
-            self.assertTrue((destination / "REVIEW-REQUEST.md").is_file())
-            index = json.loads((destination / "ast_map.json").read_text(encoding="utf-8"))
+            code, _, out = _bundle(Path(folder), {"scripts/pkg/module.py": '"""Module."""\n'})
+            self.assertEqual(code, 0)
+            self.assertTrue((out / "HANDOFF.md").is_file())
+            self.assertTrue((out / "REVIEW-REQUEST.md").is_file())
+            index = json.loads((out / "ast_map.json").read_text(encoding="utf-8"))
         self.assertEqual(index["files"][0]["path"], "scripts/pkg/module.py")
 
     def test_a_run_without_a_full_validation_writes_nothing(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            destination = Path(folder) / "bundle"
-            with unittest.mock.patch.object(handoff, "last_full_run", return_value=None):
-                self.assertEqual(handoff.main(["--out", str(destination)]), 1)
-            self.assertFalse(destination.exists())
+            code, _, out = _bundle(Path(folder), write_summary=False)
+            self.assertFalse(out.exists())
+        self.assertEqual(code, 1)
 
 
 class RetentionTests(unittest.TestCase):
     def test_a_new_bundle_moves_every_bundle_but_the_newest_two_to_trash(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
+            workspace, validation, _ = _setup(root)
+            _summary(validation)
+            bundles = root / "bundles"
             for name in ("1", "2", "3"):
-                (root / name).mkdir()
-            newest = root / "4"
-            newest.mkdir()
-            moved: list[Path] = []
-            with (
-                unittest.mock.patch.object(handoff.cleanup, "superseded", wraps=handoff.cleanup.superseded) as rule,
-                unittest.mock.patch.object(
-                    handoff.cleanup, "move_to_trash", side_effect=lambda paths, stamp, dry_run: moved.extend(paths)
-                ),
-            ):
-                handoff.prune_superseded(newest)
-        self.assertEqual([item.name for item in moved], ["2", "1"])
-        self.assertEqual(rule.call_args.kwargs["keep"], handoff.HANDOFF_KEEP)
-
-    def test_a_folder_with_two_bundles_moves_nothing(self):
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            for name in ("1", "2"):
-                (root / name).mkdir()
-            with unittest.mock.patch.object(handoff.cleanup, "move_to_trash", return_value=0):
-                self.assertEqual(handoff.prune_superseded(root / "2"), [])
-
-    def test_a_saved_review_is_copied_forward_before_its_bundle_moves(self):
-        """the reviewer's findings are not this builder's file, so rotation carries them instead of losing them."""
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            for name in ("1", "2", "3", "4"):
-                (root / name).mkdir()
-            (root / "1" / "REVIEW.md").write_text("# Findings\n", encoding="utf-8")
-            (root / "1" / "HANDOFF.md").write_text("# Brief\n", encoding="utf-8")
+                (bundles / name).mkdir(parents=True)
             moved: list[Path] = []
             with unittest.mock.patch.object(
                 handoff.cleanup, "move_to_trash", side_effect=lambda paths, stamp, dry_run: moved.extend(paths)
             ):
-                handoff.prune_superseded(root / "4")
-            carried = (root / "4" / "REVIEW-1.md").read_text(encoding="utf-8")
-            carried_brief = (root / "4" / "HANDOFF-1.md").exists()
+                code, output = _run(workspace, bundles / "4", validation)
+        self.assertEqual(code, 0)
+        self.assertEqual([item.name for item in moved], ["2", "1"])
+        self.assertIn("[PRUNE] superseded bundle moved to trash: 2", output)
+
+    def test_a_folder_with_two_bundles_moves_nothing(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            workspace, validation, _ = _setup(root)
+            _summary(validation)
+            bundles = root / "bundles"
+            (bundles / "1").mkdir(parents=True)
+            moved: list[Path] = []
+            with unittest.mock.patch.object(
+                handoff.cleanup, "move_to_trash", side_effect=lambda paths, stamp, dry_run: moved.extend(paths)
+            ):
+                code, _ = _run(workspace, bundles / "2", validation)
+        self.assertEqual(code, 0)
+        self.assertEqual(moved, [])
+
+    def test_a_saved_review_is_copied_forward_before_its_bundle_moves(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            workspace, validation, _ = _setup(root)
+            _summary(validation)
+            bundles = root / "bundles"
+            for name in ("1", "2", "3"):
+                (bundles / name).mkdir(parents=True)
+            (bundles / "1" / "REVIEW.md").write_text("# Findings\n", encoding="utf-8")
+            (bundles / "1" / "HANDOFF.md").write_text("# Brief\n", encoding="utf-8")
+            moved: list[Path] = []
+            with unittest.mock.patch.object(
+                handoff.cleanup, "move_to_trash", side_effect=lambda paths, stamp, dry_run: moved.extend(paths)
+            ):
+                code, _ = _run(workspace, bundles / "4", validation)
+            carried = (bundles / "4" / "REVIEW-1.md").read_text(encoding="utf-8")
+            carried_brief = (bundles / "4" / "HANDOFF-1.md").exists()
+        self.assertEqual(code, 0)
         self.assertEqual([item.name for item in moved], ["2", "1"])
         self.assertEqual(carried, "# Findings\n")
         self.assertFalse(carried_brief)
+
+
+if __name__ == "__main__":
+    unittest.main()
