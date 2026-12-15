@@ -36,7 +36,7 @@ Each check runs inside the scoped gate at commit, never by hand alone: the pre-c
 document by word count with its budget, `--roles` counts documents per role, and `--links` reports pointers,
 repeats and unlinked documents. A link fails when it is absolute, uses a backslash, points into an untracked
 path, or misses its target. A semicolon in prose is the same one-line-two-thoughts habit as a chat
-interface: `checks/semicolons.py` holds a reviewed baseline and fails a file that grows. `checks/unslop.py`
+interface: `checks/style/semicolons.py` holds a reviewed baseline and fails a file that grows. `checks/unslop.py`
 rejects the deterministic leftover AI prose tells: vague attribution, AI vocabulary, filler, praise openers,
 chatbot phrases, metaphor nouns, and words such as `leverage` where `use` is meant. `checks/technical_writing.py`
 rejects deterministic technical-writing mistakes: missing or extra level-one Markdown headings, clipped

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import line_length
+from scripts.review.checks.style import line_length
 from scripts.review.registries import limits
 
 

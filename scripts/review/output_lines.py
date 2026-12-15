@@ -39,10 +39,10 @@ import ast
 from collections import Counter
 from pathlib import Path
 
-from scripts.review.checks.line_length import sentence_like
-from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_parser, check_targets
-from scripts.shared.paths import display_path
+from scripts.review.checks.style.line_length import sentence_like
+from scripts.review.core.reuse import MAX_REPORTED
+from scripts.review.core.sources import check_parser, check_targets
+from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 

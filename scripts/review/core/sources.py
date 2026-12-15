@@ -18,7 +18,7 @@ def check_targets(argv: list[str] | None, suffixes: tuple[str, ...]) -> list[Pat
     return [path for path in maintained_files() if path.suffix in suffixes]
 
 
-def check_parser(description: str) -> argparse.ArgumentParser:
+def check_parser(description: str | None) -> argparse.ArgumentParser:
     """A check parser with the shared positional path arguments."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("paths", nargs="*", help="files to check (default: every maintained Python file)")

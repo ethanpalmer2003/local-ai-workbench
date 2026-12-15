@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review import ruff_ignores
+from scripts.review.tools import ruff_ignores
 
 
 class RuffIgnores(unittest.TestCase):

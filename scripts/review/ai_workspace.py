@@ -8,7 +8,7 @@ launcher, folder or overlay policy from this repository.
 import importlib
 from types import ModuleType
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.shared.section_output import emit_findings
 
 

@@ -13,9 +13,9 @@ import ast
 import re
 from pathlib import Path
 
-from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_targets
-from scripts.shared.paths import display_path
+from scripts.review.core.reuse import MAX_REPORTED
+from scripts.review.core.sources import check_targets
+from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 
 LOCAL_REQUESTS = re.compile(r"^from scripts\.[\w.]* import requests\b", re.MULTILINE)

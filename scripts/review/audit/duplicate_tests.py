@@ -9,7 +9,7 @@ stays a judgment call, made in the open with a justification in the commit that 
 import argparse
 from typing import Any
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.review.registries.jscpd_report import pairs, run_jscpd
 
 OUTPUT_DIR = REVIEW.generated_root / "jscpd-tests"

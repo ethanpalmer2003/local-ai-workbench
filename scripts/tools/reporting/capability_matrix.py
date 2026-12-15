@@ -7,7 +7,7 @@ installed. A check that never ran is listed as never run instead of being hidden
 
 Test evidence roots. Benchmark runs use the same report layout under a second root
 
-Long opt-in work: subject under runs/tests, then the label a reader recognizes
+Long opt-in work: subject under the test output tree, then the label a reader recognizes
 
 how much work one row is, which decides the runner budget: smoke 90 s, probe 300 s, benchmark 900 s
 

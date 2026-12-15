@@ -24,7 +24,7 @@ from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.shared import stages
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.launchers.workbench import api as workbench_api
-from scripts.review.reuse import MAX_REPORTED
+from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import files_under
 from scripts.shared.section_output import emit_findings
 
@@ -66,7 +66,7 @@ SETTINGS_CONTRACTS = (
         "scripts/tests/cases/koboldcpp/kobold_streaming.cjs",
     ),
 )
-WORKBENCH_UI = project_cfg.SCRIPTS_DIR / "launchers" / "workbench" / "ui"
+WORKBENCH_UI = project_cfg.component("workbench").launcher_dir / "ui"
 API_PATH = re.compile(r"""["'`]/(?:api|gateway)/""")
 ROUTE_PATH = re.compile(r"""["'`]/(?:practice|test/|\?ui=llama)""")
 DATA_VIEW_ATTR = re.compile(r"\bdata-view\s*=")

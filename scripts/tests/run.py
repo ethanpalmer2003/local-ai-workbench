@@ -169,6 +169,7 @@ if __name__ == "__main__":
     arguments = sys.argv[1:]
     with timed("default regressions"):
         due_run = False
+        upstream_changed: list[str] = []
         if pushing and explicit is None and "--all" not in arguments:
             if not push_schedule.hook_due("full model-free suite"):
                 raise SystemExit(0)
@@ -239,7 +240,7 @@ if __name__ == "__main__":
             print(errors.getvalue(), end="", flush=True)
         if status == 0 and due_run:
             push_schedule.complete_full_run()
-            print("[PUSH] full model-free suite complete: next full run after 20 pushes or 24h", flush=True)
+            print("[PUSH] full suite complete; next at push 20 or 24h", flush=True)
         if status == 0 and committing and mode == "staged":
             write_suite_stamp(kept, stamp_changed)
         raise SystemExit(status)

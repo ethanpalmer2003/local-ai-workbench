@@ -15,8 +15,8 @@ import argparse
 import json
 from collections.abc import Iterable
 
-from scripts.review.config import REVIEW
-from scripts.review.reuse import MAX_REPORTED
+from scripts.review.core.config import REVIEW
+from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.import_graph import import_graph
 from scripts.shared.section_output import emit_findings
 

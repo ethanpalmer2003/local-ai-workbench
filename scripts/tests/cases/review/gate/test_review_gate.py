@@ -64,7 +64,7 @@ class CommitReuseTests(unittest.TestCase):
         uncommitted: tuple[str, ...] = (),
         head_tree: str = "",
     ) -> set[str]:
-        from scripts.review import reuse
+        from scripts.review.core import reuse
 
         with (
             patch.object(reuse.file_sets, "changed_since_head", return_value=list(uncommitted)),
@@ -484,9 +484,11 @@ class GateScopeTests(unittest.TestCase):
             {"section": "types", "seconds": 9.4, "status": 1},
         ]
         printed = {"lint": "All checks passed!\n[OK] Lint clean\n", "types": "c:/x.py:1: error\n[FAIL] 1 error\n"}
+        from scripts.review.core.sections import print_summary
+
         try:
             with redirect_stdout(StringIO()) as output:
-                gate.print_summary(printed)
+                print_summary(printed)
         finally:
             gate.TIMES[:] = saved
         self.assertIn("Lint clean", output.getvalue())
@@ -495,11 +497,11 @@ class GateScopeTests(unittest.TestCase):
         self.assertIn("1 failed", output.getvalue())
 
     def test_a_verdict_line_falls_back_to_the_last_line_it_has(self):
-        from scripts.review import __main__ as gate
+        from scripts.shared.section_output import verdict_line
 
-        self.assertEqual(gate.verdict_line("noise\n[OK] Layout: 3 files, 0 issues\n"), "Layout: 3 files, 0 issues")
-        self.assertEqual(gate.verdict_line("first\nlast line\n"), "last line")
-        self.assertEqual(gate.verdict_line(""), "")
+        self.assertEqual(verdict_line("noise\n[OK] Layout: 3 files, 0 issues\n"), "Layout: 3 files, 0 issues")
+        self.assertEqual(verdict_line("first\nlast line\n"), "last line")
+        self.assertEqual(verdict_line(""), "")
 
     def test_scoped_types_check_only_the_change_and_its_importers(self):
         from scripts.review import __main__ as gate
@@ -529,7 +531,7 @@ class GateScopeTests(unittest.TestCase):
 
     def test_a_section_reads_its_arguments_or_the_whole_tree(self):
         from scripts.config import project_config as project_cfg
-        from scripts.review import sources
+        from scripts.review.core import sources
 
         with patch.object(sources, "maintained_files", return_value=[Path("scripts/tests/a.py")]):
             self.assertEqual(sources.check_targets([], (".py",)), [Path("scripts/tests/a.py")])
@@ -644,23 +646,23 @@ class GateScopeTests(unittest.TestCase):
             patch.object(gate, "inventory_check", return_value=0) as inventory,
             patch.object(gate, "privacy_check", return_value=0) as privacy,
         ):
-            gate.full_gate(["--summary"], pushing=True, changed=["scripts/review/reuse.py", "notes/TODO.md"])
+            gate.full_gate(["--summary"], pushing=True, changed=["scripts/review/core/reuse.py", "notes/TODO.md"])
             by_name = {section.name: section for section in captured["sections"]}
             by_name["types"].run()
-            scoped_types.assert_called_once_with(["scripts/review/reuse.py"])
+            scoped_types.assert_called_once_with(["scripts/review/core/reuse.py"])
             full_types.assert_not_called()
             by_name["dead code"].run()
-            scoped_dead.assert_called_once_with(["scripts/review/reuse.py"], data_changed=False)
+            scoped_dead.assert_called_once_with(["scripts/review/core/reuse.py"], data_changed=False)
             full_dead.assert_not_called()
             by_name["inventory"].run()
-            inventory.assert_called_once_with({}, ["scripts/review/reuse.py"])
+            inventory.assert_called_once_with({}, ["scripts/review/core/reuse.py"])
             by_name["private data"].run()
-            privacy.assert_called_once_with(["scripts/review/reuse.py", "notes/TODO.md"])
+            privacy.assert_called_once_with(["scripts/review/core/reuse.py", "notes/TODO.md"])
 
     def test_formatting_targets_the_change_and_drops_a_deleted_file(self):
-        from scripts.review import format_py
+        from scripts.review.tools import format_py
 
-        live = "scripts/review/format_py.py"
+        live = "scripts/review/tools/format_py.py"
         with patch.object(format_py, "changed_since_upstream", return_value=["notes/TODO.md", live]):
             self.assertEqual(format_py.python_targets(False), [live])
         with patch.object(format_py, "changed_since_upstream", return_value=["scripts/gone.py"]):

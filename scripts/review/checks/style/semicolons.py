@@ -18,10 +18,10 @@ import json
 import re
 from pathlib import Path
 
-from scripts.review import prose
-from scripts.review.config import REVIEW
+from scripts.review.core import prose
+from scripts.review.core.config import REVIEW
+from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.registries import text_files
-from scripts.review.reuse import MAX_REPORTED
 from scripts.shared import file_sets
 
 BASELINE = REVIEW.semicolon_baseline

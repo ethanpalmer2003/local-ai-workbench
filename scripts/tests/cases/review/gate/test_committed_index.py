@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import layout
+from scripts.review.checks import layout, layout_index
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
 
@@ -17,14 +17,14 @@ def _git(root: Path, *arguments: str) -> None:
 class ResolveTests(unittest.TestCase):
     def test_a_module_file_a_package_and_a_namespace_package_all_resolve(self):
         indexed = frozenset({"scripts/a.py", "scripts/b/__init__.py", "scripts/c/mod.py"})
-        self.assertTrue(layout.resolves_module("scripts.a", indexed))
-        self.assertTrue(layout.resolves_module("scripts.b", indexed))
-        self.assertTrue(layout.resolves_module("scripts.c", indexed))
-        self.assertFalse(layout.resolves_module("scripts.missing", indexed))
+        self.assertTrue(layout_index.resolves_module("scripts.a", indexed))
+        self.assertTrue(layout_index.resolves_module("scripts.b", indexed))
+        self.assertTrue(layout_index.resolves_module("scripts.c", indexed))
+        self.assertFalse(layout_index.resolves_module("scripts.missing", indexed))
 
     def test_only_absolute_scripts_imports_are_read(self):
         tree = ast.parse("import scripts.a as x\nfrom scripts.b.c import value\nfrom . import sibling\nimport os\n")
-        self.assertEqual(layout.imported_modules(tree), {"scripts.a", "scripts.b.c"})
+        self.assertEqual(layout_index.imported_modules(tree), {"scripts.a", "scripts.b.c"})
 
 
 class IndexConsistencyTests(unittest.TestCase):

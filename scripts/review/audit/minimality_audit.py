@@ -11,7 +11,7 @@ import ast
 import re
 from pathlib import Path
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.shared.cli import report_scan
 
 REPEAT_LIMITS = {"probes": 2, "benchmarks": 5}

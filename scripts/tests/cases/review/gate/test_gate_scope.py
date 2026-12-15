@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.review import __main__ as gate
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 
 
 def _run(argv: list[str], pushing: bool = False) -> tuple[list[str], bool]:

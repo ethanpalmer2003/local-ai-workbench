@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.review.checks.nested_calls import candidates, main
+from scripts.review.checks.style.nested_calls import candidates, main
 
 
 def _sample(source: str) -> tuple[TemporaryDirectory[str], Path]:

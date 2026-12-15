@@ -40,6 +40,7 @@ from scripts.shared.wait import http_ready
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.cases.suites.frameworks_smoke_proxy import ProxyHTTP
 from scripts.tests.cases.suites.launcher_behaviors import LauncherBehaviors
+from scripts.tests.cases.suites.smoke_reporting import _PytestRun, _Tee, run_totals, slow_classes
 from scripts.tests.shared.model_checks import requires_model_check
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.native_suites import SUITES
@@ -555,29 +556,6 @@ class RunTotals(unittest.TestCase):
         self.assertEqual(run_totals(3, 2, outcomes), {"tests": 3, "passed": 1, "skipped": 0, "failed": 2})
 
 
-class _Tee:
-    """Mirror runner output to the console and the regression log."""
-
-    def __init__(self, *streams) -> None:
-        self._streams = streams
-
-    def write(self, data: str) -> int:
-        for stream in self._streams:
-            stream.write(data)
-        return len(data)
-
-    def flush(self) -> None:
-        for stream in self._streams:
-            stream.flush()
-
-    def isatty(self) -> bool:
-        return False
-
-    def __getattr__(self, name: str):
-        """pytest reads stream attributes such as encoding and errors."""
-        return getattr(self._streams[0], name)
-
-
 def _run_native_suite(suite: str, live_target: str | None, probe_names: list[str], yes: bool = False) -> int:
     names: list[str] = list(live_frameworks.LAUNCHER_TARGETS) if live_target in (None, "all") else [live_target]
     title = {"launchers": "Live Launchers", "backends": "Live Backends", "all": "Live All"}[suite]
@@ -663,57 +641,6 @@ def main(extra_classes: tuple[type[unittest.TestCase], ...] = (), reason: str = 
     report.save(output)
     log_path = output.logs / f"regression_{time.time_ns()}.log"
     return _run_regressions(classes, output, report, log_path, native_suite, args.live, args.only)
-
-
-class _PytestRun:
-    """Collect per-test durations and outcomes the report files already record."""
-
-    def __init__(self) -> None:
-        self.seconds: dict[str, float] = {}
-        self.outcomes: list[tuple[str, str, str]] = []
-        self.collected = 0
-        self.failed = 0
-
-    def pytest_sessionfinish(self, session, exitstatus) -> None:
-        """pytest 9 fills testscollected at session finish, not when collection ends."""
-        self.collected = session.testscollected
-        self.failed = session.testsfailed
-
-    def pytest_runtest_logreport(self, report) -> None:
-        self.seconds[report.nodeid] = self.seconds.get(report.nodeid, 0.0) + report.duration
-        if report.skipped:
-            self.outcomes.append(("skipped", report.nodeid, str(report.longrepr)))
-        elif report.failed:
-            status = "failure" if report.when == "call" else "error"
-            self.outcomes.append((status, report.nodeid, report.longreprtext))
-        elif report.when == "call" and report.passed:
-            self.outcomes.append(("passed", report.nodeid, ""))
-
-
-def run_totals(collected: int, failed: int, outcomes: list[tuple[str, str, str]]) -> dict[str, int]:
-    """Counts a finished run, so the artifact states them instead of a terminal line that scrolls away."""
-    skipped = sum(1 for status, _, _ in outcomes if status == "skipped")
-    return {"tests": collected, "passed": collected - failed - skipped, "skipped": skipped, "failed": failed}
-
-
-SLOW_CLASS_SECONDS = 4.0
-
-
-def slow_classes(
-    seconds: dict[str, float], floor: float = SLOW_CLASS_SECONDS, limit: int = 5
-) -> list[tuple[str, float]]:
-    """Per-class totals from per-test durations, slowest first, at or over the floor."""
-    totals: dict[str, float] = {}
-    for nodeid, took in seconds.items():
-        parts = nodeid.split("::")
-        name = parts[1] if len(parts) > 1 else nodeid
-        totals[name] = totals.get(name, 0.0) + took
-    ranked = sorted(
-        ((name, round(total, 1)) for name, total in totals.items() if total >= floor),
-        key=lambda pair: pair[1],
-        reverse=True,
-    )
-    return ranked[:limit]
 
 
 def _node_ids(classes: tuple[type[unittest.TestCase], ...]) -> list[str]:

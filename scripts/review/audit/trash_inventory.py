@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scripts.config import trash
 from scripts.shared.cli import inventory_parser
-from scripts.shared.sizes import human_size
+from scripts.shared.io.sizes import human_size
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import cleanup, state_cleanup
 

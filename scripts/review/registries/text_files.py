@@ -8,7 +8,7 @@ import re
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.shared import file_sets
 
 REFERENCE_VALUE = re.compile(r'("reference"\s*:\s*")([^"\\]*(?:\\.[^"\\]*)*)(")')
@@ -44,7 +44,7 @@ def text_check_targets(
     return root, file_sets.tracked_text_files(root, skip)
 
 
-def run_text_check(argv: list[str] | None, description: str, check: Callable[[Path, list[str]], int]) -> int:
+def run_text_check(argv: list[str] | None, description: str | None, check: Callable[[Path, list[str]], int]) -> int:
     """Run one tracked-text check over the arguments it was given, or over every tracked text file."""
     root, paths = text_check_targets(argv, description)
     return check(root, paths)

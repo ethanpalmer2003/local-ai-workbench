@@ -4,6 +4,7 @@ import io
 import json
 import unittest
 from http.server import BaseHTTPRequestHandler
+from io import BufferedIOBase
 
 from scripts.launchers.koboldcpp import external_bridge
 from scripts.shared.http_server import request, server
@@ -41,17 +42,20 @@ class _Llama(BaseHTTPRequestHandler):
 class _Handler:
     """Just enough of a request handler to capture what serve-side code writes."""
 
+    wfile: BufferedIOBase
+
     def __init__(self) -> None:
-        self.wfile = io.BytesIO()
+        self.buffer = io.BytesIO()
+        self.wfile = self.buffer
         self.status = 0
         self.headers: list[tuple[str, str]] = []
         self.close_connection = False
 
-    def send_response(self, status: int) -> None:
-        self.status = status
+    def send_response(self, code: int, /, message: str | None = None) -> None:
+        self.status = code
 
-    def send_header(self, name: str, value: str) -> None:
-        self.headers.append((name, value))
+    def send_header(self, keyword: str, value: str, /) -> None:
+        self.headers.append((keyword, value))
 
     def end_headers(self) -> None:
         return
@@ -104,11 +108,11 @@ class ExternalBridgeTests(unittest.TestCase):
             handler = _Handler()
             external_bridge.respond(handler, base + "/v1", "/api/v1/generate", body)
             self.assertEqual(handler.status, 200)
-            self.assertEqual(json.loads(handler.wfile.getvalue()), {"results": [{"text": "Hello there"}]})
+            self.assertEqual(json.loads(handler.buffer.getvalue()), {"results": [{"text": "Hello there"}]})
 
             streamed = _Handler()
             external_bridge.respond(streamed, base + "/v1", external_bridge.STREAM_PATH, body)
-            frames = streamed.wfile.getvalue().decode()
+            frames = streamed.buffer.getvalue().decode()
             parsed = [json.loads(line[len("data: ") :]) for line in frames.splitlines() if line.startswith("data: ")]
             self.assertEqual([item["token"] for item in parsed], ["Hello", " there"])
             self.assertEqual(streamed.headers[0], ("Content-Type", "text/event-stream"))

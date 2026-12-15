@@ -15,7 +15,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.review.registries import entry_points
 from scripts.shared.tables import render_table
 

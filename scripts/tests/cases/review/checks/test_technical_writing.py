@@ -59,7 +59,7 @@ class CheckTests(unittest.TestCase):
             with redirect_stdout(stream):
                 status = technical_writing.check(root, ["doc.md"])
         self.assertEqual(status, 1)
-        self.assertIn("doc.md:2", stream.getvalue())
+        self.assertIn("| doc.md | 2", stream.getvalue())
 
     def test_a_clean_file_passes(self):
         with tempfile.TemporaryDirectory() as folder:

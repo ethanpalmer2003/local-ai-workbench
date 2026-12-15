@@ -45,7 +45,7 @@ from urllib.parse import unquote
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
-from scripts.review.reuse import MAX_REPORTED
+from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.section_output import emit_findings

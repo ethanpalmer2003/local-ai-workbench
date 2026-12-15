@@ -50,7 +50,8 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers.launch_util import describe_exit
-from scripts.shared import changes, file_sets
+from scripts.shared import file_sets
+from scripts.shared.io import changes
 
 ROLE_NAMES: dict[str, str] = {
     "bat": "Batch entry",

@@ -1,8 +1,8 @@
 """One path and policy object for the review checks that do not depend on a component.
 
 The default layout is the repository convention: `scripts/`, `scripts/tests/`, `notes/`, `.agents/`,
-`bat/` and `runs/state/`. A repository that uses another layout builds the object once and passes it
-on. Component-specific checks keep their own profile until the optional profile split lands.
+`bat/` and the workspace state directory. A repository that uses another layout builds the object once
+and passes it on. Component-specific checks keep their own profile until the optional profile split lands.
 """
 
 import os
@@ -111,10 +111,11 @@ class ReviewConfig:
         tools = source / "tools"
         review = source / "review"
         registries = review / "registries"
-        state = (state_root or root / "runs" / "state").resolve()
+        state = (state_root or root / project_cfg.RUNS_DIR.name / project_cfg.STATE_DIR.name).resolve()
         logs = (logs_root or state / "logs").resolve()
         generated = state / "generated"
         suffix = ".exe" if sys.platform == "win32" else ""
+        framework_tools = project_cfg.BENCHMARK_TOOLS_DIR.relative_to(project_cfg.BASE_DIR)
         return cls(
             root=root,
             source_root=source,
@@ -143,11 +144,9 @@ class ReviewConfig:
             semicolon_baseline=registries / "semicolon-baseline.json",
             file_length_baseline=registries / "file-length-baseline.json",
             import_floors_baseline=registries / "import-floors-baseline.json",
-            jscpd_tool=root / "frameworks" / "benchmarks" / "jscpd" / f"jscpd{suffix}",
+            jscpd_tool=root / framework_tools / "jscpd" / f"jscpd{suffix}",
             jscpd_output_root=generated / "shared" / "jscpd",
-            typescript_tool=(
-                root / "frameworks" / "benchmarks" / "typescript" / "node_modules" / "typescript" / "lib" / "tsc.js"
-            ),
+            typescript_tool=root / framework_tools / "typescript" / "node_modules" / "typescript" / "lib" / "tsc.js",
             typescript_config=root / "tsconfig.json",
             corpus_file=config / "benchmarks" / "language_corpus.json",
             groups=groups,

@@ -31,13 +31,13 @@ new rule.
 - [x] `unslop`: deterministic conversion complete. Rules 5, 7, 8, 9, 20, 22, 23, 26 and 31 live in
   [unslop.py](checks/unslop.py). Rules 13 and 19 are already owned by
   [typography.py](checks/typography.py). The semicolon rule is owned by
-  [semicolons.py](checks/semicolons.py). The remaining ids need tone or meaning and stay prose:
+  [semicolons.py](checks/style/semicolons.py). The remaining ids need tone or meaning and stay prose:
   3, 10, 11, 12, 14, 15, 16, 17, 18, 24, 25, 27, 28, 29, 30, 32 and 33.
 - [x] `technical-writing`: deterministic subset converted on 2026-12-14. One level-one heading per
   Markdown page, no `etc.`, no `(s)`, and no `simply`, `easy` or `quickly` in prose live in
   [technical_writing.py](checks/technical_writing.py). Rhythm, mode, voice, sentence meaning,
   sentence-case headings and the tab-indent rule stay prose.
-- [x] `no-comments`: already applied by [comments.py](checks/comments.py). The skill is a review
+- [x] `no-comments`: already applied by [comments.py](checks/style/comments.py). The skill is a review
   workflow, not a new rule.
 - [x] `benchmark-checklist`: mostly covered with documented deviations. The timing contract,
   [kind_audit](audit/kind_audit.py), [minimality_audit](audit/minimality_audit.py),
@@ -52,7 +52,7 @@ new rule.
 ## Triage of the 59 remaining skills
 
 - Converted above: `technical-writing` punctuation and wording map to
-  [typography.py](checks/typography.py), [semicolons.py](checks/semicolons.py) and
+  [typography.py](checks/typography.py), [semicolons.py](checks/style/semicolons.py) and
   [unslop.py](checks/unslop.py), with heading jumps in [docs.py](checks/docs.py).
 - Live or model-judged: `no-prose` runs a blinded model evaluation.
 - Converted in part: `typescript-best-practices` gates `tsconfig.json` checkJs and TypeScript casts,

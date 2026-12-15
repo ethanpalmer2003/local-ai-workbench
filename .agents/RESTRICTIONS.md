@@ -21,7 +21,7 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 | No multi-line Python through `pwsh`, no content rewrite through PowerShell, no `git add -A` | the agent contract and the harness page. The push then proves the content | [harness](HARNESS.md) |
 | One owner per fact | the gate's single-owner tokens and the review questions | [code](CODE.md), [review](REVIEW.md) |
 | Only the newest run per capability case and the newest two gate reports survive. Older regenerable evidence is pruned | `state_cleanup.prune_generated`, run at the end of every gate run | [retention](../scripts/tools/maintenance/state_cleanup.py) |
-| A handoff bundle needs a clean, current recorded full validation | the builder names the failed or stale stage and writes no bundle | [handoff](../scripts/review/handoff.py) |
+| A handoff bundle needs a clean, current recorded full validation | the builder names the failed or stale stage and writes no bundle | [handoff](../scripts/review/tools/handoff.py) |
 | Live, slow and paid checks are opt-in. A TODO entry or a saved result never authorizes one | the agent contract | [checks](CHECKS.md) |
 | A model is changed, moved or removed through `model_admin`, which edits the owning catalog, regenerates `ids.py`, rewrites references and trashes the weights | the agent contract, plus the catalog test | [tools](../scripts/tools/README.md) |
 

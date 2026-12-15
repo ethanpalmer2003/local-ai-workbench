@@ -31,10 +31,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_parser, check_targets
+from scripts.review.core.reuse import MAX_REPORTED
+from scripts.review.core.sources import check_parser, check_targets
 from scripts.shared.file_sets import maintained_files
-from scripts.shared.paths import display_path
+from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 
 WARN_SCORE = 14

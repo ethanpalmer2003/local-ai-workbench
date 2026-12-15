@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
-from scripts.review.checks import bare_any, source_findings
+from scripts.review.checks import source_findings
+from scripts.review.checks.style import bare_any
 
 
 def sample(source: str) -> Path:

@@ -18,7 +18,7 @@ every control character except tab, line feed and carriage return. A generic esc
 import re
 from pathlib import Path
 
-from scripts.review import prose
+from scripts.review.core import prose
 from scripts.review.registries import text_files
 from scripts.shared import file_sets
 from scripts.shared.tables import render_table

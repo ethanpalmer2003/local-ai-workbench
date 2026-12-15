@@ -18,9 +18,9 @@ import re
 import tokenize
 from pathlib import Path
 
-from scripts.review.config import REVIEW
-from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_targets
+from scripts.review.core.config import REVIEW
+from scripts.review.core.reuse import MAX_REPORTED
+from scripts.review.core.sources import check_targets
 from scripts.shared import file_sets
 from scripts.shared.file_sets import maintained_files
 from scripts.shared.tables import render_table

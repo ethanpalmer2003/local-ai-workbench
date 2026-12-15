@@ -43,7 +43,7 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 | `python -m scripts.tools.stage_runner MODULE [ARGS...]` | wraps one long command in the same bar `--stage-known KEY` takes the range from `stage_times` |
 | ... with `AI_MODEL_CHECKS=1` | adds asset/model checks kept out of regressions |
 | `pre-commit run --all-files` | ruff lint and format, codespell |
-| the overlay's `tools/private_audit.py` | the tree screen the gate runs, run directly |
+| the overlay's `data/local_overlay/tools/private_audit.py` | the tree screen the gate runs, run directly |
 | `python -m scripts.review.registries.jscpd_report` | jscpd verbatim duplicate blocks, with no baseline accepted. Needs `frameworks/benchmarks/jscpd` |
 | `python -m scripts.review.checks.typescript` | `tsc` over `tsconfig.json` and TypeScript practice rules. Needs the TypeScript tool and Pi types |
 | `python -m scripts.review.checks.similarity --code` | semantic duplicate pairs. Needs the model |

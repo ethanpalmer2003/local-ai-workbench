@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.shared import changes, file_sets
+from scripts.shared import file_sets
+from scripts.shared.io import changes
 
 
 def _batch(*entries: tuple[str, bytes | None]) -> bytes:

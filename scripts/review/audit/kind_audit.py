@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.shared.cli import report_scan
 
 LIVE_SIGNALS = ("require_native_execution", "start_server", "backend_running", "llama_server_running", "subprocess.run")

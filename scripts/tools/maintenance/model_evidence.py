@@ -11,7 +11,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
-from scripts.shared.paths import display_path
+from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 
 EVIDENCE_ROOTS = (project_cfg.BENCHMARK_OUTPUT_DIR, project_cfg.TEST_OUTPUT_DIR)

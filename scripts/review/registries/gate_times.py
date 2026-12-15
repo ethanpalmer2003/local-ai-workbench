@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.shared.tables import render_table
 
 LOG_DIR = REVIEW.review_logs_root

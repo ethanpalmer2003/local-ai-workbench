@@ -38,8 +38,8 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from scripts.config import project_config as project_cfg
-from scripts.shared import sizes
 from scripts.shared.file_sets import tracked_files
+from scripts.shared.io import sizes
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 

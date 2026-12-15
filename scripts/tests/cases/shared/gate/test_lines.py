@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.shared.lines import count_matching, remove_matching_lines
+from scripts.shared.io.lines import count_matching, remove_matching_lines
 
 
 class LineRemovalTests(unittest.TestCase):

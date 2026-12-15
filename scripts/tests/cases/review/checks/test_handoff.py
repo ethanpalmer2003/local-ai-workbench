@@ -9,7 +9,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from scripts.review import handoff
+from scripts.review.tools import handoff
 from scripts.tests.shared.paths import CasePaths
 
 

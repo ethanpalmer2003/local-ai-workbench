@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.review.checks import walrus
+from scripts.review.checks.style import walrus
 from scripts.tests.shared.paths import CasePaths
 
 

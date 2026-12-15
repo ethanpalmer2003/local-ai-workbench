@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.config import REVIEW, ReviewConfig
+from scripts.review.core.config import REVIEW, ReviewConfig
 from scripts.tests.shared.model_free import fixture_processes
 
 

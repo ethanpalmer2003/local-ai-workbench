@@ -32,7 +32,7 @@ class GateEntryTests(unittest.TestCase):
 
     def test_an_unpushed_change_scopes_the_gate_to_it(self):
         with (
-            patch.object(gate, "changed_since_upstream", return_value=["scripts/shared/changes.py"]),
+            patch.object(gate, "changed_since_upstream", return_value=["scripts/shared/io/changes.py"]),
             patch.object(gate, "touched_gate", return_value=0) as touched,
             patch.object(gate, "full_gate") as full,
         ):

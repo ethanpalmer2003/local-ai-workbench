@@ -9,9 +9,10 @@ change would let through.
 import argparse
 
 from scripts.review.audit import inventory_code
-from scripts.review.checks import annotations as annotation_check
-from scripts.review.checks import bare_any, line_length, owned_tokens
-from scripts.review.config import REVIEW
+from scripts.review.checks import owned_tokens
+from scripts.review.checks.style import annotations as annotation_check
+from scripts.review.checks.style import bare_any, line_length
+from scripts.review.core.config import REVIEW
 from scripts.shared.tables import render_table
 
 

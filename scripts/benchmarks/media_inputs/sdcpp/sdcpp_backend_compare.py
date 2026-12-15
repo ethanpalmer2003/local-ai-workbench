@@ -41,7 +41,7 @@ PROMPT = (
 )
 
 
-def comparison_arguments(description: str, arms: list[str], argv: list[str] | None = None) -> argparse.Namespace:
+def comparison_arguments(description: str | None, arms: list[str], argv: list[str] | None = None) -> argparse.Namespace:
     """The shared CLI arguments for one backend comparison benchmark."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--arm", action="append", choices=arms, help="run only this arm (repeatable)")

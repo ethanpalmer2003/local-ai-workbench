@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.shared import file_sets
 
 PYTHON_SECTIONS = frozenset(

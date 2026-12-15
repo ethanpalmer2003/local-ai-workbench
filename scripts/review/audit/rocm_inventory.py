@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.cli import inventory_parser
-from scripts.shared.sizes import human_size
+from scripts.shared.io.sizes import human_size
 from scripts.shared.tables import render_table
 
 AMD_ROOT = project_cfg.AMD_ROCM_PROGRAM_ROOT

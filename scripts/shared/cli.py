@@ -4,7 +4,7 @@ import argparse
 from collections.abc import Callable, Iterable
 
 
-def report_scan(description: str, scan: Callable[[], Iterable[str]], argv: list[str] | None = None) -> int:
+def report_scan(description: str | None, scan: Callable[[], Iterable[str]], argv: list[str] | None = None) -> int:
     """Run one report-only audit command and print each finding line."""
     parser = argparse.ArgumentParser(description=description)
     parser.parse_args(argv)
@@ -13,7 +13,7 @@ def report_scan(description: str, scan: Callable[[], Iterable[str]], argv: list[
     return 0
 
 
-def inventory_parser(description: str, no_sizes_help: str) -> argparse.ArgumentParser:
+def inventory_parser(description: str | None, no_sizes_help: str) -> argparse.ArgumentParser:
     """An inventory CLI with the shared JSON and size-skipping flags."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--json", action="store_true", help="Print machine-readable rows")

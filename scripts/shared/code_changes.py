@@ -16,9 +16,9 @@ import ast
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.changes import head_texts, index_texts, upstream_texts
 from scripts.shared.file_sets import GitError
 from scripts.shared.import_graph import ast_parse_text_or_file
+from scripts.shared.io.changes import head_texts, index_texts, upstream_texts
 
 
 def python_code_changed(paths: list[str], root: Path | None = None) -> bool:

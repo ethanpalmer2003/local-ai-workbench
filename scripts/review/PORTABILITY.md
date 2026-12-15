@@ -7,7 +7,7 @@ not yet a two-tweak job.
 
 ## Progress
 
-[config.py](config.py) now owns the conventional roots, generated pages, baselines, duplicate tool and
+[config.py](core/config.py) now owns the conventional roots, generated pages, baselines, duplicate tool and
 profile groups. Path-based text and AST checks read it. `ReviewConfig.for_root` proves the layout
 without this repository, and `REVIEW_GROUPS=generic` removes the AI-only gate sections.
 
@@ -19,7 +19,7 @@ A generic gate imports the review core without loading the model, launcher, fold
 [project_config.py](../config/project_config.py) is the single source for the repository root, source
 roots, test roots, state and log roots, review registries and generated pages. [file_sets.py](../shared/file_sets.py)
 lists tracked files through git and builds the maintained set from those roots. [text_files.py](registries/text_files.py)
-supplies the default tracked-text set. [reuse.py](reuse.py) scopes gate sections from the changed paths.
+supplies the default tracked-text set. [reuse.py](core/reuse.py) scopes gate sections from the changed paths.
 
 Those layers make the text checks portable in principle. A replacement `project_config.py` with the
 same constant names would let the checks find files.
@@ -36,9 +36,9 @@ same constant names would let the checks find files.
 | [private_scan.py](audit/private_scan.py) | the local overlay and its private audit |
 
 The generic gate keeps [unslop.py](checks/unslop.py), [typography.py](checks/typography.py),
-[semicolons.py](checks/semicolons.py), [annotations.py](checks/annotations.py), [bare_any.py](checks/bare_any.py),
+[semicolons.py](checks/style/semicolons.py), [annotations.py](checks/style/annotations.py), [bare_any.py](checks/style/bare_any.py),
 [type_casts.py](checks/type_casts.py), [json_boundaries.py](checks/json_boundaries.py),
-[comments.py](checks/comments.py), [line_length.py](checks/line_length.py) and the Python AST checks.
+[comments.py](checks/style/comments.py), [line_length.py](checks/style/line_length.py) and the Python AST checks.
 They read the maintained set and their own arguments. They still expect the `scripts/`, `notes/`,
 `.agents/` and `bat/` tree names through the maintained set.
 

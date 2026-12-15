@@ -10,7 +10,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import PLACEHOLDER_IMAGE
-from scripts.review.sources import check_parser, check_targets
+from scripts.review.core.sources import check_parser, check_targets
 from scripts.shared.file_sets import read_text, tracked_files
 from scripts.shared.section_output import emit_findings
 

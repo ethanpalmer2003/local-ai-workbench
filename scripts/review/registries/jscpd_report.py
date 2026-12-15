@@ -27,7 +27,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from scripts.review.config import REVIEW
+from scripts.review.core.config import REVIEW
 from scripts.shared.section_output import emit_findings
 
 OUTPUT_DIR = REVIEW.jscpd_output_root

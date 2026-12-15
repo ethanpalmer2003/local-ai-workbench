@@ -29,7 +29,8 @@ from pathlib import Path
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.shared import file_sets, sizes
+from scripts.shared import file_sets
+from scripts.shared.io import sizes
 from scripts.shared.retention import KEEP_SUITE_RUNS
 from scripts.shared.tables import render_table
 

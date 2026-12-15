@@ -11,7 +11,7 @@ a model that ships named voices speaks one of them. Only the reference families 
 Ming's packaged spec declares four speakers and no default, so the recorded benchmark arm's pick stands
 
 Admin password stays out of the tracked config and out of service snapshots. Set
-  KOBOLD_ADMIN_PASSWORD in data/.env.
+  KOBOLD_ADMIN_PASSWORD in the environment file.
 
 Native Kobold process/model configuration.
 

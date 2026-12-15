@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.review import commit_privacy
+from scripts.review.tools import commit_privacy
 
 
 class CommitPrivacyTests(unittest.TestCase):

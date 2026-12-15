@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.review.checks.expression import MAX_DEPTH, dense_lines, nesting, overlong_conditions
+from scripts.review.checks.style.expression import MAX_DEPTH, dense_lines, nesting, overlong_conditions
 
 
 class ExpressionDepthTests(unittest.TestCase):

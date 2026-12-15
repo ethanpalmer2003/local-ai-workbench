@@ -11,9 +11,9 @@ wrappers every Python codebase nests idiomatically, so they never count toward a
 
 import ast
 
-from scripts.review.config import REVIEW
-from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_targets
+from scripts.review.core.config import REVIEW
+from scripts.review.core.reuse import MAX_REPORTED
+from scripts.review.core.sources import check_targets
 from scripts.shared.tables import render_table
 
 IDIOMATIC = frozenset(

@@ -8,9 +8,10 @@ heading, and prose must not use clipped forms or vague speed and effort words.
 import re
 from pathlib import Path
 
-from scripts.review import prose
+from scripts.review.core import prose
+from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.registries import text_files
-from scripts.review.reuse import MAX_REPORTED
+from scripts.shared.section_output import emit_findings
 
 HEADING = re.compile(r"^#\s")
 RULES = (
@@ -45,8 +46,8 @@ def check(root: Path, paths: list[str]) -> int:
     found: list[tuple[str, int, str, str]] = []
     for path, text in text_files.iter_text(root, paths):
         found.extend((path, number, kind, text) for number, kind, text in findings(path, text))
-    for path, number, kind, text in found[:MAX_REPORTED]:
-        print(f"[FAIL] {path}:{number}: technical-writing {kind}: {text}")
+    issues = [f"{path}:{number}: technical-writing {kind}: {text}" for path, number, kind, text in found]
+    emit_findings(issues[:MAX_REPORTED])
     return text_files.report_result(
         len(found),
         len(paths),

@@ -2,7 +2,7 @@
 
 Default delivery for every speech surface: prefer true streaming, then sentence-level chunks, then one
 whole response. Each surface passes only the modes its framework supports, so the unsupported ones fall
-through, and a saved per-model override (runs/state/shared/speech_delivery.json) replaces the default.
+through, and a saved per-model override under the shared state directory replaces the default.
 
 True incremental streaming backends. ASR_CHUNKED adds VAD/segment backends that must never be called streaming.
 """

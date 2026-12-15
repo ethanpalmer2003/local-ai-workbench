@@ -10,14 +10,14 @@ repos:
       #   what the gate and suite in this same hook run validated, with no abort-and-restage loop
       - id: ruff-fix
         name: fix staged files
-        entry: uv run --no-sync python -m scripts.review.format_staged
+        entry: uv run --no-sync python -m scripts.review.tools.format_staged
         language: system
         pass_filenames: false
         files: (\.pyi?|\.md)$
       # tracked forever: scan the message itself for overlay terms and env secrets before it lands
       - id: commit-privacy
         name: commit message privacy
-        entry: uv run --no-sync python -m scripts.review.commit_privacy
+        entry: uv run --no-sync python -m scripts.review.tools.commit_privacy
         language: system
         stages: [commit-msg]
         always_run: true

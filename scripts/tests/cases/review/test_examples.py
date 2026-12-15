@@ -16,9 +16,9 @@ REVIEW = project_cfg.SCRIPTS_DIR / "review"
 CHECKS_DIR = REVIEW / "checks"
 
 CHECKS: dict[str, str | None] = {
-    "annotations": "annotations",
-    "line_length": "line_length",
-    "bare_any": "bare_any",
+    "annotations": "style/annotations",
+    "line_length": "style/line_length",
+    "bare_any": "style/bare_any",
     "type_casts": "type_casts",
     "json_boundaries": "json_boundaries",
     "typescript": "typescript",
@@ -33,10 +33,10 @@ CHECKS: dict[str, str | None] = {
     "inventory_code": "inventory_code",
     "typography": "typography",
     "yaml_style": "yaml_style",
-    "semicolons": "semicolons",
+    "semicolons": "style/semicolons",
     "unslop": "unslop",
     "technical_writing": "technical_writing",
-    "comments": "comments",
+    "comments": "style/comments",
     "spellings": "spellings",
     "dead_code": None,
     "package_audit": None,

@@ -10,10 +10,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from scripts.review.config import REVIEW
-from scripts.review.reuse import MAX_REPORTED
+from scripts.review.core.config import REVIEW
+from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files
-from scripts.shared.paths import display_path
+from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 
 TSC_LINE = re.compile(r"^(.+?)\((\d+),(\d+)\): (?:error|warning) (TS\d+): (.*)$")

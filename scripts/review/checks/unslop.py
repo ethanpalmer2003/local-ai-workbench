@@ -14,8 +14,10 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from scripts.review import prose
+from scripts.review.core import prose
+from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.registries import text_files
+from scripts.shared.section_output import emit_findings
 
 
 class Rule(NamedTuple):
@@ -99,8 +101,8 @@ def check(root: Path, paths: list[str]) -> int:
     found: list[tuple[str, int, int, str, str]] = []
     for path, text in text_files.iter_text(root, paths):
         found.extend((path, number, rule, name, text) for number, rule, name, text in findings(path, text))
-    for path, number, rule, name, text in found:
-        print(f"[FAIL] {path}:{number}: rule {rule} {name}: {text}")
+    issues = [f"{path}:{number}: rule {rule} {name}: {text}" for path, number, rule, name, text in found]
+    emit_findings(issues[:MAX_REPORTED])
     return text_files.report_result(
         len(found),
         len(paths),

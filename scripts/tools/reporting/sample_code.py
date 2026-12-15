@@ -10,7 +10,7 @@ import ast
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.paths import display_path
+from scripts.shared.io.paths import display_path
 
 
 def definition(path: Path, name: str) -> str:

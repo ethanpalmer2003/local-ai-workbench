@@ -9,7 +9,7 @@ import ast
 from pathlib import Path
 
 from scripts.review.checks import source_findings
-from scripts.shared.paths import display_path
+from scripts.shared.io.paths import display_path
 
 
 def bare_any(path: Path) -> list[tuple[str, int, str]]:
