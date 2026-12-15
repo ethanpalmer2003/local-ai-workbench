@@ -34,14 +34,137 @@ export function badge(text, tone = 'neutral') {
   return el('span', { class: 'badge', 'data-tone': tone, text });
 }
 
-export function table(columns, rows) {
-  const head = el('thead', {}, el('tr', {}, ...columns.map((column) => el('th', { text: column }))));
-  const body = el(
-    'tbody',
-    {},
-    ...rows.map((row) => el('tr', {}, ...row.map((cell) => el('td', {}, cell)))),
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+/** @typedef {{ column: number | null, direction: 'asc' | 'desc' }} SortState */
+/** @typedef {{ content: unknown, value: unknown }} SortCell */
+
+export function sortCell(content, value) {
+  return { content, value };
+}
+
+function sortCellContent(cell) {
+  if (cell !== null && typeof cell === 'object' && !(cell instanceof Node) && 'content' in cell && 'value' in cell) {
+    return cell.content;
+  }
+  return cell;
+}
+
+function cellSortValue(cell) {
+  if (cell !== null && typeof cell === 'object' && !(cell instanceof Node) && 'content' in cell && 'value' in cell) {
+    return cell.value;
+  }
+  if (cell === null || cell === undefined) return null;
+  if (typeof cell === 'number' || typeof cell === 'boolean') return cell;
+  const text = cell instanceof Node ? (cell.textContent ?? '') : String(cell);
+  return text.trim();
+}
+
+function isBlank(value) {
+  return value === null || value === undefined || value === '' || value === '-';
+}
+
+function compareSortValues(left, right) {
+  const leftBlank = isBlank(left);
+  const rightBlank = isBlank(right);
+  if (leftBlank || rightBlank) return leftBlank === rightBlank ? 0 : leftBlank ? 1 : -1;
+  if (typeof left === 'number' && typeof right === 'number') return left - right;
+  if (typeof left === 'boolean' && typeof right === 'boolean') return Number(left) - Number(right);
+  return collator.compare(String(left), String(right));
+}
+
+/**
+ * @param {string[]} columns
+ * @param {unknown[][]} rows
+ * @param {{ sort?: SortState }} [options]
+ */
+export function table(columns, rows, options = {}) {
+  /** @type {SortState} */
+  const sort = options.sort ?? { column: null, direction: 'asc' };
+  const entries = rows.map((row) => ({
+    row,
+    tr: el('tr', {}, ...row.map((cell) => el('td', {}, sortCellContent(cell)))),
+  }));
+  const buttons = columns.map((column, index) => {
+    const indicator = el('span', { class: 'sort-indicator', 'aria-hidden': 'true' });
+    return el(
+      'button',
+      {
+        type: 'button',
+        class: 'sort-button',
+        title: `Sort by ${column || 'column'}`,
+        onclick: () => {
+          if (sort.column === index) sort.direction = sort.direction === 'asc' ? 'desc' : 'asc';
+          else {
+            sort.column = index;
+            sort.direction = 'asc';
+          }
+          draw();
+        },
+      },
+      column || '',
+      indicator,
+    );
+  });
+  const headers = columns.map((_, index) => el('th', { scope: 'col', 'aria-sort': 'none' }, buttons[index]));
+  const body = el('tbody');
+  const status = el('span', { class: 'muted table-sort-status', text: 'Default order' });
+  const reset = el('button', {
+    type: 'button',
+    class: 'table-reset',
+    text: 'Reset sorting',
+    disabled: '',
+    onclick: () => {
+      sort.column = null;
+      sort.direction = 'asc';
+      draw();
+    },
+  });
+
+  function draw() {
+    const ordered = [...entries];
+    if (sort.column !== null) {
+      const column = sort.column;
+      const descending = sort.direction === 'desc';
+      ordered.sort((left, right) => {
+        const a = cellSortValue(left.row[column]);
+        const b = cellSortValue(right.row[column]);
+        const result = compareSortValues(a, b);
+        if (result === 0 || isBlank(a) || isBlank(b)) return result;
+        return descending ? -result : result;
+      });
+    }
+    body.replaceChildren(...ordered.map((entry) => entry.tr));
+    headers.forEach((header, index) => {
+      const active = sort.column === index;
+      header.setAttribute('aria-sort', active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none');
+      const button = buttons[index];
+      button.dataset.direction = active ? sort.direction : '';
+      const name = columns[index] || 'column';
+      button.setAttribute(
+        'aria-label',
+        active ? `Sort by ${name}, ${sort.direction === 'asc' ? 'ascending' : 'descending'}` : `Sort by ${name}`,
+      );
+    });
+    reset.disabled = sort.column === null;
+    status.textContent =
+      sort.column === null
+        ? 'Default order'
+        : `Sorted by ${columns[sort.column] || 'column'} (${sort.direction === 'asc' ? 'ascending' : 'descending'})`;
+  }
+
+  const wrap = el(
+    'div',
+    { class: 'table-box' },
+    el('div', { class: 'table-toolbar' }, status, reset),
+    el(
+      'div',
+      { class: 'table-wrap' },
+      el('table', {}, el('thead', {}, el('tr', {}, ...headers)), body),
+    ),
   );
-  return el('div', { class: 'table-wrap' }, el('table', {}, head, body));
+  draw();
+  return wrap;
 }
 
 export function empty(text) {

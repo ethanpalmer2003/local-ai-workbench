@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, card, el, failure, serviceTone, stat, table } from '../components.js';
+import { badge, card, el, failure, serviceTone, sortCell, stat, table } from '../components.js';
 
 export async function render(container) {
   try {
@@ -31,9 +31,9 @@ export async function render(container) {
           services.map((service) => [
             service.label,
             service.role,
-            String(service.port),
+            sortCell(String(service.port), service.port),
             badge(service.ready ? 'ready' : service.listening ? 'listening' : 'down', serviceTone(service)),
-            service.pid ? String(service.pid) : '-',
+            sortCell(service.pid ? String(service.pid) : '-', service.pid ?? null),
           ]),
         ),
       ),

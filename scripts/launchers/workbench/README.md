@@ -1,7 +1,8 @@
 # Workbench dashboard
 
 Local dashboard for the configured workspace: services, catalog models, GPU state, recent run evidence,
-bounded log tails and explicit service/model actions.
+bounded log tails and explicit service/model actions. Every table sorts from its column headers and has a
+`Reset sorting` control for the default order.
 
 ```powershell
 python -m scripts.launchers.workbench

@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, card, commandList, el, failure, table, timeAgo } from '../components.js';
+import { badge, card, commandList, el, failure, sortCell, table, timeAgo } from '../components.js';
 
 export async function render(container) {
   try {
@@ -12,10 +12,10 @@ export async function render(container) {
               ['Area', 'Run', 'Status', 'Outcome', 'When'],
               runs.map((run) => [
                 run.area,
-                el('span', { class: 'mono', text: run.name }),
+                sortCell(el('span', { class: 'mono', text: run.name }), run.name),
                 badge(run.status, run.status === 'completed' ? 'success' : 'neutral'),
                 run.outcome,
-                timeAgo(run.modified),
+                sortCell(timeAgo(run.modified), run.modified),
               ]),
             )
           : el('p', { class: 'muted', text: 'No run evidence was found.' }),

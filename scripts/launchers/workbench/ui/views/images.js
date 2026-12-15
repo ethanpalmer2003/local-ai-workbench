@@ -1,5 +1,16 @@
 import { api } from '../api.js';
-import { badge, card, commandList, el, failure, modelText, serviceTone, table, timeAgo } from '../components.js';
+import {
+  badge,
+  card,
+  commandList,
+  el,
+  failure,
+  modelText,
+  serviceTone,
+  sortCell,
+  table,
+  timeAgo,
+} from '../components.js';
 
 export async function render(container, viewId) {
   try {
@@ -13,7 +24,14 @@ export async function render(container, viewId) {
         image
           ? table(
               ['Service', 'Port', 'State', 'PID'],
-              [[image.label, String(image.port), badge(image.ready ? 'ready' : 'down', serviceTone(image)), image.pid ?? '-']],
+              [
+                [
+                  image.label,
+                  sortCell(String(image.port), image.port),
+                  badge(image.ready ? 'ready' : 'down', serviceTone(image)),
+                  sortCell(image.pid ?? '-', image.pid ?? null),
+                ],
+              ],
             )
           : el('p', { class: 'muted', text: `${modelText(stage.model, stage.framework)} is not configured.` }),
         commandList(ui.commands.images),
@@ -23,7 +41,11 @@ export async function render(container, viewId) {
         imageRuns.length
           ? table(
               ['Run', 'Status', 'When'],
-              imageRuns.map((run) => [el('span', { class: 'mono', text: run.name }), run.status, timeAgo(run.modified)]),
+              imageRuns.map((run) => [
+                sortCell(el('span', { class: 'mono', text: run.name }), run.name),
+                run.status,
+                sortCell(timeAgo(run.modified), run.modified),
+              ]),
             )
           : el('p', { class: 'muted', text: 'No recent image run evidence was found.' }),
       ),

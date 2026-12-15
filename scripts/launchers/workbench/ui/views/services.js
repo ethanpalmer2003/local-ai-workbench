@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, card, commandList, el, failure, serviceTone, table } from '../components.js';
+import { badge, card, commandList, el, failure, serviceTone, sortCell, table } from '../components.js';
 
 function controls(service, state, run) {
   if (!state) return el('span', { class: 'muted', text: 'external launcher' });
@@ -105,7 +105,7 @@ export async function render(container) {
     syncStartSelected();
     host.replaceChildren(
       table(
-        ['', 'Service', 'State', 'PID', 'Controls'],
+        ['Select', 'Service', 'State', 'PID', 'Controls'],
         services.map((service) => {
           const state = byId.get(service.id);
           const box = selectable(service, state)
@@ -121,10 +121,10 @@ export async function render(container) {
               })
             : el('span', { class: 'muted', text: '-' });
           return [
-            box,
+            sortCell(box, service.label),
             service.label,
             badge(service.ready ? 'ready' : service.listening ? 'listening' : 'down', serviceTone(service)),
-            service.pid ? String(service.pid) : '-',
+            sortCell(service.pid ? String(service.pid) : '-', service.pid ?? null),
             controls(service, state, run),
           ];
         }),
@@ -136,8 +136,11 @@ export async function render(container) {
         services.map((service) => [
           service.label,
           service.role,
-          String(service.port),
-          service.internal_port === null ? '-' : String(service.internal_port),
+          sortCell(String(service.port), service.port),
+          sortCell(
+            service.internal_port === null ? '-' : String(service.internal_port),
+            service.internal_port,
+          ),
           launchHint(service),
           gatewayCell(service, ui.gateway_links),
         ]),
