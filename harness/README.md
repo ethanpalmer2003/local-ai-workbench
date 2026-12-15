@@ -16,8 +16,9 @@ adapter imports, [deferred.yaml](../scripts/config/shared/deferred.yaml) records
 [deep_scan.js](policies/deep_scan.js), [destructive_git.js](policies/destructive_git.js),
 [full_runs.js](policies/full_runs.js), [inline_python.js](policies/inline_python.js),
 [job_wait.js](policies/job_wait.js), [launcher_scripts.js](policies/launcher_scripts.js),
-[output_pipes.js](policies/output_pipes.js), [probe_scripts.js](policies/probe_scripts.js) and
-[retrieval_gate.js](policies/retrieval_gate.js). Each takes tool name and input, reads no harness API, and returns
+[output_pipes.js](policies/output_pipes.js), [probe_scripts.js](policies/probe_scripts.js),
+[retrieval_gate.js](policies/retrieval_gate.js) and [third_party_write.js](policies/third_party_write.js).
+Each takes tool name and input, reads no harness API, and returns
 a reason string or a boolean, so an adapter only translates that answer into its host's denial. Behavior:
 [deep scan](../.agents/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/AUTO-RAG.md),
 [launcher script](guard-launcher-scripts/DETAIL.md).

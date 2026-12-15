@@ -82,7 +82,7 @@ export function heavyLists(workspace) {
 }
 
 /** A path made relative to one checkout, so `<checkout>/data` and `data` read the same. */
-function workspaceRelative(value, workspace) {
+export function workspaceRelative(value, workspace) {
   const path = String(value).replace(/\\/g, '/');
   const root = String(workspace ?? '').replace(/\\/g, '/').replace(/\/+$/, '');
   // - Windows paths are case-insensitive, so the prefix test is too; every other host compares as written

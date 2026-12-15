@@ -10,6 +10,7 @@
 | Symptom | Root cause | Guard |
 | --- | --- | --- |
 | A commit carries app-written state (logs, run scripts, connection configs) | `git add -A` stages whatever the tree contains | [layout.py](../scripts/review/checks/layout.py) refuses an indexed file that matches an ignore rule |
+| A write tool edited untracked or ignored third-party code | Local installed files looked editable because they were present | [third_party_write.js](../harness/policies/third_party_write.js) refuses write and edit calls under ignored roots except `runs/`, `data/local_overlay/` and `harness/overlay/` |
 | A committed file imports a module the repository does not have | `git add -u` stages modified paths only, so a new file stayed untracked while the edit that names it was staged | [layout.py](../scripts/review/checks/layout.py) refuses an import the index does not carry |
 | A push is rejected for a file past the host limit | An exported bundle or patch was committed unchecked | [layout.py](../scripts/review/checks/layout.py) refuses a tracked file over the limit before the push |
 | A tracked shortcut carried a machine path into history | A binary file was committed as if it were content | [layout.py](../scripts/review/checks/layout.py) refuses a tracked symlink, whose blob carries the target path |
@@ -63,7 +64,6 @@ No check reads these yet. A row moves to `Guarded` when a guard lands, linked to
 | A live llama.cpp check blamed the port twice | A hand-built `Popen` handed `resolve_env()`'s device overrides to `env=` as the whole environment, so the server started without `SystemRoot` or an HF cache and llama.cpp named the bind as the failure | Start a live check through `llamacpp.py --probe`, which merges the environment and tails the server log |
 | A server that exited in 2 s was waited on for the full readiness timeout | The wait got the port but not the process the run started, so an exit and a slow load were the same answer | Pass `process=`. Its exit ends the wait at once, and only a live process can time out |
 | Commits were declared lost after reading three lines of `git log` and the reflog | A truncated log view was mistaken for full ancestry, and reflog order was read as parentage | Check the full log depth and `git merge-base --is-ancestor <commit> HEAD` before declaring any commit lost |
-| Untracked or ignored third-party code, including installed frameworks, was edited | Treated local installed files as editable because they were present | Edit tracked sources only, or add an explicit patch owned in the tracked tree |
 
 - A failing call is not a repository defect: look for its class above before retrying, and add a row when none fits. A retry of the same command is not a fix.
 - Harness-specific symptoms - sandbox denials, low-integrity labels, the 60 s foreground cap, heredocs, `python -c` quoting and a long silent run - stay in [the harness page](HARNESS.md), which owns how this host behaves rather than how a step went wrong. The vendor mechanics stay in [DeepSeek Harness](DEEPSEEK-HARNESS.md) and [Codex](CODEX-HARNESS.md).

@@ -9,11 +9,13 @@ import { jobWaitRefusal } from './job_wait.js';
 import { launcherRefusal } from './launcher_scripts.js';
 import { outputPipeRefusal } from './output_pipes.js';
 import { probeRefusal } from './probe_scripts.js';
+import { thirdPartyWriteRefusal } from './third_party_write.js';
 
 /** The first refusal a call earns, or '' when the call is ordinary work. */
 export function firstRefusal(call, workspace, heavy) {
   return (
     scanRefusal(call, workspace, heavy) ||
+    thirdPartyWriteRefusal(call, workspace, heavy) ||
     launcherRefusal(call, workspace) ||
     outputPipeRefusal(call) ||
     probeRefusal(call, workspace) ||

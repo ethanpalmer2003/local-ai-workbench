@@ -15,6 +15,7 @@ import { outputPipeRefusal } from './output_pipes.js';
 import { firstRefusal } from './refusal_chain.js';
 import { LONG_MS, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
+import { thirdPartyWriteRefusal } from './third_party_write.js';
 
 // - a workspace spelled the way a checkout is portable: the policy reads its root from the caller, so a
 //   fixture must not depend on this machine's own path
@@ -126,6 +127,40 @@ test('the shared chain returns the first refusal a call earns', () => {
   const shell = (command) => ({ tool: 'pwsh', input: { command } });
   assert.match(firstRefusal(shell('git commit -m x; git push'), WORKSPACE, HEAVY), /commit chained/);
   assert.equal(firstRefusal(shell('git status'), WORKSPACE, HEAVY), '');
+  assert.match(
+    firstRefusal({ tool: 'write', input: { path: 'frameworks/llama/source/x.cpp' } }, WORKSPACE, HEAVY),
+    /Ignored third-party tree write/,
+  );
+});
+
+test('writes to ignored third-party trees are refused except owned local scratch and overlays', () => {
+  const owned = {
+    roots: ['data', 'frameworks', 'trash', 'runs', '.venv', '.commandcode'],
+    trees: ['harness/overlay'],
+  };
+  const write = (path) => ({ tool: 'write', input: { path } });
+  for (const path of [
+    'frameworks/llama/source/x.cpp',
+    'D:/work/repo/frameworks/llama/source/x.cpp',
+    'data/models/x.gguf',
+    '.venv/Lib/site-packages/x.py',
+    'scripts/__pycache__/x.pyc',
+    '.commandcode/settings.local.json',
+  ]) {
+    assert.notEqual(thirdPartyWriteRefusal(write(path), WORKSPACE, owned), '', path);
+    assert.notEqual(thirdPartyWriteRefusal({ tool: 'edit', input: { file_path: path } }, WORKSPACE, owned), '', path);
+  }
+  for (const path of [
+    'scripts/launchers/shared/launch_util.py',
+    'scripts/download/frameworks/catalog.py',
+    'runs/state/temp/probe.py',
+    'D:/work/repo/runs/state/temp/probe.py',
+    'data/local_overlay/settings.yaml',
+    'harness/overlay/README.md',
+  ]) {
+    assert.equal(thirdPartyWriteRefusal(write(path), WORKSPACE, owned), '', path);
+  }
+  assert.equal(thirdPartyWriteRefusal({ tool: 'read', input: { path: 'frameworks/x' } }, WORKSPACE, owned), '');
 });
 
 test('inline Python carrying a newline is refused, a short one-liner is not', () => {

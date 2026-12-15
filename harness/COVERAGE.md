@@ -20,4 +20,5 @@ adapter in this repository.
 | refusal chain | yes | yes | no | no |
 | retrieval gate | yes | yes | yes | no |
 | shell command | no | no | no | no |
+| third party write | no | no | no | no |
 | workspace | no | no | no | no |

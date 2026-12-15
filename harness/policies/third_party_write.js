@@ -1,0 +1,28 @@
+/** Harness-agnostic policy: never write into ignored local trees that hold third-party code. */
+
+import { heavyLists, heavyPath, workspaceRelative } from './deep_scan.js';
+import { WRITE_TOOLS } from './launcher_scripts.js';
+
+// - owned local scratch and private overlay config are the only ignored paths an agent edits directly;
+//   installed engines, packages, caches, datasets and weights stay read-only to the write tools
+const ALLOWED = ['runs/', 'data/local_overlay/', 'harness/overlay/'];
+
+export const REASON =
+  'Ignored third-party tree write refused: edit tracked repository sources or add an explicit patch in the ' +
+  'tracked tree instead of changing installed frameworks, dependencies, caches or data. Local scratch lives ' +
+  'under runs/state/temp/.';
+
+/** Whether one workspace-relative path is an owned local scratch or overlay path. */
+function allowedRelative(relative) {
+  return ALLOWED.some((prefix) => relative === prefix.slice(0, -1) || relative.startsWith(prefix));
+}
+
+/** Why a write or edit tool call targets ignored third-party code, or '' when it is ordinary work. */
+export function thirdPartyWriteRefusal({ tool, input }, workspace, heavy = heavyLists(workspace)) {
+  if (!WRITE_TOOLS.has(tool)) return '';
+  const args = input ?? {};
+  const path = String(args.file_path ?? args.path ?? '');
+  if (!path || !heavyPath(path, workspace, heavy)) return '';
+  if (allowedRelative(workspaceRelative(path, workspace))) return '';
+  return REASON;
+}

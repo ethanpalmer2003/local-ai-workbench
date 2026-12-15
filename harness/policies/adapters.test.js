@@ -131,6 +131,10 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
     /Ad-hoc stack script refused/,
   );
   assert.match(
+    before('write_file', { file_path: join(WORKSPACE, 'frameworks', 'llama', 'source', 'x.cpp') }).additionalContext,
+    /Ignored third-party tree write refused/,
+  );
+  assert.match(
     before('shell_command', { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` }).additionalContext,
     /Progress-hiding pipe/,
   );
@@ -194,6 +198,15 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
   await assert.rejects(
     async () => before({ tool: 'shell', input: { command: 'python -m scripts.review --all' }, sessionID }),
     /hook-only/,
+  );
+  await assert.rejects(
+    async () =>
+      before({
+        tool: 'write',
+        input: { path: join(WORKSPACE, 'frameworks', 'llama', 'source', 'x.cpp'), content: 'x' },
+        sessionID,
+      }),
+    /Ignored third-party tree write refused/,
   );
 
   await prompt({ sessionID, prompt: { text: 'where is the caller of launch_module' } });
