@@ -46,6 +46,11 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual(speech_cfg.GEMMA_AUDIO_ASR.model, models.path(profile_cfg.LANGUAGE_PRACTICE.llm_model))
         self.assertEqual(models.path(profile_cfg.LANGUAGE_PRACTICE.tts_model).name, "supertonic-3-q8_0.gguf")
 
+    def test_coding_default_uses_the_qwen4_strata_profile(self):
+        """The tracked default is UD-IQ4_XS. Swift stays a selectable trial."""
+        self.assertEqual(coding_clients.DEFAULT_CODING_AGENT_MODEL, "qwen4-35b-a3b-ud-iq4_xs")
+        self.assertEqual(coding_clients.STRATA_SERVICE.model, "qwen4-35b-a3b-ud-iq4_xs")
+
     def test_named_defaults_match_the_stacks_and_services_that_use_them(self):
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.llm_model, profile_cfg.DEFAULT_MULTILINGUAL_LLM)
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.tts_model, profile_cfg.DEFAULT_MULTILINGUAL_TTS)

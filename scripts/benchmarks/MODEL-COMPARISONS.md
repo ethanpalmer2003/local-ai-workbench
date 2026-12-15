@@ -11,7 +11,7 @@
 - Match hashes, tokenizer, context, sampling, KV, FA, speculation, reasoning, token limits.
 - Build comparisons run on the configured default model, so only the build changes: Breeze 2 for AudioCpp and `inkling` for llama.cpp coding builds. The llama.cpp coding builds are the ROCm builds taken from Lemonade's release assets. Lemonade's own server is a separate language-practice framework measured with Gemma. A non-default model such as Ming gets one check on the default build, never across every build.
 - Short-context evidence cannot establish filled-context performance. Reused prompts/cache conditions must be explicit.
-- Current Strata serves Inkling at 32K ([tuning](../config/strata/TUNING.md)).
+- Current Strata default is `qwen4` at 128K ([tuning](../config/strata/TUNING.md)).
 - Strata vs Avalon, that pair (2-5 samples, n-max 2): Strata decode 22.9 tok/s, prefill 110.5, TTFT 27.4 s. Avalon 27.6-34.1, prefill 61-65, TTFT 46-49 s. Variance is real (Avalon measured 22.4→34.1 across runs). No winner from one pair.
 - Strata CPU-expert residency is unavailable here: `--resident-cpu-experts` needs the whole 24.90 GiB complement in RAM, but 24.35 GiB available minus the 8 GiB headroom leaves ~16-20 GiB, so the engine exits rather than degrading. `--kv-grow` also fails: the 4.09 GiB mapping runs out of VRAM down to 0.97 GiB. The 22.9 baseline is Strata's best configuration here.
 - Avalon prompt caching needs `--cache-ram` explicitly: its default is 0 when the model exceeds RAM. At 1024 MiB it reuses only 15 of 3025 tokens, so TTFT stays ~46 s. Prefill, not decode, dominates wall time.

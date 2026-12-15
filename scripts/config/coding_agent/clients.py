@@ -67,10 +67,10 @@ def _strata_profile() -> tuple[Path, str]:
     """Tracked profile file plus the model name recorded inside it."""
     folder = project_cfg.component("strata").config_dir
     path = folder / "strata.json"
-    fallback = "swift-qwen4-35b-a3b-gsq-iq3_s"
+    fallback = "qwen4-35b-a3b-ud-iq4_xs"
     try:
         document = config_paths.load_json(path)
-        entry = (document.get("models") or {}).get("swift") or document
+        entry = (document.get("models") or {}).get("qwen4") or document
         return path, str(entry.get("model_name") or fallback)
     except (OSError, ValueError):
         return path, fallback
@@ -87,7 +87,7 @@ class StrataStartupServiceSettings:
 
     control_dir: Path = project_cfg.component("strata").framework_dir / "control"
     config_path: Path = _STRATA_CONFIG_PATH
-    model: str = "swift-qwen4-35b-a3b-gsq-iq3_s"
+    model: str = "qwen4-35b-a3b-ud-iq4_xs"
     model_name: str = DEFAULT_CODING_AGENT_MODEL
     port: int = 18501
     startup_timeout_s: float = 180

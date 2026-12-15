@@ -388,7 +388,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--backends", nargs="+", choices=("llamacpp", "strata", "avalon"), default=["llamacpp"])
     parser.add_argument(
-        "--strata-config", type=Path, help="Prepared Strata model configuration; default: discover Swift"
+        "--strata-config", type=Path, help="Prepared Strata model configuration; default: tracked Strata profile"
     )
     parser.add_argument("--profile", choices=sorted(PROFILES), default="inkling")
     parser.add_argument("--build", choices=sorted(base_cfg.LLAMACPP_BUILDS))

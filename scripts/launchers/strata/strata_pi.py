@@ -154,7 +154,7 @@ def pi_command(connection: strata_connections.StrataConnection, model: dict[str,
         "models": [
             {
                 "id": model["id"],
-                "name": "Swift 1.5 (Strata)",
+                "name": "Strata",
                 "reasoning": True,
                 "input": inputs,
                 "contextWindow": context,
@@ -177,7 +177,9 @@ def pi_command(connection: strata_connections.StrataConnection, model: dict[str,
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, help="Saved Strata model configuration (default: discover Swift)")
+    parser.add_argument(
+        "--config", type=Path, help="Saved Strata model configuration (default: tracked Strata profile)"
+    )
     parser.add_argument(
         "--context", type=int, help="Override --max-context in the selected config without a second JSON"
     )
