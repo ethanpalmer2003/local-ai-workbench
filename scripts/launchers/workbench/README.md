@@ -11,10 +11,11 @@ bat/browser/launch_workbench.bat
 ```
 
 The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py). Startup loads no model
-and starts no service. The default bind is loopback. `--host 0.0.0.0` serves the LAN (for a phone on the
-same network) behind a token. `WORKBENCH_TOKEN` env wins, otherwise a token is generated into
-`data/.env` and the page prompts for it once on a 401, then remembers it locally. `Remove token` in the
-header clears the saved browser token and its cookie.
+and starts no service. The default bind is loopback. `--host 0.0.0.0` serves the LAN too. Every workbench
+data route requires the token on loopback and LAN. Only public language-practice speech routes are exempt.
+`WORKBENCH_TOKEN` env wins, otherwise a token is generated into `data/.env` and the page prompts for it
+once on a 401, then remembers it locally. `Remove token` clears the saved browser token, its cookie, and
+reloads the page to test the gate again.
 For an always-on dashboard, register logon autostart once with `bat/manage/manage_workbench_autostart.bat`
 (`.sh` on Linux, both LAN-bound) and remove it with the `_off` pair. The Services page shows what is
 active, how to load each thing (its batch file where one exists), checkboxes for multistart, and
@@ -33,7 +34,7 @@ per-service controls.
 | `/api/runs` | newest run folders under the configured evidence roots |
 | `/api/logs` | recent files under the log and generated roots |
 | `/api/log-tail?path=...&lines=...` | bounded tail of one allowlisted file |
-| `/api/health` | process liveness |
+| `/api/health` | process liveness (token-gated) |
 | `/api/ui` | stage labels and models, combinations, launch commands, gateway links and UI routes |
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |

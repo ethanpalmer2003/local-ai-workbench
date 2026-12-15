@@ -105,9 +105,7 @@ removeToken.addEventListener('click', async (event) => {
   button.disabled = true;
   try {
     await api.clearToken();
-    connection.textContent = 'token removed';
-    connection.dataset.tone = 'neutral';
-    connection.title = 'Saved workbench token cleared from this browser';
+    location.reload();
   } catch (error) {
     connection.textContent = 'token clear failed';
     connection.dataset.tone = 'error';

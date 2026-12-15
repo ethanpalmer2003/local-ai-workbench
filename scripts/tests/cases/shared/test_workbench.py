@@ -325,20 +325,23 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertIsNone(server._asset_path("/../api.py"))
         self.assertIsNone(server._asset_path("/missing.js"))
 
-    def test_the_server_serves_the_shell_and_health_route(self):
+    def test_the_server_serves_the_shell_and_gates_health_with_the_token(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            page = requests.get(base + "/", timeout=2)
-            health = requests.get(base + "/api/health", timeout=2)
+            with patch.object(server, "_workbench_token", return_value="test-token"):
+                page = requests.get(base + "/", timeout=2)
+                refused = requests.get(base + "/api/health", timeout=2)
+                health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
         self.assertEqual(page.status_code, 200)
         self.assertIn("AI Workbench", page.text)
+        self.assertEqual(refused.status_code, 401)
         self.assertEqual(health.json(), {"ok": True})
 
     def test_conditional_requests_skip_unchanged_api_and_asset_bodies(self):
@@ -347,12 +350,16 @@ class WorkbenchServerTests(unittest.TestCase):
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            health = requests.get(base + "/api/health", timeout=2)
-            health_again = requests.get(
-                base + "/api/health", headers={"If-None-Match": health.headers["ETag"]}, timeout=2
-            )
-            asset = requests.get(base + "/app.js", timeout=2)
-            asset_again = requests.get(base + "/app.js", headers={"If-None-Match": asset.headers["ETag"]}, timeout=2)
+            token = {"X-Workbench-Token": "test-token"}
+            with patch.object(server, "_workbench_token", return_value="test-token"):
+                health = requests.get(base + "/api/health", headers=token, timeout=2)
+                health_again = requests.get(
+                    base + "/api/health", headers={**token, "If-None-Match": health.headers["ETag"]}, timeout=2
+                )
+                asset = requests.get(base + "/app.js", timeout=2)
+                asset_again = requests.get(
+                    base + "/app.js", headers={"If-None-Match": asset.headers["ETag"]}, timeout=2
+                )
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -372,15 +379,19 @@ class WorkbenchServerTests(unittest.TestCase):
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            unknown = requests.post(base + "/api/action", json={"service": "nope", "action": "start"}, timeout=2)
-            foreign = requests.post(
-                base + "/api/action",
-                json={"service": "sdcpp", "action": "start"},
-                headers={"Origin": "http://evil.example"},
-                timeout=2,
-            )
-            wrong_type = requests.post(base + "/api/action", data="service=sdcpp", timeout=2)
-            listed = requests.get(base + "/api/actions", timeout=2)
+            token = {"X-Workbench-Token": "test-token"}
+            with patch.object(server, "_workbench_token", return_value="test-token"):
+                unknown = requests.post(
+                    base + "/api/action", json={"service": "nope", "action": "start"}, headers=token, timeout=2
+                )
+                foreign = requests.post(
+                    base + "/api/action",
+                    json={"service": "sdcpp", "action": "start"},
+                    headers={**token, "Origin": "http://evil.example"},
+                    timeout=2,
+                )
+                wrong_type = requests.post(base + "/api/action", data="service=sdcpp", headers=token, timeout=2)
+                listed = requests.get(base + "/api/actions", headers=token, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -404,7 +415,8 @@ class WorkbenchServerTests(unittest.TestCase):
                 refused_post = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
                 allowed = requests.get(base + "/api/actions", headers={"X-Workbench-Token": "test-token"}, timeout=2)
                 allowed_ui = requests.get(base + "/api/ui", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-                health = requests.get(base + "/api/health", timeout=2)
+                refused_health = requests.get(base + "/api/health", timeout=2)
+                health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -412,6 +424,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused.status_code, 401)
         self.assertEqual(refused_ui.status_code, 401)
         self.assertEqual(refused_post.status_code, 401)
+        self.assertEqual(refused_health.status_code, 401)
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(allowed_ui.status_code, 200)
         self.assertIn("combinations", allowed_ui.json())
@@ -429,9 +442,13 @@ class WorkbenchServerTests(unittest.TestCase):
         )
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            with patch.object(server.requests, "request", return_value=fake) as proxied:
-                response = requests.get(base + "/gateway/sdcpp/v1/models?x=1", timeout=2)
-                missing = requests.get(base + "/gateway/nope/x", timeout=2)
+            token = {"X-Workbench-Token": "test-token"}
+            with (
+                patch.object(server, "_workbench_token", return_value="test-token"),
+                patch.object(server.requests, "request", return_value=fake) as proxied,
+            ):
+                response = requests.get(base + "/gateway/sdcpp/v1/models?x=1", headers=token, timeout=2)
+                missing = requests.get(base + "/gateway/nope/x", headers=token, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -449,7 +466,7 @@ class WorkbenchServerTests(unittest.TestCase):
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
             with patch.object(server.requests, "request", side_effect=requests.ConnectionError("refused")):
-                response = requests.get(base + "/gateway/practice/test/", timeout=2)
+                response = requests.get(base + "/gateway/practice/practice", timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -517,7 +534,9 @@ class WorkbenchServerTests(unittest.TestCase):
                 patch.object(server, "_workbench_token", return_value="test-token"),
                 patch.object(server.requests, "request", return_value=fake) as proxied,
             ):
-                page = requests.get(base + "/gateway/practice/test/", timeout=2)
+                shell = requests.get(base + "/", timeout=2)
+                page = requests.get(base + "/gateway/practice/practice", timeout=2)
+                test_page = requests.get(base + "/gateway/practice/test/", timeout=2)
                 models = requests.get(base + "/gateway/practice/practice/models", timeout=2)
                 named = requests.post(
                     base + "/gateway/practice/v1/audio/speech", json={"model": "some-other-model"}, timeout=2
@@ -532,7 +551,9 @@ class WorkbenchServerTests(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
+        self.assertEqual(shell.status_code, 200)
         self.assertEqual(page.status_code, 502)
+        self.assertEqual(test_page.status_code, 401)
         self.assertEqual(models.status_code, 401)
         self.assertEqual(named.status_code, 401)
         self.assertEqual(selected.status_code, 502)
@@ -582,15 +603,51 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(allowed_stage.status_code, 200)
         self.assertEqual(allowed_combination.status_code, 200)
 
+    def test_loopback_gates_the_workbench_and_keeps_only_practice_public(self):
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            with patch.object(server, "_workbench_token", return_value="test-token"):
+                refused = requests.get(base + "/api/status", timeout=2)
+                refused_health = requests.get(base + "/api/health", timeout=2)
+                allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+                practice = requests.get(base + "/practice", timeout=2)
+                models = requests.get(base + "/practice/models", timeout=2)
+                test_page = requests.get(base + "/test/", timeout=2)
+                login = requests.post(base + "/api/token", json={"token": "test-token"}, timeout=2)
+                cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
+                after_clear = requests.get(base + "/api/health", timeout=2)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(refused.status_code, 401)
+        self.assertEqual(refused_health.status_code, 401)
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(practice.status_code, 502)
+        self.assertEqual(models.status_code, 401)
+        self.assertEqual(test_page.status_code, 401)
+        self.assertEqual(login.status_code, 200)
+        self.assertEqual(cleared.status_code, 200)
+        self.assertEqual(after_clear.status_code, 401)
+
     def test_start_many_route_starts_the_named_services(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            with patch.object(server.actions, "start_many", return_value={"results": [{"id": "sdcpp"}]}) as start_many:
-                started = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
-                bad = requests.post(base + "/api/start-many", json={"services": "sdcpp"}, timeout=2)
+            token = {"X-Workbench-Token": "test-token"}
+            with (
+                patch.object(server, "_workbench_token", return_value="test-token"),
+                patch.object(server.actions, "start_many", return_value={"results": [{"id": "sdcpp"}]}) as start_many,
+            ):
+                started = requests.post(
+                    base + "/api/start-many", json={"services": ["sdcpp"]}, headers=token, timeout=2
+                )
+                bad = requests.post(base + "/api/start-many", json={"services": "sdcpp"}, headers=token, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()

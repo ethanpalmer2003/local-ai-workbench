@@ -38,7 +38,7 @@ def _workbench_token_env() -> str:
 
 
 def _workbench_token() -> str:
-    """The LAN access token: `WORKBENCH_TOKEN` env wins, else the value in the env file under DATA_DIR."""
+    """The access token: `WORKBENCH_TOKEN` env wins, else the value in the env file under DATA_DIR."""
     env = _workbench_token_env()
     if env:
         return env
@@ -105,9 +105,15 @@ def _practice_mount(path: str) -> str | None:
     return path
 
 
+NON_PRACTICE_MOUNTED_ROUTES = frozenset(
+    {"/", "/test", "/test/", "/test/comparison.js", "/comparison.js", "/manifest.webmanifest", "/props", "/slots"}
+)
+
+
 def _practice_public(mount_path: str) -> bool:
-    """True when a mounted practice path is speech use rather than settings or management."""
-    return mount_path.split("?", 1)[0] not in PRACTICE_MANAGEMENT_ROUTES
+    """True only for language-practice page assets and speech use, not test pages or management."""
+    pure = mount_path.split("?", 1)[0]
+    return pure not in PRACTICE_MANAGEMENT_ROUTES | NON_PRACTICE_MOUNTED_ROUTES and not pure.startswith("/slots/")
 
 
 def _speech_names_other_model(body: bytes | None) -> bool:
@@ -154,12 +160,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     """Serve the dashboard shell and its read-only API."""
 
     def _authorized(self) -> bool:
-        """Loopback binds need no token. Any other bind requires the workbench token."""
-        address = getattr(self.server, "server_address", None)
-        raw_host = address[0] if isinstance(address, tuple) and address else ""
-        bound_host = raw_host.decode() if isinstance(raw_host, bytes) else str(raw_host)
-        if bound_host in LOOPBACK:
-            return True
+        """Every workbench route requires the token. Only public language-practice routes bypass it."""
         header = self.headers.get("X-Workbench-Token", "").strip()
         cookie = next(
             (
@@ -202,7 +203,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if self._practice_route("GET"):
             return
         if parsed.path.startswith("/api/"):
-            if parsed.path != "/api/health" and not self._authorized():
+            if not self._authorized():
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
                 return
             self._api(parsed.path, parsed.query)
@@ -515,8 +516,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     url = f"http://{args.host}:{args.port}/"
     print(f"[workbench] {url}", flush=True)
+    _workbench_token()
     if args.host not in LOOPBACK:
-        _workbench_token()
         source = "WORKBENCH_TOKEN env" if _workbench_token_env() else f"token in {ENV_FILE}"
         print(f"[workbench] LAN phone link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
     threading.Thread(target=actions.autostart_practice, name="speech-workspace", daemon=True).start()
