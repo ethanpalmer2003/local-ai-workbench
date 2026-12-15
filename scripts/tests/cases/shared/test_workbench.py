@@ -473,6 +473,7 @@ class WorkbenchServerTests(unittest.TestCase):
                 asset = requests.get(base + "/app.js", timeout=2)
                 wrong = requests.post(base + "/api/token", json={"token": bad}, timeout=2)
                 login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
+                cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
                 with patch.object(server.requests, "request", side_effect=requests.ConnectionError("down")):
                     gateway = requests.get(
                         base + "/gateway/sdcpp/v1/models", headers={"Cookie": "wb_token=test-token"}, timeout=2
@@ -488,6 +489,9 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(login.status_code, 200)
         self.assertIn("wb_token=test-token", login.headers.get("Set-Cookie", ""))
         self.assertIn("HttpOnly", login.headers.get("Set-Cookie", ""))
+        self.assertEqual(cleared.status_code, 200)
+        self.assertIn("wb_token=;", cleared.headers.get("Set-Cookie", ""))
+        self.assertIn("Max-Age=0", cleared.headers.get("Set-Cookie", ""))
         self.assertEqual(gateway.status_code, 502)
 
     def test_speech_use_and_the_shell_are_public_but_speech_management_is_token_gated(self):

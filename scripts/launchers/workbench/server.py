@@ -236,6 +236,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/token":
             self._guarded(self._token_login)
             return
+        if parsed.path == "/api/token/clear":
+            self._guarded(self._token_logout)
+            return
         if parsed.path in ("/api/speech-stage", "/api/speech-combination"):
             if not self._authorized():
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
@@ -400,6 +403,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header(
             "Set-Cookie", f"wb_token={_workbench_token()}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly"
+        )
+        self.end_headers()
+        self.wfile.write(b'{"ok": true}')
+
+    def _token_logout(self) -> None:
+        """Clear the browser's workbench cookie without needing a valid token."""
+        self._json_body()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header(
+            "Set-Cookie", "wb_token=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax; HttpOnly"
         )
         self.end_headers()
         self.wfile.write(b'{"ok": true}')

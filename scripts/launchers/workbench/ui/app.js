@@ -26,6 +26,7 @@ const VIEWS = [
 const viewsById = new Map(VIEWS.map((view) => [view.id, view]));
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
+const removeToken = document.getElementById('remove-token');
 const refresh = document.getElementById('refresh');
 const loadingbar = document.getElementById('loadingbar');
 
@@ -97,6 +98,23 @@ async function refreshConnection() {
 refresh.addEventListener('click', () => {
   void render();
   void refreshConnection();
+});
+removeToken.addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  if (!(button instanceof HTMLButtonElement)) return;
+  button.disabled = true;
+  try {
+    await api.clearToken();
+    connection.textContent = 'token removed';
+    connection.dataset.tone = 'neutral';
+    connection.title = 'Saved workbench token cleared from this browser';
+  } catch (error) {
+    connection.textContent = 'token clear failed';
+    connection.dataset.tone = 'error';
+    connection.title = error instanceof Error ? error.message : String(error);
+  } finally {
+    button.disabled = false;
+  }
 });
 window.addEventListener('hashchange', () => void render());
 

@@ -118,4 +118,13 @@ export const api = {
   speechLifecycle: () => getJson('/api/speech-lifecycle'),
   speechStage: (stage, action) => postJson('/api/speech-stage', { stage, action }),
   speechCombination: (combination) => postJson('/api/speech-combination', { combination }),
+  clearToken: async () => {
+    try {
+      localStorage.removeItem('workbench-token');
+    } catch {
+      // storage unavailable: nothing was persisted before the request
+    }
+    cache.clear();
+    await postJson('/api/token/clear', {});
+  },
 };
