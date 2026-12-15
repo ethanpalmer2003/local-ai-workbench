@@ -209,14 +209,6 @@ def declaration_check() -> int:
     return result.returncode
 
 
-def lock_check() -> int:
-    """The lock issues, printed where they are found, so one status reaches the timing log."""
-    issues = lock_issues()
-    emit_findings(issues[:10])
-    print("[OK] uv.lock matches pyproject" if not issues else f"[FAIL] {len(issues)} lock issue(s)")
-    return int(bool(issues))
-
-
 def main(remove: bool = False) -> int:
     found = _leftovers()
     print(f"[INFO] {len(found)} installed package(s) that no import or manifest declares")

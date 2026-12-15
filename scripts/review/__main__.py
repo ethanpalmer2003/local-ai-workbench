@@ -160,11 +160,6 @@ def _declaration_check() -> int:
     return package_audit.declaration_check()
 
 
-def _lock_check() -> int:
-    """The lock issues, printed where they are found, so one status reaches the timing log."""
-    return package_audit.lock_check()
-
-
 def _lint_check(paths: list[str] | None = None) -> int:
     """ruff lint: the configured rule set, including the McCabe limit."""
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("ruff")
