@@ -29,6 +29,9 @@ folder rather than list names.
 The optional embedding check and its code mode: [similarity](SIMILARITY.md). Front-end wiring: [frontend
 wiring](FRONTEND-WIRING.md). Both are in the gate.
 
+Porting rules from pstack: [PSTACK.md](PSTACK.md). Running the review in another repository:
+[PORTABILITY.md](PORTABILITY.md).
+
 Each check runs inside the scoped gate at commit, never by hand alone: the pre-commit hook runs the touched sections. `checks/docs.py --words` prints every
 document by word count with its budget, `--roles` counts documents per role, and `--links` reports pointers,
 repeats and unlinked documents. A link fails when it is absolute, uses a backslash, points into an untracked
