@@ -24,7 +24,7 @@ per-service controls.
 | Route | Answer |
 | --- | --- |
 | `/api/status` | GPU snapshot, service rows, model counts and five recent runs |
-| `/api/models` | every catalog entry with install state, size, roles and active flag |
+| `/api/models` | every catalog entry with install state, size, category and active flag |
 | `/api/services` | configured endpoints, readiness, listener and PID |
 | `/api/actions` | owned processes, PIDs and the actions each service supports |
 | `POST /api/action` | one action: `{"service": "...", "action": "start"}` |

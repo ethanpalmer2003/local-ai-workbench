@@ -14,7 +14,7 @@ class ModelDownload:
 
     filename: Destination relative to the component's models_dir.
 
-    category: Catalog module key: llm/asr/tts/image/embedding.
+    category: Catalog category, including the specific llm and tts families.
 
     speech_class: Declared TTS capability: none, fast-multilingual or voice-design.
     """
@@ -26,7 +26,6 @@ class ModelDownload:
     in_use: bool = False
     notes: str = ""
     sha256: str | None = None
-    roles: tuple[str, ...] = ()
     source_page: str | None = None
     filename: str | None = None
     category: str = ""

@@ -236,7 +236,7 @@ def print_model(model: model_cfg.ModelDownload) -> None:
     print(f"[INFO] Label    : {model.label}")
     print(f"[INFO] Group    : {model.group}")
     print(f"[INFO] Path     : {model.path} ({'installed' if model.path.is_file() else 'missing'})")
-    print(f"[INFO] Roles    : {', '.join(model.roles) or '-'}")
+    print(f"[INFO] Category : {model.category}")
     print(f"[INFO] Catalog  : {'required' if model.in_use else 'inactive'}")
     print("\n[INFO] References:")
     if refs:
@@ -615,7 +615,6 @@ def command_add(args: argparse.Namespace) -> int:
         "in_use": args.in_use,
         "notes": args.notes,
         "sha256": args.sha256,
-        "roles": list(args.roles or []),
         "source_page": args.source_page,
     }
     target = catalog.overlay_path() if args.overlay else catalog.CATALOG_PATH
@@ -740,7 +739,6 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--in-use", action="store_true")
     add.add_argument("--notes", default="")
     add.add_argument("--sha256")
-    add.add_argument("--roles", nargs="+")
     add.add_argument("--source-page")
     add.add_argument("--apply", action="store_true")
     add.add_argument("--overlay", action="store_true", help="Append to the local overlay instead of the catalog")

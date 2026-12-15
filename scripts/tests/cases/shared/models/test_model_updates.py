@@ -136,14 +136,13 @@ class UpdateModelsTests(unittest.TestCase):
                 SimpleNamespace(
                     label="koboldcpp/Family-v1.1-IQ3_XXS",
                     group="koboldcpp",
-                    category="llm",
+                    category="llm-chat",
                     filename="Family-v1.1-IQ3_XXS.gguf",
                     destination="huggingface/models/llm/chat_models/Family-v1.1-IQ3_XXS.gguf",
                     url="https://huggingface.co/a/Family-v1.1-GGUF/blob/main/Family-v1.1-IQ3_XXS.gguf",
                     in_use=True,
                     notes="",
                     sha256=None,
-                    roles=("chat",),
                     runtimes=("llamacpp",),
                     source_page=None,
                     path=Path("Family-v1.1-IQ3_XXS.gguf"),
@@ -161,13 +160,12 @@ class UpdateModelsTests(unittest.TestCase):
                 SimpleNamespace(
                     label="koboldcpp/Family-v1.1-IQ3_XXS",
                     group="koboldcpp",
-                    category="llm",
+                    category="llm-chat",
                     filename="Family-v1.1-IQ3_XXS.gguf",
                     url="https://huggingface.co/a/Family-v1.1-GGUF/blob/main/Family-v1.1-IQ3_XXS.gguf",
                     in_use=True,
                     notes="",
                     sha256=None,
-                    roles=(),
                     runtimes=(),
                     source_page=None,
                     path=path,
@@ -364,7 +362,7 @@ class CatalogOverlayTests(unittest.TestCase):
     def _entry(self, label: str) -> dict[str, Any]:
         group = label.split("/", 1)[0]
         return {
-            "category": "llm",
+            "category": "llm-coding",
             "group": group,
             "label": label,
             "filename": f"folder/{label.split('/', 1)[1]}.gguf",
@@ -372,7 +370,6 @@ class CatalogOverlayTests(unittest.TestCase):
             "in_use": False,
             "notes": "",
             "sha256": None,
-            "roles": [],
             "source_page": None,
         }
 

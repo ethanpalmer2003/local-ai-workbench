@@ -17,7 +17,6 @@ from scripts.benchmarks.shared.paths import Outcome
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
-from scripts.config.models import api as models
 from scripts.config.models import catalog, model_languages
 from scripts.config.shared import deferred as parked
 from scripts.config.shared import inference_engines, speech_delivery
@@ -46,12 +45,6 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
     return {
         "Catalog category": Taxonomy(
             "Catalog category", "label", "scripts/config/models/catalog.py", frozenset(catalog.CATEGORIES)
-        ),
-        "Catalog role": Taxonomy(
-            "Catalog role",
-            "label",
-            "scripts/config/models/catalog.py",
-            frozenset(role for row in models.MODELS for role in row.roles),
         ),
         "Deferred": Taxonomy(
             "Deferred",
@@ -137,12 +130,8 @@ def _build_taxonomies() -> dict[str, Taxonomy]:
 
 KNOWN_OVERLAPS: dict[frozenset[str], str] = {
     frozenset(
-        {"Catalog category", "Catalog role"}
-    ): "embedding names both the embedding model category and the embedding role",
-    frozenset(
         {"Catalog category", "Workflow profile"}
-    ): "image names both the image model category and the workflow image profile",
-    frozenset({"Catalog role", "Workflow profile"}): "the coding profile is named after the role it serves",
+    ): "image names both the image model category and the workflow image profile"
 }
 
 

@@ -72,7 +72,6 @@ class ModelRow(TypedDict):
     installed: bool
     size_bytes: int | None
     in_use: bool
-    roles: list[str]
     filename: str | None
     notes: str
 
@@ -219,7 +218,6 @@ def _model_rows() -> list[ModelRow]:
                 "installed": installed,
                 "size_bytes": size,
                 "in_use": model.in_use,
-                "roles": list(model.roles),
                 "filename": model.filename,
                 "notes": model.notes,
             }

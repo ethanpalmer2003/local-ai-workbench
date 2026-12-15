@@ -21,7 +21,7 @@ class ModelCatalogTests(unittest.TestCase):
         from scripts.config.models import api as models
         from scripts.launchers.llamacpp import chat_models
 
-        expected = {row.label for row in models.MODELS if "chat" in row.roles}
+        expected = {row.label for row in models.MODELS if row.category in models.CHAT_CATEGORIES}
         self.assertEqual({row["id"] for row in chat_models.catalog()}, expected)
         self.assertTrue(any(key.startswith("koboldcpp/") for key in expected))
         self.assertFalse(any("mmproj" in key.lower() for key in expected))
@@ -39,7 +39,7 @@ class ModelCatalogTests(unittest.TestCase):
             rows = analyze_model._discover()
         gemma = next(row for row in models.MODELS if row.label == "llamacpp/gemma-4-E4B-it-IQ4_XS")
         metadata = rows[str(gemma.path.resolve())]["registry"][0]
-        self.assertEqual(metadata["roles"], list(gemma.roles))
+        self.assertNotIn("roles", metadata)
 
     def test_https_assets_verify_before_publication_and_preserve_bad_download(self):
         from scripts.download.models.http_transfer import download_verified
@@ -219,7 +219,7 @@ class ModelCatalogTests(unittest.TestCase):
             overlay = Path(folder) / "models.overlay.yaml"
             overlay.write_text(
                 "models:\n"
-                "  - category: llm\n"
+                "  - category: llm-coding\n"
                 "    group: llamacpp\n"
                 "    label: llamacpp/overlay-fixture\n"
                 "    filename: overlay-fixture.gguf\n",
@@ -241,7 +241,7 @@ class ModelCatalogTests(unittest.TestCase):
         from scripts.config.models import catalog
 
         entry = {
-            "category": "llm",
+            "category": "llm-coding",
             "group": "llamacpp",
             "label": "llamacpp/mismatched-fixture",
             "filename": "one.gguf",

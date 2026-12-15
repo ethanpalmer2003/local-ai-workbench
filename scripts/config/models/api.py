@@ -4,6 +4,7 @@ Consumers import this module, not category catalogs. The package itself is a mar
 """
 
 from .catalog import CATALOG_PATH as CATALOG_PATH
+from .catalog import CHAT_CATEGORIES as CHAT_CATEGORIES
 from .catalog import IDS_PATH as IDS_PATH
 from .catalog import MODELS as MODELS
 from .catalog import destination as destination

@@ -18,7 +18,19 @@ from scripts.config import project_config as project_cfg
 
 from .types import ModelDownload
 
-CATEGORIES = ("llm", "asr", "tts", "image", "video", "embedding")
+CATEGORIES = (
+    "llm-coding",
+    "llm-multilingual",
+    "llm-chat",
+    "llm-projector",
+    "asr",
+    "tts",
+    "tts-multilingual",
+    "image",
+    "video",
+    "embedding",
+)
+CHAT_CATEGORIES = ("llm-chat", "llm-multilingual")
 
 
 class SpeechClass(str, Enum):
@@ -67,12 +79,11 @@ def _destination(group: str, label: str, raw: dict[str, Any], destinations: set[
 
 
 class DownloadFields(NamedTuple):
-    """The source fields one catalog entry declares: url, whether it is in use, hash and roles."""
+    """The source fields one catalog entry declares: url, whether it is in use and hash."""
 
     url: str | None
     in_use: bool
     sha256: str | None
-    roles: list[Any]
 
 
 def _download_fields(raw: dict[str, Any], label: str) -> DownloadFields:
@@ -84,10 +95,7 @@ def _download_fields(raw: dict[str, Any], label: str) -> DownloadFields:
         raise ValueError(f"Active model has neither download URL nor SHA256: {label}")
     if sha256 is not None and not SHA256.match(str(sha256)):
         raise ValueError(f"Invalid SHA256 for {label}")
-    roles = raw.get("roles") or []
-    if not isinstance(roles, list):
-        raise ValueError(f"Model roles must be a list: {label}")
-    return DownloadFields((str(url) if url else None), in_use, (str(sha256) if sha256 else None), roles)
+    return DownloadFields((str(url) if url else None), in_use, (str(sha256) if sha256 else None))
 
 
 def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> ModelDownload:
@@ -104,9 +112,9 @@ def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> Mod
     if label in labels:
         raise ValueError(f"Duplicate model label: {label}")
     filename, destination = _destination(group, label, raw, destinations)
-    url, in_use, sha256, roles = _download_fields(raw, label)
+    url, in_use, sha256 = _download_fields(raw, label)
     speech_class = raw.get("speech_class")
-    if speech_class is not None and (speech_class not in SPEECH_CLASSES or category != "tts"):
+    if speech_class is not None and (speech_class not in SPEECH_CLASSES or not category.startswith("tts")):
         raise ValueError(f"Invalid speech class for {label}: {speech_class}")
     labels.add(label)
     destinations.add(destination)
@@ -118,7 +126,6 @@ def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> Mod
         in_use,
         str(raw.get("notes") or ""),
         sha256,
-        tuple(dict.fromkeys(str(item) for item in roles)),
         str(raw["source_page"]) if raw.get("source_page") else None,
         filename,
         category,
@@ -168,7 +175,10 @@ MODELS = load_catalog()
 
 
 def models_for(category: str) -> tuple[ModelDownload, ...]:
-    return tuple(model for model in load_catalog() if model.category == category)
+    """Exact category or its family prefix: llm returns coding, chat, multilingual and projector rows."""
+    return tuple(
+        model for model in load_catalog() if model.category == category or model.category.startswith(category + "-")
+    )
 
 
 def get(label: str) -> ModelDownload:
@@ -218,7 +228,6 @@ def entry_dict(model: ModelDownload) -> dict[str, Any]:
         "in_use": model.in_use,
         "notes": model.notes,
         "sha256": model.sha256,
-        "roles": list(model.roles),
         "source_page": model.source_page,
         "speech_class": model.speech_class,
     }

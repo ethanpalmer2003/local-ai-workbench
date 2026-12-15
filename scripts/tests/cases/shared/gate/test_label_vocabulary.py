@@ -82,23 +82,24 @@ class LabelVocabularyTests(unittest.TestCase):
                 continue
             self.assertIsInstance(audiocpp_catalog.packaged_spec(model.path), dict)
 
-    def test_catalog_roles_mark_what_their_consumer_reads(self):
-        """only "chat" drives behavior today: the practice page's chat picker."""
-        chat = [row for row in models.MODELS if "chat" in row.roles]
+    def test_catalog_categories_mark_what_their_consumer_reads(self):
+        """Chat categories drive the practice picker. Projector and embedding stay out of chat."""
+        self.assertFalse(any(hasattr(row, "roles") for row in models.MODELS))
+        chat = [row for row in models.MODELS if row.category in models.CHAT_CATEGORIES]
         self.assertTrue(chat)
         for row in chat:
             with self.subTest(model=row.label):
                 self.assertTrue(row.filename and row.filename.endswith(".gguf"), row.label)
-                self.assertNotIn("projector", row.roles)
-        self.assertFalse(
-            [row.label for row in models.MODELS if "projector" in row.roles and "mmproj" not in (row.filename or "")]
+                self.assertIn(row.category, models.CHAT_CATEGORIES)
+        self.assertTrue(
+            all("mmproj" in (row.filename or "") for row in models.MODELS if row.category == "llm-projector")
         )
         self.assertEqual(
-            {row.label for row in models.MODELS if "embedding" in row.roles},
+            {row.label for row in models.MODELS if row.category == "embedding"},
             {"embeddings/embeddinggemma-2-Q8_0-unsloth"},
         )
         self.assertEqual(
-            {row.label for row in models.MODELS if "coding" in row.roles},
+            {row.label for row in models.MODELS if row.category == "llm-coding"},
             {
                 "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS",
                 "strata/Qwen4-35B-A3B-UD-IQ4_XS",
@@ -106,6 +107,12 @@ class LabelVocabularyTests(unittest.TestCase):
                 "strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S",
             },
         )
+        self.assertEqual(
+            {row.label for row in models.MODELS if row.category == "llm-multilingual"},
+            {"llamacpp/gemma-4-E4B-it-IQ4_XS"},
+        )
+        self.assertTrue({"llm-chat", "tts-multilingual"} <= set(catalog.CATEGORIES))
+        self.assertTrue(any(row.category == "tts-multilingual" for row in models.MODELS))
 
     def test_delivery_and_speech_classes_keep_their_full_vocabulary(self):
         self.assertEqual(speech_delivery.MODES, ("streaming", "chunked", "whole"))

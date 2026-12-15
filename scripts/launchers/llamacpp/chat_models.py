@@ -19,7 +19,7 @@ def catalog():
             "reason": "" if row.path.is_file() else "Model file is not installed",
         }
         for row in models.MODELS
-        if "chat" in row.roles
+        if row.category in models.CHAT_CATEGORIES
     ]
 
 

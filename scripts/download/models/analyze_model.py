@@ -38,15 +38,7 @@ def _discover(groups: Sequence[str] | None = None, paths: Sequence[Path] = ()) -
         row["ids"].append(model.label)
         if model.group not in row["groups"]:
             row["groups"].append(model.group)
-        row["registry"].append(
-            {
-                "id": model.label,
-                "url": model.url,
-                "notes": model.notes,
-                "sha256": model.sha256,
-                "roles": list(model.roles),
-            }
-        )
+        row["registry"].append({"id": model.label, "url": model.url, "notes": model.notes, "sha256": model.sha256})
     files = model_sync.installed_model_files(roots)
     for path in paths:
         path = path.resolve()

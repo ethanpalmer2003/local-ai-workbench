@@ -10,7 +10,6 @@
       "in_use": false,
       "notes": "Pinned Parakeet.cpp conversion; separate from NeMo/AudioCpp GGUF formats.",
       "sha256": "4d69a4a6683f4f2d952bad794c1357ca6eb628027695b4699c5a9ad4cd07d757",
-      "roles": [],
       "source_page": null
     },
     {
@@ -22,7 +21,6 @@
       "in_use": false,
       "notes": "Pinned Parakeet.cpp conversion; separate from NeMo/AudioCpp GGUF formats.",
       "sha256": "ba2f13eccd4a5245be728f77e6149bd6a4fdcdd133ff2e08ac6005bcef7a99f1",
-      "roles": [],
       "source_page": null
     },
     {
@@ -34,7 +32,6 @@
       "in_use": true,
       "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
       "sha256": "a5c435f294eea8f88ce68dd27b8c3bfea7f777cb2fbba04fcd30eaa555f429ae",
-      "roles": [],
       "source_page": null
     },
     {
@@ -46,7 +43,6 @@
       "in_use": true,
       "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
       "sha256": "416e10c15b4a3d9002bd337d18fc450233fdf68502b6e10d1379d2789838afd0",
-      "roles": [],
       "source_page": null
     },
     {
@@ -58,7 +54,6 @@
       "in_use": true,
       "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
       "sha256": "2fc312514e5fc4fa4ffd02b25c76a4853fa4130e8fb9777d01502183b01238cb",
-      "roles": [],
       "source_page": null
     },
     {
@@ -70,7 +65,6 @@
       "in_use": true,
       "notes": "Separate Silero VAD GGUF for Parakeet.cpp speech segmentation; not a Whisper VAD package.",
       "sha256": "8160489282352accc0e95925c2f6bf3d76fb8f7bccdce5c7e46808cb15e8443c",
-      "roles": [],
       "source_page": null
     },
     {
@@ -82,7 +76,6 @@
       "in_use": true,
       "notes": "Multilingual Whisper.cpp model; upstream lists it at 547 MiB.",
       "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
-      "roles": [],
       "source_page": null
     },
     {
@@ -94,7 +87,6 @@
       "in_use": true,
       "notes": "Optional llama.cpp ASR alternative; requires its matching Q8_0 audio projector.",
       "sha256": "cd5f5ce9d7c9c03ff47d54d7f2726e63a39e61e3001640c5d08b6e4d3aed1e6d",
-      "roles": [],
       "source_page": null
     },
     {
@@ -106,7 +98,6 @@
       "in_use": true,
       "notes": "Audio encoder/projector for the Qwen3-ASR-1.7B Q8_0 llama.cpp alternative.",
       "sha256": "24eaf9a96fa94fe36ed0c1de68d44cccdb3f2229ee614e5b1b5bab951bc37883",
-      "roles": [],
       "source_page": null
     },
     {
@@ -118,7 +109,6 @@
       "in_use": false,
       "notes": "AudioCpp-native 16 kHz Silero weights; distinct from other engines' GGUF packages.",
       "sha256": "c59271c284ae9c8335d795d60e0bfdb71aaaceec578d9bd9ffc1b8153c319ea1",
-      "roles": [],
       "source_page": null
     },
     {
@@ -130,11 +120,10 @@
       "in_use": true,
       "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
       "sha256": "c58b62c1bdd6c5d7b14b08126c5bd16c1289fee6e0d6ac0761dbd3aa6d714935",
-      "roles": [],
       "source_page": null
     },
     {
-      "category": "tts",
+      "category": "tts-multilingual",
       "group": "audiocpp",
       "label": "audiocpp/kokoro-audiocpp-multilingual-q8_0",
       "filename": "kokoro-82m-multilingual-q8_0.gguf",
@@ -142,12 +131,11 @@
       "in_use": true,
       "notes": "Selectable but unprobed: no live probe or benchmark arm runs it, and Supertonic 3 stays the practice voice. The only Kokoro package kept; multilingual with bundled UniDic/eSpeak resources and all voices, and Japanese also requires the MeCab runtime DLL.",
       "sha256": "c6864b5b66e94c83b94c45ad71f6cd1a445f25db19cfc0e59de28c694424ab18",
-      "roles": [],
       "source_page": null,
       "speech_class": "fast-multilingual"
     },
     {
-      "category": "tts",
+      "category": "tts-multilingual",
       "group": "audiocpp",
       "label": "audiocpp/supertonic-3-q8_0",
       "filename": "supertonic-3-q8_0.gguf",
@@ -155,7 +143,6 @@
       "in_use": true,
       "notes": "Supertonic 3, one self-contained GGUF with its text config and voice styles embedded: 31 languages and ten preset voices (M1-M5, F1-F5). Shared with KoboldCpp, which serves the same file through its audio.cpp port.",
       "sha256": "9edd05cf92feab49c6b29721d14c86566459dca7f4a6eeb99306372cdce03697",
-      "roles": [],
       "source_page": "https://huggingface.co/Supertone/supertonic",
       "speech_class": "fast-multilingual"
     },
@@ -168,7 +155,6 @@
       "in_use": false,
       "notes": "Optional Python Kokoro American English voice style.",
       "sha256": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
-      "roles": [],
       "source_page": null
     },
     {
@@ -180,7 +166,6 @@
       "in_use": false,
       "notes": "Optional Python Kokoro Spanish voice style.",
       "sha256": "d9d69b0f8a2b87a345f269d89639f89dfbd1a6c9da0c498ae36dd34afcf35530",
-      "roles": [],
       "source_page": null
     },
     {
@@ -192,11 +177,10 @@
       "in_use": false,
       "notes": "Optional Python Kokoro French voice style.",
       "sha256": "8073bf2d2c4b9543a90f2f0fd2144de4ed157e2d4b79ddeb0d5123066171fbc9",
-      "roles": [],
       "source_page": null
     },
     {
-      "category": "tts",
+      "category": "tts-multilingual",
       "group": "audiocpp",
       "label": "audiocpp/ming3-tts-0.5b-q8_0",
       "filename": "ming-3.0-tts-0.5b-q8_0.gguf",
@@ -204,12 +188,11 @@
       "in_use": false,
       "notes": "Staged candidate: requires ming3_tts support; standalone offline GGUF. See config/audiocpp/MODELS.md.",
       "sha256": "fcf2aa25e8e9cf2065a936e506581735c64d6255fb7869f09fbb61a2dde09aa1",
-      "roles": [],
       "source_page": null,
       "speech_class": "fast-multilingual"
     },
     {
-      "category": "tts",
+      "category": "tts-multilingual",
       "group": "audiocpp",
       "label": "audiocpp/fish-drama3-q2",
       "filename": "drama-3-backbone-8bit-experts-Q2_K.gguf",
@@ -217,7 +200,6 @@
       "in_use": false,
       "notes": "Optional 15.88 GiB Q2_K experts model; requires an AudioCpp build with fish_drama3 support. For lower VRAM use fish_drama3.cpu_expert_layers to offload experts to host RAM.",
       "sha256": "5cb86588eff6404f4482830cfd3d69713f27115c02530a29f772535262fb7826",
-      "roles": [],
       "source_page": null,
       "speech_class": "fast-multilingual"
     },
@@ -230,7 +212,6 @@
       "in_use": true,
       "notes": "",
       "sha256": "56b3cc598b1f9220b6fb23dc9eaa098a9a1d0cc6604298a76faac79eef4824b8",
-      "roles": [],
       "source_page": null,
       "speech_class": "voice-design"
     },
@@ -243,7 +224,6 @@
       "in_use": true,
       "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
       "sha256": null,
-      "roles": [],
       "source_page": null
     },
     {
@@ -255,7 +235,6 @@
       "in_use": true,
       "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
       "sha256": null,
-      "roles": [],
       "source_page": null
     },
     {
@@ -267,7 +246,6 @@
       "in_use": true,
       "notes": "Exact original source not recorded; the sha256 pins these bytes, so a copy can be verified.",
       "sha256": "b74e873988f7443faa921e2d95ba6695f3c7bafc591b9c28fc5beedbae7b2937",
-      "roles": [],
       "source_page": null
     },
     {
@@ -279,7 +257,6 @@
       "in_use": true,
       "notes": "ComfyUI SDXL image graph loads this separately from the Nova GGUF unet. sd.cpp reads the copy bundled inside the checkpoint instead.",
       "sha256": null,
-      "roles": [],
       "source_page": null
     },
     {
@@ -291,7 +268,6 @@
       "in_use": true,
       "notes": "",
       "sha256": "add54057106a531383711accfaf17e341e234cbe953fdafbc6cd6b309fb5e356",
-      "roles": [],
       "source_page": null
     },
     {
@@ -303,11 +279,10 @@
       "in_use": false,
       "notes": "AudioCpp conversion of Qwen3-ASR 1.7B: one self-contained GGUF with embedded config, unlike the llama.cpp weights + mmproj pair.",
       "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
-      "roles": [],
       "source_page": null
     },
     {
-      "category": "llm",
+      "category": "llm-coding",
       "group": "llamacpp",
       "label": "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS",
       "filename": "coding_models/Inkling-2-Mini-UD-IQ3_XXS.gguf",
@@ -315,13 +290,10 @@
       "in_use": false,
       "notes": "Unsloth dynamic IQ3_XXS of Inkling-2-Mini (Thinking Machines, 26B MoE, 24 blocks with a three-pass looped core); this is the Mainline_Support copy, because the repository root file stores 24 blocks. Mainline build 12602 loaded it without usable chat content; b12651 runs it, at a 30.3 s median over the three local coding tasks against Unsloth b12649's 40.8. The GGUF declares temperature 1.0, top-p 1.0, top-k 0 and min-p 0.0.",
       "sha256": "fd9ccedae17c1bb89744612fbb46730b5275f2a342133d0419776bd1ae311657",
-      "roles": [
-        "coding"
-      ],
       "source_page": null
     },
     {
-      "category": "llm",
+      "category": "llm-coding",
       "group": "strata",
       "label": "strata/Qwen4-35B-A3B-UD-IQ4_XS",
       "filename": "models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
@@ -329,13 +301,10 @@
       "in_use": true,
       "notes": "Unsloth dynamic IQ4_XS of Qwen4-35B-A3B. The main shard is 20.5 GB of IQ4 experts and dense tensors. Shard 2 is the shared 21.76 GB Q8_0 per-layer token embedding from Unsloth's UD-Q8_K_XL pack, not this pack's 11.5 GB IQ4_NL table, so both engines read one Q8 table. On gfx1101 this quant decodes 2x the Q4_K_XL pack: llama.cpp 45.7/45.6 tok/s at 32K/128K and Strata 70.4/69.1.",
       "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
-      "roles": [
-        "coding"
-      ],
       "source_page": null
     },
     {
-      "category": "llm",
+      "category": "llm-coding",
       "group": "strata",
       "label": "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",
       "filename": "models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
@@ -343,13 +312,10 @@
       "in_use": true,
       "notes": "The shared per-layer token embedding for Qwen4-35B-A3B: the 21.76 GB Q8_0 table from Unsloth's UD-Q8_K_XL pack, kept as the second shard of the IQ4_XS split so llama.cpp and Strata read one Q8 table. The file keeps the IQ4_XS shard name because llama.cpp resolves split siblings by name.",
       "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
-      "roles": [
-        "coding"
-      ],
       "source_page": null
     },
     {
-      "category": "llm",
+      "category": "llm-multilingual",
       "group": "llamacpp",
       "label": "llamacpp/gemma-4-E4B-it-IQ4_XS",
       "filename": "multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
@@ -357,10 +323,6 @@
       "in_use": true,
       "notes": "Unsloth IQ4_XS. Measured slower than Q4_0 on llama.cpp Vulkan. Kept as the Gemma chat weights for quality.",
       "sha256": "0847f7300471e9a61abaeb46b45b3d61e393af8fa6d6aa70c563623773670dd9",
-      "roles": [
-        "chat",
-        "multilingual"
-      ],
       "source_page": null
     },
     {
@@ -372,7 +334,6 @@
       "in_use": true,
       "notes": "Cohere Transcribe 2.0 2B AudioCpp conversion; screened 2026-12-09 at or ahead of Qwen3-ASR 1.7B on first 3 FLEURS clips per language.",
       "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4",
-      "roles": [],
       "source_page": null
     },
     {
@@ -384,7 +345,6 @@
       "in_use": true,
       "notes": "Unsloth UD-Q3_K_XL distilled LTX-2.5 22B UNET. Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
       "sha256": "252fef358340eba8d8a0427641b56e1d034ad1f4f8c307a507b7b265a0f8ff22",
-      "roles": [],
       "source_page": null
     },
     {
@@ -396,9 +356,6 @@
       "in_use": true,
       "notes": "Unsloth Q8_0 build of embeddinggemma-2, replacing the ggml-org Q8_0 file at the same quant tier. Text embedding model for the documentation duplicate check; Q8_0, mean pooling, 768 dimensions.",
       "sha256": "6f1bd4ac6c5df7444f9cca7ca36cafe6cfa34cd6f49fefb1e0b4be8143aed8bc",
-      "roles": [
-        "embedding"
-      ],
       "source_page": null
     },
     {
@@ -410,7 +367,6 @@
       "in_use": true,
       "notes": "Unsloth repack of the Lightricks audio VAE. Byte-identical to the official file (same Hub oid 08403b5a).",
       "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
-      "roles": [],
       "source_page": null
     },
     {
@@ -422,7 +378,6 @@
       "in_use": false,
       "notes": "Unsloth conv video VAE, byte-identical to the Lightricks conv file (oid 2905ee1b). Kept beside the diffusion VAE after the 2026-12-10 A/B: conv decode measured slower on ROCm Windows.",
       "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
-      "roles": [],
       "source_page": null
     },
     {
@@ -434,11 +389,10 @@
       "in_use": true,
       "notes": "Unsloth repack of the Lightricks latent upscaler. Byte-identical to the official file (same Hub oid cec7bee6).",
       "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
-      "roles": [],
       "source_page": null
     },
     {
-      "category": "llm",
+      "category": "llm-projector",
       "group": "llamacpp",
       "label": "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16",
       "filename": "multilingual_models/mmproj-BF16.gguf",
@@ -446,10 +400,6 @@
       "in_use": true,
       "notes": "Unsloth BF16 projector for Gemma-4 E4B, replacing the ggml-org Q8_0 projector per user direction to point everything feasible at Unsloth. File differs: BF16 991552320 bytes vs Q8_0 559874848.",
       "sha256": "ee01cba03fd9c71ea2ea722225d24a84f72e7197714367e550ef705ef8851bc6",
-      "roles": [
-        "projector",
-        "multilingual"
-      ],
       "source_page": null
     },
     {
@@ -461,11 +411,10 @@
       "in_use": true,
       "notes": "Lightricks diffusion video VAE (DiffVAE). Workflow default after the 2026-12-10 A/B: decode 7.07s vs conv 26.32s warm, slightly sharper frames, +1.03 GiB peak VRAM.",
       "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
-      "roles": [],
       "source_page": null
     },
     {
-      "category": "llm",
+      "category": "llm-coding",
       "group": "strata",
       "label": "strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S",
       "filename": "models/qwen4-35b-a3b/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
@@ -473,9 +422,6 @@
       "in_use": true,
       "notes": "Trial exception to the Unsloth-only rule, at user request 2026-12-12. Swift fine-tune of Qwen4-35B-A3B in ISTA GSQ-RCO IQ3_S allocation (3.50 bpw mixed precision; Strata offers this build on HIP). Shard 1 only: it reuses the shared Q8_0 PLE table (the UD-IQ4_XS shard 2 entry) instead of the bundled 40.96 GB BF16 n-gram shard, in llama.cpp via --ple or a shard-2 symlink and in Strata via --ple-gguf.",
       "sha256": "b1e11fac9c155611f1815ef5e7c1e5fc375a7864184326e544e711fa6b310de3",
-      "roles": [
-        "coding"
-      ],
       "source_page": null
     }
   ]

@@ -28,10 +28,9 @@ class WorkbenchApiTests(unittest.TestCase):
                 SimpleNamespace(
                     label="z/active",
                     group="z",
-                    category="llm",
+                    category="llm-chat",
                     path=installed,
                     in_use=True,
-                    roles=("chat",),
                     filename="active.gguf",
                     notes="",
                 ),
@@ -41,7 +40,6 @@ class WorkbenchApiTests(unittest.TestCase):
                     category="asr",
                     path=Path(folder) / "missing.gguf",
                     in_use=False,
-                    roles=(),
                     filename="missing.gguf",
                     notes="",
                 ),
@@ -52,24 +50,18 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertTrue(rows[0]["installed"])
         self.assertEqual(rows[0]["size_bytes"], 16)
         self.assertFalse(rows[1]["installed"])
+        self.assertNotIn("roles", rows[0])
 
     def test_models_sort_by_active_then_category_then_framework(self):
         def model(label, group, category):
             return SimpleNamespace(
-                label=label,
-                group=group,
-                category=category,
-                path=Path("x"),
-                in_use=True,
-                roles=(),
-                filename="x",
-                notes="",
+                label=label, group=group, category=category, path=Path("x"), in_use=True, filename="x", notes=""
             )
 
         models = [
-            model("audiocpp/tts-one", "audiocpp", "tts"),
+            model("audiocpp/tts-one", "audiocpp", "tts-multilingual"),
             model("audiocpp/asr-one", "audiocpp", "asr"),
-            model("zeta/llm-one", "zeta", "llm"),
+            model("zeta/llm-one", "zeta", "llm-coding"),
         ]
         with patch.object(api.model_cfg, "MODELS", models):
             rows = api.model_rows()

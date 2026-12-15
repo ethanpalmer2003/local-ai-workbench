@@ -8,8 +8,8 @@ live?** is placement, **when does it run and what may it start?** is the check/r
 session run?** is selection. Each has one owner and is listed at the end rather than duplicated here.
 
 A label is a closed set of values that a second file reads, so the two must agree. It does not matter whether it
-crosses folders: `run outcome` stays inside one benchmark helper that every writer calls, and `catalog role` never
-leaves the catalog. What makes either a family is that another file would otherwise restate the values.
+crosses folders: `run outcome` stays inside one benchmark helper that every writer calls, and `deferred` stays in its
+registry. What makes either a family is that another file would otherwise restate the values.
 
 ## Choosing where a label lives
 
@@ -42,8 +42,7 @@ The families fall into three scopes. Each family answers one question, and its o
 
 | Family | Decides | Owner |
 | --- | --- | --- |
-| Catalog category | Which model family an entry belongs to, and so which lookup and download scope reads it | `CATEGORIES` in [catalog.py](../scripts/config/models/catalog.py). The values are in [catalog.json](../scripts/config/models/catalog.json) |
-| Catalog role | What a weight file is for | [catalog.json](../scripts/config/models/catalog.json) |
+| Catalog category | Which specific model family an entry belongs to, and so which lookup, chat picker and display scope reads it | `CATEGORIES` in [catalog.py](../scripts/config/models/catalog.py). The values are in [catalog.json](../scripts/config/models/catalog.json) |
 | Language tier | Which languages a model handles well | [model_languages.json](../scripts/config/models/model_languages.json) |
 | Speech class | The speech floor a profile needs and a model declares | `SpeechClass` in [catalog.py](../scripts/config/models/catalog.py) |
 
@@ -72,7 +71,7 @@ family directly at its owner.
 | Specific scope | General families it instances |
 | --- | --- |
 | ASR profiles in [coverage.py](../scripts/benchmarks/asr/coverage.py) | Test readiness and Test runner, as per-engine runner and status strings |
-| Model catalog entries | Catalog category, Catalog role, Language tier, and Speech class |
+| Model catalog entries | Catalog category, Language tier, and Speech class |
 | LLM engines | Engine status |
 | Speech clients | Delivery mode |
 | Saved benchmark runs | Run outcome |
@@ -123,7 +122,7 @@ external condition.
 - A profile requirement is not a default: requirements say what a framework must offer, the shipped stacks say which
   models this workspace runs.
 - Values stay in their owner: a constant when the set is fixed, a data file when the rows carry the value themselves
-  (deferred records, catalog roles, language tiers), and this page only indexes which is which. A second
+  (deferred records, language tiers), and this page only indexes which is which. A second
   machine-readable copy would drift from the constant that enforces it, and the owners are already importable.
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited. A
   page that merely explains the values is prose over the data, not a copy of it.
