@@ -168,7 +168,7 @@ class GateScopeTests(unittest.TestCase):
 
         self.assertEqual(
             touched_sections(["bat/checks/test_full.bat"]),
-            {"layout", "docs", "single-owner tokens", "private data", "package markers", "overlay access"},
+            {"layout", "docs", "single-owner tokens", "private data", "package markers", "overlay access", "unslop"},
         )
 
     def test_a_python_edit_adds_the_code_sections(self):

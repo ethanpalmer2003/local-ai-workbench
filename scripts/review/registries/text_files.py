@@ -5,6 +5,7 @@ the pinned corpus quotes third-party transcript text verbatim, so its references
 
 import argparse
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from scripts.shared import file_sets
@@ -37,3 +38,9 @@ def text_check_targets(
     if args.paths:
         return root, [path for path in args.paths if path not in skip and file_sets.is_text(path)]
     return root, file_sets.tracked_text_files(root, skip)
+
+
+def run_text_check(argv: list[str] | None, description: str, check: Callable[[Path, list[str]], int]) -> int:
+    """Run one tracked-text check over the arguments it was given, or over every tracked text file."""
+    root, paths = text_check_targets(argv, description)
+    return check(root, paths)

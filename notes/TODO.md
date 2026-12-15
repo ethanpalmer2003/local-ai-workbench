@@ -24,6 +24,8 @@ New engines and models entering the set, screened before they earn a place.
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
+- [ ] Bring the remaining pstack skill rules over as deterministic checks. The first pass covers unslop's vagueness, vocabulary, filler, chatbot, praise, metaphor and plain-word rules in [unslop](../scripts/review/checks/unslop.py). Review the other pstack skills for rules that source text can decide. ~2-4 h
+
 - [ ] Paused: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](LINUX-SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
 
 - [ ] Deferred, low priority: give the deep-scan rule an operating-system backstop. The profile guard binds only harnesses that load it, so another harness can still walk `data/` and `frameworks/`. Options are an ACL denying the agent process read access there, or one allowing only named subpaths, each proved in a fresh shell as the agent user. [Deep scan guard](../harness/policies/deep_scan.js). ~2 h plus the decision

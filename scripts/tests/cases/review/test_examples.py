@@ -31,6 +31,7 @@ CHECKS: dict[str, str | None] = {
     "typography": "typography",
     "yaml_style": "yaml_style",
     "semicolons": "semicolons",
+    "unslop": "unslop",
     "comments": "comments",
     "spellings": "spellings",
     "dead_code": None,

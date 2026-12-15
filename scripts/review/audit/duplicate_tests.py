@@ -1,7 +1,7 @@
 """Report near-duplicate blocks across test sources, so superseded tests can be pruned by hand.
 
-The duplicate gate excludes tests on purpose: a fixture repeating a setup shape is scaffolding, not
-a block worth extracting. That also hides test bloat. This report runs the same scan over the test
+The duplicate gate excludes tests on purpose: a fixture repeating a setup shape is not a block worth
+extracting. That also hides test bloat. This report runs the same scan over the test
 cases alone and lists the file pairs sharing blocks, worst first. It only reports. Deleting a test
 stays a judgment call, made in the open with a justification in the commit that removes it.
 """

@@ -555,7 +555,7 @@ SDCPP_PROXY_ACCEPTED_MODELS = list(SDCPP_MODELS.keys())
 
 @dataclass
 class SdcppProxyRequestPromptSettings:
-    """Style scaffolding and fallback subject come from the overlay, like the LoRAs below.
+    """Style template and fallback subject come from the overlay, like the LoRAs below.
 
     The tracked defaults are empty, matching the ComfyUI workflow placeholder behavior.
 

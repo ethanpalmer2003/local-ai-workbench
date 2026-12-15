@@ -5,8 +5,8 @@ its dependency was never installed. jscpd finds the same pasted blocks in about 
 makes a real check possible instead of an opt-in one.
 
 The floor is deliberately loose: 40 tokens over 3 lines reports a copied helper rather than only a
-copied class. Test files are ignored, because a fixture repeating a setup shape is scaffolding rather
-than a block worth extracting. That one decision removes 121 of 193 findings.
+copied class. Test files are ignored, because a fixture repeating a setup shape is not a block worth
+extracting. That one decision removes 121 of 193 findings.
 
 Every duplicated logic block fails: a file pair plus how many blocks that pair shares is reported
 worst first and must be folded into one owner.

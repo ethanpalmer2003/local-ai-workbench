@@ -18,6 +18,6 @@ python -m scripts.launchers.asr.parakeetcpp.transcribe --profile nemotron --buil
 - Updater tracks official stable assets without executing version checks. All three models have resident comparison adapters. v3 and CPU Nemotron practice gateways are available.
 - CPU/Vulkan transcription, optional Silero segmentation and VAD-only checks pass on saved English speech. [Test status](../../tests/notes/STATUS-INDEX.md). Upstream's older master-only VAD note is stale.
 - [Nemotron CPU streaming practice](NEMOTRON-STREAMING.md) uses a separate pinned C API build. The practice default is AudioCpp Qwen3-ASR, not Nemotron.
-- Installed Vulkan Nemotron streaming crashes with an access violation. CPU streaming passes. The shared file profile explicitly selects CPU for streaming, Vulkan for offline. Streaming disables offline VAD `--json` is incompatible with `--stream`. The CPU C API adapter additionally supports paced PCM with shared Silero turns.
+- Installed Vulkan Nemotron streaming crashes with an access violation. CPU streaming passes. The shared file profile explicitly selects CPU for streaming, Vulkan for offline. Streaming disables offline VAD `--json` is incompatible with `--stream`. The CPU C API adapter also supports paced PCM with shared Silero turns.
 - Later: multilingual/noisy accuracy, streaming latency and shared GPU resource comparisons.
 - Upstream speed clips are demonstrations, not local performance results. [Deferred work](../../../notes/asr/ASR-IMPLEMENTATION.md).

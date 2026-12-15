@@ -15,12 +15,10 @@ character -> readable kind. Every one has a plain ASCII replacement
 every control character except tab, line feed and carriage return. A generic escape corrupts a word
 """
 
-import ast
-import io
 import re
-import tokenize
 from pathlib import Path
 
+from scripts.review import prose
 from scripts.review.registries import text_files
 from scripts.shared import file_sets
 from scripts.shared.tables import render_table
@@ -63,7 +61,6 @@ def scan_text(path: str, text: str) -> list[tuple[int, str]]:
 
 
 WORD_DASH = re.compile(r"(?<=[A-Za-z0-9]) - (?=[A-Za-z0-9])")
-DOCSTRING_NODES = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 def prose_dashes(path: str, text: str) -> list[tuple[int, str]]:
@@ -75,30 +72,7 @@ def prose_dashes(path: str, text: str) -> list[tuple[int, str]]:
     """
     if not path.endswith(".py"):
         return []
-    try:
-        tree = ast.parse(text)
-    except (SyntaxError, ValueError):
-        return []
-    findings: list[tuple[int, str]] = []
-    for node in ast.walk(tree):
-        if not isinstance(node, DOCSTRING_NODES):
-            continue
-        docstring = ast.get_docstring(node, clean=False)
-        if not docstring:
-            continue
-        for offset, line in enumerate(docstring.splitlines()):
-            if WORD_DASH.search(line):
-                findings.append((node.body[0].lineno + offset, "prose-dash"))
-    try:
-        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
-    except (tokenize.TokenError, IndentationError):
-        return findings
-    findings.extend(
-        (token.start[0], "prose-dash")
-        for token in tokens
-        if token.type == tokenize.COMMENT and WORD_DASH.search(token.string)
-    )
-    return findings
+    return [(number, "prose-dash") for number, line in prose.python_prose(text) if WORD_DASH.search(line)]
 
 
 def check(root: Path, paths: list[str]) -> int:
@@ -114,8 +88,8 @@ def check(root: Path, paths: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    root, paths = text_files.text_check_targets(argv, __doc__)
-    return check(root, paths)
+    """Check every tracked text file, or the paths given."""
+    return text_files.run_text_check(argv, __doc__, check)
 
 
 if __name__ == "__main__":
