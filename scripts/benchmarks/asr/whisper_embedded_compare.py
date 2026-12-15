@@ -10,7 +10,6 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import psutil
@@ -29,7 +28,7 @@ from scripts.config import launcher_config as cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared.resident_profiles import whisper_command, whisper_frameworks, whisper_model
-from scripts.launchers.runtime.resources import summarize_resources, watch_resources
+from scripts.launchers.runtime.resources import start_resource_watcher, stop_watched_process, summarize_resources
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
 
@@ -122,19 +121,7 @@ def run_block(
             pid = workers[-1].pid if workers else process.pid
             result["worker_pid"] = pid
             memory.watch_backend(engine, [pid])
-            watcher = threading.Thread(
-                target=watch_resources,
-                args=(
-                    SimpleNamespace(pid=pid, poll=process.poll),
-                    stop,
-                    traces,
-                    deadline,
-                    lambda: memory.stage,
-                    started,
-                ),
-                daemon=True,
-            )
-            watcher.start()
+            watcher = start_resource_watcher(process, pid, stop, traces, deadline, lambda: memory.stage, started)
             memory.stage = "warmup"
             lifecycle.warmup(lambda: result["warmups"].append(transcribe(engine, clips[0], deadline)))
             memory.stage = "measured"
@@ -151,12 +138,7 @@ def run_block(
             result.update(status="failed", error=str(error))
         finally:
             memory.stage = "cleanup"
-            stop.set()
-            if watcher:
-                watcher.join(timeout=5)
-            if process.poll() is None:
-                launch_util.kill_process_tree(process.pid)
-            process.wait(timeout=15)
+            stop_watched_process(process, stop, watcher)
             result["resources"] = summarize_resources(traces)
             result["total_seconds"] = time.perf_counter() - started
             (paths.logs / "resources.json").write_text(json.dumps(traces, indent=2), encoding="utf-8")

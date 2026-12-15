@@ -11,6 +11,7 @@ import threading
 import time
 from collections.abc import Callable
 from contextlib import contextmanager
+from types import SimpleNamespace
 from typing import Any
 
 import psutil
@@ -59,6 +60,29 @@ def monitor_process(
             gpu=gpu.summary(),
             guard_abort=next((sample["abort"] for sample in samples if "abort" in sample), None),
         )
+
+
+def start_resource_watcher(
+    process, pid: int, stop, traces, deadline, phase: Callable[[], str], started: float
+) -> threading.Thread:
+    """Start the shared resource sampler for one benchmark backend process."""
+    watcher = threading.Thread(
+        target=watch_resources,
+        args=(SimpleNamespace(pid=pid, poll=process.poll), stop, traces, deadline, phase, started),
+        daemon=True,
+    )
+    watcher.start()
+    return watcher
+
+
+def stop_watched_process(process, stop, watcher) -> None:
+    """Stop the watcher and clean up the owned backend process."""
+    stop.set()
+    if watcher:
+        watcher.join(timeout=5)
+    if process.poll() is None:
+        launch_util.kill_process_tree(process.pid)
+    process.wait(timeout=15)
 
 
 def watch_resources(

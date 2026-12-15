@@ -228,12 +228,7 @@ def run_case(
     result["baseline"] = snapshot_dict()
     started = time.perf_counter()
     with (run.logs / f"server-{label}.log").open("wb") as log:
-        process = subprocess.Popen(
-            [str(exe), "--config", str(config), "--port", str(PORT), "--threads", "8", "--no-ui"],
-            cwd=str(exe.parent),
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        )
+        process = _spawn_server(exe, config, log)
         launch_util.assign_process_to_job(process.pid)
         result["process_id"] = process.pid
         monitor = monitor or GpuMemoryMonitor(process.pid, run.logs / f"vram-{label}.jsonl")

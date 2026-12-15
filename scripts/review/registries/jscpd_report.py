@@ -15,9 +15,12 @@ the wrapper owns the pattern, so a moved install is a one-line change
 
 Python only, and tests excluded: workflow JSON repeats a node block by design, and a test fixture
   repeats a setup shape by design. Neither is a copy anyone should extract
+
+Import-only blocks are skipped: shared imports are normal module setup, not duplicated logic.
 """
 
 import argparse
+import ast
 import json
 import subprocess
 from collections import Counter
@@ -48,10 +51,27 @@ IGNORE = ",".join(
 )
 
 
+def import_only(fragment: str) -> bool:
+    """Whether a clone fragment holds only module imports, with no logic."""
+    lines = fragment.splitlines()
+    while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith(("def ", "async def ", "class "))):
+        lines.pop()
+    try:
+        tree = ast.parse("\n".join(lines))
+    except SyntaxError:
+        return False
+    return bool(tree.body) and all(isinstance(node, (ast.Import, ast.ImportFrom)) for node in tree.body)
+
+
+def clone_entries(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Clone entries that report duplicated logic rather than shared imports."""
+    return [entry for entry in data.get("duplicates", []) if not import_only(str(entry.get("fragment", "")))]
+
+
 def pairs(data: dict[str, Any]) -> Counter[str]:
     """File pairs and how many blocks each shares, keyed as the baseline stores them."""
     counts: Counter[str] = Counter()
-    for entry in data.get("duplicates", []):
+    for entry in clone_entries(data):
         first = "scripts/" + str(entry["firstFile"]["name"]).replace("\\", "/")
         second = "scripts/" + str(entry["secondFile"]["name"]).replace("\\", "/")
         counts["|".join(sorted({first, second}))] += 1
