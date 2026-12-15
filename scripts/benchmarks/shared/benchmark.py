@@ -44,6 +44,9 @@ class RequestSummary(TypedDict):
     timing_scope: str
     samples: int
     excluded_rows: int
+    min_seconds: float | None
+    max_seconds: float | None
+    range_seconds: float | None
     p50_seconds: float | None
     p95_seconds: float | None
     p95_minimum_samples: int
@@ -316,10 +319,15 @@ def summarize_requests(rows: Sequence[RequestRow]) -> RequestSummary:
             continue
         if math.isfinite(seconds) and seconds >= 0:
             eligible.append(seconds)
+    minimum = min(eligible) if eligible else None
+    maximum = max(eligible) if eligible else None
     return {
         "timing_scope": "resident_request",
         "samples": len(eligible),
         "excluded_rows": len(rows) - len(eligible),
+        "min_seconds": minimum,
+        "max_seconds": maximum,
+        "range_seconds": maximum - minimum if minimum is not None and maximum is not None else None,
         "p50_seconds": statistics.median(eligible) if eligible else None,
         "p95_seconds": statistics.quantiles(eligible, n=100, method="inclusive")[94] if len(eligible) >= 20 else None,
         "p95_minimum_samples": 20,

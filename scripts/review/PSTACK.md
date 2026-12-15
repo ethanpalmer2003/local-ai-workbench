@@ -39,10 +39,12 @@ new rule.
   sentence-case headings and the tab-indent rule stay prose.
 - [x] `no-comments`: already applied by [comments.py](checks/comments.py). The skill is a review
   workflow, not a new rule.
-- [x] `benchmark-checklist`: mostly covered. The timing contract,
-  [kind_audit](audit/kind_audit.py), [minimality_audit](audit/minimality_audit.py) and
-  [uncited_numbers](audit/uncited_numbers.py) own the tree-decidable parts. No missing deterministic
-  rule was found. Repeats, alternation, limits, tuning and reporting need a live run or judgment.
+- [x] `benchmark-checklist`: mostly covered with documented deviations. The timing contract,
+  [kind_audit](audit/kind_audit.py), [minimality_audit](audit/minimality_audit.py),
+  [uncited_numbers](audit/uncited_numbers.py) and `RequestSummary` median, minimum, maximum and
+  range cover the tree-decidable and reporting parts. Repeat defaults stay capped at five with
+  quick screens below five, alternation stays per-runner, and limiter, tuning and verdict rules
+  stay live judgment.
 - [x] Triage of the other 59 skills at `dc4938d`, 2026-12-14. Only `unslop` publishes stable
   numbered ids. Beyond `technical-writing`, no remaining skill adds a deterministic source or tree
   rule beyond rules already owned by a check. Everything else stays prose or a handoff procedure.

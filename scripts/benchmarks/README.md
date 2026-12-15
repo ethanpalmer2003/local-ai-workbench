@@ -40,8 +40,8 @@ resource-counter scope. Never replace missing memory counters with file size.
 
 Only completed `resident_request` rows qualify for `summarize_requests`.
 Warmup, startup, model loading, cleanup, failed requests and old wall-time samples
-are excluded. p95 requires 20 samples. Retain native decode/kernel metrics as separate
-fields. HTTP request time is not decode throughput.
+are excluded. The summary reports median, minimum, maximum and range. p95 requires 20 samples.
+Retain native decode/kernel metrics as separate fields. HTTP request time is not decode throughput.
 
 A surprising number is investigated, not excused as a configuration artifact: rerun the
 configuration where the claim should hold, then state whether the component genuinely

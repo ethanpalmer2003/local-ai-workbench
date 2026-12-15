@@ -92,7 +92,26 @@ class BenchmarkLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(data["samples"], 1)
         self.assertEqual(data["excluded_rows"], 1)
+        self.assertEqual((data["min_seconds"], data["max_seconds"], data["range_seconds"]), (2, 2, 0))
         self.assertIsNone(data["p95_seconds"])
+
+    def test_summary_reports_median_minimum_maximum_and_range(self):
+        data = summarize_requests(
+            [
+                {"request_seconds": seconds, "status": "completed", "timing_scope": "resident_request"}
+                for seconds in (9, 2, 4)
+            ]
+        )
+        self.assertEqual(data["p50_seconds"], 4)
+        self.assertEqual(data["min_seconds"], 2)
+        self.assertEqual(data["max_seconds"], 9)
+        self.assertEqual(data["range_seconds"], 7)
+
+    def test_an_empty_summary_has_no_range(self):
+        data = summarize_requests([])
+        self.assertIsNone(data["min_seconds"])
+        self.assertIsNone(data["max_seconds"])
+        self.assertIsNone(data["range_seconds"])
 
     def test_report_uses_lifecycle_once_and_ignores_legacy_metrics(self):
         with self.lifecycle() as timer:
