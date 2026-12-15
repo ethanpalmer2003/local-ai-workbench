@@ -220,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
     if issues:
         print(f"[FAIL] Option sprawl: {len(issues)} finding(s); keep one reader and one default per option")
         return 1
-    print("[OK] Option sprawl: one reader per option and one default per value")
+    print("[OK] Option sprawl: 0 findings")
     return 0
 
 
