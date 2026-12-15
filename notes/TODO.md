@@ -5,8 +5,8 @@
 - Each entry ends with a rough duration.
 - Entries stay short: the decision or next step, one owner link, and a duration. Symptom and evidence detail live in that owner, not here.
 
-## Fix broken engines and models
-Engines, models and tools already in the set that failed when last tried. Diagnosis before new comparisons.
+## Measure engines and models
+Engines, models and tools already in the set that still need live measurement or end-to-end validation.
 
 - [ ] One live microphone session: finish live voice-practice on both chat consumers (pipelining, capture, playback, echo), and measure microphone latency in the same sitting. [Scenario matrix](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live with you
 

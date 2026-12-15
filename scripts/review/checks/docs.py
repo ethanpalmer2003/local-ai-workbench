@@ -569,14 +569,7 @@ def markdown_issues(path: Path, text: str) -> list[str]:
 HEADING_LINE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 ENTRY_LINE = re.compile(r"^\s*(?:- \[[ xX]\]|[-*+] |\d+\. |\|)")
 MAX_RUNNING_LIST_DEPTH = {"notes/TODO.md": 2}
-TODO_SECTIONS = frozenset(
-    {
-        "Fix broken engines and models",
-        "Add or screen engines and models",
-        "Measure engines and models",
-        "Work on my own code",
-    }
-)
+TODO_SECTIONS = frozenset({"Add or screen engines and models", "Measure engines and models", "Work on my own code"})
 
 
 def running_list_issues(relative: str, text: str) -> list[str]:

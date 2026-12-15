@@ -42,7 +42,7 @@ EXTERNAL = "external condition"
 NEEDS = (SELF, AUTHORIZATION, DECISION, EXTERNAL)
 SECTION_NEEDS: dict[str, dict[str, str]] = {
     "notes/TODO.md": {
-        "Fix broken engines and models": AUTHORIZATION,
+        "Measure engines and models": AUTHORIZATION,
         "Add or screen engines and models": AUTHORIZATION,
         "Work on my own code": SELF,
     },

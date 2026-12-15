@@ -23,7 +23,7 @@ class WorkQueueRegistryTests(unittest.TestCase):
         engine_states = by_path["scripts/config/shared/inference_engines.yaml"].states
         for item in (*inference_engines.EngineStatus, *inference_engines.EngineWait):
             self.assertIn(item.value, engine_states)
-        self.assertIn("Fix broken engines and models", by_path["notes/TODO.md"].states)
+        self.assertIn("Measure engines and models", by_path["notes/TODO.md"].states)
         self.assertIn("Guarded", by_path[".agents/FAILURES.md"].states)
 
     def test_needs_classifies_every_section(self):
