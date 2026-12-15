@@ -334,14 +334,18 @@ class WorkbenchServerTests(unittest.TestCase):
             base = f"http://127.0.0.1:{httpd.server_port}"
             with patch.object(server, "_workbench_token", return_value="test-token"):
                 page = requests.get(base + "/", timeout=2)
+                allowed = requests.get(base + "/", headers={"X-Workbench-Token": "test-token"}, timeout=2)
                 refused = requests.get(base + "/api/health", timeout=2)
                 health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
-        self.assertEqual(page.status_code, 200)
-        self.assertIn("AI Workbench", page.text)
+        self.assertEqual(page.status_code, 401)
+        self.assertNotIn("AI Workbench", page.text)
+        self.assertIn("Workbench token", page.text)
+        self.assertEqual(allowed.status_code, 200)
+        self.assertIn("AI Workbench", allowed.text)
         self.assertEqual(refused.status_code, 401)
         self.assertEqual(health.json(), {"ok": True})
 
@@ -357,9 +361,9 @@ class WorkbenchServerTests(unittest.TestCase):
                 health_again = requests.get(
                     base + "/api/health", headers={**token, "If-None-Match": health.headers["ETag"]}, timeout=2
                 )
-                asset = requests.get(base + "/app.js", timeout=2)
+                asset = requests.get(base + "/app.js", headers=token, timeout=2)
                 asset_again = requests.get(
-                    base + "/app.js", headers={"If-None-Match": asset.headers["ETag"]}, timeout=2
+                    base + "/app.js", headers={**token, "If-None-Match": asset.headers["ETag"]}, timeout=2
                 )
         finally:
             httpd.shutdown()
@@ -489,20 +493,24 @@ class WorkbenchServerTests(unittest.TestCase):
             with patch.object(server, "_workbench_token", return_value=good):
                 shell = requests.get(base + "/", timeout=2)
                 asset = requests.get(base + "/app.js", timeout=2)
+                cookie = {"Cookie": "wb_token=test-token"}
+                shell_allowed = requests.get(base + "/", headers=cookie, timeout=2)
+                asset_allowed = requests.get(base + "/app.js", headers=cookie, timeout=2)
                 wrong = requests.post(base + "/api/token", json={"token": bad}, timeout=2)
                 login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
                 cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
                 with patch.object(server.requests, "request", side_effect=requests.ConnectionError("down")):
-                    gateway = requests.get(
-                        base + "/gateway/sdcpp/v1/models", headers={"Cookie": "wb_token=test-token"}, timeout=2
-                    )
+                    gateway = requests.get(base + "/gateway/sdcpp/v1/models", headers=cookie, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
-        self.assertEqual(shell.status_code, 200)
-        self.assertIn("AI Workbench", shell.text)
-        self.assertEqual(asset.status_code, 200)
+        self.assertEqual(shell.status_code, 401)
+        self.assertNotIn("AI Workbench", shell.text)
+        self.assertEqual(asset.status_code, 401)
+        self.assertEqual(shell_allowed.status_code, 200)
+        self.assertIn("AI Workbench", shell_allowed.text)
+        self.assertEqual(asset_allowed.status_code, 200)
         self.assertEqual(wrong.status_code, 401)
         self.assertEqual(login.status_code, 200)
         self.assertIn("wb_token=test-token", login.headers.get("Set-Cookie", ""))
@@ -512,7 +520,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertIn("Max-Age=0", cleared.headers.get("Set-Cookie", ""))
         self.assertEqual(gateway.status_code, 502)
 
-    def test_speech_use_and_the_shell_are_public_but_speech_management_is_token_gated(self):
+    def test_speech_use_is_public_but_the_shell_and_speech_management_are_token_gated(self):
         """No workspace is hosted in this test: public speech routes reach dispatch and report not running.
 
         management routes refuse first, and nothing is proxied over a socket.
@@ -552,7 +560,8 @@ class WorkbenchServerTests(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
-        self.assertEqual(shell.status_code, 200)
+        self.assertEqual(shell.status_code, 401)
+        self.assertNotIn("AI Workbench", shell.text)
         self.assertEqual(page.status_code, 502)
         self.assertEqual(test_page.status_code, 401)
         self.assertEqual(models.status_code, 401)

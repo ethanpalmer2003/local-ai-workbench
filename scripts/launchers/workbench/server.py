@@ -30,6 +30,15 @@ from scripts.launchers.workbench import actions, api
 UI_DIR = Path(__file__).resolve().parent / "ui"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 ENV_FILE = project_cfg.DATA_DIR / ".env"
+LOGIN_PAGE = (
+    b'<!doctype html><html lang="en"><head><meta charset="utf-8"><title></title>'
+    b"<style>html,body{margin:0;min-height:100%;background:#11151c}</style></head><body><script>"
+    b"(async()=>{const token=(prompt('Workbench token (WORKBENCH_TOKEN on the PC):')??'').trim();"
+    b"if(!token)return;const login=await fetch('/api/token',{method:'POST',"
+    b"headers:{'Content-Type':'application/json'},body:JSON.stringify({token})}).catch(()=>null);"
+    b"if(!login||!login.ok)return;try{localStorage.setItem('workbench-token',token)}catch(_){}"
+    b"location.reload()})();</script></body></html>"
+)
 
 
 def _workbench_token_env() -> str:
@@ -197,7 +206,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self) -> None:
-        """The shell itself carries no data, so it serves without a token. Every data route above stays gated."""
+        """Serve the shell and its assets only with the token. Unauthenticated root visits get a blank token prompt."""
         parsed = urlsplit(self.path)
         if self._practice_route("GET"):
             return
@@ -217,6 +226,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if target is None:
             if self._authorized():
                 send_bytes(self, 404, b"Not found", "text/plain; charset=utf-8")
+            else:
+                send_json_error(self, 401, "Workbench token required", "unauthorized")
+            return
+        if not self._authorized():
+            if parsed.path in ("/", "/index.html"):
+                send_bytes(self, 401, LOGIN_PAGE, "text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
             else:
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
             return
