@@ -1,5 +1,7 @@
 /* Batch WAV comparisons for the standalone audio.cpp test page. */
 (() => {
+  const view = document.documentElement?.dataset.view;
+  if (view && view !== 'comparison') return;
   const voices = document.getElementById('comparison-voices');
   const models = document.getElementById('comparison-models');
   const variants = document.getElementById('comparison-variants');

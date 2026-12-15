@@ -159,9 +159,12 @@ async function playback(bufferSeconds) {
   servedConfig.practice_gateway = true; servedConfig.practice_url = '/practice';
   document.documentElement.dataset.view = 'test';
   await document.getElementById('defaults').onclick();
-  assert.equal(document.getElementById('comparison').hidden, false, 'the test view keeps the comparison tool');
+  assert.equal(document.getElementById('comparison').hidden, true, 'the conversation test hides the comparison tool');
   assert.equal(document.getElementById('restart-section').hidden, true);
   assert.equal(document.getElementById('mode').disabled, false, 'the test view keeps direct TTS delivery');
+  document.documentElement.dataset.view = 'comparison';
+  await document.getElementById('defaults').onclick();
+  assert.equal(document.getElementById('comparison').hidden, false, 'the comparison view keeps the comparison tool');
   document.documentElement.dataset.view = 'practice';
   await document.getElementById('defaults').onclick();
   assert.equal(document.getElementById('comparison').hidden, true, 'practice keeps only the conversation');

@@ -8,8 +8,9 @@
   // Shared document and chat controller; the route selects presentation before first paint.
   const embed = new URLSearchParams(location.search).get('embed');
   document.documentElement.dataset.view = /^\/practice\/?$/.test(location.pathname) ? 'practice'
-    : embed === 'settings' ? 'settings' : 'test';
-  document.documentElement.dataset.embedded = embed === 'settings' ? 'true' : 'false';
+    : embed === 'settings' ? 'settings'
+    : embed === 'comparison' ? 'comparison' : 'test';
+  document.documentElement.dataset.embedded = embed === 'settings' || embed === 'comparison' ? 'true' : 'false';
   document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';
 </script>
 <style>
@@ -174,6 +175,16 @@
   html[data-view=settings] #settings-panel { position:static; width:auto; padding:0; border:0; background:transparent; overflow:visible; transform:none; visibility:visible; }
   html[data-view=settings] #settings-panel > .panel-head { display:none; }
   html:not([data-view=practice]) #language-settings { display:none!important; }
+  /* Speech test keeps conversation and measurements; Compare voices and models has its own view. */
+  html[data-view=test] #comparison { display:none!important; }
+  html[data-view=comparison] .page-head,
+  html[data-view=comparison] #settings-toggle,
+  html[data-view=comparison] #settings-panel,
+  html[data-view=comparison] #settings-backdrop,
+  html[data-view=comparison] .chat,
+  html[data-view=comparison] #measurements,
+  html[data-view=comparison] #log,
+  html[data-view=comparison] #empty { display:none!important; }
   .direct-tts-only { display:flex!important; }
   @media(max-width:620px) { .workspace { padding:16px; } }
 </style>
@@ -342,7 +353,7 @@
     <table><thead><tr><th>Stage</th><th>Model</th><th>Wall time</th><th>Result</th></tr></thead><tbody id="measurement-rows"></tbody></table>
     <button id="clear-metrics" type="button">Clear measurements</button>
   </details>
-  <details id="comparison">
+  <details id="comparison" open>
     <summary>Compare voices and models</summary>
     <p class="actions"><button id="comparison-load" type="button">Load configured choices</button><button id="comparison-clear" type="button">Clear all WAVs</button></p>
     <label class="comparison-prompt" for="comparison-text">Text to compare</label>
@@ -667,7 +678,7 @@
       await loadAudioCppDefaults(config, document.getElementById('tts-model').value || config.model);
       activeDefaults = config;
       document.getElementById('restart-section').hidden = !!config.practice_gateway;
-      document.getElementById('comparison').hidden = document.documentElement.dataset.view === 'practice';
+      document.getElementById('comparison').hidden = document.documentElement.dataset.view !== 'comparison';
       const choices = document.getElementById('tts-model');
       for (const id of ['buffer', 'rate', 'voice', 'transport', ...Object.keys(generationFields)]) {
         document.getElementById(id).value = '';
@@ -722,7 +733,7 @@
       if (currentSelection() !== selected) return;
       activeDefaults = config;
       document.getElementById('restart-section').hidden = !!config.practice_gateway;
-      document.getElementById('comparison').hidden = document.documentElement.dataset.view === 'practice';
+      document.getElementById('comparison').hidden = document.documentElement.dataset.view !== 'comparison';
       for (const id of ['buffer', 'rate', 'voice', 'transport', 'mode', ...Object.keys(generationFields)]) {
         document.getElementById(id).value = '';
       }

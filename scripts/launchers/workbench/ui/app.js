@@ -7,7 +7,7 @@ import * as models from './views/models.js';
 import * as overview from './views/overview.js';
 import * as services from './views/services.js';
 import * as video from './views/video.js';
-import { langPractice, llamaUi, speechTest } from './views/tests.js';
+import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 
 /** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement, viewId: string, label: string) => unknown }[]} */
 const VIEWS = [
@@ -20,6 +20,7 @@ const VIEWS = [
   { id: 'logs', label: 'Logs', group: 'main', render: logs.render },
   { id: 'langpractice', label: 'Language practice', group: 'tests', render: langPractice.render },
   { id: 'speechtest', label: 'Speech test', group: 'tests', render: speechTest.render },
+  { id: 'ttstest', label: 'Compare voices and models', group: 'tests', render: ttsTest.render },
   { id: 'llamaui', label: 'Llama UI', group: 'tests', render: llamaUi.render },
 ];
 const viewsById = new Map(VIEWS.map((view) => [view.id, view]));

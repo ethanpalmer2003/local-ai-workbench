@@ -75,7 +75,7 @@ order, and one failure is reported per service without stopping the rest.
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
-- `/test/` stays the owner of speech measurements and per-turn controls. The Tests row embeds it. Model
-  choices and stage load/unload live in the Model panel instead. Model settings embeds only the speech
-  settings control panel.
+- `/test/` stays the owner of speech measurements and per-turn controls. The Speech test tab embeds it,
+  and the Compare voices and models tab embeds `/test/?embed=comparison`. Model choices and stage
+  load/unload live in the Model panel instead. Model settings embeds only the speech settings control panel.
 - The front end is static ES modules with no build or package manager. Root `tsconfig.json` checks it through `checkJs`.

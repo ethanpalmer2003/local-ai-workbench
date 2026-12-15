@@ -408,6 +408,7 @@ class PracticeTests(unittest.TestCase):
         for name in ("enable-asr", "enable-llm", "enable-tts", "measurements"):
             self.assertIn(name, ids)
         self.assertIn("html[data-view=settings] .chat", html)
+        self.assertIn("html[data-view=comparison] .chat", html)
         self.assertIn("html:not([data-view=practice]) #language-settings", html)
         self.assertGreater(html.index('id="language-settings"'), html.index("</aside>"))
         self.assertGreater(html.index('id="measurements"'), html.index("</aside>"))
