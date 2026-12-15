@@ -33,12 +33,45 @@ new rule.
   [typography.py](checks/typography.py). The semicolon rule is owned by
   [semicolons.py](checks/semicolons.py). The remaining ids need tone or meaning and stay prose:
   3, 10, 11, 12, 14, 15, 16, 17, 18, 24, 25, 27, 28, 29, 30, 32 and 33.
-- [ ] Other pstack skills: not triaged. The next pass reads a skill, records its rule ids and
-  classifies each one before code changes. The backlog entry is in [TODO](../../notes/TODO.md).
+- [x] Triage of the other 59 skills at `dc4938d`, 2026-12-14. Only `unslop` publishes stable
+  numbered ids. No remaining skill adds a deterministic source or tree rule beyond rules already
+  owned by a check. Everything else stays prose or a handoff procedure.
 
-## Adding the next skill
+## Triage of the 59 remaining skills
 
-Start with the skills that map to an existing owner: comments, prose, technical writing, verification
-and number evidence. A skill that maps to a live workflow stays a handoff procedure, not a checker.
-When a rule needs repository names such as `scripts/`, `notes/` or `benchmarks/`, read them from the
-review config described in [portability](PORTABILITY.md) rather than spelling them in the checker.
+- Owned by existing checks: `no-comments` by [comments.py](checks/comments.py).
+  `technical-writing` punctuation and wording by [typography.py](checks/typography.py),
+  [semicolons.py](checks/semicolons.py) and [unslop.py](checks/unslop.py), with heading jumps in
+  [docs.py](checks/docs.py). Its one-h1, word-list and tab-indent bullets need judgment or conflict
+  with repository Markdown spacing.
+- Live or model-judged: `benchmark-checklist` and `no-prose`. `benchmark-checklist` pairs with the
+  timing contract and `uncited_numbers.py`. `no-prose` runs a blinded model evaluation.
+- Conditional candidates, not gated: `typescript-best-practices` needs a TypeScript-aware checker
+  and baseline before its deterministic cast and logging rules can run. `show-me-your-work` needs a
+  tracked decision log before its TSV shape can be checked.
+- Workflow or response prose, with no tracked-tree rule: `architect`, `arena`, `automate-me`,
+  `blast-radius`, `bro`, `correct`, `create-formal-verification-skill`,
+  `create-verification-skill`, `figure-it-out`, `how`, `in-your-own-words`, `interrogate`,
+  `ketchup`, `ketchup-video`, `maintain-formal-verification-skill`,
+  `maintain-verification-skill`, `make-bot-ui`, `poteto-help`, `poteto-mode`, `recall`, `reflect`,
+  `reframe`, `setup-pstack`, `sharpen`, `statechart`, `swarm`, `tdd`, `teach` and `why`.
+- Principles, prose only: `principle-attack-the-premise`, `principle-boundary-discipline`,
+  `principle-build-the-lever`, `principle-encode-lessons-in-structure`,
+  `principle-exhaust-the-design-space`, `principle-experience-first`, `principle-explain-the-number`,
+  `principle-fix-root-causes`, `principle-foundational-thinking`,
+  `principle-guard-the-context-window`, `principle-laziness-protocol`,
+  `principle-make-operations-idempotent`, `principle-migrate-callers-then-delete-legacy-apis`,
+  `principle-minimize-reader-load`, `principle-model-the-domain`,
+  `principle-never-block-on-the-human`, `principle-outcome-oriented-execution`,
+  `principle-prove-it-works`, `principle-redesign-from-first-principles`,
+  `principle-separate-before-serializing-shared-state`, `principle-sequence-verifiable-units`,
+  `principle-subtract-before-you-add`, `principle-test-behavior-not-implementation` and
+  `principle-type-system-discipline`. `principle-explain-the-number` pairs with live benchmark
+  evidence checks. The other 23 are design and verification judgment.
+
+## Adding the next rule
+
+Reopen a triage row only when a new deterministic rule appears or a conditional candidate becomes
+active. A skill that maps to a live workflow stays a handoff procedure, not a checker. When a rule
+needs repository names such as `scripts/`, `notes/` or `benchmarks/`, read them from the review
+config described in [portability](PORTABILITY.md) rather than spelling them in the checker.
