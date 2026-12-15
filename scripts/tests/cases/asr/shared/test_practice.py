@@ -514,6 +514,7 @@ class PracticeTests(unittest.TestCase):
             result = languages.capabilities(profile_cfg.AsrStartupEngine.AUDIOCPP)
         self.assertEqual({row["code"] for row in result["common"]}, {"en", "ja"})
         self.assertEqual(len(result["asr"]["languages"]), 3)
+        self.assertEqual(set(result["multilingual"]), {"asr", "tts", "llm"})
 
     def test_nemotron_file_upload_uses_streaming_model_transport(self):
         stream = Mock(events=queue.Queue(), done=threading.Event())

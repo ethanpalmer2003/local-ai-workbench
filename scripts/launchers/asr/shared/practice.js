@@ -689,9 +689,21 @@ async function refreshPracticeStatus() {
     refreshTtsVoices();
     $('enable-asr').disabled = !serviceReady;
     refreshLanguages();
-    $('asr-languages').textContent = `ASR: ${capabilities.asr.model}: ${capabilities.asr.languages.map(row => row.name).join(', ') || 'Coverage unknown'}.`;
-    $('tts-languages').textContent = `TTS: ${capabilities.tts.model}: ${capabilities.tts.languages.map(row => row.name).join(', ')}.`;
-    $('language-notes').textContent = [capabilities.asr.notes, capabilities.tts.notes].filter(Boolean).join(' ');
+    if (capabilities.multilingual) {
+        for (const [kind, label] of [['asr', 'ASR'], ['tts', 'TTS'], ['llm', 'LLM']]) {
+            const row = capabilities.multilingual[kind];
+            if (!row) continue;
+            const names = (row.languages || []).map(entry => entry.name).join(', ');
+            const detail = names || row.notes || 'Language list not verified.';
+            $(`${kind}-languages`).textContent = `${label} - ${row.model}: ${detail}`;
+        }
+        $('language-notes').textContent = '';
+    } else {
+        $('asr-languages').textContent = `ASR: ${capabilities.asr.model}: ${capabilities.asr.languages.map(row => row.name).join(', ') || 'Coverage unknown'}.`;
+        $('tts-languages').textContent = `TTS: ${capabilities.tts.model}: ${capabilities.tts.languages.map(row => row.name).join(', ')}.`;
+        $('llm-languages').textContent = '';
+        $('language-notes').textContent = [capabilities.asr.notes, capabilities.tts.notes].filter(Boolean).join(' ');
+    }
     refreshCaptureButton();
 }
 function pendingModels() {

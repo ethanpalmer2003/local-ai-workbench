@@ -76,7 +76,6 @@ PRACTICE_MANAGEMENT_ROUTES = frozenset(
         "/workspace/restart",
         "/workspace/delivery",
         "/proxy/comparison-catalog",
-        "/proxy/config",
         "/proxy/speech-models",
     }
 )

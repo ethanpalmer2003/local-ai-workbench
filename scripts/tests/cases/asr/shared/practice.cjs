@@ -19,7 +19,7 @@ for (let i = 0; i < 4; i++) processor.process([[new Float32Array(128).fill(.2)]]
 assert.equal(frames.length, 1); assert.equal(frames[0].length, 512);
 const elements = {}, requests = [], listeners = {};
 for (const id of ['model-status', 'asr-framework', 'asr-model', 'llm-model', 'tts-model']) elements[id] = {value: '', textContent: '', disabled: false, replaceChildren(...options) {this.options = options;}};
-for (const id of ['record', 'stop', 'language', 'status', 'transcript', 'send', 'speak', 'history', 'audio', 'upload', 'upload-turns', 'clear', 'runtime', 'instructions', 'asr-languages', 'tts-languages', 'language-notes']) elements[id] = {value: '', textContent: '', disabled: false, dataset: {}};
+for (const id of ['record', 'stop', 'language', 'status', 'transcript', 'send', 'speak', 'history', 'audio', 'upload', 'upload-turns', 'clear', 'runtime', 'instructions', 'asr-languages', 'tts-languages', 'llm-languages', 'language-notes']) elements[id] = {value: '', textContent: '', disabled: false, dataset: {}};
 for (const id of ['speech-start']) elements[id] = {value: 'full_reply', textContent: '', disabled: false};
 elements.voice = {value: '', disabled: false, title: '', options: [], replaceChildren(...options) { this.options = options; }};
 elements.language.replaceChildren = (...options) => { elements.language.options = options; };
@@ -75,6 +75,10 @@ const context = vm.createContext({
         else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', languages: {
             asr: {model: 'ASR', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
             tts: {model: 'Kokoro', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
+            multilingual: {
+                asr: {model: 'Cohere Transcribe 2.0', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}], notes: ''},
+                tts: {model: 'Supertonic 3', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}], notes: ''},
+                llm: {model: 'Gemma 4 E4B audio', languages: null, notes: 'General 35+ language support is not an ASR-specific list.'}},
             common: [{code: 'fr', locale: 'fr-fr', label: 'French', voice: 'ff_siwis', asr_language: 'fr'},
                      {code: 'ja', locale: 'ja', label: 'Japanese', voice: 'jf_alpha', asr_language: 'ja'}]}};
         else if (url.endsWith('/start')) value = {session: 'token'};
@@ -198,7 +202,11 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(JSON.parse(speech[1].body).options.language, 'fr-fr');
     const prompt = JSON.parse(requests.find(([url]) => url === '/v1/chat/completions')[1].body).messages[0].content;
     assert.match(prompt, /CEFR A2/); assert.match(prompt, /Correct my language fully/);
+    assert.match(elements['asr-languages'].textContent, /Cohere Transcribe 2\.0/);
     assert.match(elements['asr-languages'].textContent, /Japanese/);
+    assert.match(elements['tts-languages'].textContent, /Supertonic 3/);
+    assert.match(elements['llm-languages'].textContent, /Gemma 4 E4B/);
+    assert.match(elements['llm-languages'].textContent, /35\+/);
     assert.equal(elements.language.options.length, 2);
     await elements.record.onclick(); assert.ok(stopped);
     assert.ok(requests.some(([url]) => url === '/asr/live/token/stop'));

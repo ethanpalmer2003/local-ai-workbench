@@ -145,8 +145,11 @@
   #settings-backdrop { position:fixed; inset:0; background:rgba(8,11,15,.55); z-index:30; }
   #settings-panel { position:fixed; top:0; bottom:0; left:0; width:min(880px,100%); padding:20px; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); z-index:40; transform:translateX(-102%); visibility:hidden; transition:transform .2s ease, visibility .2s; }
   #settings-panel.open { transform:none; visibility:visible; }
-  /* Both views share one layout; the comparison tool stays test-only and CSS hides it before first paint in practice. */
-  html[data-view=practice] #comparison { display:none!important; }
+  /* Practice keeps only the conversation and the inline language and prompt section. */
+  html[data-view=practice] .test-only,
+  html[data-view=practice] #settings-toggle,
+  html[data-view=practice] #settings-panel,
+  html[data-view=practice] #settings-backdrop { display:none!important; }
   .direct-tts-only { display:flex!important; }
   @media(max-width:620px) { .workspace { padding:16px; } }
 </style>
@@ -182,7 +185,7 @@
       <label>Guidance scale<input id="gs" type="number" inputmode="decimal" min="0" step="0.05" placeholder="Proxy default"></label>
       <label class="test-only direct-tts-only">Direct TTS delivery<select id="mode"><option value="" selected>Launcher default</option><option value="stream">Stream while generating</option><option value="buffered">Complete WAV after generation</option></select></label>
       </fieldset>
-    <fieldset id="image-choice"><legend>Image <button type="button" class="lifecycle-toggle" id="load-image" hidden>Load</button><span id="residency-image" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading image...</span></legend>
+    <fieldset id="image-choice" class="test-only"><legend>Image <button type="button" class="lifecycle-toggle" id="load-image" hidden>Load</button><span id="residency-image" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading image...</span></legend>
       <label class="model-option">Runtime<div class="framework-display">sd.cpp</div></label>
       <label>Backend<select id="image-backend"><option value="sdcpp">sd.cpp image</option><option value="comfyui-image">ComfyUI image (Nova3D)</option><option value="comfyui-video">ComfyUI video (LTX)</option></select></label>
       <label>Prompt<textarea id="image-prompt" rows="3" placeholder="Describe the image"></textarea></label>
@@ -197,18 +200,6 @@
   </div>
   <p id="lifecycle-note" class="hint test-only"></p>
   <div class="toolbar model-option" hidden><button type="button" id="load-active-models" disabled>Load all active</button><button type="button" id="unload-all" disabled>Unload all</button><span id="model-status" class="hint">Loading model choices...</span></div>
-  <details id="language-settings">
-    <summary>Language and prompt</summary>
-    <div class="language-controls">
-      <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
-      <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
-      <label>Speech language<select id="language" disabled></select></label>
-      <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
-      <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
-      <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="6" readonly></textarea></label>
-    </div>
-    <details><summary>Supported languages</summary><p id="asr-languages"></p><p id="tts-languages"></p><p id="language-notes"></p></details>
-  </details>
   <p id="interim-transcript" class="hint" aria-live="polite"></p>
   </div>
   <details id="settings" class="test-only" open>
@@ -262,6 +253,18 @@
   </aside>
   <main class="chat">
   <p id="status" role="status" aria-live="polite"></p>
+  <details id="language-settings" open>
+    <summary>Language and prompt</summary>
+    <div class="language-controls">
+      <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
+      <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
+      <label>Speech language<select id="language" disabled></select></label>
+      <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+      <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
+      <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="6" readonly></textarea></label>
+    </div>
+    <details open><summary>Supported languages</summary><p id="asr-languages"></p><p id="tts-languages"></p><p id="llm-languages"></p><p id="language-notes"></p></details>
+  </details>
   <section id="conversation-history" aria-label="Conversation"><h2 id="conversation-title">Conversation</h2><div id="history" role="log" aria-live="polite"></div></section>
   <audio id="practice-audio" controls hidden></audio>
   <form id="form">
@@ -281,7 +284,7 @@
       </div>
     </div>
   </form>
-  <figure id="image-result-figure" hidden><img id="image-result" alt="Generated image"><video id="generation-video" controls hidden></video><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
+  <figure id="image-result-figure" class="test-only" hidden><img id="image-result" alt="Generated image"><video id="generation-video" controls hidden></video><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
   </main>
   <div class="test-only">
   <details id="measurements"><summary>Measurements</summary><p class="hint">Server times split startup, model loading and requests. Browser times include network; ASR includes capture/VAD.</p>

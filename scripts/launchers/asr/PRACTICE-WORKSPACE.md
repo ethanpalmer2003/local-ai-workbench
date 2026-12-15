@@ -1,6 +1,6 @@
 # Speech workspace
 
-`/practice` shows language selectors, conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` shows all settings and diagnostics. Both routes share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
+`/practice` shows an inline Language and prompt section, Supported languages for the three multilingual picks (Cohere Transcribe 2.0, Supertonic 3 and Gemma 4 E4B), then conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` shows all settings and diagnostics. Both routes share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
 
 Model choices and stage load/unload live in the workbench Model settings slider, not in this page's settings slider. The hidden selects stay in the DOM because the shared controller reads their values. On workbench-served pages the residency spans and lifecycle note are hidden and the stage toggles only enable stages for the page. Switching a toggle off no longer unloads the stage there.
 

@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config.models import api as models
 from scripts.config.models import model_languages
 from scripts.launchers.asr import selector
@@ -42,6 +43,29 @@ def capabilities(engine) -> dict[str, Any]:
     def describe(codes):
         return [{"code": code, "name": names.get(code, code).title()} for code in codes or []]
 
+    def default_entry(label: str, fallback: str) -> dict[str, Any]:
+        entry = next((row for row in catalog["models"] if label and label in set(row.get("model_ids") or [])), None)
+        codes = entry.get("languages") if entry else None
+        return {
+            "model": str(entry.get("name") or fallback) if entry else fallback,
+            "languages": describe(practice_models.ordered_languages(sorted(codes))) if codes else None,
+            "notes": str(entry.get("notes") or "") if entry else "",
+        }
+
+    default_asr = profile_cfg.LANGUAGE_PRACTICE.asr_engine or profile_cfg.DEFAULT_ASR
+    try:
+        default_asr_path = selector.model(default_asr).resolve()
+        default_asr_label = next(
+            (model.label for model in models.MODELS if model.path.resolve() == default_asr_path), ""
+        )
+    except KeyError:
+        default_asr_label = ""
+    multilingual = {
+        "asr": default_entry(default_asr_label, default_asr.value),
+        "tts": default_entry(profile_cfg.LANGUAGE_PRACTICE.tts_model, profile_cfg.LANGUAGE_PRACTICE.tts_model),
+        "llm": default_entry(profile_cfg.LANGUAGE_PRACTICE.llm_model, profile_cfg.LANGUAGE_PRACTICE.llm_model),
+    }
+
     return {
         "asr": {
             "model": entry["name"] if entry else path.name if path else engine.value,
@@ -59,5 +83,6 @@ def capabilities(engine) -> dict[str, Any]:
             "notes": "Voices/languages declared by installed model. Pronunciation quality is not validated by this "
             "list.",
         },
+        "multilingual": multilingual,
         "common": common,
     }
