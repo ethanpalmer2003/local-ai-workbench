@@ -16,7 +16,7 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.shared.tables import render_table
 
 ALL: dict[str, str] = {
@@ -105,7 +105,7 @@ ALL: dict[str, str] = {
     "scripts.tools.input.tune_silence": "report",
 }
 
-ROOTS = (project_cfg.TOOLS_DIR, project_cfg.REVIEW_DIR)
+ROOTS = (REVIEW.tools_root, REVIEW.review_root)
 
 KINDS = ("report", "check", "generate", "act")
 
@@ -119,7 +119,7 @@ class EntryPoint:
 
 def _dotted(path: Path) -> str:
     """The -m name for a file under scripts/: review/__main__.py runs as scripts.review."""
-    relative = path.relative_to(project_cfg.BASE_DIR).with_suffix("")
+    relative = path.relative_to(REVIEW.root).with_suffix("")
     parts = list(relative.parts)
     if parts[-1] == "__main__":
         parts.pop()
@@ -144,7 +144,7 @@ def _source(module: str) -> Path | None:
     """The file behind a dotted name. Scripts.review runs as its __main__ module."""
     if module == "scripts.review":
         module = "scripts.review.__main__"
-    path = project_cfg.BASE_DIR / Path(*module.split(".")).with_suffix(".py")
+    path = REVIEW.root / Path(*module.split(".")).with_suffix(".py")
     return path if path.is_file() else None
 
 

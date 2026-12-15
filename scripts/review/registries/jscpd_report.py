@@ -27,12 +27,12 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.shared.section_output import emit_findings
 
-OUTPUT_DIR = project_cfg.STATE_DIR / "generated" / "shared" / "jscpd"
+OUTPUT_DIR = REVIEW.jscpd_output_root
 REPORT = OUTPUT_DIR / "jscpd-report.json"
-EXE = project_cfg.BENCHMARK_TOOLS_DIR / "jscpd" / project_cfg.exe_name("jscpd")
+EXE = REVIEW.jscpd_tool
 MIN_TOKENS = 40
 MIN_LINES = 3
 TARGETS = ("scripts",)
@@ -89,7 +89,7 @@ def findings(counts: Counter[str]) -> list[str]:
 def run_jscpd(targets: tuple[str, ...], ignore: str, output_dir: Path) -> dict[str, Any] | None:
     """Run jscpd over `targets` into `output_dir` and return its report, or None with the failure printed."""
     if not EXE.is_file():
-        print(f"[FAIL] {EXE.relative_to(project_cfg.BASE_DIR).as_posix()} is not installed; run update_frameworks")
+        print(f"[FAIL] {REVIEW.relative(EXE)} is not installed; run update_frameworks")
         return None
     output_dir.mkdir(parents=True, exist_ok=True)
     report = output_dir / "jscpd-report.json"
@@ -110,7 +110,7 @@ def run_jscpd(targets: tuple[str, ...], ignore: str, output_dir: Path) -> dict[s
             "python",
             *targets,
         ],
-        cwd=project_cfg.BASE_DIR,
+        cwd=REVIEW.root,
         capture_output=True,
         text=True,
         check=False,
@@ -145,7 +145,7 @@ def scan() -> int:
 def summary() -> str:
     """What the last report found, without judging it."""
     if not REPORT.is_file():
-        return f"no report at {REPORT.relative_to(project_cfg.BASE_DIR).as_posix()}; run the check first"
+        return f"no report at {REVIEW.relative(REPORT)}; run the check first"
     data = json.loads(REPORT.read_text(encoding="utf-8"))
     statistics = data.get("statistics", {}).get("total", {})
     entries = clone_entries(data)

@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.shared import file_sets
 
 PYTHON_SECTIONS = frozenset(
@@ -98,7 +98,7 @@ def touched_sections(paths: list[str]) -> set[str]:
 
 def review_logs() -> Path:
     """Where every gate run writes its section record."""
-    return project_cfg.REVIEW_LOGS_DIR
+    return REVIEW.review_logs_root
 
 
 def _logs(folder: Path) -> list[dict[str, Any]]:

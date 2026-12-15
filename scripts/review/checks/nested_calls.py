@@ -11,7 +11,7 @@ wrappers every Python codebase nests idiomatically, so they never count toward a
 
 import ast
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.review.reuse import MAX_REPORTED
 from scripts.review.sources import check_targets
 from scripts.shared.tables import render_table
@@ -104,10 +104,7 @@ def main(paths: list[str] | None = None) -> int:
     targets = check_targets(paths, (".py",)) if paths else check_targets(None, (".py",))
     found = []
     for path in targets:
-        try:
-            relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        except ValueError:
-            relative = path.as_posix()
+        relative = REVIEW.relative(path)
         found.extend((relative, line, chain_text) for line, chain_text in candidates(path))
     if found:
         print(

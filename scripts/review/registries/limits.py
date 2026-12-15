@@ -8,10 +8,10 @@ change would let through.
 
 import argparse
 
-from scripts.config import project_config as project_cfg
 from scripts.review.audit import inventory_code
 from scripts.review.checks import annotations as annotation_check
 from scripts.review.checks import bare_any, line_length, owned_tokens
+from scripts.review.config import REVIEW
 from scripts.shared.tables import render_table
 
 
@@ -22,7 +22,7 @@ def borderline_annotations() -> list[annotation_check.Annotation]:
 
 def report() -> list[str]:
     """The whole rules table plus the detail a limit change would need."""
-    folders, source_files = inventory_code.repository_inventory(project_cfg.BASE_DIR)
+    folders, source_files = inventory_code.repository_inventory(REVIEW.root)
     folder_ends = inventory_code.folder_validation(folders)
     baseline = inventory_code.load_file_baseline()
     file_ends = inventory_code.file_lengths(source_files, baseline)

@@ -9,10 +9,10 @@ stays a judgment call, made in the open with a justification in the commit that 
 import argparse
 from typing import Any
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.review.registries.jscpd_report import pairs, run_jscpd
 
-OUTPUT_DIR = project_cfg.SHARED_GENERATED_DIR / "jscpd-tests"
+OUTPUT_DIR = REVIEW.generated_root / "jscpd-tests"
 TARGET = "scripts/tests/cases"
 IGNORE = ",".join(("**/node_modules/**", "**/__pycache__/**"))
 

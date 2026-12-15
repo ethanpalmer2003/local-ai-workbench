@@ -1,8 +1,15 @@
 # Running the review in another repository
 
-Short answer: a new repository with this `project_config.py` shape would run the text checks after
-path edits. The structural checks would still reject its folders, roles and model owners until they
-received a matching review profile. This is not yet a two-tweak port.
+Short answer: a new repository with this `project_config.py` shape can run the text checks after
+path edits. `REVIEW_GROUPS=generic` selects the common gate and drops the component rules. The
+remaining structural checks still assume this repository's folders, roles and owners, so the port is
+not yet a two-tweak job.
+
+## Progress
+
+[config.py](config.py) now owns the conventional roots, generated pages, baselines, duplicate tool and
+profile groups. Path-based text and AST checks read it. `ReviewConfig.for_root` proves the layout
+without this repository, and `REVIEW_GROUPS=generic` removes the AI-only gate sections.
 
 ## What the config owns
 
@@ -45,6 +52,7 @@ the maintained set and their own arguments. They still expect the `scripts/`, `n
 
 ## What a new repository needs today
 
-It needs the same top-level tree, a replaced `project_config.py`, the review tool installs and the
-git hooks. The text checks can then run. The structural checks need edits in the files listed above.
-The profile split above is the work that turns that list into a small configuration task.
+It needs the same top-level tree, a replaced `project_config.py`, `REVIEW_GROUPS=generic`, the review
+tool installs and the git hooks. The text checks can then run. The component rules still need edits in
+the files listed above. The optional AI profile is selected but not yet isolated from imports, so a
+repository without this config shape still needs those modules removed or a matching config stub.

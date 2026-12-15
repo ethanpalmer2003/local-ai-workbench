@@ -54,6 +54,7 @@ from scripts.review.checks import (
     unslop,
     walrus,
 )
+from scripts.review.config import REVIEW
 from scripts.review.registries import hardcoded_paths, jscpd_report, taxonomies
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
 from scripts.shared import consent, file_sets
@@ -511,6 +512,7 @@ def touched_gate(
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
     selected = touched_sections(changed)
     selected |= ENV_SECTIONS if pushing else {"local state"}
+    selected = {name for name in selected if REVIEW.section_enabled(name)}
     reused = set(reuse or ())
     if pushing and reused:
         print(f"[GATE] reusing {len(reused)} section(s) green at commit: {', '.join(sorted(reused))}", flush=True)
@@ -752,6 +754,7 @@ def full_gate(
             Section("deptry", "", declaration_check, report_declaration),
         ]
     )
+    sections = [section for section in sections if REVIEW.section_enabled(section.name)]
     sections = _by_gate(sections, args.local, args.all, pushing)
     printed = run_and_report(_without_reused(sections, reuse), args.summary)
     _report_timings()

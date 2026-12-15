@@ -1,10 +1,12 @@
 """Gate scopes: content at commit, environment at push, and --local or --all for machine checks."""
 
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 from scripts.review import __main__ as gate
+from scripts.review.config import REVIEW
 
 
 def _run(argv: list[str], pushing: bool = False) -> tuple[list[str], bool]:
@@ -58,3 +60,12 @@ class GateScopeTests(unittest.TestCase):
         names = set(_names(["--all", "--summary"]))
         self.assertTrue(set(gate.LOCAL_SECTIONS) <= names)
         self.assertIn("layout", names)
+
+    def test_a_generic_profile_drops_ai_sections_and_keeps_generic_text_checks(self):
+        generic = replace(REVIEW, groups=frozenset({"generic"}))
+        with patch.object(gate, "REVIEW", generic):
+            names = set(_names(["--summary"]))
+        self.assertNotIn("layout", names)
+        self.assertNotIn("docs", names)
+        self.assertIn("unslop", names)
+        self.assertIn("line length", names)

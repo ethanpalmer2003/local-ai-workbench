@@ -8,15 +8,19 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
+from scripts.review.config import REVIEW
 from scripts.shared import file_sets
 
-CORPUS_FILE = "scripts/config/benchmarks/language_corpus.json"
 REFERENCE_VALUE = re.compile(r'("reference"\s*:\s*")([^"\\]*(?:\\.[^"\\]*)*)(")')
 
 
 def mask_corpus_references(path: str, text: str) -> str:
     """Blank quoted corpus references, keeping every line and column exactly where it was."""
-    if path != CORPUS_FILE:
+    try:
+        corpus = REVIEW.corpus_file.relative_to(REVIEW.root).as_posix()
+    except ValueError:
+        corpus = REVIEW.corpus_file.as_posix()
+    if path != corpus:
         return text
     return REFERENCE_VALUE.sub(lambda match: match.group(1) + "x" * len(match.group(2)) + match.group(3), text)
 

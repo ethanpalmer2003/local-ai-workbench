@@ -18,7 +18,7 @@ import re
 import tokenize
 from pathlib import Path
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.review.reuse import MAX_REPORTED
 from scripts.review.sources import check_targets
 from scripts.shared import file_sets
@@ -91,10 +91,7 @@ def audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
         if all(len(line) <= LIMIT for line in lines):
             continue
         spans = string_spans(text)
-        try:
-            relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        except ValueError:
-            relative = path.as_posix()
+        relative = REVIEW.relative(path)
         for number, line in enumerate(lines, start=1):
             if len(line) <= LIMIT:
                 continue

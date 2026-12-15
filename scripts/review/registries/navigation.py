@@ -15,13 +15,13 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.review.registries import entry_points
 from scripts.shared.tables import render_table
 
-BAT_PAGE = project_cfg.BAT_DIR / "GENERATED-BATCHES.md"
-TEST_PAGE = project_cfg.GENERATED_TESTS_PAGE
-CHECK_PAGE = project_cfg.GENERATED_CHECKS_PAGE
+BAT_PAGE = REVIEW.batch_root / "GENERATED-BATCHES.md"
+TEST_PAGE = REVIEW.generated_tests_page
+CHECK_PAGE = REVIEW.generated_checks_page
 
 TITLE = re.compile(r'set "RUN_TITLE=([^"]*)"')
 MODULE = re.compile(r'set "RUN_MODULE=([^"]*)"')
@@ -72,7 +72,7 @@ def tracked(root: Path, prefix: str) -> list[str]:
 
 def batch_groups(root: Path | None = None) -> dict[str, list[Batch]]:
     """Batches by their folder under bat/, root first, each group alphabetical."""
-    root = project_cfg.BASE_DIR if root is None else root
+    root = REVIEW.root if root is None else root
     groups: dict[str, list[Batch]] = defaultdict(list)
     for name in tracked(root, "bat"):
         if not name.endswith(".bat") or Path(name).name.startswith("_"):
@@ -85,7 +85,7 @@ def batch_groups(root: Path | None = None) -> dict[str, list[Batch]]:
 
 def render_batches(root: Path | None = None) -> str:
     """The generated batch index."""
-    root = project_cfg.BASE_DIR if root is None else root
+    root = REVIEW.root if root is None else root
     lines = [
         "# Generated batch index",
         "",
@@ -117,7 +117,7 @@ class Area:
 
 def case_groups(root: Path | None = None) -> dict[str, Area]:
     """Test modules per area, with the area guide's first heading when it has one."""
-    root = project_cfg.BASE_DIR if root is None else root
+    root = REVIEW.root if root is None else root
     groups: dict[str, Area] = {}
     for name in tracked(root, "scripts/tests/cases"):
         if not name.endswith(".py") or Path(name).name.startswith("__"):
@@ -148,7 +148,7 @@ def case_groups(root: Path | None = None) -> dict[str, Area]:
 
 def render_tests(root: Path | None = None) -> str:
     """The generated test-area index."""
-    root = project_cfg.BASE_DIR if root is None else root
+    root = REVIEW.root if root is None else root
     rows = [
         [
             f"[{area}]({'cases' if area == 'root' else f'cases/{area}'})",
@@ -177,7 +177,7 @@ def render_checks() -> str:
         if module == "scripts.review":
             return "../__main__.py"
         target = module.replace(".", "/") + ".py"
-        start = project_cfg.REGISTRIES_DIR.relative_to(project_cfg.BASE_DIR).as_posix()
+        start = REVIEW.registries_root.relative_to(REVIEW.root).as_posix()
         return posixpath.relpath(target, start=start)
 
     rows = [[f"[{entry.module}]({source(entry.module)})", entry.summary] for entry in entry_points.entries("check")]
@@ -195,7 +195,7 @@ def render_checks() -> str:
 
 def write_pages(root: Path | None = None) -> None:
     """Write every generated navigation page."""
-    root = project_cfg.BASE_DIR if root is None else root
+    root = REVIEW.root if root is None else root
     BAT_PAGE.write_text(render_batches(root), encoding="utf-8")
     TEST_PAGE.write_text(render_tests(root), encoding="utf-8")
     CHECK_PAGE.write_text(render_checks(), encoding="utf-8")
@@ -208,8 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.write:
         write_pages()
         print(
-            f"[INFO] wrote {BAT_PAGE.relative_to(project_cfg.BASE_DIR)}, {TEST_PAGE.relative_to(project_cfg.BASE_DIR)} "
-            f"and {CHECK_PAGE.relative_to(project_cfg.BASE_DIR)}"
+            f"[INFO] wrote {REVIEW.relative(BAT_PAGE)}, {REVIEW.relative(TEST_PAGE)} and {REVIEW.relative(CHECK_PAGE)}"
         )
         return 0
     print(render_batches())

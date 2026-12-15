@@ -21,7 +21,7 @@ a call or comprehension is one fact whatever it does inside. The rule is about t
 import ast
 from collections import Counter
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.review.reuse import MAX_REPORTED
 from scripts.review.sources import check_targets
 from scripts.shared.tables import render_table
@@ -45,10 +45,7 @@ def nesting(node: ast.expr, depth: int = 0) -> int:
 
 def _relative(path) -> str:
     """The path as written in findings, relative when the file sits in the tree."""
-    try:
-        return path.relative_to(project_cfg.BASE_DIR).as_posix()
-    except ValueError:
-        return path.as_posix()
+    return REVIEW.relative(path)
 
 
 def overlong_conditions(path) -> list[tuple[str, int, int, str]]:

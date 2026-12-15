@@ -15,10 +15,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.shared.tables import render_table
 
-LOG_DIR = project_cfg.REVIEW_LOGS_DIR
+LOG_DIR = REVIEW.review_logs_root
 ENOUGH_RUNS = 3
 
 

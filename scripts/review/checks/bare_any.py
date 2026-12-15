@@ -8,6 +8,7 @@ tree is the only exemption and only because fixtures double for arbitrary double
 import ast
 from pathlib import Path
 
+from scripts.review.config import REVIEW
 from scripts.review.reuse import MAX_REPORTED
 from scripts.review.sources import check_parser, check_targets
 from scripts.shared.file_sets import maintained_files
@@ -45,7 +46,7 @@ def findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     for path in maintained_files() if paths is None else paths:
         if path.suffix != ".py":
             continue
-        if display_path(path).startswith("scripts/tests/"):
+        if display_path(path).startswith(REVIEW.test_prefix):
             continue
         found.extend(bare_any(path))
     return found
