@@ -12,36 +12,23 @@ suite drivers run live targets but their own output is suite evidence by design:
   drive live under cases/probes, the drivers stay with the suites that schedule them
 """
 
+import importlib
 import subprocess
 import sys
 from pathlib import Path
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.shared.cli import report_scan
-from scripts.tools.reporting import capability_matrix
 
 LIVE_SIGNALS = ("require_native_execution", "start_server", "backend_running", "llama_server_running", "subprocess.run")
-SUITE_RUNNERS = frozenset(
-    {
-        Path("tests/cases/suites/frameworks_smoke.py"),
-        Path("tests/cases/suites/live_frameworks.py"),
-        Path("tests/cases/suites/quick_validation.py"),
-    }
-)
-CASE_WRITER = "CasePaths"
-BENCHMARK_WRITER = "BenchmarkPaths"
+SUITE_RUNNERS = frozenset(Path(name) for name in REVIEW.suite_runners)
+CASE_WRITER = REVIEW.case_writer
+BENCHMARK_WRITER = REVIEW.benchmark_writer
 
 
 def kind_of(relative: Path) -> str:
     """The kind a path's folder claims: probes, tests, or benchmarks."""
-    parts = relative.parts
-    if parts[:1] == ("benchmarks",):
-        return "benchmarks"
-    if parts[:3] == ("tests", "cases", "probes"):
-        return "probes"
-    if parts[:2] == ("tests", "cases"):
-        return "tests"
-    return "other"
+    return REVIEW.kind_of(relative)
 
 
 def findings_for(relative: Path, text: str) -> list[str]:
@@ -74,11 +61,15 @@ def findings_for(relative: Path, text: str) -> list[str]:
 
 def subject_findings() -> list[str]:
     """Capability subjects no case file, benchmark runner, or evidence folder backs any more."""
+    try:
+        capability_matrix = importlib.import_module("scripts.tools.reporting.capability_matrix")
+    except ImportError:
+        return []
     found = []
     for subject, _label in capability_matrix.CAPABILITIES:
-        case_file = project_cfg.TEST_CASES_DIR / f"{subject}.py"
-        benchmark_file = project_cfg.SCRIPTS_DIR / "benchmarks" / f"{subject}.py"
-        evidence = [project_cfg.TEST_OUTPUT_DIR / subject, project_cfg.BENCHMARK_OUTPUT_DIR / subject]
+        case_file = REVIEW.test_cases_root / f"{subject}.py"
+        benchmark_file = REVIEW.benchmark_root / f"{subject}.py"
+        evidence = [REVIEW.test_output_root / subject, REVIEW.benchmark_output_root / subject]
         if not case_file.is_file() and not benchmark_file.is_file() and not any(path.is_dir() for path in evidence):
             found.append(f"capability subject {subject}: no case, runner, or evidence folder backs it")
     return found
@@ -97,7 +88,7 @@ def import_findings(modules: list[str], run=subprocess.run) -> list[str]:
         try:
             result = run(
                 [sys.executable, "-c", f"import {module}"],
-                cwd=project_cfg.BASE_DIR,
+                cwd=REVIEW.root,
                 capture_output=True,
                 text=True,
                 timeout=60,
@@ -115,15 +106,15 @@ def import_findings(modules: list[str], run=subprocess.run) -> list[str]:
 def entry_modules() -> list[str]:
     """Every runnable script under the probes and suites case folders, as dotted modules."""
     modules = []
-    for root in (project_cfg.TEST_CASES_DIR / "probes", project_cfg.TEST_CASES_DIR / "suites"):
+    prefix = REVIEW.test_cases_root.relative_to(REVIEW.root).as_posix().replace("/", ".")
+    for root in (REVIEW.probe_root, REVIEW.suite_root):
         if not root.is_dir():
             continue
         for path in sorted(root.rglob("*.py")):
             if "__pycache__" in path.parts or path.name == "__init__.py":
                 continue
             modules.append(
-                "scripts.tests.cases."
-                + path.relative_to(project_cfg.TEST_CASES_DIR).with_suffix("").as_posix().replace("/", ".")
+                prefix + "." + path.relative_to(REVIEW.test_cases_root).with_suffix("").as_posix().replace("/", ".")
             )
     return modules
 
@@ -131,16 +122,8 @@ def entry_modules() -> list[str]:
 def scan() -> list[str]:
     """Every mismatch line across the test and benchmark trees, plus dangling matrix subjects."""
     found: list[str] = []
-    roots = (
-        (project_cfg.TEST_CASES_DIR, project_cfg.SCRIPTS_DIR),
-        (project_cfg.SCRIPTS_DIR / "benchmarks", project_cfg.SCRIPTS_DIR),
-    )
-    for root, scripts_root in roots:
-        for path in sorted(root.rglob("*.py")):
-            if "__pycache__" in path.parts or path.name == "__init__.py":
-                continue
-            relative = path.relative_to(scripts_root)
-            found.extend(findings_for(relative, path.read_text(encoding="utf-8", errors="replace")))
+    for relative, text in REVIEW.python_sources((REVIEW.test_cases_root, REVIEW.benchmark_root)):
+        found.extend(findings_for(relative, text))
     found.extend(subject_findings())
     modules = entry_modules()
     found.extend(import_findings(modules))

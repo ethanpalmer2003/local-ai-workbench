@@ -11,7 +11,7 @@ import ast
 import re
 from pathlib import Path
 
-from scripts.config import project_config as project_cfg
+from scripts.review.config import REVIEW
 from scripts.shared.cli import report_scan
 
 REPEAT_LIMITS = {"probes": 2, "benchmarks": 5}
@@ -20,12 +20,8 @@ MAX_GROUP_CASES = 4
 
 def kind_of(relative: Path) -> str | None:
     """The kind a runner path claims, or None outside the audited trees."""
-    parts = relative.parts
-    if parts[:1] == ("benchmarks",):
-        return "benchmarks"
-    if parts[:3] == ("tests", "cases", "probes"):
-        return "probes"
-    return None
+    kind = REVIEW.kind_of(relative)
+    return kind if kind in REPEAT_LIMITS else None
 
 
 def repeat_defaults(text: str) -> list[int]:
@@ -85,12 +81,8 @@ def findings_for(relative: Path, text: str) -> list[str]:
 def scan() -> list[str]:
     """Every minimality finding across the benchmark and probe trees."""
     found: list[str] = []
-    for root in (project_cfg.SCRIPTS_DIR / "benchmarks", project_cfg.TEST_CASES_DIR / "probes"):
-        for path in sorted(root.rglob("*.py")):
-            if "__pycache__" in path.parts or path.name == "__init__.py":
-                continue
-            relative = path.relative_to(project_cfg.SCRIPTS_DIR)
-            found.extend(findings_for(relative, path.read_text(encoding="utf-8", errors="replace")))
+    for relative, text in REVIEW.python_sources((REVIEW.benchmark_root, REVIEW.probe_root)):
+        found.extend(findings_for(relative, text))
     return found
 
 

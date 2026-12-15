@@ -29,6 +29,13 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertTrue(config.section_enabled("unslop"))
         self.assertTrue(config.section_enabled("line length"))
 
+    def test_run_kinds_follow_the_configured_roots(self):
+        config = ReviewConfig.for_root(Path("root"))
+        self.assertEqual(config.kind_of(Path("tests/cases/probes/x.py")), "probes")
+        self.assertEqual(config.kind_of(Path("tests/cases/shared/x.py")), "tests")
+        self.assertEqual(config.kind_of(Path("benchmarks/x.py")), "benchmarks")
+        self.assertEqual(config.kind_of(Path("launchers/x.py")), "other")
+
     def test_state_and_log_overrides_keep_generated_pages_on_the_state_root(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

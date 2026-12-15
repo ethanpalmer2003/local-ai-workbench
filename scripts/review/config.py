@@ -7,10 +7,19 @@ on. Component-specific checks keep their own profile until the optional profile 
 
 import os
 import sys
-from dataclasses import dataclass
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+
+DEFAULT_SUITE_RUNNERS = frozenset(
+    {
+        "tests/cases/suites/frameworks_smoke.py",
+        "tests/cases/suites/live_frameworks.py",
+        "tests/cases/suites/quick_validation.py",
+    }
+)
 
 AI_SECTIONS = frozenset(
     {
@@ -53,6 +62,11 @@ class ReviewConfig:
     batch_root: Path
     review_root: Path
     registries_root: Path
+    benchmark_root: Path
+    probe_root: Path
+    suite_root: Path
+    test_output_root: Path
+    benchmark_output_root: Path
     state_root: Path
     generated_root: Path
     logs_root: Path
@@ -68,6 +82,9 @@ class ReviewConfig:
     jscpd_output_root: Path
     corpus_file: Path
     groups: frozenset[str]
+    case_writer: str
+    benchmark_writer: str
+    suite_runners: frozenset[str]
 
     @classmethod
     def for_root(
@@ -77,12 +94,17 @@ class ReviewConfig:
         state_root: Path | None = None,
         logs_root: Path | None = None,
         groups: frozenset[str] | None = None,
+        case_writer: str = "CasePaths",
+        benchmark_writer: str = "BenchmarkPaths",
+        suite_runners: frozenset[str] | None = None,
     ) -> "ReviewConfig":
         """The conventional repository layout under one root, with state, log and profile overrides."""
         root = root.resolve()
         groups = frozenset({"generic"}) if groups is None else groups
+        suite_runners = frozenset() if suite_runners is None else suite_runners
         source = root / "scripts"
         config = source / "config"
+        data = root / "data"
         tests = source / "tests"
         tools = source / "tools"
         review = source / "review"
@@ -103,6 +125,11 @@ class ReviewConfig:
             batch_root=root / "bat",
             review_root=review,
             registries_root=registries,
+            benchmark_root=source / "benchmarks",
+            probe_root=tests / "cases" / "probes",
+            suite_root=tests / "cases" / "suites",
+            test_output_root=state / "tests",
+            benchmark_output_root=data / "benchmarks",
             state_root=state,
             generated_root=generated,
             logs_root=logs,
@@ -118,21 +145,50 @@ class ReviewConfig:
             jscpd_output_root=generated / "shared" / "jscpd",
             corpus_file=config / "benchmarks" / "language_corpus.json",
             groups=groups,
+            case_writer=case_writer,
+            benchmark_writer=benchmark_writer,
+            suite_runners=suite_runners,
         )
 
     @classmethod
     def from_project(cls) -> "ReviewConfig":
         """The current repository's review paths, with its state and log overrides."""
-        return cls.for_root(
-            project_cfg.BASE_DIR,
-            state_root=project_cfg.STATE_DIR,
-            logs_root=project_cfg.LOGS_DIR,
-            groups=_configured_groups(),
+        return replace(
+            cls.for_root(
+                project_cfg.BASE_DIR,
+                state_root=project_cfg.STATE_DIR,
+                logs_root=project_cfg.LOGS_DIR,
+                groups=_configured_groups(),
+            ),
+            suite_runners=DEFAULT_SUITE_RUNNERS,
         )
 
     def section_enabled(self, name: str) -> bool:
         """Whether this profile owns one gate section. AI rules run only in the AI profile."""
         return name not in AI_SECTIONS or "ai_workspace" in self.groups
+
+    def kind_of(self, relative: Path) -> str:
+        """The run kind a source-relative path claims: bench, probe, test or other."""
+        for kind, root in (
+            ("probes", self.probe_root),
+            ("tests", self.test_cases_root),
+            ("benchmarks", self.benchmark_root),
+        ):
+            try:
+                prefix = root.relative_to(self.source_root)
+            except ValueError:
+                continue
+            if relative.parts[: len(prefix.parts)] == prefix.parts:
+                return kind
+        return "other"
+
+    def python_sources(self, roots: Iterable[Path]) -> Iterator[tuple[Path, str]]:
+        """Every Python source under these roots, as a source-relative path and its text."""
+        for root in roots:
+            for path in sorted(root.rglob("*.py")):
+                if "__pycache__" in path.parts or path.name == "__init__.py":
+                    continue
+                yield path.relative_to(self.source_root), path.read_text(encoding="utf-8", errors="replace")
 
     @property
     def test_prefix(self) -> str:

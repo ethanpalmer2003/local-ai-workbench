@@ -30,11 +30,10 @@ same constant names would let the checks find files.
 | --- | --- |
 | [layout.py](checks/layout.py) | component keys, model owners, ComfyUI native paths, launcher bindings, test-area taxonomy |
 | [docs.py](checks/docs.py) | `notes/`, `.agents/`, running-list names, role rules, generated-page allowlists |
-| [kind_audit.py](audit/kind_audit.py), [minimality_audit.py](audit/minimality_audit.py) | `benchmarks/`, `tests/cases/probes`, `CasePaths`, `BenchmarkPaths`, `setting_cases` |
+| [kind_audit.py](audit/kind_audit.py), [minimality_audit.py](audit/minimality_audit.py) | configured roots and writer names, with `setting_cases` as the remaining convention |
 | [import_floors.py](audit/import_floors.py) | the `scripts/` area names and their allowed direction |
 | [model_references.py](checks/model_references.py) | the model catalog and launcher runtimes |
 | [private_scan.py](audit/private_scan.py) | the local overlay and its private audit |
-| [text_files.py](registries/text_files.py) | the pinned language corpus path used for masking |
 
 The generic gate keeps [unslop.py](checks/unslop.py), [typography.py](checks/typography.py),
 [semicolons.py](checks/semicolons.py), [annotations.py](checks/annotations.py), [bare_any.py](checks/bare_any.py),
@@ -56,6 +55,6 @@ They read the maintained set and their own arguments. They still expect the `scr
 ## What a new repository needs today
 
 It needs the same top-level tree, a replaced `project_config.py`, `REVIEW_GROUPS=generic`, the review
-tool installs and the git hooks. The generic gate then runs without the component modules. Enabling
-the AI profile still needs the folders and taxonomy in the table above. The kind and minimality audits
-are separate reports, so they do not load unless a caller names them.
+tool installs and the git hooks. The generic gate then runs without the component modules. The kind and
+minimality reports read their roots and writer names from `ReviewConfig`. Enabling the AI profile still
+needs the folders and taxonomy in the table above.
