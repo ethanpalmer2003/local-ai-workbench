@@ -786,7 +786,7 @@ for (const stage of ['asr', 'llm', 'tts']) {
     };
 }
 restoreModelChoices();
-refreshPracticeStatus().then(loadModelChoices).catch(error => {
+Promise.all([refreshPracticeStatus(), loadModelChoices()]).catch(error => {
     serviceReady = false; chatAvailable = false;
     for (const id of ['enable-asr', 'enable-llm']) { $(id).checked = false; $(id).disabled = true; }
     // - a TTS-only page has no speech or reply choices to offer, so the stages are hidden rather than
