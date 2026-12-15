@@ -19,6 +19,7 @@ import json
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -83,6 +84,21 @@ _stage = "manual"
 _checked: list[str] = []
 
 
+@dataclass(frozen=True)
+class _GateContext:
+    """One gate run's scope: changed paths, derived file sets and section options."""
+
+    scoped: bool
+    scoped_push: bool
+    changed: list[str]
+    existing: list[str]
+    python_files: list[str]
+    changed_python: list[str]
+    data_changed: bool
+    counts: dict[str, int]
+    no_format_check: bool
+
+
 def _spelling_targets() -> list[str]:
     """Tracked Python and Markdown only. Generated evidence and vendors stay out of the dictionary."""
     listed = subprocess.run(
@@ -94,7 +110,7 @@ def _spelling_targets() -> list[str]:
     return [item for item in listed if item and not item.startswith(SPELL_EXCLUDED)]
 
 
-def spelling_check(paths: list[str] | None = None) -> int:
+def _spelling_check(paths: list[str] | None = None) -> int:
     """Codespell over the change at edit time and the whole tree at push.
 
     the same suffix vocabulary as the text checks: an imported patch keeps the upstream spelling
@@ -117,7 +133,7 @@ def spelling_check(paths: list[str] | None = None) -> int:
     return status
 
 
-def security_audit() -> tuple[int, str]:
+def _security_audit() -> tuple[int, str]:
     """Advisory count for the installed environment. An unreachable feed is a warning, not a defect."""
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("pip-audit")
     result = subprocess.run(
@@ -139,17 +155,17 @@ def security_audit() -> tuple[int, str]:
     return 1, f"[FAIL] {findings} known advisor{'y' if findings == 1 else 'ies'} in the installed environment"
 
 
-def declaration_check() -> int:
+def _declaration_check() -> int:
     """deptry: every import is covered by a declared dependency, and no declaration is unused."""
     return package_audit.declaration_check()
 
 
-def lock_check() -> int:
+def _lock_check() -> int:
     """The lock issues, printed where they are found, so one status reaches the timing log."""
     return package_audit.lock_check()
 
 
-def lint_check(paths: list[str] | None = None) -> int:
+def _lint_check(paths: list[str] | None = None) -> int:
     """ruff lint: the configured rule set, including the McCabe limit."""
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("ruff")
     result = subprocess.run(
@@ -163,7 +179,7 @@ def lint_check(paths: list[str] | None = None) -> int:
     return result.returncode
 
 
-def format_check(paths: list[str] | None = None) -> int:
+def _format_check(paths: list[str] | None = None) -> int:
     """ruff format --check over the tree, or over the change when the edit level passes paths."""
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("ruff")
     targets = list(paths) if paths else ["."]
@@ -235,10 +251,10 @@ def privacy_check(paths: list[str]) -> int:
     return ai_workspace.privacy_check(paths)
 
 
-def advisory_check() -> int:
+def _advisory_check() -> int:
     """Installed-package advisories. The only section that needs the network, so it runs at push only."""
     print("\n=== DEPENDENCY ADVISORIES ===", flush=True)
-    status, note = security_audit()
+    status, note = _security_audit()
     print(note)
     return status
 
@@ -289,6 +305,173 @@ def _flag(argv: list[str], name: str) -> bool:
     return name in argv
 
 
+def _layout_run(context: _GateContext) -> int:
+    return ai_workspace.layout_scoped(context.changed) if context.scoped else ai_workspace.layout_main()
+
+
+def _owned_tokens_run(context: _GateContext) -> int:
+    return ai_workspace.owned_tokens_main(context.existing if context.scoped else [])
+
+
+def _network_timeouts_run(context: _GateContext) -> int:
+    return network_timeouts.main(context.python_files if context.scoped else [])
+
+
+def _overlay_run(context: _GateContext) -> int:
+    paths = ai_workspace.overlay_targets(context.python_files, context.existing) if context.scoped else []
+    return ai_workspace.overlay_access_main(paths)
+
+
+def _private_run(context: _GateContext) -> int:
+    if context.scoped:
+        return privacy_check(context.existing)
+    if context.scoped_push:
+        return privacy_check(context.existing) if context.existing else 0
+    return privacy_check([])
+
+
+def _lint_run(context: _GateContext) -> int:
+    return _lint_check(context.python_files) if context.scoped else _lint_check()
+
+
+def _types_run(context: _GateContext) -> int:
+    if context.scoped:
+        return scoped_type_check(context.existing)
+    if context.scoped_push:
+        return scoped_type_check(context.changed_python)
+    return type_check()
+
+
+def _format_run(context: _GateContext) -> int:
+    return _format_check(context.python_files) if context.scoped else _format_check()
+
+
+def _inventory_run(context: _GateContext) -> int:
+    if context.scoped:
+        return inventory_check({}, context.python_files)
+    if context.scoped_push:
+        return inventory_check(context.counts or {}, context.python_files)
+    return inventory_check(context.counts or {})
+
+
+def _dead_code_run(context: _GateContext) -> int:
+    if context.scoped or context.scoped_push:
+        return dead_code.scoped(dead_code_targets(context.changed), data_changed=context.data_changed)
+    return dead_code.main([])
+
+
+def _spelling_run(context: _GateContext) -> int:
+    return _spelling_check(context.existing if context.scoped else [])
+
+
+def _early_sections(context: _GateContext) -> list[Section]:
+    sections = [
+        Section("layout", "=== LAYOUT ===", lambda: _layout_run(context)),
+        Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
+        Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: _owned_tokens_run(context)),
+        Section("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
+        Section("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
+        Section("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
+        Section("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
+        Section("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: _network_timeouts_run(context)),
+        Section("overlay access", "\n=== OVERLAY ACCESS ===", lambda: _overlay_run(context)),
+        Section("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
+        Section(
+            "private data",
+            "\n=== PRIVATE DATA ===",
+            lambda: _private_run(context),
+            lambda status: print(
+                "[OK] No overlay vocabulary or private address in tracked text"
+                if not status
+                else "[FAIL] Private data above"
+            ),
+        ),
+        Section(
+            "lint",
+            "\n=== LINT ===",
+            lambda: _lint_run(context),
+            lambda status: print("[OK] Lint clean" if not status else "[FAIL] Lint findings above"),
+        ),
+        Section("types", "", lambda: _types_run(context)),
+        Section("inventory", "", lambda: _inventory_run(context)),
+    ]
+    if context.scoped or not context.no_format_check:
+        sections.append(
+            Section(
+                "formatting",
+                "\n=== PYTHON FORMATTING ===",
+                lambda: _format_run(context),
+                lambda status: print(
+                    "[OK] Formatting matches" if not status else "[FAIL] Formatting differs; run review/format_py.bat"
+                ),
+            )
+        )
+    return sections
+
+
+def _late_sections(context: _GateContext) -> list[Section]:
+    lock: dict[str, list[str]] = {}
+
+    def run_lock() -> int:
+        """The lock issues, kept for the verdict lines that print after deptry."""
+        lock["issues"] = package_audit.lock_issues()
+        return int(bool(lock["issues"]))
+
+    def report_lock(_status: int) -> None:
+        if context.counts:
+            print(
+                f"[INFO] {context.counts['locked']} locked, {context.counts['installed']} installed, "
+                f"{context.counts['leftovers']} leftovers"
+            )
+
+    def report_declaration(status: int) -> None:
+        print("[OK] Imports match the pins" if not status else "[FAIL] deptry reported issues")
+        emit_findings(lock["issues"][:10])
+        print("[OK] uv.lock matches pyproject" if not lock["issues"] else f"[FAIL] {len(lock['issues'])} lock issue(s)")
+
+    text_paths = context.existing if context.scoped else []
+    python_paths = context.python_files if context.scoped else []
+    return [
+        Section("typography", "\n=== TYPOGRAPHIC PUNCTUATION ===", lambda: typography.main(text_paths)),
+        Section("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main(text_paths)),
+        Section("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main(text_paths)),
+        Section("unslop", "\n=== UNSLOP ===", lambda: unslop.main(text_paths)),
+        Section("technical writing", "\n=== TECHNICAL WRITING ===", lambda: technical_writing.main(text_paths)),
+        Section("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
+        Section("comments", "\n=== COMMENTS ===", lambda: comments.main(python_paths)),
+        Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_paths)),
+        Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_paths)),
+        Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main(python_paths)),
+        Section("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main(python_paths)),
+        Section("json boundaries", "\n=== JSON BOUNDARIES ===", lambda: json_boundaries.main(python_paths)),
+        Section("typescript", "\n=== TYPESCRIPT ===", typescript.main),
+        Section("dead code", "\n=== DEAD CODE ===", lambda: _dead_code_run(context)),
+        Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
+        Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),
+        Section("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_paths)),
+        Section("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main(python_paths)),
+        Section("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_paths)),
+        Section("nested calls", "\n=== NESTED CALLS ===", lambda: nested_calls.main(python_paths)),
+        Section("output", "\n=== CONSOLE OUTPUT ===", lambda: output_lines.main([])),
+        Section("hardcoded paths", "\n=== HARDCODED PATHS ===", ai_workspace.hardcoded_paths_main),
+        Section("taxonomy", "\n=== TAXONOMY OVERLAP ===", ai_workspace.taxonomies_main),
+        Section("spelling variants", "\n=== AMERICAN SPELLING ===", lambda: spellings.main(text_paths)),
+        Section(
+            "spelling",
+            "\n=== SPELLING ===",
+            lambda: _spelling_run(context),
+            lambda status: print("[OK] Spelling clean" if not status else "[FAIL] Spelling findings above"),
+        ),
+        Section("advisories", "", _advisory_check),
+        Section("lock check", "\n=== DEPENDENCY HYGIENE ===", run_lock, report_lock),
+        Section("deptry", "", _declaration_check, report_declaration),
+    ]
+
+
+def _all_sections(context: _GateContext) -> list[Section]:
+    return [*_early_sections(context), *_late_sections(context)]
+
+
 def _report_timings() -> None:
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
@@ -337,57 +520,18 @@ def touched_gate(
     print(f"=== TOUCHED: {', '.join(sorted(selected))} ===", flush=True)
     if deferred and not pushing:
         print(f"[DEFER] to push: {', '.join(sorted(deferred))}", flush=True)
-    table = (
-        ("layout", "=== LAYOUT ===", lambda: ai_workspace.layout_scoped(changed)),
-        ("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
-        ("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: ai_workspace.owned_tokens_main(existing)),
-        ("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
-        ("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
-        ("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
-        ("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
-        ("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: network_timeouts.main(python_files)),
-        (
-            "overlay",
-            "\n=== OVERLAY ===",
-            lambda: ai_workspace.overlay_access_main(ai_workspace.overlay_targets(python_files, existing)),
-        ),
-        ("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
-        ("private data", "\n=== PRIVATE DATA ===", lambda: privacy_check(existing)),
-        ("lint", "\n=== LINT ===", lambda: lint_check(python_files)),
-        ("types", "", lambda: scoped_type_check(existing)),
-        ("formatting", "\n=== PYTHON FORMATTING ===", lambda: format_check(python_files)),
-        ("inventory", "", lambda: inventory_check({}, python_files)),
-        ("typography", "\n=== TYPOGRAPHIC PUNCTUATION ===", lambda: typography.main(existing)),
-        ("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main(existing)),
-        ("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main(existing)),
-        ("unslop", "\n=== UNSLOP ===", lambda: unslop.main(existing)),
-        ("technical writing", "\n=== TECHNICAL WRITING ===", lambda: technical_writing.main(existing)),
-        ("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
-        ("comments", "\n=== COMMENTS ===", lambda: comments.main(python_files)),
-        ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
-        ("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_files)),
-        ("bare any", "\n=== BARE ANY ===", lambda: bare_any.main(python_files)),
-        ("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main(python_files)),
-        ("json boundaries", "\n=== JSON BOUNDARIES ===", lambda: json_boundaries.main(python_files)),
-        ("typescript", "\n=== TYPESCRIPT ===", typescript.main),
-        (
-            "dead code",
-            "\n=== DEAD CODE ===",
-            lambda: dead_code.scoped(dead_code_targets(changed), data_changed=data_changed),
-        ),
-        ("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
-        ("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),
-        ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
-        ("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main(python_files)),
-        ("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_files)),
-        ("nested calls", "\n=== NESTED CALLS ===", lambda: nested_calls.main(python_files)),
-        ("spelling variants", "\n=== AMERICAN SPELLING ===", lambda: spellings.main(existing)),
-        ("spelling", "\n=== SPELLING ===", lambda: spelling_check(existing)),
-        ("advisories", "", advisory_check),
-        ("lock check", "\n=== DEPENDENCY HYGIENE ===", lock_check),
-        ("deptry", "", declaration_check),
+    context = _GateContext(
+        scoped=True,
+        scoped_push=False,
+        changed=changed,
+        existing=existing,
+        python_files=python_files,
+        changed_python=python_files,
+        data_changed=data_changed,
+        counts={},
+        no_format_check=False,
     )
-    chosen = [Section(name, banner, function) for name, banner, function in table if name in selected]
+    chosen = [section for section in _all_sections(context) if section.name in selected]
     with file_sets.cached():
         printed = run_and_report(chosen, _flag(argv, "--summary"))
     _report_timings()
@@ -476,113 +620,18 @@ def full_gate(
     live_python = [path for path in python_changed if (project_cfg.BASE_DIR / path).is_file()]
     live_changed = [path for path in (changed or []) if (project_cfg.BASE_DIR / path).is_file()]
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in (changed or []))
-    types_run = (lambda: scoped_type_check(python_changed)) if scoped_push and python_changed else type_check
-    dead_run = (
-        (lambda: dead_code.scoped(dead_code_targets(changed or []), data_changed=data_changed))
-        if scoped_push
-        else (lambda: dead_code.main([]))
+    context = _GateContext(
+        scoped=False,
+        scoped_push=scoped_push,
+        changed=changed or [],
+        existing=live_changed,
+        python_files=live_python,
+        changed_python=python_changed,
+        data_changed=data_changed,
+        counts=counts or {},
+        no_format_check=args.no_format_check,
     )
-    inventory_run = (
-        (lambda: inventory_check(counts or {}, live_python)) if scoped_push else (lambda: inventory_check(counts or {}))
-    )
-    private_run = (
-        (lambda: privacy_check(live_changed) if live_changed else 0) if scoped_push else (lambda: privacy_check([]))
-    )
-    sections = [
-        Section("layout", "=== LAYOUT ===", ai_workspace.layout_main),
-        Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
-        Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: ai_workspace.owned_tokens_main([])),
-        Section("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
-        Section("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
-        Section("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
-        Section("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
-        Section("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: network_timeouts.main([])),
-        Section("overlay access", "\n=== OVERLAY ACCESS ===", ai_workspace.overlay_access_main),
-        Section("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
-        Section(
-            "private data",
-            "\n=== PRIVATE DATA ===",
-            private_run,
-            lambda status: print(
-                "[OK] No overlay vocabulary or private address in tracked text"
-                if not status
-                else "[FAIL] Private data above"
-            ),
-        ),
-        Section(
-            "lint",
-            "\n=== LINT ===",
-            lint_check,
-            lambda status: print("[OK] Lint clean" if not status else "[FAIL] Lint findings above"),
-        ),
-        Section("types", "", types_run),
-        Section("inventory", "", inventory_run),
-    ]
-    if not args.no_format_check:
-        sections.append(
-            Section(
-                "formatting",
-                "\n=== PYTHON FORMATTING ===",
-                format_check,
-                lambda status: print(
-                    "[OK] Formatting matches" if not status else "[FAIL] Formatting differs; run review/format_py.bat"
-                ),
-            )
-        )
-    lock: dict[str, list[str]] = {}
-
-    def run_lock() -> int:
-        """The lock issues, kept for the verdict lines that print after deptry."""
-        lock["issues"] = package_audit.lock_issues()
-        return int(bool(lock["issues"]))
-
-    def report_lock(_status: int) -> None:
-        if counts:
-            print(f"[INFO] {counts['locked']} locked, {counts['installed']} installed, {counts['leftovers']} leftovers")
-
-    def report_declaration(status: int) -> None:
-        print("[OK] Imports match the pins" if not status else "[FAIL] deptry reported issues")
-        emit_findings(lock["issues"][:10])
-        print("[OK] uv.lock matches pyproject" if not lock["issues"] else f"[FAIL] {len(lock['issues'])} lock issue(s)")
-
-    sections.extend(
-        [
-            Section("typography", "\n=== TYPOGRAPHIC PUNCTUATION ===", lambda: typography.main([])),
-            Section("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main([])),
-            Section("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main([])),
-            Section("unslop", "\n=== UNSLOP ===", lambda: unslop.main([])),
-            Section("technical writing", "\n=== TECHNICAL WRITING ===", lambda: technical_writing.main([])),
-            Section("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
-            Section("comments", "\n=== COMMENTS ===", lambda: comments.main([])),
-            Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main([])),
-            Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main([])),
-            Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main([])),
-            Section("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main([])),
-            Section("json boundaries", "\n=== JSON BOUNDARIES ===", lambda: json_boundaries.main([])),
-            Section("typescript", "\n=== TYPESCRIPT ===", typescript.main),
-            Section("dead code", "\n=== DEAD CODE ===", dead_run),
-            Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
-            Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),
-            Section("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main([])),
-            Section("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main([])),
-            Section("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main([])),
-            Section("nested calls", "\n=== NESTED CALLS ===", lambda: nested_calls.main([])),
-            Section("output", "\n=== CONSOLE OUTPUT ===", lambda: output_lines.main([])),
-            Section("hardcoded paths", "\n=== HARDCODED PATHS ===", ai_workspace.hardcoded_paths_main),
-            Section("taxonomy", "\n=== TAXONOMY OVERLAP ===", ai_workspace.taxonomies_main),
-            Section("spelling variants", "\n=== AMERICAN SPELLING ===", lambda: spellings.main([])),
-            Section(
-                "spelling",
-                "\n=== SPELLING ===",
-                spelling_check,
-                lambda status: print("[OK] Spelling clean" if not status else "[FAIL] Spelling findings above"),
-            ),
-            Section("advisories", "", advisory_check),
-            Section("lock check", "\n=== DEPENDENCY HYGIENE ===", run_lock, report_lock),
-            Section("deptry", "", declaration_check, report_declaration),
-        ]
-    )
-    sections = [section for section in sections if REVIEW.section_enabled(section.name)]
+    sections = [section for section in _all_sections(context) if REVIEW.section_enabled(section.name)]
     sections = _by_gate(sections, args.local, args.all, pushing)
     printed = run_and_report(_without_reused(sections, reuse), args.summary)
     _report_timings()
