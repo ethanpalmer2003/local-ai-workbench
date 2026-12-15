@@ -7,7 +7,7 @@ each module binds it to its own `BACKEND`, which keeps the module API and the co
 
 import subprocess
 from collections.abc import Callable, MutableMapping
-from typing import Any, NamedTuple, Protocol, cast
+from typing import Any, NamedTuple, Protocol
 
 Url = Callable[[], str]
 Probe = Callable[[], bool]
@@ -62,9 +62,13 @@ def bind(backend: AsrBackend, namespace: MutableMapping[str, object]) -> Backend
     def matching_server() -> bool:
         return backend.matching_server()
 
+    def probe(name: str) -> Callable[[], bool]:
+        candidate = namespace[name]
+        if not callable(candidate):
+            raise TypeError(f"ASR backend module attribute {name} is not callable")
+        return lambda: bool(candidate())
+
     def start() -> subprocess.Popen[Any] | None:
-        return backend.start(
-            cast(Callable[[], bool], namespace["ready"]), cast(Callable[[], bool], namespace["matching_server"])
-        )
+        return backend.start(probe("ready"), probe("matching_server"))
 
     return BackendSurface(url, ready, command, matching_server, start)

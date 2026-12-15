@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, cast
+from typing import Any
 
 
 def _text_source(
@@ -263,8 +263,10 @@ class LTXWorkflowOverrides:
             if expression == "a":
                 return value(inputs["values.a"])
             if expression == "b if a <= 1 else c if a == 2 else d if a == 3 else e":
-                mode = cast(int, value(inputs["values.a"]))
-                key = "b" if mode <= 1 else "c" if mode == 2 else "d" if mode == 3 else "e"
+                resolved_mode = value(inputs["values.a"])
+                if not isinstance(resolved_mode, int):
+                    raise ValueError(f"Expected an integer settings mode, got {resolved_mode!r}")
+                key = "b" if resolved_mode <= 1 else "c" if resolved_mode == 2 else "d" if resolved_mode == 3 else "e"
                 return value(inputs[f"values.{key}"])
             raise ValueError(f"Unsupported settings expression: {expression}")
 

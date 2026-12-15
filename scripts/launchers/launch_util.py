@@ -11,6 +11,7 @@ Windows status codes a server actually returns. Anything else prints as its hex 
 
 import contextlib
 import ctypes
+import json
 import os
 import shutil
 import signal
@@ -21,7 +22,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from enum import Enum
-from typing import Any, TextIO, cast
+from typing import Any, TextIO
 
 import requests
 
@@ -427,7 +428,7 @@ def trigger_preload(
                 if ready_url and not http_ready(ready_url, timeout=budget, strict=True):
                     time.sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
                     continue
-                response = requests.post(url, json=cast(Any, payload), headers=headers, timeout=budget)
+                response = requests.post(url, json=json.loads(json.dumps(payload)), headers=headers, timeout=budget)
                 if backend_unavailable(response.status_code):
                     time.sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
                     continue

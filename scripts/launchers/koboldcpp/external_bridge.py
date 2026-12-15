@@ -8,12 +8,11 @@ Kobold field -> OpenAI completion field. Unknown keys stay out of the upstream r
 
 import json
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler
-from typing import Any, cast
+from typing import Any
 
 import requests
 
-from scripts.launchers.proxy_util import send_bytes
+from scripts.launchers.proxy_util import ResponseWriter, send_bytes
 
 STREAM_PATH = "/api/extra/generate/stream"
 GENERATE_PATHS = (STREAM_PATH, "/api/v1/generate")
@@ -110,9 +109,8 @@ def tokens(base: str, payload: dict[str, Any]) -> Iterator[str]:
                 yield token
 
 
-def respond(handler: object, base: str, path: str, body: bytes) -> None:
+def respond(handler: ResponseWriter, base: str, path: str, body: bytes) -> None:
     """Answer one Lite generation request from the external server, in the shapes Lite parses."""
-    handler = cast(BaseHTTPRequestHandler, handler)
     payload = json.loads(body or b"{}")
     if path != STREAM_PATH:
         text = generated_text(base, payload)

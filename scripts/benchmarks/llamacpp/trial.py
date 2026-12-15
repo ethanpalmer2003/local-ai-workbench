@@ -5,12 +5,13 @@
 """
 
 import copy
+import json
 import subprocess
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, NamedTuple, cast
+from typing import Any, NamedTuple
 
 import requests
 
@@ -34,9 +35,14 @@ class RunningServer(NamedTuple):
 
 def post_json(url: str, payload: Mapping[str, object], timeout: float) -> dict[str, Any]:
     """POST one JSON body and return the decoded object, with the caller's request budget."""
-    response = requests.post(url, json=cast(dict[str, Any], dict(payload)), timeout=timeout)
+    response = requests.post(
+        url, data=json.dumps(dict(payload)), headers={"Content-Type": "application/json"}, timeout=timeout
+    )
     response.raise_for_status()
-    return cast(dict[str, Any], response.json())
+    body = response.json()
+    if not isinstance(body, dict):
+        raise ValueError("Expected a JSON object response")
+    return body
 
 
 def await_http(base_url: str, process: subprocess.Popen[bytes], timeout: float) -> None:

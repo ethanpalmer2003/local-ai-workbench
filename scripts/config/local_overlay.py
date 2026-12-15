@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, overload
 
 import yaml
 
@@ -139,7 +139,27 @@ def overrides() -> dict[str, object]:
     return _yaml_mapping(path)
 
 
-def setting[T](key: str, fallback: T) -> T:
+@overload
+def setting(key: str, fallback: str) -> str: ...
+
+
+@overload
+def setting(key: str, fallback: bool) -> bool: ...
+
+
+@overload
+def setting(key: str, fallback: int) -> int: ...
+
+
+@overload
+def setting(key: str, fallback: float) -> float: ...
+
+
+@overload
+def setting(key: str, fallback: dict[str, object]) -> dict[str, object]: ...
+
+
+def setting(key: str, fallback: object) -> object:
     """Dotted lookup in the overlay's defaults.yaml, e.g. setting("chat.tts.voice", "").
 
     A missing key, a wrong container type or a value of the wrong type keeps the
@@ -151,5 +171,11 @@ def setting[T](key: str, fallback: T) -> T:
             return fallback
         node = node[part]
     if isinstance(fallback, bool):
-        return cast(T, node) if isinstance(node, bool) else fallback
-    return cast(T, node) if isinstance(node, type(fallback)) else fallback
+        return node if isinstance(node, bool) else fallback
+    if isinstance(fallback, str):
+        return node if isinstance(node, str) else fallback
+    if isinstance(fallback, int):
+        return node if isinstance(node, int) and not isinstance(node, bool) else fallback
+    if isinstance(fallback, float):
+        return node if isinstance(node, (int, float)) and not isinstance(node, bool) else fallback
+    return node if isinstance(node, dict) else fallback

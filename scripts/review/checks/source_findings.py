@@ -1,0 +1,45 @@
+"""Shared scan and report path for checks that diagnose maintained Python outside the tests tree."""
+
+from collections.abc import Callable
+from pathlib import Path
+
+from scripts.review.config import REVIEW
+from scripts.review.reuse import MAX_REPORTED
+from scripts.review.sources import check_parser, check_targets
+from scripts.shared.file_sets import maintained_files
+from scripts.shared.paths import display_path
+from scripts.shared.tables import render_table
+
+Finding = tuple[str, int, str]
+
+
+def scan(detector: Callable[[Path], list[Finding]], paths: list[Path] | None = None) -> list[Finding]:
+    """Run one file detector over maintained Python outside the tests tree."""
+    found: list[Finding] = []
+    for path in maintained_files() if paths is None else paths:
+        if path.suffix != ".py":
+            continue
+        if display_path(path).startswith(REVIEW.test_prefix):
+            continue
+        found.extend(detector(path))
+    return found
+
+
+def report(
+    argv: list[str] | None,
+    description: str,
+    column: str,
+    verdict: str,
+    unit: str,
+    finder: Callable[[list[Path] | None], list[Finding]],
+) -> int:
+    """Parse paths, run one finder and print its bounded table and verdict."""
+    args = check_parser(description).parse_args(argv)
+    over = finder(check_targets(args.paths, (".py",)))
+    if over:
+        table = [[relative, str(line), detail] for relative, line, detail in over[:MAX_REPORTED]]
+        print(render_table(table, ("file", "line", column)))
+    if len(over) > MAX_REPORTED:
+        print(f"[WARN] {len(over) - MAX_REPORTED} further findings; output bounded at {MAX_REPORTED}")
+    print(f"[{'FAIL' if over else 'OK'}] {verdict}: {len(over)} {unit}")
+    return 1 if over else 0

@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 
@@ -26,7 +26,7 @@ def load_json(path: Path) -> dict[str, Any]:
     payload = json.loads(load_text(path))
     if not isinstance(payload, dict):
         raise ValueError(f"{path} must hold a JSON object, not {type(payload).__name__}")
-    return cast(dict[str, Any], payload)
+    return payload
 
 
 def materialize(source: Path, folder: str = "configs") -> Path:

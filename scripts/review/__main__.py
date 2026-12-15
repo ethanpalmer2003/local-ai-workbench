@@ -43,6 +43,7 @@ from scripts.review.checks import (
     semicolons,
     spellings,
     technical_writing,
+    type_casts,
     typography,
     unslop,
     walrus,
@@ -536,6 +537,7 @@ def touched_gate(
         ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
         ("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_files)),
         ("bare any", "\n=== BARE ANY ===", lambda: bare_any.main(python_files)),
+        ("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main(python_files)),
         (
             "dead code",
             "\n=== DEAD CODE ===",
@@ -722,6 +724,7 @@ def full_gate(
             Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main([])),
             Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main([])),
             Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main([])),
+            Section("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main([])),
             Section("dead code", "\n=== DEAD CODE ===", dead_run),
             Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
             Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),

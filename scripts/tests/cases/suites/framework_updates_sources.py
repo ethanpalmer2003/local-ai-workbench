@@ -381,8 +381,18 @@ class FrameworkUpdateSources(unittest.TestCase):
         """a release is visible before all its assets upload, which is how the Vulkan check once failed."""
         tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/vulkan")
         releases = [
-            {"tag_name": "b2", "prerelease": True, "assets": []},
-            {"tag_name": "b1", "prerelease": True, "assets": [{"name": "llama-b1-bin-win-vulkan-x64.zip"}]},
+            {"tag_name": "b2", "published_at": "2026-12-01T00:00:00Z", "prerelease": True, "assets": []},
+            {
+                "tag_name": "b1",
+                "published_at": "2026-11-01T00:00:00Z",
+                "prerelease": True,
+                "assets": [
+                    {
+                        "name": "llama-b1-bin-win-vulkan-x64.zip",
+                        "browser_download_url": "https://example.test/llama-b1.zip",
+                    }
+                ],
+            },
         ]
         with patch.object(updater.github, "get_json", return_value=releases):
             release, asset = updater.get_release(tool)

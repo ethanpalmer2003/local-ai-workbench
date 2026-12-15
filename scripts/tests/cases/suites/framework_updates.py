@@ -96,12 +96,24 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertTrue(tool.in_use)
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
         self.assertEqual(project_cfg.framework_install_dir(tool.name), project_cfg.AUDIOCPP_FRAMEWORK_DIR / "rocm")
-        plain = {"name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-test.zip"}
-        rocblas = {"name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-rocblas-test.zip"}
+        plain = {
+            "name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-test.zip",
+            "browser_download_url": "https://example.test/plain.zip",
+        }
+        rocblas = {
+            "name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-rocblas-test.zip",
+            "browser_download_url": "https://example.test/rocblas.zip",
+        }
+        ubuntu = {
+            "name": "audio-v0.9.7-bin-ubuntu-x64-rocm10.0.0-test.tar.gz",
+            "browser_download_url": "https://example.test/ubuntu.tar.gz",
+        }
         response = Mock()
         response.json.return_value = {
             "tag_name": "v0.9.7",
-            "assets": [{"name": "audio-v0.9.7-bin-ubuntu-x64-rocm10.0.0-test.tar.gz"}, rocblas, plain],
+            "published_at": "2026-12-01T00:00:00Z",
+            "prerelease": False,
+            "assets": [ubuntu, rocblas, plain],
         }
         with patch.object(updater.requests, "get", return_value=response):
             _, selected = updater.get_release(tool)

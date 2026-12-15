@@ -21,7 +21,8 @@ from collections.abc import Callable, Iterable, Mapping
 from contextlib import AbstractContextManager, ExitStack
 from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, ClassVar, NamedTuple
+from io import BufferedIOBase
+from typing import Any, ClassVar, NamedTuple, Protocol
 from urllib.parse import urlsplit
 
 import requests
@@ -89,8 +90,21 @@ def relay_response_headers(
     handler.send_header("Content-Length", str(content_length))
 
 
+class ResponseWriter(Protocol):
+    """The response surface a handler or test double exposes to send_bytes."""
+
+    wfile: BufferedIOBase
+    close_connection: bool
+
+    def send_response(self, code: int, /, message: str | None = None) -> None: ...
+
+    def send_header(self, keyword: str, value: str, /) -> None: ...
+
+    def end_headers(self) -> None: ...
+
+
 def send_bytes(
-    handler: BaseHTTPRequestHandler,
+    handler: ResponseWriter,
     status: int,
     body: bytes,
     content_type: str | None = None,

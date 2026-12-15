@@ -8,12 +8,8 @@ tree is the only exemption and only because fixtures double for arbitrary double
 import ast
 from pathlib import Path
 
-from scripts.review.config import REVIEW
-from scripts.review.reuse import MAX_REPORTED
-from scripts.review.sources import check_parser, check_targets
-from scripts.shared.file_sets import maintained_files
+from scripts.review.checks import source_findings
 from scripts.shared.paths import display_path
-from scripts.shared.tables import render_table
 
 
 def bare_any(path: Path) -> list[tuple[str, int, str]]:
@@ -42,30 +38,13 @@ def bare_any(path: Path) -> list[tuple[str, int, str]]:
 
 def findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     """Every bare `Any` outside the tests tree."""
-    found = []
-    for path in maintained_files() if paths is None else paths:
-        if path.suffix != ".py":
-            continue
-        if display_path(path).startswith(REVIEW.test_prefix):
-            continue
-        found.extend(bare_any(path))
-    return found
+    return source_findings.scan(bare_any, paths)
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = check_parser(__doc__).parse_args(argv)
-    over = findings(check_targets(args.paths, (".py",)))
-    if over:
-        print(
-            render_table(
-                [[relative, str(line), signature] for relative, line, signature in over[:MAX_REPORTED]],
-                ("file", "line", "signature"),
-            )
-        )
-    if len(over) > MAX_REPORTED:
-        print(f"[WARN] {len(over) - MAX_REPORTED} further signatures; output bounded at {MAX_REPORTED}")
-    print(f"[{'FAIL' if over else 'OK'}] Bare Any: {len(over)} signature(s) outside the tests tree")
-    return 1 if over else 0
+    return source_findings.report(
+        argv, __doc__ or "", "signature", "Bare Any", "signature(s) outside the tests tree", findings
+    )
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ Only processes this workbench started are stopped here. One started by a batch o
 import threading
 from collections.abc import Callable
 from subprocess import Popen
-from typing import Any, cast
+from typing import Any
 
 import requests
 
@@ -148,16 +148,14 @@ def _ensure_practice() -> None:
 
 def practice_catalog() -> dict[str, Any]:
     """Speech model catalog, or an empty-shape response when the workspace is still starting."""
-    return cast(dict[str, Any], _practice_runtime.controls.catalog()) if _practice_runtime is not None else {}
+    return _practice_runtime.controls.catalog() if _practice_runtime is not None else {}
 
 
 def practice_stage(action: str, stage: str) -> dict[str, Any]:
     """Load or unload one speech stage in the hosted workspace, then answer its lifecycle snapshot."""
     if _practice_runtime is None:
         raise RuntimeError("speech workspace is still starting")
-    return cast(
-        dict[str, Any], speech_stages.change(_practice_runtime, {"stage": stage, "action": action}, _practice_sessions)
-    )
+    return speech_stages.change(_practice_runtime, {"stage": stage, "action": action}, _practice_sessions)
 
 
 def practice_combination(name: str) -> dict[str, Any]:
@@ -166,14 +164,12 @@ def practice_combination(name: str) -> dict[str, Any]:
         raise RuntimeError("speech workspace is still starting")
     picks = speech_stages.combination_picks(name)
     _practice_runtime.select(picks, lambda: _practice_sessions.reset(_practice_runtime.controls.engine))
-    return cast(dict[str, Any], speech_stages.apply_combination(_practice_runtime, name, _practice_sessions))
+    return speech_stages.apply_combination(_practice_runtime, name, _practice_sessions)
 
 
 def practice_lifecycle() -> dict[str, Any]:
     """Lifecycle snapshot of the hosted workspace plus the Strata coding profile model it does not own."""
-    payload: dict[str, Any] = (
-        cast(dict[str, Any], _practice_runtime.snapshot()) if _practice_runtime is not None else {"loaded": False}
-    )
+    payload: dict[str, Any] = _practice_runtime.snapshot() if _practice_runtime is not None else {"loaded": False}
     payload["coding_model"] = coding_clients.DEFAULT_CODING_AGENT_MODEL
     return payload
 

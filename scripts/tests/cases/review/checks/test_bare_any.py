@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
-from scripts.review.checks import bare_any
+from scripts.review.checks import bare_any, source_findings
 
 
 def sample(source: str) -> Path:
@@ -37,7 +37,7 @@ class BareAnyTests(unittest.TestCase):
             case.write_text("def f(value: Any) -> None: ...\n", encoding="utf-8")
             with (
                 patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(bare_any, "maintained_files", return_value=[case]),
+                patch.object(source_findings, "maintained_files", return_value=[case]),
             ):
                 self.assertEqual(bare_any.findings(), [])
 
@@ -49,7 +49,7 @@ class BareAnyTests(unittest.TestCase):
             case.write_text("def f(value: Any) -> None: ...\n", encoding="utf-8")
             with (
                 patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(bare_any, "maintained_files", return_value=[case]),
+                patch.object(source_findings, "maintained_files", return_value=[case]),
             ):
                 self.assertEqual(len(bare_any.findings()), 1)
 

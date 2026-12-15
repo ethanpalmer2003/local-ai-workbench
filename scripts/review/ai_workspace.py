@@ -6,7 +6,6 @@ launcher, folder or overlay policy from this repository.
 """
 
 import importlib
-from pathlib import Path
 from types import ModuleType
 
 from scripts.review.config import REVIEW
@@ -38,15 +37,15 @@ def frontend_wiring_main() -> int:
     return _load("scripts.review.checks.frontend_wiring").main()
 
 
-def owned_tokens_main(paths: list[Path] | None) -> int:
+def owned_tokens_main(paths: list[str] | None) -> int:
     return _load("scripts.review.checks.owned_tokens").main([] if paths is None else paths)
 
 
-def overlay_targets(python_files: list[str], existing: list[Path]) -> list[Path]:
+def overlay_targets(python_files: list[str], existing: list[str]) -> list[str]:
     return _load("scripts.review.checks.overlay_access").targets(python_files, existing)
 
 
-def overlay_access_main(paths: list[Path] | None = None) -> int:
+def overlay_access_main(paths: list[str] | None = None) -> int:
     return _load("scripts.review.checks.overlay_access").main([] if paths is None else paths)
 
 

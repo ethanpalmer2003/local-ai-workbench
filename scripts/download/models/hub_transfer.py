@@ -3,7 +3,6 @@
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, cast
 
 import huggingface_hub
 
@@ -17,19 +16,23 @@ class _RangeFetcher:
     chunk_size = 32 * 1024**2
 
     def __init__(self, url: str, headers: dict[str, str], metadata: huggingface_hub.HfFileMetadata) -> None:
+        size = metadata.size
+        if size is None:
+            raise ValueError("Range fallback requires a file size")
         self.url = url
         self.headers = headers
         self.metadata = metadata
+        self.size = size
 
     def fetch(self, start: int) -> bytes:
         """Requests strips Authorization on cross-host redirects to signed storage URLs."""
-        end = min(cast(int, self.metadata.size), start + self.chunk_size) - 1
+        end = min(self.size, start + self.chunk_size) - 1
         response = huggingface_hub.utils.get_session().get(
-            self.url, headers={**self.headers, "Range": f"bytes={start}-{end}"}, timeout=cast(Any, (15, 60))
+            self.url, headers={**self.headers, "Range": f"bytes={start}-{end}"}, timeout=(15.0, 60.0, 15.0, 15.0)
         )
         try:
             response.raise_for_status()
-            expected = f"bytes {start}-{end}/{self.metadata.size}"
+            expected = f"bytes {start}-{end}/{self.size}"
             if response.status_code != 206 or response.headers.get("Content-Range") != expected:
                 raise ValueError("Unexpected range response; partial file preserved")
             data = response.content

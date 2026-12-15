@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cache
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import TypedDict
 
 from scripts.config import project_config as project_cfg
 from scripts.review.audit.inventory_code import maintained_python
@@ -253,6 +253,21 @@ def areas(records: list[FileRecord], shown: int = 8) -> list[tuple[str, int, int
     return [(name, counts[0], counts[1]) for name, counts in ordered[:shown]]
 
 
+def _similarity_findings(raw: object) -> list[SimilarityFinding]:
+    """Only well-formed pair records survive: unknown shapes from a stale report are dropped."""
+    if not isinstance(raw, list):
+        return []
+    findings: list[SimilarityFinding] = []
+    for row in raw:
+        if not isinstance(row, dict):
+            continue
+        left, right = row.get("a"), row.get("b")
+        best = row.get("best")
+        if isinstance(left, str) and isinstance(right, str) and isinstance(best, (int, float)):
+            findings.append({"a": left, "b": right, "best": float(best)})
+    return findings
+
+
 def similarity_evidence(limit: int = 10, root: Path | None = None) -> SimilarityEvidence | None:
     """What the newest code-similarity run still describes, or None when no run wrote a report.
 
@@ -268,7 +283,9 @@ def similarity_evidence(limit: int = 10, root: Path | None = None) -> Similarity
             payload = json.loads(report.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        findings = cast(list[SimilarityFinding], payload.get("findings") or [])
+        if not isinstance(payload, dict):
+            continue
+        findings = _similarity_findings(payload.get("findings"))
         live = [row for row in findings if pair_exists(row["a"], directory) and pair_exists(row["b"], directory)]
         return SimilarityEvidence(
             created=str(payload.get("created") or "unknown"),

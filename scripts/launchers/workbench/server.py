@@ -15,7 +15,7 @@ import threading
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import requests
@@ -149,7 +149,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _authorized(self) -> bool:
         """Loopback binds need no token. Any other bind requires the workbench token."""
-        bound_host = cast(tuple[str, int], self.server.server_address)[0]
+        address = getattr(self.server, "server_address", None)
+        raw_host = address[0] if isinstance(address, tuple) and address else ""
+        bound_host = raw_host.decode() if isinstance(raw_host, bytes) else str(raw_host)
         if bound_host in LOOPBACK:
             return True
         header = self.headers.get("X-Workbench-Token", "").strip()
@@ -446,7 +448,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         body = json.loads(raw)
         if not isinstance(body, dict):
             raise ValueError("Expected a JSON object")
-        return cast(dict[str, Any], body)
+        return body
 
     def _api(self, path: str, query: str) -> None:
         try:

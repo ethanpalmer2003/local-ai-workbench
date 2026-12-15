@@ -28,7 +28,7 @@ import traceback
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import NotRequired, TextIO, TypedDict, cast
+from typing import NotRequired, TextIO, TypedDict
 
 import psutil
 import requests
@@ -289,21 +289,57 @@ def report_local_changes(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> N
     print("[INFO] Status: LOCAL CHANGES NEED MERGING")
 
 
+def _release(raw: object, where: str) -> Release:
+    """Decode one GitHub release object, dropping assets that lack their name or URL."""
+    if not isinstance(raw, dict):
+        raise UpdateError(f"{where}: expected a JSON object")
+    raw_assets = raw.get("assets")
+    tag, published, prerelease = raw.get("tag_name"), raw.get("published_at"), raw.get("prerelease")
+    if not isinstance(raw_assets, list) or not isinstance(tag, str) or not isinstance(published, str):
+        raise UpdateError(f"{where}: release fields are malformed")
+    if not isinstance(prerelease, bool):
+        raise UpdateError(f"{where}: prerelease flag is malformed")
+    assets: list[Asset] = []
+    for entry in raw_assets:
+        if not isinstance(entry, dict):
+            continue
+        name, url = entry.get("name"), entry.get("browser_download_url")
+        if not isinstance(name, str) or not isinstance(url, str):
+            continue
+        asset: Asset = {"name": name, "browser_download_url": url}
+        size = entry.get("size")
+        if isinstance(size, int) and not isinstance(size, bool):
+            asset["size"] = size
+        digest = entry.get("digest")
+        if "digest" in entry and (digest is None or isinstance(digest, str)):
+            asset["digest"] = digest
+        assets.append(asset)
+    release: Release = {"assets": assets, "tag_name": tag, "published_at": published, "prerelease": prerelease}
+    body = raw.get("body")
+    if "body" in raw and (body is None or isinstance(body, str)):
+        release["body"] = body
+    return release
+
+
 def get_release(tool: cfg.ToolSpec) -> tuple[Release, Asset]:
     """a release is visible before all its assets finish uploading, so the newest one can lack this build."""
     if tool.repo is None or tool.asset_pattern is None:
         raise UpdateError(f"Tool {tool.name} is missing release configuration")
 
+    url = f"{github.API}/repos/{tool.repo}/releases"
     if tool.release_type == cfg.ReleaseType.PRERELEASE:
-        releases = [
-            release
-            for release in cast(list[Release], github.get_json(f"{github.API}/repos/{tool.repo}/releases"))
-            if release.get("prerelease")
-        ]
+        raw_releases = github.get_json(url)
+        if not isinstance(raw_releases, list):
+            raise UpdateError(f"{tool.name}: release list is malformed")
+        releases = []
+        for raw in raw_releases:
+            release = _release(raw, tool.name)
+            if release["prerelease"]:
+                releases.append(release)
         if not releases:
             raise UpdateError("No prerelease found")
     else:
-        releases = [cast(Release, github.get_json(f"{github.API}/repos/{tool.repo}/releases/latest"))]
+        releases = [_release(github.get_json(url + "/latest"), tool.name)]
 
     for release in releases:
         asset = next((asset for asset in release["assets"] if re.search(tool.asset_pattern, asset["name"])), None)

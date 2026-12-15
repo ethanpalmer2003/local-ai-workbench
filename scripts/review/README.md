@@ -40,8 +40,9 @@ interface: `checks/semicolons.py` holds a reviewed baseline and fails a file tha
 rejects the deterministic leftover AI prose tells: vague attribution, AI vocabulary, filler, praise openers,
 chatbot phrases, metaphor nouns, and words such as `leverage` where `use` is meant. `checks/technical_writing.py`
 rejects deterministic technical-writing mistakes: missing or extra level-one Markdown headings, clipped
-forms, and vague effort and speed words. The model-free suite runs from the commit and push hooks. Document organization:
-[NOTES-CONVENTIONS](../../.agents/NOTES-CONVENTIONS.md).
+forms, and vague effort and speed words. `checks/type_casts.py` rejects `typing.cast` outside the tests
+tree, while inline type ignores are already comments. The model-free suite runs from the commit and push
+hooks. Document organization: [NOTES-CONVENTIONS](../../.agents/NOTES-CONVENTIONS.md).
 
 ## Framework validation
 

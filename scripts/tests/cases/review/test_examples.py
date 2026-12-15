@@ -19,6 +19,7 @@ CHECKS: dict[str, str | None] = {
     "annotations": "annotations",
     "line_length": "line_length",
     "bare_any": "bare_any",
+    "type_casts": "type_casts",
     "layout": "layout",
     "owned_tokens": "owned_tokens",
     "duplicates": None,

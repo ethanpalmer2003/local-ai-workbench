@@ -30,6 +30,7 @@ PYTHON_SECTIONS = frozenset(
     {
         "annotations",
         "bare any",
+        "type casts",
         "line length",
         "lint",
         "types",

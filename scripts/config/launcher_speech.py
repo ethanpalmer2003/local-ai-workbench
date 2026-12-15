@@ -91,7 +91,6 @@ Only enforced when SDCPP_MODE == "proxy"
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import cast
 
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
@@ -339,9 +338,11 @@ KOBOLDCPP_SERVICE = KoboldcppStartupServiceSettings()
 KOBOLDCPP_ADMIN_PASSWORD = project_cfg.KOBOLD_ADMIN_PASSWORD
 
 
+KOBOLDCPP_PORT: int = 5002
+
 KOBOLDCPP_KCPPS_ARGS = {
-    "port": 5002,
-    "port_param": 5002,
+    "port": KOBOLDCPP_PORT,
+    "port_param": KOBOLDCPP_PORT,
     "host": "127.0.0.1",
     "contextsize": contexts.CHAT,
     "threads": 5,
@@ -351,8 +352,6 @@ KOBOLDCPP_KCPPS_ARGS = {
     "splitmode": "layer",
     "whispermodel": str(model_cfg.path(model_cfg.ModelId.ASR_WHISPERCPP_LARGE_V3_TURBO_Q5_0)),
 }
-
-KOBOLDCPP_PORT: int = cast(int, KOBOLDCPP_KCPPS_ARGS["port"])
 
 KOBOLDCPP_CHAT_LABELS = (
     DEFAULT_CHAT_MODEL,

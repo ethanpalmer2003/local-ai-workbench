@@ -23,7 +23,6 @@ import subprocess
 import sys
 from collections.abc import Iterable
 from ctypes import wintypes
-from typing import cast
 
 import psutil
 
@@ -385,7 +384,7 @@ def backend_for_port(port: int) -> str:
     """Which backend answers on this port. KoboldCpp serves no /health, so a wrong guess reads as down."""
     if port in (base_cfg.SDCPP_SERVICE.port, base_cfg.SDCPP_SERVICE.internal_port):
         return "sdcpp"
-    if port in (speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port, cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"])):
+    if port in (speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port, speech_cfg.KOBOLDCPP_PORT):
         return "koboldcpp"
     return "llamacpp"
 

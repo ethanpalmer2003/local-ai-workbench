@@ -9,7 +9,7 @@ import subprocess
 import time
 from pathlib import Path
 from threading import Thread
-from typing import Any, cast
+from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -128,7 +128,7 @@ def start_kobold(
         cwd=str(project_cfg.SCRIPTS_DIR),
         kill_ports=None
         if transcription.external(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine) or speech.selected()
-        else cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]),
+        else speech_cfg.KOBOLDCPP_PORT,
         report_vram=True,
         log_file=str(log_path),
         bind_job=owned,
@@ -313,7 +313,7 @@ def check_profile_ports() -> None:
     """Refuse an occupied port instead of starting a second session on the same profile."""
     if not (speech.selected() or transcription.external(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine)):
         return
-    ports = [cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"])]
+    ports = [speech_cfg.KOBOLDCPP_PORT]
     if speech_cfg.KOBOLDCPP_SERVICE.streaming_ui:
         ports.append(speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port)
     if speech.selected() and speech_cfg.KOBOLDCPP_SERVICE.transcription_engine not in profile_cfg.AUDIOCPP_ASR_ENGINES:

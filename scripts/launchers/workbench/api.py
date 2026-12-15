@@ -12,7 +12,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import Any, TypedDict
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -54,7 +54,7 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "koboldcpp": ServiceEndpoint(
         "KoboldCpp",
         "chat/speech",
-        cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]),
+        speech_cfg.KOBOLDCPP_PORT,
         "koboldcpp",
         speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
     ),
@@ -142,7 +142,7 @@ def _gpu_row() -> GpuRow | None:
     return row
 
 
-_cache: dict[str, tuple[float, object]] = {}
+_cache: dict[str, tuple[float, Any]] = {}
 
 
 def _cached[T](key: str, ttl: float, produce: Callable[[], T]) -> T:
@@ -155,7 +155,7 @@ def _cached[T](key: str, ttl: float, produce: Callable[[], T]) -> T:
     now = time.monotonic()
     hit = _cache.get(key)
     if hit is not None and now - hit[0] < ttl:
-        return cast(T, hit[1])
+        return hit[1]
     value = produce()
     _cache[key] = (now, value)
     return value
@@ -170,7 +170,7 @@ def invalidate_caches() -> None:
 def model_rows() -> list[ModelRow]:
     """Every catalog entry with its local install and size, active entries first (cached 5 minutes)."""
     key = "models:" + repr(tuple((model.label, str(model.path)) for model in model_cfg.MODELS))
-    return cast(list[ModelRow], _cached(key, 300, _model_rows))
+    return _cached(key, 300, _model_rows)
 
 
 def _model_rows() -> list[ModelRow]:
@@ -221,7 +221,7 @@ def service_rows() -> list[ServiceRow]:
     Readiness probing is the expensive part, so bursts of page loads share one 15-second result.
     Workbench actions invalidate it explicitly, so post-action reads are never stale.
     """
-    return cast(list[ServiceRow], _cached("services", 15, _service_rows))
+    return _cached("services", 15, _service_rows)
 
 
 def _service_rows() -> list[ServiceRow]:
@@ -291,7 +291,8 @@ def _run_row(path: Path, root: Path) -> RunRow | None:
     payload: dict[str, object] = {}
     if report.is_file():
         try:
-            payload = cast(dict[str, object], json.loads(report.read_text(encoding="utf-8")))
+            decoded = json.loads(report.read_text(encoding="utf-8"))
+            payload = decoded if isinstance(decoded, dict) else {}
         except (OSError, ValueError):
             payload = {}
     return {
@@ -309,7 +310,7 @@ def _run_row(path: Path, root: Path) -> RunRow | None:
 def recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
     """The newest run folders under the configured evidence roots (cached 30 seconds)."""
     key = f"runs:{limit}:{RUN_ROOTS}"
-    return cast(list[RunRow], _cached(key, 30, lambda: _recent_runs(limit)))
+    return _cached(key, 30, lambda: _recent_runs(limit))
 
 
 RUN_DISCOVERY_DEPTH = 7
@@ -393,7 +394,7 @@ def _walk_files(root: Path, depth: int = 0) -> list[Path]:
 
 def log_rows() -> list[LogRow]:
     """Recent log and generated files inside the allowlisted roots (cached 30 seconds)."""
-    return cast(list[LogRow], _cached(f"logs:{LOG_ROOTS}", 30, _log_rows))
+    return _cached(f"logs:{LOG_ROOTS}", 30, _log_rows)
 
 
 def _log_rows() -> list[LogRow]:
@@ -442,7 +443,7 @@ def log_tail(relative: str, lines: int = 200) -> str:
 
 def status() -> dict[str, object]:
     """One dashboard response, with no write and no model start (cached 15 seconds)."""
-    return cast(dict[str, object], _cached("status", 15, _status))
+    return _cached("status", 15, _status)
 
 
 def _status() -> dict[str, object]:

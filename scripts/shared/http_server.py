@@ -1,10 +1,10 @@
 """HTTP and media fixtures shared by mocked and live workflow checks."""
 
 import contextlib
+import json
 import threading
 from collections.abc import Generator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, cast
 
 import requests
 
@@ -21,13 +21,11 @@ class QuietLog:
 def request(
     url: str, payload: JsonBody | bytes | None = None, method: str | None = None, timeout: float = 5
 ) -> tuple[int, bytes, str]:
-    structured = payload if isinstance(payload, dict) else None
-    raw = payload if not isinstance(payload, dict) else None
+    body = json.dumps(payload).encode("utf-8") if isinstance(payload, dict) else payload
     response = requests.request(
         method or ("POST" if payload is not None else "GET"),
         url,
-        json=cast(Any, structured),
-        data=raw,
+        data=body,
         headers={"Content-Type": "application/json", "Authorization": "Bearer smoke-test"},
         timeout=timeout,
     )
