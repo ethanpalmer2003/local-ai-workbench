@@ -22,6 +22,14 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertEqual(config.generated_checks_page, config.registries_root / "GENERATED-CHECKS.md")
         self.assertEqual(config.test_prefix, "scripts/tests/")
         self.assertEqual(config.typescript_config, root / "tsconfig.json")
+        suffix = ".exe" if sys.platform == "win32" else ""
+        self.assertEqual(config.jscpd_tool, root / "frameworks" / "benchmarks" / "jscpd" / f"jscpd{suffix}")
+        self.assertEqual(
+            config.typescript_tool,
+            root / "frameworks" / "benchmarks" / "typescript" / "node_modules" / "typescript" / "lib" / "tsc.js",
+        )
+        self.assertEqual(config.test_output_root, root / "runs" / "state" / "tests")
+        self.assertEqual(config.benchmark_output_root, root / "data" / "benchmarks")
 
     def test_the_generic_profile_skips_ai_sections_and_keeps_text_checks(self):
         config = ReviewConfig.for_root(Path("root"))

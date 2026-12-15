@@ -8,7 +8,7 @@ and passes it on. Component-specific checks keep their own profile until the opt
 import os
 import sys
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -46,6 +46,11 @@ def _configured_groups() -> frozenset[str]:
     """Review groups from the environment, with this repository's profile as the default."""
     raw = os.environ.get("REVIEW_GROUPS", "")
     return frozenset(part.strip() for part in raw.split(",") if part.strip()) or frozenset({"ai_workspace"})
+
+
+def _layout(root: Path, path: Path) -> Path:
+    """Place one project_config path under another checkout root."""
+    return root / path.relative_to(project_cfg.BASE_DIR)
 
 
 @dataclass(frozen=True)
@@ -103,69 +108,57 @@ class ReviewConfig:
     ) -> "ReviewConfig":
         """The conventional repository layout under one root, with state, log and profile overrides."""
         root = root.resolve()
-        groups = frozenset({"generic"}) if groups is None else groups
-        suite_runners = frozenset() if suite_runners is None else suite_runners
-        source = root / "scripts"
-        config = source / "config"
-        data = root / "data"
-        tests = source / "tests"
-        tools = source / "tools"
-        review = source / "review"
-        registries = review / "registries"
-        state = (state_root or root / project_cfg.RUNS_DIR.name / project_cfg.STATE_DIR.name).resolve()
+        state = (state_root or _layout(root, project_cfg.STATE_DIR)).resolve()
         logs = (logs_root or state / "logs").resolve()
-        generated = state / "generated"
         suffix = ".exe" if sys.platform == "win32" else ""
-        framework_tools = project_cfg.BENCHMARK_TOOLS_DIR.relative_to(project_cfg.BASE_DIR)
         return cls(
             root=root,
-            source_root=source,
-            config_root=config,
-            tools_root=tools,
-            tests_root=tests,
-            test_cases_root=tests / "cases",
-            notes_root=root / "notes",
-            agents_root=root / ".agents",
-            batch_root=root / "bat",
-            review_root=review,
-            registries_root=registries,
-            benchmark_root=source / "benchmarks",
-            probe_root=tests / "cases" / "probes",
-            suite_root=tests / "cases" / "suites",
+            source_root=_layout(root, project_cfg.SCRIPTS_DIR),
+            config_root=_layout(root, project_cfg.CONFIG_DIR),
+            tools_root=_layout(root, project_cfg.TOOLS_DIR),
+            tests_root=_layout(root, project_cfg.TESTS_DIR),
+            test_cases_root=_layout(root, project_cfg.TEST_CASES_DIR),
+            notes_root=_layout(root, project_cfg.NOTES_DIR),
+            agents_root=_layout(root, project_cfg.AGENTS_DIR),
+            batch_root=_layout(root, project_cfg.BAT_DIR),
+            review_root=_layout(root, project_cfg.REVIEW_DIR),
+            registries_root=_layout(root, project_cfg.REGISTRIES_DIR),
+            benchmark_root=_layout(root, project_cfg.SCRIPTS_DIR / "benchmarks"),
+            probe_root=_layout(root, project_cfg.TEST_CASES_DIR / "probes"),
+            suite_root=_layout(root, project_cfg.TEST_CASES_DIR / "suites"),
             test_output_root=state / "tests",
-            benchmark_output_root=data / "benchmarks",
+            benchmark_output_root=_layout(root, project_cfg.BENCHMARK_OUTPUT_DIR),
             state_root=state,
-            generated_root=generated,
+            generated_root=state / "generated",
             logs_root=logs,
             review_logs_root=logs / "shared" / "review",
-            generated_tests_page=tests / "GENERATED-TESTS.md",
-            generated_checks_page=registries / "GENERATED-CHECKS.md",
-            generated_reporters_page=registries / "GENERATED-REPORTERS.md",
-            generated_complexity_page=registries / "GENERATED-COMPLEXITY-DEBT.md",
-            semicolon_baseline=registries / "semicolon-baseline.json",
-            file_length_baseline=registries / "file-length-baseline.json",
-            import_floors_baseline=registries / "import-floors-baseline.json",
-            jscpd_tool=root / framework_tools / "jscpd" / f"jscpd{suffix}",
-            jscpd_output_root=generated / "shared" / "jscpd",
-            typescript_tool=root / framework_tools / "typescript" / "node_modules" / "typescript" / "lib" / "tsc.js",
+            generated_tests_page=_layout(root, project_cfg.GENERATED_TESTS_PAGE),
+            generated_checks_page=_layout(root, project_cfg.GENERATED_CHECKS_PAGE),
+            generated_reporters_page=_layout(root, project_cfg.GENERATED_REPORTERS_PAGE),
+            generated_complexity_page=_layout(root, project_cfg.GENERATED_COMPLEXITY_DEBT_PAGE),
+            semicolon_baseline=_layout(root, project_cfg.SEMICOLON_BASELINE),
+            file_length_baseline=_layout(root, project_cfg.FILE_LENGTH_BASELINE),
+            import_floors_baseline=_layout(root, project_cfg.IMPORT_FLOORS_BASELINE),
+            jscpd_tool=_layout(root, project_cfg.BENCHMARK_TOOLS_DIR) / "jscpd" / f"jscpd{suffix}",
+            jscpd_output_root=state / "generated" / "shared" / "jscpd",
+            typescript_tool=_layout(root, project_cfg.BENCHMARK_TOOLS_DIR)
+            / "typescript/node_modules/typescript/lib/tsc.js",
             typescript_config=root / "tsconfig.json",
-            corpus_file=config / "benchmarks" / "language_corpus.json",
-            groups=groups,
+            corpus_file=_layout(root, project_cfg.component("benchmarks").config_dir) / "language_corpus.json",
+            groups=frozenset({"generic"}) if groups is None else groups,
             case_writer=case_writer,
             benchmark_writer=benchmark_writer,
-            suite_runners=suite_runners,
+            suite_runners=frozenset() if suite_runners is None else suite_runners,
         )
 
     @classmethod
     def from_project(cls) -> "ReviewConfig":
         """The current repository's review paths, with its state and log overrides."""
-        return replace(
-            cls.for_root(
-                project_cfg.BASE_DIR,
-                state_root=project_cfg.STATE_DIR,
-                logs_root=project_cfg.LOGS_DIR,
-                groups=_configured_groups(),
-            ),
+        return cls.for_root(
+            project_cfg.BASE_DIR,
+            state_root=project_cfg.STATE_DIR,
+            logs_root=project_cfg.LOGS_DIR,
+            groups=_configured_groups(),
             suite_runners=DEFAULT_SUITE_RUNNERS,
         )
 
