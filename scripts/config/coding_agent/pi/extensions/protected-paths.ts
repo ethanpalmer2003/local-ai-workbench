@@ -29,7 +29,10 @@ export default function (pi: ExtensionAPI) {
 			return undefined;
 		}
 
-		const raw = event.input.path as string;
+		const raw = event.input.path;
+		if (typeof raw !== "string") {
+			return { block: true, reason: "Write path check requires a string path" };
+		}
 		const path = canonicalize(raw, ctx.cwd);
 		const root = canonicalize(ctx.cwd, ctx.cwd);
 

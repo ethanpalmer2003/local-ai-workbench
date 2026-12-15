@@ -49,6 +49,7 @@ export async function render(container) {
   const configHost = el('div');
   const selected = new Set();
   const startSelected = el('button', { type: 'button', text: 'Start selected (0)', disabled: '' });
+  const status = el('span', { class: 'muted', text: '' });
 
   const syncStartSelected = () => {
     startSelected.textContent = `Start selected (${selected.size})`;
@@ -156,7 +157,7 @@ export async function render(container) {
     container.replaceChildren(
       card(
         'Live state',
-        el('div', { class: 'toolbar' }, startSelected),
+        el('div', { class: 'toolbar' }, startSelected, status),
         host,
       ),
       card(

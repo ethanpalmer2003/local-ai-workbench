@@ -45,6 +45,7 @@ from scripts.review.checks import (
     spellings,
     technical_writing,
     type_casts,
+    typescript,
     typography,
     unslop,
     walrus,
@@ -542,6 +543,7 @@ def touched_gate(
         ("bare any", "\n=== BARE ANY ===", lambda: bare_any.main(python_files)),
         ("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main(python_files)),
         ("json boundaries", "\n=== JSON BOUNDARIES ===", lambda: json_boundaries.main(python_files)),
+        ("typescript", "\n=== TYPESCRIPT ===", typescript.main),
         (
             "dead code",
             "\n=== DEAD CODE ===",
@@ -730,6 +732,7 @@ def full_gate(
             Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main([])),
             Section("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main([])),
             Section("json boundaries", "\n=== JSON BOUNDARIES ===", lambda: json_boundaries.main([])),
+            Section("typescript", "\n=== TYPESCRIPT ===", typescript.main),
             Section("dead code", "\n=== DEAD CODE ===", dead_run),
             Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
             Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),

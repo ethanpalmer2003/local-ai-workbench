@@ -468,6 +468,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "benchmarks/club-rdna16",
                 "benchmarks/jscpd",
                 "benchmarks/codecharta",
+                "benchmarks/typescript",
             },
         )
         self.assertEqual({tool.name for tool in tools if not tool.in_use}, set())

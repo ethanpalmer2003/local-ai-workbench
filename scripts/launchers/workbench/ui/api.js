@@ -49,6 +49,7 @@ function ttlFor(path) {
   return 30000;
 }
 
+/** @param {string} path @param {RequestInit & { silent401?: boolean }} [options] */
 async function request(path, options = {}) {
   const { silent401 = false, ...fetchOptions } = options;
   const isGet = !fetchOptions.method || fetchOptions.method === 'GET';

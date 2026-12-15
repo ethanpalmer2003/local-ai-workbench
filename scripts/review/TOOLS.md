@@ -45,6 +45,7 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 | `pre-commit run --all-files` | ruff lint and format, codespell |
 | the overlay's `tools/private_audit.py` | the tree screen the gate runs, run directly |
 | `python -m scripts.review.registries.jscpd_report` | jscpd verbatim duplicate blocks, with no baseline accepted. Needs `frameworks/benchmarks/jscpd` |
+| `python -m scripts.review.checks.typescript` | `tsc` over `tsconfig.json` and TypeScript practice rules. Needs the TypeScript tool and Pi types |
 | `python -m scripts.review.checks.similarity --code` | semantic duplicate pairs. Needs the model |
 | `python -m scripts.benchmarks.audit_timing` | benchmark timing-contract inventory (printed, not gated) |
 | `python -m coverage run -m scripts.tests.run --commit` | line coverage on the commit scope, then `coverage report` |
@@ -56,6 +57,7 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 | ruff lint | `[tool.ruff.lint]`: `E4 E7 E9 F UP C4 SIM I S C90 PT RET N RUF100`, line length 120, py313 |
 | ruff format | `[tool.ruff.format]`. Generated `ids.py` excluded |
 | basedpyright | type errors, `--level error`, no strict mode |
+| `typescript.py` | `checkJs` on workbench UI, Pi extension types, and TypeScript cast/`any`/`console.log` rules |
 | pytest | regression execution, timings, failure details |
 | `layout.py` | component keys, ownership, install roots, folder naming, batch references |
 | `docs.py` | doc roles, budgets, links, anchors, model names |
@@ -78,4 +80,4 @@ Lint gates at the [McCabe limit](../../.agents/CODE.md). Anything above it is li
 - Standalone `bandit`/`semgrep`. ruff `S` covers the common cases.
 - Markdown formatting `docs.py` enforces links, budgets, anchors and hygiene, and the doc tables are generated.
 - Import-boundary linting. Layering is convention.
-- JS/TS tooling and a CI server. Everything runs locally.
+- Unchecked JS/TS modules and a CI server. Everything runs locally.

@@ -21,6 +21,7 @@ CHECKS: dict[str, str | None] = {
     "bare_any": "bare_any",
     "type_casts": "type_casts",
     "json_boundaries": "json_boundaries",
+    "typescript": "typescript",
     "layout": "layout",
     "owned_tokens": "owned_tokens",
     "duplicates": None,

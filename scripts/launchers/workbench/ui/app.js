@@ -9,6 +9,7 @@ import * as services from './views/services.js';
 import * as video from './views/video.js';
 import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 
+/** @type {Record<string, { render: (container: HTMLElement) => unknown }>} */
 const views = { overview, models, services, images, video, benchmarks, logs, langpractice: langPractice, speechtest: speechTest, ttstest: ttsTest, llamaui: llamaUi };
 const tabs = [...document.querySelectorAll('#tabs button, #testtabs button')];
 const view = document.getElementById('view');
@@ -22,7 +23,7 @@ function currentView() {
 }
 
 function selectTab(name) {
-  for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.view === name));
+  for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.getAttribute('data-view') === name));
 }
 
 let renderSeq = 0;
@@ -59,7 +60,7 @@ async function refreshConnection() {
 
 for (const tab of tabs) {
   tab.addEventListener('click', () => {
-    location.hash = tab.dataset.view;
+    location.hash = tab.getAttribute('data-view') ?? '';
   });
 }
 refresh.addEventListener('click', () => {

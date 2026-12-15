@@ -74,7 +74,9 @@ def touched_sections(paths: list[str]) -> set[str]:
     if ".md" in suffixes:
         sections |= MARKDOWN_SECTIONS
     if suffixes & FRONTEND_SUFFIXES:
-        sections.add("front-end wiring")
+        sections.update({"front-end wiring", "typescript"})
+    if "tsconfig.json" in paths:
+        sections.add("typescript")
     if any("config/models" in path or path.endswith("ids.py") for path in paths):
         sections.add("model references")
     if any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in paths):

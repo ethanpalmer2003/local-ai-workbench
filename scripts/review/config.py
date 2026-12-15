@@ -80,6 +80,8 @@ class ReviewConfig:
     import_floors_baseline: Path
     jscpd_tool: Path
     jscpd_output_root: Path
+    typescript_tool: Path
+    typescript_config: Path
     corpus_file: Path
     groups: frozenset[str]
     case_writer: str
@@ -143,6 +145,10 @@ class ReviewConfig:
             import_floors_baseline=registries / "import-floors-baseline.json",
             jscpd_tool=root / "frameworks" / "benchmarks" / "jscpd" / f"jscpd{suffix}",
             jscpd_output_root=generated / "shared" / "jscpd",
+            typescript_tool=(
+                root / "frameworks" / "benchmarks" / "typescript" / "node_modules" / "typescript" / "lib" / "tsc.js"
+            ),
+            typescript_config=root / "tsconfig.json",
             corpus_file=config / "benchmarks" / "language_corpus.json",
             groups=groups,
             case_writer=case_writer,

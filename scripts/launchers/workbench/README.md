@@ -68,4 +68,4 @@ services sequentially in request order, and one failure is reported per service 
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
 - `/test/` stays the owner of speech measurements and per-turn controls. The Tests row embeds it. Model
   choices and stage load/unload live in the Settings slider instead.
-- The front end is static ES modules, so it needs no Node build or package manager.
+- The front end is static ES modules with no build or package manager. Root `tsconfig.json` checks it through `checkJs`.

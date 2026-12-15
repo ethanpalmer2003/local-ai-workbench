@@ -229,6 +229,7 @@ PLACEMENT_NAMES: dict[Path, frozenset[str]] = {
             ".pre-commit-config.yaml",
             "pyproject.toml",
             "uv.lock",
+            "tsconfig.json",
         }
     ),
     project_cfg.SCRIPTS_DIR: frozenset({"__init__.py", "README.md", "AGENTS.md", ".env", ".gitignore"}),

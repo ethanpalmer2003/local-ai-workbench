@@ -106,6 +106,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             marker_version=True,
             group="review",
         ),
+        ToolSpec("benchmarks/typescript", "", ReleaseType.NPM, package="typescript", group="review"),
     )
 
 

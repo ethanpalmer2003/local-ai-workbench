@@ -9,6 +9,7 @@ Which checks run through a maintained tool, which are this repository's own voca
 | Lint, formatting and the McCabe limit | ruff |
 | Dead definitions and unreachable blocks | vulture |
 | Type contracts | basedpyright |
+| Checked JS/TS types | typescript (`tsc` over `tsconfig.json`) |
 | Misspellings | codespell |
 | Declared versus imported dependencies | deptry, `packaging`, `importlib.metadata` |
 | Installed-package advisories | pip-audit |

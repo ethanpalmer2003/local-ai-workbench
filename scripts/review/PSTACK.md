@@ -55,9 +55,9 @@ new rule.
   [typography.py](checks/typography.py), [semicolons.py](checks/semicolons.py) and
   [unslop.py](checks/unslop.py), with heading jumps in [docs.py](checks/docs.py).
 - Live or model-judged: `no-prose` runs a blinded model evaluation.
-- Conditional candidates, not gated: `typescript-best-practices` needs a TypeScript-aware checker
-  and baseline before its deterministic cast and logging rules can run. `show-me-your-work` needs a
-  tracked decision log before its TSV shape can be checked.
+- Converted in part: `typescript-best-practices` gates `tsconfig.json` checkJs and TypeScript casts,
+  logging and `any` in [typescript.py](checks/typescript.py), with Python analogues in type_casts and
+  json_boundaries. `show-me-your-work` still needs a tracked decision log.
 - Workflow or response prose, with no tracked-tree rule: `architect`, `arena`, `automate-me`,
   `blast-radius`, `bro`, `correct`, `create-formal-verification-skill`,
   `create-verification-skill`, `figure-it-out`, `how`, `in-your-own-words`, `interrogate`,

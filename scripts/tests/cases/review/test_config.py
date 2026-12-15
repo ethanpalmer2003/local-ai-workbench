@@ -21,6 +21,7 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertEqual(config.review_root, root / "scripts" / "review")
         self.assertEqual(config.generated_checks_page, config.registries_root / "GENERATED-CHECKS.md")
         self.assertEqual(config.test_prefix, "scripts/tests/")
+        self.assertEqual(config.typescript_config, root / "tsconfig.json")
 
     def test_the_generic_profile_skips_ai_sections_and_keeps_text_checks(self):
         config = ReviewConfig.for_root(Path("root"))

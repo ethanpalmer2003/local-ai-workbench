@@ -22,21 +22,23 @@ Per-component install and update specifics. Commands, categories and the HRX not
 
 ## Review tools
 
-Two catalog rows are review utilities rather than engines. Both install from a GitHub release into
+Three catalog rows are review utilities rather than engines. They install under
 `frameworks/benchmarks/<name>` and are checked with the rest of the catalog.
 
 | Entry | Asset | Run it with |
 | --- | --- | --- |
 | `benchmarks/jscpd` | `jscpd-windows-x64-msvc.tar.gz` or `jscpd-linux-x64-gnu.tar.gz` | `bat/checks/review_jscpd.bat` (`.sh` mirror on Linux) |
 | `benchmarks/codecharta` | `codecharta-visualization-win32-x64.zip` or `codecharta-visualization-linux-x64.zip` | `bat/checks/review_codecharta.bat` (`.sh` mirror on Linux) |
+| `benchmarks/typescript` | npm package `typescript` | `python -m scripts.review.checks.typescript` |
 
 - `jscpd_report` owns the ignore list, the 80-token floor and the report path. It turns jscpd's
   non-zero exit into a summary, because finding clones is the report rather than a failure.
 - `codecharta --write` emits a CC.json with `rloc` per file, an `imports` edge per tracked import, and
   `incoming` per module. Load `runs/state/generated/shared/codecharta/cc.json` in the app for the tree
   and dependency views.
-- An `in_use=False` row is dropped before `--only`, so these two stay active to remain installable.
-- Neither is a gate section: a duplicate block or a hub file is a review question, not a defect.
+- An `in_use=False` row is dropped before `--only`, so these three stay active to remain installable.
+- `jscpd_report` is the duplicates gate section and `typescript` is the typescript gate section.
+  `codecharta` stays outside the gate: a hub file is a review question, not a defect.
 
 ## Routes that never update here
 

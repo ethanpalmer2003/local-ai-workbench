@@ -72,6 +72,11 @@ function modelText(name, framework) {
   return name ? `${name} (${framework})` : framework;
 }
 
+function formValue(id) {
+  const element = document.getElementById(id);
+  return element instanceof HTMLInputElement || element instanceof HTMLSelectElement ? element.value : undefined;
+}
+
 async function load() {
   body.replaceChildren(el('p', { class: 'muted', text: 'Loading...' }));
   try {
@@ -198,9 +203,9 @@ function renderSettings(catalog, lifecycle, services) {
       apply.disabled = true;
       try {
         await api.speechSelect({
-          asr: document.getElementById('wb-asr-model')?.value,
-          tts: document.getElementById('wb-tts-model')?.value,
-          llm: document.getElementById('wb-llm-model')?.value,
+          asr: formValue('wb-asr-model'),
+          tts: formValue('wb-tts-model'),
+          llm: formValue('wb-llm-model'),
         });
         await load();
       } catch (error) {

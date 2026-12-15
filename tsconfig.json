@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "lib": ["es2022", "dom"],
+    "paths": {
+      "@earendil-works/pi-coding-agent": [
+        "./frameworks/coding_agent/pi/node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "scripts/launchers/workbench/ui/**/*.js",
+    "scripts/config/coding_agent/pi/extensions/**/*.ts"
+  ]
+}
