@@ -8,8 +8,9 @@
   // Shared document and chat controller; the route selects presentation before first paint.
   const embed = new URLSearchParams(location.search).get('embed');
   document.documentElement.dataset.view = /^\/practice\/?$/.test(location.pathname) ? 'practice'
+    : embed === 'language' ? 'language'
     : embed === 'settings' ? 'settings' : 'test';
-  document.documentElement.dataset.embedded = embed === 'settings' ? 'true' : 'false';
+  document.documentElement.dataset.embedded = embed === 'settings' || embed === 'language' ? 'true' : 'false';
   document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';
 </script>
 <style>
@@ -160,15 +161,21 @@
   html[data-view=practice] #settings-toggle,
   html[data-view=practice] #settings-panel,
   html[data-view=practice] #settings-backdrop { display:none!important; }
-  /* Workbench Model settings shows the settings panel alone; diagnostics stay in the Speech test page. */
-  html[data-view=settings] .page-head,
-  html[data-view=settings] #settings-toggle,
-  html[data-view=settings] #settings-backdrop,
-  html[data-view=settings] .chat,
-  html[data-view=settings] .workspace > .test-only { display:none!important; }
-  html[data-view=settings] .workspace { padding:0; }
-  html[data-view=settings] #settings-panel { position:static; width:auto; padding:0; border:0; background:transparent; overflow:visible; transform:none; visibility:visible; }
-  html[data-view=settings] #settings-panel > .panel-head { display:none; }
+  /* Workbench Model settings and Language and prompt show one settings panel without chat or diagnostics. */
+  html:is([data-view=settings],[data-view=language]) body { background:var(--panel); }
+  html:is([data-view=settings],[data-view=language]) .page-head,
+  html:is([data-view=settings],[data-view=language]) #settings-toggle,
+  html:is([data-view=settings],[data-view=language]) #settings-backdrop,
+  html:is([data-view=settings],[data-view=language]) .chat,
+  html:is([data-view=settings],[data-view=language]) .workspace > .test-only { display:none!important; }
+  html:is([data-view=settings],[data-view=language]) .workspace { padding:0; }
+  html:is([data-view=settings],[data-view=language]) #settings-panel { position:static; width:auto; padding:0; border:0; background:transparent; overflow:visible; transform:none; visibility:visible; }
+  html:is([data-view=settings],[data-view=language]) #settings-panel > .panel-head { display:none; }
+  html[data-view=settings] #language-settings { display:none!important; }
+  html[data-view=language] #workspace-options > :not(#language-settings),
+  html[data-view=language] #settings-panel > #settings { display:none!important; }
+  html[data-view=language] #language-settings { margin:0; padding:0; border:0; }
+  html[data-view=language] #language-settings > summary { display:none; }
   .direct-tts-only { display:flex!important; }
   @media(max-width:620px) { .workspace { padding:16px; } }
 </style>

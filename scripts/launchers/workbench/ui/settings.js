@@ -1,58 +1,62 @@
 import { api } from './api.js';
 import { el, modelText } from './components.js';
 
-let panel, body, backdrop, toggle;
-let speechPanel, speechBody, speechToggle, speechFrame;
-let opened = false;
-let speechOpened = false;
+let panel, body, backdrop, toggle, opened = false;
+const embeds = [];
 
-function open() {
-  closeSpeechPanel();
-  opened = true;
-  panel.setAttribute('aria-hidden', 'false');
-  toggle.setAttribute('aria-expanded', 'true');
-  backdrop.hidden = false;
-  void load();
+function setOpen(panelElement, toggleElement, open) {
+  panelElement.setAttribute('aria-hidden', String(!open));
+  toggleElement.setAttribute('aria-expanded', String(open));
 }
 
 function close() {
   opened = false;
-  panel.setAttribute('aria-hidden', 'true');
-  toggle.setAttribute('aria-expanded', 'false');
+  setOpen(panel, toggle, false);
   backdrop.hidden = true;
 }
 
-function closeSpeechPanel() {
-  speechOpened = false;
-  speechPanel.setAttribute('aria-hidden', 'true');
-  speechToggle.setAttribute('aria-expanded', 'false');
+function open() {
+  for (const embed of embeds) {
+    embed.opened = false;
+    setOpen(embed.panel, embed.toggle, false);
+  }
+  opened = true;
+  setOpen(panel, toggle, true);
+  backdrop.hidden = false;
+  void load();
 }
 
-async function openSpeech() {
+async function openEmbed(embed) {
   close();
-  speechOpened = true;
-  speechPanel.setAttribute('aria-hidden', 'false');
-  speechToggle.setAttribute('aria-expanded', 'true');
+  for (const other of embeds) {
+    other.opened = false;
+    setOpen(other.panel, other.toggle, false);
+  }
+  embed.opened = true;
+  setOpen(embed.panel, embed.toggle, true);
   backdrop.hidden = false;
-  if (!speechFrame) {
-    const loading = el('p', { class: 'muted', text: 'Loading...' });
-    speechBody.replaceChildren(loading);
-    try {
-      const ui = await api.ui();
-      speechFrame = document.createElement('iframe');
-      speechFrame.className = 'speech-settings-frame';
-      speechFrame.title = ui.routes.speech_settings;
-      speechFrame.addEventListener('load', () => loading.remove());
-      speechFrame.src = ui.routes.speech_settings;
-      speechBody.replaceChildren(loading, speechFrame);
-    } catch (error) {
-      speechBody.replaceChildren(el('p', { class: 'muted', text: String(error.message || error) }));
-    }
+  if (embed.frame) return;
+  const loading = el('p', { class: 'muted', text: 'Loading...' });
+  embed.body.replaceChildren(loading);
+  try {
+    const ui = await api.ui();
+    embed.frame = document.createElement('iframe');
+    embed.frame.className = 'settings-embed-frame';
+    embed.frame.title = ui.routes[embed.routeKey];
+    embed.frame.addEventListener('load', () => loading.remove());
+    embed.frame.src = ui.routes[embed.routeKey];
+    embed.body.replaceChildren(loading, embed.frame);
+  } catch (error) {
+    embed.body.replaceChildren(el('p', { class: 'muted', text: String(error.message || error) }));
   }
 }
 
-function closeSpeech() {
-  closeSpeechPanel();
+function closeAll() {
+  close();
+  for (const embed of embeds) {
+    embed.opened = false;
+    setOpen(embed.panel, embed.toggle, false);
+  }
   backdrop.hidden = true;
 }
 
@@ -239,15 +243,26 @@ export function init() {
   body = document.getElementById('settings-body');
   backdrop = document.getElementById('settings-backdrop');
   toggle = document.getElementById('settings-toggle');
-  speechPanel = document.getElementById('speech-settings-panel');
-  speechBody = document.getElementById('speech-settings-body');
-  speechToggle = document.getElementById('speech-settings-toggle');
-  toggle.addEventListener('click', () => (opened ? close() : open()));
-  speechToggle.addEventListener('click', () => (speechOpened ? closeSpeech() : void openSpeech()));
-  document.getElementById('settings-close').addEventListener('click', close);
-  document.getElementById('speech-settings-close').addEventListener('click', closeSpeech);
-  backdrop.addEventListener('click', () => {
-    close();
-    closeSpeech();
-  });
+  for (const [id, routeKey] of [
+    ['speech-settings', 'speech_settings'],
+    ['language-settings', 'language_settings'],
+  ]) {
+    const embed = {
+      panel: document.getElementById(`${id}-panel`),
+      body: document.getElementById(`${id}-body`),
+      toggle: document.getElementById(`${id}-toggle`),
+      routeKey,
+      opened: false,
+      frame: null,
+    };
+    embeds.push(embed);
+    embed.toggle.addEventListener('click', () => {
+      if (embed.opened) closeAll();
+      else void openEmbed(embed);
+    });
+    document.getElementById(`${id}-close`).addEventListener('click', closeAll);
+  }
+  toggle.addEventListener('click', () => (opened ? closeAll() : open()));
+  document.getElementById('settings-close').addEventListener('click', closeAll);
+  backdrop.addEventListener('click', closeAll);
 }

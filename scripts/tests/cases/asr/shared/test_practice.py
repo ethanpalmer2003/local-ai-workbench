@@ -407,7 +407,8 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('<details id="measurements">', html)
         for name in ("enable-asr", "enable-llm", "enable-tts", "measurements"):
             self.assertIn(name, ids)
-        self.assertIn("html[data-view=settings] .chat", html)
+        self.assertIn("html:is([data-view=settings],[data-view=language]) .chat", html)
+        self.assertIn("embed === 'language' ? 'language'", html)
         self.assertLess(html.index('id="language-settings"'), html.index("</aside>"))
         self.assertGreater(html.index('id="measurements"'), html.index("</aside>"))
         self.assertGreater(html.index('id="comparison"'), html.index("</aside>"))
