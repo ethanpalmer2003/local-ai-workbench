@@ -1,10 +1,10 @@
 # Speech workspace
 
-`/practice` shows an inline Language and prompt section, Supported languages for the three multilingual picks (Cohere Transcribe 2.0, Supertonic 3 and Gemma 4 E4B), then conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` shows all settings and diagnostics. Both routes share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
+`/practice` shows an inline Language and prompt section, Supported languages for the three multilingual picks (Cohere Transcribe 2.0, Supertonic 3 and Gemma 4 E4B), then conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` is the Speech test page and owns the full settings panel plus Measurements and Compare voices and models. The workbench Model settings panel embeds the same page in settings-only mode, showing the settings controls without the test page, conversation or diagnostics. Both routes share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
 
-Model choices and stage load/unload live in the workbench Model settings slider, not in this page's settings slider. The hidden selects stay in the DOM because the shared controller reads their values. On workbench-served pages the residency spans and lifecycle note are hidden and the stage toggles only enable stages for the page. Switching a toggle off no longer unloads the stage there.
+Model choices and stage load/unload live in the workbench Model panel, not in this page's settings panel. The hidden selects stay in the DOM because the shared controller reads their values. On workbench-served pages the residency spans and lifecycle note are hidden and the stage toggles only enable stages for the page. Switching a toggle off no longer unloads the stage there.
 
-Use the workbench Tests row (Speech test tab) for `/test/`. It opens with every stage toggled off, so enable the ones the test needs. This workspace is the only server that serves the page. The AudioCpp proxy is the TTS service it relays speech to. Practice hides diagnostics.
+Use the workbench Tests row (Speech test tab) for `/test/`. It opens with every stage toggled off, so enable the ones the test needs. This workspace is the only server that serves the page. The AudioCpp proxy is the TTS service it relays speech to. Practice and settings-only mode hide diagnostics.
 
 Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MODELS.md).
 

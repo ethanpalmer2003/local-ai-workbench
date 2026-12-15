@@ -6,9 +6,11 @@
 <title>Speech tests - TTS and ASR</title>
 <script>
   // Shared document and chat controller; the route selects presentation before first paint.
-  document.documentElement.dataset.view = /^\/practice\/?$/.test(location.pathname) ? 'practice' : 'test';
-  document.documentElement.dataset.embedded = new URLSearchParams(location.search).get('embed') === 'settings' ? 'true' : 'false';
-  document.documentElement.dataset.hosted = new URLSearchParams(location.search).get('embed') === 'workbench' ? 'true' : 'false';
+  const embed = new URLSearchParams(location.search).get('embed');
+  document.documentElement.dataset.view = /^\/practice\/?$/.test(location.pathname) ? 'practice'
+    : embed === 'settings' ? 'settings' : 'test';
+  document.documentElement.dataset.embedded = embed === 'settings' ? 'true' : 'false';
+  document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';
 </script>
 <style>
   :root { color-scheme:dark; --bg:#11151c; --panel:#1b2330; --bubble:#17202b; --fg:#e9edf4; --dim:#a9b6c7; --line:#364354; --focus:#86b7ff; }
@@ -142,9 +144,9 @@
   html[data-embedded=true] .workspace header { display:none; }
   html[data-embedded=true] .workspace { padding:16px; }
   html[data-hosted=true] body, html[data-embedded=true] body { min-height:0; }
-  /* Workbench tabs reach settings from the header Speech settings button, not from inside the frame. */
+  /* Workbench tabs reach settings from the header Model settings button, not from inside the frame. */
   html[data-hosted=true] #settings-toggle, html[data-hosted=true] #settings-panel, html[data-hosted=true] #settings-backdrop { display:none!important; }
-  /* Residency state and lifecycle notes live in Model settings on workbench-served pages. */
+  /* Residency state and lifecycle notes live in the workbench Model panel. */
   html[data-hosted=true] .residency, html[data-hosted=true] #lifecycle-note,
   html[data-embedded=true] .residency, html[data-embedded=true] #lifecycle-note { display:none!important; }
   .chat { width:min(760px,100%); margin:0 auto; }
@@ -158,6 +160,15 @@
   html[data-view=practice] #settings-toggle,
   html[data-view=practice] #settings-panel,
   html[data-view=practice] #settings-backdrop { display:none!important; }
+  /* Workbench Model settings shows the settings panel alone; diagnostics stay in the Speech test page. */
+  html[data-view=settings] .page-head,
+  html[data-view=settings] #settings-toggle,
+  html[data-view=settings] #settings-backdrop,
+  html[data-view=settings] .chat,
+  html[data-view=settings] .workspace > .test-only { display:none!important; }
+  html[data-view=settings] .workspace { padding:0; }
+  html[data-view=settings] #settings-panel { position:static; width:auto; padding:0; border:0; background:transparent; overflow:visible; transform:none; visibility:visible; }
+  html[data-view=settings] #settings-panel > .panel-head { display:none; }
   .direct-tts-only { display:flex!important; }
   @media(max-width:620px) { .workspace { padding:16px; } }
 </style>
@@ -208,6 +219,20 @@
   </div>
   <p id="lifecycle-note" class="hint test-only"></p>
   <div class="toolbar model-option" hidden><button type="button" id="load-active-models" disabled>Load all active</button><button type="button" id="unload-all" disabled>Unload all</button><span id="model-status" class="hint">Loading model choices...</span></div>
+  <details id="language-settings" open>
+    <summary>Language and prompt</summary>
+    <div class="language-controls">
+      <div class="practice-mode">
+        <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
+        <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
+      </div>
+      <label>Speech language<select id="language" disabled></select></label>
+      <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+      <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
+      <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="6" readonly></textarea></label>
+    </div>
+    <details><summary>Supported languages</summary><p id="asr-languages"></p><p id="tts-languages"></p><p id="llm-languages"></p><p id="language-notes"></p></details>
+  </details>
   <p id="interim-transcript" class="hint" aria-live="polite"></p>
   </div>
   <details id="settings" class="test-only" open>
@@ -261,20 +286,6 @@
   </aside>
   <main class="chat">
   <p id="status" role="status" aria-live="polite"></p>
-  <details id="language-settings" open>
-    <summary>Language and prompt</summary>
-    <div class="language-controls">
-      <div class="practice-mode">
-        <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
-        <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
-      </div>
-      <label>Speech language<select id="language" disabled></select></label>
-      <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
-      <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
-      <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="6" readonly></textarea></label>
-    </div>
-    <details open><summary>Supported languages</summary><p id="asr-languages"></p><p id="tts-languages"></p><p id="llm-languages"></p><p id="language-notes"></p></details>
-  </details>
   <section id="conversation-history" aria-label="Conversation"><h2 id="conversation-title">Conversation</h2><div id="history" role="log" aria-live="polite"></div></section>
   <audio id="practice-audio" controls hidden></audio>
   <form id="form">

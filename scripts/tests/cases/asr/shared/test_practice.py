@@ -407,6 +407,10 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('<details id="measurements">', html)
         for name in ("enable-asr", "enable-llm", "enable-tts", "measurements"):
             self.assertIn(name, ids)
+        self.assertIn("html[data-view=settings] .chat", html)
+        self.assertLess(html.index('id="language-settings"'), html.index("</aside>"))
+        self.assertGreater(html.index('id="measurements"'), html.index("</aside>"))
+        self.assertGreater(html.index('id="comparison"'), html.index("</aside>"))
 
     def test_silence_before_send_is_a_bounded_session_option(self):
         from scripts.launchers.asr.shared.streaming import live

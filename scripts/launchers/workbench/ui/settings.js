@@ -42,14 +42,7 @@ async function openSpeech() {
       speechFrame = document.createElement('iframe');
       speechFrame.className = 'speech-settings-frame';
       speechFrame.title = ui.routes.speech_settings;
-      speechFrame.addEventListener('load', () => {
-        loading.remove();
-        try {
-          speechFrame.contentDocument?.getElementById('settings-toggle')?.click();
-        } catch {
-          // Cross-origin or not ready: the framed page keeps its own Settings button.
-        }
-      });
+      speechFrame.addEventListener('load', () => loading.remove());
       speechFrame.src = ui.routes.speech_settings;
       speechBody.replaceChildren(loading, speechFrame);
     } catch (error) {

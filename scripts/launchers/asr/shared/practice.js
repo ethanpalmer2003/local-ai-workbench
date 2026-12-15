@@ -2,7 +2,11 @@
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(globalThis.location?.search || '');
 const practiceView = document.documentElement?.dataset.view === 'practice';
-// Workbench-served pages leave model choices and load/unload to the Model settings slider.
+if (practiceView) {
+    const languageSettings = $('language-settings'), conversation = $('conversation-history');
+    if (languageSettings && conversation?.parentElement) conversation.parentElement.insertBefore(languageSettings, conversation);
+}
+// Workbench-served pages leave model choices and load/unload to the workbench Model panel.
 const lifecycleManaged = document.documentElement?.dataset.hosted === 'true' || document.documentElement?.dataset.embedded === 'true';
 const testMode = query.get('mode');
 const asrOnly = !practiceView && testMode === 'asr';

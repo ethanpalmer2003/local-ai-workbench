@@ -15,20 +15,20 @@
   <div class="topbar-actions">
     <span id="connection" class="badge" data-tone="neutral">connecting</span>
     <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
-    <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings-panel">Settings</button>
-    <button id="speech-settings-toggle" type="button" aria-expanded="false" aria-controls="speech-settings-panel">Speech settings</button>
+    <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings-panel">Model</button>
+    <button id="speech-settings-toggle" type="button" aria-expanded="false" aria-controls="speech-settings-panel">Model settings</button>
     <button id="refresh" type="button">Refresh</button>
   </div>
 </header>
 <nav id="tabs" aria-label="Workbench sections"></nav>
 <nav id="testtabs" aria-label="Test pages"></nav>
 <div id="settings-backdrop" hidden></div>
-<aside id="settings-panel" aria-label="Model settings" aria-hidden="true">
-  <div class="panel-head"><h2>Model settings</h2><button type="button" id="settings-close">Close</button></div>
+<aside id="settings-panel" aria-label="Model" aria-hidden="true">
+  <div class="panel-head"><h2>Model</h2><button type="button" id="settings-close">Close</button></div>
   <div id="settings-body"></div>
 </aside>
-<aside id="speech-settings-panel" aria-label="Speech settings" aria-hidden="true">
-  <div class="panel-head"><h2>Speech settings</h2><button type="button" id="speech-settings-close">Close</button></div>
+<aside id="speech-settings-panel" aria-label="Model settings" aria-hidden="true">
+  <div class="panel-head"><h2>Model settings</h2><button type="button" id="speech-settings-close">Close</button></div>
   <div id="speech-settings-body"></div>
 </aside>
 <main id="view" aria-live="polite"></main>
