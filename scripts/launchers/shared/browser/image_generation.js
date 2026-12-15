@@ -3,7 +3,20 @@
     const $ = id => document.getElementById(id);
     const button = $('image-generate');
     if (!button) return;
+    const IMAGE_KEY = 'workbench-image-on-demand';
+    let busy = false;
+    const imageEnabled = () => {
+        try {
+            return globalThis.localStorage?.getItem(IMAGE_KEY) !== '0';
+        } catch {
+            return true;
+        }
+    };
+    const syncButton = () => { button.disabled = busy || !imageEnabled(); };
+    globalThis.addEventListener?.('storage', event => { if (event.key === IMAGE_KEY) syncButton(); });
+    syncButton();
     button.onclick = async () => {
+        if (!imageEnabled()) return;
         const figure = $('image-result-figure'), image = $('image-result'), status = $('image-result-status');
         const backend = $('image-backend')?.value || 'sdcpp';
         const numbers = {};
@@ -13,7 +26,8 @@
             if (value !== '') numbers[key] = Number(value);
         }
         const prompt = $('image-prompt').value.trim();
-        button.disabled = true;
+        busy = true;
+        syncButton();
         if (status) status.textContent = 'Generating...';
         try {
             let result;
@@ -43,7 +57,8 @@
         } catch (error) {
             if (status) status.textContent = `Generation failed: ${error.message}`;
         } finally {
-            button.disabled = false;
+            busy = false;
+            syncButton();
         }
     };
 })();

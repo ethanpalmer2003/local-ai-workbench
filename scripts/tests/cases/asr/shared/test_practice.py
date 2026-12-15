@@ -408,6 +408,7 @@ class PracticeTests(unittest.TestCase):
         for name in ("enable-asr", "enable-llm", "enable-tts", "measurements"):
             self.assertIn(name, ids)
         self.assertIn("html[data-view=settings] .chat", html)
+        self.assertIn("html[data-view=settings] :is(#enable-asr,#enable-tts,#enable-llm)", html)
         self.assertIn("html[data-view=comparison] .chat", html)
         self.assertIn("html:not([data-view=practice]) :is(#language-settings,.language-pickers)", html)
         self.assertIn('<details id="language-settings">', html)

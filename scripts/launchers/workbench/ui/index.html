@@ -14,6 +14,12 @@
   </div>
   <div class="topbar-actions">
     <span id="connection" class="badge" data-tone="neutral">connecting</span>
+    <div id="stage-switches" class="stage-switches" role="group" aria-label="Speech stages">
+      <button type="button" class="stage-toggle" data-stage="asr" aria-pressed="false">ASR</button>
+      <button type="button" class="stage-toggle" data-stage="tts" aria-pressed="false">TTS</button>
+      <button type="button" class="stage-toggle" data-stage="llm" aria-pressed="false">LLM</button>
+      <button type="button" id="image-generation-toggle" class="stage-toggle" aria-pressed="true">Image</button>
+    </div>
     <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
     <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings-panel">Model</button>
     <button id="speech-settings-toggle" type="button" aria-expanded="false" aria-controls="speech-settings-panel">Model settings</button>

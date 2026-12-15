@@ -49,6 +49,13 @@ h3 { font-size: 15px; }
 }
 .topbar p { margin: 4px 0 0; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stage-switches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stage-toggle { min-height: 32px; padding: 4px 9px; font-size: 12px; }
+.stage-toggle::after { content: " Off"; opacity: 0.75; }
+.stage-toggle[aria-pressed="true"] { background: #214d40; border-color: #62b793; }
+.stage-toggle[aria-pressed="true"]::after { content: " On"; }
+.stage-toggle[data-state="loading"]::after { content: " Loading"; color: var(--warn); opacity: 1; }
+.stage-toggle[data-state="failed"]::after { content: " Failed"; color: var(--bad); opacity: 1; }
 #tabs, #testtabs {
   display: flex;
   align-items: center;

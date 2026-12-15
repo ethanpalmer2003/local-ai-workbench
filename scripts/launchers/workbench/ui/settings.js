@@ -3,11 +3,86 @@ import { el, modelText } from './components.js';
 
 let panel, body, backdrop, toggle, opened = false;
 let actionBusy = false;
+let stageBusy = false;
+let stageButtons = [];
+let lastLifecycle = null;
+const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
+const LOADED_STATES = new Set(['loaded', 'external', 'shared resident']);
+
+function imageEnabled() {
+  try {
+    return localStorage.getItem(IMAGE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function syncImageToggle() {
+  const button = document.getElementById('image-generation-toggle');
+  if (button) button.setAttribute('aria-pressed', String(imageEnabled()));
+}
+
+function syncStageButtons(lifecycle) {
+  if (lifecycle) lastLifecycle = lifecycle;
+  for (const button of stageButtons) {
+    const state = lastLifecycle?.stages?.[button.dataset.stage]?.state || 'unknown';
+    button.setAttribute('aria-pressed', String(LOADED_STATES.has(state)));
+    button.dataset.state = state;
+    button.disabled = stageBusy || actionBusy || state === 'loading';
+  }
+}
+
+async function refreshStageSwitches() {
+  if (stageBusy) return;
+  try {
+    syncStageButtons(await api.speechLifecycle());
+  } catch {
+    // Leave the last known switch state when lifecycle status is unavailable.
+  }
+}
+
+async function toggleStage(button) {
+  if (stageBusy || actionBusy) return;
+  const stage = button.dataset.stage;
+  const unload = LOADED_STATES.has(button.dataset.state);
+  stageBusy = true;
+  syncStageButtons();
+  try {
+    await api.speechStage(stage, unload ? 'unload' : 'load');
+  } catch (error) {
+    button.title = error instanceof Error ? error.message : String(error);
+  } finally {
+    stageBusy = false;
+    await refreshStageSwitches();
+    if (opened) void load();
+  }
+}
+
+function initStageSwitches() {
+  stageButtons = [...document.querySelectorAll('.stage-toggle[data-stage]')];
+  for (const button of stageButtons) button.addEventListener('click', () => void toggleStage(button));
+  const image = document.getElementById('image-generation-toggle');
+  if (image) {
+    syncImageToggle();
+    image.addEventListener('click', () => {
+      const enabled = !imageEnabled();
+      try {
+        localStorage.setItem(IMAGE_KEY, enabled ? '1' : '0');
+      } catch {
+        // Storage unavailable: keep the visual toggle only.
+      }
+      syncImageToggle();
+    });
+  }
+  void refreshStageSwitches();
+  setInterval(() => void refreshStageSwitches(), 5000);
+}
 
 function setActionBusy(busy) {
   actionBusy = busy;
   for (const button of body.querySelectorAll('button')) button.disabled = busy;
+  syncStageButtons();
 }
 
 async function runAction(action) {
@@ -104,6 +179,7 @@ async function load() {
       api.services(),
       api.ui(),
     ]);
+    syncStageButtons(lifecycle);
     renderSettings(catalog, lifecycle, services, ui);
   } catch (error) {
     showError(error);
@@ -256,4 +332,5 @@ export function init() {
   toggle.addEventListener('click', () => (opened ? closeAll() : open()));
   document.getElementById('settings-close').addEventListener('click', closeAll);
   backdrop.addEventListener('click', closeAll);
+  initStageSwitches();
 }

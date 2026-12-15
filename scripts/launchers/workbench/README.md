@@ -58,13 +58,14 @@ Load and unload go to the service that owns the model:
 | `llamacpp` | not exposed. The raw server owns its model | stop the service |
 
 KoboldCpp and Strata are not managed here. Speech model choices and stage load/unload are managed from the
-Model panel above the views, against the hosted speech workspace. Model settings embeds the speech settings
-controls alone (stage runtime and model, voice, delivery, image generation, video generation, advanced TTS)
-without the test page diagnostics. Image and video generation stay separate sections there, as they are in
-the Images and Video routes and the backend. A configured service that is disabled for the all-stack launch
-still appears here so it can be started on demand. Single actions and start-many batches run one request at
-a time, and a second request while one runs is refused. A batch starts its services sequentially in request
-order, and one failure is reported per service without stopping the rest.
+Model panel and the header ASR, TTS and LLM switches, against the hosted speech workspace. The header Image
+switch enables on-demand image generation. Model settings embeds the speech settings controls alone (stage
+runtime and model, voice, delivery, image generation, video generation, advanced TTS) without the test page
+diagnostics. Image and video generation stay separate sections there, as they are in the Images and Video
+routes and the backend. A configured service that is disabled for the all-stack launch still appears here so
+it can be started on demand. Single actions and start-many batches run one request at a time, and a second
+request while one runs is refused. A batch starts its services sequentially in request order, and one
+failure is reported per service without stopping the rest.
 
 ## Boundaries
 
