@@ -11,6 +11,9 @@ not yet a two-tweak job.
 profile groups. Path-based text and AST checks read it. `ReviewConfig.for_root` proves the layout
 without this repository, and `REVIEW_GROUPS=generic` removes the AI-only gate sections.
 
+[ai_workspace.py](ai_workspace.py) loads the component checks only when one of their sections runs.
+A generic gate imports the review core without loading the model, launcher, folder or overlay policy.
+
 ## What the config owns
 
 [project_config.py](../config/project_config.py) is the single source for the repository root, source
@@ -33,11 +36,11 @@ same constant names would let the checks find files.
 | [private_scan.py](audit/private_scan.py) | the local overlay and its private audit |
 | [text_files.py](registries/text_files.py) | the pinned language corpus path used for masking |
 
-The text checks are closer to generic. [unslop.py](checks/unslop.py), [typography.py](checks/typography.py),
+The generic gate keeps [unslop.py](checks/unslop.py), [typography.py](checks/typography.py),
 [semicolons.py](checks/semicolons.py), [annotations.py](checks/annotations.py), [bare_any.py](checks/bare_any.py),
-[comments.py](checks/comments.py), [line_length.py](checks/line_length.py) and the Python AST checks read
-the maintained set and their own arguments. They still expect the `scripts/`, `notes/`, `.agents/` and
-`bat/` tree names through the maintained set.
+[comments.py](checks/comments.py), [line_length.py](checks/line_length.py) and the Python AST checks.
+They read the maintained set and their own arguments. They still expect the `scripts/`, `notes/`,
+`.agents/` and `bat/` tree names through the maintained set.
 
 ## Genericization order
 
@@ -53,6 +56,6 @@ the maintained set and their own arguments. They still expect the `scripts/`, `n
 ## What a new repository needs today
 
 It needs the same top-level tree, a replaced `project_config.py`, `REVIEW_GROUPS=generic`, the review
-tool installs and the git hooks. The text checks can then run. The component rules still need edits in
-the files listed above. The optional AI profile is selected but not yet isolated from imports, so a
-repository without this config shape still needs those modules removed or a matching config stub.
+tool installs and the git hooks. The generic gate then runs without the component modules. Enabling
+the AI profile still needs the folders and taxonomy in the table above. The kind and minimality audits
+are separate reports, so they do not load unless a caller names them.

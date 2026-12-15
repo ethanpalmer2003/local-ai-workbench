@@ -1,0 +1,90 @@
+"""Optional AI workspace sections, loaded only when one of their checks runs.
+
+The generic review core imports this module for the section table. The component-specific modules
+behind these wrappers are imported inside each call, so a generic profile never loads the model,
+launcher, folder or overlay policy from this repository.
+"""
+
+import importlib
+from pathlib import Path
+from types import ModuleType
+
+from scripts.review.config import REVIEW
+from scripts.shared.section_output import emit_findings
+
+
+def _load(name: str) -> ModuleType:
+    """Load one component module on first use, keeping the generic profile free of it."""
+    return importlib.import_module(name)
+
+
+def layout_scoped(changed: list[str]) -> int:
+    return _load("scripts.review.checks.layout").scoped(changed)
+
+
+def layout_main() -> int:
+    return _load("scripts.review.checks.layout").main()
+
+
+def docs_main() -> int:
+    return _load("scripts.review.checks.docs").main([])
+
+
+def model_references_main() -> int:
+    return _load("scripts.review.checks.model_references").main()
+
+
+def frontend_wiring_main() -> int:
+    return _load("scripts.review.checks.frontend_wiring").main()
+
+
+def owned_tokens_main(paths: list[Path] | None) -> int:
+    return _load("scripts.review.checks.owned_tokens").main([] if paths is None else paths)
+
+
+def overlay_targets(python_files: list[str], existing: list[Path]) -> list[Path]:
+    return _load("scripts.review.checks.overlay_access").targets(python_files, existing)
+
+
+def overlay_access_main(paths: list[Path] | None = None) -> int:
+    return _load("scripts.review.checks.overlay_access").main([] if paths is None else paths)
+
+
+def import_floors_main() -> int:
+    return _load("scripts.review.audit.import_floors").main([])
+
+
+def privacy_check(paths: list[str]) -> int:
+    return _load("scripts.review.audit.private_scan").privacy_check(paths)
+
+
+def inventory(counts: dict[str, int], paths: list[str] | None = None) -> int:
+    return _load("scripts.review.audit.inventory_code").main(
+        counts, None if paths is None else [REVIEW.root / path for path in paths]
+    )
+
+
+def hardcoded_paths_main() -> int:
+    return _load("scripts.review.registries.hardcoded_paths").main([])
+
+
+def taxonomies_main() -> int:
+    return _load("scripts.review.registries.taxonomies").main([])
+
+
+def timing_contract() -> int:
+    audit_timing = _load("scripts.benchmarks.audit_timing")
+    unreviewed = audit_timing.unreviewed()
+    emit_findings(
+        [
+            f"{row['source']}: measures time without BenchmarkLifecycle; classify it in audit_timing"
+            for row in unreviewed
+        ]
+    )
+    if not unreviewed:
+        print(f"[OK] Timing contract: {len(audit_timing.inventory())} module(s), every one classified")
+    return 1 if unreviewed else 0
+
+
+def local_state_main() -> int:
+    return _load("scripts.tools.maintenance.local_state").main()

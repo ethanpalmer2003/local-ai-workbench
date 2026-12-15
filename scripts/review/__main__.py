@@ -26,28 +26,20 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple, TextIO
 
-from scripts.benchmarks import audit_timing
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
-from scripts.review import output_lines
-from scripts.review.audit import import_floors, inventory_code, package_audit, package_markers, yaml_style
-from scripts.review.audit.private_scan import privacy_check
+from scripts.review import ai_workspace, output_lines
+from scripts.review.audit import package_audit, package_markers, yaml_style
 from scripts.review.checks import (
     annotations,
     bare_any,
     comments,
     dead_code,
-    docs,
     dynamic_imports,
     expression,
-    frontend_wiring,
-    layout,
     line_length,
-    model_references,
     nested_calls,
     network_timeouts,
-    overlay_access,
-    owned_tokens,
     semicolons,
     spellings,
     typography,
@@ -55,7 +47,7 @@ from scripts.review.checks import (
     walrus,
 )
 from scripts.review.config import REVIEW
-from scripts.review.registries import hardcoded_paths, jscpd_report, taxonomies
+from scripts.review.registries import jscpd_report
 from scripts.review.reuse import ENV_SECTIONS, LOCAL_SECTIONS, PUSH_ONLY_SECTIONS, committed_sections, touched_sections
 from scripts.shared import consent, file_sets
 from scripts.shared.captured import print_on_failure
@@ -77,7 +69,7 @@ from scripts.shared.section_output import (
     verdict_line,
 )
 from scripts.tools import push_schedule
-from scripts.tools.maintenance import cleanup, local_state
+from scripts.tools.maintenance import cleanup
 from scripts.tools.maintenance.state_cleanup import prune_generated
 
 SPELL_EXCLUDED = tuple(
@@ -153,20 +145,6 @@ def declaration_check() -> int:
 def lock_check() -> int:
     """The lock issues, printed where they are found, so one status reaches the timing log."""
     return package_audit.lock_check()
-
-
-def timing_contract_check() -> int:
-    """Every benchmark that measures time uses the shared contract or names why it does not."""
-    unreviewed = audit_timing.unreviewed()
-    emit_findings(
-        [
-            f"{row['source']}: measures time without BenchmarkLifecycle; classify it in audit_timing"
-            for row in unreviewed
-        ]
-    )
-    if not unreviewed:
-        print(f"[OK] Timing contract: {len(audit_timing.inventory())} module(s), every one classified")
-    return 1 if unreviewed else 0
 
 
 def lint_check(paths: list[str] | None = None) -> int:
@@ -247,7 +225,12 @@ def scoped_type_check(paths: list[str]) -> int:
 def inventory_check(counts: dict[str, int], paths: list[str] | None = None) -> int:
     """Folder and function inventory. It writes a report, so it runs at push only."""
     print("\n=== REPOSITORY INVENTORY ===", flush=True)
-    return inventory_code.main(counts, None if paths is None else [project_cfg.BASE_DIR / path for path in paths])
+    return ai_workspace.inventory(counts, paths)
+
+
+def privacy_check(paths: list[str]) -> int:
+    """The overlay privacy scan, owned by the AI workspace profile."""
+    return ai_workspace.privacy_check(paths)
 
 
 def advisory_check() -> int:
@@ -524,14 +507,18 @@ def touched_gate(
     if deferred and not pushing:
         print(f"[DEFER] to push: {', '.join(sorted(deferred))}", flush=True)
     table = (
-        ("layout", "=== LAYOUT ===", lambda: layout.scoped(changed)),
-        ("local state", "\n=== LOCAL STATE ===", local_state.main),
-        ("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: owned_tokens.main(existing)),
-        ("docs", "\n=== DOCUMENTATION ===", lambda: docs.main([])),
-        ("model references", "\n=== MODEL REFERENCE DRIFT ===", model_references.main),
-        ("front-end wiring", "\n=== FRONT-END WIRING ===", frontend_wiring.main),
+        ("layout", "=== LAYOUT ===", lambda: ai_workspace.layout_scoped(changed)),
+        ("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
+        ("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: ai_workspace.owned_tokens_main(existing)),
+        ("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
+        ("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
+        ("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
         ("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: network_timeouts.main(python_files)),
-        ("overlay", "\n=== OVERLAY ===", lambda: overlay_access.main(overlay_access.targets(python_files, existing))),
+        (
+            "overlay",
+            "\n=== OVERLAY ===",
+            lambda: ai_workspace.overlay_access_main(ai_workspace.overlay_targets(python_files, existing)),
+        ),
         ("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
         ("private data", "\n=== PRIVATE DATA ===", lambda: privacy_check(existing)),
         ("lint", "\n=== LINT ===", lambda: lint_check(python_files)),
@@ -542,7 +529,7 @@ def touched_gate(
         ("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main(existing)),
         ("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main(existing)),
         ("unslop", "\n=== UNSLOP ===", lambda: unslop.main(existing)),
-        ("import floors", "\n=== IMPORT FLOORS ===", lambda: import_floors.main([])),
+        ("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
         ("comments", "\n=== COMMENTS ===", lambda: comments.main(python_files)),
         ("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_files)),
         ("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_files)),
@@ -553,7 +540,7 @@ def touched_gate(
             lambda: dead_code.scoped(dead_code_targets(changed), data_changed=data_changed),
         ),
         ("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
-        ("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", timing_contract_check),
+        ("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),
         ("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main(python_files)),
         ("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main(python_files)),
         ("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main(python_files)),
@@ -666,14 +653,14 @@ def full_gate(
         (lambda: privacy_check(live_changed) if live_changed else 0) if scoped_push else (lambda: privacy_check([]))
     )
     sections = [
-        Section("layout", "=== LAYOUT ===", layout.main),
-        Section("local state", "\n=== LOCAL STATE ===", local_state.main),
-        Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: owned_tokens.main([])),
-        Section("docs", "\n=== DOCUMENTATION ===", lambda: docs.main([])),
-        Section("model references", "\n=== MODEL REFERENCE DRIFT ===", model_references.main),
-        Section("front-end wiring", "\n=== FRONT-END WIRING ===", frontend_wiring.main),
+        Section("layout", "=== LAYOUT ===", ai_workspace.layout_main),
+        Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
+        Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: ai_workspace.owned_tokens_main([])),
+        Section("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
+        Section("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
+        Section("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
         Section("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: network_timeouts.main([])),
-        Section("overlay access", "\n=== OVERLAY ACCESS ===", lambda: overlay_access.main([])),
+        Section("overlay access", "\n=== OVERLAY ACCESS ===", ai_workspace.overlay_access_main),
         Section("package markers", "\n=== PACKAGE MARKERS ===", lambda: package_markers.main([])),
         Section(
             "private data",
@@ -727,21 +714,21 @@ def full_gate(
             Section("yaml style", "\n=== YAML STYLE ===", lambda: yaml_style.main([])),
             Section("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main([])),
             Section("unslop", "\n=== UNSLOP ===", lambda: unslop.main([])),
-            Section("import floors", "\n=== IMPORT FLOORS ===", lambda: import_floors.main([])),
+            Section("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
             Section("comments", "\n=== COMMENTS ===", lambda: comments.main([])),
             Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main([])),
             Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main([])),
             Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main([])),
             Section("dead code", "\n=== DEAD CODE ===", dead_run),
             Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
-            Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", timing_contract_check),
+            Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),
             Section("dynamic imports", "\n=== DYNAMIC IMPORTS ===", lambda: dynamic_imports.main([])),
             Section("walrus", "\n=== WALRUS OPERATOR ===", lambda: walrus.main([])),
             Section("expression", "\n=== EXPRESSION DEPTH ===", lambda: expression.main([])),
             Section("nested calls", "\n=== NESTED CALLS ===", lambda: nested_calls.main([])),
             Section("output", "\n=== CONSOLE OUTPUT ===", lambda: output_lines.main([])),
-            Section("hardcoded paths", "\n=== HARDCODED PATHS ===", lambda: hardcoded_paths.main([])),
-            Section("taxonomy", "\n=== TAXONOMY OVERLAP ===", lambda: taxonomies.main([])),
+            Section("hardcoded paths", "\n=== HARDCODED PATHS ===", ai_workspace.hardcoded_paths_main),
+            Section("taxonomy", "\n=== TAXONOMY OVERLAP ===", ai_workspace.taxonomies_main),
             Section("spelling variants", "\n=== AMERICAN SPELLING ===", lambda: spellings.main([])),
             Section(
                 "spelling",

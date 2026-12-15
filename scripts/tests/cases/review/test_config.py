@@ -1,10 +1,14 @@
 """The review config derives one conventional tree and keeps state and log overrides separate."""
 
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.review.config import ReviewConfig
+from scripts.review.config import REVIEW, ReviewConfig
+from scripts.tests.shared.model_free import fixture_processes
 
 
 class ReviewConfigTests(unittest.TestCase):
@@ -39,6 +43,30 @@ class ReviewConfigTests(unittest.TestCase):
     def test_a_path_outside_the_root_keeps_its_absolute_form(self):
         config = ReviewConfig.for_root(Path("root"))
         self.assertEqual(config.relative(Path("elsewhere/file.py")), "elsewhere/file.py")
+
+    def test_the_generic_gate_import_does_not_load_component_checks(self):
+        modules = (
+            "scripts.review.checks.layout",
+            "scripts.review.checks.docs",
+            "scripts.review.checks.model_references",
+            "scripts.review.checks.owned_tokens",
+            "scripts.review.audit.import_floors",
+            "scripts.review.audit.inventory_code",
+            "scripts.review.audit.private_scan",
+            "scripts.review.registries.taxonomies",
+        )
+        code = (
+            "import sys; from scripts.review import __main__; print([name for name in "
+            + repr(modules)
+            + " if name in sys.modules])"
+        )
+        env = {**os.environ, "PYTHONPATH": str(REVIEW.root), "REVIEW_GROUPS": "generic"}
+        with fixture_processes():
+            result = subprocess.run(
+                [sys.executable, "-c", code], cwd=REVIEW.root, env=env, capture_output=True, text=True, check=False
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "[]")
 
 
 if __name__ == "__main__":

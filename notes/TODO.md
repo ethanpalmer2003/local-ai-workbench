@@ -26,7 +26,7 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Convert the remaining pstack skills to deterministic checks. The unslop conversion is recorded in [PSTACK](../scripts/review/PSTACK.md). Audit each remaining skill and add only the rules source text can decide. ~2-4 h
 
-- [ ] Finish the portable review core. [Review config](../scripts/review/config.py) and the generic profile gate now cover the path-based text and AST checks. The AI-only modules still import this repository's config and taxonomy, and kind and minimality audits hardcode benchmark and probe classes. Isolate those imports, then prove the generic set on a small test repo. [Portability](../scripts/review/PORTABILITY.md). ~1-2 days
+- [ ] Generalize the kind and minimality audits. The generic gate core and optional AI profile are done, so [review config](../scripts/review/config.py) can run without component modules. These two reports still hardcode benchmark and probe classes, and a fresh test repo has not been tried. [Portability](../scripts/review/PORTABILITY.md). ~2-4 h
 
 - [ ] Paused: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](LINUX-SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
 

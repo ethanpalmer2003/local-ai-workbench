@@ -15,6 +15,7 @@ from scripts.config import project_config as project_cfg
 AI_SECTIONS = frozenset(
     {
         "layout",
+        "local state",
         "docs",
         "single-owner tokens",
         "model references",
