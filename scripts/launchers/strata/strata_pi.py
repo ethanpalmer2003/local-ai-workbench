@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import os
 import subprocess
 import time
 from pathlib import Path
@@ -75,7 +74,7 @@ def running_connection(
 def prepare_backend(connection: strata_connections.StrataConnection) -> strata_connections.StrataConnection:
     if any(connection.config.get(key) for key in ("mcp_servers", "mcpServers")):
         raise ValueError("Strata config contains MCP servers. Use --config with a backend-only native config.")
-    key = os.environ.get("STRATA_API_KEY") or strata_connections.LOCAL_API_KEY
+    key = strata_connections.api_key_for(connection.config)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     return strata_connections.StrataConnection(
         connection.config_path, connection.config, agent_clients.STRATA_SERVICE.port, key

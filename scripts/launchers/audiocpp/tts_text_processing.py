@@ -15,14 +15,14 @@ from scripts.config import local_overlay
 from scripts.config.audiocpp import tts_events
 from scripts.launchers.shared.media import text_processing
 
+DEFAULT_TTS_INSTRUCTION = local_overlay.setting("chat.tts.instruction", "")
+
 
 @dataclass
 class BreezeToneSettings:
     tags_enabled: bool = True
-    default_enabled: bool = local_overlay.setting(
-        "chat.tts.instruction_enabled", bool(local_overlay.setting("chat.tts.instruction", ""))
-    )
-    default_instruction: str = local_overlay.setting("chat.tts.instruction", "")
+    default_enabled: bool = local_overlay.setting("chat.tts.instruction_enabled", bool(DEFAULT_TTS_INSTRUCTION))
+    default_instruction: str = DEFAULT_TTS_INSTRUCTION
     guidance_scale: float = 1.0
 
     tag_pattern: str = r"\[(?:Tone|Mood|Instruction|Voice):\s*([^\]]+)\]"

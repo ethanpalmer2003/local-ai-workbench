@@ -13,6 +13,7 @@ Fixing before failing: a check that can repair its own finding deterministically
 | Does an import have no declared dependency, or a dependency no import? | `=== DEPENDENCY HYGIENE ===`: deptry and the lock check |
 | Is a file, folder or document in a role its home forbids? | `=== LAYOUT ===`, `=== DOCUMENTATION ===` |
 | Is a label family unowned, or a family value written twice? | the label-family test in the suite |
+| Is an option read or defaulted in more than one place? | `=== OPTION SPRAWL ===` in [option_sprawl.py](../scripts/review/audit/option_sprawl.py) |
 | Is a link dead, a page over budget, or a pointer repeated? | `=== DOCUMENTATION ===` |
 | Does a model id, path or alias no longer resolve? | `=== MODEL REFERENCE DRIFT ===` |
 | Does every outbound HTTP call carry a timeout? | `=== NETWORK TIMEOUTS ===` |
@@ -34,6 +35,7 @@ Fixing before failing: a check that can repair its own finding deterministically
 | Grouped: does every value sit in one family with its owner? | [groupings](../notes/GROUPINGS-INDEX.md) indexes the families. A second place for a value is a defect |
 | Bounded and visible: does every long operation have a budget and a heartbeat? | A wait takes a timeout and prints progress. A silent minute is a defect |
 | Selected rather than hardcoded: ports, models, budgets, paths? | A literal in a branch is a defect. Configuration owns the value |
+| Right-sized: over- or under-engineered for this repository's purpose? | Run `python -m scripts.review.tools.engineering_balance`. Name each candidate with its possible pro and con. The user makes the call, no automatic fix |
 | Applied to every instance: does an existing case still contradict the rule this change introduces? | Bring every existing instance into line in the same change, or do not adopt the rule. A future-only rule leaves two conventions, and the size of the fix is not an argument |
 | Is the evidence still true? | Rerun the command you cite. A number without its context is not evidence |
 

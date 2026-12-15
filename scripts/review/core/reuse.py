@@ -52,6 +52,7 @@ PYTHON_SECTIONS = frozenset(
         "overlay access",
         "taxonomy",
         "timing contract",
+        "option sprawl",
     }
 )
 MARKDOWN_SECTIONS = frozenset(

@@ -49,13 +49,11 @@ class WorkflowDefaultsTests(unittest.TestCase):
     def test_named_defaults_match_the_stacks_and_services_that_use_them(self):
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.llm_model, profile_cfg.DEFAULT_MULTILINGUAL_LLM)
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.tts_model, profile_cfg.DEFAULT_MULTILINGUAL_TTS)
-        self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.asr_engine, profile_cfg.DEFAULT_MULTILINGUAL_ASR)
+        self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.asr_engine, profile_cfg.DEFAULT_ASR)
         self.assertEqual(profile_cfg.KOBOLD_CHAT.llm_model, profile_cfg.DEFAULT_LLM)
         self.assertEqual(profile_cfg.KOBOLD_CHAT.tts_model, profile_cfg.DEFAULT_TTS)
-        self.assertEqual(profile_cfg.DEFAULT_CHAT_MODEL, profile_cfg.DEFAULT_MULTILINGUAL_LLM)
         self.assertEqual(speech_cfg.ASR_SERVICE.engine, profile_cfg.DEFAULT_ASR)
-        self.assertEqual(profile_cfg.DEFAULT_ASR, profile_cfg.DEFAULT_MULTILINGUAL_ASR)
-        self.assertEqual(base_cfg.SDCPP_SERVICE.model, profile_cfg.DEFAULT_IMAGEGEN)
+        self.assertIn(base_cfg.SDCPP_SERVICE.model, base_cfg.SDCPP_MODELS)
         self.assertEqual(coding_clients.STRATA_SERVICE.model_name, coding_clients.DEFAULT_CODING_AGENT_MODEL)
         self.assertTrue(profile_cfg.default_video_model().startswith("ltx-2.5"))
 

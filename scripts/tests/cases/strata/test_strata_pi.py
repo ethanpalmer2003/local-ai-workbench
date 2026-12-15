@@ -51,7 +51,7 @@ class StrataPiTests(unittest.TestCase):
             with (
                 patch.object(strata_pi.Path, "home", return_value=root),
                 patch.object(strata_pi.agent_clients.STRATA_SERVICE, "config_path", root / "missing.json"),
-                patch.dict(strata_pi.os.environ, {"LOCALAPPDATA": str(root / "sandbox-local")}),
+                patch.dict(connections.os.environ, {"LOCALAPPDATA": str(root / "sandbox-local")}),
             ):
                 saved = connections.saved_connections()
             self.assertEqual([entry.config_path for entry in saved], [source])
@@ -148,7 +148,7 @@ class StrataPiTests(unittest.TestCase):
             original = saved.config_path.read_bytes()
             with (
                 patch.object(strata_pi, "LOG_DIR", root / "logs"),
-                patch.dict(strata_pi.os.environ, {"STRATA_API_KEY": "test-env-key"}),
+                patch.dict(connections.os.environ, {"STRATA_API_KEY": "test-env-key"}),
             ):
                 ready = strata_pi.prepare_backend(saved)
             self.assertEqual(ready.config_path, saved.config_path)

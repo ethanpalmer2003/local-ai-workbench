@@ -8,6 +8,7 @@ template has its message in that tool.
 | --- | --- | --- | --- |
 | layout | a file in a folder no component owns | `Unregistered component folder: ...` | register the folder, or move the file under its component |
 | owned_tokens | a second module spells a literal one module owns | `... appears in ...; owner is ...` | call the helper that owns it, such as `consent.take(args)` |
+| option_sprawl | one option read or defaulted in more than one place | `is read in ... places: ...; keep one reader` | call the single owner, or keep one default |
 | duplicates | any block of duplicated logic | jscpd reports `share duplicate blocks` with the pair and block count | fold the block into one implementation |
 | docs | a guide past its word cap | `... words exceeds ...` | move the procedure to its owner and link it |
 | ruff | an unsorted import block | ruff names the rule and the line | `ruff check --fix` |

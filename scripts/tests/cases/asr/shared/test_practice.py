@@ -341,7 +341,7 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(
             speech_stages.combination_picks("language_llm_tts_asr"),
             {
-                "asr": profile_cfg.DEFAULT_MULTILINGUAL_ASR.value,
+                "asr": profile_cfg.DEFAULT_ASR.value,
                 "tts": profile_cfg.DEFAULT_MULTILINGUAL_TTS,
                 "llm": profile_cfg.DEFAULT_MULTILINGUAL_LLM,
             },

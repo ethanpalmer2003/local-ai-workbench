@@ -415,7 +415,8 @@ def review_request(records: list[FileRecord], ranked: int = 12) -> list[str]:
             "Take the answer shape from `.agents/skills/code-review/SKILL.md` where it fits: strengths first, then",
             "issues by severity (Critical, Important, Minor) with file and line, then a verdict of ready to merge or",
             "not. Say per finding whether it is a defect or deliberate, and where the shape does not fit, answer in",
-            "your own way.",
+            "your own way. Include an engineering-balance check: name any over- or under-engineered choice with one",
+            "concrete pro and one concrete con each, and leave the decision to the reader.",
         )
     )
     return lines

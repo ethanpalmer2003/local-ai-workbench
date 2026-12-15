@@ -97,7 +97,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.launcher_base import LLAMACPP_BUILDS, SDCPP_MODELS, GenericStartupServiceSettings, ServiceMode
 from scripts.config.launcher_profiles import (
     DEFAULT_ASR,
-    DEFAULT_CHAT_MODEL,
+    DEFAULT_MULTILINGUAL_LLM,
     KOBOLD_CHAT,
     KOKORO_MODEL,
     LANGUAGE_PRACTICE,
@@ -354,7 +354,7 @@ KOBOLDCPP_KCPPS_ARGS = {
 }
 
 KOBOLDCPP_CHAT_LABELS = (
-    DEFAULT_CHAT_MODEL,
+    DEFAULT_MULTILINGUAL_LLM,
     *sorted((model.label for model in model_cfg.MODELS if model.group == "koboldcpp"), key=str.casefold),
 )
 KOBOLDCPP_MODELS = {

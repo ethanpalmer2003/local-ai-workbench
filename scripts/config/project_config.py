@@ -341,17 +341,16 @@ SDCPP_MODELS_DIR = component("sdcpp").models_dir
 SDCPP_ROCM_DIR = SDCPP_FRAMEWORK_DIR / "rocm"
 SDCPP_VULKAN_DIR = SDCPP_FRAMEWORK_DIR / "vulkan"
 WINDOWS_DATA_DIR = DATA_DIR / "windows"
+_AMD_ROCM_ROOT = os.environ.get("AMD_ROCM_ROOT")
 ROCM_DIST_DIR = (
     WINDOWS_DATA_DIR / "ROCm" / "therock-dist-windows-gfx110X-all-10.2.0a20260927"
     if IS_WINDOWS
-    else Path(os.environ.get("AMD_ROCM_ROOT") or "/opt/rocm")
+    else Path(_AMD_ROCM_ROOT or "/opt/rocm")
 )
 ROCM_SDK_BIN_DIR = ROCM_DIST_DIR / "bin"
 VULKAN_SDK_DIR = WINDOWS_DATA_DIR / "VulkanSDK" / "1.4.357.0"
 
-AMD_ROCM_PROGRAM_ROOT = Path(
-    os.environ.get("AMD_ROCM_ROOT") or ("C:/Program Files/AMD/ROCm" if IS_WINDOWS else "/opt/rocm")
-)
+AMD_ROCM_PROGRAM_ROOT = Path(_AMD_ROCM_ROOT or ("C:/Program Files/AMD/ROCm" if IS_WINDOWS else "/opt/rocm"))
 VSWHERE_EXE = Path(
     os.environ.get("VSWHERE_PATH") or "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
 )

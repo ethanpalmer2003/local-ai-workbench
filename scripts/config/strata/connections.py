@@ -13,6 +13,11 @@ from scripts.config.coding_agent import clients as agent_clients
 LOCAL_API_KEY = "notanapikey"
 
 
+def api_key_for(entry: dict[str, Any]) -> str:
+    """The API key for one saved entry: environment override, entry value, then local placeholder."""
+    return os.environ.get("STRATA_API_KEY") or str(entry.get("api_key") or LOCAL_API_KEY)
+
+
 @dataclass
 class StrataConnection:
     config_path: Path
@@ -80,7 +85,7 @@ def saved_connections(config_path: Path | None = None) -> list[StrataConnection]
             ):
                 continue
             entry.setdefault("api_key", LOCAL_API_KEY)
-            key = os.environ.get("STRATA_API_KEY") or entry.get("api_key") or LOCAL_API_KEY
+            key = api_key_for(entry)
             connections.append(
                 StrataConnection(entry_path, entry, int(entry.get("port") or agent_clients.STRATA_SERVICE.port), key)
             )

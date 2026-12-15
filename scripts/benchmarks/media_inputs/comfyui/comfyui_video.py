@@ -28,8 +28,8 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, workflow_timi
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run, write_results
 from scripts.config import launcher_base as base_cfg
-from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
+from scripts.config.comfyui import video_overlay
 from scripts.config.comfyui.workflow_overrides import CONTROL_NAMES, LTXWorkflowOverrides, VAEDecode, VideoVAE, workflow
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
@@ -374,7 +374,7 @@ def _stage_source(name: str, saved: dict[str, Any], comfy: Path, paths: RunPaths
             image_name = node["widgets_values_named"]["image"]
             source_image = comfy / "input" / image_name
             if not source_image.is_file():
-                overlay_image = local_overlay.setting("video.image", "") or ""
+                overlay_image = video_overlay.image()
                 if overlay_image:
                     source_image = comfy / "input" / overlay_image
             target_image = paths.temp / image_name

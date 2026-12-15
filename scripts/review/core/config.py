@@ -27,6 +27,7 @@ AI_SECTIONS = frozenset(
         "local state",
         "docs",
         "single-owner tokens",
+        "option sprawl",
         "model references",
         "front-end wiring",
         "overlay",

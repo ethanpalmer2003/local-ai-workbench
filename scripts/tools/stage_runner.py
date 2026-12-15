@@ -432,7 +432,7 @@ def run(
     with tqdm(total=total, unit="s", ascii=True, desc=title, bar_format=BAR_FORMAT) as bar:
         prefix = 0.0
         for stage in stages:
-            cached_at = None if os.environ.get("AI_LIVE_FORCE") == "1" else _cached_stage(title, stage)
+            cached_at = None if live_stamp.forced() else _cached_stage(title, stage)
             if cached_at is not None:
                 bar.write(f"[SKIP] {stage.key}: unchanged since {cached_at}")
                 results.append(Result(stage.key, "cached", 0.0, fingerprint=stage.fingerprint, manifest=stage.manifest))

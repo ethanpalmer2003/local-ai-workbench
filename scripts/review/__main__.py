@@ -24,7 +24,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import ai_workspace, output_lines
-from scripts.review.audit import package_audit, package_markers, yaml_style
+from scripts.review.audit import option_sprawl, package_audit, package_markers, yaml_style
 from scripts.review.checks import (
     dead_code,
     dynamic_imports,
@@ -341,6 +341,7 @@ def touched_gate(
         ("layout", "=== LAYOUT ===", lambda: ai_workspace.layout_scoped(changed)),
         ("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
         ("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: ai_workspace.owned_tokens_main(existing)),
+        ("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
         ("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
         ("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
         ("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
@@ -491,6 +492,7 @@ def full_gate(
         Section("layout", "=== LAYOUT ===", ai_workspace.layout_main),
         Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
         Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: ai_workspace.owned_tokens_main([])),
+        Section("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
         Section("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
         Section("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
         Section("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),

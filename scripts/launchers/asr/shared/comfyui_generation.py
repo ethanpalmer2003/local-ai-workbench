@@ -13,8 +13,8 @@ from typing import Any
 
 import requests
 
-from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
+from scripts.config.comfyui import video_overlay
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
 
 DEFAULT_WORKFLOW = project_cfg.SCRIPTS_DIR / "config/comfyui/video_ltx2_5_i2v_default.json"
@@ -29,8 +29,8 @@ SDXL_VAE = "xlVAEC_c91.safetensors"
 def video_graph(request: dict[str, Any]) -> dict[str, Any]:
     """The saved LTX workflow as an API graph with the workspace request applied."""
     saved = json.loads(DEFAULT_WORKFLOW.read_text(encoding="utf-8"))
-    patch_image(saved, local_overlay.setting("video.image", "") or None)
-    prompt = request.get("prompt") or local_overlay.setting("video.prompt", "") or None
+    patch_image(saved, video_overlay.image() or None)
+    prompt = request.get("prompt") or video_overlay.prompt() or None
     overrides = LTXWorkflowOverrides(
         prompt=prompt, seconds=request.get("seconds"), fps=request.get("fps"), resolution=request.get("resolution")
     )

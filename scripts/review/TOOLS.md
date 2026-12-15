@@ -19,13 +19,14 @@ Measured on this machine. The periodic, live and measure levels can open a model
 
 ## Periodic audits
 
-Slow or informational audits that never join the commit or push gate. Their findings are a review list, not a verdict, and their cost is minutes or a model, so they run by hand when a redundancy or staleness pass is wanted.
+Slow or informational audits that never join the commit or push gate. Their findings are a review list, not a verdict, so they run by hand when a redundancy or staleness pass is wanted.
 
 - `bat/checks/review_code_similarity.bat`: semantic duplicate pairs across Python sources. Needs the embedding model.
 - `bat/checks/review_document_similarity.bat`: semantic duplicate pairs across Markdown.
 - `bat/checks/review_codecharta.bat`: regenerates the CodeCharta architecture map.
 - `bat/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
 - `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
+- `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
 
 Not periodic: jscpd duplicates and dead code stay gated, at commit and push respectively, because both are fast token or reference scans. Handoff bundles and server-args reports are on-demand actions, not audits on a cadence.
 

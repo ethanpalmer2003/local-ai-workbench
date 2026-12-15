@@ -7,11 +7,11 @@ import argparse
 import json
 from pathlib import Path
 
-from scripts.config import local_overlay, paths
+from scripts.config import paths
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server
 from scripts.config.coding_agent.pi import packages
-from scripts.config.comfyui import workflow_overrides
+from scripts.config.comfyui import video_overlay, workflow_overrides
 from scripts.config.trash import archive_path, trash_root
 from scripts.shared.progress import progress
 from scripts.shared.tables import render_table
@@ -33,11 +33,11 @@ def comfyui_files() -> dict[Path, bytes]:
         target / "extra_model_paths.yaml": paths.load_text(source / "extra_model_paths.yaml").encode("utf-8"),
         installed_node(): (source / NODE_SOURCE).read_bytes(),
     }
-    prompt = local_overlay.setting("video.prompt", "") or None
-    negative = local_overlay.setting("video.negative", "") or None
-    prompt_append = local_overlay.setting("video.prompt_append", "") or None
-    negative_append = local_overlay.setting("video.negative_append", "") or None
-    image = local_overlay.setting("video.image", "") or None
+    prompt = video_overlay.prompt() or None
+    negative = video_overlay.negative_prompt() or None
+    prompt_append = video_overlay.prompt_append() or None
+    negative_append = video_overlay.negative_append() or None
+    image = video_overlay.image() or None
     workflow = source / "video_ltx2_5_i2v_default.json"
     content = workflow.read_bytes()
     if prompt or negative or prompt_append or negative_append or image:

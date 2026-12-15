@@ -24,6 +24,7 @@ CHECKS: dict[str, str | None] = {
     "typescript": "typescript",
     "layout": "layout",
     "owned_tokens": "owned_tokens",
+    "option_sprawl": "option_sprawl",
     "duplicates": None,
     "docs": "docs",
     "ruff": None,

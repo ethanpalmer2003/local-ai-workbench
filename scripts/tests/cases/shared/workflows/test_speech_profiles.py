@@ -118,8 +118,8 @@ class SpeechProfiles(unittest.TestCase):
         from scripts.config.models import catalog
 
         tracked = {model.label for model in catalog.load_catalog(overlay=False)}
-        self.assertEqual(speech_cfg.KOBOLDCPP_CHAT_LABELS[0], profile_cfg.DEFAULT_CHAT_MODEL)
-        self.assertIn(profile_cfg.DEFAULT_CHAT_MODEL, tracked)
+        self.assertEqual(speech_cfg.KOBOLDCPP_CHAT_LABELS[0], profile_cfg.DEFAULT_MULTILINGUAL_LLM)
+        self.assertIn(profile_cfg.DEFAULT_MULTILINGUAL_LLM, tracked)
         self.assertIn(profile_cfg.KOBOLD_CHAT.llm_model, speech_cfg.KOBOLDCPP_MODELS)
 
     def test_selection_separates_tested_models_from_selectable_untested_ones(self):

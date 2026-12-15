@@ -371,6 +371,8 @@ class BundleTests(unittest.TestCase):
         self.assertNotIn("Is any abstraction", text)
         self.assertIn("a library this repository does not have", text)
         self.assertIn("rather than treat it as the whole rubric", text)
+        self.assertIn("engineering-balance check", text)
+        self.assertIn("leave the decision to the reader", text)
 
     def test_a_run_writes_the_brief_the_request_and_the_index(self):
         record: handoff.FileRecord = {

@@ -8,7 +8,6 @@ Combination names encode residency per stage. Stages listed before the on_demand
 from scripts.config.launcher_profiles import (
     DEFAULT_ASR,
     DEFAULT_LLM,
-    DEFAULT_MULTILINGUAL_ASR,
     DEFAULT_MULTILINGUAL_LLM,
     DEFAULT_MULTILINGUAL_TTS,
     DEFAULT_TTS,
@@ -30,11 +29,7 @@ COMBINATIONS = (
 
 _TOKENS = {"asr": "asr", "tts": "tts", "llm": "llm", "image": "image", "video": "video"}
 
-_MULTILINGUAL_PICKS = {
-    "asr": DEFAULT_MULTILINGUAL_ASR.value,
-    "tts": DEFAULT_MULTILINGUAL_TTS,
-    "llm": DEFAULT_MULTILINGUAL_LLM,
-}
+_MULTILINGUAL_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_MULTILINGUAL_TTS, "llm": DEFAULT_MULTILINGUAL_LLM}
 _PLAIN_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM}
 
 

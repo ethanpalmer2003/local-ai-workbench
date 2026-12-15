@@ -32,9 +32,14 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 ENV_FILE = project_cfg.DATA_DIR / ".env"
 
 
+def _workbench_token_env() -> str:
+    """The environment override for the workbench token, or an empty string when unset."""
+    return os.environ.get("WORKBENCH_TOKEN", "")
+
+
 def _workbench_token() -> str:
     """The LAN access token: `WORKBENCH_TOKEN` env wins, else the value in the env file under DATA_DIR."""
-    env = os.environ.get("WORKBENCH_TOKEN", "")
+    env = _workbench_token_env()
     if env:
         return env
     text = ENV_FILE.read_text(encoding="utf-8", errors="replace") if ENV_FILE.is_file() else ""
@@ -498,7 +503,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[workbench] {url}", flush=True)
     if args.host not in LOOPBACK:
         _workbench_token()
-        source = "WORKBENCH_TOKEN env" if os.environ.get("WORKBENCH_TOKEN") else f"token in {ENV_FILE}"
+        source = "WORKBENCH_TOKEN env" if _workbench_token_env() else f"token in {ENV_FILE}"
         print(f"[workbench] LAN phone link: http://{_lan_ip()}:{args.port}/ (token from {source})", flush=True)
     threading.Thread(target=actions.autostart_practice, name="speech-workspace", daemon=True).start()
     if not args.no_browser:

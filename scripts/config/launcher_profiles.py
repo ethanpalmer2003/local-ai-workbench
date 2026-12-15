@@ -137,14 +137,11 @@ PRACTICE_LANGUAGES = ("en", "es", "fr", "ja", "de")
 
 
 DEFAULT_MULTILINGUAL_LLM = model_cfg.ModelId.LLAMACPP_GEMMA_4_E4B_IT_IQ4_XS.value
-DEFAULT_CHAT_MODEL = DEFAULT_MULTILINGUAL_LLM
 
 DEFAULT_MULTILINGUAL_TTS = SUPERTONIC_MODEL
-DEFAULT_MULTILINGUAL_ASR = AsrStartupEngine.COHERE
 DEFAULT_LLM = local_overlay.setting("chat.llm", DEFAULT_MULTILINGUAL_LLM)
 DEFAULT_TTS = local_overlay.setting("chat.tts.model", model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value)
 DEFAULT_ASR = AsrStartupEngine.COHERE
-DEFAULT_IMAGEGEN = "nova3d-q4"
 
 
 def default_video_model() -> str:
@@ -176,7 +173,7 @@ _PRACTICE_IMAGE: str = local_overlay.setting("practice.image", "on-demand")
 LANGUAGE_PRACTICE = SpeechWorkflowDefaults(
     profile="llm_tts_asr",
     framework="llamacpp",
-    asr_engine=DEFAULT_MULTILINGUAL_ASR,
+    asr_engine=DEFAULT_ASR,
     llm_model=DEFAULT_MULTILINGUAL_LLM,
     tts_model=DEFAULT_MULTILINGUAL_TTS,
     tts_voice="F1",
