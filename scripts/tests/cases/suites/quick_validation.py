@@ -56,7 +56,7 @@ PROBE_COMPONENTS: dict[str, tuple[str, ...]] = {
     "practice-qwen": ("asr/llamacpp", "audiocpp"),
     "gemma": ("asr/llamacpp", "audiocpp"),
     "images": ("koboldcpp", "sdcpp"),
-    "ming3-tts": ("audiocpp",),
+    "ming3-audio": ("audiocpp",),
 }
 
 

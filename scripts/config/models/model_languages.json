@@ -656,33 +656,26 @@
       ]
     },
     {
-      "distribution": "ming3-tts-0.5b",
-      "name": "Ming 3.0 TTS 0.5B",
+      "distribution": "ming3-audio-tiny",
+      "name": "Ming 3.0 Audio Tiny",
       "tasks": [
+        "asr",
         "tts"
       ],
       "model_ids": [
-        "audiocpp/ming3-tts-0.5b-q8_0"
+        "audiocpp/ming3-audio-tiny-q4_k"
       ],
       "languages": [
         "zh",
-        "en",
-        "de",
-        "es",
-        "fr",
-        "ko",
-        "ja"
+        "en"
       ],
       "locales": [],
-      "dialects": [
-        "Sichuanese",
-        "Cantonese"
-      ],
-      "notes": "Seven languages, plus Sichuanese/Cantonese dialect controls; do not add dialects to the seven-language count.",
+      "dialects": [],
+      "notes": "Chinese/English in installed spec and card. Heavier Ming audio checkpoint.",
       "sources": [
         {
-          "url": "https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B",
-          "revision": "7247f4c94a5b2e987404ed28a5cfec41b1a4ca61"
+          "url": "https://huggingface.co/inclusionAI/Ming-3.0-audio-tiny",
+          "revision": "3c9578f641b6745abf2d1239dc8419726f37c0e2"
         }
       ]
     },

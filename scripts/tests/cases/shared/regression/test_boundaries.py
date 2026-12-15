@@ -171,12 +171,12 @@ class TestBoundaries(unittest.TestCase):
             patch.object(owner.live_frameworks, "run_live", return_value=True) as live,
             patch.object(owner.quick_validation, "run_probes", return_value=True) as probes,
         ):
-            self.assertEqual(owner._run_native_suite("launchers", None, ["ming3-tts"]), 0)
+            self.assertEqual(owner._run_native_suite("launchers", None, ["ming3-audio"]), 0)
             live.assert_called_once_with(["sdcpp", "audiocpp", "llamacpp", "kobold", "practice"])
             probes.assert_not_called()
             live.reset_mock()
-            self.assertEqual(owner._run_native_suite("backends", None, ["ming3-tts"]), 0)
-            probes.assert_called_once_with(["ming3-tts"], False)
+            self.assertEqual(owner._run_native_suite("backends", None, ["ming3-audio"]), 0)
+            probes.assert_called_once_with(["ming3-audio"], False)
             live.assert_not_called()
 
     def test_native_targets_are_disjoint(self):
@@ -184,7 +184,7 @@ class TestBoundaries(unittest.TestCase):
 
         self.assertEqual(set(live_frameworks.LAUNCHER_TARGETS) & set(quick_validation.PROBES), set())
         self.assertNotIn("audiocpp", quick_validation.PROBES)
-        self.assertIn("ming3-tts", quick_validation.PROBES)
+        self.assertIn("ming3-audio", quick_validation.PROBES)
 
     def test_every_test_case_class_is_registered(self):
         """Discovery is by a `TestCase` base in the source, so a class it misses is dead coverage.

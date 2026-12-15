@@ -407,11 +407,15 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('<details id="measurements">', html)
         for name in ("enable-asr", "enable-llm", "enable-tts", "measurements"):
             self.assertIn(name, ids)
-        self.assertIn("html:is([data-view=settings],[data-view=language]) .chat", html)
-        self.assertIn("embed === 'language' ? 'language'", html)
-        self.assertLess(html.index('id="language-settings"'), html.index("</aside>"))
+        self.assertIn("html[data-view=settings] .chat", html)
+        self.assertIn("html:not([data-view=practice]) #language-settings", html)
+        self.assertGreater(html.index('id="language-settings"'), html.index("</aside>"))
         self.assertGreater(html.index('id="measurements"'), html.index("</aside>"))
         self.assertGreater(html.index('id="comparison"'), html.index("</aside>"))
+        self.assertIn("video-choice", ids)
+        self.assertIn("video-prompt", ids)
+        image_backend = html.split('id="image-backend"', 1)[1].split("</select>", 1)[0]
+        self.assertNotIn("comfyui-video", image_backend)
 
     def test_silence_before_send_is_a_bounded_session_option(self):
         from scripts.launchers.asr.shared.streaming import live

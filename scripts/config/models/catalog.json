@@ -182,18 +182,6 @@
     {
       "category": "tts-multilingual",
       "group": "audiocpp",
-      "label": "audiocpp/ming3-tts-0.5b-q8_0",
-      "filename": "ming-3.0-tts-0.5b-q8_0.gguf",
-      "url": "https://huggingface.co/audio-cpp/Ming-3.0-TTS-0.5B-GGUF/resolve/2eb8d37c7f10672e69c8aa33091baa04c461b66c/ming-3.0-tts-0.5b-q8_0.gguf",
-      "in_use": false,
-      "notes": "Staged candidate: requires ming3_tts support; standalone offline GGUF. See config/audiocpp/MODELS.md.",
-      "sha256": "fcf2aa25e8e9cf2065a936e506581735c64d6255fb7869f09fbb61a2dde09aa1",
-      "source_page": null,
-      "speech_class": "fast-multilingual"
-    },
-    {
-      "category": "tts-multilingual",
-      "group": "audiocpp",
       "label": "audiocpp/fish-drama3-q2",
       "filename": "drama-3-backbone-8bit-experts-Q2_K.gguf",
       "url": "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/drama-3-backbone-8bit-experts-Q2_K.gguf",
@@ -423,6 +411,18 @@
       "notes": "Trial exception to the Unsloth-only rule, at user request 2026-12-12. Swift fine-tune of Qwen4-35B-A3B in ISTA GSQ-RCO IQ3_S allocation (3.50 bpw mixed precision; Strata offers this build on HIP). Shard 1 only: it reuses the shared Q8_0 PLE table (the UD-IQ4_XS shard 2 entry) instead of the bundled 40.96 GB BF16 n-gram shard, in llama.cpp via --ple or a shard-2 symlink and in Strata via --ple-gguf.",
       "sha256": "b1e11fac9c155611f1815ef5e7c1e5fc375a7864184326e544e711fa6b310de3",
       "source_page": null
+    },
+    {
+      "category": "tts-multilingual",
+      "group": "audiocpp",
+      "label": "audiocpp/ming3-audio-tiny-q4_k",
+      "filename": "ming-3.0-audio-tiny-q4_k.gguf",
+      "url": "https://huggingface.co/audio-cpp/Ming-3.0-Audio-Tiny-GGUF/resolve/f7ada3dbe5b7808a8a8a31266d26a6743b1d2512/ming-3.0-audio-tiny-q4_k.gguf",
+      "in_use": false,
+      "notes": "Heavier Ming 3.0 audio checkpoint: requires ming3_audio support and produces Complete WAV only. Optional session setting ming3_audio.disk_experts stages experts through a GPU cache; not Drama 3 CPU expert-layer execution. See config/audiocpp/MODELS.md.",
+      "sha256": "bcb01252e011736a7167637a9e0fb379bf81145004aa0be0b9a3c3fd402d75bf",
+      "source_page": null,
+      "speech_class": "fast-multilingual"
     }
   ]
 }

@@ -11,7 +11,6 @@ from scripts.config.models import api as models
 from scripts.config.models import model_languages
 from scripts.config.shared import speech_delivery
 from scripts.launchers.audiocpp import audiocpp_catalog
-from scripts.launchers.audiocpp.audiocpp_catalog import resolve_voice_ref
 from scripts.launchers.audiocpp.audiocpp_proxy import transform
 from scripts.launchers.shared.media.text_processing import clean_speech_payload
 
@@ -25,11 +24,7 @@ def tts_id() -> str:
 
 def _native_tts_specs() -> list[dict[str, Any]]:
     specs = audio_config.read()["models"]
-    return [
-        spec
-        for spec in specs
-        if spec.get("task") == "tts" or (spec.get("task") == "clon" and spec.get("family", "").endswith("_tts"))
-    ]
+    return [spec for spec in specs if spec.get("task") in {"tts", "clon"}]
 
 
 def _catalog_model(native_spec: dict[str, Any]):
@@ -53,7 +48,7 @@ def tts_models() -> list[dict[str, Any]]:
     labels = {
         speech_cfg.AudiocppModel.BREEZE_TTS.value: "Breeze TTS 2: voices",
         speech_cfg.AudiocppModel.BREEZE_DESIGN.value: "Breeze TTS 2: voice design",
-        speech_cfg.AudiocppModel.MING3_TTS.value: "Ming 3.0 TTS 0.5B",
+        speech_cfg.AudiocppModel.MING3_AUDIO.value: "Ming 3.0 Audio Tiny",
         speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value: "Drama 3: heavy/offloaded",
         speech_cfg.AudiocppModel.SUPERTONIC_3.value: "Supertonic 3: 31 languages, preset voices",
         speech_cfg.AudiocppModel.KOKORO_MULTILINGUAL.value: "Kokoro: multilingual bundle",
@@ -86,8 +81,6 @@ def tts_models() -> list[dict[str, Any]]:
 
         if spec is not None:
             row.update(audiocpp_catalog.voice_data(spec["id"], spec))
-        if row.get("family") == "ming3_tts" and not resolve_voice_ref(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value):
-            row.update(available=False, reason="Prepare a reference voice for Ming cloning first")
     return rows
 
 

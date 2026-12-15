@@ -59,11 +59,12 @@ Load and unload go to the service that owns the model:
 
 KoboldCpp and Strata are not managed here. Speech model choices and stage load/unload are managed from the
 Model panel above the views, against the hosted speech workspace. Model settings embeds the speech settings
-controls alone (voice, delivery, image generation, advanced TTS) without the test page diagnostics. Language
-and prompt has its own panel embedding that section alone. A configured service that is disabled for the
-all-stack launch still appears here so it can be started on demand. Single actions and start-many batches run
-one request at a time, and a second request while one runs is refused. A batch starts its services
-sequentially in request order, and one failure is reported per service without stopping the rest.
+controls alone (stage runtime and model, voice, delivery, image generation, video generation, advanced TTS)
+without the test page diagnostics. Image and video generation stay separate sections there, as they are in
+the Images and Video routes and the backend. A configured service that is disabled for the all-stack launch
+still appears here so it can be started on demand. Single actions and start-many batches run one request at
+a time, and a second request while one runs is refused. A batch starts its services sequentially in request
+order, and one failure is reported per service without stopping the rest.
 
 ## Boundaries
 
@@ -75,6 +76,6 @@ sequentially in request order, and one failure is reported per service without s
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
 - `/test/` stays the owner of speech measurements and per-turn controls. The Tests row embeds it. Model
-  choices and stage load/unload live in the Model panel instead. Model settings and Language and prompt
-  embed only their own speech settings panels.
+  choices and stage load/unload live in the Model panel instead. Model settings embeds only the speech
+  settings control panel.
 - The front end is static ES modules with no build or package manager. Root `tsconfig.json` checks it through `checkJs`.

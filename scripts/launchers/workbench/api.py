@@ -117,7 +117,6 @@ UI_ROUTES: dict[str, str] = {
     "tts_comparison": "/test/?embed=workbench#comparison",
     "llama_ui": "/?ui=llama",
     "speech_settings": "/test/?embed=settings",
-    "language_settings": "/test/?embed=language",
 }
 IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)
 VIDEO_RUN_NAME = re.compile(r"video|ltx", re.IGNORECASE)

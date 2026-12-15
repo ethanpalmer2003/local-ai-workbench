@@ -19,17 +19,18 @@
       "mode": "streaming"
     },
     {
-      "id": "audiocpp/ming3-tts-0.5b-q8_0",
-      "family": "ming3_tts",
-      "path": "{AI_ROOT}/data/huggingface/models/audiocpp/ming-3.0-tts-0.5b-q8_0.gguf",
+      "id": "audiocpp/ming3-audio-tiny-q4_k",
+      "family": "ming3_audio",
+      "path": "{AI_ROOT}/data/huggingface/models/audiocpp/ming-3.0-audio-tiny-q4_k.gguf",
       "task": "clon",
-      "mode": "streaming",
-      "default_request_options": {
-        "language": "en",
-        "template_name": "ip",
-        "voice_id": "US_James",
-        "seed": 1895
-      }
+      "mode": "offline",
+      "session_options": {
+        "ming3_audio.disk_experts": false,
+        "ming3_audio.pin_experts": false,
+        "ming3_audio.expert_cache_size": 8,
+        "ming3_audio.disk_expert_read_threads": 4
+      },
+      "default_request_options": {"language": "en", "voice_id": "US_James", "seed": 42}
     },
     {
       "id": "audiocpp/supertonic-3-q8_0",

@@ -15,7 +15,7 @@ BACKEND_CALLS: dict[str, int] = {
     "practice-qwen": 2,
     "gemma": 6,
     "images": 1,
-    "ming3-tts": 1,
+    "ming3-audio": 1,
 }
 
 LAUNCHER_CALLS: dict[str, int] = {"sdcpp": 1, "audiocpp": 1, "llamacpp": 1, "kobold": 1}

@@ -2,10 +2,6 @@
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(globalThis.location?.search || '');
 const practiceView = document.documentElement?.dataset.view === 'practice';
-if (practiceView) {
-    const languageSettings = $('language-settings'), conversation = $('conversation-history');
-    if (languageSettings && conversation?.parentElement) conversation.parentElement.insertBefore(languageSettings, conversation);
-}
 // Workbench-served pages leave model choices and load/unload to the workbench Model panel.
 const lifecycleManaged = document.documentElement?.dataset.hosted === 'true' || document.documentElement?.dataset.embedded === 'true';
 const testMode = query.get('mode');
@@ -32,7 +28,34 @@ function savePreferences() {
         models: {asr: resolvedAsr()?.id, llm: $('llm-model').value, tts: $('tts-model').value, testTts: $('tts-model').value}};
     try { globalThis.localStorage?.setItem(preferencesKey, JSON.stringify(preferences)); } catch (_) {}
 }
-let capabilities, serviceReady = false, llmModel;
+let capabilities, serviceReady = false, llmModel, stageInfo = {};
+function fixedDisplay(id, text) {
+    const element = $(id);
+    if (!element) return;
+    element.textContent = text || 'Not set';
+    element.title = text || '';
+}
+function renderStageInfo() {
+    const selected = modelCatalog?.selected || {};
+    const asr = modelCatalog?.asr?.find(row => row.id === selected.asr);
+    if (asr) {
+        fixedDisplay('asr-runtime', asr.framework);
+        fixedDisplay('asr-model-display', asr.label);
+    }
+    const llm = modelCatalog?.llm?.find(row => row.id === selected.llm);
+    if (llm) fixedDisplay('llm-model-display', llm.label);
+    const ttsId = $('tts-model')?.value || selected.tts;
+    const tts = modelCatalog?.tts?.find(row => row.id === ttsId);
+    if (tts) {
+        fixedDisplay('tts-runtime', 'AudioCpp');
+        fixedDisplay('tts-model-display', tts.label);
+    }
+    for (const stage of ['image', 'video']) {
+        if (!stageInfo[stage]) continue;
+        fixedDisplay(`${stage}-runtime`, stageInfo[stage].runtime);
+        fixedDisplay(`${stage}-model-display`, stageInfo[stage].model);
+    }
+}
 let pendingTtsDefault = null;
 $('enable-asr').checked = !llmOnly && !noStages && (practiceView || asrOnly);
 $('enable-llm').checked = !asrOnly && !noStages && (practiceView || llmOnly);
@@ -201,6 +224,7 @@ function renderModelChoices(catalog, verified = true) {
     $('llm-model').value = llms.some(row => row.id === saved.llm && row.available) ? saved.llm : modelCatalog.selected.llm || '';
     $('llm-model').disabled = !verified || !llms.length;
     for (const id of ['asr-framework', 'asr-model', 'tts-model']) $(id).disabled = !verified;
+    renderStageInfo();
     showPendingModels();
     if (modelCatalog.error) $('model-status').textContent = `Previous setup restored: ${modelCatalog.error}`;
 }
@@ -685,7 +709,9 @@ async function refreshPracticeStatus() {
     llmModel = value.llm_model;
     speechClient.policy = value.delivery || null;
     if (value.delivery) renderDelivery(value.delivery);
-    $('llm-runtime').textContent = value.chat_runtime === 'none' ? 'No chat runtime' : `${value.chat_runtime} · current model`;
+    stageInfo = value.stages || {};
+    renderStageInfo();
+    fixedDisplay('llm-runtime', value.chat_runtime === 'none' ? 'No chat runtime' : value.chat_runtime || 'llama.cpp');
     chatAvailable = value.chat_runtime !== 'none'; $('enable-llm').disabled = !chatAvailable;
     if (!chatAvailable) $('enable-llm').checked = false;
     serviceReady = value.ready; automatic = value.automatic_turns; capabilities = value.languages;
@@ -767,7 +793,7 @@ refreshPracticeStatus().then(loadModelChoices).catch(error => {
     //   filled with placeholder labels
     for (const id of ['asr-choice', 'llm-choice']) if ($(id)) $(id).hidden = true;
     $('record').disabled = true; $('upload').disabled = true; $('upload-turns').disabled = true;
-    $('llm-runtime').textContent = 'Open practice launcher for ASR/chat';
+    fixedDisplay('llm-runtime', 'Open practice launcher for ASR/chat');
     languageProfiles = {auto: {locale: 'auto', label: 'Detect automatically'}};
     $('language').replaceChildren(new Option('Model default', 'auto')); $('language').value = 'auto';
     buttonLabel($('speak'), 'Speak text');

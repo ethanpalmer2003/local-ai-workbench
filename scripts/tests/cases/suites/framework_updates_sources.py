@@ -701,7 +701,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 prefix = "build/windows-vulkan-release/bin/"
                 output.writestr(prefix + "audiocpp_server.exe", b"server")
                 output.writestr(prefix + "ggml-vulkan.dll", b"backend")
-                output.writestr(prefix + "model_specs/ming3_tts.json", b"{}")
+                output.writestr(prefix + "model_specs/ming3_audio.json", b"{}")
             response = http_response(archive.getvalue())
             target = root / "frameworks/audiocpp/vulkan"
             with (
@@ -716,5 +716,5 @@ class FrameworkUpdateSources(unittest.TestCase):
                 )
             self.assertTrue((target / "audiocpp_server.exe").is_file())
             self.assertTrue((target / "ggml-vulkan.dll").is_file())
-            self.assertTrue((target / "model_specs/ming3_tts.json").is_file())
+            self.assertTrue((target / "model_specs/ming3_audio.json").is_file())
             self.assertFalse((target / "build").exists())

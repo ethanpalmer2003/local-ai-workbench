@@ -17,7 +17,6 @@
     <button id="remove-token" type="button" title="Clear the saved workbench token from this browser">Remove token</button>
     <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings-panel">Model</button>
     <button id="speech-settings-toggle" type="button" aria-expanded="false" aria-controls="speech-settings-panel">Model settings</button>
-    <button id="language-settings-toggle" type="button" aria-expanded="false" aria-controls="language-settings-panel">Language and prompt</button>
     <button id="refresh" type="button">Refresh</button>
   </div>
 </header>
@@ -31,10 +30,6 @@
 <aside id="speech-settings-panel" aria-label="Model settings" aria-hidden="true">
   <div class="panel-head"><h2>Model settings</h2><button type="button" id="speech-settings-close">Close</button></div>
   <div id="speech-settings-body"></div>
-</aside>
-<aside id="language-settings-panel" aria-label="Language and prompt" aria-hidden="true">
-  <div class="panel-head"><h2>Language and prompt</h2><button type="button" id="language-settings-close">Close</button></div>
-  <div id="language-settings-body"></div>
 </aside>
 <main id="view" aria-live="polite"></main>
 <script type="module" src="app.js"></script>

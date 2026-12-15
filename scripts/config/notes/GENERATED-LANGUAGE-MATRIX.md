@@ -15,7 +15,7 @@ open question, and no per-language measurement exists.
 | Gemma 4 E4B audio | asr |  |  |  |  |  | unknown | declared |
 | Kokoro v1.0 / 82M | tts | yes | yes | yes | yes |  | 8 | declared |
 | Breeze TTS 2 clone/design | tts | yes |  |  |  |  | 2 | declared |
-| Ming 3.0 TTS 0.5B | tts | yes | yes | yes | yes | yes | 7 | declared |
+| Ming 3.0 Audio Tiny | asr+tts | yes |  |  |  |  | 2 | declared |
 | Fish Audio Drama 3 | tts | yes | yes | yes | yes | yes | 83 | declared |
 | Supertonic 3 | tts | yes | yes | yes | yes | yes | 31 | declared |
 | Cohere Transcribe 2.0 | asr | yes | yes | yes | yes | yes | 14 | declared |

@@ -22,10 +22,13 @@ const context = vm.createContext({document, console, URL, SpeechTools: undefined
     if (payload.backend === 'comfyui-video')
       return {ok: true, status: 200, async json() { return {video: {b64: 'QUJD', filename: 'clip.mp4'}}; },
         async text() { return ''; }};
+    if (payload.backend === 'comfyui-image')
+      return {ok: true, status: 200, async json() { return {image: {b64: 'QUJD', filename: 'pic.png'}}; },
+        async text() { return ''; }};
     return {ok: true, status: 200, async json() { return {data: [{b64_json: 'QUJD'}]}; },
       async text() { return ''; }};
   }});
-for (const name of ['speech_tools.js', 'image_generation.js'])
+for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser', name), 'utf8'), context);
 
 (async () => {
@@ -43,12 +46,22 @@ for (const name of ['speech_tools.js', 'image_generation.js'])
   assert.match(document.getElementById('image-result-status').textContent, /Generated/);
   assert.equal(panelClosed, true, 'a generated image closes the settings panel so the result is visible');
   assert.equal(document.getElementById('image-generate').disabled, false);
-  document.getElementById('image-backend').value = 'comfyui-video';
-  document.getElementById('image-seconds').value = '5';
+  document.getElementById('image-backend').value = 'comfyui-image';
+  document.getElementById('image-seed').value = '7';
   await document.getElementById('image-generate').onclick();
   assert.equal(requests[1].url, '/workspace/generate');
-  assert.deepEqual(requests[1].payload, {backend: 'comfyui-video', prompt: 'a lighthouse at dawn', resolution: 832, seconds: 5});
-  assert.equal(document.getElementById('generation-video').src, 'data:video/mp4;base64,QUJD');
-  assert.equal(document.getElementById('generation-video').hidden, false);
-  assert.equal(document.getElementById('image-result').hidden, true);
+  assert.deepEqual(requests[1].payload, {backend: 'comfyui-image', prompt: 'a lighthouse at dawn', width: 832, steps: 20, seed: 7});
+  assert.equal(document.getElementById('image-result').src, 'data:image/png;base64,QUJD');
+  document.getElementById('video-prompt').value = 'waves at dawn';
+  document.getElementById('video-resolution').value = '832';
+  document.getElementById('video-seconds').value = '5';
+  document.getElementById('video-fps').value = '24';
+  document.getElementById('video-result-figure').hidden = true;
+  await document.getElementById('video-generate').onclick();
+  assert.equal(requests[2].url, '/workspace/generate');
+  assert.deepEqual(requests[2].payload, {backend: 'comfyui-video', prompt: 'waves at dawn', resolution: 832, seconds: 5, fps: 24});
+  assert.equal(document.getElementById('video-result').src, 'data:video/mp4;base64,QUJD');
+  assert.equal(document.getElementById('video-result-figure').hidden, false);
+  assert.match(document.getElementById('video-result-status').textContent, /Generated/);
+  assert.equal(document.getElementById('video-generate').disabled, false);
 })();

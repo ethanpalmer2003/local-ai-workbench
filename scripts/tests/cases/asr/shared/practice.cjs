@@ -36,6 +36,7 @@ for (const id of ['enable-asr', 'enable-llm', 'measurements', 'measurement-rows'
 Object.assign(elements, {'enable-tts': elements.speak, 'speak': elements.send, 'capture-stop': elements.stop, 'practice-audio': elements.audio, 'box': elements.transcript});
 for (const id of ['load-active-models', 'unload-all']) elements[id] = {};
 for (const id of ['learning-level', 'auto-send', 'assistant-practice-toggle', 'assistant-mode-help', 'interim-transcript', 'save-conversation', 'lifecycle-note', 'lifecycle-log', 'residency-asr', 'residency-llm', 'residency-tts', 'correction-mode', 'practice-prompt']) elements[id] = {value: '', textContent: '', hidden: false, dataset: {}};
+for (const id of ['asr-runtime', 'asr-model-display', 'llm-runtime', 'llm-model-display', 'tts-runtime', 'tts-model-display', 'image-runtime', 'image-model-display', 'video-runtime', 'video-model-display']) elements[id] = {value: '', textContent: '', title: '', hidden: false, dataset: {}};
 elements['asr-silence'] = {value: '700', textContent: '', hidden: false, dataset: {}};
 elements['asr-silence-value'] = {value: '', textContent: '700 ms', hidden: false, dataset: {}};
 for (const id of ['load-asr', 'load-llm', 'load-tts']) elements[id] = {textContent: '', hidden: true, disabled: false};
@@ -72,7 +73,8 @@ const context = vm.createContext({
         }
         else if (url === '/workspace/lifecycle') value = {log: 'fixture.jsonl', stages: {
             asr: {state: 'unloaded'}, llm: {state: 'unloaded'}, tts: {state: 'unloaded'}}, events: []};
-        else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', languages: {
+        else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
+            image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}}, languages: {
             asr: {model: 'ASR', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
             tts: {model: 'Kokoro', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
             multilingual: {
@@ -207,6 +209,14 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.match(elements['tts-languages'].textContent, /Supertonic 3/);
     assert.match(elements['llm-languages'].textContent, /Gemma 4 E4B/);
     assert.match(elements['llm-languages'].textContent, /35\+/);
+    assert.equal(elements['asr-runtime'].textContent, 'AudioCpp');
+    assert.equal(elements['asr-model-display'].textContent, 'Nemotron');
+    assert.equal(elements['llm-runtime'].textContent, 'test');
+    assert.equal(elements['llm-model-display'].textContent, 'Gemma');
+    assert.equal(elements['tts-runtime'].textContent, 'AudioCpp');
+    assert.equal(elements['tts-model-display'].textContent, practiceOnly ? 'Kokoro' : 'Compact');
+    assert.equal(elements['image-model-display'].textContent, 'nova3d-q4');
+    assert.equal(elements['video-model-display'].textContent, 'ltx-2.5');
     assert.equal(elements.language.options.length, 2);
     await elements.record.onclick(); assert.ok(stopped);
     assert.ok(requests.some(([url]) => url === '/asr/live/token/stop'));

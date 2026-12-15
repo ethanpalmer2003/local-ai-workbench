@@ -8,9 +8,8 @@
   // Shared document and chat controller; the route selects presentation before first paint.
   const embed = new URLSearchParams(location.search).get('embed');
   document.documentElement.dataset.view = /^\/practice\/?$/.test(location.pathname) ? 'practice'
-    : embed === 'language' ? 'language'
     : embed === 'settings' ? 'settings' : 'test';
-  document.documentElement.dataset.embedded = embed === 'settings' || embed === 'language' ? 'true' : 'false';
+  document.documentElement.dataset.embedded = embed === 'settings' ? 'true' : 'false';
   document.documentElement.dataset.hosted = embed === 'workbench' ? 'true' : 'false';
 </script>
 <style>
@@ -61,7 +60,10 @@
   #workspace-options .toggle { min-width:10rem; }
   #workspace-options legend .toggle { min-width:0; height:auto; min-height:0; padding:2px 10px; font-size:12px; line-height:18px; }
   #workspace-options legend .lifecycle-toggle { min-width:0; height:auto; min-height:0; padding:2px 10px; font-size:12px; line-height:18px; }
-  .framework-display { color:var(--dim); width:11rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .framework-display { display:flex; align-items:center; color:var(--dim); background:rgba(169,182,199,.08); border-color:#303b49; width:11rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }
+  .fixed-fields { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+  .fixed-fields label { flex:0 1 auto; min-width:0; }
+  .fixed-fields .framework-display { width:auto; max-width:22rem; }
   .pipeline select { min-width:0; text-overflow:ellipsis; }
   input::placeholder,textarea::placeholder { color:var(--dim); opacity:.65; }
   button { min-height:40px; padding:8px 14px; border:1px solid var(--line); border-radius:7px; background:transparent; cursor:pointer; }
@@ -161,21 +163,17 @@
   html[data-view=practice] #settings-toggle,
   html[data-view=practice] #settings-panel,
   html[data-view=practice] #settings-backdrop { display:none!important; }
-  /* Workbench Model settings and Language and prompt show one settings panel without chat or diagnostics. */
-  html:is([data-view=settings],[data-view=language]) body { background:var(--panel); }
-  html:is([data-view=settings],[data-view=language]) .page-head,
-  html:is([data-view=settings],[data-view=language]) #settings-toggle,
-  html:is([data-view=settings],[data-view=language]) #settings-backdrop,
-  html:is([data-view=settings],[data-view=language]) .chat,
-  html:is([data-view=settings],[data-view=language]) .workspace > .test-only { display:none!important; }
-  html:is([data-view=settings],[data-view=language]) .workspace { padding:0; }
-  html:is([data-view=settings],[data-view=language]) #settings-panel { position:static; width:auto; padding:0; border:0; background:transparent; overflow:visible; transform:none; visibility:visible; }
-  html:is([data-view=settings],[data-view=language]) #settings-panel > .panel-head { display:none; }
-  html[data-view=settings] #language-settings { display:none!important; }
-  html[data-view=language] #workspace-options > :not(#language-settings),
-  html[data-view=language] #settings-panel > #settings { display:none!important; }
-  html[data-view=language] #language-settings { margin:0; padding:0; border:0; }
-  html[data-view=language] #language-settings > summary { display:none; }
+  /* Workbench Model settings shows one settings panel without chat or diagnostics in one panel color. */
+  html[data-view=settings] body { background:var(--panel); }
+  html[data-view=settings] .page-head,
+  html[data-view=settings] #settings-toggle,
+  html[data-view=settings] #settings-backdrop,
+  html[data-view=settings] .chat,
+  html[data-view=settings] .workspace > .test-only { display:none!important; }
+  html[data-view=settings] .workspace { padding:0; }
+  html[data-view=settings] #settings-panel { position:static; width:auto; padding:0; border:0; background:transparent; overflow:visible; transform:none; visibility:visible; }
+  html[data-view=settings] #settings-panel > .panel-head { display:none; }
+  html:not([data-view=practice]) #language-settings { display:none!important; }
   .direct-tts-only { display:flex!important; }
   @media(max-width:620px) { .workspace { padding:16px; } }
 </style>
@@ -195,51 +193,60 @@
   <div id="model-settings" class="pipeline">
     <fieldset id="asr-choice"><legend>ASR <button type="button" class="toggle test-only" id="enable-asr" aria-pressed="true">Recognize speech</button><button type="button" class="lifecycle-toggle" id="load-asr" hidden>Load</button><span id="residency-asr" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading ASR...</span></legend>
       <label class="model-option" hidden>Model<select id="asr-model" disabled></select></label>
-      <label class="model-option" hidden>Runtime<select id="asr-framework" disabled></select></label><label class="model-option test-only">Delivery<select id="delivery-asr" disabled><option value="auto">Auto</option></select></label>
+      <label class="model-option" hidden>Runtime<select id="asr-framework" disabled></select></label>
+      <div class="fixed-fields">
+        <label>Runtime<div id="asr-runtime" class="framework-display" aria-disabled="true">AudioCpp</div></label>
+        <label>Model<div id="asr-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
+      </div>
+      <label class="model-option test-only">Delivery<select id="delivery-asr" disabled><option value="auto">Auto</option></select></label>
       <button type="button" class="toggle" id="auto-send" aria-pressed="true">Send recognized turns automatically</button>
       <label class="asr-silence">Silence before send <input id="asr-silence" type="range" min="200" max="1500" step="50" value="700"> <output id="asr-silence-value">700 ms</output></label></fieldset>
-    <fieldset id="llm-choice"><legend>LLM <button type="button" class="toggle test-only" id="enable-llm" aria-pressed="true">Generate a reply</button><button type="button" class="lifecycle-toggle" id="load-llm" hidden>Load</button><span id="residency-llm" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading LLM...</span></legend>
-      <label class="model-option" hidden>Model<select id="llm-model" disabled></select></label>
-      <label class="model-option test-only">Runtime<div id="llm-runtime" class="framework-display">llama.cpp</div></label>
-<label class="model-option test-only">Delivery<select id="delivery-llm" disabled><option value="auto">Auto</option></select></label></fieldset>
     <fieldset id="tts-choice"><legend>TTS <button type="button" class="toggle test-only" id="enable-tts" aria-pressed="true">Speak output</button><button type="button" class="lifecycle-toggle" id="load-tts" hidden>Load</button><span id="residency-tts" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading TTS...</span></legend>
       <label class="model-option" hidden>Model<select id="tts-model" disabled></select></label>
-      <label class="model-option test-only">Runtime<div class="framework-display">AudioCpp</div></label><label class="model-option practice-only">Conversation delivery<select id="delivery-tts" disabled><option value="auto">Auto</option></select></label>
+      <div class="fixed-fields">
+        <label>Runtime<div id="tts-runtime" class="framework-display" aria-disabled="true">AudioCpp</div></label>
+        <label>Model<div id="tts-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
+      </div>
+      <label class="model-option practice-only">Conversation delivery<select id="delivery-tts" disabled><option value="auto">Auto</option></select></label>
       <label>Voice<select id="voice"></select></label>
       <label>Speech start<select id="speech-start"><option value="sentence">As sentences arrive</option><option value="full_reply">After the full reply</option></select></label>
       <label>Instruction<input id="instr" type="text"></label>
       <label>Guidance scale<input id="gs" type="number" inputmode="decimal" min="0" step="0.05" placeholder="Proxy default"></label>
       <label class="test-only direct-tts-only">Direct TTS delivery<select id="mode"><option value="" selected>Launcher default</option><option value="stream">Stream while generating</option><option value="buffered">Complete WAV after generation</option></select></label>
       </fieldset>
+    <fieldset id="llm-choice"><legend>LLM <button type="button" class="toggle test-only" id="enable-llm" aria-pressed="true">Generate a reply</button><button type="button" class="lifecycle-toggle" id="load-llm" hidden>Load</button><span id="residency-llm" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading LLM...</span></legend>
+      <label class="model-option" hidden>Model<select id="llm-model" disabled></select></label>
+      <div class="fixed-fields">
+        <label>Runtime<div id="llm-runtime" class="framework-display" aria-disabled="true">llama.cpp</div></label>
+        <label>Model<div id="llm-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
+      </div>
+      <label class="model-option test-only">Delivery<select id="delivery-llm" disabled><option value="auto">Auto</option></select></label></fieldset>
     <fieldset id="image-choice" class="test-only"><legend>Image <button type="button" class="lifecycle-toggle" id="load-image" hidden>Load</button><span id="residency-image" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading image...</span></legend>
-      <label class="model-option">Runtime<div class="framework-display">sd.cpp</div></label>
-      <label>Backend<select id="image-backend"><option value="sdcpp">sd.cpp image</option><option value="comfyui-image">ComfyUI image (Nova3D)</option><option value="comfyui-video">ComfyUI video (LTX)</option></select></label>
+      <div class="fixed-fields">
+        <label>Runtime<div id="image-runtime" class="framework-display" aria-disabled="true">sd.cpp</div></label>
+        <label>Model<div id="image-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
+      </div>
+      <label>Backend<select id="image-backend"><option value="sdcpp">sd.cpp image</option><option value="comfyui-image">ComfyUI image (Nova3D)</option></select></label>
       <label>Prompt<textarea id="image-prompt" rows="3" placeholder="Describe the image"></textarea></label>
       <label>Width<input id="image-width" type="number" min="64" step="64" placeholder="Server default"></label>
       <label>Height<input id="image-height" type="number" min="64" step="64" placeholder="Server default"></label>
       <label>Steps<input id="image-steps" type="number" min="1" placeholder="Server default"></label>
       <label>Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Server default"></label>
       <label>Seed<input id="image-seed" type="number" min="0" placeholder="Server default"></label>
-      <label>Duration (s)<input id="image-seconds" type="number" min="1" step="0.5" placeholder="Workflow default"></label>
-      <label>FPS<input id="image-fps" type="number" min="1" placeholder="Workflow default"></label>
       <button type="button" id="image-generate">Generate image</button></fieldset>
+    <fieldset id="video-choice" class="test-only"><legend>Video <button type="button" class="lifecycle-toggle" id="load-video" hidden>Load</button><span id="residency-video" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading video...</span></legend>
+      <div class="fixed-fields">
+        <label>Runtime<div id="video-runtime" class="framework-display" aria-disabled="true">ComfyUI</div></label>
+        <label>Model<div id="video-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
+      </div>
+      <label>Prompt<textarea id="video-prompt" rows="3" placeholder="Describe the video"></textarea></label>
+      <label>Resolution<input id="video-resolution" type="number" min="64" step="64" placeholder="Workflow default"></label>
+      <label>Duration (s)<input id="video-seconds" type="number" min="1" step="0.5" placeholder="Workflow default"></label>
+      <label>FPS<input id="video-fps" type="number" min="1" placeholder="Workflow default"></label>
+      <button type="button" id="video-generate">Generate video</button></fieldset>
   </div>
   <p id="lifecycle-note" class="hint test-only"></p>
   <div class="toolbar model-option" hidden><button type="button" id="load-active-models" disabled>Load all active</button><button type="button" id="unload-all" disabled>Unload all</button><span id="model-status" class="hint">Loading model choices...</span></div>
-  <details id="language-settings" open>
-    <summary>Language and prompt</summary>
-    <div class="language-controls">
-      <div class="practice-mode">
-        <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
-        <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
-      </div>
-      <label>Speech language<select id="language" disabled></select></label>
-      <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
-      <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
-      <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="6" readonly></textarea></label>
-    </div>
-    <details><summary>Supported languages</summary><p id="asr-languages"></p><p id="tts-languages"></p><p id="llm-languages"></p><p id="language-notes"></p></details>
-  </details>
   <p id="interim-transcript" class="hint" aria-live="polite"></p>
   </div>
   <details id="settings" class="test-only" open>
@@ -293,6 +300,20 @@
   </aside>
   <main class="chat">
   <p id="status" role="status" aria-live="polite"></p>
+  <details id="language-settings" open>
+    <summary>Language and prompt</summary>
+    <div class="language-controls">
+      <div class="practice-mode">
+        <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
+        <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
+      </div>
+      <label>Speech language<select id="language" disabled></select></label>
+      <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+      <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
+      <label class="prompt-preview">Practice prompt<textarea id="practice-prompt" rows="6" readonly></textarea></label>
+    </div>
+    <details><summary>Supported languages</summary><p id="asr-languages"></p><p id="tts-languages"></p><p id="llm-languages"></p><p id="language-notes"></p></details>
+  </details>
   <section id="conversation-history" aria-label="Conversation"><h2 id="conversation-title">Conversation</h2><div id="history" role="log" aria-live="polite"></div></section>
   <audio id="practice-audio" controls hidden></audio>
   <form id="form">
@@ -312,7 +333,8 @@
       </div>
     </div>
   </form>
-  <figure id="image-result-figure" class="test-only" hidden><img id="image-result" alt="Generated image"><video id="generation-video" controls hidden></video><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
+  <figure id="image-result-figure" class="test-only" hidden><img id="image-result" alt="Generated image"><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
+  <figure id="video-result-figure" class="test-only" hidden><video id="video-result" controls></video><figcaption id="video-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
   </main>
   <div class="test-only">
   <details id="measurements"><summary>Measurements</summary><p class="hint">Server times split startup, model loading and requests. Browser times include network; ASR includes capture/VAD.</p>
@@ -804,6 +826,7 @@
 <script src="/practice.js"></script>
 <script src="/launchers/shared/browser/workspace_lifecycle.js"></script>
 <script src="/launchers/shared/browser/image_generation.js"></script>
+<script src="/launchers/shared/browser/video_generation.js"></script>
 </body>
 </html>
 

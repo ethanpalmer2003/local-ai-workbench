@@ -243,10 +243,7 @@ export function init() {
   body = document.getElementById('settings-body');
   backdrop = document.getElementById('settings-backdrop');
   toggle = document.getElementById('settings-toggle');
-  for (const [id, routeKey] of [
-    ['speech-settings', 'speech_settings'],
-    ['language-settings', 'language_settings'],
-  ]) {
+  for (const [id, routeKey] of [['speech-settings', 'speech_settings']]) {
     const embed = {
       panel: document.getElementById(`${id}-panel`),
       body: document.getElementById(`${id}-body`),

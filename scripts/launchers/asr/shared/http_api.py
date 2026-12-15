@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 
+from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr import selector
@@ -72,6 +73,10 @@ def static_get(
             "automatic_turns": False,
             "delivery": delivery_plan,
             "workspace_pid": os.getpid() if on_demand else None,
+            "stages": {
+                "image": {"runtime": "sd.cpp", "model": base_cfg.SDCPP_SERVICE.model},
+                "video": {"runtime": "ComfyUI", "model": profile_cfg.default_video_model()},
+            },
             "languages": {},
         }
         if engine is not None:

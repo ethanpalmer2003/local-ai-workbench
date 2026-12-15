@@ -44,7 +44,7 @@ Voice ids come from the local overlay (`scripts/config/local_overlay.py`). The r
   A VoiceId keeps the old `.value` call sites working now that the enum is gone.
 
 Which selectable TTS models a live arm actually exercises: the AudioCpp launcher arm speaks with
-  Breeze, the practice arms and the Gemma probe speak with Supertonic, and the `ming3-tts` backend
+  Breeze, the practice arms and the Gemma probe speak with Supertonic, and the `ming3-audio` backend
   probe speaks with Ming. Every other selectable model is listed as untested, so a selection screen
   can separate them. Adding a live arm means adding its model here in the same change.
 
@@ -292,7 +292,7 @@ class SharedSupertonicStartupRequestSettings:
 
 SUPERTONIC_TTS = SharedSupertonicStartupRequestSettings()
 
-TTS_FAMILY_DEFAULT_VOICE = {"kokoro_tts": KOKORO_TTS.voice, "supertonic": SUPERTONIC_TTS.voice, "ming3_tts": "US_James"}
+TTS_FAMILY_DEFAULT_VOICE = {"kokoro_tts": KOKORO_TTS.voice, "supertonic": SUPERTONIC_TTS.voice}
 
 
 @dataclass(frozen=True)
@@ -400,7 +400,7 @@ def _sampler_defaults() -> dict[str, dict[str, float]]:
 MODEL_SAMPLER_DEFAULTS: dict[str, dict[str, float]] = _sampler_defaults()
 
 
-AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {model_cfg.ModelId.AUDIOCPP_MING3_TTS_0_5B_Q8_0.value: 20.0}
+AUDIOCPP_MODEL_REFERENCE_LIMITS: dict[str, float] = {}
 
 
 class AudiocppModel(str, Enum):
@@ -409,7 +409,7 @@ class AudiocppModel(str, Enum):
     FISH_DRAMA3_Q2 = model_cfg.ModelId.AUDIOCPP_FISH_DRAMA3_Q2.value
     BREEZE_TTS = model_cfg.ModelId.AUDIOCPP_BREEZE_TTS_2_Q4_0.value
     BREEZE_DESIGN = "audiocpp/breeze-tts-2-q4_0-design"
-    MING3_TTS = model_cfg.ModelId.AUDIOCPP_MING3_TTS_0_5B_Q8_0.value
+    MING3_AUDIO = model_cfg.ModelId.AUDIOCPP_MING3_AUDIO_TINY_Q4_K.value
     SUPERTONIC_3 = SUPERTONIC_MODEL
     KOKORO_MULTILINGUAL = KOKORO_MODEL
 
@@ -451,7 +451,7 @@ AUDIOCPP_SERVICE = AudiocppStartupRequestServiceSettings(
 AUDIOCPP_PROXY_ACCEPTED_MODELS = tuple(model.value for model in AudiocppModel)
 
 LIVE_TESTED_TTS_MODELS = frozenset(
-    {AudiocppModel.BREEZE_TTS.value, AudiocppModel.MING3_TTS.value, AudiocppModel.SUPERTONIC_3.value}
+    {AudiocppModel.BREEZE_TTS.value, AudiocppModel.MING3_AUDIO.value, AudiocppModel.SUPERTONIC_3.value}
 )
 AUDIOCPP_PROXY_CLONE_VOICES: tuple[str, ...] = local_overlay.voice_ids()
 
@@ -477,8 +477,11 @@ AUDIOCPP_PROXY_MODEL_PRESETS = {
     AudiocppModel.BREEZE_DESIGN: AudiocppProxyRequestModelPreset(
         request_options={"text_chunk_mode": "tag_aware"}, playback_buffer_ms=2000
     ),
-    AudiocppModel.MING3_TTS: AudiocppProxyRequestModelPreset(
-        pcm_sample_rate=44100, playback_buffer_ms=1000, instruction_option="instruct"
+    AudiocppModel.MING3_AUDIO: AudiocppProxyRequestModelPreset(
+        pcm_sample_rate=44100,
+        playback_note="Complete WAV only; streaming is unavailable for this model.",
+        streaming_supported=False,
+        instruction_option=None,
     ),
     AudiocppModel.SUPERTONIC_3: AudiocppProxyRequestModelPreset(pcm_sample_rate=44100, playback_buffer_ms=1000),
     AudiocppModel.KOKORO_MULTILINGUAL: AudiocppProxyRequestModelPreset(pcm_sample_rate=24000, playback_buffer_ms=1000),

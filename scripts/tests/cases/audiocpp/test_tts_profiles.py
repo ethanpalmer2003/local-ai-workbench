@@ -15,33 +15,37 @@ from scripts.tests.shared.paths import CasePaths
 class TtsProfiles(unittest.TestCase):
     @requires_model_check
     def test_ming_is_installed_for_the_page(self):
-        model = speech_cfg.AudiocppModel.MING3_TTS.value
+        model = speech_cfg.AudiocppModel.MING3_AUDIO.value
         rows = [row for row in audiocpp_catalog.configured_models() if row["id"] == model]
         if not any(row["installed"] for row in rows):
-            self.skipTest("Ming TTS weights are not installed in this checkout")
+            self.skipTest("Ming Audio Tiny weights are not installed in this checkout")
         self.assertTrue(rows)
 
     @requires_model_check
-    def test_ming_preserves_its_request(self):
-        model = speech_cfg.AudiocppModel.MING3_TTS.value
+    def test_heavier_ming_is_offline_and_rejects_explicit_streaming(self):
+        model = speech_cfg.AudiocppModel.MING3_AUDIO.value
         defaults = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
-        self.assertEqual(defaults["instruction_option"], "instruct")
-        streaming = defaults["streaming"]
-        assert isinstance(streaming, dict)
-        self.assertEqual(streaming["pcm_sample_rate"], 44100)
+        self.assertFalse(defaults["streaming_supported"])
+        self.assertFalse(defaults["streaming_enabled"])
+        self.assertIsNone(defaults["instruction_option"])
         with patch.object(audiocpp_catalog, "resolve_voice_ref", return_value=("voice.wav", "Hello")):
-            payload = audiocpp_proxy.transform({"model": model, "input": "Good morning.", "stream": False})
+            payload = audiocpp_proxy.transform({"model": model, "input": "Good morning."})
         assert payload is not None
         self.assertEqual(payload["model"], model)
         options = payload["options"]
         assert isinstance(options, dict)
-        self.assertEqual(options["seed"], 1895)
+        self.assertEqual(options["seed"], 42)
+        self.assertEqual(options["voice_id"], "US_James")
         self.assertNotIn("instruction", options)
+        with self.assertRaisesRegex(ValueError, "Complete WAV"):
+            audiocpp_proxy._apply_stream_defaults({"model": model, "stream": True})
+        with self.assertRaisesRegex(ValueError, "Complete WAV"):
+            audiocpp_proxy._apply_stream_defaults({"model": model, "stream_format": "sse"})
 
     def test_ming_stream_log_uses_44100_hz(self):
         stats = {"audio_bytes": 88200, "ttfb": 0.2, "total": 2, "disconnected": 0}
         with patch("builtins.print") as output:
-            tts_proxy._log_stream_stats("test", "1", stats, speech_cfg.AudiocppModel.MING3_TTS.value)
+            tts_proxy._log_stream_stats("test", "1", stats, speech_cfg.AudiocppModel.MING3_AUDIO.value)
         self.assertIn("dur=1s", output.call_args.args[0])
 
     def test_an_unreadable_wav_reports_no_duration_instead_of_failing_the_reply(self):
@@ -55,6 +59,8 @@ class TtsProfiles(unittest.TestCase):
             "/test/comparison.js",
             "/launchers/audiocpp/pcm_audio.js",
             "/launchers/shared/browser/pcm_audio.js",
+            "/launchers/shared/browser/image_generation.js",
+            "/launchers/shared/browser/video_generation.js",
             "/launchers/shared/browser/speech_tools.js",
         ):
             self.assertIsNotNone(tts_proxy.test_asset(path))
@@ -82,9 +88,9 @@ class TtsProfiles(unittest.TestCase):
                     self.assertEqual(model["path"], str(profile.model))
 
     def test_ming_uses_its_own_seed_language_and_voice_template(self):
-        profile = compare.PROFILES["ming3-tts"]
-        self.assertEqual(profile.seed, 1895)
-        self.assertEqual(profile.options, {"language": "en", "template_name": "ip", "voice_id": "US_James"})
+        profile = compare.PROFILES["ming3-audio"]
+        self.assertEqual((profile.family, profile.seed), ("ming3_audio", 42))
+        self.assertEqual(profile.options, {"language": "en", "voice_id": "US_James"})
 
     def test_a_voice_reference_comes_from_the_directory_named_for_it(self):
         with CasePaths(__file__).temporary_directory() as folder:
