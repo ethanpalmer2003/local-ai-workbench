@@ -133,6 +133,7 @@
   audio { display:block; width:100%; margin-top:10px; } pre { font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
   html[data-embedded=true] .workspace header { display:none; }
   html[data-embedded=true] .workspace { padding:16px; }
+  html[data-hosted=true] body, html[data-embedded=true] body { min-height:0; }
   /* Workbench tabs reach settings from the header Speech settings button, not from inside the frame. */
   html[data-hosted=true] #settings-toggle, html[data-hosted=true] #settings-panel, html[data-hosted=true] #settings-backdrop { display:none!important; }
   /* Residency state and lifecycle notes live in Model settings on workbench-served pages. */
