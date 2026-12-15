@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { el } from './components.js';
+import { el, modelText } from './components.js';
 
 let panel, body, backdrop, toggle;
 let speechPanel, speechBody, speechToggle, speechFrame;
@@ -68,10 +68,6 @@ function option(row, selectedId) {
   return choice;
 }
 
-function modelText(name, framework) {
-  return name ? `${name} (${framework})` : framework;
-}
-
 function formValue(id) {
   const element = document.getElementById(id);
   return element instanceof HTMLInputElement || element instanceof HTMLSelectElement ? element.value : undefined;
@@ -80,12 +76,13 @@ function formValue(id) {
 async function load() {
   body.replaceChildren(el('p', { class: 'muted', text: 'Loading...' }));
   try {
-    const [catalog, lifecycle, services] = await Promise.all([
+    const [catalog, lifecycle, services, ui] = await Promise.all([
       api.speechModels(),
       api.speechLifecycle(),
       api.services(),
+      api.ui(),
     ]);
-    renderSettings(catalog, lifecycle, services);
+    renderSettings(catalog, lifecycle, services, ui);
   } catch (error) {
     showError(error);
   }
@@ -95,8 +92,8 @@ function stageState(lifecycle, stage) {
   return lifecycle.stages?.[stage]?.state || 'unknown';
 }
 
-function strataState(services) {
-  const row = (services || []).find((service) => service.id === 'strata');
+function serviceState(services, serviceId) {
+  const row = (services || []).find((service) => service.id === serviceId);
   if (!row) return 'unknown';
   return row.ready ? 'ready' : row.listening ? 'listening' : 'down';
 }
@@ -111,18 +108,6 @@ async function stageAction(stage, action) {
   await load();
 }
 
-const COMBINATIONS = [
-  'language_llm_tts_asr',
-  'llm_tts_asr',
-  'llm_tts',
-  'llm_tts_image',
-  'llm_image',
-  'llm_tts_on_demand_image',
-  'llm_on_demand_tts',
-  'llm_on_demand_image',
-  'video',
-];
-
 async function combinationAction(name) {
   try {
     await api.speechCombination(name);
@@ -133,9 +118,9 @@ async function combinationAction(name) {
   await load();
 }
 
-async function serviceAction(action) {
+async function serviceAction(serviceId, action) {
   try {
-    await api.action('strata', action);
+    await api.action(serviceId, action);
   } catch (error) {
     showError(error);
     return;
@@ -160,40 +145,37 @@ function loadButtons(stage, loadLabel = 'Load', unloadLabel = 'Unload') {
   ];
 }
 
-function renderSettings(catalog, lifecycle, services) {
+function renderSettings(catalog, lifecycle, services, ui) {
   const selected = catalog.selected || {};
-  const models = lifecycle.models || {};
   const sections = [];
+  const selectStages = [];
 
-  for (const kind of ['asr', 'tts', 'llm']) {
-    const rows = catalog[kind];
-    if (!rows?.length) continue;
-    const select = el('select', { id: `wb-${kind}-model` });
-    for (const row of rows) select.append(option(row, selected[kind]));
-    sections.push(
-      stageSection({
-        title: kind.toUpperCase(),
-        state: stageState(lifecycle, kind),
-        control: el('label', { text: 'Model' }, select),
-        buttons: loadButtons(kind),
-      }),
-    );
+  for (const stage of ui.stages) {
+    if (stage.control === 'select') {
+      const rows = catalog[stage.id];
+      if (!rows?.length) continue;
+      const select = el('select', { id: `wb-${stage.id}-model` });
+      for (const row of rows) select.append(option(row, selected[stage.id]));
+      sections.push(
+        stageSection({
+          title: stage.title,
+          state: stageState(lifecycle, stage.id),
+          control: el('label', { text: 'Model' }, select),
+          buttons: loadButtons(stage.id),
+        }),
+      );
+      selectStages.push(stage.id);
+    } else {
+      sections.push(
+        stageSection({
+          title: stage.title,
+          state: stageState(lifecycle, stage.id),
+          control: el('p', { class: 'muted', text: modelText(stage.model, stage.framework) }),
+          buttons: loadButtons(stage.id),
+        }),
+      );
+    }
   }
-
-  sections.push(
-    stageSection({
-      title: 'Image',
-      state: stageState(lifecycle, 'image'),
-      control: el('p', { class: 'muted', text: modelText(models.image, 'sd.cpp') }),
-      buttons: loadButtons('image'),
-    }),
-    stageSection({
-      title: 'Video',
-      state: stageState(lifecycle, 'video'),
-      control: el('p', { class: 'muted', text: modelText(models.video, 'ComfyUI') }),
-      buttons: loadButtons('video'),
-    }),
-  );
 
   const apply = el('button', {
     type: 'button',
@@ -202,11 +184,10 @@ function renderSettings(catalog, lifecycle, services) {
     onclick: async () => {
       apply.disabled = true;
       try {
-        await api.speechSelect({
-          asr: formValue('wb-asr-model'),
-          tts: formValue('wb-tts-model'),
-          llm: formValue('wb-llm-model'),
-        });
+        const choices = Object.fromEntries(
+          selectStages.map((stageId) => [stageId, formValue(`wb-${stageId}-model`)]),
+        );
+        await api.speechSelect(choices);
         await load();
       } catch (error) {
         showError(error);
@@ -217,12 +198,20 @@ function renderSettings(catalog, lifecycle, services) {
   });
 
   const coding = stageSection({
-    title: 'Coding LLM',
-    state: strataState(services),
-    control: el('p', { class: 'muted', text: modelText(lifecycle.coding_model, 'Strata') }),
+    title: ui.coding.title,
+    state: serviceState(services, ui.coding.service_id),
+    control: el('p', { class: 'muted', text: modelText(ui.coding.model, ui.coding.framework) }),
     buttons: [
-      el('button', { type: 'button', text: 'Start', onclick: () => void serviceAction('start') }),
-      el('button', { type: 'button', text: 'Stop', onclick: () => void serviceAction('stop') }),
+      el('button', {
+        type: 'button',
+        text: 'Start',
+        onclick: () => void serviceAction(ui.coding.service_id, 'start'),
+      }),
+      el('button', {
+        type: 'button',
+        text: 'Stop',
+        onclick: () => void serviceAction(ui.coding.service_id, 'stop'),
+      }),
     ],
   });
 
@@ -232,7 +221,7 @@ function renderSettings(catalog, lifecycle, services) {
     control: el(
       'div',
       { class: 'stage-buttons' },
-      ...COMBINATIONS.map((name) =>
+      ...ui.combinations.map((name) =>
         el('button', { type: 'button', text: name, onclick: () => void combinationAction(name) }),
       ),
     ),

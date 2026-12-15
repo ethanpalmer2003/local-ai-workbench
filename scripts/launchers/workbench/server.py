@@ -139,6 +139,7 @@ API_ROUTES: dict[str, Callable[[], object]] = {
     "/api/actions": actions.snapshot,
     "/api/runs": api.recent_runs,
     "/api/logs": api.log_rows,
+    "/api/ui": api.ui_metadata,
     "/api/speech-models": actions.practice_catalog,
     "/api/speech-lifecycle": actions.practice_lifecycle,
 }

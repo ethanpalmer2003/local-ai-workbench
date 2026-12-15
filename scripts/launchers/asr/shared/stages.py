@@ -16,6 +16,18 @@ from scripts.config.launcher_profiles import (
 
 STAGES = ("asr", "tts", "llm", "image", "video")
 
+COMBINATIONS = (
+    "language_llm_tts_asr",
+    "llm_tts_asr",
+    "llm_tts",
+    "llm_tts_image",
+    "llm_image",
+    "llm_tts_on_demand_image",
+    "llm_on_demand_tts",
+    "llm_on_demand_image",
+    "video",
+)
+
 _TOKENS = {"asr": "asr", "tts": "tts", "llm": "llm", "image": "image", "video": "video"}
 
 _MULTILINGUAL_PICKS = {

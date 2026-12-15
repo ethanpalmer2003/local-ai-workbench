@@ -1,22 +1,22 @@
 import { api } from '../api.js';
-import { badge, card, el, failure, serviceTone, table, timeAgo } from '../components.js';
+import { badge, card, commandList, el, failure, modelText, serviceTone, table, timeAgo } from '../components.js';
 
 export async function render(container) {
   try {
-    const [services, runs] = await Promise.all([api.services(), api.runs()]);
-    const image = services.find((service) => service.id === 'sdcpp');
-    const videoRun = (run) => /video|ltx/i.test(`${run.area} ${run.name}`);
-    const imageRuns = runs.filter((run) => /sdcpp|comfyui/i.test(`${run.area} ${run.name}`) && !videoRun(run));
+    const [services, runs, ui] = await Promise.all([api.services(), api.runs(), api.ui()]);
+    const stage = ui.stages.find((item) => item.id === 'image');
+    const image = services.find((service) => service.id === stage.service_id);
+    const imageRuns = runs.filter((run) => run.views.includes('images'));
     container.replaceChildren(
       card(
-        'sd.cpp',
+        modelText(stage.model, stage.framework),
         image
           ? table(
               ['Service', 'Port', 'State', 'PID'],
               [[image.label, String(image.port), badge(image.ready ? 'ready' : 'down', serviceTone(image)), image.pid ?? '-']],
             )
-          : el('p', { class: 'muted', text: 'sd.cpp is not configured.' }),
-        el('div', { class: 'grid' }, ...['bat/browser/launch_sdcpp.bat', 'bat/browser/comfyui/launch_comfyui.bat'].map((command) => el('code', { class: 'command', text: command }))),
+          : el('p', { class: 'muted', text: `${modelText(stage.model, stage.framework)} is not configured.` }),
+        commandList(ui.commands.images),
       ),
       card(
         'Recent image evidence',

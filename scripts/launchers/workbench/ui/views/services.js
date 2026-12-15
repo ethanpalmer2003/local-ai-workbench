@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, card, el, empty, failure, serviceTone, table } from '../components.js';
+import { badge, card, commandList, el, failure, serviceTone, table } from '../components.js';
 
 function controls(service, state, run) {
   if (!state) return el('span', { class: 'muted', text: 'external launcher' });
@@ -32,16 +32,9 @@ function launchHint(service) {
     : el('span', { class: 'muted', text: 'Start here' });
 }
 
-const GATEWAY_LINKS = {
-  koboldcpp: ['Kobold Lite', '/gateway/koboldcpp/'],
-  practice: ['Speech practice', '/practice'],
-  sdcpp: ['sd.cpp API', '/gateway/sdcpp/v1/models'],
-  llamacpp: ['llama.cpp models', '/gateway/llamacpp/v1/models'],
-};
-
-function gatewayCell(service) {
-  const link = GATEWAY_LINKS[service.id];
-  return link ? el('a', { href: link[1], text: link[0] }) : el('span', { class: 'muted', text: '-' });
+function gatewayCell(service, links) {
+  const link = links[service.id];
+  return link ? el('a', { href: link.href, text: link.label }) : el('span', { class: 'muted', text: '-' });
 }
 
 export async function render(container) {
@@ -103,7 +96,7 @@ export async function render(container) {
   startSelected.addEventListener('click', () => void runStartMany());
 
   const load = async () => {
-    const [services, states] = await Promise.all([api.services(), api.actions()]);
+    const [services, states, ui] = await Promise.all([api.services(), api.actions(), api.ui()]);
     const byId = new Map(states.map((state) => [state.id, state]));
     for (const id of [...selected]) {
       const service = services.find((candidate) => candidate.id === id);
@@ -146,14 +139,15 @@ export async function render(container) {
           String(service.port),
           service.internal_port === null ? '-' : String(service.internal_port),
           launchHint(service),
-          gatewayCell(service),
+          gatewayCell(service, ui.gateway_links),
         ]),
       ),
     );
+    return ui;
   };
 
   try {
-    await load();
+    const ui = await load();
     container.replaceChildren(
       card(
         'Live state',
@@ -164,17 +158,7 @@ export async function render(container) {
         'Configuration',
         configHost,
       ),
-      card(
-        'Not managed here',
-        empty('KoboldCpp and Strata start from their own launchers.'),
-        el(
-          'div',
-          { class: 'grid' },
-          ...['bat/browser/launch_kobold.bat', 'bat/browser/launch_sdcpp.bat'].map(
-            (command) => el('code', { class: 'command', text: command }),
-          ),
-        ),
-      ),
+      card('Not managed here', el('p', { class: 'muted', text: 'Start these from their own launchers:' }), commandList(ui.commands.services)),
     );
   } catch (error) {
     container.replaceChildren(failure(error));

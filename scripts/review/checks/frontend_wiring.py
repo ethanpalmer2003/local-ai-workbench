@@ -1,4 +1,4 @@
-"""Check front-end wiring: HTML/JS asset paths, DOM ids and launcher settings keys.
+"""Check front-end wiring: HTML/JS asset paths, DOM ids, launcher settings keys and workbench data.
 
 Static and literal-only: paths composed of `__dirname` (or a base variable derived from it)
 plus string literals, and loop variables bound to a literal array, are resolved and must exist.
@@ -6,16 +6,24 @@ Computed or templated paths are skipped rather than guessed.
 
 Each entry pairs a launcher that injects `window.<object>` with the scripts that read it and
 the test fixture that must stand in for it. Add a row per injected settings object.
+
+The workbench UI fetches backend-owned combinations, model labels, service ids, commands and
+gateway links from `/api/ui`. Copying those literals into UI source or rendering view tabs in
+HTML fails the check.
 """
 
 import ast
 import os
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.models import api as model_cfg
+from scripts.launchers.asr.shared import stages
 from scripts.launchers.audiocpp import audiocpp_catalog
+from scripts.launchers.workbench import api as workbench_api
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.file_sets import files_under
 from scripts.shared.section_output import emit_findings
@@ -34,7 +42,7 @@ EXCLUDED = {
     "data",
     "trash",
 }
-SUFFIXES = (".js", ".cjs", ".html")
+SUFFIXES = frozenset({".js", ".cjs", ".html"})
 
 SCRIPT_ATTR = re.compile(r"<(?:script|link)\b[^>]*?\b(?:src|href)\s*=\s*[\"']([^\"']+)[\"']", re.I)
 INLINE_SCRIPT = re.compile(r"<script>([\s\S]*?)</script>", re.I)
@@ -58,6 +66,9 @@ SETTINGS_CONTRACTS = (
         "scripts/tests/cases/koboldcpp/kobold_streaming.cjs",
     ),
 )
+WORKBENCH_UI = project_cfg.SCRIPTS_DIR / "launchers" / "workbench" / "ui"
+API_PATH = re.compile(r"""["'`]/(?:api|gateway)/""")
+DATA_VIEW_ATTR = re.compile(r"\bdata-view\s*=")
 
 
 def _relative(path: Path) -> str:
@@ -241,8 +252,73 @@ def settings_issues() -> list[str]:
     return issues
 
 
+def _add_values(owners: dict[str, str], values: Iterable[str], label: str) -> None:
+    for value in values:
+        owners[value] = label
+
+
+def _add_fields(owners: dict[str, str], mapping: dict[str, object], fields: tuple[str, ...], label: str) -> None:
+    for field in fields:
+        value = mapping.get(field)
+        if isinstance(value, str):
+            owners[value] = label
+
+
+def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
+    owners: dict[str, str] = {}
+    stage_rows = metadata.get("stages")
+    if isinstance(stage_rows, list):
+        for row in stage_rows:
+            if isinstance(row, dict):
+                _add_fields(owners, row, ("model", "framework"), "workbench /api/ui metadata")
+    coding = metadata.get("coding")
+    if isinstance(coding, dict):
+        _add_fields(owners, coding, ("model", "framework"), "workbench /api/ui metadata")
+    return owners
+
+
+def backend_owned_literals() -> dict[str, str]:
+    """Backend-owned data values the workbench UI must fetch over the API instead of copying."""
+    owners: dict[str, str] = {}
+    _add_values(owners, (item for item in stages.COMBINATIONS if item != "video"), "stages.COMBINATIONS")
+    owners.update(_metadata_literals(workbench_api.ui_metadata()))
+    for commands in workbench_api.VIEW_COMMANDS.values():
+        _add_values(owners, commands, "workbench view commands")
+    _add_values(owners, workbench_api.SERVICE_BATS.values(), "workbench service commands")
+    for service_id, endpoint in workbench_api.SERVICE_ENDPOINTS.items():
+        _add_values(owners, (endpoint.label, service_id), f"service endpoint {service_id}")
+    for link in workbench_api.GATEWAY_LINKS.values():
+        _add_values(owners, (link["label"], link["href"]), "workbench gateway links")
+    _add_values(owners, (model.label for model in model_cfg.MODELS), "model catalog")
+    return owners
+
+
+def literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
+    """Backend-owned literals, raw API paths and HTML view tabs copied into workbench UI files."""
+    found: list[str] = []
+    for path in paths:
+        relative = _relative(path)
+        for number, line in enumerate(_read(path).splitlines(), start=1):
+            for token, owner in owners.items():
+                if token in line:
+                    found.append(
+                        f"{relative}:{number}: hardcoded backend value {token!r} ({owner}); fetch it from the API"
+                    )
+            if path.name != "api.js" and API_PATH.search(line):
+                found.append(f"{relative}:{number}: API path outside api.js")
+            if path.name == "index.html" and DATA_VIEW_ATTR.search(line):
+                found.append(f"{relative}:{number}: view tabs are rendered from app.js")
+    return found
+
+
+def workbench_data_issues() -> list[str]:
+    """Workbench UI data comes from the backend API, not repeated literals."""
+    files = [path for path in frontend_files() if path.is_relative_to(WORKBENCH_UI)]
+    return literal_issues(files, backend_owned_literals())
+
+
 def main() -> int:
-    issues = path_issues() + dom_id_issues() + settings_issues()
+    issues = path_issues() + dom_id_issues() + settings_issues() + workbench_data_issues()
     emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")

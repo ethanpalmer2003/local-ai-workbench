@@ -8,7 +8,7 @@ same entries.
 | Family | Use |
 | --- | --- |
 | `supertonic` | Practice default. 31 languages, preset voices `M1`-`M5`/`F1`-`F5`, no cloning, streaming. One self-contained GGUF. |
-| `breeze_tts` | Voice cloning plus instruction-driven design. Streaming. |
+| `breeze_tts` | Two selectable rows: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction. Streaming. |
 | `ming3_tts`, `ming3_audio` | Named voices such as `US_James`. The heavier checkpoint is Complete WAV only. |
 | `fish_drama3` | Heavy, CPU-expert offload. Streaming. Selectable and untested: no arm runs it. |
 | `kokoro_tts` | One multilingual package kept selectable and untested. The compact, Q4 and `.pth` conversions are dropped. |

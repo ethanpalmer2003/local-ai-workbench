@@ -44,7 +44,7 @@ const cache = new Map();
 
 function ttlFor(path) {
   if (path.startsWith('/api/log-tail')) return 0;
-  if (path.startsWith('/api/models')) return 300000;
+  if (path === '/api/ui' || path.startsWith('/api/models')) return 300000;
   if (path.startsWith('/api/services') || path.startsWith('/api/actions') || path === '/api/status') return 15000;
   return 30000;
 }
@@ -102,6 +102,7 @@ function postJson(path, payload) {
 
 export const api = {
   health: () => getJson('/api/health'),
+  ui: () => getJson('/api/ui'),
   status: (options) => getJson('/api/status', options),
   models: () => getJson('/api/models'),
   services: () => getJson('/api/services'),

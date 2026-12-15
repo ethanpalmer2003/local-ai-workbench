@@ -7,6 +7,7 @@ button (via launch_all) is the way in because there is no dedicated batch for th
 import json
 import os
 import platform
+import re
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -15,11 +16,13 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
+from scripts.launchers.asr.shared import stages
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
@@ -93,6 +96,25 @@ SERVICE_BATS: dict[str, str] = {
     "strata": "bat/launch_strata_pi_agent.bat",
 }
 
+COMFYUI_LABEL = "ComfyUI"
+COMFYUI_BAT = "bat/browser/comfyui/launch_comfyui.bat"
+BENCHMARK_BATS = ("bat/benchmarks/benchmark_framework_compare.bat", "bat/benchmarks/benchmark_coding_agent.bat")
+VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
+    "services": (SERVICE_BATS["koboldcpp"], SERVICE_BATS["sdcpp"]),
+    "images": (SERVICE_BATS["sdcpp"], COMFYUI_BAT),
+    "video": (COMFYUI_BAT, SERVICE_BATS["sdcpp"]),
+    "benchmarks": BENCHMARK_BATS,
+}
+STAGE_TITLES = {"asr": "ASR", "tts": "TTS", "llm": "LLM", "image": "Image", "video": "Video"}
+SELECT_STAGES = frozenset({"asr", "tts", "llm"})
+GATEWAY_LINKS: dict[str, dict[str, str]] = {
+    "koboldcpp": {"label": "Kobold Lite", "href": "/gateway/koboldcpp/"},
+    "sdcpp": {"label": "sd.cpp API", "href": "/gateway/sdcpp/v1/models"},
+    "llamacpp": {"label": "llama.cpp models", "href": "/gateway/llamacpp/v1/models"},
+}
+IMAGE_RUN_NAME = re.compile(r"sdcpp|comfyui", re.IGNORECASE)
+VIDEO_RUN_NAME = re.compile(r"video|ltx", re.IGNORECASE)
+
 
 class RunRow(TypedDict):
     area: str
@@ -103,6 +125,7 @@ class RunRow(TypedDict):
     outcome: str
     modified: float
     report: str
+    views: list[str]
 
 
 class LogRow(TypedDict):
@@ -281,6 +304,14 @@ def _report_status(payload: dict[str, object], report: Path) -> str:
     return sorted(states)[0]
 
 
+def _run_views(area: str, name: str) -> list[str]:
+    """Which workbench media views own one run, from the backend's single classification."""
+    text = f"{area} {name}"
+    if not IMAGE_RUN_NAME.search(text):
+        return []
+    return ["video"] if VIDEO_RUN_NAME.search(text) else ["images"]
+
+
 def _run_row(path: Path, root: Path) -> RunRow | None:
     try:
         relative = path.relative_to(root)
@@ -295,15 +326,18 @@ def _run_row(path: Path, root: Path) -> RunRow | None:
             payload = decoded if isinstance(decoded, dict) else {}
         except (OSError, ValueError):
             payload = {}
+    area = "/".join(relative.parts[:2])
+    name = str(payload.get("name") or relative.as_posix())
     return {
-        "area": "/".join(relative.parts[:2]),
+        "area": area,
         "case": relative.parts[0] if relative.parts else root.name,
         "run_id": path.name,
-        "name": str(payload.get("name") or relative.as_posix()),
+        "name": name,
         "status": _report_status(payload, report),
         "outcome": str(payload.get("outcome") or path.parent.name),
         "modified": modified,
         "report": report.relative_to(project_cfg.BASE_DIR).as_posix() if report.is_file() else "",
+        "views": _run_views(area, name),
     }
 
 
@@ -439,6 +473,36 @@ def log_tail(relative: str, lines: int = 200) -> str:
         stream.seek(max(size - MAX_TAIL_BYTES, 0))
         raw = stream.read()
     return "\n".join(raw.decode("utf-8", errors="replace").splitlines()[-max(lines, 1) :])
+
+
+def ui_metadata() -> dict[str, object]:
+    """Backend-owned workbench labels, stage models, combinations and launch commands."""
+    stage_rows: list[dict[str, object]] = []
+    for stage in stages.STAGES:
+        row: dict[str, object] = {
+            "id": stage,
+            "title": STAGE_TITLES[stage],
+            "control": "select" if stage in SELECT_STAGES else "model",
+        }
+        if stage == "image":
+            endpoint = SERVICE_ENDPOINTS["sdcpp"]
+            row.update(model=base_cfg.SDCPP_SERVICE.model, framework=endpoint.label, service_id="sdcpp")
+        elif stage == "video":
+            row.update(model=profile_cfg.default_video_model(), framework=COMFYUI_LABEL)
+        stage_rows.append(row)
+    strata = SERVICE_ENDPOINTS["strata"]
+    return {
+        "stages": stage_rows,
+        "coding": {
+            "title": "Coding LLM",
+            "model": coding_clients.DEFAULT_CODING_AGENT_MODEL,
+            "framework": strata.label,
+            "service_id": "strata",
+        },
+        "combinations": list(stages.COMBINATIONS),
+        "commands": {view: list(commands) for view, commands in VIEW_COMMANDS.items()},
+        "gateway_links": {stage: dict(link) for stage, link in GATEWAY_LINKS.items()},
+    }
 
 
 def status() -> dict[str, object]:

@@ -1,23 +1,13 @@
 import { api } from '../api.js';
-import { card, el, failure, table, timeAgo } from '../components.js';
+import { card, commandList, el, failure, modelText, table, timeAgo } from '../components.js';
 
 export async function render(container) {
   try {
-    const runs = await api.runs();
-    const videoRuns = runs.filter(
-      (run) => /comfyui|sdcpp/i.test(`${run.area} ${run.name}`) && /video|ltx/i.test(`${run.area} ${run.name}`),
-    );
+    const [runs, ui] = await Promise.all([api.runs(), api.ui()]);
+    const stage = ui.stages.find((item) => item.id === 'video');
+    const videoRuns = runs.filter((run) => run.views.includes('video'));
     container.replaceChildren(
-      card(
-        'ComfyUI',
-        el(
-          'div',
-          { class: 'grid' },
-          ...['bat/browser/comfyui/launch_comfyui.bat', 'bat/browser/launch_sdcpp.bat'].map((command) =>
-            el('code', { class: 'command', text: command }),
-          ),
-        ),
-      ),
+      card(modelText(stage.model, stage.framework), commandList(ui.commands.video)),
       card(
         'Recent video evidence',
         videoRuns.length

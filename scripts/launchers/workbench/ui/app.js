@@ -9,17 +9,55 @@ import * as services from './views/services.js';
 import * as video from './views/video.js';
 import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 
-/** @type {Record<string, { render: (container: HTMLElement) => unknown }>} */
-const views = { overview, models, services, images, video, benchmarks, logs, langpractice: langPractice, speechtest: speechTest, ttstest: ttsTest, llamaui: llamaUi };
-const tabs = [...document.querySelectorAll('#tabs button, #testtabs button')];
+/** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement) => unknown }[]} */
+const VIEWS = [
+  { id: 'overview', label: 'Overview', group: 'main', render: overview.render },
+  { id: 'models', label: 'Models', group: 'main', render: models.render },
+  { id: 'services', label: 'Services', group: 'main', render: services.render },
+  { id: 'images', label: 'Images', group: 'main', render: images.render },
+  { id: 'video', label: 'Video', group: 'main', render: video.render },
+  { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },
+  { id: 'logs', label: 'Logs', group: 'main', render: logs.render },
+  { id: 'langpractice', label: 'Language practice', group: 'tests', render: langPractice.render },
+  { id: 'speechtest', label: 'Speech test', group: 'tests', render: speechTest.render },
+  { id: 'ttstest', label: 'TTS comparison', group: 'tests', render: ttsTest.render },
+  { id: 'llamaui', label: 'Llama UI', group: 'tests', render: llamaUi.render },
+];
+const viewsById = new Map(VIEWS.map((view) => [view.id, view]));
 const view = document.getElementById('view');
 const connection = document.getElementById('connection');
 const refresh = document.getElementById('refresh');
 const loadingbar = document.getElementById('loadingbar');
 
+function navButton(item) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.view = item.id;
+  button.textContent = item.label;
+  button.addEventListener('click', () => {
+    location.hash = item.id;
+  });
+  return button;
+}
+
+function buildTabs() {
+  const mainNav = document.getElementById('tabs');
+  const testNav = document.getElementById('testtabs');
+  const main = VIEWS.filter((item) => item.group === 'main');
+  const tests = VIEWS.filter((item) => item.group === 'tests');
+  mainNav.replaceChildren(...main.map(navButton));
+  const label = document.createElement('span');
+  label.className = 'muted';
+  label.textContent = 'Tests';
+  testNav.replaceChildren(label, ...tests.map(navButton));
+  return [...mainNav.children, ...testNav.querySelectorAll('button')];
+}
+
+const tabs = buildTabs();
+
 function currentView() {
   const name = location.hash.replace('#', '') || 'overview';
-  return name in views ? name : 'overview';
+  return viewsById.has(name) ? name : 'overview';
 }
 
 function selectTab(name) {
@@ -30,17 +68,15 @@ let renderSeq = 0;
 
 async function render(name = currentView()) {
   const seq = ++renderSeq;
+  const selected = viewsById.get(name) ?? viewsById.get('overview');
   selectTab(name);
   loadingbar.hidden = false;
   const loading = document.createElement('p');
   loading.className = 'muted';
   loading.textContent = 'Loading...';
   view.replaceChildren(loading);
-  // Render into a detached holder and attach only if this render is still the current one.
-  // Views fetch asynchronously, and a slow stale load must never overwrite the tab the user
-  // has since chosen. The loading bar and placeholder acknowledge the switch immediately.
   const holder = document.createElement('div');
-  await views[name].render(holder);
+  await selected.render(holder);
   if (seq !== renderSeq) return;
   view.replaceChildren(...holder.childNodes);
   loadingbar.hidden = true;
@@ -58,11 +94,6 @@ async function refreshConnection() {
   }
 }
 
-for (const tab of tabs) {
-  tab.addEventListener('click', () => {
-    location.hash = tab.getAttribute('data-view') ?? '';
-  });
-}
 refresh.addEventListener('click', () => {
   void render();
   void refreshConnection();

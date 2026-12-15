@@ -10,6 +10,7 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   Manual runtime overrides persist per model. The runtime tooltip identifies
   the registered weights. Conversions remain separate files.
 - LLM and TTS choices retain their registered model identities.
+- Breeze TTS 2 has two selectable rows over the same weights: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction.
 - Opening the page starts only the gateway. Requests start required services
   typed messages skip ASR. Load all active preloads enabled stages. Send and
   Listen apply pending choices for enabled stages first. Changes stop

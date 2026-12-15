@@ -25,16 +25,10 @@ def tts_id() -> str:
 
 def _native_tts_specs() -> list[dict[str, Any]]:
     specs = audio_config.read()["models"]
-    tts_families = {spec["family"] for spec in specs if spec.get("task") == "tts"}
     return [
         spec
         for spec in specs
-        if spec.get("task") == "tts"
-        or (
-            spec.get("task") == "clon"
-            and spec.get("family", "").endswith("_tts")
-            and spec["family"] not in tts_families
-        )
+        if spec.get("task") == "tts" or (spec.get("task") == "clon" and spec.get("family", "").endswith("_tts"))
     ]
 
 
@@ -57,11 +51,12 @@ def tts_models() -> list[dict[str, Any]]:
     language_catalog = model_languages.read_catalog()["models"]
     rows: list[dict[str, Any]] = []
     labels = {
-        "breeze_tts": "Breeze TTS 2: voice design",
-        "ming3_tts": "Ming 3.0 TTS 0.5B",
-        "fish_drama3": "Drama 3: heavy/offloaded",
-        "supertonic": "Supertonic 3: 31 languages, preset voices",
-        "kokoro_tts": "Kokoro: multilingual bundle",
+        speech_cfg.AudiocppModel.BREEZE_TTS.value: "Breeze TTS 2: voices",
+        speech_cfg.AudiocppModel.BREEZE_DESIGN.value: "Breeze TTS 2: voice design",
+        speech_cfg.AudiocppModel.MING3_TTS.value: "Ming 3.0 TTS 0.5B",
+        speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value: "Drama 3: heavy/offloaded",
+        speech_cfg.AudiocppModel.SUPERTONIC_3.value: "Supertonic 3: 31 languages, preset voices",
+        speech_cfg.AudiocppModel.KOKORO_MULTILINGUAL.value: "Kokoro: multilingual bundle",
     }
     for spec in native_specs:
         model = _catalog_model(spec)
@@ -69,25 +64,28 @@ def tts_models() -> list[dict[str, Any]]:
             continue
         rows.append(
             {
-                "id": model.label,
-                "label": labels.get(spec["family"], model.label),
+                "id": spec["id"],
+                "catalog_id": model.label,
+                "label": labels.get(spec["id"], model.label),
                 "family": spec["family"],
                 "native_id": spec["id"],
             }
         )
     for row in rows:
-        row["available"] = models.path(row["id"]).is_file()
-        row["reason"] = "" if row["available"] else "Model file is not installed"
-        row["coverage"] = "tested" if row["id"] in speech_cfg.LIVE_TESTED_TTS_MODELS else "untested"
         spec = next((item for item in native_specs if item["id"] == row.get("native_id")), None)
-        language_entry = next((entry for entry in language_catalog if row["id"] in entry["model_ids"]), None)
+        model = _catalog_model(spec) if spec is not None else None
+        row["available"] = model is not None and model.path.is_file()
+        row["reason"] = "" if row["available"] else "Model file is not installed"
+        row["coverage"] = "tested" if row["catalog_id"] in speech_cfg.LIVE_TESTED_TTS_MODELS else "untested"
+        language_entry = next((entry for entry in language_catalog if row["catalog_id"] in entry["model_ids"]), None)
         row["default_language"] = (
             language_entry.get("practice_default_language", DEFAULT_PRACTICE_LANGUAGE)
             if language_entry
             else DEFAULT_PRACTICE_LANGUAGE
         )
 
-        row.update(audiocpp_catalog.voice_data(row["id"], spec))
+        if spec is not None:
+            row.update(audiocpp_catalog.voice_data(spec["id"], spec))
         if row.get("family") == "ming3_tts" and not resolve_voice_ref(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value):
             row.update(available=False, reason="Prepare a reference voice for Ming cloning first")
     return rows
@@ -97,9 +95,9 @@ def tts_spec(key: str | None = None) -> dict[str, Any]:
     key = key or tts_id()
     for spec in _native_tts_specs():
         model = _catalog_model(spec)
-        if model is not None and model.label == key:
+        if model is not None and (spec["id"] == key or model.label == key):
             value = dict(spec)
-            value["path"] = str(models.path(key))
+            value["path"] = str(model.path)
             return value
     raise KeyError(f"Unknown AudioCpp TTS model: {key}")
 
@@ -112,8 +110,10 @@ def ordered_languages(codes: list[str]) -> list[str]:
 
 def language_profiles():
     spec = tts_spec()
+    catalog_model = _catalog_model(spec)
+    catalog_id = catalog_model.label if catalog_model is not None else tts_id()
 
-    entry = next(entry for entry in model_languages.read_catalog()["models"] if tts_id() in entry["model_ids"])
+    entry = next(entry for entry in model_languages.read_catalog()["models"] if catalog_id in entry["model_ids"])
     voice = speech_cfg.TTS_FAMILY_DEFAULT_VOICE.get(spec["family"], speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     return [
         {"code": code, "locale": code, "voice": voice, "available": True, "unavailable_reason": ""}

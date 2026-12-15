@@ -1,7 +1,10 @@
 """Front-end wiring reads the emitted settings keys from the tree, not from a truncated text block."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.review.checks import frontend_wiring
 
 
@@ -25,6 +28,37 @@ class EmittedKeyTests(unittest.TestCase):
 
     def test_unparsable_source_yields_nothing(self):
         self.assertEqual(frontend_wiring.literal_keys("html = json.dumps({"), (set(), False))
+
+    def test_backend_owned_literals_include_stage_model_values_and_combinations(self):
+        owners = frontend_wiring.backend_owned_literals()
+        self.assertIn(profile_cfg.default_video_model(), owners)
+        self.assertIn("llm_tts_image", owners)
+        self.assertIn("bat/browser/comfyui/launch_comfyui.bat", owners)
+        self.assertIn("/gateway/sdcpp/v1/models", owners)
+
+    def test_a_backend_owned_literal_in_workbench_ui_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "view.js"
+            path.write_text("const combination = 'llm_tts_image';\n", encoding="utf-8")
+            issues = frontend_wiring.literal_issues([path], {"llm_tts_image": "stages.COMBINATIONS"})
+        self.assertEqual(len(issues), 1)
+        self.assertIn("hardcoded backend value", issues[0])
+
+    def test_an_api_path_outside_api_js_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "view.js"
+            path.write_text("fetch('/api/ui');\n", encoding="utf-8")
+            issues = frontend_wiring.literal_issues([path], {})
+        self.assertEqual(len(issues), 1)
+        self.assertIn("API path outside api.js", issues[0])
+
+    def test_view_tabs_in_workbench_html_are_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "index.html"
+            path.write_text('<button data-view="overview">Overview</button>\n', encoding="utf-8")
+            issues = frontend_wiring.literal_issues([path], {})
+        self.assertEqual(len(issues), 1)
+        self.assertIn("view tabs are rendered from app.js", issues[0])
 
 
 if __name__ == "__main__":

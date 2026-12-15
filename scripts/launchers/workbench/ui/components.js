@@ -71,3 +71,15 @@ export function serviceTone(service) {
   if (service.listening) return 'warning';
   return 'neutral';
 }
+
+export function modelText(name, framework) {
+  return name ? `${name} (${framework})` : framework;
+}
+
+export function commandList(commands) {
+  return el(
+    'div',
+    { class: 'grid' },
+    ...commands.map((command) => el('code', { class: 'command', text: command })),
+  );
+}

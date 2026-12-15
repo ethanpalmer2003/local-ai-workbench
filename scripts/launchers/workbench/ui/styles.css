@@ -48,7 +48,7 @@ h3 { font-size: 15px; }
   border-bottom: 1px solid var(--line);
 }
 .topbar p { margin: 4px 0 0; }
-.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #tabs, #testtabs {
   display: flex;
   align-items: center;

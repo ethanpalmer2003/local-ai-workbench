@@ -11,6 +11,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import hardware
 from scripts.launchers.asr.shared import practice_models
+from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.launchers.koboldcpp import kobold, kobold_lite, speech
 from scripts.launchers.runtime import gpu_selection
 from scripts.tests.shared.paths import CasePaths
@@ -123,11 +124,31 @@ class SpeechProfiles(unittest.TestCase):
 
     def test_selection_separates_tested_models_from_selectable_untested_ones(self):
         rows = practice_models.tts_models()
-        tested = {row["id"] for row in rows if row["coverage"] == "tested"}
-        untested = {row["id"] for row in rows if row["coverage"] == "untested"}
+        tested = {row["catalog_id"] for row in rows if row["coverage"] == "tested"}
+        untested = {row["catalog_id"] for row in rows if row["coverage"] == "untested"}
         self.assertEqual(tested, set(speech_cfg.LIVE_TESTED_TTS_MODELS))
         self.assertEqual(untested, {profile_cfg.KOKORO_MODEL, speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value})
-        self.assertEqual(tested | untested, {row["id"] for row in rows})
+        self.assertEqual({row["catalog_id"] for row in rows}, tested | untested)
+        self.assertIn(speech_cfg.AudiocppModel.BREEZE_DESIGN.value, {row["id"] for row in rows})
+
+    def test_breeze_voices_and_voice_design_are_separate_rows(self):
+        breeze = speech_cfg.AudiocppModel.BREEZE_TTS.value
+        design = speech_cfg.AudiocppModel.BREEZE_DESIGN.value
+        catalog = [
+            {"id": breeze, "installed": True, "clone": True, "reference_seconds_limit": None},
+            {"id": design, "installed": True, "clone": False, "reference_seconds_limit": None},
+        ]
+        with patch.object(audiocpp_catalog, "configured_models", return_value=catalog):
+            rows = {row["id"]: row for row in practice_models.tts_models() if row["family"] == "breeze_tts"}
+        self.assertEqual(set(rows), {breeze, design})
+        self.assertEqual(rows[breeze]["label"], "Breeze TTS 2: voices")
+        self.assertEqual(rows[design]["label"], "Breeze TTS 2: voice design")
+        self.assertEqual(rows[breeze]["voice_mode"], "clone")
+        self.assertEqual(rows[design]["voice_mode"], "none")
+        self.assertEqual(practice_models.tts_spec(breeze)["id"], breeze)
+        self.assertEqual(practice_models.tts_spec(design)["id"], design)
+        with patch.object(practice_models, "active_tts_id", design):
+            self.assertEqual({row["code"] for row in practice_models.language_profiles()}, {"en", "zh"})
 
     def test_live_coverage_names_the_three_arms_that_speak_with_a_model(self):
         from scripts.config.models import api as models

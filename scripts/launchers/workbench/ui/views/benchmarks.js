@@ -1,9 +1,9 @@
 import { api } from '../api.js';
-import { badge, card, el, failure, table, timeAgo } from '../components.js';
+import { badge, card, commandList, el, failure, table, timeAgo } from '../components.js';
 
 export async function render(container) {
   try {
-    const runs = await api.runs();
+    const [runs, ui] = await Promise.all([api.runs(), api.ui()]);
     container.replaceChildren(
       card(
         'Benchmark and test evidence',
@@ -20,16 +20,7 @@ export async function render(container) {
             )
           : el('p', { class: 'muted', text: 'No run evidence was found.' }),
       ),
-      card(
-        'Runners',
-        el(
-          'div',
-          { class: 'grid' },
-          ...['bat/benchmarks/benchmark_framework_compare.bat', 'bat/benchmarks/benchmark_coding_agent.bat'].map(
-            (command) => el('code', { class: 'command', text: command }),
-          ),
-        ),
-      ),
+      card('Runners', commandList(ui.commands.benchmarks)),
     );
   } catch (error) {
     container.replaceChildren(failure(error));

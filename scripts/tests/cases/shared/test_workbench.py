@@ -13,6 +13,9 @@ from unittest.mock import patch
 
 import requests
 
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.workbench import actions, api, server
 
 
@@ -71,6 +74,39 @@ class WorkbenchApiTests(unittest.TestCase):
         with patch.object(api.model_cfg, "MODELS", models):
             rows = api.model_rows()
         self.assertEqual([row["id"] for row in rows], ["audiocpp/asr-one", "zeta/llm-one", "audiocpp/tts-one"])
+
+    def test_recent_runs_tag_image_and_video_views(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            root = base / "benchmarks"
+
+            def run(case: str, folder: str, name: str) -> None:
+                artifacts = root / case / "unreviewed" / folder / "artifacts"
+                artifacts.mkdir(parents=True)
+                (artifacts / "report.json").write_text(
+                    json.dumps({"name": name, "status": "completed"}), encoding="utf-8"
+                )
+
+            run("media_inputs/comfyui", "1795578000000000001", "ComfyUI LTX 2.5 video benchmark")
+            run("media_inputs/sdcpp", "1795578000000000002", "sd.cpp image screen")
+            run("shared/reports", "1795578000000000003", "model-free suite")
+            with patch.object(api, "RUN_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
+                rows = api.recent_runs()
+        views = {row["name"]: row["views"] for row in rows}
+        self.assertEqual(views["ComfyUI LTX 2.5 video benchmark"], ["video"])
+        self.assertEqual(views["sd.cpp image screen"], ["images"])
+        self.assertEqual(views["model-free suite"], [])
+
+    def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
+        ui = cast(dict[str, Any], api.ui_metadata())
+        rows = {row["id"]: row for row in ui["stages"]}
+        self.assertEqual(rows["video"]["model"], profile_cfg.default_video_model())
+        self.assertEqual(rows["video"]["framework"], "ComfyUI")
+        self.assertEqual(rows["image"]["model"], base_cfg.SDCPP_SERVICE.model)
+        self.assertEqual(rows["image"]["service_id"], "sdcpp")
+        self.assertEqual(ui["combinations"], list(speech_stages.COMBINATIONS))
+        self.assertIn("bat/browser/comfyui/launch_comfyui.bat", ui["commands"]["video"])
+        self.assertEqual(ui["gateway_links"]["sdcpp"]["href"], "/gateway/sdcpp/v1/models")
 
     def test_recent_runs_reads_the_report_status(self):
         with TemporaryDirectory() as folder:
@@ -370,16 +406,21 @@ class WorkbenchServerTests(unittest.TestCase):
             base = f"http://{lan_ip}:{httpd.server_port}"
             with patch.object(server, "_workbench_token", return_value="test-token"):
                 refused = requests.get(base + "/api/actions", timeout=2)
+                refused_ui = requests.get(base + "/api/ui", timeout=2)
                 refused_post = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
                 allowed = requests.get(base + "/api/actions", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+                allowed_ui = requests.get(base + "/api/ui", headers={"X-Workbench-Token": "test-token"}, timeout=2)
                 health = requests.get(base + "/api/health", timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
         self.assertEqual(refused.status_code, 401)
+        self.assertEqual(refused_ui.status_code, 401)
         self.assertEqual(refused_post.status_code, 401)
         self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed_ui.status_code, 200)
+        self.assertIn("combinations", allowed_ui.json())
         self.assertEqual(health.status_code, 200)
 
     def test_gateway_proxies_to_the_loopback_backend(self):
