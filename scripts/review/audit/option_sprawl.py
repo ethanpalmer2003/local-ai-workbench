@@ -91,7 +91,7 @@ def _overlay_key(node: ast.AST) -> str | None:
     return _first_string(node)
 
 
-def option_reads(relative: str, text: str) -> list[ReadSite]:
+def _option_reads(relative: str, text: str) -> list[ReadSite]:
     """Every option read in one source file, in source order."""
     try:
         tree = ast.parse(text)
@@ -135,7 +135,7 @@ def _resolved(expr: ast.expr, constants: dict[str, ast.expr], seen: set[str] | N
     return ast.unparse(expr)
 
 
-def default_sites(relative: str, text: str) -> list[DefaultSite]:
+def _default_sites(relative: str, text: str) -> list[DefaultSite]:
     """Every top-level `DEFAULT_*` assignment with a simple alias resolved."""
     try:
         tree = ast.parse(text)
@@ -158,7 +158,7 @@ def default_sites(relative: str, text: str) -> list[DefaultSite]:
     return found
 
 
-def duplicate_reads(paths: list[Path]) -> list[str]:
+def _duplicate_reads(paths: list[Path]) -> list[str]:
     """Option keys read at more than one site, as one finding per duplicated key."""
     sites: dict[tuple[str, str], list[ReadSite]] = defaultdict(list)
     for path in paths:
@@ -167,7 +167,7 @@ def duplicate_reads(paths: list[Path]) -> list[str]:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
-        for site in option_reads(relative, text):
+        for site in _option_reads(relative, text):
             sites[(site.kind, site.key)].append(site)
     found: list[str] = []
     for (kind, key), rows in sorted(sites.items()):
@@ -178,7 +178,7 @@ def duplicate_reads(paths: list[Path]) -> list[str]:
     return found
 
 
-def duplicate_defaults(paths: list[Path]) -> list[str]:
+def _duplicate_defaults(paths: list[Path]) -> list[str]:
     """Two config `DEFAULT_*` names resolving to one expression, as one finding per value."""
     sites: dict[str, list[DefaultSite]] = defaultdict(list)
     for path in paths:
@@ -187,7 +187,7 @@ def duplicate_defaults(paths: list[Path]) -> list[str]:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
-        for site in default_sites(relative, text):
+        for site in _default_sites(relative, text):
             sites[site.value].append(site)
     found: list[str] = []
     for value, rows in sorted(sites.items()):
@@ -204,18 +204,18 @@ def _production_python() -> list[Path]:
     ]
 
 
-def scan(paths: list[Path] | None = None) -> list[str]:
+def _scan(paths: list[Path] | None = None) -> list[str]:
     """Every option-sprawl finding across production Python, or the supplied paths."""
     files = _production_python() if paths is None else paths
     configs = [path for path in files if _relative(path).startswith(CONFIG_ROOT)]
-    return [*duplicate_reads(files), *duplicate_defaults(configs)]
+    return [*_duplicate_reads(files), *_duplicate_defaults(configs)]
 
 
 def main(argv: list[str] | None = None) -> int:
     """Check option ownership and defaults across the repository."""
     if argv:
         raise SystemExit("option sprawl takes no arguments")
-    issues = scan()
+    issues = _scan()
     emit_findings(issues)
     if issues:
         print(f"[FAIL] Option sprawl: {len(issues)} finding(s); keep one reader and one default per option")

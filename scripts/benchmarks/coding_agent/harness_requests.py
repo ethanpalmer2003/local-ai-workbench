@@ -20,7 +20,7 @@ from scripts.shared.http_server import QuietLog
 from scripts.shared.timing import timed
 
 
-def capture_client(
+def _capture_client(
     client: str,
     conf: llamacpp.LlamaConfig,
     endpoint: BenchmarkEndpoint,
@@ -94,7 +94,7 @@ def main() -> None:
         conf.port = server.server_port
         endpoint = BenchmarkEndpoint(args.backend, model, f"http://127.0.0.1:{server.server_port}/v1", "noop")
         for client in args.clients:
-            capture_client(client, conf, endpoint, server, bodies, output)
+            _capture_client(client, conf, endpoint, server, bodies, output)
     print(f"[OUTPUT] {output.root}")
 
 

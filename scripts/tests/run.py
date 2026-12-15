@@ -216,7 +216,7 @@ if __name__ == "__main__":
             if not consent.ask(
                 "Full model-free suite (all test classes)",
                 stage_times.high("suite"),
-                consent.environment_given(),
+                consent._environment_given(),
                 always=True,
             ):
                 print(

@@ -64,7 +64,7 @@ def _python_files(root: Path) -> Iterator[Path]:
         yield from (Path(folder) / name for name in files if name.endswith(".py"))
 
 
-def project_imports(root: Path | None = None) -> set[str]:
+def _project_imports(root: Path | None = None) -> set[str]:
     """Top-level module names imported by maintained project code."""
     root = project_cfg.SCRIPTS_DIR if root is None else root
     modules: set[str] = set()
@@ -76,7 +76,7 @@ def project_imports(root: Path | None = None) -> set[str]:
     return modules
 
 
-def installed() -> dict[str, str]:
+def _installed() -> dict[str, str]:
     """Normalized name -> version for every installed distribution."""
     return {_normalized(dist.metadata["Name"]): dist.version for dist in distributions() if dist.metadata["Name"]}
 
@@ -108,12 +108,12 @@ def _dependencies(declared: dict[str, list[str]], name: str) -> list[str]:
     return names
 
 
-def required_names() -> set[str]:
+def _required_names() -> set[str]:
     """Everything the imports and tool roots reach, transitively."""
     declared = _declared()
-    known = installed()
+    known = _installed()
     mapping = packages_distributions()
-    roots = {dist for module in project_imports() for dist in mapping.get(module, [])} | TOOL_ROOTS
+    roots = {dist for module in _project_imports() for dist in mapping.get(module, [])} | TOOL_ROOTS
     reached: set[str] = set()
     pending = [_normalized(name) for name in roots]
     while pending:
@@ -125,7 +125,7 @@ def required_names() -> set[str]:
     return reached
 
 
-def declared() -> set[str]:
+def _declared_names() -> set[str]:
     """Distribution names pyproject declares. Deptry owns whether each one is used."""
     payload = tomllib.loads((project_cfg.BASE_DIR / "pyproject.toml").read_text(encoding="utf-8"))
     groups = [payload.get("project", {}).get("dependencies", [])]
@@ -140,19 +140,19 @@ def declared() -> set[str]:
     return names
 
 
-def leftovers() -> list[tuple[str, str]]:
+def _leftovers() -> list[tuple[str, str]]:
     """(display name, version) for installed distributions nothing imports and no manifest declares."""
-    known = installed()
+    known = _installed()
     display = {}
     for dist in distributions():
         name = dist.metadata["Name"]
         if name:
             display[_normalized(name)] = name
-    reachable = required_names() | declared()
+    reachable = _required_names() | _declared_names()
     return sorted(((display[name], known[name]) for name in set(known) - reachable), key=lambda row: row[0].casefold())
 
 
-def locked() -> dict[str, str]:
+def _locked() -> dict[str, str]:
     """Normalized name -> version for every package uv.lock resolves."""
     lock = project_cfg.BASE_DIR / "uv.lock"
     if not lock.is_file():
@@ -181,14 +181,14 @@ def lock_issues() -> list[str]:
 
 def summary() -> dict[str, int]:
     return {
-        "locked": len(locked()),
-        "installed": len(installed()),
-        "leftovers": len(leftovers()),
+        "locked": len(_locked()),
+        "installed": len(_installed()),
+        "leftovers": len(_leftovers()),
         "drift": len(lock_issues()),
     }
 
 
-def uninstall(names: list[str]) -> int:
+def _uninstall(names: list[str]) -> int:
     """Remove the packages with uv. The project venv is the only thing touched."""
     uv = shutil.which("uv")
     if uv is None:
@@ -218,14 +218,14 @@ def lock_check() -> int:
 
 
 def main(remove: bool = False) -> int:
-    found = leftovers()
+    found = _leftovers()
     print(f"[INFO] {len(found)} installed package(s) that no import or manifest declares")
     if found:
         print(render_table([[name, version] for name, version in found], ("name", "version")))
     if found and not remove:
         print("\nRemove with:\n  uv pip uninstall " + " ".join(name for name, _ in found))
     if found and remove:
-        status = uninstall([name for name, _ in found])
+        status = _uninstall([name for name, _ in found])
         print(f"[{'OK' if status == 0 else 'FAIL'}] uninstall exited {status}")
     issues = lock_issues()
     print(f"\n{len(issues)} lock entry issue(s)")

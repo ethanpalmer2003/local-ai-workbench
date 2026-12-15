@@ -14,7 +14,7 @@ class SimilarityUnitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "doc.md"
             path.write_text(text, encoding="utf-8")
-            return similarity.units(path, "doc.md")
+            return similarity._units(path, "doc.md")
 
     def test_a_bullet_is_one_unit_and_a_heading_becomes_its_path(self):
         found = self._units("# Title\n\n## Section\n\n- The launcher runs without the overlay and still starts.\n")
@@ -51,21 +51,21 @@ class SimilarityFindingTests(unittest.TestCase):
         ]
 
     def test_two_matching_units_make_a_finding(self):
-        found = similarity.findings([(0.95, 0, 2), (0.93, 1, 3)], self._units())
+        found = similarity._findings([(0.95, 0, 2), (0.93, 1, 3)], self._units())
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]["matches"], 2)
 
     def test_one_short_sentence_is_not_a_finding(self):
-        self.assertEqual(similarity.findings([(0.95, 0, 2)], self._units()), [])
+        self.assertEqual(similarity._findings([(0.95, 0, 2)], self._units()), [])
 
     def test_one_long_unit_is_a_finding(self):
         units = self._units()
         units[0]["text"] = "alpha " * 30
         units[2]["text"] = "beta " * 30
-        self.assertEqual(len(similarity.findings([(0.95, 0, 2)], units)), 1)
+        self.assertEqual(len(similarity._findings([(0.95, 0, 2)], units)), 1)
 
     def test_one_pair_arriving_twice_is_still_one_matching_unit(self):
-        self.assertEqual(similarity.findings([(0.95, 0, 2), (0.95, 0, 2)], self._units()), [])
+        self.assertEqual(similarity._findings([(0.95, 0, 2), (0.95, 0, 2)], self._units()), [])
 
 
 class SimilarityNeighborTests(unittest.TestCase):
@@ -73,18 +73,18 @@ class SimilarityNeighborTests(unittest.TestCase):
         return np.tile(np.array([1.0, 0.0], dtype=np.float32), (count, 1))
 
     def test_a_pair_is_reported_once_however_many_rows_see_it(self):
-        pairs = similarity.neighbors(self._vectors(30), 0.9, top=30)
+        pairs = similarity._neighbors(self._vectors(30), 0.9, top=30)
         self.assertEqual(len(pairs), len({(left, right) for _, left, right in pairs}))
         self.assertEqual(len(pairs), 30 * 29 // 2)
 
     def test_fewer_units_than_the_neighbor_budget_still_reports(self):
-        self.assertEqual(len(similarity.neighbors(self._vectors(5), 0.9)), 5 * 4 // 2)
+        self.assertEqual(len(similarity._neighbors(self._vectors(5), 0.9)), 5 * 4 // 2)
 
     def test_a_single_unit_has_no_pairs(self):
-        self.assertEqual(similarity.neighbors(self._vectors(1), 0.9), [])
+        self.assertEqual(similarity._neighbors(self._vectors(1), 0.9), [])
 
     def test_a_unit_is_never_its_own_neighbor(self):
-        self.assertTrue(all(left != right for _, left, right in similarity.neighbors(self._vectors(4), 0.9)))
+        self.assertTrue(all(left != right for _, left, right in similarity._neighbors(self._vectors(4), 0.9)))
 
 
 class SimilarityCodeTests(unittest.TestCase):
@@ -92,7 +92,7 @@ class SimilarityCodeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "module.py"
             path.write_text(source, encoding="utf-8")
-            return similarity.functions(path, "module.py")
+            return similarity._functions(path, "module.py")
 
     def test_a_function_is_one_unit_and_a_stub_is_skipped(self):
         source = "def long_one(value):\n    total = sun = value + 1\n    return total + sun\n\ndef stub():\n    pass\n"
@@ -131,8 +131,8 @@ class SimilarityCodeTests(unittest.TestCase):
             {"doc": "a.py", "heading": "one", "text": "def one(): return 1", "kind": "function"},
             {"doc": "b.py", "heading": "two", "text": "def two(): return 1", "kind": "function"},
         ]
-        self.assertEqual(similarity.findings([(0.97, 0, 1)], units, require_two=False)[0]["best"], 0.97)
-        self.assertEqual(similarity.findings([(0.97, 0, 1)], units), [])
+        self.assertEqual(similarity._findings([(0.97, 0, 1)], units, require_two=False)[0]["best"], 0.97)
+        self.assertEqual(similarity._findings([(0.97, 0, 1)], units), [])
 
 
 class SimilaritySourceTests(unittest.TestCase):
@@ -140,10 +140,10 @@ class SimilaritySourceTests(unittest.TestCase):
         """a report that still names a deleted document no longer describes the tree."""
         previous = {"a.md": "one", "b.md": "two", "gone.md": "three"}
         current = {"a.md": "one", "b.md": "changed", "c.md": "four"}
-        self.assertEqual(similarity.changed_sources(previous, current), ["b.md", "c.md", "gone.md"])
+        self.assertEqual(similarity._changed_sources(previous, current), ["b.md", "c.md", "gone.md"])
 
     def test_an_unchanged_tree_reports_nothing(self):
-        self.assertEqual(similarity.changed_sources({"a.md": "one"}, {"a.md": "one"}), [])
+        self.assertEqual(similarity._changed_sources({"a.md": "one"}, {"a.md": "one"}), [])
 
     def test_the_embedding_server_follows_the_llamacpp_default(self):
         """one llama.cpp default across uses. An embedding override is the only way to diverge."""

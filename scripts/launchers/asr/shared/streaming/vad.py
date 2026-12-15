@@ -14,7 +14,7 @@ from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.execution_context import require_native_execution
 
 
-def command(settings: speech_cfg.AudiocppVadSettings | None = None):
+def _command(settings: speech_cfg.AudiocppVadSettings | None = None):
     settings = speech_cfg.AUDIOCPP_VAD if settings is None else settings
     return [
         str(project_cfg.AUDIOCPP_SERVER_EXE.with_name(project_cfg.exe_name("audiocpp_cli"))),
@@ -47,7 +47,7 @@ def command(settings: speech_cfg.AudiocppVadSettings | None = None):
     ]
 
 
-def parse_event(line: str):
+def _parse_event(line: str):
     match = re.fullmatch(
         r"event=(speech_start|speech_end|speech_segment) sample=(\d+) probability=([\d.eE+-]+)", line.strip()
     )
@@ -71,7 +71,7 @@ class Silero:
         self.stream = self.log.open("wb")
         self.transcript = self.log.with_suffix(".stdout.log").open("wb")
         self.process = subprocess.Popen(
-            command(self.settings), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stream
+            _command(self.settings), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stream
         )
         launch_util.assign_process_to_job(self.process.pid)
         source = self.process.stdout
@@ -86,7 +86,7 @@ class Silero:
                 line = data.decode(errors="replace").strip()
                 if line.startswith("audio_input=stdin"):
                     self.ready.set()
-                event = parse_event(line)
+                event = _parse_event(line)
                 if event:
                     self.events.put(event)
             self.events.put({"type": "error", "error": "VAD helper exited"})

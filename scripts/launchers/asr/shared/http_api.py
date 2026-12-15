@@ -45,12 +45,12 @@ def static_get(
     chat_ui_url: str | None = None,
     delivery_plan: dict[str, Any] | None = None,
 ) -> bool:
-    if (asset := tts_proxy._test_asset(path)) is not None:
+    if (asset := tts_proxy.test_asset(path)) is not None:
         send_bytes(handler, 200, asset[0], asset[1])
         return True
     if path == "/proxy/config":
         model = parse_qs(urlsplit(handler.path).query).get("model", [None])[0]
-        send_bytes(handler, 200, json.dumps(workspace_defaults(model)).encode(), "application/json")
+        send_bytes(handler, 200, json.dumps(_workspace_defaults(model)).encode(), "application/json")
         return True
     if path == "/proxy/comparison-catalog":
         send_bytes(handler, 200, json.dumps(audiocpp_catalog.comparison_catalog()).encode(), "application/json")
@@ -85,7 +85,7 @@ def static_get(
     return False
 
 
-def workspace_defaults(model: str | None = None) -> dict[str, object]:
+def _workspace_defaults(model: str | None = None) -> dict[str, object]:
     """Expose selected weights and the common delivery policy. A named model answers with its own.
 
     the practice model answers with its own configured spec. Another model answers with its config entry

@@ -27,7 +27,7 @@ ENV_READS = ("AI_LOCAL_OVERLAY_DIR", "AI_VOICES_DIR")
 ATTRIBUTE_READS = (".LOCAL_OVERLAY_DIR", ".VOICES_DIR")
 
 
-def workflow_files(paths: list[str]) -> list[str]:
+def _workflow_files(paths: list[str]) -> list[str]:
     """Tracked ComfyUI workflow JSON in a changed set. The audit scans these beside Python."""
     return [path for path in paths if path.startswith("scripts/config/comfyui/") and path.endswith(".json")]
 
@@ -35,7 +35,7 @@ def workflow_files(paths: list[str]) -> list[str]:
 def targets(python_files: list[str], changed: list[str]) -> list[str]:
     return [
         *python_files,
-        *workflow_files(changed),
+        *_workflow_files(changed),
         *(p for p in changed if Path(p).suffix in TEXT_SUFFIXES or p.endswith(".jinja")),
     ]
 
@@ -115,7 +115,7 @@ def _jinja_prompt_issues(base: Path, path: str) -> list[str]:
     return []
 
 
-def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[str]:
+def _issues(root: Path | None = None, paths: list[Path] | None = None) -> list[str]:
     """Tracked modules that resolve an overlay path without going through the owner module."""
     base = root or project_cfg.BASE_DIR
     found = []
@@ -141,7 +141,7 @@ def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[st
 
 def main(argv: list[str] | None = None) -> int:
     args = check_parser(__doc__ or "").parse_args(argv)
-    found = issues(paths=check_targets(args.paths, (".py", ".json", ".jinja", *TEXT_SUFFIXES)) if args.paths else None)
+    found = _issues(paths=check_targets(args.paths, (".py", ".json", ".jinja", *TEXT_SUFFIXES)) if args.paths else None)
     emit_findings(found)
     if not found:
         print("[OK] Overlay paths resolve in one module")

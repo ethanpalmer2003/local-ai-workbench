@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler
 from io import BufferedIOBase
 
 from scripts.launchers.koboldcpp import external_bridge
-from scripts.shared.http_server import request, server
+from scripts.shared.http_server import _server, request
 
 CHAT_PATH = "/v1/chat/completions"
 
@@ -63,7 +63,7 @@ class _Handler:
 
 class ExternalBridgeTests(unittest.TestCase):
     def test_kobold_payload_becomes_a_chat_request_that_keeps_the_template(self):
-        request_body = external_bridge.chat_request(
+        request_body = external_bridge._chat_request(
             {
                 "prompt": "Once upon",
                 "memory": "You are a helpful assistant.",
@@ -91,19 +91,19 @@ class ExternalBridgeTests(unittest.TestCase):
         )
 
     def test_a_prompt_without_memory_is_one_user_turn(self):
-        request_body = external_bridge.chat_request({"prompt": "hi", "max_length": 8}, stream=False)
+        request_body = external_bridge._chat_request({"prompt": "hi", "max_length": 8}, stream=False)
         self.assertEqual(request_body["messages"], [{"role": "user", "content": "hi"}])
 
     def test_streamed_token_reads_chat_deltas_and_completion_text(self):
         delta = b'data: {"choices":[{"delta":{"content":"hi"}}]}\n'
-        self.assertEqual(external_bridge.streamed_token(delta), "hi")
+        self.assertEqual(external_bridge._streamed_token(delta), "hi")
         plain = b'data: {"choices":[{"text":"hi"}]}\n'
-        self.assertEqual(external_bridge.streamed_token(plain), "hi")
-        self.assertEqual(external_bridge.streamed_token(b"data: [DONE]\n"), "")
-        self.assertEqual(external_bridge.streamed_token(b"\n"), "")
+        self.assertEqual(external_bridge._streamed_token(plain), "hi")
+        self.assertEqual(external_bridge._streamed_token(b"data: [DONE]\n"), "")
+        self.assertEqual(external_bridge._streamed_token(b"\n"), "")
 
     def test_generation_is_forwarded_to_the_external_endpoint(self):
-        with server(_Llama) as base:
+        with _server(_Llama) as base:
             body = json.dumps({"prompt": "hi", "max_length": 16}).encode()
             handler = _Handler()
             external_bridge.respond(handler, base + "/v1", "/api/v1/generate", body)
@@ -118,12 +118,12 @@ class ExternalBridgeTests(unittest.TestCase):
             self.assertEqual(streamed.headers[0], ("Content-Type", "text/event-stream"))
 
     def test_the_proxy_answers_generation_paths_when_an_external_endpoint_is_set(self):
-        with server(_Llama) as base:
+        with _server(_Llama) as base:
             self.assertIn("/api/extra/generate/stream", external_bridge.GENERATE_PATHS)
             self.assertIn("/api/v1/generate", external_bridge.GENERATE_PATHS)
             status, body, _ = request(base + CHAT_PATH, {"messages": [{"role": "user", "content": "hi"}]})
             self.assertEqual(status, 200)
-            self.assertEqual(external_bridge.completion_text(body), "Hello there")
+            self.assertEqual(external_bridge._completion_text(body), "Hello there")
 
 
 if __name__ == "__main__":

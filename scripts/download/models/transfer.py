@@ -20,7 +20,7 @@ from scripts.download.models.hub_sources import parse_url
 DOWNLOAD_SECONDS = 600
 
 
-def staging_dir(model: ModelDownload) -> Path:
+def _staging_dir(model: ModelDownload) -> Path:
     return model.path.parent / f".hub-{model.path.stem}"
 
 
@@ -29,7 +29,7 @@ def file_digest(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def verify(path: Path, model: ModelDownload, expected: int | None = None) -> None:
+def _verify(path: Path, model: ModelDownload, expected: int | None = None) -> None:
     """A staged file must match its size and its recorded digest before it can replace anything.
 
     The catalog's `sha256` is the only proof that a transfer completed as published. The Hub client does
@@ -50,7 +50,7 @@ def verify(path: Path, model: ModelDownload, expected: int | None = None) -> Non
 def fetch(model: ModelDownload, expected: int | None = None) -> Path:
     """Download into a clean staging folder and return the staged, verified file."""
     source = parse_url(str(model.url))
-    staging = staging_dir(model)
+    staging = _staging_dir(model)
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True, exist_ok=True)
     downloaded = Path(
@@ -62,7 +62,7 @@ def fetch(model: ModelDownload, expected: int | None = None) -> Path:
             local_dir=str(staging),
         )
     )
-    verify(downloaded, model, expected)
+    _verify(downloaded, model, expected)
     return downloaded
 
 

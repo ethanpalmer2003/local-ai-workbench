@@ -16,7 +16,7 @@ class OwnedTokenTests(unittest.TestCase):
                 (root / name).write_text(text, encoding="utf-8")
             paths = [root / name for name in files]
             owned = {owned_tokens._relative(root / name) for name in owners}
-            return owned_tokens.findings(paths, (Rule("--yes", frozenset(owned), "test"),))
+            return owned_tokens._findings(paths, (Rule("--yes", frozenset(owned), "test"),))
 
     def test_a_second_copy_outside_the_owner_is_reported(self):
         found = self._findings({"owner.py": 'FLAG = "--yes"\n', "copy.py": 'x = "--yes"\n'}, {"owner.py"})

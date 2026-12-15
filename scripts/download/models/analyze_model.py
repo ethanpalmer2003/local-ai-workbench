@@ -21,7 +21,7 @@ from scripts.download.models import metadata_evidence, metadata_formats, metadat
 VERSION = 1
 
 
-def discover(groups: Sequence[str] | None = None, paths: Sequence[Path] = ()) -> dict[str, dict[str, Any]]:
+def _discover(groups: Sequence[str] | None = None, paths: Sequence[Path] = ()) -> dict[str, dict[str, Any]]:
     roots = {
         key: root
         for key, root in model_sync.MODEL_ROOTS.items()
@@ -58,7 +58,7 @@ def discover(groups: Sequence[str] | None = None, paths: Sequence[Path] = ()) ->
     return records
 
 
-def inspect_record(
+def _inspect_record(
     row: dict[str, Any],
     previous: dict[str, Any],
     *,
@@ -133,7 +133,7 @@ def _record_hub_keys(record) -> set[str]:
     return keys
 
 
-def enrich_hub(records, cache) -> None:
+def _enrich_hub(records, cache) -> None:
     """Preserve last good metadata on transient/network errors and retain the new error."""
     jobs = _hub_jobs(records)
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -146,7 +146,7 @@ def enrich_hub(records, cache) -> None:
         record["hub"] = [cache[key] for key in sorted(_record_hub_keys(record)) if key in cache]
 
 
-def save_inventory(path: Path, data):
+def _save_inventory(path: Path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + f".{time.time_ns()}.tmp")
     temporary.write_text(json.dumps(data, indent=2, ensure_ascii=True, allow_nan=False) + "\n", encoding="utf-8")
@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     if not isinstance(previous, dict):
         raise ValueError("Expected a JSON object")
     saved = previous.get("models", {})
-    candidates = discover(args.group, args.path)
+    candidates = _discover(args.group, args.path)
     selected = {
         key: row
         for key, row in candidates.items()
@@ -217,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
                 saved[key].setdefault("previous_paths", []).append(old_key)
                 saved[key]["native"] = {}
         print(f"[{index}/{len(selected)}] {row['ids'][0] if row['ids'] else Path(key).name}", flush=True)
-        rows[key] = inspect_record(
+        rows[key] = _inspect_record(
             row,
             saved.get(key, {}),
             refresh=args.refresh,
@@ -227,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     hub_cache = previous.get("hub_sources", {})
     if args.hub:
-        enrich_hub(rows, hub_cache)
+        _enrich_hub(rows, hub_cache)
     catalog = model_languages.read_catalog()
     for row in rows.values():
         row["summary"] = metadata_summary.summary(row, catalog)
@@ -256,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         "hub_sources": hub_cache,
         "measurement_import_errors": evidence_errors,
     }
-    save_inventory(args.output, inventory)
+    _save_inventory(args.output, inventory)
     print(f"[OK] Saved {len(saved)} records -> {args.output}; current scan: {inventory['run']}")
     return 1 if inventory["run"]["errors"] else 0
 

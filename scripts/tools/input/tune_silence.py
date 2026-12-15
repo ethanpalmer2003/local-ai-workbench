@@ -14,7 +14,7 @@ from scripts.config import local_overlay
 from scripts.tools.input.audio_workflow import MIN_DUR_VALUES, NOISE_DB_VALUES, silencedetect, source_paths
 
 
-def detect_silences(mp3_path, noise_db, min_dur):
+def _detect_silences(mp3_path, noise_db, min_dur):
     result = silencedetect(mp3_path, noise_db, min_dur)
     return len(re.findall(r"silence_start:\s*(-?[\d.]+)", result.stderr))
 
@@ -28,7 +28,7 @@ def main():
     print(f"[INFO] {'noise_db':>10} {'min_dur':>8} {'silences_found':>15}")
     for noise_db in NOISE_DB_VALUES:
         for min_dur in MIN_DUR_VALUES:
-            count = detect_silences(paths.media_path, noise_db, min_dur)
+            count = _detect_silences(paths.media_path, noise_db, min_dur)
             print(f"[INFO] {noise_db:>10} {min_dur:>8} {count:>15}")
 
 

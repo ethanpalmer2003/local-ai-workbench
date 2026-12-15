@@ -20,7 +20,7 @@ from scripts.shared import consent
 from scripts.shared.alternation import measured_order
 
 
-def run_trial(
+def _run_trial(
     evidence: dict[str, Any],
     paths: RunPaths,
     round_index: int,
@@ -104,7 +104,7 @@ def run_trial(
     return conf.model
 
 
-def summarize_evidence(evidence: dict[str, Any]) -> dict[str, Any]:
+def _summarize_evidence(evidence: dict[str, Any]) -> dict[str, Any]:
     """Medians per build. A build whose trials all failed is reported as unmeasured rather than dropped."""
     summary = {}
     for build in ("rocm-lemonade", "hrx"):
@@ -168,8 +168,8 @@ def main() -> None:
     try:
         for round_index in range(args.repeats):
             for build in measured_order(("rocm-lemonade", "hrx"), round_index):
-                model = run_trial(evidence, paths, round_index, build, prompts, args, port)
-        summary = summarize_evidence(evidence)
+                model = _run_trial(evidence, paths, round_index, build, prompts, args, port)
+        summary = _summarize_evidence(evidence)
         evidence["summary"] = summary
         pairs = [evidence["trials"][index : index + 2] for index in range(0, len(evidence["trials"]), 2)]
         evidence["code_matches"] = [

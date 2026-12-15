@@ -355,7 +355,7 @@ class LauncherBehaviors(unittest.TestCase):
             patch.object(split_from_csv.subprocess, "run", side_effect=subprocess.CalledProcessError(1, ["ffmpeg"])),
         ):
             with self.assertRaises(subprocess.CalledProcessError):
-                split_from_csv.detect_silences(Path("missing.mp3"), -30, 0.3, Path("cache.json"))
+                split_from_csv._detect_silences(Path("missing.mp3"), -30, 0.3, Path("cache.json"))
             write.assert_not_called()
 
     def test_corrupt_transcripts_raise(self):
@@ -405,7 +405,7 @@ class LauncherBehaviors(unittest.TestCase):
 
     def test_rdna_baseline_uses_explicit_base_key(self):
         with patch.object(Path, "read_text", return_value=json.dumps({"tip": "wrong", "base": "correct"})):
-            self.assertEqual(llamacpp_rdna_build.get_baseline_commit(Path("patches")), "correct")
+            self.assertEqual(llamacpp_rdna_build._get_baseline_commit(Path("patches")), "correct")
 
     @fixture_processes()
     def test_server_runner_prints_summary_in_its_own_process(self):
@@ -417,7 +417,7 @@ class LauncherBehaviors(unittest.TestCase):
                 "t.get_gpu_memory_snapshot=lambda: None; "
                 "t.LlamaMonitor.print_summary=lambda self: print('allocation summary', flush=True); "
                 "t.report_vram_usage=lambda *args: print('GPU summary', flush=True); "
-                "sys.exit(t.run_server([sys.executable,'-c','import time; time.sleep(0.6)'],"
+                "sys.exit(t._run_server([sys.executable,'-c','import time; time.sleep(0.6)'],"
                 "Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[1])/'server.log'))"
             )
             result = subprocess.run(

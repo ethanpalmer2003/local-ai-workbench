@@ -71,7 +71,7 @@ def _model_rows(day: str, folder: Path, deletes: str, sizes: bool) -> list[Entry
     return rows
 
 
-def entries(root: Path | None = None, day: str | None = None, sizes: bool = True) -> list[Entry]:
+def _entries(root: Path | None = None, day: str | None = None, sizes: bool = True) -> list[Entry]:
     """One row per archived run, model file or flat entry, newest day first."""
     root = trash.trash_root() if root is None else root
     if not root.is_dir():
@@ -130,7 +130,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
-    rows = entries(day=args.day, sizes=not args.no_sizes)
+    rows = _entries(day=args.day, sizes=not args.no_sizes)
     if args.json:
         print(json.dumps([asdict(row) for row in rows], indent=2))
     else:

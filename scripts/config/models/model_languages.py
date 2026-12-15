@@ -25,7 +25,7 @@ def normalized(code: str) -> str:
     return code.lower().replace("_", "-")
 
 
-def packaged_locales(model_id: str) -> list[str] | None:
+def _packaged_locales(model_id: str) -> list[str] | None:
     """Locales a packaged AudioCpp spec declares. None when that weight is absent or carries no spec."""
 
     model = next((item for item in model_cfg.MODELS if item.label == model_id), None)
@@ -41,7 +41,7 @@ def packaged_locales(model_id: str) -> list[str] | None:
     return [str(code) for code in spec.get("languages", [])] or None
 
 
-def select(
+def _select(
     catalog: dict[str, Any], *, task: str | None = None, model: str | None = None, language: str | None = None
 ) -> list[dict[str, Any]]:
     query = normalized(language) if language else None
@@ -71,7 +71,7 @@ def select(
     return rows
 
 
-def details(row, names):
+def _details(row, names):
     def describe(code):
         base = normalized(code).split("-")[0]
         return f"{code} ({names.get(base, base).title()})"
@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     catalog = read_catalog()
-    rows = select(catalog, task=args.task, model=args.model, language=args.language)
+    rows = _select(catalog, task=args.task, model=args.model, language=args.language)
     if args.json:
         print(
             json.dumps(
@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         print("[NEXT] --details: lists, limits, links")
         if args.details:
             for row in rows:
-                details(row, catalog["language_names"])
+                _details(row, catalog["language_names"])
     return 0 if rows else 1
 
 

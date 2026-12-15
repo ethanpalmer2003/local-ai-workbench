@@ -16,20 +16,20 @@ def installed(url: str | None, sha256: str | None, present: bool = True) -> Simp
 
 class ModelProvenanceTests(unittest.TestCase):
     def test_an_installed_model_with_neither_link_nor_hash_is_a_gap(self):
-        issues = model_references.provenance_issues({"fixture/model": installed(None, None)})
+        issues = model_references._provenance_issues({"fixture/model": installed(None, None)})
         self.assertEqual(issues, ["Installed model has neither a source link nor a sha256: fixture/model"])
 
     def test_a_hash_alone_covers_a_hand_downloaded_weight(self):
-        self.assertEqual(model_references.provenance_issues({"fixture/model": installed(None, "abc")}), [])
+        self.assertEqual(model_references._provenance_issues({"fixture/model": installed(None, "abc")}), [])
 
     def test_a_link_alone_is_enough(self):
         self.assertEqual(
-            model_references.provenance_issues({"fixture/model": installed("https://example.test/m.gguf", None)}), []
+            model_references._provenance_issues({"fixture/model": installed("https://example.test/m.gguf", None)}), []
         )
 
     def test_an_absent_model_is_not_checked(self):
         self.assertEqual(
-            model_references.provenance_issues({"fixture/model": installed(None, None, present=False)}), []
+            model_references._provenance_issues({"fixture/model": installed(None, None, present=False)}), []
         )
 
 
@@ -42,7 +42,7 @@ class ModelLinkTests(unittest.TestCase):
                 'URL = "https://huggingface.co/org/repo/resolve/main/model.gguf"\n', encoding="utf-8"
             )
             with patch.object(project_cfg, "SCRIPTS_DIR", scripts):
-                issues = model_references.link_issues()
+                issues = model_references._link_issues()
         self.assertEqual(len(issues), 1)
         self.assertIn("example.py:1", issues[0])
 
@@ -55,7 +55,7 @@ class ModelLinkTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with patch.object(project_cfg, "SCRIPTS_DIR", scripts):
-                self.assertEqual(model_references.link_issues(), [])
+                self.assertEqual(model_references._link_issues(), [])
 
 
 if __name__ == "__main__":

@@ -72,7 +72,7 @@ class ExtraPR:
         raise UpdateError(f"Can't parse PR spec: {spec!r} (want 'owner/repo#123' or a PR URL)")
 
 
-def run_git(args: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
+def _run_git(args: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
     print("> git " + " ".join(args))
     result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
     if result.stdout.strip():
@@ -82,22 +82,22 @@ def run_git(args: list[str], cwd: Path, check: bool = True) -> subprocess.Comple
     return result
 
 
-def cherry_pick_in_progress(src_dir: Path) -> bool:
+def _cherry_pick_in_progress(src_dir: Path) -> bool:
     return (src_dir / ".git" / "CHERRY_PICK_HEAD").exists()
 
 
-def am_in_progress(src_dir: Path) -> bool:
+def _am_in_progress(src_dir: Path) -> bool:
     return (src_dir / ".git" / "rebase-apply").exists()
 
 
-def discover_rdna_patches(boosts_dir: Path) -> list[Path]:
+def _discover_rdna_patches(boosts_dir: Path) -> list[Path]:
     patches_dir = boosts_dir / "patches"
     if not patches_dir.exists():
         return []
     return sorted(patches_dir.glob("*.patch"))
 
 
-def get_baseline_commit(boosts_dir: Path) -> str:
+def _get_baseline_commit(boosts_dir: Path) -> str:
     payload = json.loads((boosts_dir / "release.json").read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("Expected a JSON object")
@@ -107,7 +107,7 @@ def get_baseline_commit(boosts_dir: Path) -> str:
     return base
 
 
-def apply_patch_one(src_dir: Path, patch_file: Path) -> tuple[bool, str]:
+def _apply_patch_one(src_dir: Path, patch_file: Path) -> tuple[bool, str]:
     result = subprocess.run(["git", "am", str(patch_file)], cwd=src_dir, capture_output=True, text=True)
     if result.returncode == 0:
         return True, ""
@@ -116,7 +116,7 @@ def apply_patch_one(src_dir: Path, patch_file: Path) -> tuple[bool, str]:
     return False, reason
 
 
-def cherry_pick_one(src_dir: Path, ref: str) -> tuple[bool, str]:
+def _cherry_pick_one(src_dir: Path, ref: str) -> tuple[bool, str]:
     result = subprocess.run(["git", "cherry-pick", ref], cwd=src_dir, capture_output=True, text=True)
     if result.returncode == 0:
         return True, ""
@@ -125,10 +125,10 @@ def cherry_pick_one(src_dir: Path, ref: str) -> tuple[bool, str]:
     return False, reason
 
 
-def apply_patch_files(src_dir: Path, patches: list[Path], label: str, skipped: list[tuple[str, str]]) -> int:
+def _apply_patch_files(src_dir: Path, patches: list[Path], label: str, skipped: list[tuple[str, str]]) -> int:
     applied = 0
     for patch in patches:
-        ok, reason = apply_patch_one(src_dir, patch)
+        ok, reason = _apply_patch_one(src_dir, patch)
         if ok:
             applied += 1
         else:
@@ -137,10 +137,10 @@ def apply_patch_files(src_dir: Path, patches: list[Path], label: str, skipped: l
     return applied
 
 
-def cherry_pick_refs(src_dir: Path, refs: list[str], label: str, skipped: list[tuple[str, str]]) -> int:
+def _cherry_pick_refs(src_dir: Path, refs: list[str], label: str, skipped: list[tuple[str, str]]) -> int:
     applied = 0
     for ref in refs:
-        ok, reason = cherry_pick_one(src_dir, ref)
+        ok, reason = _cherry_pick_one(src_dir, ref)
         if ok:
             applied += 1
         else:
@@ -149,7 +149,7 @@ def cherry_pick_refs(src_dir: Path, refs: list[str], label: str, skipped: list[t
     return applied
 
 
-def setup_rdna_source(
+def _setup_rdna_source(
     src_dir: Path, explicit_patches: list[str] | None, extra_prs: list[ExtraPR], source: RdnaSourceConfig = RDNA_SOURCE
 ) -> list[tuple[str, str]]:
     """the patch set comes from a release tarball, so a build records the tag it applied instead of.
@@ -162,23 +162,23 @@ def setup_rdna_source(
     temporary.mkdir(parents=True, exist_ok=True)
     rdna_release.ensure(boosts_dir, temporary)
 
-    baseline_commit = get_baseline_commit(boosts_dir)
+    baseline_commit = _get_baseline_commit(boosts_dir)
 
     if not src_dir.exists():
         print(f"[INFO] Cloning {source.upstream_repo_url} -> {src_dir}")
-        run_git(["clone", source.upstream_repo_url, str(src_dir)], cwd=src_dir.parent)
+        _run_git(["clone", source.upstream_repo_url, str(src_dir)], cwd=src_dir.parent)
     else:
         print(f"[INFO] Reusing existing checkout: {src_dir}")
-        run_git(["fetch", "origin"], cwd=src_dir)
+        _run_git(["fetch", "origin"], cwd=src_dir)
 
-    if cherry_pick_in_progress(src_dir) or am_in_progress(src_dir):
+    if _cherry_pick_in_progress(src_dir) or _am_in_progress(src_dir):
         raise UpdateError(f"A cherry-pick or git am is still in progress in {src_dir}. Resolve or abort it first.")
 
     print(f"[INFO] Checking out baseline {baseline_commit}")
-    run_git(["checkout", baseline_commit], cwd=src_dir)
-    run_git(["checkout", "-B", source.branch_name], cwd=src_dir)
+    _run_git(["checkout", baseline_commit], cwd=src_dir)
+    _run_git(["checkout", "-B", source.branch_name], cwd=src_dir)
 
-    all_patches = discover_rdna_patches(boosts_dir)
+    all_patches = _discover_rdna_patches(boosts_dir)
     patches_to_apply = []
 
     if explicit_patches:
@@ -198,25 +198,25 @@ def setup_rdna_source(
         print(f"[INFO] Discovered {len(patches_to_apply)} rdna-boosts patch(es)")
 
     skipped: list[tuple[str, str]] = []
-    applied = apply_patch_files(src_dir, patches_to_apply, label="rdna-boosts", skipped=skipped)
+    applied = _apply_patch_files(src_dir, patches_to_apply, label="rdna-boosts", skipped=skipped)
     print(f"[INFO] Applied {applied}/{len(patches_to_apply)} rdna-boosts patch(es)")
 
     for pr in progress(extra_prs, "extra PR"):
         pr_repo_url = f"https://github.com/{pr.repo}.git"
         local_branch = f"pr-{pr.repo.replace('/', '-')}-{pr.number}"
-        run_git(["fetch", pr_repo_url, f"pull/{pr.number}/head:{local_branch}"], cwd=src_dir)
-        merge_base = run_git(["merge-base", "HEAD", local_branch], cwd=src_dir).stdout.strip()
-        commits = run_git(["rev-list", "--reverse", f"{merge_base}..{local_branch}"], cwd=src_dir).stdout.split()
+        _run_git(["fetch", pr_repo_url, f"pull/{pr.number}/head:{local_branch}"], cwd=src_dir)
+        merge_base = _run_git(["merge-base", "HEAD", local_branch], cwd=src_dir).stdout.strip()
+        commits = _run_git(["rev-list", "--reverse", f"{merge_base}..{local_branch}"], cwd=src_dir).stdout.split()
         if not commits:
             print(f"  [INFO] no new commits in {pr.repo}#{pr.number}, skipping")
             continue
-        pr_applied = cherry_pick_refs(src_dir, commits, label=f"{pr.repo}#{pr.number}", skipped=skipped)
+        pr_applied = _cherry_pick_refs(src_dir, commits, label=f"{pr.repo}#{pr.number}", skipped=skipped)
         print(f"  [INFO] applied {pr_applied}/{len(commits)} commit(s) from {pr.repo}#{pr.number}")
 
     return skipped
 
 
-def build_rdna(
+def _build_rdna(
     src_dir: Path,
     rocm_path: Path,
     gpu_target: str,
@@ -282,7 +282,7 @@ def build_rdna(
     print("[INFO] --spec-type: runtime flag only")
 
 
-def add_arguments(parser: argparse.ArgumentParser | argparse._ArgumentGroup) -> None:
+def _add_arguments(parser: argparse.ArgumentParser | argparse._ArgumentGroup) -> None:
     parser.add_argument(
         "--build-llamacpp-rdna",
         action="store_true",
@@ -356,7 +356,7 @@ def _wants_setup(
         return True
     if args.skip_patch_setup or extra_prs or not boosts_dir.exists():
         return not args.skip_patch_setup
-    run_git(["fetch", "origin"], cwd=boosts_dir)
+    _run_git(["fetch", "origin"], cwd=boosts_dir)
     current_state["boosts_commit"] = _git_commit(boosts_dir, "origin/main")
     if not state_file.exists():
         return True
@@ -377,7 +377,7 @@ def _report_skipped(skipped: list[tuple[str, str]]) -> None:
     print("[NEXT] apply manually as needed")
 
 
-def run(args: argparse.Namespace) -> None:
+def _run(args: argparse.Namespace) -> None:
     """Save state after successful setup."""
     src_dir = Path(args.rdna_dir)
     boosts_dir = RDNA_SOURCE.boosts_dir
@@ -386,14 +386,14 @@ def run(args: argparse.Namespace) -> None:
 
     skipped: list[tuple[str, str]] = []
     if _wants_setup(args, src_dir, boosts_dir, state_file, extra_prs, current_state):
-        skipped = setup_rdna_source(src_dir, explicit_patches or None, extra_prs)
+        skipped = _setup_rdna_source(src_dir, explicit_patches or None, extra_prs)
         if boosts_dir.exists():
             current_state["boosts_commit"] = _git_commit(boosts_dir, "HEAD")
             state_file.write_text(json.dumps(current_state))
     else:
         print("[INFO] Skipping git setup/patch step; building as-is.")
 
-    build_rdna(
+    _build_rdna(
         src_dir=src_dir,
         rocm_path=Path(args.rocm_path),
         gpu_target=args.gpu_target,
@@ -406,10 +406,10 @@ def run(args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    add_arguments(parser)
+    _add_arguments(parser)
     args = parser.parse_args()
     try:
-        run(args)
+        _run(args)
     except UpdateError as e:
         print(f"[FAIL] ERROR: {e}")
         raise SystemExit(1) from None

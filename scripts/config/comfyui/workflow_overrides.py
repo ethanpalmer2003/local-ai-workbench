@@ -24,7 +24,7 @@ def _text_source(
     return None
 
 
-def text_nodes(nodes: list[dict[str, Any]], links: dict[int, list[Any]]) -> Iterator[tuple[str, str]]:
+def _text_nodes(nodes: list[dict[str, Any]], links: dict[int, list[Any]]) -> Iterator[tuple[str, str]]:
     """Yield (positive|negative, node id) by following each conditioning input to its text encoder.
 
     Guiders point at a conditioning node that splits positive/negative itself, so the same
@@ -100,7 +100,7 @@ def patch_prompts(
         return saved
     links = {link[0]: link for link in saved.get("links") or []}
     by_id = {str(node["id"]): node for node in saved.get("nodes") or []}
-    targets = dict(text_nodes(saved.get("nodes") or [], links))
+    targets = dict(_text_nodes(saved.get("nodes") or [], links))
 
     def apply(key: str, replace_text: str | None, append_text: str | None) -> None:
         widgets = by_id[key].get("widgets_values_named")
@@ -166,7 +166,7 @@ def _apply_prompt(graph: dict[str, Any], key: str, replace_text: str | None, app
         graph[key]["inputs"]["text"] = text
 
 
-def patch_graph_prompts(
+def _patch_graph_prompts(
     api_graph: dict[str, Any],
     /,
     positive: str | None = None,
@@ -235,7 +235,7 @@ class LTXWorkflowOverrides:
     @staticmethod
     def _apply_dynamic_vram(graph: dict[str, Any], dynamic_vram: bool | None) -> None:
         if dynamic_vram is not None:
-            set_dynamic_vram(graph, dynamic_vram)
+            _set_dynamic_vram(graph, dynamic_vram)
 
     def apply(self, graph: dict[str, Any], controls: dict[str, int]) -> None:
         for name in CONTROL_NAMES:
@@ -244,10 +244,10 @@ class LTXWorkflowOverrides:
                 _apply_control(graph, controls, name, value)
         self._apply_loaders(graph)
         self._apply_dynamic_vram(graph, self.dynamic_vram)
-        set_video_decode(graph, self.vae_decode)
+        _set_video_decode(graph, self.vae_decode)
         if self.video_vae_filename is not None:
             graph["4"]["inputs"]["vae_name"] = self.video_vae_filename
-        patch_graph_prompts(graph, self.prompt, self.negative, self.prompt_append, self.negative_append)
+        _patch_graph_prompts(graph, self.prompt, self.negative, self.prompt_append, self.negative_append)
 
     def effective_settings(self, graph: dict[str, Any], controls: dict[str, int]) -> dict[str, Any]:
         """Resolve the supplied workflow's primitive controls and four-mode selectors."""
@@ -346,7 +346,7 @@ def workflow(saved: dict[str, Any], overrides: LTXWorkflowOverrides) -> dict[str
     return graph
 
 
-def set_video_decode(graph: dict[str, Any], mode: str) -> None:
+def _set_video_decode(graph: dict[str, Any], mode: str) -> None:
     if mode == "saved":
         return
     for node in graph.values():
@@ -375,7 +375,7 @@ GGUF_LOADERS = (
 )
 
 
-def set_dynamic_vram(graph: dict[str, Any], enabled: bool) -> None:
+def _set_dynamic_vram(graph: dict[str, Any], enabled: bool) -> None:
     """Switch every GGUF loader node to its DynamicVRAM variant, or back to the plain one."""
     for node in graph.values():
         base = node["class_type"].removesuffix(DYNAMIC_SUFFIX)

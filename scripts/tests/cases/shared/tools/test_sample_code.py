@@ -22,7 +22,7 @@ class SampleCodeTests(unittest.TestCase):
     def test_a_copied_function_is_its_own_source(self):
         path = sample_file("owner.py", "import os\n\n\ndef walk(edges, changed):\n    return changed\n")
         try:
-            text = sample_code.definition(path, "walk")
+            text = sample_code._definition(path, "walk")
         finally:
             path.unlink()
         self.assertEqual(text, "def walk(edges, changed):\n    return changed")
@@ -30,7 +30,7 @@ class SampleCodeTests(unittest.TestCase):
     def test_a_copied_constant_comes_with_its_line(self):
         path = sample_file("owner.py", "REACH_DEPTH = 1\nOTHER = 2\n")
         try:
-            text = sample_code.definition(path, "REACH_DEPTH")
+            text = sample_code._definition(path, "REACH_DEPTH")
         finally:
             path.unlink()
         self.assertEqual(text, "REACH_DEPTH = 1")
@@ -38,8 +38,8 @@ class SampleCodeTests(unittest.TestCase):
     def test_a_title_leads_the_file_as_a_comment(self):
         module = sample_file("module.py", '"""The rule."""\n')
         try:
-            untitled = sample_code.build(module, [])
-            titled = sample_code.build(module, [], "One hop back")
+            untitled = sample_code._build(module, [])
+            titled = sample_code._build(module, [], "One hop back")
         finally:
             module.unlink()
         self.assertTrue(titled.startswith("# One hop back\n\n"))
@@ -49,7 +49,7 @@ class SampleCodeTests(unittest.TestCase):
         path = sample_file("owner.py", "VALUE = 1\n")
         try:
             with self.assertRaises(SystemExit):
-                sample_code.definition(path, "absent")
+                sample_code._definition(path, "absent")
         finally:
             path.unlink()
 
@@ -57,7 +57,7 @@ class SampleCodeTests(unittest.TestCase):
         module = sample_file("module.py", '"""The rule."""\n\n\ndef pick(groups):\n    return groups\n')
         owner = sample_file("owner.py", "def walk(x):\n    return x\n")
         try:
-            sample = sample_code.build(module, [(owner, "walk")])
+            sample = sample_code._build(module, [(owner, "walk")])
         finally:
             module.unlink()
             owner.unlink()
@@ -70,7 +70,7 @@ class SampleCodeTests(unittest.TestCase):
         module = sample_file("module.py", '"""The rule."""\n')
         owner = sample_file("owner.py", "def one(x):\n    return x\n\n\ndef two(x):\n    return x\n")
         try:
-            sample = sample_code.build(module, [(owner, "one"), (owner, "two")])
+            sample = sample_code._build(module, [(owner, "one"), (owner, "two")])
         finally:
             module.unlink()
             owner.unlink()

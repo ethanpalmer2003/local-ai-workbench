@@ -50,10 +50,10 @@ def _revision_texts(prefix: str, paths: list[str], root: Path | None = None) -> 
     base = project_cfg.BASE_DIR if root is None else root
     request = "".join(f"{prefix}{path}\n" for path in paths).encode()
     result = git_run("cat-file", "--batch", input=request, root=base)
-    return split_batch(result.stdout, paths)
+    return _split_batch(result.stdout, paths)
 
 
-def split_batch(payload: bytes, paths: list[str]) -> dict[str, str]:
+def _split_batch(payload: bytes, paths: list[str]) -> dict[str, str]:
     """Decode `cat-file --batch` output, one header line per path followed by that many bytes.
 
     A found object's header is `<oid> <type> <size>`. A path git cannot answer for gets its own spec back

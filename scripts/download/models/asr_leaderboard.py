@@ -16,7 +16,7 @@ from scripts.shared.json_values import list_value, object_value
 BASE = "https://hf-audio-open-asr-leaderboard.hf.space"
 
 
-def fetch(path: str, data: dict[str, Any] | None = None) -> str:
+def _fetch(path: str, data: dict[str, Any] | None = None) -> str:
     if data is None:
         response = requests.get(BASE + path, timeout=45)
     else:
@@ -25,13 +25,13 @@ def fetch(path: str, data: dict[str, Any] | None = None) -> str:
     return response.content[: 16 * 1024 * 1024].decode("utf-8")
 
 
-def plain(value):
+def _plain(value):
     return html.unescape(re.sub("<[^>]+>", "", value)) if isinstance(value, str) else value
 
 
-def export_table(folder, name, table):
-    headers = [plain(value) for value in table["headers"]]
-    rows = [{key: plain(value) for key, value in zip(headers, row, strict=False)} for row in table["data"]]
+def _export_table(folder, name, table):
+    headers = [_plain(value) for value in table["headers"]]
+    rows = [{key: _plain(value) for key, value in zip(headers, row, strict=False)} for row in table["data"]]
     (folder / f"{name}.json").write_text(json.dumps(rows, indent=2, ensure_ascii=True), encoding="utf-8")
     with (folder / f"{name}.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=headers)
@@ -48,7 +48,7 @@ def main():
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     folder = project_cfg.component("asr/shared").generated_dir / "leaderboard" / stamp
     folder.mkdir(parents=True, exist_ok=True)
-    config_response = fetch("/config")
+    config_response = _fetch("/config")
     raw_config = json.loads(config_response)
     config = object_value(raw_config, "Open ASR config")
     (folder / "source-config.json").write_text(json.dumps(config, ensure_ascii=True), encoding="utf-8")
@@ -73,10 +73,10 @@ def main():
         elif isinstance(value, list):
             value = [*value, "Size (B)", "# Languages", "License", "Encoder", "Decoder"]
         data.append(value)
-    call_response = fetch("/gradio_api/call/" + dependency["api_name"], {"data": data})
+    call_response = _fetch("/gradio_api/call/" + dependency["api_name"], {"data": data})
     raw_call = json.loads(call_response)
     call = object_value(raw_call, "Open ASR call")
-    events = fetch("/gradio_api/call/" + dependency["api_name"] + "/" + call["event_id"])
+    events = _fetch("/gradio_api/call/" + dependency["api_name"] + "/" + call["event_id"])
     (folder / "filtered-response.sse").write_text(events, encoding="utf-8")
     complete = next(block for block in events.split("\n\n") if block.startswith("event: complete"))
     data_line = next(line[6:] for line in complete.splitlines() if line.startswith("data: "))
@@ -88,12 +88,12 @@ def main():
         if isinstance(item, dict)
         and ("headers" in item or isinstance(item.get("value"), dict) and "headers" in item["value"])
     )
-    rows = export_table(folder, "english-local-under-5b", table)
+    rows = _export_table(folder, "english-local-under-5b", table)
     for component in components:
         if component["type"] == "dataframe":
             value = component["props"].get("value")
             if isinstance(value, dict) and value.get("headers"):
-                export_table(folder, f"table-{component['id']}", value)
+                _export_table(folder, f"table-{component['id']}", value)
     metadata = {
         "source": BASE,
         "retrieved_utc": stamp,

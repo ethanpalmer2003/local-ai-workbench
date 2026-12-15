@@ -28,28 +28,28 @@ ARCH_SOURCE = "https://raw.githubusercontent.com/ggml-org/llama.cpp/{commit}/src
 GGUF_VALUE_SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 
 
-def mentions(term: str, *values: object) -> bool:
+def _mentions(term: str, *values: object) -> bool:
     needle = term.lower()
     return any(needle in str(value).lower() for value in values if value)
 
 
-def catalog_rows(term: str, models: Iterable[ModelDownload]) -> Iterator[tuple[str, str, str, str]]:
+def _catalog_rows(term: str, models: Iterable[ModelDownload]) -> Iterator[tuple[str, str, str, str]]:
     """Catalog entries that name the model, with whether their weights are installed."""
     for model in models:
-        if mentions(term, model.label, model.filename, model.url):
+        if _mentions(term, model.label, model.filename, model.url):
             installed = "yes" if model.path.is_file() else "no"
             yield "llama.cpp catalog", model.label, model.path.name, installed
 
 
-def profile_rows(term: str) -> Iterator[tuple[str, str, str, str]]:
+def _profile_rows(term: str) -> Iterator[tuple[str, str, str, str]]:
     """llama.cpp profiles whose catalog model names the model."""
     for name, profile in sorted(ALL_LLAMACPP_PROFILES.items()):
-        if mentions(term, profile.model):
+        if _mentions(term, profile.model):
             path = model_cfg.path(profile.model)
             yield "llama.cpp profile", name, profile.model, "yes" if path.is_file() else "no"
 
 
-def strata_rows(term: str, config_paths: Iterable[Path]) -> Iterator[tuple[str, str, str, str]]:
+def _strata_rows(term: str, config_paths: Iterable[Path]) -> Iterator[tuple[str, str, str, str]]:
     """Strata configs whose model, pack or tokenizer path names the model."""
     for path in sorted(config_paths):
         try:
@@ -67,7 +67,7 @@ def strata_rows(term: str, config_paths: Iterable[Path]) -> Iterator[tuple[str, 
             ]
         for entry in entries:
             fields = [entry.get("model_name"), entry.get("tokenizer"), *(entry.get("args") or [])]
-            if not mentions(term, *fields):
+            if not _mentions(term, *fields):
                 continue
             referenced = [
                 Path(str(value).replace("{AI_ROOT}", str(project_cfg.BASE_DIR)))
@@ -78,7 +78,7 @@ def strata_rows(term: str, config_paths: Iterable[Path]) -> Iterator[tuple[str, 
             yield "Strata config", path.stem, str(entry.get("model_name") or ""), ready
 
 
-def loom_rows(term: str, model_root: Path) -> Iterator[tuple[str, str, str, str]]:
+def _loom_rows(term: str, model_root: Path) -> Iterator[tuple[str, str, str, str]]:
     """Loom model cards whose model id names the model."""
     for card in sorted(model_root.rglob("model.json")):
         try:
@@ -88,17 +88,17 @@ def loom_rows(term: str, model_root: Path) -> Iterator[tuple[str, str, str, str]
         except (OSError, ValueError):
             continue
         model_id = str((document.get("model") or {}).get("id") or "")
-        if mentions(term, model_id):
+        if _mentions(term, model_id):
             yield "Loom model card", card.parent.name, model_id, "yes"
 
 
-def rows(term: str) -> list[tuple[str, str, str, str]]:
+def _rows(term: str) -> list[tuple[str, str, str, str]]:
     configs = project_cfg.CONFIG_DIR / "strata"
     return [
-        *catalog_rows(term, catalog.load_catalog()),
-        *profile_rows(term),
-        *strata_rows(term, configs.glob("*.json") if configs.is_dir() else ()),
-        *loom_rows(term, project_cfg.component("loom").models_dir),
+        *_catalog_rows(term, catalog.load_catalog()),
+        *_profile_rows(term),
+        *_strata_rows(term, configs.glob("*.json") if configs.is_dir() else ()),
+        *_loom_rows(term, project_cfg.component("loom").models_dir),
     ]
 
 
@@ -131,7 +131,7 @@ class _GgufHeader:
             self.offset += GGUF_VALUE_SIZES.get(kind, 0)
 
 
-def gguf_architecture(path: Path) -> str:
+def _gguf_architecture(path: Path) -> str:
     """The `general.architecture` a GGUF declares, read from its header only.
 
     magic, already checked
@@ -161,13 +161,13 @@ def gguf_architecture(path: Path) -> str:
     raise ValueError(f"general.architecture is missing from {path.name}")
 
 
-def supported_architectures(source: str) -> list[str]:
+def _supported_architectures(source: str) -> list[str]:
     """The architecture names a llama.cpp source revision maps in `LLM_ARCH_NAMES`."""
     block = source[source.find("LLM_ARCH_NAMES") :][:12000]
     return re.findall(r'LLM_ARCH_[A-Z0-9_]+\s*,\s*"([a-z0-9._-]+)"', block)
 
 
-def llama_build_commit(bin_dir: Path) -> str:
+def _llama_build_commit(bin_dir: Path) -> str:
     result = subprocess.run(
         [str(bin_dir / project_cfg.exe_name("llama-server")), "--version"],
         capture_output=True,
@@ -181,17 +181,17 @@ def llama_build_commit(bin_dir: Path) -> str:
     return match.group(1)
 
 
-def fetch_architectures(commit: str, timeout: float = 20.0) -> list[str]:
+def _fetch_architectures(commit: str, timeout: float = 20.0) -> list[str]:
     url = ARCH_SOURCE.format(commit=commit)
     with urllib.request.urlopen(url, timeout=timeout) as response:
-        return supported_architectures(response.read().decode("utf-8", "replace"))
+        return _supported_architectures(response.read().decode("utf-8", "replace"))
 
 
-def architecture_report(path: Path, commit: str | None = None) -> tuple[str, str, bool]:
+def _architecture_report(path: Path, commit: str | None = None) -> tuple[str, str, bool]:
     """The GGUF architecture, the build commit checked, and whether that build lists it."""
-    architecture = gguf_architecture(path)
-    commit = commit or llama_build_commit(base_cfg.LLAMACPP_BUILDS[base_cfg.llamacpp_build("coding")].bin_dir)
-    return architecture, commit, architecture in fetch_architectures(commit)
+    architecture = _gguf_architecture(path)
+    commit = commit or _llama_build_commit(base_cfg.LLAMACPP_BUILDS[base_cfg.llamacpp_build("coding")].bin_dir)
+    return architecture, commit, architecture in _fetch_architectures(commit)
 
 
 @dataclass(frozen=True)
@@ -208,7 +208,7 @@ class FitReport:
     rows: list[FitRow]
 
 
-def fit_report(tensors: Iterable[tuple[str, int]], total_bytes: int, vram_gb: float, headroom_gb: float) -> FitReport:
+def _fit_report(tensors: Iterable[tuple[str, int]], total_bytes: int, vram_gb: float, headroom_gb: float) -> FitReport:
     """Per-block expert split for `--n-cpu-moe`, from a GGUF tensor index.
 
     `tensors` pairs each tensor name with its byte offset. The next offset ends the tensor, so alignment
@@ -245,7 +245,7 @@ def fit_report(tensors: Iterable[tuple[str, int]], total_bytes: int, vram_gb: fl
     return FitReport(blocks, total, budget, rows)
 
 
-def print_fit(path: Path, report: FitReport, vram_gb: float, headroom_gb: float) -> None:
+def _print_fit(path: Path, report: FitReport, vram_gb: float, headroom_gb: float) -> None:
     """The rows around the first split that fits, so a safety margin is a visible choice."""
     print(f"[INFO] {path.name}: {report.blocks} blocks, {report.total_bytes / 1e9:.2f} GB of weights")
     print(f"[INFO] budget: {vram_gb:g} GB - {headroom_gb:g} GB headroom = {report.budget_bytes / 1e9:.2f} GB")
@@ -280,23 +280,23 @@ def main(argv: list[str] | None = None) -> int:
         try:
             inspection = inspect_metadata(args.fit, tensor_index=True)
             tensors = [(str(item["name"]), int(item["offset"])) for item in inspection["tensor_index"] or []]
-            report = fit_report(tensors, args.fit.stat().st_size, args.vram_gb, args.headroom_gb)
+            report = _fit_report(tensors, args.fit.stat().st_size, args.vram_gb, args.headroom_gb)
         except (OSError, ValueError) as error:
             print(f"[FAIL] {error}")
             return 1
-        print_fit(args.fit, report, args.vram_gb, args.headroom_gb)
+        _print_fit(args.fit, report, args.vram_gb, args.headroom_gb)
         return 0
     if args.list or args.gguf:
         try:
             if args.list:
-                commit = args.commit or llama_build_commit(
+                commit = args.commit or _llama_build_commit(
                     base_cfg.LLAMACPP_BUILDS[base_cfg.llamacpp_build("coding")].bin_dir
                 )
-                architectures = fetch_architectures(commit)
+                architectures = _fetch_architectures(commit)
                 if architectures:
                     print(render_table([[name] for name in architectures], ("architecture",)))
                 return 0
-            architecture, commit, known = architecture_report(args.gguf, args.commit)
+            architecture, commit, known = _architecture_report(args.gguf, args.commit)
         except (OSError, ValueError, urllib.error.URLError) as error:
             print(f"[FAIL] {error}")
             return 1
@@ -306,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if known else 1
     if not args.name:
         parser.error("give a model name, --gguf PATH, or --list")
-    found = rows(args.name)
+    found = _rows(args.name)
     if not found:
         print(f"[INFO] No local engine configuration names {args.name!r}.")
         print("[INFO] caveat: unlisted paths may still load it")

@@ -8,21 +8,24 @@ from scripts.review.checks import unslop
 class UnslopTests(unittest.TestCase):
     def test_markdown_skips_fences_and_inline_code(self):
         text = "```\nCrucial text in a fence.\n```\nA line with `leverage` inline.\nThe crucial text stays visible."
-        found = unslop.findings("notes/x.md", text)
+        found = unslop._findings("notes/x.md", text)
         self.assertEqual([(line, rule) for line, rule, _name, _text in found], [(5, 7)])
 
     def test_python_scans_docstrings_and_comments_not_strings(self):
         text = '"""A crucial docstring."""\nVALUE = "leverage"\n# A pivotal comment.\n'
-        found = unslop.findings("scripts/x.py", text)
+        found = unslop._findings("scripts/x.py", text)
         self.assertEqual([(line, rule) for line, rule, _name, _text in found], [(1, 7), (3, 7)])
 
     def test_batch_and_shell_comments_are_prose(self):
         self.assertEqual(
-            [rule for _line, rule, _name, _text in unslop.findings("bat/x.bat", "rem It is important to note this.\n")],
+            [
+                rule
+                for _line, rule, _name, _text in unslop._findings("bat/x.bat", "rem It is important to note this.\n")
+            ],
             [23],
         )
         self.assertEqual(
-            [rule for _line, rule, _name, _text in unslop.findings("bat/x.sh", "# Experts believe this.\n")], [5]
+            [rule for _line, rule, _name, _text in unslop._findings("bat/x.sh", "# Experts believe this.\n")], [5]
         )
 
     def test_each_rule_has_a_matching_sample(self):
@@ -40,11 +43,11 @@ class UnslopTests(unittest.TestCase):
         for expected, text in samples:
             with self.subTest(rule=expected):
                 self.assertEqual(
-                    [rule for _line, rule, _name, _text in unslop.findings("notes/x.md", text)], [expected]
+                    [rule for _line, rule, _name, _text in unslop._findings("notes/x.md", text)], [expected]
                 )
 
     def test_clean_prose_has_no_finding(self):
-        self.assertEqual(unslop.findings("notes/x.md", "The launcher starts one service.\n"), [])
+        self.assertEqual(unslop._findings("notes/x.md", "The launcher starts one service.\n"), [])
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from scripts.launchers.shared.media.audio import decode_audio, mono_resample, pc
 from scripts.shared.json_values import object_value
 
 
-def default_corpus() -> list[dict[str, str]]:
+def _default_corpus() -> list[dict[str, str]]:
     roots = (
         project_cfg.TEST_OUTPUT_DIR / "koboldcpp/kobold_embedded_compare/unreviewed",
         project_cfg.TEST_OUTPUT_DIR / "shared/kobold_embedded_compare/unreviewed",
@@ -49,7 +49,7 @@ def default_corpus() -> list[dict[str, str]]:
 
 def prepare_corpus(run: RunPaths, manifest: Path | None) -> list[dict[str, Any]]:
 
-    clips = json.loads(manifest.read_text(encoding="utf-8")) if manifest else default_corpus()
+    clips = json.loads(manifest.read_text(encoding="utf-8")) if manifest else _default_corpus()
     if not isinstance(clips, list) or not clips:
         raise ValueError("Corpus must be a nonempty JSON list of file/reference entries")
     prepared = []

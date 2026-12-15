@@ -11,26 +11,26 @@ from scripts.review.checks import frontend_wiring
 class EmittedKeyTests(unittest.TestCase):
     def test_a_flat_settings_object_yields_its_keys(self):
         source = 'html = json.dumps({"port": 1, "mode": "streaming"})\n'
-        self.assertEqual(frontend_wiring.literal_keys(source), ({"port", "mode"}, False))
+        self.assertEqual(frontend_wiring._literal_keys(source), ({"port", "mode"}, False))
 
     def test_a_nested_dict_does_not_cut_the_block_short(self):
         source = 'html = json.dumps({"outer": {"inner": 1}, "tail": True})\n'
-        self.assertEqual(frontend_wiring.literal_keys(source), ({"outer", "tail"}, False))
+        self.assertEqual(frontend_wiring._literal_keys(source), ({"outer", "tail"}, False))
 
     def test_an_expansion_is_reported_so_its_keys_can_be_resolved(self):
-        keys, expands = frontend_wiring.literal_keys('html = json.dumps({"port": 1, **defaults()})\n')
+        keys, expands = frontend_wiring._literal_keys('html = json.dumps({"port": 1, **defaults()})\n')
         self.assertEqual(keys, {"port"})
         self.assertTrue(expands)
 
     def test_another_dump_call_is_not_the_settings_object(self):
         source = 'pickle = json.dumps(value)\nhtml = json.dumps({"port": 1})\n'
-        self.assertEqual(frontend_wiring.literal_keys(source), ({"port"}, False))
+        self.assertEqual(frontend_wiring._literal_keys(source), ({"port"}, False))
 
     def test_unparsable_source_yields_nothing(self):
-        self.assertEqual(frontend_wiring.literal_keys("html = json.dumps({"), (set(), False))
+        self.assertEqual(frontend_wiring._literal_keys("html = json.dumps({"), (set(), False))
 
     def test_backend_owned_literals_include_stage_model_values_and_combinations(self):
-        owners = frontend_wiring.backend_owned_literals()
+        owners = frontend_wiring._backend_owned_literals()
         self.assertIn(profile_cfg.default_video_model(), owners)
         self.assertIn("llm_tts_image", owners)
         self.assertIn("bat/browser/comfyui/launch_comfyui.bat", owners)
@@ -41,7 +41,7 @@ class EmittedKeyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
             path.write_text("const combination = 'llm_tts_image';\n", encoding="utf-8")
-            issues = frontend_wiring.literal_issues([path], {"llm_tts_image": "stages.COMBINATIONS"})
+            issues = frontend_wiring._literal_issues([path], {"llm_tts_image": "stages.COMBINATIONS"})
         self.assertEqual(len(issues), 1)
         self.assertIn("hardcoded backend value", issues[0])
 
@@ -49,7 +49,7 @@ class EmittedKeyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
             path.write_text("fetch('/api/ui');\n", encoding="utf-8")
-            issues = frontend_wiring.literal_issues([path], {})
+            issues = frontend_wiring._literal_issues([path], {})
         self.assertEqual(len(issues), 1)
         self.assertIn("API path outside api.js", issues[0])
 
@@ -57,14 +57,14 @@ class EmittedKeyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "view.js"
             path.write_text("const route = '/practice?embed=workbench';\n", encoding="utf-8")
-            issues = frontend_wiring.literal_issues([path], {})
+            issues = frontend_wiring._literal_issues([path], {})
         self.assertTrue(any("UI route outside" in issue for issue in issues))
 
     def test_view_tabs_in_workbench_html_are_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "index.html"
             path.write_text('<button data-view="overview">Overview</button>\n', encoding="utf-8")
-            issues = frontend_wiring.literal_issues([path], {})
+            issues = frontend_wiring._literal_issues([path], {})
         self.assertEqual(len(issues), 1)
         self.assertIn("view tabs are rendered from app.js", issues[0])
 

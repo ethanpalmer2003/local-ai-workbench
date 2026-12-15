@@ -21,7 +21,7 @@ from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.shared.resident_profiles import build_server_command, profiles
 from scripts.launchers.runtime import gpu_selection
-from scripts.launchers.shared.native_abi.cabi import structures
+from scripts.launchers.shared.native_abi.cabi import _structures
 from scripts.launchers.shared.native_abi.native_library import NativeLibrary
 from scripts.launchers.shared.services import native, process
 from scripts.launchers.shared.transport.multipart import audio_upload
@@ -451,8 +451,8 @@ class SharedRuntimeTests(unittest.TestCase):
 
     def test_abi_reader_rejects_unsupported_fields_before_binding(self):
         with self.assertRaisesRegex(ValueError, "Unsupported installed C ABI"):
-            structures("typedef struct Config { double unknown; } Config;", lambda _: True)
-        types = structures("typedef struct Config { int32_t count; float scale; } Config;", lambda _: True)
+            _structures("typedef struct Config { double unknown; } Config;", lambda _: True)
+        types = _structures("typedef struct Config { int32_t count; float scale; } Config;", lambda _: True)
         self.assertEqual(ctypes.sizeof(types["Config"]), 8)
 
     def test_library_binding_sets_namespace_and_signature_without_loading_a_dll(self):

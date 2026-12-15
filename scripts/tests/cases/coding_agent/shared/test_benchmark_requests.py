@@ -11,12 +11,12 @@ from scripts.benchmarks.coding_agent.shared import benchmark_requests
 from scripts.benchmarks.coding_agent.shared.benchmark_backends import BenchmarkEndpoint
 from scripts.benchmarks.coding_agent.shared.benchmark_requests import (
     BenchmarkRelay,
-    observe_chunk,
-    request_settings,
+    _observe_chunk,
+    _request_settings,
     summarize_requests,
 )
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
-from scripts.shared.http_server import request, server
+from scripts.shared.http_server import _server, request
 
 SETTINGS = {"temperature": 0, "thinking": "low", "reasoning_budget": 2048, "seed": 42}
 USAGE = {
@@ -44,7 +44,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
                 if self.rfile.read(1) == b"":
                     disconnected.set()
 
-        with server(Upstream) as url:
+        with _server(Upstream) as url:
             endpoint = BenchmarkEndpoint("strata", "swift", url + "/v1", "test-key")
             with BenchmarkRelay(endpoint, SETTINGS) as relay:
                 relay.task = "canceled"
@@ -73,33 +73,33 @@ class BenchmarkRequestsTests(unittest.TestCase):
                 "reasoning": {"effort": "high"},
                 "chat_template_kwargs": {"reasoning_effort": "high"},
             }
-            result = request_settings(body, endpoint, SETTINGS)
+            result = _request_settings(body, endpoint, SETTINGS)
             self.assertEqual((result["model"], result["temperature"], result["max_tokens"]), ("swift", 0, 4096))
             self.assertEqual(result["reasoning_effort"], "low")
             self.assertNotIn("max_completion_tokens", result)
             self.assertNotIn("strata_mcp", result)
             self.assertNotIn("reasoning", result)
             self.assertEqual(result["stream_options"], {"include_usage": True})
-            result = request_settings({"max_tokens": 512}, endpoint, SETTINGS)
+            result = _request_settings({"max_tokens": 512}, endpoint, SETTINGS)
             self.assertEqual(result["max_tokens"], 512)
-            result = request_settings(body, endpoint, {**SETTINGS, "thinking": "off"})
+            result = _request_settings(body, endpoint, {**SETTINGS, "thinking": "off"})
             self.assertFalse(result["chat_template_kwargs"]["enable_thinking"])
 
     def test_a_model_recommended_sampling_is_sent_only_when_it_is_named(self):
         """no temperature named means the server's profile preset applies, not greedy decoding."""
         endpoint = BenchmarkEndpoint("llamacpp", "Inkling-2-Mini-UD-IQ3_XXS", "http://127.0.0.1/v1", "secret")
         sampling = {"temperature": 1.0, "top_p": 1.0, "top_k": 0, "min_p": 0.0}
-        result = request_settings({}, endpoint, {**SETTINGS, **sampling})
+        result = _request_settings({}, endpoint, {**SETTINGS, **sampling})
         self.assertEqual(result["temperature"], 1.0)
         self.assertEqual((result["top_p"], result["top_k"], result["min_p"]), (1.0, 0, 0.0))
-        plain = request_settings({}, endpoint, {key: value for key, value in SETTINGS.items() if key != "temperature"})
+        plain = _request_settings({}, endpoint, {key: value for key, value in SETTINGS.items() if key != "temperature"})
         for key in ("temperature", "top_p", "top_k", "min_p"):
             self.assertNotIn(key, plain)
 
     def test_usage_events_are_not_counted_twice_and_reasoning_is_not_added_again(self):
         record = {"finished": True}
-        observe_chunk(record, {"usage": USAGE}, 1)
-        observe_chunk(record, {"usage": USAGE}, 2)
+        _observe_chunk(record, {"usage": USAGE}, 1)
+        _observe_chunk(record, {"usage": USAGE}, 2)
         metrics = summarize_requests([record, {"finished": True, "usage": USAGE}])
         self.assertEqual(metrics["total_tokens"], 240)
         self.assertEqual(metrics["prompt_tokens"], 200)
@@ -187,7 +187,7 @@ class BenchmarkRequestsTests(unittest.TestCase):
                 self.end_headers()
                 self.wfile.write(wire)
 
-        with server(Upstream) as url:
+        with _server(Upstream) as url:
             endpoint = BenchmarkEndpoint("strata", "swift", url + "/v1", "test-key")
             lifecycle = BenchmarkLifecycle(lambda: url + ":fixture-model")
             lifecycle.prepare(lambda: None, reused=True)

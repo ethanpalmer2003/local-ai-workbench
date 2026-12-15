@@ -151,7 +151,7 @@ class PracticeTests(unittest.TestCase):
     def test_the_comfyui_video_graph_carries_the_workspace_prompt(self):
         from scripts.launchers.asr.shared import comfyui_generation
 
-        video = comfyui_generation.video_graph({"prompt": "waves rolling in", "seconds": 5})
+        video = comfyui_generation._video_graph({"prompt": "waves rolling in", "seconds": 5})
         self.assertIn("waves rolling in", json.dumps(video))
         self.assertTrue(any(node["class_type"] == "SaveVideo" for node in video.values()))
 
@@ -173,13 +173,13 @@ class PracticeTests(unittest.TestCase):
             patch.object(comfyui_generation.requests, "get", side_effect=refused),
             self.assertRaisesRegex(RuntimeError, "stopped answering while polling"),
         ):
-            comfyui_generation._wait("http://127.0.0.1:18188", "prompt-1")
+            comfyui_generation.wait("http://127.0.0.1:18188", "prompt-1")
 
     def test_a_video_output_is_read_from_the_images_key(self):
         from scripts.launchers.asr.shared import comfyui_generation
 
         entry = {"outputs": {"23": {"images": [{"filename": "clip.mp4", "subfolder": "", "type": "output"}]}}}
-        self.assertEqual(comfyui_generation._output_file(entry, "videos")["filename"], "clip.mp4")
+        self.assertEqual(comfyui_generation.output_file(entry, "videos")["filename"], "clip.mp4")
 
     def test_the_video_service_joins_the_lifecycle_only_when_supplied(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
@@ -323,10 +323,10 @@ class PracticeTests(unittest.TestCase):
             stop.assert_called_once_with(process)
 
     def test_unloading_tts_does_not_cancel_asr_capture(self):
-        from scripts.launchers.asr.shared.lifecycle_http import change
+        from scripts.launchers.asr.shared.lifecycle_http import _change
 
         runtime, sessions = Mock(), Mock()
-        change("/workspace/lifecycle", {"stage": "tts", "action": "unload"}, runtime, sessions)
+        _change("/workspace/lifecycle", {"stage": "tts", "action": "unload"}, runtime, sessions)
         sessions.reset.assert_not_called()
         runtime.lifecycle.release.assert_called_once_with("tts")
 
@@ -368,10 +368,10 @@ class PracticeTests(unittest.TestCase):
             speech_stages.apply_combination(runtime, "llm_tts_bogus", sessions)
 
     def test_video_stage_loads_through_the_same_change_route(self):
-        from scripts.launchers.asr.shared.lifecycle_http import change
+        from scripts.launchers.asr.shared.lifecycle_http import _change
 
         runtime, sessions = Mock(), Mock()
-        change("/workspace/lifecycle", {"stage": "video", "action": "load"}, runtime, sessions)
+        _change("/workspace/lifecycle", {"stage": "video", "action": "load"}, runtime, sessions)
         runtime.load.assert_called_once_with("video")
 
     def test_practice_and_tests_have_one_html_without_duplicate_controls(self):
@@ -385,8 +385,8 @@ class PracticeTests(unittest.TestCase):
             def handle_starttag(self, tag, attrs):
                 ids.extend(value for name, value in attrs if name == "id")
 
-        practice = tts_proxy._test_asset("/practice")
-        tests = tts_proxy._test_asset("/test/")
+        practice = tts_proxy.test_asset("/practice")
+        tests = tts_proxy.test_asset("/test/")
         self.assertIsNotNone(practice)
         self.assertEqual(practice, tests)
         assert practice is not None
@@ -426,7 +426,7 @@ class PracticeTests(unittest.TestCase):
             patch.object(http_api.practice_models, "tts_spec", return_value=spec),
             patch.object(http_api.audiocpp_catalog, "runtime_defaults", return_value={}) as defaults,
         ):
-            result = http_api.workspace_defaults()
+            result = http_api._workspace_defaults()
         self.assertEqual(defaults.call_args.kwargs["specs"], [spec])
         self.assertEqual(defaults.call_args.args[0].model, profile_cfg.LANGUAGE_PRACTICE.tts_model)
         self.assertFalse(result["streaming_supported"])

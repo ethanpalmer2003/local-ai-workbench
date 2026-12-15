@@ -14,7 +14,7 @@ from scripts.shared.progress import progress
 from scripts.shared.timing import timed
 
 
-def setting_cases(group: str) -> list[tuple[str, list[str]]]:
+def _setting_cases(group: str) -> list[tuple[str, list[str]]]:
     if group == "scaling":
         return [
             (f"{workload}-spatial-{size}-{overlap}", [*options, "--spatial-tile", str(size), str(overlap)])
@@ -58,7 +58,7 @@ def setting_cases(group: str) -> list[tuple[str, list[str]]]:
     raise ValueError(f"Unknown group: {group}")
 
 
-def commands(group: str, repeat: int, reverse: bool, dry_run: bool) -> list[tuple[str, list[str]]]:
+def _commands(group: str, repeat: int, reverse: bool, dry_run: bool) -> list[tuple[str, list[str]]]:
     """argparse uses the final occurrence when a case overrides a shared value."""
     common = [
         sys.executable,
@@ -83,7 +83,7 @@ def commands(group: str, repeat: int, reverse: bool, dry_run: bool) -> list[tupl
         common += ["--study", "baseline"]
     if dry_run:
         common.append("--dry-run")
-    cases = setting_cases(group)
+    cases = _setting_cases(group)
     if reverse:
         cases.reverse()
     return [(name, common + options) for name, options in cases]
@@ -104,7 +104,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error("repeat must be positive")
-    plan = commands(args.group, args.repeat, args.reverse, args.dry_run)
+    plan = _commands(args.group, args.repeat, args.reverse, args.dry_run)
     if args.only:
         wanted = {name.strip() for name in args.only.split(",") if name.strip()}
         unknown = wanted - {name for name, _command in plan}

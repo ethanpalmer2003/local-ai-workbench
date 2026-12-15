@@ -18,7 +18,7 @@ def route(handler, method, path, runtime, sessions):
             body = json.loads(read_request_body(handler))
             if not isinstance(body, dict):
                 raise ValueError("Expected a JSON object")
-            value = change(path, body, runtime, sessions)
+            value = _change(path, body, runtime, sessions)
         else:
             send_json_error(handler, 405, "Use GET or POST", "invalid_request_error")
             return True
@@ -30,7 +30,7 @@ def route(handler, method, path, runtime, sessions):
     return True
 
 
-def change(path, body, runtime, sessions):
+def _change(path, body, runtime, sessions):
     if path == "/practice/models":
         value = runtime.select(body, lambda: sessions.reset(runtime.controls.engine))
         sessions.engine = runtime.controls.engine

@@ -50,7 +50,7 @@ IGNORE = ",".join(
 )
 
 
-def import_only(fragment: str) -> bool:
+def _import_only(fragment: str) -> bool:
     """Whether a clone fragment holds only module imports, with no logic."""
     lines = fragment.splitlines()
     while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith(("def ", "async def ", "class "))):
@@ -62,22 +62,22 @@ def import_only(fragment: str) -> bool:
     return bool(tree.body) and all(isinstance(node, (ast.Import, ast.ImportFrom)) for node in tree.body)
 
 
-def clone_entries(data: dict[str, Any]) -> list[dict[str, Any]]:
+def _clone_entries(data: dict[str, Any]) -> list[dict[str, Any]]:
     """Clone entries that report duplicated logic rather than shared imports."""
-    return [entry for entry in data.get("duplicates", []) if not import_only(str(entry.get("fragment", "")))]
+    return [entry for entry in data.get("duplicates", []) if not _import_only(str(entry.get("fragment", "")))]
 
 
 def pairs(data: dict[str, Any]) -> Counter[str]:
     """File pairs and how many duplicated logic blocks each shares."""
     counts: Counter[str] = Counter()
-    for entry in clone_entries(data):
+    for entry in _clone_entries(data):
         first = "scripts/" + str(entry["firstFile"]["name"]).replace("\\", "/")
         second = "scripts/" + str(entry["secondFile"]["name"]).replace("\\", "/")
         counts["|".join(sorted({first, second}))] += 1
     return counts
 
 
-def findings(counts: Counter[str]) -> list[str]:
+def _findings(counts: Counter[str]) -> list[str]:
     """Every pair sharing duplicated logic blocks, worst first."""
     return [
         f"{pair} ({count} block(s))"
@@ -123,14 +123,14 @@ def run_jscpd(targets: tuple[str, ...], ignore: str, output_dir: Path) -> dict[s
     return json.loads(report.read_text(encoding="utf-8"))
 
 
-def scan() -> int:
+def _scan() -> int:
     """Run jscpd, then fail on any duplicated logic block. Jscpd's own exit code is only about its threshold."""
     data = run_jscpd(TARGETS, IGNORE, OUTPUT_DIR)
     if data is None:
         return 1
     counts = pairs(data)
     statistics = data.get("statistics", {}).get("total", {})
-    found = findings(counts)
+    found = _findings(counts)
     emit_findings(found[:20])
     if not found:
         print(
@@ -142,7 +142,7 @@ def scan() -> int:
     return 1
 
 
-def summary() -> str:
+def _summary() -> str:
     """What the last report found, without judging it."""
     if not REPORT.is_file():
         return f"no report at {REVIEW.relative(REPORT)}; run the check first"
@@ -150,7 +150,7 @@ def summary() -> str:
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object")
     statistics = data.get("statistics", {}).get("total", {})
-    entries = clone_entries(data)
+    entries = _clone_entries(data)
     lines = [
         f"{statistics.get('clones', 0)} clones, {statistics.get('duplicatedLines', 0)} duplicated lines "
         f"of {statistics.get('lines', 0)} ({float(statistics.get('percentage', 0)):.2f}%), "
@@ -174,9 +174,9 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.summary:
-        print(summary())
+        print(_summary())
         return 0
-    return scan()
+    return _scan()
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ from scripts.shared.section_output import emit_findings
 SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")
 
 
-def label(path: Path) -> str:
+def _label(path: Path) -> str:
     """The mandatory-label line for one object, or an empty string when it has none."""
     result = subprocess.run(["icacls", str(path)], capture_output=True, text=True, check=False)
     for line in result.stdout.splitlines():
@@ -26,20 +26,20 @@ def label(path: Path) -> str:
     return ""
 
 
-def is_low(text: str) -> bool:
+def _is_low(text: str) -> bool:
     return "Low Mandatory Level" in text
 
 
-def check() -> int:
+def _check() -> int:
     found = 0
     targets = [project_cfg.BASE_DIR, *(project_cfg.BASE_DIR / name for name in SUBTREES)]
     for path in targets:
         if not path.exists():
             continue
-        text = label(path)
-        state = "LOW" if is_low(text) else "medium"
-        print(f"[{'WARN' if is_low(text) else 'OK'}] {path} -> {state}")
-        found += bool(is_low(text))
+        text = _label(path)
+        state = "LOW" if _is_low(text) else "medium"
+        print(f"[{'WARN' if _is_low(text) else 'OK'}] {path} -> {state}")
+        found += bool(_is_low(text))
     if found:
         print(f"[WARN] {found} object(s) still carry the Low label; run with --fix")
         return 1
@@ -47,7 +47,7 @@ def check() -> int:
     return 0
 
 
-def fix() -> int:
+def _fix() -> int:
     base = project_cfg.BASE_DIR
     failures = []
     for path, arguments in (
@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fix", action="store_true", help="restore Medium instead of only reporting")
     args = parser.parse_args(argv)
-    return fix() if args.fix else check()
+    return _fix() if args.fix else _check()
 
 
 if __name__ == "__main__":

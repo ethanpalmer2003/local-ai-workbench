@@ -149,7 +149,7 @@ def client_sources() -> dict[str, coding_clients.SharedStartupRequestCodingClien
     }
 
 
-def result_row(result: Result) -> ResultRow:
+def _result_row(result: Result) -> ResultRow:
     """The compact row a reader compares. Only the values quoted as medians are rounded."""
     return {
         "client": result.client,
@@ -242,17 +242,17 @@ def save_results(
         "client_configuration": payload["client_configuration"],
         "reasoning_effort": payload["reasoning_effort"],
         "reasoning_budget": payload["reasoning_budget"],
-        "results": [result_row(result) for result in results],
+        "results": [_result_row(result) for result in results],
     }
     (root / "summary.json").write_text(json.dumps(summary, separators=(",", ":")) + "\n", encoding="utf-8")
     with (root / "results.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, fieldnames=list(Result.__dataclass_fields__))
         writer.writeheader()
         writer.writerows(asdict(result) for result in results)
-    save_comparison(root, results)
+    _save_comparison(root, results)
 
 
-def save_comparison(root: Path, results: list[Result]) -> None:
+def _save_comparison(root: Path, results: list[Result]) -> None:
     def median(values: list[float | None], digits: int = 1) -> str:
         present = [value for value in values if value is not None]
         return f"{statistics.median(present):,.{digits}f}" if present else "n/a"

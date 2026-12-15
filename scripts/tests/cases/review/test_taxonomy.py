@@ -17,26 +17,26 @@ def _registry() -> dict[str, taxonomies.Taxonomy]:
 
 class TaxonomyDiffTests(unittest.TestCase):
     def test_overlap_names_both_sides_and_the_members(self):
-        self.assertEqual(taxonomies.overlapping(_registry()), [("Alpha", "Beta", frozenset({"shared"}))])
+        self.assertEqual(taxonomies._overlapping(_registry()), [("Alpha", "Beta", frozenset({"shared"}))])
 
     def test_disjoint_taxonomies_report_nothing(self):
         registry = _registry()
         registry["Beta"] = taxonomies.Taxonomy("Beta", "label", "owner-b", frozenset({"y"}))
-        self.assertEqual(taxonomies.overlapping(registry), [])
+        self.assertEqual(taxonomies._overlapping(registry), [])
 
     def test_drift_fires_in_either_direction(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "index.md"
             path.write_text("| Family | Applies to |\n| --- | --- |\n| Alpha | things |\n", encoding="utf-8")
-            self.assertEqual(taxonomies.index_drift(_registry(), path), {"Beta"})
+            self.assertEqual(taxonomies._index_drift(_registry(), path), {"Beta"})
             path.write_text(
                 "| Family | Applies to |\n| --- | --- |\n| Alpha | things |\n| Extra | things |\n", encoding="utf-8"
             )
-            self.assertEqual(taxonomies.index_drift(_registry(), path), {"Beta", "Extra"})
+            self.assertEqual(taxonomies._index_drift(_registry(), path), {"Beta", "Extra"})
 
     def test_live_registry_matches_the_index_and_holds_only_known_overlaps(self):
-        known = taxonomies.build_taxonomies()
-        self.assertEqual(taxonomies.index_drift(known), set())
+        known = taxonomies._build_taxonomies()
+        self.assertEqual(taxonomies._index_drift(known), set())
         names = sorted(known)
         raw = set()
         for index, left in enumerate(names):

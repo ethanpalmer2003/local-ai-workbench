@@ -17,7 +17,7 @@ def pooled_scores(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def words(text: str) -> list[str]:
+def _words(text: str) -> list[str]:
     normalized = "".join(
         char for char in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(char)
     )
@@ -25,12 +25,12 @@ def words(text: str) -> list[str]:
 
 
 def word_errors(reference: str, hypothesis: str) -> dict[str, Any]:
-    expected, actual = words(reference), words(hypothesis)
-    count = distance(expected, actual)
+    expected, actual = _words(reference), _words(hypothesis)
+    count = _distance(expected, actual)
     return {"word_errors": count, "reference_words": len(expected), "wer": count / len(expected) if expected else None}
 
 
-def distance(expected: list[str], actual: list[str]) -> int:
+def _distance(expected: list[str], actual: list[str]) -> int:
     previous = list(range(len(actual) + 1))
     for index, left in enumerate(expected, 1):
         current = [index]
@@ -46,8 +46,8 @@ def unicode_errors(reference: str, hypothesis: str) -> dict[str, Any]:
     expected, actual = [re.findall(r"[^\W_]+(?:'[^\W_]+)*", text) for text in texts]
     ref_chars, hyp_chars = [[char for char in text if char.isalnum()] for text in texts]
     return {
-        "wer": distance(expected, actual) / len(expected) if expected else None,
-        "cer": distance(ref_chars, hyp_chars) / len(ref_chars) if ref_chars else None,
+        "wer": _distance(expected, actual) / len(expected) if expected else None,
+        "cer": _distance(ref_chars, hyp_chars) / len(ref_chars) if ref_chars else None,
         "reference_words": len(expected),
         "reference_characters": len(ref_chars),
     }

@@ -13,7 +13,7 @@ from scripts.launchers.audiocpp import tts_proxy
 from scripts.launchers.runtime import image_on_demand as demand
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.shared.http_server import request, server
+from scripts.shared.http_server import _server, request
 from scripts.tests.shared.process_fixtures import exited_process, running_process
 
 
@@ -215,7 +215,7 @@ class NativePassthroughTests(unittest.TestCase):
             def log_message(self, format, *args):
                 pass
 
-        with server(Native) as upstream:
+        with _server(Native) as upstream:
             for module, path in ((proxy_util, "/sdcpp/v1/models/unload"), (tts_proxy, "/v1/models/unload")):
                 transform = Mock(side_effect=AssertionError("management must not be transformed"))
                 with patch.object(module, "serve_proxy") as serve:
@@ -230,7 +230,7 @@ class NativePassthroughTests(unittest.TestCase):
                         module.run_tts_json_proxy(demand.speech_cfg.AUDIOCPP_SERVICE, upstream, transform=transform)
                 handler = serve.call_args.args[0]
                 body = b'{ "opaque-native-command": ??? }\n'
-                with server(handler) as url:
+                with _server(handler) as url:
                     status, response, _ = request(url + path, body)
                 self.assertEqual((status, response), (409, b"native error: opaque bytes"))
                 self.assertEqual(observed[-1], (path, body))
@@ -275,9 +275,7 @@ class NativePassthroughTests(unittest.TestCase):
             patch.object(pipeline.native, "start"),
             patch.object(pipeline, "_start_proxies"),
             patch.object(pipeline.coordinator, "lease", return_value=nullcontext()),
-            patch.object(
-                demand.audiocpp_proxy, "_trigger_audiocpp_preload", side_effect=RuntimeError("preload failed")
-            ),
+            patch.object(demand.audiocpp_proxy, "trigger_audiocpp_preload", side_effect=RuntimeError("preload failed")),
             patch.object(pipeline, "close") as close,
             self.assertRaisesRegex(RuntimeError, "preload failed"),
         ):

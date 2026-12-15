@@ -88,7 +88,7 @@ DESCRIPTORS = {
 }
 
 
-def module_name(path: Path) -> str:
+def _module_name(path: Path) -> str:
     """The dotted import name a Python file would be reached by, or empty for another suffix."""
     relative = path.relative_to(project_cfg.BASE_DIR).with_suffix("")
     parts = list(relative.parts)
@@ -97,7 +97,7 @@ def module_name(path: Path) -> str:
     return ".".join(parts)
 
 
-def imports_of(path: Path) -> set[str]:
+def _imports_of(path: Path) -> set[str]:
     """Every dotted name this file imports, so edges can be resolved to a tracked module."""
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
@@ -112,7 +112,7 @@ def imports_of(path: Path) -> set[str]:
     return found
 
 
-def real_lines(source: str, comments: set[int]) -> int:
+def _real_lines(source: str, comments: set[int]) -> int:
     """Lines holding at least one character that is neither blank nor a comment."""
     total = 0
     for number, line in enumerate(source.splitlines(), 1):
@@ -123,7 +123,7 @@ def real_lines(source: str, comments: set[int]) -> int:
     return total
 
 
-def comment_line_numbers(source: str, tree: ast.Module) -> set[int]:
+def _comment_line_numbers(source: str, tree: ast.Module) -> set[int]:
     """Every line the parser calls a comment: a `#` comment or an unassigned string used as one.
 
     the parser's Python rule: a docstring counts as a comment line, every line of it
@@ -144,7 +144,7 @@ def comment_line_numbers(source: str, tree: ast.Module) -> set[int]:
     return lines
 
 
-def ruff_max_complexity() -> dict[Path, int]:
+def _ruff_max_complexity() -> dict[Path, int]:
     """The gate's own peak per file, read from ruff so the map cannot drift from it.
 
     `max-complexity=0` makes ruff report every function, not just the ones over the limit. Exit 1 then
@@ -180,7 +180,7 @@ def ruff_max_complexity() -> dict[Path, int]:
     return peaks
 
 
-def decisions_in(root: ast.AST) -> int:
+def _decisions_in(root: ast.AST) -> int:
     """The paths ruff's McCabe rule counts under one root.
 
     A `try` adds one only for its `else`: the handler is an `ExceptHandler` node, and `finally` adds
@@ -191,7 +191,7 @@ def decisions_in(root: ast.AST) -> int:
     return total
 
 
-def local_max_complexity(tree: ast.Module) -> int:
+def _local_max_complexity(tree: ast.Module) -> int:
     """The map's own peak per function, following the gate's node set.
 
     `--local-complexity` uses this instead of ruff. A nested definition counts into its parent, as ruff
@@ -200,7 +200,7 @@ def local_max_complexity(tree: ast.Module) -> int:
     peak = 0
     for node in _function_spans(tree):
         nested = sum(1 for child in ast.walk(node) if isinstance(child, FUNCTIONS) and child is not node)
-        peak = max(peak, 1 + decisions_in(node) + nested)
+        peak = max(peak, 1 + _decisions_in(node) + nested)
     return peak
 
 
@@ -208,7 +208,7 @@ def _function_spans(tree: ast.Module) -> list[ast.FunctionDef | ast.AsyncFunctio
     return [node for node in ast.walk(tree) if isinstance(node, FUNCTIONS)]
 
 
-def complexity_metrics(source: str, tree: ast.Module, max_function_complexity: int) -> dict[str, Any]:
+def _complexity_metrics(source: str, tree: ast.Module, max_function_complexity: int) -> dict[str, Any]:
     """The per-file metrics the map carries, with the per-function peak supplied by its owner.
 
     `complexity` counts every path through the file, a function definition included. `logic_complexity`
@@ -221,10 +221,10 @@ def complexity_metrics(source: str, tree: ast.Module, max_function_complexity: i
 
     the app's Code Smells scenario reads one count, so the three smells above are summed here
     """
-    decisions = decisions_in(tree)
+    decisions = _decisions_in(tree)
     definitions = len(_function_spans(tree))
-    comments = comment_line_numbers(source, tree)
-    rloc = real_lines(source, comments)
+    comments = _comment_line_numbers(source, tree)
+    rloc = _real_lines(source, comments)
     loc = len(source.splitlines())
     functions = definitions + sum(
         1
@@ -269,12 +269,12 @@ def complexity_metrics(source: str, tree: ast.Module, max_function_complexity: i
 API_VERSION = "2.0"
 
 
-def node_id(relative: str) -> str:
+def _node_id(relative: str) -> str:
     """A stable id per path, which is how the 2.0 format keys every node's metrics."""
     return hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
 
 
-def build(*, local_complexity: bool = False) -> dict[str, Any]:
+def _build(*, local_complexity: bool = False) -> dict[str, Any]:
     """The tree, the metric lens, the incoming count per module, and the import edges.
 
     The app speaks `apiVersion 2.0`: `meta`, `files` with ids, and `lenses.metrics.attributes` keyed by
@@ -286,7 +286,7 @@ def build(*, local_complexity: bool = False) -> dict[str, Any]:
 
     a folder's numbers are the sum of what it holds, which is what sizes a collapsed tree map
     """
-    peaks = {} if local_complexity else ruff_max_complexity()
+    peaks = {} if local_complexity else _ruff_max_complexity()
     files = [
         path
         for path in tracked_files()
@@ -294,12 +294,12 @@ def build(*, local_complexity: bool = False) -> dict[str, Any]:
         and path.is_file()
         and path.relative_to(project_cfg.BASE_DIR).parts[0] not in SKIP_ROOTS
     ]
-    by_module = {module_name(path): path for path in files if path.suffix == ".py"}
-    identifiers = {path: node_id(path.relative_to(project_cfg.BASE_DIR).as_posix()) for path in files}
+    by_module = {_module_name(path): path for path in files if path.suffix == ".py"}
+    identifiers = {path: _node_id(path.relative_to(project_cfg.BASE_DIR).as_posix()) for path in files}
     incoming: dict[str, int] = dict.fromkeys(by_module, 0)
     edges: list[dict[str, Any]] = []
     for module_by_name, path in by_module.items():
-        for imported in imports_of(path):
+        for imported in _imports_of(path):
             target = next(
                 (
                     candidate
@@ -318,7 +318,7 @@ def build(*, local_complexity: bool = False) -> dict[str, Any]:
                     "attributes": {"imports": 1},
                 }
             )
-    root: dict[str, Any] = {"id": node_id("root"), "name": "root", "type": "Folder", "children": []}
+    root: dict[str, Any] = {"id": _node_id("root"), "name": "root", "type": "Folder", "children": []}
     attributes: dict[str, dict[str, Any]] = {}
     for path in files:
         relative = path.relative_to(project_cfg.BASE_DIR)
@@ -330,9 +330,9 @@ def build(*, local_complexity: bool = False) -> dict[str, Any]:
             except (SyntaxError, ValueError):
                 tree = None
             if tree is not None:
-                peak = local_max_complexity(tree) if local_complexity else peaks.get(path.resolve(), 0)
-                metrics.update(complexity_metrics(source, tree, peak))
-                metrics["incoming"] = incoming.get(module_name(path), 0)
+                peak = _local_max_complexity(tree) if local_complexity else peaks.get(path.resolve(), 0)
+                metrics.update(_complexity_metrics(source, tree, peak))
+                metrics["incoming"] = incoming.get(_module_name(path), 0)
         else:
             metrics["rloc"] = sum(1 for line in source.splitlines() if line.strip())
         identifier = identifiers[path]
@@ -366,7 +366,7 @@ def _attach(folder: dict[str, Any], parts: tuple[str, ...], node: dict[str, Any]
     children = folder["children"]
     child = next((c for c in children if c["name"] == head and c["type"] == "Folder"), None)
     if child is None:
-        child = {"id": node_id(f"folder:{path}"), "name": head, "type": "Folder", "children": []}
+        child = {"id": _node_id(f"folder:{path}"), "name": head, "type": "Folder", "children": []}
         children.append(child)
     _attach(child, rest, node, path)
 
@@ -401,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
         help="count per-function complexity locally instead of reading ruff, so the map's own number shows",
     )
     args = parser.parse_args(argv)
-    payload = build(local_complexity=args.local_complexity)
+    payload = _build(local_complexity=args.local_complexity)
     files = sum(1 for node in _walk(payload["files"][0]) if node["type"] == "File")
     if args.write:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)

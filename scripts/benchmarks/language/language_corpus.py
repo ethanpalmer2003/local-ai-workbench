@@ -16,7 +16,7 @@ from scripts.benchmarks.shared.paths import RunPaths
 from scripts.download import benchmarks as fleurs
 
 
-def manifest() -> fleurs.Manifest:
+def _manifest() -> fleurs.Manifest:
     return fleurs.spec()
 
 
@@ -47,7 +47,7 @@ def speech_rate() -> dict[str, tuple[float, float]]:
     return bands
 
 
-def missing() -> list[Path]:
+def _missing() -> list[Path]:
     return fleurs.missing()
 
 
@@ -59,7 +59,7 @@ def root() -> Path:
 def prepare(run: RunPaths) -> list[dict[str, Any]]:
     """Copy this run's clips to 16 kHz mono artifacts and return the prepared rows."""
 
-    outstanding = missing()
+    outstanding = _missing()
     if outstanding:
         raise FileNotFoundError(
             f"{len(outstanding)} corpus clips are not downloaded; run python -m scripts.download.benchmarks --download"

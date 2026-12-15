@@ -22,7 +22,7 @@ ANY_ANNOTATION = re.compile(r":\s*any\b")
 CONSOLE_LOG = re.compile(r"\bconsole\.log\s*\(")
 
 
-def normalize_tsc(output: str) -> list[str]:
+def _normalize_tsc(output: str) -> list[str]:
     """Turn tsc diagnostic lines into `path:line: message` findings."""
     issues: list[str] = []
     for line in output.splitlines():
@@ -37,7 +37,7 @@ def normalize_tsc(output: str) -> list[str]:
     return issues
 
 
-def practice_issues(path: Path) -> list[str]:
+def _practice_issues(path: Path) -> list[str]:
     """None of the deterministic TypeScript style rules may fire in one module."""
     relative = display_path(path)
     found: list[str] = []
@@ -51,17 +51,17 @@ def practice_issues(path: Path) -> list[str]:
     return found
 
 
-def style_findings() -> list[str]:
+def _style_findings() -> list[str]:
     """Deterministic TypeScript practice findings outside the tests tree."""
     files = [
         path
         for path in maintained_files()
         if path.suffix in {".ts", ".tsx"} and not display_path(path).startswith(REVIEW.test_prefix)
     ]
-    return [finding for path in files for finding in practice_issues(path)]
+    return [finding for path in files for finding in _practice_issues(path)]
 
 
-def tsc_findings() -> tuple[int, list[str]]:
+def _tsc_findings() -> tuple[int, list[str]]:
     """Run tsc from the configured tool and collect its findings."""
     node = shutil.which("node")
     if node is None or not REVIEW.typescript_tool.is_file() or not REVIEW.typescript_config.is_file():
@@ -76,12 +76,12 @@ def tsc_findings() -> tuple[int, list[str]]:
         check=False,
         timeout=120,
     )
-    return result.returncode, normalize_tsc(result.stdout + "\n" + result.stderr)
+    return result.returncode, _normalize_tsc(result.stdout + "\n" + result.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
-    status, issues = tsc_findings()
-    issues = [*issues, *style_findings()]
+    status, issues = _tsc_findings()
+    issues = [*issues, *_style_findings()]
     emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further findings; output bounded at {MAX_REPORTED}")

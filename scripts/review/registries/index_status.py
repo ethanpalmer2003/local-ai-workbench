@@ -30,7 +30,7 @@ def _missing(name: str, detail: str) -> Index:
     return Index(name, 0, 0, "-", detail)
 
 
-def codebase_status(db: Path = CBM_DB) -> Index:
+def _codebase_status(db: Path = CBM_DB) -> Index:
     """Node and edge counts for this repository's Codebase Memory project, plus its indexed files."""
     try:
         connection = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
@@ -58,7 +58,7 @@ def codebase_status(db: Path = CBM_DB) -> Index:
     return Index("codebase-memory", nodes, edges, f"{files} files", detail)
 
 
-def graphify_status(graph: Path = GRAPH_JSON) -> Index:
+def _graphify_status(graph: Path = GRAPH_JSON) -> Index:
     """Node, edge and community counts from the current graph.json, plus the covered files."""
     try:
         data = json.loads(graph.read_text(encoding="utf-8"))
@@ -83,8 +83,8 @@ def graphify_status(graph: Path = GRAPH_JSON) -> Index:
     )
 
 
-def status() -> list[Index]:
-    return [codebase_status(), graphify_status()]
+def _status() -> list[Index]:
+    return [_codebase_status(), _graphify_status()]
 
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
@@ -95,7 +95,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
-    rows = status()
+    rows = _status()
     if args.json:
         print(json.dumps([asdict(row) for row in rows], indent=2))
         return 0

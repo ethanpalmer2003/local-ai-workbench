@@ -12,7 +12,7 @@ from scripts.review.checks import source_findings
 from scripts.shared.io.paths import display_path
 
 
-def bare_any(path: Path) -> list[tuple[str, int, str]]:
+def _bare_any(path: Path) -> list[tuple[str, int, str]]:
     """(path, line, signature text) for every parameter or return annotated exactly `Any`."""
     found = []
     relative = display_path(path)
@@ -38,7 +38,7 @@ def bare_any(path: Path) -> list[tuple[str, int, str]]:
 
 def findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     """Every bare `Any` outside the tests tree."""
-    return source_findings.scan(bare_any, paths)
+    return source_findings.scan(_bare_any, paths)
 
 
 def main(argv: list[str] | None = None) -> int:

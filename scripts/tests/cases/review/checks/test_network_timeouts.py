@@ -12,7 +12,7 @@ class NetworkTimeoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "module.py"
             path.write_text(body, encoding="utf-8")
-            return network_timeouts.issues(path)
+            return network_timeouts._issues(path)
 
     def test_a_bare_raw_connection_is_rejected(self):
         body = "from http.client import HTTPConnection\nconnection = HTTPConnection('127.0.0.1', 80)\n"

@@ -20,7 +20,7 @@ class Row(TypedDict):
     problems: list[str]
 
 
-def problems(transcript: str) -> list[str]:
+def _problems(transcript: str) -> list[str]:
     """Why a reference transcript is unfit to clone from. Empty when it reads as plain speech."""
     found: list[str] = []
     lowered = transcript.lower()
@@ -34,7 +34,7 @@ def problems(transcript: str) -> list[str]:
     return found
 
 
-def report() -> list[Row]:
+def _report() -> list[Row]:
     """One row per configured clone voice: its chosen clip and what makes that clip unfit, if anything."""
     rows: list[Row] = []
     for voice in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES:
@@ -43,13 +43,13 @@ def report() -> list[Row]:
             rows.append({"voice": voice, "clip": "", "problems": ["no reference clip"]})
             continue
         clip, transcript = reference
-        rows.append({"voice": voice, "clip": clip, "problems": problems(str(transcript))})
+        rows.append({"voice": voice, "clip": clip, "problems": _problems(str(transcript))})
     return rows
 
 
 def main() -> int:
     """Print every reference that needs regenerating. The local overlay owns the audio itself."""
-    rows = report()
+    rows = _report()
     flagged = [row for row in rows if row["problems"]]
     if flagged:
         print(

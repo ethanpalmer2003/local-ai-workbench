@@ -47,12 +47,12 @@ BOILERPLATE = re.compile(
 )
 
 
-def clean(text: str) -> str:
+def _clean(text: str) -> str:
     text = LINK.sub(r"\1", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
-def usable(text: str) -> bool:
+def _usable(text: str) -> bool:
     """A unit worth comparing: real prose, not a repeated procedural line."""
     return len(text.split()) >= MIN_WORDS and not BOILERPLATE.search(text)
 
@@ -81,13 +81,13 @@ class _Units:
         self.paragraph: list[str] = []
 
     def _emit(self, text: str, kind: str, line: int | None = None) -> None:
-        if usable(text):
+        if _usable(text):
             self.found.append(
                 {"doc": self.relative, "heading": " / ".join(self.stack), "text": text, "kind": kind, "line": line}
             )
 
     def _flush(self) -> None:
-        text = clean(" ".join(self.paragraph))
+        text = _clean(" ".join(self.paragraph))
         self.paragraph.clear()
         for sentence in SENTENCE.split(text) if text else ():
             self._emit(sentence.strip(), "prose")
@@ -106,16 +106,16 @@ class _Units:
             return
         self._flush()
         if kind == "heading":
-            self.stack = self.stack[: depth - 1] + [clean(text)]
+            self.stack = self.stack[: depth - 1] + [_clean(text)]
         elif kind == "bullet":
-            self._emit(clean(text), "bullet", number)
+            self._emit(_clean(text), "bullet", number)
 
     def finish(self) -> list[dict[str, Any]]:
         self._flush()
         return self.found
 
 
-def units(path: Path, relative: str) -> list[dict[str, Any]]:
+def _units(path: Path, relative: str) -> list[dict[str, Any]]:
     """One unit per bullet or sentence, carrying the document and its heading path."""
     collector = _Units(relative)
     for number, raw in enumerate(path.read_text(encoding="utf-8-sig", errors="replace").splitlines(), start=1):
@@ -123,7 +123,7 @@ def units(path: Path, relative: str) -> list[dict[str, Any]]:
     return collector.finish()
 
 
-def embed(texts: list[str], base: str, batch: int = BATCH) -> np.ndarray:
+def _embed(texts: list[str], base: str, batch: int = BATCH) -> np.ndarray:
     vectors: list[list[float]] = []
     for start in range(0, len(texts), batch):
         response = requests.post(base + "/v1/embeddings", json={"input": texts[start : start + batch]}, timeout=300)
@@ -137,7 +137,7 @@ def embed(texts: list[str], base: str, batch: int = BATCH) -> np.ndarray:
     return matrix / np.linalg.norm(matrix, axis=1, keepdims=True)
 
 
-def neighbors(vectors: np.ndarray, threshold: float, top: int = NEIGHBORS) -> list[tuple[float, int, int]]:
+def _neighbors(vectors: np.ndarray, threshold: float, top: int = NEIGHBORS) -> list[tuple[float, int, int]]:
     """Cosine pairs above the threshold, each pair once, as (score, lower, higher).
 
     a small tree has fewer pairs than the neighbor budget, and argpartition rejects a larger k
@@ -161,7 +161,7 @@ def neighbors(vectors: np.ndarray, threshold: float, top: int = NEIGHBORS) -> li
     return [(score, left, right) for (left, right), score in found.items()]
 
 
-def findings(
+def _findings(
     pairs: list[tuple[float, int, int]], units_: list[dict[str, Any]], require_two: bool = True
 ) -> list[dict[str, Any]]:
     """Group unit pairs into section pairs. One lucky sentence is not a finding.
@@ -194,7 +194,7 @@ def findings(
     return sorted(reported, key=lambda row: (-row["matches"], -row["best"]))
 
 
-def dispatchable(node: ast.AST) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
+def _dispatchable(node: ast.AST) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
     """Every module-level function and every method, but never a function nested inside another.
 
     A nested function is embedded as part of its parent's text, so embedding it again as its own unit
@@ -205,11 +205,11 @@ def dispatchable(node: ast.AST) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
         if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
             found.append(child)
         else:
-            found.extend(dispatchable(child))
+            found.extend(_dispatchable(child))
     return found
 
 
-def functions(path: Path, relative: str) -> list[dict[str, Any]]:
+def _functions(path: Path, relative: str) -> list[dict[str, Any]]:
     """One unit per function or method: the body is embedded verbatim, decorators dropped.
 
     The label carries the line, because two methods in one file can share a name: without it a pair
@@ -221,7 +221,7 @@ def functions(path: Path, relative: str) -> list[dict[str, Any]]:
     except SyntaxError:
         return []
     found = []
-    for node in dispatchable(tree):
+    for node in _dispatchable(tree):
         if node.end_lineno is None:
             continue
         if node.end_lineno - node.lineno + 1 < CODE_MIN_LINES:
@@ -240,12 +240,12 @@ def functions(path: Path, relative: str) -> list[dict[str, Any]]:
     return found
 
 
-def changed_sources(previous: dict[str, str], current: dict[str, str]) -> list[str]:
+def _changed_sources(previous: dict[str, str], current: dict[str, str]) -> list[str]:
     """Documents whose content differs from the previous report, or that are new."""
     return staleness.changed_since(previous, current)
 
 
-def latest_report(mode: str) -> dict[str, Any] | None:
+def _latest_report(mode: str) -> dict[str, Any] | None:
     """The most recent report of the same mode, so a run can say what moved since then."""
     runs = sorted((project_cfg.GENERATED_DIR / "shared/similarity" / mode).glob("*/report.json"))
     if not runs:
@@ -287,11 +287,11 @@ def main(argv: list[str] | None = None) -> int:
         ]
     else:
         paths = [item for item in maintained_files() if item.suffix.lower() == ".md"]
-    chunker = functions if args.code else units
+    chunker = _functions if args.code else _units
     sources = staleness.manifest(paths, project_cfg.BASE_DIR)
-    previous = latest_report(mode) or {}
+    previous = _latest_report(mode) or {}
     recorded = previous.get("sources")
-    changed = changed_sources(recorded or {}, sources)
+    changed = _changed_sources(recorded or {}, sources)
     note = "no previous source record" if recorded is None else f"{len(changed)} file(s) changed since the last report"
 
     process = None
@@ -303,8 +303,8 @@ def main(argv: list[str] | None = None) -> int:
         parsed: list[dict[str, Any]] = []
         for path in paths:
             parsed.extend(chunker(path, path.relative_to(project_cfg.BASE_DIR).as_posix()))
-        vectors = embed([str(unit["text"]) for unit in parsed], base)
-        found = findings(neighbors(vectors, threshold), parsed, require_two=not args.code)
+        vectors = _embed([str(unit["text"]) for unit in parsed], base)
+        found = _findings(_neighbors(vectors, threshold), parsed, require_two=not args.code)
         payload = {
             "model": LABEL,
             "sha256": digest,

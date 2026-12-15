@@ -183,7 +183,7 @@ def _run_engine(name, command, clips, samples, run, port, deadline, resources, r
     result["summary"] = summarize_requests(result["samples"])
 
 
-def run_engine(
+def _run_engine_result(
     name: str,
     command: list[str],
     model: Path,
@@ -244,7 +244,7 @@ def _engine_result(name, command, model, clips, args, run, deadline) -> dict[str
     try:
         if time.monotonic() >= deadline:
             raise TimeoutError("Whole-run budget exhausted; engine not omitted")
-        return run_engine(name, command, model, clips, args.repeats, run, args.port, deadline, args.resources)
+        return _run_engine_result(name, command, model, clips, args.repeats, run, args.port, deadline, args.resources)
     except Exception as error:
         return {"engine": name, "status": "failed", "error": str(error), "summary": summarize_requests([])}
 

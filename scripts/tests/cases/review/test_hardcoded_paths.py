@@ -13,7 +13,7 @@ class HardcodedPathTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / name
             path.write_text(body, encoding="utf-8")
-            return hardcoded_paths.findings([path])
+            return hardcoded_paths._findings([path])
 
     def test_a_joined_literal_naming_a_owned_tree_fails(self):
         found = self._findings("module.py", 'path = root / "state" / "logs"\n')
@@ -61,7 +61,7 @@ class HardcodedPathTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             owner = Path(folder) / "project_config.py"
             owner.write_text('STATE_DIR = BASE_DIR / "scripts" / "state"\n', encoding="utf-8")
-            found = hardcoded_paths.findings([owner])
+            found = hardcoded_paths._findings([owner])
         self.assertEqual(found, [])
 
     def test_a_machine_path_literal_in_code_fails(self):
@@ -84,8 +84,8 @@ class HardcodedPathTests(unittest.TestCase):
 
     def test_a_named_scenario_subject_is_exempt(self):
         subject = project_cfg.BASE_DIR / "scripts/tests/cases/shared/tools/test_trash_inventory.py"
-        self.assertEqual(hardcoded_paths.findings([subject]), [])
-        self.assertEqual(hardcoded_paths.findings([Path(__file__)]), [])
+        self.assertEqual(hardcoded_paths._findings([subject]), [])
+        self.assertEqual(hardcoded_paths._findings([Path(__file__)]), [])
 
     def test_a_js_fixture_may_spell_the_hostile_path_it_proves_is_refused(self):
         self.assertEqual(self._findings("guards.test.js", "const bad = 'C:/work/repo';\n"), [])

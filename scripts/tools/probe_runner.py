@@ -25,12 +25,12 @@ TIMEOUT_STATUS = 124
 _BY_MODULE = {subject.rsplit("/", 1)[-1]: category for subject, category in _CATEGORIES.items()}
 
 
-def category_for(module: str) -> str:
+def _category_for(module: str) -> str:
     """The matrix category of one module name, defaulting to a plain probe."""
     return _BY_MODULE.get(module.rsplit(".", 1)[-1], DEFAULT_CATEGORY)
 
 
-def run(command: list[str], seconds: float) -> int:
+def _run(command: list[str], seconds: float) -> int:
     """Run a command and kill it when the deadline passes. `TIMEOUT_STATUS` means it fired.
 
     the probe's own child holds the ports and VRAM, so the whole tree has to go, not just the launcher
@@ -49,8 +49,8 @@ def run(command: list[str], seconds: float) -> int:
         return TIMEOUT_STATUS
 
 
-def run_module(module: str, seconds: float) -> int:
-    return run([sys.executable, "-m", module], seconds)
+def _run_module(module: str, seconds: float) -> int:
+    return _run([sys.executable, "-m", module], seconds)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -59,10 +59,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--category", choices=tuple(CATEGORY_SECONDS), help="override the module's category")
     parser.add_argument("--deadline", type=float, help="whole-run budget in seconds, overriding the category")
     args = parser.parse_args(argv)
-    category = args.category or category_for(args.module)
+    category = args.category or _category_for(args.module)
     seconds = args.deadline if args.deadline is not None else CATEGORY_SECONDS[category]
     print(f"[budget] {args.module} category={category} deadline={seconds:.0f}s", flush=True)
-    return run_module(args.module, seconds)
+    return _run_module(args.module, seconds)
 
 
 if __name__ == "__main__":

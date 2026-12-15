@@ -19,7 +19,7 @@ from scripts.shared.processes import ready_url
 Payload = dict[str, object]
 
 
-def _transform(payload: Payload) -> Payload | None:
+def transform(payload: Payload) -> Payload | None:
     """a both-mode model clones only when the client names a clone voice. A preset speaker stays a preset."""
     if payload.pop("_comparison", False):
         audiocpp_catalog.validate_comparison(payload)
@@ -169,7 +169,7 @@ def _apply_request_options(
             options.setdefault("voice_id", default_voice)
 
 
-def _trigger_audiocpp_preload(on_success: Callable[[], None] | None = None) -> None:
+def trigger_audiocpp_preload(on_success: Callable[[], None] | None = None) -> None:
     """Warm the exact clone path rather than an unconditioned request.
 
     Breeze can retain the first reference context it sees in its model session.
@@ -222,7 +222,7 @@ def launch_proxy(extra_args: list[str] | None = None) -> None:
 
     upstream = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
 
-    _trigger_audiocpp_preload(lambda: report_vram_usage_async("audio.cpp", process.pid, before))
+    trigger_audiocpp_preload(lambda: report_vram_usage_async("audio.cpp", process.pid, before))
 
     service = speech_cfg.AUDIOCPP_SERVICE
     source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
@@ -249,7 +249,7 @@ def launch_proxy(extra_args: list[str] | None = None) -> None:
             "proxy": [Path(base_cfg.__file__), Path(speech_cfg.__file__), Path(tts_text_processing.__file__)],
         },
     )
-    run_tts_json_proxy(service, upstream, transform=_transform, tag="audiocpp-proxy", restart_controller=controller)
+    run_tts_json_proxy(service, upstream, transform=transform, tag="audiocpp-proxy", restart_controller=controller)
 
 
 def main(argv: list[str] | None = None) -> None:

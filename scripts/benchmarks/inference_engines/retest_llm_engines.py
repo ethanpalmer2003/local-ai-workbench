@@ -64,7 +64,7 @@ RETESTS = (
 )
 
 
-def selected(kind: str) -> list[Retest]:
+def _selected(kind: str) -> list[Retest]:
     """The retests a set names. `all` keeps the order in RETESTS."""
     if kind not in ("working", "broken", "all"):
         raise ValueError(f"Unknown retest set: {kind}")
@@ -158,9 +158,9 @@ def _collect(process: subprocess.Popen[str], timeout: float) -> str:
     return output or ""
 
 
-def run(kind: str) -> int:
+def _run(kind: str) -> int:
     """a verdict without its date reads as current later. The doc row quotes this one."""
-    retests = selected(kind)
+    retests = _selected(kind)
     if not retests:
         print(f"[FAIL] no {kind} retest is configured")
         return 2
@@ -192,10 +192,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="Print the plan and exit without running it.")
     args = parser.parse_args(argv)
     if args.check:
-        for retest in selected(args.set):
+        for retest in _selected(args.set):
             print(f"[INFO] {retest.status}: {retest.label}")
         return 0
-    return run(args.set)
+    return _run(args.set)
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ class ModelLanguages(unittest.TestCase):
         checked = []
         for entry in model_languages.read_catalog()["models"]:
             for model_id in entry["model_ids"]:
-                declared = model_languages.packaged_locales(model_id) if "audiocpp" in model_id else None
+                declared = model_languages._packaged_locales(model_id) if "audiocpp" in model_id else None
                 if declared and entry["locales"]:
                     checked.append(entry["name"])
                     self.assertEqual(set(entry["locales"]), set(declared), entry["name"])
@@ -44,7 +44,7 @@ class ModelLanguages(unittest.TestCase):
             self.skipTest("no AudioCpp weight with a packaged spec is installed")
 
     def test_locale_and_dialect_counts_are_not_inflated_language_counts(self):
-        rows = {row["distribution"]: row for row in model_languages.select(model_languages.read_catalog())}
+        rows = {row["distribution"]: row for row in model_languages._select(model_languages.read_catalog())}
         nemo = rows["nemotron-3.5"]
         self.assertEqual((nemo["language_count"], nemo["locale_count"], nemo["ready_locale_count"]), (35, 40, 32))
         self.assertEqual(set(nemo["locales"]), {code for codes in nemo["coverage_tiers"].values() for code in codes})
@@ -55,13 +55,13 @@ class ModelLanguages(unittest.TestCase):
     def test_exact_model_identity_and_language_filters_preserve_unknowns(self):
         catalog = model_languages.read_catalog()
         self.assertEqual(
-            model_languages.select(catalog, model="audiocpp/supertonic-3-q8_0")[0]["distribution"], "supertonic-3"
+            model_languages._select(catalog, model="audiocpp/supertonic-3-q8_0")[0]["distribution"], "supertonic-3"
         )
-        french = model_languages.select(catalog, task="tts", language="French")
+        french = model_languages._select(catalog, task="tts", language="French")
         ids = {row["distribution"] for row in french}
         self.assertIn("kokoro-v1", ids)
         self.assertNotIn("breeze-tts-2", ids)
-        cantonese = {row["distribution"] for row in model_languages.select(catalog, language="yue")}
+        cantonese = {row["distribution"] for row in model_languages._select(catalog, language="yue")}
         self.assertIn("whisper-turbo", cantonese)
         self.assertNotIn("whisper-base", cantonese)
         self.assertNotIn("gemma-e4b-audio", cantonese)

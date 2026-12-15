@@ -7,7 +7,7 @@ from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.proxy_util import read_request_body, send_bytes, send_json_error
 
 
-def asr_plan(engine):
+def _asr_plan(engine):
     return speech_delivery.asr_plan(engine.value)
 
 
@@ -17,7 +17,7 @@ def tts_plan():
 
 def plans(controls):
     return {
-        "asr": asr_plan(controls.engine),
+        "asr": _asr_plan(controls.engine),
         "llm": speech_delivery.resolve("llm", controls.llm, ["streaming", "whole"]),
         "tts": tts_plan(),
         "overrides": speech_delivery.overrides(),

@@ -41,7 +41,7 @@ class GeneratedFilesTests(unittest.TestCase):
         }
         for relative, expected in cases.items():
             with self.subTest(relative=relative):
-                self.assertEqual(generated_files.bucket(relative), expected)
+                self.assertEqual(generated_files._bucket(relative), expected)
 
     def test_summarize_totals_each_owner(self):
         counts = {
@@ -51,7 +51,7 @@ class GeneratedFilesTests(unittest.TestCase):
             ("graphify index files", "ours"): (1, 512),
             ("logs", "ours"): (0, 0),
         }
-        lines = generated_files.summarize(counts)
+        lines = generated_files._summarize(counts)
         self.assertEqual(lines[0], "Strata desktop app state: 4 files, 0.0 MiB [app]")
         self.assertEqual(lines[-3:], ["total app: 4", "total ours: 6", "total generated: 10"])
 

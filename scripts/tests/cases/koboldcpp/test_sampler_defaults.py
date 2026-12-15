@@ -16,7 +16,7 @@ class SamplerDefaultTests(unittest.TestCase):
             patch.object(speech_cfg, "KOBOLDCPP_SERVICE") as service,
         ):
             service.model = model
-            return external_llm.command()
+            return external_llm._command()
 
     def test_a_configured_model_emits_its_sampler_flags(self):
         command = self._command(CHAT_MODEL, {CHAT_MODEL: {"repeat_penalty": 1.18, "temperature": 0.9}})
@@ -39,13 +39,13 @@ class SamplerDefaultTests(unittest.TestCase):
             speech_cfg, "KOBOLDCPP_KCPPS_ARGS", {**speech_cfg.KOBOLDCPP_KCPPS_ARGS, "reasoningeffort": "none"}
         ):
             self.assertEqual(
-                external_llm.reasoning_defaults(),
+                external_llm._reasoning_defaults(),
                 ["--reasoning", "off", "--chat-template-kwargs", '{"enable_thinking":false}'],
             )
         with patch.object(
             speech_cfg, "KOBOLDCPP_KCPPS_ARGS", {**speech_cfg.KOBOLDCPP_KCPPS_ARGS, "reasoningeffort": "medium"}
         ):
-            self.assertEqual(external_llm.reasoning_defaults(), [])
+            self.assertEqual(external_llm._reasoning_defaults(), [])
 
 
 if __name__ == "__main__":

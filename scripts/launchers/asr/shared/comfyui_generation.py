@@ -26,7 +26,7 @@ SDXL_CLIP_G = "clip_g.safetensors"
 SDXL_VAE = "xlVAEC_c91.safetensors"
 
 
-def video_graph(request: dict[str, Any]) -> dict[str, Any]:
+def _video_graph(request: dict[str, Any]) -> dict[str, Any]:
     """The saved LTX workflow as an API graph with the workspace request applied."""
     saved = json.loads(DEFAULT_WORKFLOW.read_text(encoding="utf-8"))
     patch_image(saved, video_overlay.image() or None)
@@ -76,7 +76,7 @@ def image_graph(request: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _submit(base: str, graph: dict[str, Any]) -> str:
+def submit(base: str, graph: dict[str, Any]) -> str:
     try:
         response = requests.post(
             base + "/prompt", json={"prompt": graph, "client_id": uuid.uuid4().hex}, timeout=SUBMIT_TIMEOUT
@@ -91,7 +91,7 @@ def _submit(base: str, graph: dict[str, Any]) -> str:
     return str(submitted["prompt_id"])
 
 
-def _wait(base: str, prompt_id: str) -> dict[str, Any]:
+def wait(base: str, prompt_id: str) -> dict[str, Any]:
     deadline = time.monotonic() + POLL_TIMEOUT
     while time.monotonic() < deadline:
         try:
@@ -112,7 +112,7 @@ def _wait(base: str, prompt_id: str) -> dict[str, Any]:
     raise TimeoutError("ComfyUI generation exceeded 900 seconds")
 
 
-def _output_file(entry: dict[str, Any], kind: str) -> dict[str, Any]:
+def output_file(entry: dict[str, Any], kind: str) -> dict[str, Any]:
     """SaveVideo reports its file under the images key with video metadata, not a videos key."""
     keys = (kind, "images") if kind == "videos" else (kind,)
     for node in entry.get("outputs", {}).values():
@@ -124,7 +124,7 @@ def _output_file(entry: dict[str, Any], kind: str) -> dict[str, Any]:
     raise RuntimeError(f"ComfyUI produced no {kind} output: {entry}")
 
 
-def _fetch(base: str, item: dict[str, Any]) -> bytes:
+def fetch(base: str, item: dict[str, Any]) -> bytes:
     response = requests.get(
         base + "/view",
         params={
@@ -145,14 +145,14 @@ def generate(base: str, request: dict[str, Any], output_dir: Path) -> dict[str, 
         graph, kind, key = image_graph(request), "images", "image"
         folder = output_dir / "image" / "comfyui"
     elif backend == "comfyui-video":
-        graph, kind, key = video_graph(request), "videos", "video"
+        graph, kind, key = _video_graph(request), "videos", "video"
         folder = output_dir / "video" / "comfyui"
     else:
         raise ValueError("Choose a ComfyUI backend")
-    prompt_id = _submit(base, graph)
-    entry = _wait(base, prompt_id)
-    item = _output_file(entry, kind)
-    raw = _fetch(base, item)
+    prompt_id = submit(base, graph)
+    entry = wait(base, prompt_id)
+    item = output_file(entry, kind)
+    raw = fetch(base, item)
     folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
     suffix = Path(str(item["filename"])).suffix or (".png" if kind == "images" else ".mp4")

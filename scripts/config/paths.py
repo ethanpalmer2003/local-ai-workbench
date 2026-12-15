@@ -9,12 +9,12 @@ from scripts.config import project_config as project_cfg
 PLACEHOLDER = "{AI_ROOT}"
 
 
-def resolve_text(text: str) -> str:
+def _resolve_text(text: str) -> str:
     return text.replace(PLACEHOLDER, project_cfg.BASE_DIR.as_posix())
 
 
 def load_text(path: Path) -> str:
-    return resolve_text(path.read_text(encoding="utf-8"))
+    return _resolve_text(path.read_text(encoding="utf-8"))
 
 
 def load_json(path: Path) -> dict[str, Any]:

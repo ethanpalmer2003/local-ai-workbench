@@ -32,7 +32,7 @@ class ArchiveRows(NamedTuple):
     manifest: list[dict[str, object]]
 
 
-def git(root: Path, *args: str) -> str:
+def _git(root: Path, *args: str) -> str:
     """A git read from one checkout. A checkout that is missing or refuses answers nothing."""
     result = subprocess.run(
         ["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
@@ -40,7 +40,7 @@ def git(root: Path, *args: str) -> str:
     return result.stdout
 
 
-def checkout_rows() -> list[tuple[str, str, str, str]]:
+def _checkout_rows() -> list[tuple[str, str, str, str]]:
     """One row per HRX checkout: head, uncommitted files, and commits no remote has."""
     root = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
     rows = []
@@ -49,18 +49,18 @@ def checkout_rows() -> list[tuple[str, str, str, str]]:
         if not directory.is_dir():
             rows.append((name, "missing checkout", "-", "-"))
             continue
-        head = git(directory, "log", "-1", "--format=%h %ad", "--date=short").strip() or "unreadable"
-        dirty = len([line for line in git(directory, "status", "--porcelain").splitlines() if line])
+        head = _git(directory, "log", "-1", "--format=%h %ad", "--date=short").strip() or "unreadable"
+        dirty = len([line for line in _git(directory, "status", "--porcelain").splitlines() if line])
         branches = []
-        for branch in git(directory, "for-each-ref", "--format=%(refname:short)", "refs/heads").split():
-            count = len(git(directory, "log", "--oneline", branch, "--not", "--remotes").splitlines())
+        for branch in _git(directory, "for-each-ref", "--format=%(refname:short)", "refs/heads").split():
+            count = len(_git(directory, "log", "--oneline", branch, "--not", "--remotes").splitlines())
             if count:
                 branches.append(f"{branch}: {count}")
         rows.append((name, head, str(dirty), ", ".join(branches) or "none"))
     return rows
 
 
-def archive_rows() -> ArchiveRows:
+def _archive_rows() -> ArchiveRows:
     """The saved patches, with how many commits each one carries, and the manifest."""
     rows = []
     for patch in sorted(ARCHIVE.glob("*.patch")):
@@ -80,7 +80,7 @@ def main() -> int:
     for row in fixes.table():
         print("\t".join(row))
     print("\n=== SAVED LOCAL WORK (tracked) ===")
-    rows, manifest = archive_rows()
+    rows, manifest = _archive_rows()
     if rows:
         print(
             render_table(
@@ -90,7 +90,7 @@ def main() -> int:
         )
     print(f"[INFO] manifest entries: {len(manifest)}")
     print("\n=== HRX CHECKOUTS ===")
-    for row in checkout_rows():
+    for row in _checkout_rows():
         print("\t".join(row))
     return 0
 

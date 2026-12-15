@@ -14,7 +14,7 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return output_lines.issues(path)
+            return output_lines._issues(path)
 
     def test_two_content_lines_in_one_print_are_flagged(self):
         found = self._issues('print("Local commit: base\\nUpstream commit: upstream")\n')
@@ -35,7 +35,7 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return [kind for _line, kind in output_lines.listing_sites(path)]
+            return [kind for _line, kind in output_lines._listing_sites(path)]
 
     def test_a_newline_joined_dump_is_a_plain_list(self):
         self.assertEqual(self._kinds('def show(rows):\n    print("\\n".join(str(row) for row in rows))\n'), ["plain"])
@@ -107,7 +107,7 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return output_lines.progress_sites(path)
+            return output_lines._progress_sites(path)
 
     def test_an_announce_print_before_the_work_is_progress(self):
         source = "def run(rows):\n    for row in rows:\n        print(f'[CASE] {row}')\n        subprocess.run(row)\n"
@@ -166,7 +166,7 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return output_lines.untagged_sites(path)
+            return output_lines._untagged_sites(path)
 
     def test_an_untagged_authored_print_is_flagged(self):
         self.assertEqual(self._untagged('def show():\n    print("hello")\n'), [2])
@@ -189,7 +189,7 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return output_lines.prose_sites(path)
+            return output_lines._prose_sites(path)
 
     def test_a_sentence_like_print_is_prose(self):
         source = 'def show():\n    print("[OK] The drafter was built from the latest revision of its source shards.")\n'
@@ -207,6 +207,6 @@ class OutputLines(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text('print("one")\nprint(render_table(rows, columns))\n', encoding="utf-8")
-            counts = output_lines.census([path])
+            counts = output_lines._census([path])
         self.assertEqual(counts[1], 1)
         self.assertEqual(counts[0], 1)

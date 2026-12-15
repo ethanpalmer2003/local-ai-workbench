@@ -14,7 +14,7 @@ from scripts.launchers.runtime import gpu_selection
 from scripts.shared.execution_context import require_native_execution
 
 
-def required_files(profile: FileAsrProfile) -> tuple[Path, ...]:
+def _required_files(profile: FileAsrProfile) -> tuple[Path, ...]:
     return (profile.executable, *(model_cfg.path(label) for label in profile.models))
 
 
@@ -49,7 +49,7 @@ def _output_arguments(key: str, output: Path | None) -> list[str]:
     return []
 
 
-def build_command(
+def _build_command(
     key: str, audio: Path | None, mode: str | None = None, language: str = "auto", output: Path | None = None
 ) -> list[str]:
     profile = ASR_FILE_PROFILES[key]
@@ -84,7 +84,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _list_engines() -> None:
     for key, profile in ASR_FILE_PROFILES.items():
-        missing = [str(path) for path in required_files(profile) if not path.is_file()]
+        missing = [str(path) for path in _required_files(profile) if not path.is_file()]
         print(
             json.dumps(
                 {
@@ -98,7 +98,7 @@ def _list_engines() -> None:
 
 
 def _require_files(parser: argparse.ArgumentParser, command: list[str], profile: FileAsrProfile, args) -> None:
-    for path in (Path(command[0]), *required_files(profile), *((args.input,) if args.input else ())):
+    for path in (Path(command[0]), *_required_files(profile), *((args.input,) if args.input else ())):
         if not path.is_file():
             parser.error(f"Missing file: {path}")
 
@@ -123,7 +123,7 @@ def main() -> int:
         parser.error("select --engine or --list")
     profile = ASR_FILE_PROFILES[args.engine]
     try:
-        command = build_command(args.engine, args.input, args.mode, args.language, args.output)
+        command = _build_command(args.engine, args.input, args.mode, args.language, args.output)
     except ValueError as error:
         parser.error(str(error))
     if args.print_command:

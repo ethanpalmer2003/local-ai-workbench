@@ -28,13 +28,13 @@ VARIANTS = {
 }
 
 
-def variant_args(name: str, device_id: str) -> list[str]:
+def _variant_args(name: str, device_id: str) -> list[str]:
     """The variant's flags with `--backend` naming the tracked adapter's own id."""
     text_encoder, extra = VARIANTS[name]
     return ["--backend", f"{device_id}{text_encoder}", *extra]
 
 
-def summarize(result: dict[str, Any], folder: RunPaths) -> dict[str, Any]:
+def _summarize(result: dict[str, Any], folder: RunPaths) -> dict[str, Any]:
     memory = json.loads((folder.artifacts / "vram.json").read_text())
     if not isinstance(memory, dict):
         raise ValueError("Expected a JSON object")
@@ -118,7 +118,7 @@ def main():
     ) as report:
         device_id = gpu_selection.device_for_binary(shared_gpu.server_exe()).id
         for variant in args.variants:
-            arguments = variant_args(variant, device_id)
+            arguments = _variant_args(variant, device_id)
             folder = RunPaths(output.root / variant)
             folder.create()
             print(f"[VARIANT] {variant}", flush=True)
@@ -137,7 +137,7 @@ def main():
             if result["status"] != "completed":
                 report.status = "failed"
                 raise RuntimeError(f"{variant} failed; inspect logs before continuing")
-            summary = summarize(result, folder)
+            summary = _summarize(result, folder)
             summaries.append(summary)
             (output.artifacts / "summary.json").write_text(json.dumps(summaries, indent=2) + "\n")
             print("[SUMMARY] " + json.dumps(summary), flush=True)

@@ -36,7 +36,7 @@ from scripts.shared.execution_context import require_native_execution
 ALL_PROFILES = dict(LLAMACPP_PROFILES)
 
 
-def source_corpus() -> tuple[str, list[str]]:
+def _source_corpus() -> tuple[str, list[str]]:
     paths = sorted(
         path
         for directory in ("launchers", "download", "config", "tests/shared", "tests/cases/llamacpp")
@@ -54,7 +54,7 @@ def source_corpus() -> tuple[str, list[str]]:
     return "\n".join(blocks), names
 
 
-def token_windows(events: list[dict[str, Any]], width: int) -> list[dict[str, Any]]:
+def _token_windows(events: list[dict[str, Any]], width: int) -> list[dict[str, Any]]:
     if len(events) < 2:
         return []
     previous = events[0]
@@ -135,7 +135,7 @@ def _consume_stream(
     return StreamOutcome(count, events, content, final)
 
 
-def stream_request(
+def _stream_request(
     base: str, prompt: list[int], args: argparse.Namespace, trace: Path, deadline: float
 ) -> dict[str, Any]:
     remaining = deadline - time.perf_counter()
@@ -160,7 +160,7 @@ def stream_request(
         raise RuntimeError(
             f"Incomplete token trace: stream={count}, native={expected}, requested={args.tokens}, truncated={final.get('truncated')}"
         )
-    windows = token_windows(events, args.window_tokens)
+    windows = _token_windows(events, args.window_tokens)
     (trace.with_suffix(".txt")).write_text("".join(content), encoding="utf-8")
     return {
         "request_seconds": time.perf_counter() - started,
@@ -181,7 +181,7 @@ def stream_request(
     }
 
 
-def parse_settings() -> argparse.Namespace:
+def _parse_settings() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--builds", nargs="+", choices=tuple(sorted(base_cfg.LLAMACPP_BUILDS)), default=["vulkan", "rocm-lemonade"]
@@ -206,7 +206,7 @@ def parse_settings() -> argparse.Namespace:
     return args
 
 
-def prepare_prompts(
+def _prepare_prompts(
     base: str, labels: list[str], corpus: str, args: argparse.Namespace, run: RunPaths
 ) -> dict[str, list[int]]:
     source_tokens = post_json(base + "/tokenize", {"content": corpus}, 60)["tokens"] if corpus else []
@@ -224,7 +224,7 @@ def prepare_prompts(
     return prompts
 
 
-def collect_requests(
+def _collect_requests(
     build: str,
     args: argparse.Namespace,
     run: RunPaths,
@@ -239,7 +239,7 @@ def collect_requests(
         monitor.stage = label
 
         def operation(prompt=prompt, label=label):
-            return stream_request(
+            return _stream_request(
                 "http://127.0.0.1:9952", prompt, args, run.logs / f"tokens-{build}-{label}.jsonl", deadline
             )
 
@@ -263,7 +263,7 @@ def collect_requests(
             result["resident"] = snapshot_dict(monitor.pid)
 
 
-def benchmark_build(
+def _benchmark_build(
     build: str,
     args: argparse.Namespace,
     run: RunPaths,
@@ -313,8 +313,8 @@ def benchmark_build(
                 labels = [f"warmup-{i + 1}" for i in range(args.warmups)] + [
                     f"sample-{i + 1}" for i in range(args.runs)
                 ]
-                prompts.update(prepare_prompts(base, labels, corpus, args, run))
-            collect_requests(build, args, run, monitor, prompts, result, deadline, lifecycle)
+                prompts.update(_prepare_prompts(base, labels, corpus, args, run))
+            _collect_requests(build, args, run, monitor, prompts, result, deadline, lifecycle)
             result["benchmark"] = lifecycle.record()
     finally:
         stop_server(process)
@@ -331,7 +331,7 @@ def _write_csv(path: Path, columns: list[str], fill: Callable[[csv.DictWriter[An
         fill(writer)
 
 
-def write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
+def _write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
     evidence["limitations"] = (
         "Short exploratory screen with fixed model/settings and varying task suffixes. "
         "Native per-request decode rates are separate from TTFT/prefill; window rates use receipt timestamps and may "
@@ -401,7 +401,7 @@ def write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    args = parse_settings()
+    args = _parse_settings()
     context = require_native_execution("llama.cpp context benchmark")
     print(f"[OK] Execution context: {json.dumps(context)}", flush=True)
     if launch_util.llama_server_running() or launch_util.backend_running(9952):
@@ -411,19 +411,19 @@ def main() -> None:
     started = time.perf_counter()
     evidence: dict[str, Any] = {"settings": vars(args), "execution_context": context, "results": {}, "errors": {}}
     prompts: dict[str, list[int]] = {}
-    corpus, files = source_corpus() if args.prompt_tokens else ("", [])
+    corpus, files = _source_corpus() if args.prompt_tokens else ("", [])
     if corpus:
         (run.artifacts / "context-source.txt").write_text(corpus, encoding="utf-8")
     evidence["context_source_files"] = files
     try:
         for build in args.builds:
-            benchmark_build(build, args, run, prompts, corpus, evidence, started + args.budget_sec)
+            _benchmark_build(build, args, run, prompts, corpus, evidence, started + args.budget_sec)
     except Exception as error:
         evidence["errors"]["failure"] = f"{type(error).__name__}: {error}"
         evidence["errors"]["traceback"] = traceback.format_exc()
         print(f"[FAIL] {evidence['errors']['failure']}", flush=True)
     evidence["total_seconds"] = time.perf_counter() - started
-    write_outputs(run, evidence)
+    _write_outputs(run, evidence)
     if evidence["errors"]:
         raise SystemExit(1)
 

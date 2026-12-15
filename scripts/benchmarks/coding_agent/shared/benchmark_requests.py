@@ -44,7 +44,7 @@ class TimingMark(Protocol):
     def mark(self, name: str) -> None: ...
 
 
-def request_settings(body: dict[str, Any], endpoint: BenchmarkEndpoint, settings: dict[str, Any]) -> dict[str, Any]:
+def _request_settings(body: dict[str, Any], endpoint: BenchmarkEndpoint, settings: dict[str, Any]) -> dict[str, Any]:
     """a model's own sampling recommendation is sent only when the caller names it, so an arm that.
 
     never sets these keeps the server default it was measured with.
@@ -85,7 +85,7 @@ def request_settings(body: dict[str, Any], endpoint: BenchmarkEndpoint, settings
     return body
 
 
-def observe_chunk(record: dict[str, Any], chunk: dict[str, Any], elapsed: float) -> None:
+def _observe_chunk(record: dict[str, Any], chunk: dict[str, Any], elapsed: float) -> None:
     if isinstance(chunk.get("usage"), dict) and chunk["usage"]:
         record["usage"] = chunk["usage"]
     if chunk.get("timings"):
@@ -178,7 +178,7 @@ def stream_chat_request(
                 raise ValueError("Expected a JSON object")
             if chunk.get("error"):
                 raise RuntimeError(chunk["error"])
-            observe_chunk(record, chunk, time.perf_counter() - started)
+            _observe_chunk(record, chunk, time.perf_counter() - started)
             for choice in chunk.get("choices", []):
                 record["content"] += choice.get("delta", {}).get("content") or ""
                 if choice.get("finish_reason"):
@@ -409,7 +409,7 @@ class _BenchmarkRelayHandler(QuietLog, BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if not isinstance(body, dict):
             raise ValueError("Expected a JSON object")
-        body = request_settings(body, relay.endpoint, relay.settings)
+        body = _request_settings(body, relay.endpoint, relay.settings)
         record["request_settings"] = {key: body[key] for key in _REQUEST_SETTING_KEYS if key in body}
         return body
 
@@ -446,7 +446,7 @@ class _BenchmarkRelayHandler(QuietLog, BaseHTTPRequestHandler):
         if not streaming:
             content = response.read()
             self._check_deadline(deadline)
-            observe_chunk(request.record, json.loads(content), time.perf_counter() - request.started)
+            _observe_chunk(request.record, json.loads(content), time.perf_counter() - request.started)
             self.wfile.write(content)
             return
         self._stream_response(response, request.record, request.started, deadline, request.timing)
@@ -468,7 +468,7 @@ class _BenchmarkRelayHandler(QuietLog, BaseHTTPRequestHandler):
             if line.startswith(b"data:"):
                 data = line[5:].strip()
                 if data and data != b"[DONE]":
-                    observe_chunk(record, json.loads(data), time.perf_counter() - started)
+                    _observe_chunk(record, json.loads(data), time.perf_counter() - started)
                     if timing is not None and record.get("first_token_seconds") is not None:
                         timing.mark("first_output")
                 elif data == b"[DONE]":

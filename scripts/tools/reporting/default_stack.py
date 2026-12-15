@@ -22,7 +22,7 @@ def _wrap(prefix: str, text: str, indent: str) -> list[str]:
     )
 
 
-def render(stack: default_stack.DefaultStack) -> str:
+def _render(stack: default_stack.DefaultStack) -> str:
     """The whole page: picks, reasons with their numbers filled in, the stats, and the evidence."""
     lines = [
         "# Default local coding stack",
@@ -68,7 +68,7 @@ def render(stack: default_stack.DefaultStack) -> str:
 def main(argv: list[str] | None = None) -> int:
     args = page_arguments(__doc__, argv)
     stack = default_stack.load()
-    return publish(OUTPUT, render(stack), args.check, "scripts.tools.reporting.default_stack")
+    return publish(OUTPUT, _render(stack), args.check, "scripts.tools.reporting.default_stack")
 
 
 if __name__ == "__main__":

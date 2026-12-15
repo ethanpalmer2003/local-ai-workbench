@@ -85,7 +85,7 @@ class EngineSession:
             self.process.wait(timeout=15)
 
 
-def llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSession:
+def _llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSession:
     """the ladder choice is applied here, so the profile keeps its own default."""
     profiles = dict(LLAMACPP_PROFILES)
     if args.profile not in profiles:
@@ -111,7 +111,7 @@ def llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSessio
     )
 
 
-def endpoint_session(args: argparse.Namespace) -> EngineSession:
+def _endpoint_session(args: argparse.Namespace) -> EngineSession:
     if not args.endpoint:
         raise ValueError("--endpoint URL is required for --engine endpoint")
     base = args.endpoint.rstrip("/")
@@ -125,12 +125,12 @@ def endpoint_session(args: argparse.Namespace) -> EngineSession:
     )
 
 
-def conversation(task: str, context: str, *, suffix: str = "") -> list[dict[str, str]]:
+def _conversation(task: str, context: str, *, suffix: str = "") -> list[dict[str, str]]:
     content = f"{context}\n\n{task}" if context else task
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content + suffix}]
 
 
-def request_body(
+def _request_body(
     model: str, messages: list[dict[str, str]], tokens: int, *, temperature: float | None = None, seed: int = 42
 ) -> dict[str, Any]:
     """One request body. Sampling comes from the profile unless the run names a temperature.
@@ -151,7 +151,7 @@ def request_body(
     return body
 
 
-def task_rows(session: EngineSession, args: argparse.Namespace, context: str) -> dict[str, Any]:
+def _task_rows(session: EngineSession, args: argparse.Namespace, context: str) -> dict[str, Any]:
     """the nonce leads the context, not the task: a tail-only change leaves the shared.
 
       prefix cached, so tasks after the first would report a cache hit as cold prefill.
@@ -160,16 +160,16 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
       first measured sample carries the ramp and pulls the reported rate down
     """
     model = session.model or "default"
-    prompt = conversation("Reply with the word ready.", "")
-    body = request_body(model, prompt, 8, temperature=args.temperature, seed=args.seed)
+    prompt = _conversation("Reply with the word ready.", "")
+    body = _request_body(model, prompt, 8, temperature=args.temperature, seed=args.seed)
     stream_chat(session.connection, body, timeout=args.timeout)
     cold: dict[str, dict[str, Any]] = {}
     warm: dict[str, list[dict[str, Any]]] = {}
     for index, (label, task) in enumerate(CODING_TASKS.items()):
-        prompt = conversation(task, context)
-        body = request_body(
+        prompt = _conversation(task, context)
+        body = _request_body(
             model,
-            conversation(task, NONCE.format(index=index) + context),
+            _conversation(task, NONCE.format(index=index) + context),
             8,
             temperature=args.temperature,
             seed=args.seed,
@@ -179,12 +179,12 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
         print(f"  {label}: cold prefill {cold_rate} tok/s", flush=True)
         stream_chat(
             session.connection,
-            request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed),
+            _request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed),
             timeout=args.timeout,
         )
         warm[label] = []
         for sample in range(args.repeats):
-            body = request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed)
+            body = _request_body(model, prompt, args.tokens, temperature=args.temperature, seed=args.seed)
             warm[label].append(stream_chat(session.connection, body, timeout=args.timeout))
             metrics = stream_metrics(warm[label])
             print(
@@ -197,7 +197,7 @@ def task_rows(session: EngineSession, args: argparse.Namespace, context: str) ->
     return {"cold": cold, "warm": warm}
 
 
-def sample_spread(samples: list[dict[str, Any]]) -> dict[str, Any]:
+def _sample_spread(samples: list[dict[str, Any]]) -> dict[str, Any]:
     """Median and range of one task's samples. Pooling the totals hides how far apart they are."""
     rates = [stream_metrics([row]) for row in samples]
     decode = [rate["decode_tokens_per_second"] for rate in rates if rate["decode_tokens_per_second"] is not None]
@@ -212,14 +212,14 @@ def sample_spread(samples: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def summarize(rows: dict[str, Any]) -> dict[str, Any]:
+def _summarize(rows: dict[str, Any]) -> dict[str, Any]:
     """only the cold request fills the whole prompt. A warm sample prefills the cache miss.
 
     alone, so a warm prefill rate would report a four-token latency as throughput.
     """
     cold = stream_metrics(list(rows["cold"].values()))
     warm = stream_metrics([row for samples in rows["warm"].values() for row in samples])
-    per_task = {label: sample_spread(samples) for label, samples in rows["warm"].items()}
+    per_task = {label: _sample_spread(samples) for label, samples in rows["warm"].items()}
     medians = [task["decode_median"] for task in per_task.values() if task["decode_median"] is not None]
     ttfts = [task["ttft_median"] for task in per_task.values() if task["ttft_median"] is not None]
     return {
@@ -245,7 +245,7 @@ def summarize(rows: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def request_record(row: dict[str, Any]) -> dict[str, Any]:
+def _request_record(row: dict[str, Any]) -> dict[str, Any]:
     """The fields a reader needs. A raw stream record is much larger."""
     timings = row.get("native_timings") or {}
     return {
@@ -257,8 +257,8 @@ def request_record(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_engine(args: argparse.Namespace, output: RunPaths, context: str) -> dict[str, Any]:
-    session = llamacpp_session(args, output) if args.engine == "llamacpp" else endpoint_session(args)
+def _run_engine(args: argparse.Namespace, output: RunPaths, context: str) -> dict[str, Any]:
+    session = _llamacpp_session(args, output) if args.engine == "llamacpp" else _endpoint_session(args)
     try:
         if session.process is not None:
             started = time.perf_counter()
@@ -272,17 +272,17 @@ def run_engine(args: argparse.Namespace, output: RunPaths, context: str) -> dict
                 interval=0.5,
             )
             session.startup_seconds = time.perf_counter() - started
-        rows = task_rows(session, args, context)
-        result = summarize(rows)
+        rows = _task_rows(session, args, context)
+        result = _summarize(rows)
         result.update(
             {
                 "engine": session.name,
                 "model": session.model,
                 "features": session.features,
                 "startup_seconds": session.startup_seconds,
-                "cold_requests": {label: request_record(row) for label, row in rows["cold"].items()},
+                "cold_requests": {label: _request_record(row) for label, row in rows["cold"].items()},
                 "warm_requests": {
-                    label: [request_record(row) for row in samples] for label, samples in rows["warm"].items()
+                    label: [_request_record(row) for row in samples] for label, samples in rows["warm"].items()
                 },
             }
         )
@@ -343,7 +343,7 @@ def main() -> None:
         },
     ) as report:
         started = time.perf_counter()
-        result = run_engine(args, output, context)
+        result = _run_engine(args, output, context)
         result["wall_seconds"] = time.perf_counter() - started
         report.results.append(result)
         report.save(output)

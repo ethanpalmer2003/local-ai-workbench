@@ -13,7 +13,7 @@ from scripts.benchmarks.feature_impl.cases import MODES, FeatureCase
 from scripts.config import project_config as project_cfg
 
 
-def apply_removal(root: Path, case: FeatureCase, mode: str) -> None:
+def _apply_removal(root: Path, case: FeatureCase, mode: str) -> None:
     """Remove the feature's code, and its tests too when the mode takes them out."""
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}; choices: {', '.join(MODES)}")
@@ -57,7 +57,7 @@ def prepare_feature(case: FeatureCase, mode: str, *, require_clean: bool = True)
         needles.append(case.check)
     workspace = prepare_workspace(
         name=f"{case.name}-{mode}",
-        edits=lambda root: apply_removal(root, case, mode),
+        edits=lambda root: _apply_removal(root, case, mode),
         probe=case.check,
         needles=needles,
         prompt_text="",

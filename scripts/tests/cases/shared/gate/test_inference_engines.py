@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from scripts.benchmarks.inference_engines.engines import avalon
 from scripts.benchmarks.inference_engines.engines.avalon import AvalonEngine
-from scripts.benchmarks.inference_engines.engines.base import RunSpec, failed, skipped
+from scripts.benchmarks.inference_engines.engines.base import RunSpec, _failed, _skipped
 from scripts.config.shared import contexts
 
 
@@ -30,9 +30,9 @@ class InferenceEngines(unittest.TestCase):
 
     def test_skipped_and_failed_results_are_not_measurements(self):
         spec = RunSpec("demo", model="m")
-        self.assertEqual(skipped("hipfire", spec, "Linux only").status, "skipped")
-        self.assertEqual(skipped("hipfire", spec, "Linux only").decode_tokens_per_second, None)
-        failure = failed("llamacpp", spec, RuntimeError("boom"))
+        self.assertEqual(_skipped("hipfire", spec, "Linux only").status, "skipped")
+        self.assertEqual(_skipped("hipfire", spec, "Linux only").decode_tokens_per_second, None)
+        failure = _failed("llamacpp", spec, RuntimeError("boom"))
         self.assertEqual(failure.status, "failed")
         self.assertEqual(failure.reason, "boom")
 

@@ -86,7 +86,7 @@ def _speech_rows(files, mapping):
     return rows
 
 
-def ordered_pool(files, mapping, mode, pinned_ids, durations):
+def _ordered_pool(files, mapping, mode, pinned_ids, durations):
     if mode == "pinned":
         by_id = {audio_id(f): f for f in files}
         out = []
@@ -123,8 +123,8 @@ def ordered_pool(files, mapping, mode, pinned_ids, durations):
     raise ValueError(f"Invalid selection mode: {mode}")
 
 
-def choose(files, mapping, mode, count, pinned_ids, durations):
-    pool = ordered_pool(files, mapping, mode, pinned_ids, durations)
+def _choose(files, mapping, mode, count, pinned_ids, durations):
+    pool = _ordered_pool(files, mapping, mode, pinned_ids, durations)
     return pool if mode == "pinned" else pool[:count]
 
 
@@ -165,7 +165,7 @@ class VoiceSelector:
                 raise ValueError(f"Required clips alone exceed max duration: {total:.1f}s > {target}s")
 
             picked, total, cut = accumulate(
-                ordered_pool(candidates, request.mapping, request.preferred, request.selected_ids, request.durations),
+                _ordered_pool(candidates, request.mapping, request.preferred, request.selected_ids, request.durations),
                 request.durations,
                 dur_mode,
                 target,
@@ -180,7 +180,9 @@ class VoiceSelector:
                 used.update(audio_id(f) for f in picked)
                 remaining = [f for f in candidates if audio_id(f) not in used]
                 more, total, _ = accumulate(
-                    ordered_pool(remaining, request.mapping, request.fallback, request.selected_ids, request.durations),
+                    _ordered_pool(
+                        remaining, request.mapping, request.fallback, request.selected_ids, request.durations
+                    ),
                     request.durations,
                     dur_mode,
                     target,
@@ -198,7 +200,7 @@ class VoiceSelector:
         if remaining <= 0:
             return required[: request.count], "pinned"
 
-        selected = choose(
+        selected = _choose(
             candidates, request.mapping, request.preferred, remaining, request.selected_ids, request.durations
         )
         method = request.preferred
@@ -209,7 +211,7 @@ class VoiceSelector:
             )
             used.update(audio_id(f) for f in selected)
             candidates = [f for f in candidates if audio_id(f) not in used]
-            selected += choose(
+            selected += _choose(
                 candidates, request.mapping, request.fallback, needed, request.selected_ids, request.durations
             )
             method = f"{request.preferred}+{request.fallback}"
@@ -220,7 +222,7 @@ def select(request: SelectionRequest):
     return VoiceSelector(request).select()
 
 
-def _selection_manifest_matches(manifest, current, selected_dir, keys):
+def selection_manifest_matches(manifest, current, selected_dir, keys):
     old = load_json(manifest)
     if not old or not all(old.get(k) == current[k] for k in keys):
         return None
@@ -229,7 +231,7 @@ def _selection_manifest_matches(manifest, current, selected_dir, keys):
     return old
 
 
-def _materialize_selection(selected_dir, manifest, desired, current):
+def materialize_selection(selected_dir, manifest, desired, current):
     current["files"] = [{"id": audio_id(f), "name": f.name} for f in desired]
     archive_path(selected_dir, selected_dir.parent)
     selected_dir.mkdir()

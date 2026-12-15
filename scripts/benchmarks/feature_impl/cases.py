@@ -24,7 +24,7 @@ def _speech_rate_code() -> str:
     path = project_cfg.BASE_DIR / "scripts/benchmarks/language/language_corpus.py"
     text = path.read_text(encoding="utf-8")
     start = text.index("DEFAULT_SPEECH_RATE = ")
-    return text[start : text.index("\n\n\ndef missing()", start)]
+    return text[start : text.index("\n\n\ndef _missing()", start)]
 
 
 SPEECH_RATE_CODE = _speech_rate_code()

@@ -33,7 +33,7 @@ def request(
 
 
 @contextlib.contextmanager
-def server(handler: type[BaseHTTPRequestHandler]) -> Generator[str]:
+def _server(handler: type[BaseHTTPRequestHandler]) -> Generator[str]:
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     httpd.daemon_threads = True
     thread = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)

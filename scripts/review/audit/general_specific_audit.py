@@ -106,7 +106,7 @@ KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
 }
 
 
-def general_docs() -> list[Path]:
+def _general_docs() -> list[Path]:
     """The general documents whose sentences should name no domain.
 
     Skills are excluded: each skill is domain-specific by design, so its name may say so.
@@ -118,7 +118,7 @@ def general_docs() -> list[Path]:
     return [path for path in docs if path.is_file()]
 
 
-def doc_hits(path: Path, text: str) -> list[tuple[int, str, str]]:
+def _doc_hits(path: Path, text: str) -> list[tuple[int, str, str]]:
     """Line, matched term, and line text for every domain term in one general document.
 
     Link targets are stripped first, so a pointer at a domain owner is not a prose mention.
@@ -131,12 +131,12 @@ def doc_hits(path: Path, text: str) -> list[tuple[int, str, str]]:
     return found
 
 
-def known_doc(relative: str, term: str) -> str | None:
+def _known_doc(relative: str, term: str) -> str | None:
     """Why a document hit is exempt, or None when it still needs classifying."""
     return KNOWN_DOC_EXEMPTIONS.get((relative, term))
 
 
-def known_code(relative: str, module: str) -> str | None:
+def _known_code(relative: str, module: str) -> str | None:
     """Why a code hit is exempt, or None when it still needs classifying."""
     return KNOWN_CODE_EXEMPTIONS.get((relative, module))
 
@@ -154,12 +154,12 @@ def _is_domain(module: str) -> bool:
     return any(module == prefix or module.startswith(prefix + ".") for prefix in DOMAIN_MODULES)
 
 
-def import_hits(tree: ast.Module) -> list[str]:
+def _import_hits(tree: ast.Module) -> list[str]:
     """Domain modules imported by one general code file."""
     return sorted({module for node in ast.walk(tree) for module in _imported_modules(node) if _is_domain(module)})
 
 
-def code_hits() -> list[tuple[str, int, str]]:
+def _code_hits() -> list[tuple[str, int, str]]:
     """Every domain import inside the general code roots, as path, line, and module."""
     found = []
     for root_name in GENERAL_CODE_ROOTS:
@@ -184,10 +184,10 @@ def main(argv: list[str] | None = None) -> int:
     known = 0
     used_doc: set[tuple[str, str]] = set()
     used_code: set[tuple[str, str]] = set()
-    for path in general_docs():
+    for path in _general_docs():
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        for number, term, line in doc_hits(path, path.read_text(encoding="utf-8", errors="ignore")):
-            reason = known_doc(relative, term)
+        for number, term, line in _doc_hits(path, path.read_text(encoding="utf-8", errors="ignore")):
+            reason = _known_doc(relative, term)
             if reason is None:
                 print(f"[INFO] DOC {relative}:{number} [{term}] {line[:120]}")
                 unknown += 1
@@ -195,8 +195,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[INFO] DOC {relative}:{number} [{term}] known: {reason}")
                 used_doc.add((relative, term))
                 known += 1
-    for relative, number, module in code_hits():
-        reason = known_code(relative, module)
+    for relative, number, module in _code_hits():
+        reason = _known_code(relative, module)
         if reason is None:
             print(f"[INFO] CODE {relative}:{number} imports {module}")
             unknown += 1

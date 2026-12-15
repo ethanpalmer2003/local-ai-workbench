@@ -19,7 +19,7 @@ from scripts.shared import consent
 from scripts.shared.timing import timed
 
 
-def run_candidate(output: RunPaths, probe: Path, conf: LlamaConfig, candidate: Candidate) -> None:
+def _run_candidate(output: RunPaths, probe: Path, conf: LlamaConfig, candidate: Candidate) -> None:
     options = candidate.options()
     trial = speculation_config(conf, options)
     log = output.logs / f"{candidate.name}-server.log"
@@ -63,7 +63,7 @@ def main() -> None:
     ) as report:
         print(f"[OUTPUT] {output.root}", flush=True)
         for candidate in CANDIDATES[:2]:
-            run_candidate(output, probe, conf, candidate)
+            _run_candidate(output, probe, conf, candidate)
         reporting.record_inputs(report, frameworks=("llamacpp",), models={"chat": conf.model})
 
 

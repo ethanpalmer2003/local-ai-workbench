@@ -3,15 +3,15 @@
 import unittest
 
 from scripts.benchmarks.asr.metrics import word_errors
-from scripts.benchmarks.asr.whisper_embedded_compare import _summary_cell, command
+from scripts.benchmarks.asr.whisper_embedded_compare import _command, _summary_cell
 
 
 class WhisperCompareTests(unittest.TestCase):
     def test_only_explicit_flash_variant_enables_flash(self):
-        self.assertNotIn("-ng", command("latest-vulkan"))
-        self.assertIn("-nfa", command("latest-vulkan"))
-        self.assertIn("-fa", command("vulkan-fa"))
-        self.assertNotIn("-nfa", command("vulkan-fa"))
+        self.assertNotIn("-ng", _command("latest-vulkan"))
+        self.assertIn("-nfa", _command("latest-vulkan"))
+        self.assertIn("-fa", _command("vulkan-fa"))
+        self.assertNotIn("-nfa", _command("vulkan-fa"))
 
     def test_an_engine_with_no_sample_for_a_clip_reads_unavailable(self):
         """one failed engine must not abort the table or be formatted as zero."""

@@ -153,7 +153,7 @@ class PreparationResult:
     length: float | None
 
 
-def load_voice_configs() -> dict[str, VoiceConfig]:
+def _load_voice_configs() -> dict[str, VoiceConfig]:
     """Voice sources live outside the repo: they describe third-party recordings, not engine code."""
     manifest = local_overlay.voice_sources_path()
     if not manifest.is_file():
@@ -175,7 +175,7 @@ def load_voice_configs() -> dict[str, VoiceConfig]:
     return configs
 
 
-VOICE_CONFIGS: dict[str, VoiceConfig] = load_voice_configs()
+VOICE_CONFIGS: dict[str, VoiceConfig] = _load_voice_configs()
 
 
 def load_json(path: Path, default=None):
@@ -202,7 +202,7 @@ def hash_data(data):
     return hashlib.sha256(json.dumps(data, ensure_ascii=False).encode()).hexdigest()
 
 
-def archive_digest(path):
+def _archive_digest(path):
     """SHA256 of a fetched archive: the archives change in place, so the bytes are the build."""
     digest = hashlib.sha256()
     with path.open("rb") as f:
@@ -211,7 +211,7 @@ def archive_digest(path):
     return digest.hexdigest()
 
 
-def archive_build(url):
+def _archive_build(url):
     """The upstream build marker a library came from, read from the `updated` query parameter."""
     values = urllib.parse.parse_qs(urllib.parse.urlparse(url).query).get("updated")
     return values[0] if values else None
@@ -229,8 +229,8 @@ def record_source(config, workspace):
         workspace.source_manifest,
         {
             "url": config.url,
-            "build": archive_build(config.url),
-            "sha256": archive_digest(workspace.archive),
+            "build": _archive_build(config.url),
+            "sha256": _archive_digest(workspace.archive),
             "bytes": workspace.archive.stat().st_size,
         },
     )
@@ -247,7 +247,7 @@ def roots(downloaded):
     return list(dict.fromkeys(found)) or [downloaded]
 
 
-def get_files(roots):
+def _get_files(roots):
     """a manual voice often arrives as mp3. Ffmpeg converts it like the other containers.
 
     "[old]" files are superseded versions of the same clip (same id, sometimes different text)
@@ -261,7 +261,7 @@ def get_files(roots):
 
 def voice_files(roots_, excluded, generated):
     """The clips a voice may use: excluded ids and superseded takes never reach the pool."""
-    return [f for f in get_files(roots_) if generated not in f.parents and audio_id(f).lower() not in excluded]
+    return [f for f in _get_files(roots_) if generated not in f.parents and audio_id(f).lower() not in excluded]
 
 
 def duration(path):

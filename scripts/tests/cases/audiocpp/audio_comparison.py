@@ -204,7 +204,7 @@ class AudioComparison(unittest.TestCase):
         ):
             for model, voice in [("unknown", "test-voice"), (speech_cfg.AudiocppModel.BREEZE_TTS.value, "test-voice")]:
                 with self.assertRaisesRegex(ValueError, "no fallback was used"):
-                    audiocpp_proxy._transform({"_comparison": True, "model": model, "voice": voice})
+                    audiocpp_proxy.transform({"_comparison": True, "model": model, "voice": voice})
             fallback.assert_not_called()
 
     def test_valid_comparison_retains_exact_selection(self):

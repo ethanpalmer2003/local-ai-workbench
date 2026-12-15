@@ -18,7 +18,7 @@ from scripts.tools.input.voice_workflow import (
 )
 
 
-def argument_parser() -> argparse.ArgumentParser:
+def _argument_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser()
     p.add_argument(
         "--selection",
@@ -180,7 +180,7 @@ def _prepare_all(a, duration_targets) -> list[PreparationResult]:
 
 
 def main():
-    p = argument_parser()
+    p = _argument_parser()
     a = p.parse_args()
 
     if a.all:

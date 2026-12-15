@@ -23,7 +23,7 @@ from scripts.shared import consent
 from scripts.shared.tables import render_table
 
 
-def build_parser() -> argparse.ArgumentParser:
+def _build_parser() -> argparse.ArgumentParser:
     """The command line, including the context floor feature implementation needs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=sorted(CASES), default="speech-rate")
@@ -44,7 +44,7 @@ def main() -> None:
 
     diff evidence above still names only what the agent wrote.
     """
-    parser = build_parser()
+    parser = _build_parser()
     args = parser.parse_args()
 
     if args.list:

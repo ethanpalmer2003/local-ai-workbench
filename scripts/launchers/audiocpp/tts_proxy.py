@@ -43,7 +43,7 @@ Payload = dict[str, object]
 UPSTREAM_TIMEOUT = 300
 
 
-def _test_asset(path: str) -> tuple[bytes, str] | None:
+def test_asset(path: str) -> tuple[bytes, str] | None:
     ui_root = project_cfg.TESTS_DIR / "ui"
     page = ui_root / "speech.html"
     comparison = ui_root / "audiocpp_comparison.js"
@@ -305,7 +305,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
 
     def _forward_get(self, method: str):
         """the standalone test page belongs to this origin too, so it is served here as well."""
-        asset = _test_asset(urlsplit(self.path).path)
+        asset = test_asset(urlsplit(self.path).path)
         if asset is not None:
             send_bytes(self, 200, asset[0], asset[1])
             return

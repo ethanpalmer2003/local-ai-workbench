@@ -49,7 +49,7 @@ def _sites(tree: ast.Module) -> list[tuple[ast.NamedExpr, str]]:
     return [(node, _context(node, parents)) for node in ast.walk(tree) if isinstance(node, ast.NamedExpr)]
 
 
-def issues(path: Path) -> list[str]:
+def _issues(path: Path) -> list[str]:
     """Every walrus bound inside a comprehension in one file, with the name it binds."""
     tree = _tree(path)
     if tree is None:
@@ -61,7 +61,7 @@ def issues(path: Path) -> list[str]:
     ]
 
 
-def contexts(paths: list[Path]) -> Counter[str]:
+def _contexts(paths: list[Path]) -> Counter[str]:
     """How many walrus operators sit in each shape, so a census can price widening the rule."""
     census: Counter[str] = Counter()
     for path in paths:
@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     files = check_targets(args.paths, (".py",))
     if args.census:
-        counts = contexts(files)
+        counts = _contexts(files)
         print(
             render_table(
                 [[kind, str(count)] for kind, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))],
@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"[OK] Walrus: {sum(counts.values())} in {len(counts)} shapes")
         return 0
-    found = [issue for path in files for issue in issues(path)]
+    found = [issue for path in files for issue in _issues(path)]
     if not found:
         print(f"[OK] Walrus: {len(files)} files, 0 assign-and-test inside a comprehension")
         return 0

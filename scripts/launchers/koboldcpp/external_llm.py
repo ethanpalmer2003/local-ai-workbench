@@ -38,7 +38,7 @@ def model_path() -> Path:
     return speech_cfg.kobold_chat_model_path()
 
 
-def matching_options() -> dict[str, object]:
+def _matching_options() -> dict[str, object]:
     """Mirror the KoboldCpp GPU settings so a comparison isolates the engine, not the offload."""
 
     overrides = dict(speech_cfg.KOBOLDCPP_MODEL_KCPPS_OVERRIDES.get(speech_cfg.KOBOLDCPP_SERVICE.model) or {})
@@ -59,7 +59,7 @@ SAMPLER_FLAGS = {
 }
 
 
-def sampler_defaults() -> list[str]:
+def _sampler_defaults() -> list[str]:
     """Server-side sampler defaults for the served model. An explicit request value still wins."""
     flags: list[str] = []
     for key, value in speech_cfg.MODEL_SAMPLER_DEFAULTS.get(speech_cfg.KOBOLDCPP_SERVICE.model, {}).items():
@@ -69,7 +69,7 @@ def sampler_defaults() -> list[str]:
     return flags
 
 
-def reasoning_defaults() -> list[str]:
+def _reasoning_defaults() -> list[str]:
     """Match the native arm's reasoning setting, so a no-model launch thinks no more than a loaded one.
 
     The Kobold config keeps reasoning off. Llama-server needs both switches to honor it, the same pair
@@ -81,14 +81,14 @@ def reasoning_defaults() -> list[str]:
     return []
 
 
-def command(build: str | None = None) -> list[str]:
+def _command(build: str | None = None) -> list[str]:
     """KoboldCpp's quantkv applies to K and V alike.
 
     carries the client's sampling and chat template, so Lite's settings still apply
 
     Chat turns rewrite early context. Checkpoint reuse keeps most of the prefix
     """
-    options = matching_options()
+    options = _matching_options()
     command = [
         str(server_exe(build)),
         "-m",
@@ -104,8 +104,8 @@ def command(build: str | None = None) -> list[str]:
     ]
     if options["quantkv"]:
         command += ["--cache-type-k", str(options["quantkv"]), "--cache-type-v", str(options["quantkv"])]
-    command += sampler_defaults()
-    command += reasoning_defaults()
+    command += _sampler_defaults()
+    command += _reasoning_defaults()
     return command + [
         "--jinja",
         "--parallel",
@@ -126,7 +126,7 @@ def base_url() -> str:
 
 def start(log_file: Path) -> subprocess.Popen[Any]:
     return launch_util.launch_process(
-        command(),
+        _command(),
         title="llama.cpp (Kobold no-model)",
         cwd=str(server_exe().parent),
         mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,

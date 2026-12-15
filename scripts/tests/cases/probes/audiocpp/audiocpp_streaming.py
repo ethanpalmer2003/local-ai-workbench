@@ -18,7 +18,7 @@ from scripts.benchmarks.shared.backends import backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.runtime.service_identity import audio_identity
+from scripts.launchers.runtime.service_identity import _audio_identity
 from scripts.shared.alternation import measured_order
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
@@ -196,7 +196,7 @@ def _start_lifecycle(
     args: argparse.Namespace, run: RunPaths, memory: BenchmarkVram, setup_seconds: float
 ) -> BenchmarkLifecycle:
     memory.stage = "warmup"
-    lifecycle = BenchmarkLifecycle(audio_identity)
+    lifecycle = BenchmarkLifecycle(_audio_identity)
     lifecycle.adopt_prepared(setup_seconds, acquisition=True)
     warmups: list[dict[str, Any]] = []
     lifecycle.warmup(

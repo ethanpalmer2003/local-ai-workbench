@@ -15,18 +15,18 @@ def selected() -> bool:
     return speech_cfg.KOBOLDCPP_SERVICE.speech_engine != profile_cfg.KoboldcppSpeechStartupEngine.CONFIGURED
 
 
-def practice_spec() -> dict[str, object]:
+def _practice_spec() -> dict[str, object]:
     """The selected practice TTS model: one source for its id, family and weights."""
 
     return practice_models.tts_spec()
 
 
 def family() -> str:
-    return str(practice_spec()["family"])
+    return str(_practice_spec()["family"])
 
 
 def audio_command(port: int, config_path: Path | None = None, *, backend: str = "cpu") -> list[str]:
-    return audio_command_impl(port, practice_spec(), config_path, backend=backend)
+    return audio_command_impl(port, _practice_spec(), config_path, backend=backend)
 
 
 def speech_body(body: bytes) -> bytes:
@@ -39,7 +39,7 @@ def speech_body(body: bytes) -> bytes:
     if not isinstance(payload, dict):
         raise ValueError("Speech request must be a JSON object")
     clean_speech_payload(payload, language=speech_cfg.AUDIOCPP_SPEECH.language)
-    payload.update(model=str(practice_spec()["id"]))
+    payload.update(model=str(_practice_spec()["id"]))
     for key in ("voice_ref", "reference_text", "instructions", "instruction"):
         payload.pop(key, None)
     options = payload.setdefault("options", {})

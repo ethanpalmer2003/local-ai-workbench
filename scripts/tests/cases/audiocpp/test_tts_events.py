@@ -12,13 +12,13 @@ EXPECTED_EVENTS = 34
 
 class BreezeEventTableTests(unittest.TestCase):
     def test_the_documented_english_set_is_complete(self):
-        events = tts_events.events()
+        events = tts_events._events()
         self.assertEqual(len(events), EXPECTED_EVENTS)
         self.assertTrue(all(event.category for event in events))
 
     def test_every_spelling_is_parenthesized_and_belongs_to_one_event(self):
         seen: dict[str, str] = {}
-        for event in tts_events.events():
+        for event in tts_events._events():
             self.assertTrue(event.tags, event.canonical)
             for tag in event.tags:
                 self.assertTrue(tag.startswith("(") and tag.endswith(")"), tag)
@@ -71,7 +71,7 @@ class BreezeVocalAdapterTests(unittest.TestCase):
     def test_the_vendors_tag_comes_first_in_each_event(self):
         """the loader resolves alternates to tags[0], so it must be the documented spelling."""
         cases = {"laugh": "(laughs)", "clear throat": "(clears throat)", "sing": "(singing)"}
-        for event in tts_events.events():
+        for event in tts_events._events():
             if event.canonical in cases:
                 self.assertEqual(event.tags[0], cases[event.canonical], event.canonical)
 

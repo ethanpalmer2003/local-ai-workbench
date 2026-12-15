@@ -210,10 +210,10 @@ class SharedContracts(unittest.TestCase):
             with patch.object(
                 split_from_csv.subprocess, "run", return_value=Mock(stderr="silence_start: 0\nsilence_end: 1")
             ) as scan:
-                split_from_csv.detect_silences(first, -30, 0.3, cache)
-                split_from_csv.detect_silences(first, -30, 0.3, cache)
+                split_from_csv._detect_silences(first, -30, 0.3, cache)
+                split_from_csv._detect_silences(first, -30, 0.3, cache)
                 self.assertEqual(scan.call_count, 1)
-                split_from_csv.detect_silences(second, -30, 0.3, cache)
+                split_from_csv._detect_silences(second, -30, 0.3, cache)
                 self.assertEqual(scan.call_count, 2)
 
     @unittest.skipUnless(sys.platform == "win32", "Windows terminal quoting")

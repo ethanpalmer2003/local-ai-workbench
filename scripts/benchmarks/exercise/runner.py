@@ -69,14 +69,14 @@ export default function (pi: ExtensionAPI) {
 """
 
 
-def write_guard(home: Path) -> Path:
+def _write_guard(home: Path) -> Path:
     """The Pi policy file lives beside the sandbox, never inside it."""
     path = home / "sandbox-guard.ts"
     path.write_text(GUARD, encoding="utf-8", newline="\n")
     return path
 
 
-def agent_environment(workspace: Workspace, env: dict[str, str]) -> dict[str, str]:
+def _agent_environment(workspace: Workspace, env: dict[str, str]) -> dict[str, str]:
     """Add the copy's interpreter and remove every route to the real repository's git."""
     env = dict(env)
     configure_python_env(env)
@@ -112,7 +112,7 @@ def context_from_models(payload: dict[str, Any], model: str) -> int | None:
     return None
 
 
-def served_context(base_url: str, model: str, api_key: str) -> int | None:
+def _served_context(base_url: str, model: str, api_key: str) -> int | None:
     """Ask the endpoint what context it serves. None when it does not say."""
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     try:
@@ -190,7 +190,7 @@ def run_agent(
       elapsed seconds per case
     """
     state_dir = workspace.home / "agent-state"
-    served = served_context(base_url, model, api_key)
+    served = _served_context(base_url, model, api_key)
     if served is not None and served < min_context:
         raise RuntimeError(f"server reports {served} context; {label} needs at least {min_context}")
     effective = min(context_window, served) if served is not None else context_window
@@ -203,7 +203,7 @@ def run_agent(
         target = workspace.home / extension.name
         shutil.copy2(extension, target)
         cmd.extend(["--extension", str(target)])
-    cmd.extend(["--extension", str(write_guard(workspace.home))])
+    cmd.extend(["--extension", str(_write_guard(workspace.home))])
     cmd.append(workspace.prompt())
     log_path = output.logs / "agent.log"
 
@@ -214,7 +214,7 @@ def run_agent(
             process = subprocess.Popen(
                 cmd,
                 cwd=workspace.root,
-                env=agent_environment(workspace, env),
+                env=_agent_environment(workspace, env),
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=subprocess.STDOUT,
@@ -242,7 +242,7 @@ def run_agent(
     }
 
 
-def parse_junit(path: Path) -> dict[str, int]:
+def _parse_junit(path: Path) -> dict[str, int]:
     """Test counts from one pytest junit report: run, passed, failed, errors, skipped.
 
     Suite attributes only, read as data: the report is our own pytest output, and counting its
@@ -302,7 +302,7 @@ def grade_check(
         )
         (output.artifacts / "tests.log").write_text(ran.stdout + ran.stderr, encoding="utf-8", newline="\n")
         result["tests"] = (
-            parse_junit(junit) if junit.is_file() else {"run": 0, "passed": 0, "failed": 0, "errors": 1, "skipped": 0}
+            _parse_junit(junit) if junit.is_file() else {"run": 0, "passed": 0, "failed": 0, "errors": 1, "skipped": 0}
         )
         result["tests_passed"] = (
             result["tests"]["failed"] == 0 and result["tests"]["errors"] == 0 and result["tests"]["run"] > 0

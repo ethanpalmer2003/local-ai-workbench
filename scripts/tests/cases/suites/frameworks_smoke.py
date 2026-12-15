@@ -208,14 +208,14 @@ class LaunchCommands(unittest.TestCase):
             kill = stack.enter_context(patch.object(audiocpp_proxy, "prepare_service_port", autospec=True))
             backend = stack.enter_context(patch.object(audiocpp, "launch", autospec=True))
             stack.enter_context(patch.object(audiocpp_proxy, "get_gpu_memory_snapshot", autospec=True))
-            stack.enter_context(patch.object(audiocpp_proxy, "_trigger_audiocpp_preload", autospec=True))
+            stack.enter_context(patch.object(audiocpp_proxy, "trigger_audiocpp_preload", autospec=True))
             proxy = stack.enter_context(patch.object(audiocpp_proxy, "run_tts_json_proxy", autospec=True))
             stack.enter_context(patch.object(sys, "argv", ["audiocpp_proxy"]))
             audiocpp_proxy.launch_proxy()
         kill.assert_called_once_with(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")
         self.assertEqual(backend.call_args.kwargs["port"], speech_cfg.AUDIOCPP_SERVICE.internal_port)
         self.assertEqual(proxy.call_args.args[1], f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}")
-        self.assertIs(proxy.call_args.kwargs["transform"], audiocpp_proxy._transform)
+        self.assertIs(proxy.call_args.kwargs["transform"], audiocpp_proxy.transform)
 
     def test_llama_ini_overrides_and_alias(self):
         conf = llamacpp.LlamaConfig(ini_overrides={"ctx-size": "4096", "temperature": "0.25"})

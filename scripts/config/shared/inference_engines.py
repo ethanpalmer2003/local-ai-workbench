@@ -87,6 +87,6 @@ def engines() -> list[Engine]:
     return [_entry(item, index) for index, item in enumerate(raw, start=1)]
 
 
-def named(engine: str) -> Engine | None:
+def _named(engine: str) -> Engine | None:
     """The record for one engine, or None when it has never been added."""
     return next((entry for entry in engines() if entry.engine == engine), None)

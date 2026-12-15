@@ -68,7 +68,7 @@ def _unbounded_reason(node: ast.Call, local_wrapper: bool) -> str | None:
     return None
 
 
-def issues(path: Path) -> list[str]:
+def _issues(path: Path) -> list[str]:
     """Call sites in one file that would wait without a bound."""
     text = path.read_text(encoding="utf-8-sig", errors="replace")
     try:
@@ -88,7 +88,7 @@ def issues(path: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     files = [path for path in check_targets(argv, (".py",)) if "tests" not in path.parts]
-    found = [issue for path in files for issue in issues(path)]
+    found = [issue for path in files for issue in _issues(path)]
     if not found:
         print(f"[OK] Network timeouts: {len(files)} files, 0 issues")
         return 0

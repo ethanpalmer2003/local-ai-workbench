@@ -7,18 +7,18 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from scripts.benchmarks.media_inputs.comfyui.comfyui_settings import commands, setting_cases
+from scripts.benchmarks.media_inputs.comfyui.comfyui_settings import _commands, _setting_cases
 from scripts.benchmarks.media_inputs.comfyui.comfyui_video import (
     ENCODER,
     MODEL,
     _build_parser,
+    _check_ports,
+    _generate,
+    _isolated_launch_options,
+    _launch_options,
     _resolve_arguments,
+    _tile_cases,
     _wait_object_info,
-    check_ports,
-    generate,
-    isolated_launch_options,
-    launch_options,
-    tile_cases,
 )
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui import workflow_overrides
@@ -26,8 +26,8 @@ from scripts.config.comfyui.workflow_overrides import (
     LTXWorkflowOverrides,
     VAEDecode,
     VideoVAE,
-    set_dynamic_vram,
-    set_video_decode,
+    _set_dynamic_vram,
+    _set_video_decode,
     workflow,
 )
 from scripts.tests.shared.paths import CasePaths
@@ -44,14 +44,14 @@ def response_context(payload: object) -> AsyncMock:
 class WorkflowTests(unittest.TestCase):
     def test_setting_screen_fixes_workload_and_keeps_reverse_order(self) -> None:
         self.assertEqual(
-            setting_cases("focused"),
+            _setting_cases("focused"),
             [
                 ("baseline", []),
                 ("dynamic-off", ["--study", "dynamic-off"]),
                 ("spatial-1024-256", ["--spatial-tile", "1024", "256"]),
             ],
         )
-        scaling = setting_cases("scaling")
+        scaling = _setting_cases("scaling")
         self.assertEqual(len(scaling), 4)
         self.assertEqual(
             [options[:4] for _, options in scaling],
@@ -72,8 +72,8 @@ class WorkflowTests(unittest.TestCase):
             ],
         )
         for group in ("focused", "scaling", "stability", "flags", "spatial", "temporal"):
-            plan = commands(group, 2, False, True)
-            self.assertEqual(commands(group, 2, True, True), list(reversed(plan)))
+            plan = _commands(group, 2, False, True)
+            self.assertEqual(_commands(group, 2, True, True), list(reversed(plan)))
             for _, command in plan:
                 self.assertIn("--dry-run", command)
                 self.assertIn("--study", command)
@@ -90,13 +90,13 @@ class WorkflowTests(unittest.TestCase):
                     "--temporal-overlap",
                 ):
                     self.assertNotIn(removed, command)
-        stability = setting_cases("stability")
+        stability = _setting_cases("stability")
         self.assertEqual(["--no-vram-monitor" in options for _, options in stability], [False, True, True, False])
 
     def test_setting_screen_commands_parse_with_the_study_selector(self) -> None:
         parser = _build_parser()
         for group in ("focused", "scaling", "stability", "flags", "spatial", "temporal"):
-            for name, command in commands(group, 1, False, True):
+            for name, command in _commands(group, 1, False, True):
                 with self.subTest(group=group, name=name):
                     args = parser.parse_args(command[3:])
                     _resolve_arguments(parser, args)
@@ -110,10 +110,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(tile.vae, "diffusion")
 
     def test_tile_matrix_is_bounded_and_uses_original_vae(self) -> None:
-        cases = tile_cases("all")
+        cases = _tile_cases("all")
         self.assertEqual(len(cases), 9)
-        self.assertEqual(len(tile_cases("spatial")), 6)
-        self.assertEqual(len(tile_cases("temporal")), 3)
+        self.assertEqual(len(_tile_cases("spatial")), 6)
+        self.assertEqual(len(_tile_cases("temporal")), 3)
         self.assertEqual(len({name for name, _ in cases}), 9)
         saved = json.loads((project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json").read_text())
         for name, settings in cases:
@@ -134,7 +134,7 @@ class WorkflowTests(unittest.TestCase):
             "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "blurry"}},
             "16": {"class_type": "LTXVDualCFGGuider", "inputs": {"positive": ["6", 0], "negative": ["7", 0]}},
         }
-        workflow_overrides.patch_graph_prompts(graph, positive="sunset", negative="bad")
+        workflow_overrides._patch_graph_prompts(graph, positive="sunset", negative="bad")
         texts = {
             node["inputs"].get("text") for node in graph.values() if str(node["class_type"]).endswith("TextEncode")
         }
@@ -216,11 +216,11 @@ class WorkflowTests(unittest.TestCase):
             "2": {"class_type": "UnetLoaderGGUFDynamicVRAM", "inputs": {"unet_name": "model.gguf"}},
             "35": {"class_type": "DualCLIPLoaderGGUFDynamicVRAM", "inputs": {}},
         }
-        set_dynamic_vram(graph, False)
+        _set_dynamic_vram(graph, False)
         self.assertEqual(graph["2"]["class_type"], "UnetLoaderGGUF")
         self.assertEqual(graph["2"]["inputs"]["unet_name"], "model.gguf")
         self.assertEqual(graph["35"]["class_type"], "DualCLIPLoaderGGUF")
-        set_dynamic_vram(graph, True)
+        _set_dynamic_vram(graph, True)
         self.assertEqual(graph["2"]["class_type"], "UnetLoaderGGUFDynamicVRAM")
         self.assertEqual(graph["35"]["class_type"], "DualCLIPLoaderGGUFDynamicVRAM")
 
@@ -231,13 +231,13 @@ class WorkflowTests(unittest.TestCase):
                 "inputs": {"samples": ["19", 0], "vae": ["4", 0], "tile_size": ["50", 0]},
             }
         }
-        set_video_decode(graph, "untiled")
+        _set_video_decode(graph, "untiled")
         self.assertEqual(graph["20"], {"class_type": "VAEDecode", "inputs": {"samples": ["19", 0], "vae": ["4", 0]}})
 
     def test_pinned_memory_case_lifts_only_that_flag(self) -> None:
-        flags, _ = isolated_launch_options("pinned-on")
+        flags, _ = _isolated_launch_options("pinned-on")
         self.assertNotIn("--disable-pinned-memory", flags)
-        baseline, _ = isolated_launch_options("baseline")
+        baseline, _ = _isolated_launch_options("baseline")
         self.assertIn("--disable-pinned-memory", baseline)
 
     def test_commented_settings_defer_to_comfyui(self) -> None:
@@ -245,7 +245,7 @@ class WorkflowTests(unittest.TestCase):
             "pathlib.Path.read_text",
             return_value='::set "DYNAMIC_VRAM=1"\nREM set "FA_AUTOTUNE=1"\nset "DISABLE_TRITON=0"\n',
         ):
-            flags, env = launch_options()
+            flags, env = _launch_options()
         self.assertIn("--enable-triton-backend", flags)
         self.assertNotIn("--enable-dynamic-vram", flags)
         self.assertNotIn("--disable-dynamic-vram", flags)
@@ -255,7 +255,7 @@ class WorkflowTests(unittest.TestCase):
         with patch("scripts.benchmarks.media_inputs.comfyui.comfyui_video.socket.socket") as socket_factory:
             connection = socket_factory.return_value.__enter__.return_value
             connection.connect.side_effect = TimeoutError("filtered localhost connect")
-            check_ports(8190)
+            _check_ports(8190)
             self.assertEqual(connection.bind.call_count, 2)
             connection.connect.assert_not_called()
 
@@ -264,7 +264,7 @@ class WorkflowTests(unittest.TestCase):
             connection = socket_factory.return_value.__enter__.return_value
             connection.bind.side_effect = OSError("address already in use")
             with self.assertRaisesRegex(RuntimeError, "Cannot reserve localhost port"):
-                check_ports(8190)
+                _check_ports(8190)
 
     def test_a_dead_server_ends_the_startup_wait_at_once(self) -> None:
         import subprocess
@@ -375,7 +375,7 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
         session.get.return_value = response_context(history)
         with patch("tqdm.tqdm") as progress:
             progress.return_value.__enter__.return_value.n = 0
-            result = await generate(
+            result = await _generate(
                 session, "http://test", {"18": {"class_type": "SamplerCustomAdvanced"}}, paths, "mock", 5
             )
             progress.return_value.__enter__.return_value.update.assert_called_once_with(8)
@@ -401,7 +401,7 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
         session.ws_connect.return_value = context
         session.post.return_value = response_context({"prompt_id": "p"})
         with patch("tqdm.tqdm"), self.assertRaisesRegex(RuntimeError, "out of memory"):
-            await generate(session, "http://test", {}, paths, "mock-error", 5)
+            await _generate(session, "http://test", {}, paths, "mock-error", 5)
         session.get.assert_not_called()
 
 

@@ -34,17 +34,17 @@ class FileAsrProfile:
     streaming_request_options: dict[str, object] | None = None
 
 
-def weight(label: str) -> str:
+def _weight(label: str) -> str:
     return str(model_cfg.path(label))
 
 
-def binary(component: str, relative: str) -> Path:
+def _binary(component: str, relative: str) -> Path:
     """call sites spell the Windows name. The suffix follows this OS."""
     name = relative.removesuffix(".exe") + project_cfg.EXE_SUFFIX
     return project_cfg.component(component).framework_dir / name
 
 
-def options(flag: str, values: dict[str, object]) -> tuple[str, ...]:
+def _options(flag: str, values: dict[str, object]) -> tuple[str, ...]:
     """Render AudioCpp key/value CLI options from the same mapping the generated config uses."""
 
     def text(value: object) -> str:
@@ -56,14 +56,14 @@ def options(flag: str, values: dict[str, object]) -> tuple[str, ...]:
 ASR_FILE_PROFILES = {
     "audiocpp-cohere-03-2026": FileAsrProfile(
         "asr/audiocpp",
-        binary("audiocpp", "vulkan/audiocpp_cli.exe"),
+        _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
         (
             "--task",
             "asr",
             "--family",
             "cohere_asr",
             "--model",
-            weight("asr/audiocpp/cohere-transcribe-03-2026-q8_0"),
+            _weight("asr/audiocpp/cohere-transcribe-03-2026-q8_0"),
             "--audio",
             "{input}",
             "--language",
@@ -72,19 +72,19 @@ ASR_FILE_PROFILES = {
         ("asr/audiocpp/cohere-transcribe-03-2026-q8_0",),
         {"offline": ()},
         server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-        server_executable=binary("audiocpp", "vulkan/audiocpp_server.exe"),
+        server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
         audio_family="cohere_asr",
     ),
     "audiocpp-cohere2": FileAsrProfile(
         "asr/audiocpp",
-        binary("audiocpp", "vulkan/audiocpp_cli.exe"),
+        _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
         (
             "--task",
             "asr",
             "--family",
             "cohere_asr2",
             "--model",
-            weight("asr/audiocpp/cohere-transcribe-2.0-q8_0"),
+            _weight("asr/audiocpp/cohere-transcribe-2.0-q8_0"),
             "--audio",
             "{input}",
             "--language",
@@ -93,19 +93,19 @@ ASR_FILE_PROFILES = {
         ("asr/audiocpp/cohere-transcribe-2.0-q8_0",),
         {"offline": ()},
         server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-        server_executable=binary("audiocpp", "vulkan/audiocpp_server.exe"),
+        server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
         audio_family="cohere_asr2",
     ),
     "audiocpp-cohere2-nano": FileAsrProfile(
         "asr/audiocpp",
-        binary("audiocpp", "vulkan/audiocpp_cli.exe"),
+        _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
         (
             "--task",
             "asr",
             "--family",
             "cohere_asr2",
             "--model",
-            weight("asr/audiocpp/cohere-transcribe-2.0-nano-q8_0"),
+            _weight("asr/audiocpp/cohere-transcribe-2.0-nano-q8_0"),
             "--audio",
             "{input}",
             "--language",
@@ -114,17 +114,17 @@ ASR_FILE_PROFILES = {
         ("asr/audiocpp/cohere-transcribe-2.0-nano-q8_0",),
         {"offline": ()},
         server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-        server_executable=binary("audiocpp", "vulkan/audiocpp_server.exe"),
+        server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
         audio_family="cohere_asr2",
     ),
     "nemo-speechcpp": FileAsrProfile(
         "asr/nemo-speechcpp",
-        binary("asr/nemo-speechcpp", "vulkan/bin/nemo-speech.exe"),
+        _binary("asr/nemo-speechcpp", "vulkan/bin/nemo-speech.exe"),
         (
             "transcribe",
             "{input}",
             "--model",
-            weight("asr/nemo-speechcpp/nemotron-3.5-q8_0"),
+            _weight("asr/nemo-speechcpp/nemotron-3.5-q8_0"),
             "--backend",
             "vulkan",
             "--language",
@@ -137,10 +137,10 @@ ASR_FILE_PROFILES = {
     ),
     "speechcpp": FileAsrProfile(
         "asr/speechcpp",
-        binary("asr/speechcpp", "vulkan/speech.exe"),
+        _binary("asr/speechcpp", "vulkan/speech.exe"),
         (
             "asr",
-            weight("asr/speechcpp/qwen3-asr-0.6b-q8_0"),
+            _weight("asr/speechcpp/qwen3-asr-0.6b-q8_0"),
             "--device",
             "gpu",
             "--threads",
@@ -150,7 +150,7 @@ ASR_FILE_PROFILES = {
             "{input}",
         ),
         ("asr/speechcpp/qwen3-asr-0.6b-q8_0", "asr/speechcpp/silero-vad"),
-        {"offline": (), "live": ("--vad", weight("asr/speechcpp/silero-vad"), "--live")},
+        {"offline": (), "live": ("--vad", _weight("asr/speechcpp/silero-vad"), "--live")},
         streaming_kind="VAD-delimited Qwen utterances; not a native streaming Qwen model",
         server_arguments=("serve", "{model}", "--device", "gpu", "--threads", "4", "--port", "{port}"),
     ),
@@ -159,14 +159,14 @@ ASR_FILE_PROFILES = {
 for variant, backend in (("vulkan", "vulkan"), ("rocm", "hip")):
     ASR_FILE_PROFILES["audiocpp-" + variant] = FileAsrProfile(
         "audiocpp",
-        binary("audiocpp", variant + "/audiocpp_cli.exe"),
+        _binary("audiocpp", variant + "/audiocpp_cli.exe"),
         (
             "--task",
             "asr",
             "--family",
             "nemotron_asr",
             "--model",
-            weight("audiocpp/nemotron-3.5-q8_0"),
+            _weight("audiocpp/nemotron-3.5-q8_0"),
             "--backend",
             backend,
             "--audio",
@@ -178,7 +178,7 @@ for variant, backend in (("vulkan", "vulkan"), ("rocm", "hip")):
         {"offline": (), "streaming": ("--mode", "streaming")},
         streaming_kind="cache-aware Nemotron; recorded chunks; separate AudioCpp GGUF",
         server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-        server_executable=binary("audiocpp", variant + "/audiocpp_server.exe"),
+        server_executable=_binary("audiocpp", variant + "/audiocpp_server.exe"),
         audio_family="nemotron_asr",
     )
 
@@ -192,27 +192,27 @@ MING_REQUEST: dict[str, object] = {"max_tokens": 96, "enable_thinking": False}
 
 ASR_FILE_PROFILES["audiocpp-ming-audio-tiny"] = FileAsrProfile(
     "audiocpp",
-    binary("audiocpp", "vulkan/audiocpp_cli.exe"),
+    _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
     (
         "--task",
         "asr",
         "--family",
         "ming3_audio",
         "--model",
-        weight("audiocpp/ming3-audio-tiny-q4_k"),
+        _weight("audiocpp/ming3-audio-tiny-q4_k"),
         "--backend",
         "vulkan",
         "--audio",
         "{input}",
-        *options("--request-option", MING_REQUEST),
-        *options("--session-option", MING_SESSION),
+        *_options("--request-option", MING_REQUEST),
+        *_options("--session-option", MING_SESSION),
     ),
     ("audiocpp/ming3-audio-tiny-q4_k",),
     {"offline": ()},
     languages=("auto",),
     streaming_kind="offline prompted transcription; resident adapter normalizes the language label",
     server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-    server_executable=binary("audiocpp", "vulkan/audiocpp_server.exe"),
+    server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
     audio_family="ming3_audio",
     session_options=MING_SESSION,
     request_options=MING_REQUEST,
@@ -227,27 +227,27 @@ QWEN3_SESSION: dict[str, object] = {
 }
 ASR_FILE_PROFILES["audiocpp-qwen3"] = FileAsrProfile(
     "audiocpp",
-    binary("audiocpp", "vulkan/audiocpp_cli.exe"),
+    _binary("audiocpp", "vulkan/audiocpp_cli.exe"),
     (
         "--task",
         "asr",
         "--family",
         "qwen3_asr",
         "--model",
-        weight("asr/audiocpp/qwen3-asr-1.7b-q8_0"),
+        _weight("asr/audiocpp/qwen3-asr-1.7b-q8_0"),
         "--backend",
         "vulkan",
         "--audio",
         "{input}",
         "--language",
         "{language}",
-        *options("--session-option", QWEN3_SESSION),
+        *_options("--session-option", QWEN3_SESSION),
     ),
     ("asr/audiocpp/qwen3-asr-1.7b-q8_0",),
     {"offline": (), "streaming": ("--mode", "streaming")},
     streaming_kind="native streaming Qwen3 checkpoint; separate AudioCpp GGUF from the llama.cpp file",
     server_arguments=("--config", "{config}", "--port", "{port}", "--no-ui"),
-    server_executable=binary("audiocpp", "vulkan/audiocpp_server.exe"),
+    server_executable=_binary("audiocpp", "vulkan/audiocpp_server.exe"),
     audio_family="qwen3_asr",
     session_options=QWEN3_SESSION,
     streaming_request_options={"audio_chunk_duration_sec": 3},
@@ -257,14 +257,14 @@ for key, label, streaming in (
     ("parakeetcpp-v3", "parakeet-tdt-0.6b-v3-q8_0", False),
     ("parakeetcpp-nemotron-streaming", "nemotron-3.5-streaming-q8_0", True),
 ):
-    vad = ("--vad", "--vad-model", weight("asr/parakeetcpp/silero-vad-f16"))
+    vad = ("--vad", "--vad-model", _weight("asr/parakeetcpp/silero-vad-f16"))
     ASR_FILE_PROFILES[key] = FileAsrProfile(
         "asr/parakeetcpp",
-        binary("asr/parakeetcpp", "vulkan/parakeet-cli.exe"),
+        _binary("asr/parakeetcpp", "vulkan/parakeet-cli.exe"),
         (
             "transcribe",
             "--model",
-            weight("asr/parakeetcpp/" + label),
+            _weight("asr/parakeetcpp/" + label),
             "--input",
             "{input}",
             "--threads",
@@ -276,8 +276,8 @@ for key, label, streaming in (
         languages=() if streaming else ("auto",),
         streaming_kind="cache-aware Nemotron" if streaming else "offline multilingual Parakeet v3",
         server_arguments=("--model", "{model}", "--port", "{port}", "--threads", "4"),
-        server_executable=binary("asr/parakeetcpp", "vulkan/parakeet-server.exe"),
+        server_executable=_binary("asr/parakeetcpp", "vulkan/parakeet-server.exe"),
         environment_overrides=(("PARAKEET_DEVICE", "gpu"),),
-        mode_executables={"streaming": binary("asr/parakeetcpp", "cpu/parakeet-cli.exe")} if streaming else None,
+        mode_executables={"streaming": _binary("asr/parakeetcpp", "cpu/parakeet-cli.exe")} if streaming else None,
         mode_environments={"streaming": (("PARAKEET_DEVICE", "cpu"),)} if streaming else None,
     )

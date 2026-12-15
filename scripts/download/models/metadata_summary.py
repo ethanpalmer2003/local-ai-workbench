@@ -44,7 +44,7 @@ class ModelSummary(TypedDict):
     limits: list[str]
 
 
-def language_codes(value: object, key: str) -> list[str] | None:
+def _language_codes(value: object, key: str) -> list[str] | None:
     if key == "lang_to_id" and isinstance(value, dict):
         value = [code.removeprefix("<|").removesuffix("|>") for code in value]
     if isinstance(value, dict):
@@ -62,14 +62,14 @@ def language_codes(value: object, key: str) -> list[str] | None:
     return sorted({code.strip() for code in value if code.strip().lower() not in NON_LANGUAGES}) or None
 
 
-def claims_from(data: object, source: str, scope: str = "model") -> list[Claim]:
+def _claims_from(data: object, source: str, scope: str = "model") -> list[Claim]:
     if not isinstance(data, dict):
         return []
     result: list[Claim] = []
     for key, value in data.items():
         leaf = key.lower().split(".")[-1]
         if leaf in LANGUAGE_KEYS:
-            codes = language_codes(value, leaf)
+            codes = _language_codes(value, leaf)
             if codes:
                 result.append(
                     {
@@ -82,7 +82,7 @@ def claims_from(data: object, source: str, scope: str = "model") -> list[Claim]:
                     }
                 )
         if key in ("metadata_props", "language_config", "model") and isinstance(value, dict):
-            result += claims_from(value, source + ":" + key, scope)
+            result += _claims_from(value, source + ":" + key, scope)
     return result
 
 
@@ -129,15 +129,15 @@ def _artifact_claims(record: dict[str, Any]) -> tuple[list[Claim], list[ScopedCo
     configs: list[ScopedConfig] = []
     for item in record.get("sidecars", []):
         data = item.get("metadata", {})
-        claims += claims_from(
+        claims += _claims_from(
             data, item["path"], "file" if item.get("scope") == "file" else "directory; identity not guaranteed"
         )
         if isinstance(data, dict):
             configs.append((item["path"], data))
     for hub in record.get("hub", []):
-        claims += claims_from(hub.get("card", {}), "hub:" + hub.get("repo", ""), "publisher model card")
+        claims += _claims_from(hub.get("card", {}), "hub:" + hub.get("repo", ""), "publisher model card")
         for name, data in hub.get("configs", {}).items():
-            claims += claims_from(data, "hub:" + hub["repo"] + "/" + name)
+            claims += _claims_from(data, "hub:" + hub["repo"] + "/" + name)
             configs.append(("hub:" + hub["repo"] + "/" + name, data))
     return claims, configs
 
@@ -199,12 +199,12 @@ def _templates(local: dict[str, Any], configs: list[tuple[str, dict[str, Any]]])
 def summary(record: dict[str, Any], language_catalog: dict[str, Any]) -> ModelSummary:
     local = record.get("local", {}).get("metadata", {})
     spec = _spec(local)
-    claims = claims_from(local, "embedded") + claims_from(spec, "embedded:model_spec", "speech runtime")
+    claims = _claims_from(local, "embedded") + _claims_from(spec, "embedded:model_spec", "speech runtime")
     curated_claims, curated = _curated_claims(record, language_catalog)
     claims += curated_claims
     artifact_claims, configs = _artifact_claims(record)
     claims += artifact_claims
-    claims += claims_from(record.get("native", {}).get("metadata", {}), "native_inspector", "installed runtime")
+    claims += _claims_from(record.get("native", {}).get("metadata", {}), "native_inspector", "installed runtime")
     language_sets = {
         tuple(sorted(code.lower().replace("_", "-") for code in claim["codes"]))
         for claim in claims

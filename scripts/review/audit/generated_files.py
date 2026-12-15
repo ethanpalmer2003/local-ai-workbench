@@ -56,7 +56,7 @@ PREFIX_BUCKETS: tuple[tuple[tuple[str, ...], tuple[str, str]], ...] = (
 )
 
 
-def bucket(relative: Path) -> tuple[str, str]:
+def _bucket(relative: Path) -> tuple[str, str]:
     """The (class, owner) one generated file belongs to, from its path under the repository root."""
     parts = relative.parts
     if not parts:
@@ -69,7 +69,7 @@ def bucket(relative: Path) -> tuple[str, str]:
     return (parts[0], "ours")
 
 
-def summarize(counts: dict[tuple[str, str], tuple[int, int]]) -> list[str]:
+def _summarize(counts: dict[tuple[str, str], tuple[int, int]]) -> list[str]:
     """Per-class lines (files and MiB) plus one total per owner, deterministic in name order."""
     lines = []
     totals: dict[str, int] = {}
@@ -106,7 +106,7 @@ def _count_root(root: Path, counts: dict[tuple[str, str], tuple[int, int]]) -> N
                 size = path.stat().st_size
             except (ValueError, OSError):
                 continue
-            _add(counts, bucket(relative), size)
+            _add(counts, _bucket(relative), size)
 
 
 def _count_pycache(counts: dict[tuple[str, str], tuple[int, int]]) -> None:
@@ -141,7 +141,7 @@ def _walk_counts() -> dict[tuple[str, str], tuple[int, int]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args(argv)
-    for line in summarize(_walk_counts()):
+    for line in _summarize(_walk_counts()):
         print(line)
     return 0
 

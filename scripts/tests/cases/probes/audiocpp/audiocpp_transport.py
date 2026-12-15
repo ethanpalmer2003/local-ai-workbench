@@ -16,7 +16,7 @@ from scripts.benchmarks.shared.audio_reader import AudioReader
 from scripts.benchmarks.shared.backends import backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.runtime.service_identity import audio_identity
+from scripts.launchers.runtime.service_identity import _audio_identity
 from scripts.shared.alternation import measured_order
 from scripts.tests.cases.probes.audiocpp.audiocpp_streaming import buffer_metrics
 from scripts.tests.shared.paths import CasePaths
@@ -117,7 +117,7 @@ def main() -> None:
     print(run.root, flush=True)
     try:
         with backend_sessions(run, ("audio",), args.start_backends) as memory:
-            lifecycle = BenchmarkLifecycle(audio_identity)
+            lifecycle = BenchmarkLifecycle(_audio_identity)
             lifecycle.adopt_prepared(time.perf_counter() - started, acquisition=True)
             report["setup_boundary"] = (
                 "Backend session acquisition including monitor setup; reused services have no observable original load "

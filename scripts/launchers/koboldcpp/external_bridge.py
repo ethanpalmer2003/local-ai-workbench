@@ -27,7 +27,7 @@ PASSTHROUGH = {
 }
 
 
-def chat_request(payload: dict[str, Any], stream: bool) -> dict[str, Any]:
+def _chat_request(payload: dict[str, Any], stream: bool) -> dict[str, Any]:
     """Kobold prompt to one OpenAI chat request, so the model's own template applies.
 
     Lite posts a single Kobold-protocol `prompt`. Sending it to `/completions` skips the chat template,
@@ -56,12 +56,12 @@ def chat_request(payload: dict[str, Any], stream: bool) -> dict[str, Any]:
     return request
 
 
-def frame(token: str) -> bytes:
+def _frame(token: str) -> bytes:
     """One Lite SSE message frame."""
     return f"event: message\ndata: {json.dumps({'token': token})}\n\n".encode()
 
 
-def streamed_token(line: bytes) -> str:
+def _streamed_token(line: bytes) -> str:
     """Text carried by one llama.cpp server-sent event, or an empty string.
 
     a chat stream carries deltas. A completion stream carries text
@@ -85,7 +85,7 @@ def streamed_token(line: bytes) -> str:
     return str(delta.get("content") or choices[0].get("text") or "")
 
 
-def completion_text(body: bytes) -> str:
+def _completion_text(body: bytes) -> str:
     payload = json.loads(body or b"{}")
     if not isinstance(payload, dict):
         return ""
@@ -101,17 +101,17 @@ def _call(base: str, request: dict[str, Any]) -> requests.Response:
     return requests.post(url, json=request, timeout=300, stream=True)
 
 
-def generated_text(base: str, payload: dict[str, Any]) -> str:
-    with _call(base, chat_request(payload, stream=False)) as response:
+def _generated_text(base: str, payload: dict[str, Any]) -> str:
+    with _call(base, _chat_request(payload, stream=False)) as response:
         response.raise_for_status()
-        return completion_text(response.content)
+        return _completion_text(response.content)
 
 
-def tokens(base: str, payload: dict[str, Any]) -> Iterator[str]:
-    with _call(base, chat_request(payload, stream=True)) as response:
+def _tokens(base: str, payload: dict[str, Any]) -> Iterator[str]:
+    with _call(base, _chat_request(payload, stream=True)) as response:
         response.raise_for_status()
         for line in response.iter_lines():
-            if token := streamed_token(line):
+            if token := _streamed_token(line):
                 yield token
 
 
@@ -121,7 +121,7 @@ def respond(handler: ResponseWriter, base: str, path: str, body: bytes) -> None:
     if not isinstance(payload, dict):
         raise ValueError("Expected a JSON object")
     if path != STREAM_PATH:
-        text = generated_text(base, payload)
+        text = _generated_text(base, payload)
         send_bytes(handler, 200, json.dumps({"results": [{"text": text}]}).encode(), "application/json")
         return
     handler.send_response(200)
@@ -131,8 +131,8 @@ def respond(handler: ResponseWriter, base: str, path: str, body: bytes) -> None:
     handler.end_headers()
     handler.close_connection = True
     try:
-        for token in tokens(base, payload):
-            handler.wfile.write(frame(token))
+        for token in _tokens(base, payload):
+            handler.wfile.write(_frame(token))
             handler.wfile.flush()
     except (BrokenPipeError, ConnectionResetError):
         return

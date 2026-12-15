@@ -26,12 +26,12 @@ CASE_WRITER = REVIEW.case_writer
 BENCHMARK_WRITER = REVIEW.benchmark_writer
 
 
-def kind_of(relative: Path) -> str:
+def _kind_of(relative: Path) -> str:
     """The kind a path's folder claims: probes, tests, or benchmarks."""
     return REVIEW.kind_of(relative)
 
 
-def findings_for(relative: Path, text: str) -> list[str]:
+def _findings_for(relative: Path, text: str) -> list[str]:
     """Mismatch lines for one source file, from its folder kind and its writer/live signals.
 
     `test_`-named files are unit tests wherever they sit, including tests of the run writers
@@ -42,7 +42,7 @@ def findings_for(relative: Path, text: str) -> list[str]:
     """
     if relative.name.startswith("test_") or relative in SUITE_RUNNERS:
         return []
-    kind = kind_of(relative)
+    kind = _kind_of(relative)
     found: list[str] = []
     uses_case_writer = CASE_WRITER in text and ".new_run(" in text
     uses_benchmark_writer = BENCHMARK_WRITER in text
@@ -59,7 +59,7 @@ def findings_for(relative: Path, text: str) -> list[str]:
     return found
 
 
-def subject_findings() -> list[str]:
+def _subject_findings() -> list[str]:
     """Capability subjects no case file, benchmark runner, or evidence folder backs any more."""
     try:
         capability_matrix = importlib.import_module("scripts.tools.reporting.capability_matrix")
@@ -75,7 +75,7 @@ def subject_findings() -> list[str]:
     return found
 
 
-def import_findings(modules: list[str], run=subprocess.run) -> list[str]:
+def _import_findings(modules: list[str], run=subprocess.run) -> list[str]:
     """Modules that no longer import.
 
     Probe and suite entry scripts are imported by no roster: the test registry discovers test
@@ -103,7 +103,7 @@ def import_findings(modules: list[str], run=subprocess.run) -> list[str]:
     return found
 
 
-def entry_modules() -> list[str]:
+def _entry_modules() -> list[str]:
     """Every runnable script under the probes and suites case folders, as dotted modules."""
     modules = []
     prefix = REVIEW.test_cases_root.relative_to(REVIEW.root).as_posix().replace("/", ".")
@@ -119,19 +119,19 @@ def entry_modules() -> list[str]:
     return modules
 
 
-def scan() -> list[str]:
+def _scan() -> list[str]:
     """Every mismatch line across the test and benchmark trees, plus dangling matrix subjects."""
     found: list[str] = []
     for relative, text in REVIEW.python_sources((REVIEW.test_cases_root, REVIEW.benchmark_root)):
-        found.extend(findings_for(relative, text))
-    found.extend(subject_findings())
-    modules = entry_modules()
-    found.extend(import_findings(modules))
+        found.extend(_findings_for(relative, text))
+    found.extend(_subject_findings())
+    modules = _entry_modules()
+    found.extend(_import_findings(modules))
     return found
 
 
 def main() -> int:
-    return report_scan(__doc__, scan)
+    return report_scan(__doc__, _scan)
 
 
 if __name__ == "__main__":

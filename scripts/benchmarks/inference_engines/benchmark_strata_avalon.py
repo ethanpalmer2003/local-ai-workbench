@@ -50,7 +50,7 @@ AVALON_PROMPT = re.compile(
 )
 
 
-def prompt_reuse(log_file: Path, engine: str) -> dict[str, Any]:
+def _prompt_reuse(log_file: Path, engine: str) -> dict[str, Any]:
     """Read how many prompt tokens each engine reused instead of re-prefilling."""
     text = log_file.read_text(encoding="utf-8", errors="replace") if log_file.is_file() else ""
     rows: list[dict[str, int]] = []
@@ -81,7 +81,7 @@ TURNS = [
 REPLY = "Noted: they all filter with `value % k` and rebuild the list each call."
 
 
-def prompt(index: int, conversation: bool = False) -> str:
+def _prompt(index: int, conversation: bool = False) -> str:
     """A single divergent request, or the next turn of one growing conversation.
 
     Real coding agents resend the whole history each turn: the prefix grows, the
@@ -99,25 +99,25 @@ def prompt(index: int, conversation: bool = False) -> str:
 SYSTEM = {"role": "system", "content": "Follow the request precisely. Do not use tools."}
 
 
-def plain(text: str) -> list[dict[str, str]]:
+def _plain(text: str) -> list[dict[str, str]]:
     return [SYSTEM, {"role": "user", "content": text}]
 
 
-def conversation_messages(index: int) -> list[dict[str, str]]:
-    out = plain(PREFIX + "\n" + TURNS[0])
+def _conversation_messages(index: int) -> list[dict[str, str]]:
+    out = _plain(PREFIX + "\n" + TURNS[0])
     for turn in TURNS[1 : index + 1]:
         out += [{"role": "assistant", "content": REPLY}, {"role": "user", "content": turn}]
     return out
 
 
-def stream_chat(
+def _stream_chat(
     base_url: str, api_key: str, model: str, messages: list[dict[str, str]], tokens: int, timeout: float
 ) -> dict[str, Any]:
     body = chat_body(model, messages, tokens)
     return stream_chat_request(base_url, api_key, body, timeout=timeout, extra={"output_limit": tokens})
 
 
-def measure(
+def _measure(
     name: str, output: RunPaths, base_url: str, api_key: str, model: str, args: argparse.Namespace
 ) -> dict[str, Any]:
     """in conversation mode the warmup already sent turn 0, so measured turns.
@@ -125,15 +125,15 @@ def measure(
     continue from it: the earlier turns are a byte-exact prefix of this one.
     """
     conversation = args.conversation
-    warmup_msgs = conversation_messages(0) if conversation else plain(WARMUP)
-    warmup = stream_chat(base_url, api_key, model, warmup_msgs, 32, args.request_timeout)
+    warmup_msgs = _conversation_messages(0) if conversation else _plain(WARMUP)
+    warmup = _stream_chat(base_url, api_key, model, warmup_msgs, 32, args.request_timeout)
     discarded = []
     samples = []
     total = args.warmup_samples + args.repeats
     for index in range(total):
         turn = index + 1 if conversation else index
-        msgs = conversation_messages(turn) if conversation else plain(prompt(turn))
-        row = stream_chat(base_url, api_key, model, msgs, args.tokens, args.request_timeout)
+        msgs = _conversation_messages(turn) if conversation else _plain(_prompt(turn))
+        row = _stream_chat(base_url, api_key, model, msgs, args.tokens, args.request_timeout)
         if index < args.warmup_samples:
             row["sample"] = index
             discarded.append(row)
@@ -177,7 +177,7 @@ def measure(
     }
 
 
-def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
+def _strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
     source = connections.saved_connections(coding_clients.STRATA_SERVICE.config_path)[0]
     key = secrets.token_hex(32)
     data = strata_benchmark.runtime_config(
@@ -211,7 +211,7 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
             )
             startup = time.perf_counter() - started
             monitor.stage = "measured"
-            result = measure("strata", output, connection.base_url, key, data["model_name"], args)
+            result = _measure("strata", output, connection.base_url, key, data["model_name"], args)
             result["startup_seconds"] = startup
             result["command"] = data["args"]
             result["features"] = (
@@ -227,10 +227,10 @@ def strata_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
         launch_util.sweep_escaped_children(coding_clients.STRATA_SERVICE.port, process_started)
         process.wait(timeout=15)
         if result is not None:
-            result["prompt_reuse"] = prompt_reuse(output.logs / "engine.log", "strata")
+            result["prompt_reuse"] = _prompt_reuse(output.logs / "engine.log", "strata")
 
 
-def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
+def _avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
     """the benchmark takes draft depth from its own argument."""
     log_file = output.logs / "avalon-server.log"
     argv = avalon.command(log_file, draft_n_max=args.draft_n_max)
@@ -259,7 +259,7 @@ def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
             )
             startup = time.perf_counter() - started
             monitor.stage = "measured"
-            result = measure("avalon", output, base_url, "", avalon.ALIAS, args)
+            result = _measure("avalon", output, base_url, "", avalon.ALIAS, args)
             result["startup_seconds"] = startup
             result["command"] = argv
             result["features"] = (
@@ -274,7 +274,7 @@ def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
         launch_util.sweep_escaped_children(base_cfg.LLAMACPP_SERVICE.port, process_started)
         process.wait(timeout=15)
         if result is not None:
-            result["prompt_reuse"] = prompt_reuse(log_file, "avalon")
+            result["prompt_reuse"] = _prompt_reuse(log_file, "avalon")
 
 
 def main() -> None:
@@ -331,7 +331,7 @@ def main() -> None:
 
     output = BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {output.root}", flush=True)
-    arms = {"strata": strata_arm, "avalon": avalon_arm}
+    arms = {"strata": _strata_arm, "avalon": _avalon_arm}
     order = ["strata", "avalon"] if args.order == "strata-first" else ["avalon", "strata"]
     order = [name for name in order if name in args.engines]
     with report_run(

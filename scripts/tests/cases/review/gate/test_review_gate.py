@@ -484,11 +484,11 @@ class GateScopeTests(unittest.TestCase):
             {"section": "types", "seconds": 9.4, "status": 1},
         ]
         printed = {"lint": "All checks passed!\n[OK] Lint clean\n", "types": "c:/x.py:1: error\n[FAIL] 1 error\n"}
-        from scripts.review.core.sections import print_summary
+        from scripts.review.core.sections import _print_summary
 
         try:
             with redirect_stdout(StringIO()) as output:
-                print_summary(printed)
+                _print_summary(printed)
         finally:
             gate.TIMES[:] = saved
         self.assertIn("Lint clean", output.getvalue())

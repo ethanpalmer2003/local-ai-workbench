@@ -47,7 +47,7 @@ MANUAL_ENTRIES = {
 YES_BLOCKED = frozenset(MANUAL_ENTRIES)
 
 
-def is_long(expected_seconds: float) -> bool:
+def _is_long(expected_seconds: float) -> bool:
     """Whether a run of this expected length is one the person should agree to."""
     return expected_seconds >= LONG_RUN_SECONDS
 
@@ -73,7 +73,7 @@ def _agree(prompt: str, refusal: str) -> bool:
     return False
 
 
-def environment_given() -> bool:
+def _environment_given() -> bool:
     """Whether AI_CONSENT confirms an unattended run started without command-line arguments."""
     return os.environ.get(CONSENT_ENV, "").strip().lower() in {"1", "yes", "true"}
 
@@ -85,7 +85,7 @@ def ask(what: str, expected_seconds: float, given: bool = False, *, always: bool
     """
     if given:
         return True
-    if not always and not is_long(expected_seconds):
+    if not always and not _is_long(expected_seconds):
         return True
     minutes = _minutes(expected_seconds)
     return _agree(

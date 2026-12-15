@@ -160,7 +160,7 @@ PATTERN = re.compile(r"\b(" + "|".join(sorted(VARIANTS, key=len, reverse=True)) 
 SELF_REFERENTIAL = {"scripts/review/checks/spellings.py", "scripts/tests/cases/review/checks/test_spellings.py"}
 
 
-def american(match: re.Match[str]) -> str:
+def _american(match: re.Match[str]) -> str:
     """The American form, keeping the case the writer used."""
     word = match.group(0)
     replacement = VARIANTS[word.lower()]
@@ -171,19 +171,19 @@ def american(match: re.Match[str]) -> str:
     return replacement
 
 
-def scan_text(path: str, text: str) -> list[tuple[int, str, str]]:
+def _scan_text(path: str, text: str) -> list[tuple[int, str, str]]:
     """Line, British form and American form for every variant this file would publish."""
     findings = []
     for number, line in enumerate(text_files.mask_corpus_references(path, text).splitlines(), 1):
-        findings.extend((number, match.group(0), american(match)) for match in PATTERN.finditer(line))
+        findings.extend((number, match.group(0), _american(match)) for match in PATTERN.finditer(line))
     return findings
 
 
-def check(root: Path, paths: list[str]) -> int:
+def _check(root: Path, paths: list[str]) -> int:
     findings = [
         (path, number, found, american_form)
         for path in paths
-        for number, found, american_form in scan_text(path, file_sets.read_text(root / path, errors="ignore"))
+        for number, found, american_form in _scan_text(path, file_sets.read_text(root / path, errors="ignore"))
     ]
     if findings:
         print(
@@ -198,7 +198,7 @@ def check(root: Path, paths: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     root, paths = text_files.text_check_targets(argv, __doc__, SELF_REFERENTIAL)
-    return check(root, paths)
+    return _check(root, paths)
 
 
 if __name__ == "__main__":

@@ -96,19 +96,19 @@ def _needs(path: str) -> str:
     return " / ".join(f"{heading}: {sections[heading]}" for heading in headings)
 
 
-def queues() -> list[Queue]:
+def _queues() -> list[Queue]:
     """Every work queue with its states and needs, in registry order."""
     return [Queue(path, holds, _states(path), _needs(path)) for path, holds in QUEUES]
 
 
-def report() -> str:
+def _report() -> str:
     """The registry as an aligned table, for the console or an answer."""
-    rows = [[queue.path, queue.holds, queue.needs, queue.states] for queue in queues()]
+    rows = [[queue.path, queue.holds, queue.needs, queue.states] for queue in _queues()]
     return render_table(rows, ["queue", "holds", "needs", "states"])
 
 
 def main() -> int:
-    print(report())
+    print(_report())
     return 0
 
 

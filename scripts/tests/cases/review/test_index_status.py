@@ -8,7 +8,7 @@ from scripts.review.registries import index_status
 
 class IndexStatusTests(unittest.TestCase):
     def test_both_indexes_report_positive_counts(self):
-        rows = {row.name: row for row in index_status.status()}
+        rows = {row.name: row for row in index_status._status()}
         self.assertEqual(set(rows), {"codebase-memory", "graphify"})
         for row in rows.values():
             self.assertGreater(row.nodes, 0, row.name)
@@ -19,10 +19,10 @@ class IndexStatusTests(unittest.TestCase):
         import tempfile
 
         missing = Path("definitely-not-here")
-        self.assertEqual(index_status.codebase_status(missing).nodes, 0)
-        self.assertEqual(index_status.graphify_status(missing).nodes, 0)
-        self.assertIn("no readable database", index_status.codebase_status(missing).detail)
-        self.assertIn("no readable graph", index_status.graphify_status(missing).detail)
+        self.assertEqual(index_status._codebase_status(missing).nodes, 0)
+        self.assertEqual(index_status._graphify_status(missing).nodes, 0)
+        self.assertIn("no readable database", index_status._codebase_status(missing).detail)
+        self.assertIn("no readable graph", index_status._graphify_status(missing).detail)
         with tempfile.TemporaryDirectory() as folder:
             db = Path(folder) / "empty.db"
             connection = sqlite3.connect(str(db))
@@ -33,13 +33,13 @@ class IndexStatusTests(unittest.TestCase):
                     connection.execute("create table edges (id text, project text)")
             finally:
                 connection.close()
-            self.assertIn("not indexed", index_status.codebase_status(db).detail)
+            self.assertIn("not indexed", index_status._codebase_status(db).detail)
 
     def test_graphify_groups_match_the_labels_file(self):
         import json
 
         labels = json.loads((index_status.GRAPH_JSON.parent / ".graphify_labels.json").read_text(encoding="utf-8"))
-        row = next(row for row in index_status.status() if row.name == "graphify")
+        row = next(row for row in index_status._status() if row.name == "graphify")
         self.assertEqual(row.groups, f"{len(labels)} communities")
 
 

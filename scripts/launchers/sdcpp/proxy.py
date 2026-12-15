@@ -17,7 +17,7 @@ from scripts.shared.wait import http_ready, wait_ready
 TRANSFORM_PATHS = frozenset({"/v1/images/generations"})
 
 
-def _transform(payload: dict[str, object]) -> dict[str, object]:
+def transform(payload: dict[str, object]) -> dict[str, object]:
     """internal marker, never forwarded upstream.
 
     fill in any generation params the request left out (or left null)
@@ -120,7 +120,7 @@ def launch_proxy(extra_args: list[str] | None = None, open_test: bool = False) -
     run_json_proxy(
         service,
         upstream,
-        transform=_transform,
+        transform=transform,
         on_response=sdcpp.save_generated_images,
         tag="sdcpp-proxy",
         restart_controller=controller,

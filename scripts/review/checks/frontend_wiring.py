@@ -83,7 +83,7 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig", errors="replace")
 
 
-def frontend_files() -> list[Path]:
+def _frontend_files() -> list[Path]:
     return sorted(files_under(project_cfg.SCRIPTS_DIR, SUFFIXES, EXCLUDED))
 
 
@@ -112,7 +112,7 @@ def _loop_variables(text: str) -> dict[str, list[str]]:
     return {match.group(1): STRING.findall(match.group(2)) for match in FOR_LOOP.finditer(text)}
 
 
-def path_candidates(text: str, directory: Path) -> list[Path]:
+def _path_candidates(text: str, directory: Path) -> list[Path]:
     bases, loops = _bases(text, directory), _loop_variables(text)
     candidates = []
     for match in PATH_CALL.finditer(text):
@@ -164,22 +164,22 @@ def _html_asset_issues(path: Path, text: str) -> list[str]:
     return issues
 
 
-def path_issues() -> list[str]:
+def _path_issues() -> list[str]:
     issues = []
-    for path in frontend_files():
+    for path in _frontend_files():
         text = _read(path)
         if path.suffix == ".html":
             issues += _html_asset_issues(path, text)
             continue
-        for candidate in path_candidates(text, path.parent):
+        for candidate in _path_candidates(text, path.parent):
             if not candidate.exists():
                 issues.append(f"{_relative(path)}: missing asset {_relative(candidate)}")
     return issues
 
 
-def dom_id_issues() -> list[str]:
+def _dom_id_issues() -> list[str]:
     issues = []
-    for path in frontend_files():
+    for path in _frontend_files():
         if path.suffix != ".html":
             continue
         text = _read(path)
@@ -192,7 +192,7 @@ def dom_id_issues() -> list[str]:
     return issues
 
 
-def literal_keys(text: str) -> tuple[set[str], bool]:
+def _literal_keys(text: str) -> tuple[set[str], bool]:
     """Top-level keys of the first `json.dumps({...})` in this source, and whether it expands a mapping.
 
     Parsed as a tree, so a nested dict does not cut the block short the way a `.*?}` match would.
@@ -220,7 +220,7 @@ def literal_keys(text: str) -> tuple[set[str], bool]:
 
 def _emitted_keys(launcher: str) -> set[str]:
     """Keys of the settings object the launcher emits, plus the keys of a `**` expansion."""
-    keys, expands = literal_keys(_read(project_cfg.BASE_DIR / launcher))
+    keys, expands = _literal_keys(_read(project_cfg.BASE_DIR / launcher))
     if expands:
         keys |= set(audiocpp_catalog.streaming_defaults(speech_cfg.AUDIOCPP_SERVICE))
     return keys
@@ -236,7 +236,7 @@ def _fixture_keys(path: Path, name: str) -> set[str]:
     return keys
 
 
-def settings_issues() -> list[str]:
+def _settings_issues() -> list[str]:
     issues = []
     for launcher, name, readers, fixture_path in SETTINGS_CONTRACTS:
         reads: set[str] = set()
@@ -281,7 +281,7 @@ def _metadata_literals(metadata: dict[str, object]) -> dict[str, str]:
     return owners
 
 
-def backend_owned_literals() -> dict[str, str]:
+def _backend_owned_literals() -> dict[str, str]:
     """Backend-owned data values the workbench UI must fetch over the API instead of copying."""
     owners: dict[str, str] = {}
     _add_values(owners, (item for item in stages.COMBINATIONS if item != "video"), "stages.COMBINATIONS")
@@ -298,7 +298,7 @@ def backend_owned_literals() -> dict[str, str]:
     return owners
 
 
-def literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
+def _literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
     """Backend-owned literals, raw API paths and HTML view tabs copied into workbench UI files."""
     found: list[str] = []
     for path in paths:
@@ -318,18 +318,18 @@ def literal_issues(paths: list[Path], owners: dict[str, str]) -> list[str]:
     return found
 
 
-def workbench_data_issues() -> list[str]:
+def _workbench_data_issues() -> list[str]:
     """Workbench UI data comes from the backend API, not repeated literals."""
-    files = [path for path in frontend_files() if path.is_relative_to(WORKBENCH_UI)]
-    return literal_issues(files, backend_owned_literals())
+    files = [path for path in _frontend_files() if path.is_relative_to(WORKBENCH_UI)]
+    return _literal_issues(files, _backend_owned_literals())
 
 
 def main() -> int:
-    issues = path_issues() + dom_id_issues() + settings_issues() + workbench_data_issues()
+    issues = _path_issues() + _dom_id_issues() + _settings_issues() + _workbench_data_issues()
     emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
-    print(f"[{'FAIL' if issues else 'OK'}] Front-end wiring: {len(frontend_files())} files, {len(issues)} issues")
+    print(f"[{'FAIL' if issues else 'OK'}] Front-end wiring: {len(_frontend_files())} files, {len(issues)} issues")
     return int(bool(issues))
 
 

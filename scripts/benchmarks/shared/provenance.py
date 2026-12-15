@@ -75,7 +75,7 @@ ENGINE_BINARIES = tuple(
 )
 
 
-def git_state(path: Path) -> GitState:
+def _git_state(path: Path) -> GitState:
     """Commit and dirty flag for a checkout, or nulls when the folder is not its own repository.
 
     a plain folder inside the workspace checkout must not borrow the workspace commit
@@ -101,11 +101,11 @@ def git_state(path: Path) -> GitState:
     return {"commit": commit or None, "dirty": bool(status.strip())}
 
 
-def workspace_state() -> WorkspaceState:
-    return {"path": str(project_cfg.BASE_DIR), **git_state(project_cfg.BASE_DIR)}
+def _workspace_state() -> WorkspaceState:
+    return {"path": str(project_cfg.BASE_DIR), **_git_state(project_cfg.BASE_DIR)}
 
 
-def engine_binaries(directory: Path) -> dict[str, BinaryState]:
+def _engine_binaries(directory: Path) -> dict[str, BinaryState]:
     """Identity of the engine executables an install keeps, so a swapped binary release is visible.
 
     Releases are zips unpacked over the install folder, and none of them is a git checkout, so size
@@ -134,7 +134,7 @@ def engine_binaries(directory: Path) -> dict[str, BinaryState]:
 def framework_state(key: str) -> FrameworkState:
     """Identity of one installed framework: its commit when it has one, and its engine binaries."""
     directory = project_cfg.component(key).framework_dir
-    return {"key": key, "dir": str(directory), **git_state(directory), "binaries": engine_binaries(directory)}
+    return {"key": key, "dir": str(directory), **_git_state(directory), "binaries": _engine_binaries(directory)}
 
 
 def changed_binaries(recorded: dict[str, BinaryState], current: dict[str, BinaryState]) -> list[str]:
@@ -162,7 +162,7 @@ def file_identity(label: str, path: Path) -> ModelIdentity:
     }
 
 
-def producer_state() -> dict[str, str]:
+def _producer_state() -> dict[str, str]:
     """Digest of the script that produced a number: the nearest caller outside the shared helpers.
 
     A run calls in from its own module, so the file a reader would have to change to change the
@@ -217,8 +217,8 @@ def block(
         "subject": subject,
         "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "execution_context": execution_context(),
-        "workspace": workspace_state(),
-        "producer": producer_state(),
+        "workspace": _workspace_state(),
+        "producer": _producer_state(),
         "frameworks": frameworks,
         "models": models,
         "config": config,
@@ -226,6 +226,6 @@ def block(
     }
 
 
-def digest(value: object) -> str:
+def _digest(value: object) -> str:
     """Stable short hash of a settings mapping, so two runs can be diffed by settings alone."""
     return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()[:12]

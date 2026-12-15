@@ -17,7 +17,7 @@ TARGET = "scripts/tests/cases"
 IGNORE = ",".join(("**/node_modules/**", "**/__pycache__/**"))
 
 
-def summarize(data: dict[str, Any]) -> list[str]:
+def _summarize(data: dict[str, Any]) -> list[str]:
     """One line per file pair sharing blocks, worst first, plus the clone total."""
     counts = pairs(data)
     statistics = data.get("statistics", {}).get("total", {})
@@ -28,12 +28,12 @@ def summarize(data: dict[str, Any]) -> list[str]:
     return lines
 
 
-def scan() -> int:
+def _scan() -> int:
     """Run jscpd over the test cases and print the pairs. The report is the deliverable."""
     data = run_jscpd((TARGET,), IGNORE, OUTPUT_DIR)
     if data is None:
         return 1
-    for line in summarize(data):
+    for line in _summarize(data):
         print(line)
     return 0
 
@@ -41,7 +41,7 @@ def scan() -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args(argv)
-    return scan()
+    return _scan()
 
 
 if __name__ == "__main__":

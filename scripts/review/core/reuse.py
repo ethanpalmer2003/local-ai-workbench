@@ -53,6 +53,7 @@ PYTHON_SECTIONS = frozenset(
         "taxonomy",
         "timing contract",
         "option sprawl",
+        "visibility",
     }
 )
 MARKDOWN_SECTIONS = frozenset(
@@ -104,7 +105,7 @@ def touched_sections(paths: list[str]) -> set[str]:
     return sections
 
 
-def review_logs() -> Path:
+def _review_logs() -> Path:
     """Where every gate run writes its section record."""
     return REVIEW.review_logs_root
 
@@ -165,7 +166,7 @@ def committed_sections(changed: list[str], folder: Path | None = None) -> set[st
             return set()
     except file_sets.GitError:
         return set()
-    records = _logs(folder or review_logs())
+    records = _logs(folder or _review_logs())
     commits = file_sets.unpushed_commits()
     if not commits:
         return _exact_match(records)

@@ -17,7 +17,7 @@ from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 
 
-def issues(path: Path) -> list[str]:
+def _issues(path: Path) -> list[str]:
     """Every statement an `__init__.py` carries past its module docstring.
 
     an empty marker is clean. The shared parser answers None for empty text, so it never sees one
@@ -39,7 +39,7 @@ def issues(path: Path) -> list[str]:
     ]
 
 
-def targets(paths: list[str]) -> list[Path]:
+def _targets(paths: list[str]) -> list[Path]:
     """The `__init__.py` files under the given paths, or every one under `scripts/`."""
     found: list[Path] = []
     for raw in paths or [str(project_cfg.SCRIPTS_DIR)]:
@@ -55,10 +55,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, prog="package_markers")
     parser.add_argument("roots", nargs="*", help="scan roots (default: every package under scripts/)")
     args = parser.parse_args(argv)
-    files = targets(args.roots)
+    files = _targets(args.roots)
     found: list[str] = []
     for path in files:
-        found.extend(issues(path))
+        found.extend(_issues(path))
     emit_findings(found[:MAX_REPORTED])
     if found:
         print(f"[FAIL] Package markers: {len(found)} in {len(files)} files")

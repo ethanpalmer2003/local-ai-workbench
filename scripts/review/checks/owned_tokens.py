@@ -80,7 +80,7 @@ def _text_lines(path) -> list[tuple[str, int]]:
     return [(line, number) for number, line in enumerate(text.splitlines(), start=1)]
 
 
-def findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) -> list[tuple[str, str, int]]:
+def _findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) -> list[tuple[str, str, int]]:
     """Every mention of a single-owner token outside its owners, as (token, path, line).
 
     a test spells the token to assert what the owner does. That is not a second copy
@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 0
-    problems = findings([Path(path) for path in args.paths] or None)
+    problems = _findings([Path(path) for path in args.paths] or None)
     for token, relative, line in problems:
         owners = ", ".join(sorted(next(rule for rule in RULES if rule.token == token).owners))
         print(f"[FAIL] {token!r} appears in {relative}:{line}; owner is {owners}")

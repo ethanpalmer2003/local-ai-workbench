@@ -7,7 +7,7 @@ from typing import Any
 
 import requests
 
-from scripts.benchmarks.coding_agent.shared.benchmark_requests import observe_chunk
+from scripts.benchmarks.coding_agent.shared.benchmark_requests import _observe_chunk
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
@@ -111,7 +111,7 @@ def generate(port: int, prompt: str, timing: RequestTiming | None = None) -> dic
             if data == b"[DONE]":
                 break
             chunk = json.loads(data)
-            observe_chunk(result, chunk, 0)
+            _observe_chunk(result, chunk, 0)
             for choice in chunk.get("choices", []):
                 delta = choice.get("delta", {})
                 content = delta.get("content") or ""

@@ -34,7 +34,7 @@ class SectionTime:
         return self.runs < ENOUGH_RUNS
 
 
-def summaries(logs_dir: Path | None = None) -> list[dict[str, Any]]:
+def _summaries(logs_dir: Path | None = None) -> list[dict[str, Any]]:
     """Every retained gate report that still parses. A partial write is skipped, not failed."""
     reports = []
     for path in sorted((logs_dir or LOG_DIR).glob("*.json")):
@@ -45,7 +45,7 @@ def summaries(logs_dir: Path | None = None) -> list[dict[str, Any]]:
     return reports
 
 
-def medians(reports: list[dict[str, Any]], stage: str | None = None) -> list[SectionTime]:
+def _medians(reports: list[dict[str, Any]], stage: str | None = None) -> list[SectionTime]:
     """One row per section plus the wall and work totals, slowest first.
 
     A section costs more over every unpushed change than over one commit, so `stage` narrows the
@@ -70,19 +70,19 @@ def medians(reports: list[dict[str, Any]], stage: str | None = None) -> list[Sec
     return rows
 
 
-def stages(reports: list[dict[str, Any]]) -> list[str]:
+def _stages(reports: list[dict[str, Any]]) -> list[str]:
     """The hook stages the retained reports name, push last so the widest scope reads at the bottom."""
     found = {str(report["stage"]) for report in reports if report.get("stage")}
     order = {"commit": 0, "manual": 1, "push": 2}
     return sorted(found, key=lambda name: (order.get(name, 1), name))
 
 
-def report(logs_dir: Path | None = None) -> str:
+def _report(logs_dir: Path | None = None) -> str:
     """The timing table per stage, for the console or an answer. A thin figure is marked, not hidden."""
-    reports = summaries(logs_dir)
+    reports = _summaries(logs_dir)
     blocks = []
-    for stage in stages(reports) or [None]:
-        rows = medians(reports, stage)
+    for stage in _stages(reports) or [None]:
+        rows = _medians(reports, stage)
         heading = f"## {stage}" if stage else "## every retained run"
         table = render_table(
             [[row.section, f"{row.median_seconds:.2f}", str(row.runs), "thin" if row.thin else ""] for row in rows],
@@ -98,7 +98,7 @@ def report(logs_dir: Path | None = None) -> str:
         )
         blocks.append("\n".join([heading, "", table, "", footer]))
     missing = f"no retained run records its stage; {len(reports)} report(s) predate that field"
-    if not stages(reports) and reports:
+    if not _stages(reports) and reports:
         blocks.insert(0, missing)
     return "\n\n".join(blocks)
 
@@ -109,9 +109,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stage", choices=("commit", "push", "manual"), help="only runs from one hook stage")
     args = parser.parse_args(argv)
     if args.json:
-        print(json.dumps([row.__dict__ for row in medians(summaries(), args.stage)], indent=2))
+        print(json.dumps([row.__dict__ for row in _medians(_summaries(), args.stage)], indent=2))
         return 0
-    print(report())
+    print(_report())
     return 0
 
 

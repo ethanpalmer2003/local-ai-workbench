@@ -42,7 +42,7 @@ from scripts.shared.execution_context import require_native_execution
 ENGINES = ("llamacpp", "koboldcpp")
 
 
-def run_arm(
+def _run_arm(
     engine: str,
     clips: list[dict[str, Any]],
     paths: RunPaths,
@@ -212,19 +212,19 @@ def main() -> None:
         for engine in args.engines:
             paths = RunPaths(run.root / engine)
             paths.create()
-            report.results.append(run_arm(engine, clips, paths, context, deadline, args.repeats))
+            report.results.append(_run_arm(engine, clips, paths, context, deadline, args.repeats))
             report.save(run)
         reporting.record_inputs(
             report,
             frameworks=("llamacpp", "koboldcpp"),
             models={"chat": speech_cfg.GEMMA_AUDIO_ASR.model, "mmproj": speech_cfg.GEMMA_AUDIO_ASR.mmproj},
         )
-        summary = {result["engine"]: summarize_results(result) for result in report.results}
+        summary = {result["engine"]: _summarize_results(result) for result in report.results}
         (run.artifacts / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(json.dumps(summary), flush=True)
 
 
-def summarize_results(result: dict[str, Any]) -> dict[str, Any]:
+def _summarize_results(result: dict[str, Any]) -> dict[str, Any]:
     """Medians and WER over the clips that produced text. A failed clip is named, not folded in."""
     rows = [row for row in result["samples"] if row.get("status") != "failed"]
     short = [row["seconds"] for row in rows if row["duration_seconds"] < 12]

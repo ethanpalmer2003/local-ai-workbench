@@ -108,7 +108,7 @@ def start_comfyui():
     )
 
 
-def start_tts():
+def _start_tts():
     """Legacy opt-in smoke entry. Production stages use the lifecycle manager."""
 
     return model_management.start(

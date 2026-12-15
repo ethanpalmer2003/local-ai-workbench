@@ -117,7 +117,7 @@ def _env_secrets(env_path: Path) -> list[tuple[str, str]]:
     return secrets
 
 
-def private_terms(overlay_path: Path, env_path: Path) -> tuple[list[str], list[tuple[str, str]]]:
+def _private_terms(overlay_path: Path, env_path: Path) -> tuple[list[str], list[tuple[str, str]]]:
     """(overlay terms, (env key, value) pairs) whose values must never appear in a commit message."""
     return _overlay_terms(overlay_path), _env_secrets(env_path)
 
@@ -129,7 +129,7 @@ def _term_matches(term: str, message: str, lowered: str) -> bool:
     return term.lower() in lowered
 
 
-def find_leaks(message: str, terms: list[str], secrets: list[tuple[str, str]]) -> list[str]:
+def _find_leaks(message: str, terms: list[str], secrets: list[tuple[str, str]]) -> list[str]:
     """Privacy findings for one commit message text.
 
     a label match already covers its basename and tokens: report the longest matches only
@@ -154,8 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     path = Path(args.message_file) if args.message_file else project_cfg.COMMIT_EDITMSG_PATH
     message = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
-    terms, secrets = private_terms(local_overlay.model_overlay_path(), project_cfg.DATA_DIR / ".env")
-    findings = find_leaks(message, terms, secrets)
+    terms, secrets = _private_terms(local_overlay.model_overlay_path(), project_cfg.DATA_DIR / ".env")
+    findings = _find_leaks(message, terms, secrets)
     emit_findings(findings)
     print("[OK] Privacy: commit message clean" if not findings else "[FAIL] Privacy: commit message refused")
     return 1 if findings else 0

@@ -42,12 +42,12 @@ ENGINES = ("internal", *STANDALONES)
 MODEL = whisper_model()
 
 
-def command(engine: str) -> list[str]:
+def _command(engine: str) -> list[str]:
 
     return whisper_command(engine, PORT)
 
 
-def transcribe(engine: str, clip: dict[str, Any], deadline: float) -> dict[str, Any]:
+def _transcribe(engine: str, clip: dict[str, Any], deadline: float) -> dict[str, Any]:
     audio = Path(clip["file"]).read_bytes()
     if engine == "internal":
         body = json.dumps(
@@ -84,11 +84,11 @@ def transcribe(engine: str, clip: dict[str, Any], deadline: float) -> dict[str, 
     }
 
 
-def run_block(
+def _run_block(
     engine: str, clips: list[dict[str, Any]], paths: RunPaths, context: dict[str, Any], repeats: int, deadline: float
 ) -> dict[str, Any]:
     """one warmup per arm: warming every clip multiplies the run's calls for no extra signal."""
-    cmd = command(engine)
+    cmd = _command(engine)
     result: dict[str, Any] = {"engine": engine, "command": cmd, "status": "running", "warmups": [], "samples": []}
     env = {
         **os.environ,
@@ -126,11 +126,11 @@ def run_block(
             memory.watch_backend(engine, [pid])
             watcher = start_resource_watcher(process, pid, stop, traces, deadline, lambda: memory.stage, started)
             memory.stage = "warmup"
-            lifecycle.warmup(lambda: result["warmups"].append(transcribe(engine, clips[0], deadline)))
+            lifecycle.warmup(lambda: result["warmups"].append(_transcribe(engine, clips[0], deadline)))
             memory.stage = "measured"
             for repetition in range(repeats):
                 for clip in clips:
-                    row, timing = lifecycle.measure(lambda clip=clip: transcribe(engine, clip, deadline))
+                    row, timing = lifecycle.measure(lambda clip=clip: _transcribe(engine, clip, deadline))
                     row.update(timing)
                     row["repetition"] = repetition
                     result["samples"].append(row)
@@ -157,7 +157,7 @@ def _summary_cell(cell: dict[str, Any]) -> str:
     return f"{seconds:.3f} / {wer:.1%}"
 
 
-def summarize(run: RunPaths, clips: list[dict[str, Any]], results: list[dict[str, Any]]) -> None:
+def _summarize(run: RunPaths, clips: list[dict[str, Any]], results: list[dict[str, Any]]) -> None:
     engines = list(dict.fromkeys(result["engine"] for result in results))
     lines = [
         "# Whisper engine comparison",
@@ -288,14 +288,14 @@ def main() -> None:
         for index, engine in enumerate(args.order):
             paths = RunPaths(run.root / f"{index}-{engine}")
             paths.create()
-            result = run_block(engine, clips, paths, context, args.repeats, deadline)
+            result = _run_block(engine, clips, paths, context, args.repeats, deadline)
             report.results.append(result)
             report.save(run)
             if result["status"] != "completed":
                 raise RuntimeError(result["error"])
         reporting.record_inputs(report, frameworks=("koboldcpp", "asr/whispercpp"), models={"whisper": MODEL})
         if len({result["engine"] for result in report.results}) > 1:
-            summarize(run, clips, report.results)
+            _summarize(run, clips, report.results)
 
 
 if __name__ == "__main__":

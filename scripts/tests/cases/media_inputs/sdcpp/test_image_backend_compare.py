@@ -10,7 +10,7 @@ from scripts.launchers.asr.shared import comfyui_generation
 class ImageBackendCompareTests(unittest.TestCase):
     def test_the_comfy_request_mirrors_the_sdcpp_defaults(self):
         defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
-        request = compare.comfy_request("a cabin", 43)
+        request = compare._comfy_request("a cabin", 43)
         self.assertEqual(request["width"], defaults["width"])
         self.assertEqual(request["height"], defaults["height"])
         self.assertEqual(request["steps"], defaults["steps"])
@@ -20,7 +20,7 @@ class ImageBackendCompareTests(unittest.TestCase):
         self.assertEqual(request["seed"], 43)
 
     def test_the_comfy_graph_carries_the_mapped_sampler(self):
-        graph = comfyui_generation.image_graph(compare.comfy_request("a cabin", 43))
+        graph = comfyui_generation.image_graph(compare._comfy_request("a cabin", 43))
         self.assertEqual(graph["10"]["inputs"]["sampler_name"], "euler_ancestral")
         self.assertEqual(graph["10"]["inputs"]["cfg"], speech_cfg.SDCPP_REQUEST_DEFAULTS["cfg_scale"])
 

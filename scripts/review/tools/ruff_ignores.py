@@ -26,7 +26,7 @@ class Report(Configuration):
     rules: list[str]
 
 
-def configuration(path: Path | None = None) -> Configuration:
+def _configuration(path: Path | None = None) -> Configuration:
     """The ruff lint configuration this project loads."""
     source = path or (project_cfg.BASE_DIR / "pyproject.toml")
     data = tomllib.loads(source.read_text(encoding="utf-8"))
@@ -41,7 +41,7 @@ def configuration(path: Path | None = None) -> Configuration:
     }
 
 
-def inline(paths: list[Path] | None = None) -> list[str]:
+def _inline(paths: list[Path] | None = None) -> list[str]:
     """Files that carry an inline `noqa`. Every suppression belongs in pyproject instead.
 
     a caller can hand in a scratch file outside the repository
@@ -64,14 +64,14 @@ def inline(paths: list[Path] | None = None) -> list[str]:
     return found
 
 
-def report() -> Report:
+def _report() -> Report:
     """Every suppression source with its size, so growth is visible in one place."""
-    settings = configuration()
+    settings = _configuration()
     per_file = settings["per_file"]
     rules = sorted({rule for rules in per_file.values() for rule in rules} | set(settings["ignore"]))
     return {
         **settings,
-        "inline_files": inline(),
+        "inline_files": _inline(),
         "total_entries": len(settings["ignore"]) + settings["per_file_entries"],
         "rules": rules,
     }
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verbose", action="store_true", help="list every per-file pattern and its rules")
     args = parser.parse_args(argv)
-    value = report()
+    value = _report()
     print(f"[INFO] selected families: {', '.join(value['select'])}")
     print(f"[INFO] global ignores: {len(value['ignore'])} ({', '.join(value['ignore']) or 'none'})")
     print(f"[INFO] per-file patterns: {value['per_file_patterns']} carrying {value['per_file_entries']} entries")

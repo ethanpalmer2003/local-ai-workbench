@@ -23,7 +23,7 @@ class TrashInventoryTests(unittest.TestCase):
                 assert archived is not None
                 origin = trash.read_origin(archived)
                 assert origin is not None
-                rows = trash_inventory.entries(sizes=False)
+                rows = trash_inventory._entries(sizes=False)
             self.assertEqual(archived.parent.name, date.today().isoformat())
             self.assertEqual(origin["source"], "frameworks/old")
             self.assertEqual(origin["reason"], "replaced by an update")
@@ -48,7 +48,7 @@ class TrashInventoryTests(unittest.TestCase):
             run.mkdir(parents=True)
             (run / "log.txt").write_text("evidence", encoding="utf-8")
             with patch.object(project_cfg, "BASE_DIR", root):
-                rows = trash_inventory.entries()
+                rows = trash_inventory._entries()
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0].entry, "runs")
         self.assertEqual(rows[0].reason, "superseded evidence")
@@ -62,7 +62,7 @@ class TrashInventoryTests(unittest.TestCase):
             carried.mkdir(parents=True)
             (carried / "old.gguf").write_bytes(b"weights")
             with patch.object(project_cfg, "BASE_DIR", root):
-                rows = trash_inventory.entries()
+                rows = trash_inventory._entries()
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0].entry, "old.gguf")
         self.assertEqual(rows[0].source, "data/models/old.gguf")
@@ -76,7 +76,7 @@ class TrashInventoryTests(unittest.TestCase):
             source.write_text("moved", encoding="utf-8")
             with patch.object(project_cfg, "BASE_DIR", root):
                 trash.archive_path(source, root)
-                rows = trash_inventory.entries()
+                rows = trash_inventory._entries()
         self.assertEqual(len(rows), 1)
         self.assertNotIn(trash.ORIGIN_DIR, [row.entry for row in rows])
 

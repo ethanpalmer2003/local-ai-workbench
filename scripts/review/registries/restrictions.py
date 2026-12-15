@@ -23,24 +23,24 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 DASHES = re.compile(r":?-+:?")
 
 
-def cells(line: str) -> list[str]:
+def _cells(line: str) -> list[str]:
     """One Markdown table row's columns, without the outer pipes."""
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def is_separator(row: list[str]) -> bool:
+def _is_separator(row: list[str]) -> bool:
     """The `| --- |` row that marks a header, which is formatting rather than a rule."""
     return bool(row) and all(DASHES.fullmatch(cell) for cell in row)
 
 
-def tables(path: Path) -> list[list[list[str]]]:
+def _tables(path: Path) -> list[list[list[str]]]:
     """Every table in a document, each as its header followed by its rows."""
     blocks: list[list[list[str]]] = []
     current: list[list[str]] = []
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         if line.startswith("|"):
-            row = cells(line)
-            if not is_separator(row):
+            row = _cells(line)
+            if not _is_separator(row):
                 current.append(row)
         elif current:
             blocks.append(current)
@@ -50,7 +50,7 @@ def tables(path: Path) -> list[list[list[str]]]:
     return blocks
 
 
-def resolve(text: str, folder: Path) -> str:
+def _resolve(text: str, folder: Path) -> str:
     """A relative Markdown link becomes the path it points at, so the terminal says where to read."""
 
     def replace(match: re.Match[str]) -> str:
@@ -62,21 +62,21 @@ def resolve(text: str, folder: Path) -> str:
     return LINK.sub(replace, text)
 
 
-def print_tables(path: Path, start: int = 1) -> int:
+def _print_tables(path: Path, start: int = 1) -> int:
     """Number every row from `start`, labeling the remaining columns by their header. Returns the count."""
     print(f"\n[INFO] ### {path.stem.replace('-', ' ').title()} ({path.as_posix()})")
     printed = start - 1
-    for table in tables(project_cfg.BASE_DIR / path):
+    for table in _tables(project_cfg.BASE_DIR / path):
         labels = [header.lower() for header in table[0][1:]]
         for row in table[1:]:
             printed += 1
-            print(f"[INFO] {printed:2}. {resolve(row[0], path.parent)}")
+            print(f"[INFO] {printed:2}. {_resolve(row[0], path.parent)}")
             for label, value in zip(labels, row[1:], strict=False):
-                print(f"    {label}: {resolve(value, path.parent)}")
+                print(f"    {label}: {_resolve(value, path.parent)}")
     return printed - start + 1
 
 
-def print_harness(start: int = 1) -> int:
+def _print_harness(start: int = 1) -> int:
     """The harness pages' rule bullets as they are written, since their prose is already the owner."""
     printed = start - 1
     lines: list[str] = []
@@ -106,10 +106,10 @@ def main(argv: list[str] | None = None) -> int:
     reconfigure = getattr(sys.stdout, "reconfigure", None)
     if reconfigure is not None:
         reconfigure(encoding="utf-8", errors="replace")
-    printed = print_tables(RESTRICTIONS)
+    printed = _print_tables(RESTRICTIONS)
     if args.all:
-        printed += print_tables(FAILURES, start=printed + 1)
-        printed += print_harness(start=printed + 1)
+        printed += _print_tables(FAILURES, start=printed + 1)
+        printed += _print_harness(start=printed + 1)
     print(f"\n[OK] {printed} restrictions printed; owners: {RESTRICTIONS.as_posix()}")
     return 0
 

@@ -12,7 +12,7 @@ class CommentPolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "module.py"
             path.write_text(body, encoding="utf-8")
-            return comments.issues(path)
+            return comments._issues(path)
 
     def test_a_marker_comment_is_rejected(self):
         found = self._issues("# TODO: finish this\ndef value():\n    return 1\n")

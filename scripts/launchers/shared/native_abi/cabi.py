@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 
-def structures(header: str, include: Callable[[str], bool]) -> dict[str, Any]:
+def _structures(header: str, include: Callable[[str], bool]) -> dict[str, Any]:
     header = re.sub(r"/\*.*?\*/", "", header, flags=re.S)
     types: dict[str, Any] = {
         "const char *": c.c_char_p,

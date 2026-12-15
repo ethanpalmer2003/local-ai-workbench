@@ -8,7 +8,7 @@ from scripts.benchmarks.media_inputs.sdcpp import video_backend_compare as compa
 
 class VideoBackendCompareTests(unittest.TestCase):
     def test_the_comfy_graph_is_image_to_video_with_the_benchmark_frame(self):
-        graph = compare.comfy_i2v_graph("a cube", 43)
+        graph = compare._comfy_i2v_graph("a cube", 43)
         types = {node["class_type"] for node in graph.values()}
         self.assertIn("LTXVImgToVideoInplace", types)
         load = next(node for node in graph.values() if node["class_type"] == "LoadImage")
@@ -20,7 +20,7 @@ class VideoBackendCompareTests(unittest.TestCase):
         self.assertEqual(temporal["inputs"]["values.a"], 16)
 
     def test_the_sdcli_command_carries_the_same_workload(self):
-        _directory, command, _env = compare.sdcli_command("vulkan", 42, Path("out.mp4"), Path("frame.png"))
+        _directory, command, _env = compare._sdcli_command("vulkan", 42, Path("out.mp4"), Path("frame.png"))
         joined = " ".join(command)
         self.assertIn("vid_gen", command)
         self.assertIn("off,diffusion=flash", command)

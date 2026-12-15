@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.review.checks.style.nested_calls import candidates, main
+from scripts.review.checks.style.nested_calls import _candidates, main
 
 
 def _sample(source: str) -> tuple[TemporaryDirectory[str], Path]:
@@ -25,23 +25,23 @@ class NestedCallTests(unittest.TestCase):
             "result = outer(middle(innermost(1)))\n"
         )
         with _sample(source)[0] as folder:
-            found = candidates(Path(folder) / "sample.py")
+            found = _candidates(Path(folder) / "sample.py")
         self.assertEqual(found, [(7, "outer -> middle -> innermost")])
 
     def test_idiomatic_wrappers_do_not_make_a_chain(self):
         source = "result = print(str(len(str(1))))\n"
         with _sample(source)[0] as folder:
-            self.assertEqual(candidates(Path(folder) / "sample.py"), [])
+            self.assertEqual(_candidates(Path(folder) / "sample.py"), [])
 
     def test_undefined_inner_calls_do_not_count(self):
         source = "def outer(value):\n    return value\nresult = outer(mystery(innermost(1)))\n"
         with _sample(source)[0] as folder:
-            self.assertEqual(candidates(Path(folder) / "sample.py"), [])
+            self.assertEqual(_candidates(Path(folder) / "sample.py"), [])
 
     def test_two_deep_is_not_a_chain(self):
         source = "def inner(value):\n    return value\ndef outer(value):\n    return value\nresult = outer(inner(1))\n"
         with _sample(source)[0] as folder:
-            self.assertEqual(candidates(Path(folder) / "sample.py"), [])
+            self.assertEqual(_candidates(Path(folder) / "sample.py"), [])
 
     def test_main_fails_on_a_candidate(self):
         source = (

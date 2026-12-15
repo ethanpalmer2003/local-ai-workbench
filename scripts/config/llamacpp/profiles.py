@@ -51,15 +51,15 @@ class LLMProfile:
     flags: tuple[str, ...] = ()
 
 
-def with_extra(base: LLMProfile, **extra: str) -> LLMProfile:
+def _with_extra(base: LLMProfile, **extra: str) -> LLMProfile:
     return replace(base, extra_args={**base.extra_args, **extra})
 
 
-def with_flags(base: LLMProfile, *flags: str) -> LLMProfile:
+def _with_flags(base: LLMProfile, *flags: str) -> LLMProfile:
     return replace(base, flags=(*base.flags, *flags))
 
 
-def model_base(model: str, ini: str) -> LLMProfile:
+def _model_base(model: str, ini: str) -> LLMProfile:
     return LLMProfile(model=model, ini=ini)
 
 
@@ -72,13 +72,13 @@ SPECULATION: dict[str, str] = {
 }
 
 
-INKLING_BASE = model_base("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS", "inkling-q3.ini")
-INKLING_32K = with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
+INKLING_BASE = _model_base("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS", "inkling-q3.ini")
+INKLING_32K = _with_extra(INKLING_BASE, **{"ctx-size": str(contexts.QUICK)})
 
 
-_QWEN4_BASE = model_base("strata/Qwen4-35B-A3B-UD-IQ4_XS", "qwen4.ini")
-QWEN4_DEFAULTS = with_flags(
-    with_extra(
+_QWEN4_BASE = _model_base("strata/Qwen4-35B-A3B-UD-IQ4_XS", "qwen4.ini")
+QWEN4_DEFAULTS = _with_flags(
+    _with_extra(
         _QWEN4_BASE,
         **{
             "load-mode": "mmap",
@@ -93,7 +93,7 @@ QWEN4_DEFAULTS = with_flags(
     "--reasoning",
     "on",
 )
-QWEN4_REPO = with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
+QWEN4_REPO = _with_extra(QWEN4_DEFAULTS, **{"ctx-size": str(contexts.REPO_WORK)})
 
 
 LLAMACPP_PROFILES: dict[str, LLMProfile] = {"inkling": INKLING_32K, "qwen4": QWEN4_DEFAULTS, "qwen4-repo": QWEN4_REPO}

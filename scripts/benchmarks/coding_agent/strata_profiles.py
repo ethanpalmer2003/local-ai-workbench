@@ -41,7 +41,7 @@ QUALITY = (
 EXPECTED = [323, 45, [7, 5, 3, 1], "cba", 3, 2, 1, [1, 2, 3]]
 
 
-def grade(text: str) -> dict[str, Any]:
+def _grade(text: str) -> dict[str, Any]:
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
     try:
         values = json.loads(text)
@@ -98,7 +98,7 @@ class MemoryGuard:
                 self.stop.wait(0.5)
 
 
-def request(connection: connections.StrataConnection, prompt: str, tokens: int, deadline: float) -> dict[str, Any]:
+def _request(connection: connections.StrataConnection, prompt: str, tokens: int, deadline: float) -> dict[str, Any]:
     messages = [
         {"role": "system", "content": "Follow the request precisely. Do not use tools."},
         {"role": "user", "content": prompt},
@@ -109,7 +109,7 @@ def request(connection: connections.StrataConnection, prompt: str, tokens: int, 
     )
 
 
-def run_arm(
+def _run_arm(
     path: Path, output: RunPaths, args: argparse.Namespace, deadline: float, context: dict[str, Any]
 ) -> dict[str, Any]:
     source = connections.saved_connections(path)[0]
@@ -143,21 +143,21 @@ def run_arm(
             vram.watch_backend("strata", [process.pid])
             vram.stage = "warmup"
             lifecycle.warmup(
-                lambda: result.update(warmup=request(connection, "Describe a red ball in one sentence.", 32, deadline))
+                lambda: result.update(warmup=_request(connection, "Describe a red ball in one sentence.", 32, deadline))
             )
             vram.stage = "measured"
             for index in range(args.repeats):
                 prompt = PREFIX + f"\nSample {index}: explain Python lists versus tuples in at least 300 words."
                 row, timing = lifecycle.measure(
-                    lambda prompt=prompt: request(connection, prompt, args.tokens, deadline)
+                    lambda prompt=prompt: _request(connection, prompt, args.tokens, deadline)
                 )
                 row.update(timing)
                 row["sample"] = index
                 result["requests"].append(row)
-                save_arm(output, result)
+                _save_arm(output, result)
                 print(f"  [INFO] sample {index + 1}/{args.repeats}: {row['seconds']:.2f}s", flush=True)
-            quality = request(connection, QUALITY, 128, deadline)
-            result["quality"] = {"request": quality, **grade(quality["content"])}
+            quality = _request(connection, QUALITY, 128, deadline)
+            result["quality"] = {"request": quality, **_grade(quality["content"])}
             result["status"] = "completed"
             result["benchmark"] = lifecycle.record()
     except Exception as error:
@@ -174,11 +174,11 @@ def run_arm(
         launch_util.sweep_escaped_children(connection.port, process_started)
         process.wait(timeout=15)
         result["total_seconds"] = time.perf_counter() - started
-        save_arm(output, result)
+        _save_arm(output, result)
     return result
 
 
-def save_arm(output: RunPaths, result: dict[str, Any]) -> None:
+def _save_arm(output: RunPaths, result: dict[str, Any]) -> None:
     (output.artifacts / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
 
@@ -234,7 +234,7 @@ def main() -> None:
             arm = RunPaths(output.root / f"arm-{index}")
             arm.create()
             print(f"[PROFILE] {path.name}", flush=True)
-            result = run_arm(path, arm, args, deadline, context)
+            result = _run_arm(path, arm, args, deadline, context)
             report.results.append(result)
             report.save(output)
             print(f"[RESULT] {result['status']}", flush=True)

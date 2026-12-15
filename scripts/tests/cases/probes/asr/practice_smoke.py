@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 import requests
 
-from scripts.benchmarks.asr.corpus import default_corpus
+from scripts.benchmarks.asr.corpus import _default_corpus
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.config import launcher_profiles as profile_cfg
@@ -29,7 +29,7 @@ from scripts.launchers.asr import selector, server
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.audiocpp import asr
 from scripts.launchers.koboldcpp import kobold, kobold_lite
-from scripts.launchers.llamacpp.language_practice import chat_command, start_tts
+from scripts.launchers.llamacpp.language_practice import _start_tts, chat_command
 from scripts.launchers.runtime.resources import monitor_process
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample, pcm_wav
 from scripts.launchers.shared.services import native
@@ -438,7 +438,7 @@ def main():
             provenance.file_identity("tts", Path(practice_models.tts_spec()["path"])),
         ],
     )
-    samples, rate = decode_audio(Path(default_corpus()[0]["file"]))
+    samples, rate = decode_audio(Path(_default_corpus()[0]["file"]))
     clip_samples = mono_resample(samples, rate, clip=True)
     pcm = (clip_samples * 32767).astype("<i2").tobytes()
     pcm += bytes(64000)
@@ -449,7 +449,7 @@ def main():
 
     def start_speech():
         nonlocal process
-        process = selector.backend(engine).start() if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else start_tts()
+        process = selector.backend(engine).start() if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else _start_tts()
 
     speech_timer = BenchmarkLifecycle(
         lambda: str(process.pid) if process else "reused-matching-server",
@@ -505,7 +505,7 @@ def main():
                 from scripts.launchers.shared.transport.multipart import audio_upload
 
                 upload = audio_upload(
-                    Path(default_corpus()[0]["file"]).read_bytes(), {"language": "en", "response_format": "json"}
+                    Path(_default_corpus()[0]["file"]).read_bytes(), {"language": "en", "response_format": "json"}
                 )
                 recognizer_timer = speech_timer if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else asr_timer
                 recognizer_timer.warmup(lambda: selector.backend(engine).transcribe(*upload))

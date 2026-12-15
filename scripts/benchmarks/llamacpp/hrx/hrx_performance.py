@@ -20,7 +20,7 @@ from scripts.shared import consent
 from scripts.shared.json_values import object_value
 
 
-def compare_runs(previous: Path, current: Path) -> dict[str, Any]:
+def _compare_runs(previous: Path, current: Path) -> dict[str, Any]:
     previous_file = previous / "artifacts/results.json"
     current_file = current / "artifacts/results.json"
     old = object_value(json.loads(previous_file.read_text(encoding="utf-8")), str(previous_file))
@@ -120,7 +120,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     if args.compare_runs:
-        print(json.dumps(compare_runs(*args.compare_runs), indent=2))
+        print(json.dumps(_compare_runs(*args.compare_runs), indent=2))
         return
     if args.tokens < 16:
         parser.error("--tokens must be at least 16 for the known-good code-prefix check")

@@ -56,7 +56,7 @@ def _dotted(node: ast.expr) -> str:
     return ".".join(reversed(parts))
 
 
-def issues(path: Path) -> list[str]:
+def _issues(path: Path) -> list[str]:
     """Every dynamic module load in one file, unless the file is exempt with a stated reason."""
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
@@ -75,7 +75,7 @@ def issues(path: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     files = check_targets(argv, (".py",))
     exempt = [path for path in files if path.relative_to(project_cfg.BASE_DIR).as_posix() in ALLOWED]
-    found = [issue for path in files if path not in exempt for issue in issues(path)]
+    found = [issue for path in files if path not in exempt for issue in _issues(path)]
     if not found:
         print(f"[OK] Dynamic imports: {len(files)} files, {len(exempt)} exempt, 0 issues")
         return 0

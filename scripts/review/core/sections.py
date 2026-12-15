@@ -14,7 +14,7 @@ TIMES: list[dict[str, Any]] = []
 CONCURRENT = ("types", "inventory", "dead code", "duplicates", "line length", "single-owner tokens", "docs", "spelling")
 
 
-def timed[T](name: str, function: Callable[..., T], *args: object) -> T | int:
+def _timed[T](name: str, function: Callable[..., T], *args: object) -> T | int:
     """Run one gate section and keep its duration, so history answers cost questions without a rerun.
 
     A section that raises is a failed section rather than a lost run, so the failure is printed and the
@@ -57,7 +57,7 @@ class _ThreadStream(io.TextIOBase):
             self._local.buffer = None
 
 
-def run_alongside(
+def _run_alongside(
     name: str, function: Callable[[], int], stream: _ThreadStream, outcomes: dict[str, tuple[int, str]]
 ) -> None:
     """Run one concurrent section with its output captured, recording its duration and status."""
@@ -82,7 +82,7 @@ class Section(NamedTuple):
     after: Callable[[int], None] | None = None
 
 
-def run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]:
+def _run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]:
     """Run the sections in table order, starting the expensive independent ones together.
 
     Each concurrent section writes into its own buffer, so the terminal still reads top to bottom. With
@@ -94,7 +94,7 @@ def run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]
         stream = _ThreadStream(sys.stdout)
         with contextlib.redirect_stdout(stream):
             workers = [
-                threading.Thread(target=run_alongside, args=(section.name, section.run, stream, outcomes))
+                threading.Thread(target=_run_alongside, args=(section.name, section.run, stream, outcomes))
                 for section in alongside
             ]
             for worker in workers:
@@ -108,7 +108,7 @@ def run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]
         else:
             buffer = io.StringIO()
             with contextlib.redirect_stdout(buffer):
-                status = timed(section.name, section.run)
+                status = _timed(section.name, section.run)
             output = buffer.getvalue()
             outcomes[section.name] = (status, output)
         if section.after is not None:
@@ -123,7 +123,7 @@ def run_sections(sections: list[Section], quiet: bool = False) -> dict[str, str]
     return printed
 
 
-def print_summary(printed: dict[str, str]) -> None:
+def _print_summary(printed: dict[str, str]) -> None:
     """One line per section: what it reported, how long it took, and the run's totals."""
     print("\n=== SUMMARY ===")
     print(f"[INFO] {'result':<7}{'section':<22}{'time':>8}  reported")
@@ -171,7 +171,7 @@ def report_sections(printed: dict[str, str] | None = None) -> int:
 
 def run_and_report(sections: list[Section], summary: bool) -> dict[str, str]:
     """Run the sections and, when the run asked for it, print the one-line-per-section view."""
-    printed = run_sections(sections, quiet=summary)
+    printed = _run_sections(sections, quiet=summary)
     if summary:
-        print_summary(printed)
+        _print_summary(printed)
     return printed

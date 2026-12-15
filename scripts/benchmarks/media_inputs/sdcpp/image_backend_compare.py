@@ -24,7 +24,7 @@ COMFY_PYTHON = COMFY_DIR / "python_env" / "python.exe"
 PROMPT = backend_compare.PROMPT
 
 
-def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
+def _comfy_request(prompt: str, seed: int) -> dict[str, Any]:
     """The shared defaults as a workspace image request, so all three arms sample identically.
 
     sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
@@ -43,14 +43,14 @@ def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
     }
 
 
-def comfy_image_request(prompt: str, seed: int, path: Path, timeout: float) -> dict[str, Any]:
+def _comfy_image_request(prompt: str, seed: int, path: Path, timeout: float) -> dict[str, Any]:
     """One timed ComfyUI generation through the workspace graph helpers."""
     start = time.perf_counter()
-    graph = comfyui_generation.image_graph(comfy_request(prompt, seed))
-    prompt_id = comfyui_generation._submit(f"http://127.0.0.1:{COMFY_PORT}", graph)
-    entry = comfyui_generation._wait(f"http://127.0.0.1:{COMFY_PORT}", prompt_id)
-    item = comfyui_generation._output_file(entry, "images")
-    raw = comfyui_generation._fetch(f"http://127.0.0.1:{COMFY_PORT}", item)
+    graph = comfyui_generation.image_graph(_comfy_request(prompt, seed))
+    prompt_id = comfyui_generation.submit(f"http://127.0.0.1:{COMFY_PORT}", graph)
+    entry = comfyui_generation.wait(f"http://127.0.0.1:{COMFY_PORT}", prompt_id)
+    item = comfyui_generation.output_file(entry, "images")
+    raw = comfyui_generation.fetch(f"http://127.0.0.1:{COMFY_PORT}", item)
     path.write_bytes(raw)
     return {"seconds": time.perf_counter() - start, "image": str(path), "comfyui_file": item["filename"]}
 
@@ -92,20 +92,20 @@ def comfy_server_arm(
     )
 
 
-def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float) -> dict[str, Any]:
+def _comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float) -> dict[str, Any]:
     """The ComfyUI image arm: same prompt, defaults and repetitions as the sd.cpp arms."""
 
     def warmup() -> dict[str, Any]:
-        return comfy_image_request(PROMPT + " Warmup view: sunset.", 41, output.artifacts / "warmup.png", deadline)
+        return _comfy_image_request(PROMPT + " Warmup view: sunset.", 41, output.artifacts / "warmup.png", deadline)
 
     def measured(index: int) -> dict[str, Any]:
-        body = comfy_request(PROMPT + f" View {index + 1}: gentle clouds.", 42 + index)
-        row = comfy_image_request(body["prompt"], 42 + index, output.artifacts / f"image-{index}.png", deadline)
+        body = _comfy_request(PROMPT + f" View {index + 1}: gentle clouds.", 42 + index)
+        row = _comfy_image_request(body["prompt"], 42 + index, output.artifacts / f"image-{index}.png", deadline)
         row["request"] = body
         return row
 
     return comfy_server_arm(
-        output, context, deadline, warmup, measured, comfy_request(PROMPT, 42), warmup_budget_seconds=120.0
+        output, context, deadline, warmup, measured, _comfy_request(PROMPT, 42), warmup_budget_seconds=120.0
     )
 
 
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> None:
     output = backend_compare.comparison_output(args, __file__)
     deadline = time.monotonic() + 1500
     arms = [
-        ("comfyui", lambda folder: comfy_arm(folder, context, deadline)),
+        ("comfyui", lambda folder: _comfy_arm(folder, context, deadline)),
         ("rocm", lambda folder: backend_compare.arm("rocm", folder, context, deadline, warmup_budget_seconds=120.0)),
         (
             "vulkan",

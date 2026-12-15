@@ -20,15 +20,15 @@ def sample(source: str) -> Path:
 class BareAnyTests(unittest.TestCase):
     def test_a_bare_parameter_is_reported(self):
         path = sample("def f(value: Any) -> None: ...\n")
-        self.assertEqual(len(bare_any.bare_any(path)), 1)
+        self.assertEqual(len(bare_any._bare_any(path)), 1)
 
     def test_a_bare_return_is_reported(self):
         path = sample("def f() -> Any: ...\n")
-        self.assertEqual(len(bare_any.bare_any(path)), 1)
+        self.assertEqual(len(bare_any._bare_any(path)), 1)
 
     def test_a_json_container_is_allowed(self):
         path = sample("def f(value: dict[str, Any]) -> dict[str, Any]: ...\n")
-        self.assertEqual(bare_any.bare_any(path), [])
+        self.assertEqual(bare_any._bare_any(path), [])
 
     def test_the_tests_tree_is_exempt(self):
         with tempfile.TemporaryDirectory() as folder:

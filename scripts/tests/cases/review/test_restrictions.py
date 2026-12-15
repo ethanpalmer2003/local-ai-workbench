@@ -11,9 +11,9 @@ from scripts.tests.shared.paths import CasePaths
 
 class RestrictionTableTests(unittest.TestCase):
     def test_the_separator_row_is_formatting_rather_than_a_rule(self):
-        self.assertTrue(restrictions.is_separator(["---", ":--", "---"]))
-        self.assertFalse(restrictions.is_separator(["Restriction", "Enforced by"]))
-        self.assertFalse(restrictions.is_separator([]))
+        self.assertTrue(restrictions._is_separator(["---", ":--", "---"]))
+        self.assertFalse(restrictions._is_separator(["Restriction", "Enforced by"]))
+        self.assertFalse(restrictions._is_separator([]))
 
     def test_two_tables_in_one_document_stay_apart(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -23,7 +23,7 @@ class RestrictionTableTests(unittest.TestCase):
                 "prose between them\n\n| Symptom | Fix |\n| --- | --- |\n| three | c |\n",
                 encoding="utf-8",
             )
-            tables = restrictions.tables(page)
+            tables = restrictions._tables(page)
         self.assertEqual([row[0] for row in tables[0]], ["Rule", "one", "two"])
         self.assertEqual([row[0] for row in tables[1]], ["Symptom", "three"])
 
@@ -31,22 +31,22 @@ class RestrictionTableTests(unittest.TestCase):
 class RestrictionResolveTests(unittest.TestCase):
     def test_a_relative_link_becomes_the_path_it_points_at(self):
         self.assertEqual(
-            restrictions.resolve("[failed step](FAILURES.md)", Path(".agents")), "failed step (.agents/FAILURES.md)"
+            restrictions._resolve("[failed step](FAILURES.md)", Path(".agents")), "failed step (.agents/FAILURES.md)"
         )
 
     def test_a_link_above_the_owner_resolves_from_the_repository_root(self):
-        text = restrictions.resolve("[layout](../scripts/review/checks/layout.py)", Path(".agents"))
+        text = restrictions._resolve("[layout](../scripts/review/checks/layout.py)", Path(".agents"))
         self.assertEqual(text, "layout (scripts/review/checks/layout.py)")
 
     def test_an_external_link_keeps_its_url(self):
-        text = restrictions.resolve("[docs](https://example.com/x)", Path(".agents"))
+        text = restrictions._resolve("[docs](https://example.com/x)", Path(".agents"))
         self.assertEqual(text, "docs https://example.com/x")
 
 
 class RestrictionCommandTests(unittest.TestCase):
     def test_every_row_of_the_owner_is_printed_once(self):
         """the profile plugin is installed on this machine and untracked, so it is cited as a plain path."""
-        rows = restrictions.tables(restrictions.project_cfg.BASE_DIR / restrictions.RESTRICTIONS)[0][1:]
+        rows = restrictions._tables(restrictions.project_cfg.BASE_DIR / restrictions.RESTRICTIONS)[0][1:]
         with contextlib.redirect_stdout(io.StringIO()) as out:
             status = restrictions.main([])
         printed = out.getvalue()

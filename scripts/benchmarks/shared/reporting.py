@@ -22,7 +22,7 @@ def mean_text(values: list[float]) -> str:
     return f"{sum(values) / len(values):.2f}" if values else "n/a"
 
 
-def range_findings(values: Mapping[str, float], ranges: Mapping[str, tuple[float, float]]) -> list[str]:
+def _range_findings(values: Mapping[str, float], ranges: Mapping[str, tuple[float, float]]) -> list[str]:
     """One finding per measured value outside its expected range. Unmeasured metrics are not findings."""
     return [
         f"{metric}={values[metric]} outside expected [{lo}, {hi}]"
@@ -33,7 +33,7 @@ def range_findings(values: Mapping[str, float], ranges: Mapping[str, tuple[float
 
 def print_range_findings(values: Mapping[str, float], ranges: Mapping[str, tuple[float, float]]) -> None:
     """Print abnormal measured values as one finding table, or nothing when every value is in range."""
-    findings = range_findings(values, ranges)
+    findings = _range_findings(values, ranges)
     if findings:
         print(render_table([[finding] for finding in findings], ("finding",)))
 

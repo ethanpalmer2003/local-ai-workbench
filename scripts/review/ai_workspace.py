@@ -87,3 +87,7 @@ def timing_contract() -> int:
 
 def local_state_main() -> int:
     return _load("scripts.tools.maintenance.local_state").main()
+
+
+def visibility_main() -> int:
+    return _load("scripts.review.audit.visibility_audit").main([])

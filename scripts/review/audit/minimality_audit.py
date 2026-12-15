@@ -18,13 +18,13 @@ REPEAT_LIMITS = {"probes": 2, "benchmarks": 5}
 MAX_GROUP_CASES = 4
 
 
-def kind_of(relative: Path) -> str | None:
+def _kind_of(relative: Path) -> str | None:
     """The kind a runner path claims, or None outside the audited trees."""
     kind = REVIEW.kind_of(relative)
     return kind if kind in REPEAT_LIMITS else None
 
 
-def repeat_defaults(text: str) -> list[int]:
+def _repeat_defaults(text: str) -> list[int]:
     """Every `--repeat(s)` argparse default in one file."""
     found = []
     for match in re.finditer(r"--repeats?\b", text):
@@ -35,7 +35,7 @@ def repeat_defaults(text: str) -> list[int]:
     return found
 
 
-def group_sizes(text: str) -> dict[str, int]:
+def _group_sizes(text: str) -> dict[str, int]:
     """Case counts per literal group in a `setting_cases`-style dispatch, by group name."""
     try:
         tree = ast.parse(text)
@@ -60,34 +60,34 @@ def group_sizes(text: str) -> dict[str, int]:
     return sizes
 
 
-def findings_for(relative: Path, text: str) -> list[str]:
+def _findings_for(relative: Path, text: str) -> list[str]:
     """Minimality findings for one runner file."""
-    kind = kind_of(relative)
+    kind = _kind_of(relative)
     if kind is None:
         return []
     shown = relative.as_posix()
     found = []
     limit = REPEAT_LIMITS[kind]
-    for repeats in repeat_defaults(text):
+    for repeats in _repeat_defaults(text):
         if repeats > limit:
             found.append(f"{shown}: repeat default {repeats} exceeds the {kind} limit of {limit}")
     if "--only" not in text and "--arm" not in text and "--tasks" not in text and "--case" not in text:
-        for group, size in sorted(group_sizes(text).items()):
+        for group, size in sorted(_group_sizes(text).items()):
             if size > MAX_GROUP_CASES:
                 found.append(f"{shown}: group {group} runs {size} cases with no subset selector")
     return found
 
 
-def scan() -> list[str]:
+def _scan() -> list[str]:
     """Every minimality finding across the benchmark and probe trees."""
     found: list[str] = []
     for relative, text in REVIEW.python_sources((REVIEW.benchmark_root, REVIEW.probe_root)):
-        found.extend(findings_for(relative, text))
+        found.extend(_findings_for(relative, text))
     return found
 
 
 def main() -> int:
-    return report_scan(__doc__, scan)
+    return report_scan(__doc__, _scan)
 
 
 if __name__ == "__main__":

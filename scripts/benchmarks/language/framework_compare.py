@@ -47,7 +47,7 @@ from scripts.benchmarks.language.framework_compare_serving import (
     ALTERNATE_ENGINE,
     Options,
     Served,
-    _recogniser_path,
+    recogniser_path,
     serve,
 )
 from scripts.benchmarks.shared import provenance, reporting
@@ -544,8 +544,8 @@ def _source_models(weights: Path) -> list[provenance.ModelIdentity]:
     return [
         provenance.file_identity("chat", weights),
         provenance.file_identity("practice tts", model_cfg.path(profile_cfg.LANGUAGE_PRACTICE.tts_model)),
-        provenance.file_identity("practice asr", _recogniser_path()),
-        provenance.file_identity("practice asr alternate", _recogniser_path(ALTERNATE_ENGINE)),
+        provenance.file_identity("practice asr", recogniser_path()),
+        provenance.file_identity("practice asr alternate", recogniser_path(ALTERNATE_ENGINE)),
         provenance.file_identity("lemonade server", speech_cfg.LEMONADE_SERVICE.exe),
     ]
 

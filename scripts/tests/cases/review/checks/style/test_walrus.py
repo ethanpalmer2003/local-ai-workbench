@@ -12,7 +12,7 @@ class WalrusTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return walrus.issues(path)
+            return walrus._issues(path)
 
     def messages(self, source: str) -> list[str]:
         return [issue.split(": ", 1)[1] for issue in self.load(source)]
@@ -50,7 +50,7 @@ class WalrusTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            counts = walrus.contexts([path])
+            counts = walrus._contexts([path])
         self.assertEqual(counts["while header"], 1)
         self.assertEqual(counts["if header"], 1)
         self.assertEqual(counts[walrus.BANNED], 0)

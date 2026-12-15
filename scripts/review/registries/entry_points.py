@@ -92,7 +92,7 @@ ALL: dict[str, str] = {
     "scripts.review.audit.kind_audit": "report",
     "scripts.review.audit.minimality_audit": "report",
     "scripts.review.audit.uncited_numbers": "report",
-    "scripts.review.audit.visibility_audit": "report",
+    "scripts.review.audit.visibility_audit": "check",
     "scripts.tools.maintenance.model_admin": "act",
     "scripts.tools.maintenance.strata_pack_admin": "act",
     "scripts.tools.probe_runner": "act",
@@ -132,7 +132,7 @@ def _dotted(path: Path) -> str:
     return ".".join(parts)
 
 
-def discovered() -> list[str]:
+def _discovered() -> list[str]:
     """Every module with a main() under the command roots, derived from source."""
     found = set()
     for root in ROOTS:
@@ -175,14 +175,14 @@ def entries(kind: str | None = None) -> list[EntryPoint]:
     ]
 
 
-def report(kind: str | None = None) -> str:
+def _report(kind: str | None = None) -> str:
     """The census as an aligned table, for the console or an answer."""
     return render_table(
         [[entry.module, entry.kind, entry.summary] for entry in entries(kind)], ["module", "kind", "summary"]
     )
 
 
-def reporters_page() -> str:
+def _reporters_page() -> str:
     """The checked-in index of documentation functions, regenerated, never hand-edited."""
     lines = [
         "# Generated reporters index",
@@ -194,7 +194,7 @@ def reporters_page() -> str:
     return "\n".join(lines) + "\n"
 
 
-def counts() -> dict[str, int]:
+def _counts() -> dict[str, int]:
     """How many entry points of each kind. The answer to how many doc functions we have."""
     return {kind: sum(1 for entry_kind in ALL.values() if entry_kind == kind) for kind in KINDS}
 
@@ -206,12 +206,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--markdown", action="store_true", help="print the checked-in reporters page")
     args = parser.parse_args(argv)
     if args.markdown:
-        print(reporters_page(), end="")
+        print(_reporters_page(), end="")
         return 0
     if args.count:
-        print(" ".join(f"{kind}={total}" for kind, total in counts().items()))
+        print(" ".join(f"{kind}={total}" for kind, total in _counts().items()))
         return 0
-    print(report(args.kind))
+    print(_report(args.kind))
     return 0
 
 

@@ -21,7 +21,7 @@ RULES = (
 )
 
 
-def heading_findings(path: str, text: str) -> list[tuple[int, str, str]]:
+def _heading_findings(path: str, text: str) -> list[tuple[int, str, str]]:
     """Missing or extra level-one headings in one Markdown page, fenced code excluded."""
     if not path.endswith(".md"):
         return []
@@ -33,19 +33,19 @@ def heading_findings(path: str, text: str) -> list[tuple[int, str, str]]:
     return [(number, "single-h1", line.strip()[:80]) for number, line in headings[1:]]
 
 
-def findings(path: str, text: str) -> list[tuple[int, str, str]]:
+def _findings(path: str, text: str) -> list[tuple[int, str, str]]:
     """Line, rule kind and matched text for every deterministic finding in one file."""
     text = text.removeprefix("\ufeff")
-    found = heading_findings(path, text)
+    found = _heading_findings(path, text)
     matched = prose.rule_findings(path, text, ((kind, kind, pattern) for kind, pattern in RULES))
     found.extend((number, kind, text) for number, kind, _name, text in matched)
     return sorted(found)
 
 
-def check(root: Path, paths: list[str]) -> int:
+def _check(root: Path, paths: list[str]) -> int:
     found: list[tuple[str, int, str, str]] = []
     for path, text in text_files.iter_text(root, paths):
-        found.extend((path, number, kind, text) for number, kind, text in findings(path, text))
+        found.extend((path, number, kind, text) for number, kind, text in _findings(path, text))
     issues = [f"{path}:{number}: technical-writing {kind}: {text}" for path, number, kind, text in found]
     emit_findings(issues[:MAX_REPORTED])
     return text_files.report_result(
@@ -58,7 +58,7 @@ def check(root: Path, paths: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Check prose in every tracked text file, or the paths given."""
-    return text_files.run_text_check(argv, __doc__, check)
+    return text_files.run_text_check(argv, __doc__, _check)
 
 
 if __name__ == "__main__":

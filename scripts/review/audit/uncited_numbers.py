@@ -42,7 +42,7 @@ def _bullets(text: str) -> list[str]:
     return bullets
 
 
-def uncited_bullets(text: str) -> list[str]:
+def _uncited_bullets(text: str) -> list[str]:
     """Bullets stating a measured value with no run id on the same bullet."""
     found = []
     for bullet in _bullets(text):
@@ -51,17 +51,17 @@ def uncited_bullets(text: str) -> list[str]:
     return [line for line in found if line]
 
 
-def scan() -> list[str]:
+def _scan() -> list[str]:
     """Every uncited measured bullet across the component tuning guides."""
     found = []
     for path in sorted(project_cfg.SCRIPTS_DIR.glob("config/*/TUNING.md")):
-        for line in uncited_bullets(path.read_text(encoding="utf-8", errors="replace")):
+        for line in _uncited_bullets(path.read_text(encoding="utf-8", errors="replace")):
             found.append(f"{path.parent.name}: {line}")
     return found
 
 
 def main() -> int:
-    return report_scan(__doc__, scan)
+    return report_scan(__doc__, _scan)
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ def _relative(path: Path) -> str:
         return path.as_posix()
 
 
-def option_flags(tree: ast.AST) -> set[str]:
+def _option_flags(tree: ast.AST) -> set[str]:
     """Distinct long CLI flags declared by `add_argument` calls in one module."""
     flags: set[str] = set()
     for node in ast.walk(tree):
@@ -56,7 +56,7 @@ def option_flags(tree: ast.AST) -> set[str]:
     return flags
 
 
-def public_functions(tree: ast.Module) -> int:
+def _public_functions(tree: ast.Module) -> int:
     """Top-level public functions, the same surface handoff ranks."""
     return sum(
         1
@@ -65,19 +65,19 @@ def public_functions(tree: ast.Module) -> int:
     )
 
 
-def broad_handlers(tree: ast.AST) -> int:
+def _broad_handlers(tree: ast.AST) -> int:
     """Exception handlers catching bare Exception or BaseException."""
     return sum(1 for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler) and handoff.broad_except(node))
 
 
-def candidates_for(relative: str, text: str) -> list[Candidate]:
+def _candidates_for(relative: str, text: str) -> list[Candidate]:
     """Every over- and under-engineering candidate above a threshold in one source file."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
         return []
     found: list[Candidate] = []
-    flags = option_flags(tree)
+    flags = _option_flags(tree)
     if len(flags) >= MANY_OPTIONS:
         found.append(
             Candidate(
@@ -88,7 +88,7 @@ def candidates_for(relative: str, text: str) -> list[Candidate]:
                 "more switches and combinations to document and test",
             )
         )
-    public = public_functions(tree)
+    public = _public_functions(tree)
     if public > handoff.WIDE_SURFACE:
         found.append(
             Candidate(
@@ -113,7 +113,7 @@ def candidates_for(relative: str, text: str) -> list[Candidate]:
                     "branches and failure paths are harder to test and review",
                 )
             )
-    handlers = broad_handlers(tree)
+    handlers = _broad_handlers(tree)
     if handlers:
         found.append(
             Candidate(
@@ -127,7 +127,7 @@ def candidates_for(relative: str, text: str) -> list[Candidate]:
     return found
 
 
-def scan(paths: Iterable[Path]) -> list[Candidate]:
+def _scan(paths: Iterable[Path]) -> list[Candidate]:
     """Candidates across the given Python files."""
     found: list[Candidate] = []
     for path in paths:
@@ -138,11 +138,11 @@ def scan(paths: Iterable[Path]) -> list[Candidate]:
         except OSError:
             continue
         relative = _relative(path)
-        found.extend(candidates_for(relative, text))
+        found.extend(_candidates_for(relative, text))
     return found
 
 
-def target_files(values: list[str]) -> list[Path]:
+def _target_files(values: list[str]) -> list[Path]:
     """Python files named directly or collected under the given folders, in path order."""
     if not values:
         return list(maintained_python(project_cfg.SCRIPTS_DIR))
@@ -160,12 +160,12 @@ def target_files(values: list[str]) -> list[Path]:
     return sorted(dict.fromkeys(files))
 
 
-def changed_python_files() -> list[Path]:
+def _changed_python_files() -> list[Path]:
     """Working-tree and unpushed Python files, or every production file when git has no upstream."""
     try:
         changed = changed_since_upstream()
     except (GitError, NoUpstreamError):
-        return target_files([])
+        return _target_files([])
     return [
         project_cfg.BASE_DIR / path
         for path in changed
@@ -182,8 +182,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        files = target_files(args.paths) if args.paths else target_files([]) if args.all else changed_python_files()
-        candidates = scan(files)
+        files = _target_files(args.paths) if args.paths else _target_files([]) if args.all else _changed_python_files()
+        candidates = _scan(files)
     except FileNotFoundError as error:
         print(f"[FAIL] Engineering balance: no such path: {error}")
         return 1

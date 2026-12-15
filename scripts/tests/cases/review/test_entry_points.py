@@ -14,7 +14,7 @@ def _importable(module: str) -> str:
 
 class EntryPointTests(unittest.TestCase):
     def test_every_main_is_registered_and_nothing_registered_is_gone(self):
-        self.assertEqual(set(entry_points.discovered()), set(entry_points.ALL))
+        self.assertEqual(set(entry_points._discovered()), set(entry_points.ALL))
 
     def test_every_entry_imports_with_a_main(self):
         for module in entry_points.ALL:
@@ -28,13 +28,13 @@ class EntryPointTests(unittest.TestCase):
                 self.assertIn(kind, entry_points.KINDS)
 
     def test_the_report_names_every_registered_module(self):
-        text = entry_points.report()
+        text = entry_points._report()
         for module in entry_points.ALL:
             self.assertIn(module, text)
 
     def test_the_reporters_page_is_current(self):
         page = project_cfg.GENERATED_REPORTERS_PAGE
-        self.assertEqual(page.read_text(encoding="utf-8"), entry_points.reporters_page())
+        self.assertEqual(page.read_text(encoding="utf-8"), entry_points._reporters_page())
 
 
 if __name__ == "__main__":

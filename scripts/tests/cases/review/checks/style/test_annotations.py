@@ -25,13 +25,13 @@ def parameter(source: str) -> ast.expr | None:
 
 class ScoreTests(unittest.TestCase):
     def test_a_flat_type_scores_one(self):
-        self.assertEqual(annotations.score(parameter("def f(x: int) -> None: ...")), (1, 0, 0))
+        self.assertEqual(annotations._score(parameter("def f(x: int) -> None: ...")), (1, 0, 0))
 
     def test_nesting_adds_depth_and_atoms(self):
-        self.assertEqual(annotations.score(parameter("def f(x: dict[str, list[int]]) -> None: ...")), (4, 2, 0))
+        self.assertEqual(annotations._score(parameter("def f(x: dict[str, list[int]]) -> None: ...")), (4, 2, 0))
 
     def test_a_union_reports_its_width(self):
-        self.assertEqual(annotations.score(parameter("def f(x: int | str | None) -> None: ...")), (3, 0, 3))
+        self.assertEqual(annotations._score(parameter("def f(x: int | str | None) -> None: ...")), (3, 0, 3))
 
 
 class DefaultTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class DefaultTests(unittest.TestCase):
         path = directory / "sample.py"
         path.write_text(textwrap.dedent(source), encoding="utf-8")
         try:
-            return annotations.default_findings([path])
+            return annotations._default_findings([path])
         finally:
             path.unlink()
 
@@ -87,7 +87,7 @@ class DefaultTests(unittest.TestCase):
             if not isinstance(node, ast.FunctionDef):
                 continue
             for argument, default in annotations._parameters(node):
-                found[argument.arg] = annotations.default_kind(argument, default, node)
+                found[argument.arg] = annotations._default_kind(argument, default, node)
         self.assertEqual(found["argv"], "argv")
         self.assertEqual(found["limit"], "derived")
         self.assertEqual(found["carried"], "carried")
@@ -108,7 +108,7 @@ class DefaultTests(unittest.TestCase):
         path = directory / "sample.py"
         path.write_text(source, encoding="utf-8")
         try:
-            self.assertEqual(annotations.default_census([path]), {"literal": 1, "carried": 1, "mutable": 1})
+            self.assertEqual(annotations._default_census([path]), {"literal": 1, "carried": 1, "mutable": 1})
         finally:
             path.unlink()
 
@@ -118,7 +118,7 @@ class DefaultTests(unittest.TestCase):
         path = directory / "sample.py"
         path.write_text("def f(count=1, name: str | None = None) -> None: ...\n", encoding="utf-8")
         try:
-            rows = annotations.unannotated_defaults([path])
+            rows = annotations._unannotated_defaults([path])
         finally:
             path.unlink()
         self.assertEqual([(function, parameter) for _, _, function, parameter in rows], [("f", "count")])
@@ -136,7 +136,7 @@ class FindingsTests(unittest.TestCase):
             root = Path(folder)
             stale = write(root, "stale.py", "from __future__ import annotations\n\nVALUE = 1\n")
             clean = write(root, "clean.py", "VALUE = 1\n")
-            self.assertEqual(annotations.future_imports([stale, clean]), [stale])
+            self.assertEqual(annotations._future_imports([stale, clean]), [stale])
 
     def _findings(self, source: str) -> list[annotations.Annotation]:
         with tempfile.TemporaryDirectory() as folder:
@@ -182,7 +182,7 @@ class AliasTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return list(annotations.alias_annotations(path))
+            return list(annotations._alias_annotations(path))
 
     def test_a_module_level_type_alias_is_scored(self):
         rows = self._alias("Heavy = dict[int, list[tuple[str, int, str, bool]]]\n")

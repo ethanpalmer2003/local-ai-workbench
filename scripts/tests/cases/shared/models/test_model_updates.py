@@ -196,14 +196,14 @@ class UpdateModelsTests(unittest.TestCase):
         hub = FakeHub(
             {"Family-v1.1-IQ3_XXS.gguf": 8}, ids=["a/Family-v1.2-GGUF"], repo_files=["Family-v1.2-IQ3_XXS.gguf"]
         )
-        actions = update_models.plan(hub, [self._old()])
+        actions = update_models._plan(hub, [self._old()])
         self.assertEqual(
             [(action.kind, action.label) for action in actions], [("upgrade", "koboldcpp/Family-v1.2-IQ3_XXS")]
         )
 
     def test_plan_refreshes_a_size_drift(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            actions = update_models.plan(FakeHub({"Family-v1.1-IQ3_XXS.gguf": 9}), [self._drifted(folder)])
+            actions = update_models._plan(FakeHub({"Family-v1.1-IQ3_XXS.gguf": 9}), [self._drifted(folder)])
         self.assertEqual([action.kind for action in actions], ["refresh"])
         self.assertEqual(actions[0].expected, 9)
 
@@ -242,7 +242,7 @@ class UpdateModelsTests(unittest.TestCase):
     def test_refresh_swaps_in_the_complete_download(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             model = self._drifted(folder)
-            staging = transfer.staging_dir(model)
+            staging = transfer._staging_dir(model)
             part = staging / model.path.name
 
             def fake_fetch(target: ModelDownload, expected: int | None = None) -> Path:
@@ -276,7 +276,7 @@ class TransferTests(unittest.TestCase):
     def test_fetch_recreates_the_staging_folder_and_checks_the_size(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             model = _model("https://huggingface.co/a/b/blob/main/f.gguf", Path(folder) / "f.gguf")
-            staging = transfer.staging_dir(model)
+            staging = transfer._staging_dir(model)
             staging.mkdir(parents=True)
             (staging / "stale.lock").write_bytes(b"x")
 
@@ -332,7 +332,7 @@ class TransferTests(unittest.TestCase):
     def test_commit_moves_the_file_and_removes_the_staging_folder(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             model = _model("https://huggingface.co/a/b/blob/main/f.gguf", Path(folder) / "f.gguf")
-            staging = transfer.staging_dir(model)
+            staging = transfer._staging_dir(model)
             staging.mkdir(parents=True)
             part = staging / model.path.name
             part.write_bytes(b"new")

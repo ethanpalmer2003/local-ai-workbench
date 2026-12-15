@@ -8,16 +8,16 @@ from scripts.review.registries import manual_gates
 
 class HookStageInventoryTests(unittest.TestCase):
     def test_both_guarded_entry_points_call_the_guard(self):
-        guards = {use.file for use in manual_gates.usages() if use.kind == "guard"}
+        guards = {use.file for use in manual_gates._usages() if use.kind == "guard"}
         self.assertEqual(guards, {"scripts/review/__main__.py", "scripts/tests/run.py"})
 
     def test_the_definition_is_owned_once(self):
-        definitions = [use for use in manual_gates.usages() if use.kind == "definition"]
+        definitions = [use for use in manual_gates._usages() if use.kind == "definition"]
         self.assertEqual(len(definitions), 1)
         self.assertEqual(definitions[0].file, "scripts/shared/consent.py")
 
     def test_every_reported_file_exists(self):
-        for use in manual_gates.usages():
+        for use in manual_gates._usages():
             self.assertTrue((project_cfg.BASE_DIR / use.file).is_file(), use.file)
 
 

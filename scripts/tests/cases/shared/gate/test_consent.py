@@ -27,9 +27,9 @@ class ConsentTests(unittest.TestCase):
 
     def test_environment_reports_consent_without_arguments(self):
         with patch.dict(consent.os.environ, {consent.CONSENT_ENV: "1"}):
-            self.assertTrue(consent.environment_given())
+            self.assertTrue(consent._environment_given())
         with patch.dict(consent.os.environ, {}, clear=True):
-            self.assertFalse(consent.environment_given())
+            self.assertFalse(consent._environment_given())
 
     def test_an_always_run_asks_below_the_duration_bound(self):
         printed = io.StringIO()
@@ -61,8 +61,8 @@ class ConsentTests(unittest.TestCase):
         self.assertIn("[OK] confirmed", text)
 
     def test_the_boundary_is_five_minutes(self):
-        self.assertFalse(consent.is_long(consent.LONG_RUN_SECONDS - 1))
-        self.assertTrue(consent.is_long(consent.LONG_RUN_SECONDS))
+        self.assertFalse(consent._is_long(consent.LONG_RUN_SECONDS - 1))
+        self.assertTrue(consent._is_long(consent.LONG_RUN_SECONDS))
 
     def test_the_flag_parses_and_defaults_to_asking(self):
         parser = argparse.ArgumentParser()

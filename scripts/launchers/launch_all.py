@@ -55,7 +55,7 @@ def service_launches(*, include_disabled: bool = False) -> dict[str, tuple[str, 
     return services
 
 
-def stack_services() -> list[tuple[str, Callable[[], Any]]]:
+def _stack_services() -> list[tuple[str, Callable[[], Any]]]:
     """Launch order for the current config, as (title, launch) pairs."""
     return list(service_launches().values())
 
@@ -64,7 +64,7 @@ def main() -> None:
     processes: list[tuple[str, Popen[Any]]] = []
 
     try:
-        for name, launch in stack_services():
+        for name, launch in _stack_services():
             print(f"[INFO] Starting {name}...")
             process = launch()
             if not isinstance(process, Popen):

@@ -47,7 +47,7 @@ MAX_RUNS_PER_AREA = 20
 TRASH_DAYS = 2
 
 
-def run_directories(root: Path) -> list[Path]:
+def _run_directories(root: Path) -> list[Path]:
     """Every run directory under `root`: a leaf named with an epoch stamp, at most six levels down."""
     found: list[Path] = []
     for path in _walk(root, MAX_DEPTH):
@@ -60,12 +60,12 @@ def run_directories(root: Path) -> list[Path]:
     return found
 
 
-def group_of(run: Path) -> Path:
+def _group_of(run: Path) -> Path:
     """The case and outcome a run belongs to, which is its parent directory."""
     return run.parent
 
 
-def cited_runs() -> set[str]:
+def _cited_runs() -> set[str]:
     """The run ids a tracked file names, so the evidence behind a written decision is kept."""
     return set(cited_run_ids())
 
@@ -80,7 +80,7 @@ def superseded(
     """
     by_group: dict[Path, list[Path]] = {}
     for run in runs:
-        by_group.setdefault(group_of(run), []).append(run)
+        by_group.setdefault(_group_of(run), []).append(run)
     stale: list[Path] = []
     for group in by_group.values():
         ordered = sorted(group, key=lambda path: path.name, reverse=True)
@@ -166,7 +166,7 @@ def move_to_trash(paths: list[Path], stamp: str, dry_run: bool) -> int:
     return moved
 
 
-def trash_days() -> list[tuple[Path, int]]:
+def _trash_days() -> list[tuple[Path, int]]:
     """Each dated trash folder and the bytes it holds, newest first."""
     days: list[tuple[Path, int]] = []
     root = trash.trash_root()
@@ -178,7 +178,7 @@ def trash_days() -> list[tuple[Path, int]]:
     return days
 
 
-def remove_readonly(function, path: str, _error) -> None:
+def _remove_readonly(function, path: str, _error) -> None:
     """Retry a removal a read-only file refused, which a moved git checkout leaves behind.
 
     A `.git/objects` entry is read-only, and a test run's temp tree keeps one, so a plain `rmtree` stops
@@ -188,11 +188,11 @@ def remove_readonly(function, path: str, _error) -> None:
     function(path)
 
 
-def expired_days(older_than: int) -> list[tuple[Path, int]]:
+def _expired_days(older_than: int) -> list[tuple[Path, int]]:
     """Dated folders old enough to delete. `empty_trash` and its dry run share the one age rule."""
     today = date.today()
     expired: list[tuple[Path, int]] = []
-    for folder, size in trash_days():
+    for folder, size in _trash_days():
         try:
             day = datetime.strptime(folder.name[:10], "%Y-%m-%d").date()
         except ValueError:
@@ -202,21 +202,21 @@ def expired_days(older_than: int) -> list[tuple[Path, int]]:
     return expired
 
 
-def empty_trash(older_than: int) -> int:
+def _empty_trash(older_than: int) -> int:
     """Delete dated trash folders older than `older_than` days. This is the only deletion in the tool."""
     removed = 0
-    for folder, _ in expired_days(older_than):
-        shutil.rmtree(folder, onexc=remove_readonly)
+    for folder, _ in _expired_days(older_than):
+        shutil.rmtree(folder, onexc=_remove_readonly)
         removed += 1
     return removed
 
 
 def prune_trash() -> int:
     """Delete the dated trash folders past `TRASH_DAYS`. The gate calls this, so trash cannot pile up."""
-    return empty_trash(TRASH_DAYS)
+    return _empty_trash(TRASH_DAYS)
 
 
-def judgment_generations(root: Path | None = None) -> list[Path]:
+def _judgment_generations(root: Path | None = None) -> list[Path]:
     """Generation folders beyond the newest two in each judgment case. Loose files are not generations."""
     root = project_cfg.JUDGMENT_DIR if root is None else root
     if not root.is_dir():
@@ -239,9 +239,9 @@ def judgment_generations(root: Path | None = None) -> list[Path]:
 
 def prune_outputs(dry_run: bool, *, keep: int | None = None, older_days: int | None = None) -> tuple[int, float]:
     """Move superseded run evidence and old judgment generations to trash. Returns count and bytes."""
-    runs = [run for root in OUTPUT_ROOTS if root.is_dir() for run in run_directories(root)]
-    stale = superseded(runs, cited_runs(), keep=keep, older_days=older_days) if runs else []
-    stale += judgment_generations()
+    runs = [run for root in OUTPUT_ROOTS if root.is_dir() for run in _run_directories(root)]
+    stale = superseded(runs, _cited_runs(), keep=keep, older_days=older_days) if runs else []
+    stale += _judgment_generations()
     if not stale:
         return 0, 0.0
     freed = sum(state_cleanup.path_size(run) for run in stale)
@@ -252,13 +252,13 @@ def prune_outputs(dry_run: bool, *, keep: int | None = None, older_days: int | N
 def _empty(older_than: int, dry_run: bool) -> int:
     """Report or delete the dated trash folders older than `older_than` days."""
     if dry_run:
-        days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in expired_days(older_than)]
+        days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in _expired_days(older_than)]
         if days:
             print(render_table(days, ("trash day", "size")))
         else:
             print(f"[INFO] no dated trash folder is {older_than} day(s) old or more")
         return 0
-    print(f"[INFO] deleted {empty_trash(older_than)} dated trash folder(s)")
+    print(f"[INFO] deleted {_empty_trash(older_than)} dated trash folder(s)")
     return 0
 
 
@@ -311,7 +311,7 @@ def main(arguments: list[str] | None = None) -> int:
     selected = options.outputs or options.state or options.empty_trash is not None
     if not selected:
         print("[INFO] nothing selected; pass --outputs, --state or --empty-trash DAYS")
-        days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in trash_days()[:10]]
+        days = [(str(folder), f"{size / 1_000_000_000:.2f} GB") for folder, size in _trash_days()[:10]]
         if days:
             print(render_table(days, ("trash day", "size")))
         return 0

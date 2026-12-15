@@ -30,7 +30,7 @@ from scripts.shared.execution_context import require_native_execution
 from scripts.shared.json_values import object_value
 
 
-def process_ram(pid: int | None) -> dict[str, float] | None:
+def _process_ram(pid: int | None) -> dict[str, float] | None:
     if pid is None:
         return None
     try:
@@ -57,8 +57,8 @@ class DramaMemoryMonitor(GpuMemoryMonitor):
         sample["ram"] = {
             "system_total_mb": memory.total / 2**20,
             "system_available_mb": memory.available / 2**20,
-            "drama": process_ram(self.pid),
-            "kobold": process_ram(self.kobold_pid),
+            "drama": _process_ram(self.pid),
+            "kobold": _process_ram(self.kobold_pid),
         }
         return sample
 
@@ -89,7 +89,7 @@ class DramaMemoryMonitor(GpuMemoryMonitor):
         }
 
 
-def save(run: RunPaths, report: dict[str, Any]) -> None:
+def _save(run: RunPaths, report: dict[str, Any]) -> None:
     (run.artifacts / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     resources = {
         "execution_context": report["execution_context"],
@@ -153,7 +153,7 @@ def save(run: RunPaths, report: dict[str, Any]) -> None:
     (run.artifacts / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def run(args: argparse.Namespace) -> None:
+def _run(args: argparse.Namespace) -> None:
     context = require_native_execution("Drama 3/chat model offload comparison")
     print(json.dumps(context), flush=True)
     paths = RunPaths(args.resume_run.resolve()) if args.resume_run else BenchmarkPaths(__file__).new_run()
@@ -207,19 +207,19 @@ def run(args: argparse.Namespace) -> None:
                     raise RuntimeError(f"Cannot identify one Kobold listener: {pids}")
                 snapshot = get_gpu_memory_snapshot(pids[0])
                 report["kobold_ready_vram"] = None if snapshot is None else asdict(snapshot)
-                measure_cases(args, paths, report, "kobold-resident", text, pids[0], started)
+                _measure_cases(args, paths, report, "kobold-resident", text, pids[0], started)
         deadline = time.monotonic() + 10
         while backends.listening(backends.kobold_port()) and time.monotonic() < deadline:
             time.sleep(0.2)
         if backends.listening(backends.kobold_port()):
             raise RuntimeError("Kobold is still running; solo cases require it to be stopped")
-        measure_cases(args, paths, report, "solo", report["speech_text"], None, started)
+        _measure_cases(args, paths, report, "solo", report["speech_text"], None, started)
     except Exception:
         report["error"] = traceback.format_exc()
         raise
     finally:
         report["elapsed_s"] = time.time() - int(paths.root.name) / 1e9
-        save(paths, report)
+        _save(paths, report)
         paths.write_report(
             {
                 "name": "Drama 3 CPU offload with/without chat model",
@@ -236,7 +236,7 @@ def run(args: argparse.Namespace) -> None:
         print(paths.artifacts, flush=True)
 
 
-def measure_cases(
+def _measure_cases(
     args: argparse.Namespace,
     paths: RunPaths,
     report: dict[str, Any],
@@ -257,7 +257,7 @@ def measure_cases(
         result = drama3_offload.run_case(layers, paths, args.timeout, text, args.max_tokens, label, monitor)
         result["condition"] = condition
         report["results"].append(result)
-        save(paths, report)
+        _save(paths, report)
         if result.get("error"):
             print(
                 "[WARN] Stopping this condition after failure; lower CPU offload would need more GPU memory.",
@@ -277,7 +277,7 @@ def main() -> None:
     args = parser.parse_args()
     if not args.idle_residency:
         parser.error("Retired idle-only comparison; does not test live Kobold-to-Drama generation")
-    run(args)
+    _run(args)
 
 
 if __name__ == "__main__":

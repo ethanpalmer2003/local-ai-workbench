@@ -30,7 +30,7 @@ PROSE_WORDS = 8
 DATA_MARKERS = ("\\n", "://", "|", "&&", "::", "{", "}", "<", ">", "=", "$", "\\", ";")
 
 
-def string_spans(text: str) -> list[tuple[int, int, str]]:
+def _string_spans(text: str) -> list[tuple[int, int, str]]:
     """(first line, last line, literal text) for every string token, including multi-line templates.
 
     Python 3.12 and later tokenize an f-string as FSTRING_START, FSTRING_MIDDLE and FSTRING_END, so the
@@ -65,7 +65,7 @@ def sentence_like(literal: str) -> bool:
     return len(re.findall(r"[A-Za-z]{3,}", body)) >= PROSE_WORDS
 
 
-def classify(line: str, number: int, spans: list[tuple[int, int, str]]) -> str:
+def _classify(line: str, number: int, spans: list[tuple[int, int, str]]) -> str:
     """`code`, `prose`, `token` or `template` for one line: what a long line actually holds."""
     covering = [span for span in spans if span[0] <= number <= span[1]]
     if any(last > first for first, last, _ in covering):
@@ -75,7 +75,7 @@ def classify(line: str, number: int, spans: list[tuple[int, int, str]]) -> str:
     return "code"
 
 
-def audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
+def _audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
     """(path, line, length, kind) for every line over the limit.
 
     tokenizing every file is the slow part. Only a file with a long line needs the classification
@@ -90,24 +90,24 @@ def audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
         lines = text.splitlines()
         if all(len(line) <= LIMIT for line in lines):
             continue
-        spans = string_spans(text)
+        spans = _string_spans(text)
         relative = REVIEW.relative(path)
         for number, line in enumerate(lines, start=1):
             if len(line) <= LIMIT:
                 continue
-            found.append((relative, number, len(line), classify(line, number, spans)))
+            found.append((relative, number, len(line), _classify(line, number, spans)))
     return found
 
 
 def findings(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
     """Long lines that a reader should fix: code and prose, not templates or long tokens."""
-    return [item for item in audit(paths) if item[3] in {"code", "prose"}]
+    return [item for item in _audit(paths) if item[3] in {"code", "prose"}]
 
 
 def accepted(paths: list[Path] | None = None) -> dict[str, int]:
     """How many long lines are accepted, by kind."""
     counts = {"template": 0, "token": 0}
-    for item in audit(paths):
+    for item in _audit(paths):
         if item[3] in counts:
             counts[item[3]] += 1
     return counts

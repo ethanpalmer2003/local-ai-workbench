@@ -64,20 +64,20 @@ class Annotation:
         )
 
 
-def score(node: ast.AST | None) -> tuple[int, int, int]:
+def _score(node: ast.AST | None) -> tuple[int, int, int]:
     """(atoms, nesting depth, widest union) for one annotation."""
     if node is None:
         return 0, 0, 0
     if isinstance(node, ast.Subscript):
-        value = score(node.value)
-        inner = score(node.slice)
+        value = _score(node.value)
+        inner = _score(node.slice)
         return value[0] + inner[0], max(value[1], inner[1]) + 1, max(value[2], inner[2])
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-        left = score(node.left)
-        right = score(node.right)
+        left = _score(node.left)
+        right = _score(node.right)
         return left[0] + right[0], max(left[1], right[1]), max(left[2], right[2], _union_members(node))
     if isinstance(node, ast.Tuple):
-        parts = [score(element) for element in node.elts]
+        parts = [_score(element) for element in node.elts]
         return (
             sum(part[0] for part in parts),
             max((part[1] for part in parts), default=0),
@@ -85,7 +85,7 @@ def score(node: ast.AST | None) -> tuple[int, int, int]:
         )
     if isinstance(node, ast.Name | ast.Attribute | ast.Constant):
         return 1, 0, 0
-    return sum(score(child)[0] for child in ast.iter_child_nodes(node)), 0, 0
+    return sum(_score(child)[0] for child in ast.iter_child_nodes(node)), 0, 0
 
 
 def _union_members(node: ast.BinOp) -> int:
@@ -101,11 +101,11 @@ def _union_members(node: ast.BinOp) -> int:
     return count
 
 
-def annotation_score(node: ast.AST | None) -> Annotation | None:
+def _annotation_score(node: ast.AST | None) -> Annotation | None:
     """The record for one annotation, or None when it carries none."""
     if node is None:
         return None
-    pieces, depth, union = score(node)
+    pieces, depth, union = _score(node)
     return Annotation("", "", 0, pieces + 2 * depth + 2 * union, pieces, depth, union)
 
 
@@ -132,7 +132,7 @@ def _parsed_sources(paths: list[Path] | None) -> Iterable[tuple[Path, ast.Module
             yield path, *parsed
 
 
-def annotations_in(path: Path) -> Iterable[Annotation]:
+def _annotations_in(path: Path) -> Iterable[Annotation]:
     """Every parameter and return annotation in one file, scored."""
     parsed = _parsed_relative(path, "replace")
     if parsed is None:
@@ -145,13 +145,13 @@ def annotations_in(path: Path) -> Iterable[Annotation]:
         declared += [argument.annotation for argument in node.args.kwonlyargs]
         declared.append(node.returns)
         for annotation in declared:
-            scored = annotation_score(annotation)
+            scored = _annotation_score(annotation)
             if scored is None:
                 continue
             yield Annotation(relative, node.name, node.lineno, scored.score, scored.pieces, scored.depth, scored.union)
 
 
-def alias_annotations(path: Path) -> Iterable[Annotation]:
+def _alias_annotations(path: Path) -> Iterable[Annotation]:
     """Module-level type aliases, scored like a signature so a hard type cannot hide behind a name."""
     parsed = _parsed_relative(path, "replace")
     if parsed is None:
@@ -166,7 +166,7 @@ def alias_annotations(path: Path) -> Iterable[Annotation]:
             continue
         if not isinstance(value, ast.Subscript):
             continue
-        scored = annotation_score(value)
+        scored = _annotation_score(value)
         if scored is None:
             continue
         yield Annotation(
@@ -183,7 +183,7 @@ def findings(paths: list[Path] | None = None) -> list[Annotation]:
     scored = [
         item
         for path in sources
-        for item in (*annotations_in(path), *alias_annotations(path))
+        for item in (*_annotations_in(path), *_alias_annotations(path))
         if item.score >= WARN_SCORE or item.depth > MAX_DEPTH
     ]
     unique: dict[tuple[str, str, int], Annotation] = {}
@@ -192,7 +192,7 @@ def findings(paths: list[Path] | None = None) -> list[Annotation]:
     return sorted(unique.values(), key=lambda item: (-item.score, item.path, item.line))
 
 
-def future_imports(paths: list[Path] | None = None) -> list[Path]:
+def _future_imports(paths: list[Path] | None = None) -> list[Path]:
     """Files that switch annotations to strings. The interpreters here already defer them.
 
     The statement is read as syntax, not as text, so this module and its test can name it.
@@ -313,7 +313,7 @@ def _none_kind(argument: ast.arg, function: ast.FunctionDef | ast.AsyncFunctionD
     return "derived" if _compares_none(function, argument.arg) else "carried"
 
 
-def default_kind(argument: ast.arg, default: ast.expr, function: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+def _default_kind(argument: ast.arg, default: ast.expr, function: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
     """The category a default belongs to, which is what a census counts.
 
     None has three shapes: argv follows the CLI convention, derived resolves inside the body, and
@@ -336,15 +336,15 @@ def _function_defaults(
                     yield relative, node, argument, default
 
 
-def default_census(paths: list[Path] | None = None) -> Counter[str]:
+def _default_census(paths: list[Path] | None = None) -> Counter[str]:
     """How many defaults of each category the given files hold, which is how the categories stay honest."""
     census: Counter[str] = Counter()
     for _relative, node, argument, default in _function_defaults(paths):
-        census[default_kind(argument, default, node)] += 1
+        census[_default_kind(argument, default, node)] += 1
     return census
 
 
-def unannotated_defaults(paths: list[Path] | None = None) -> list[tuple[str, int, str, str]]:
+def _unannotated_defaults(paths: list[Path] | None = None) -> list[tuple[str, int, str, str]]:
     """Path, line, function and parameter for every default beside a parameter that states no type.
 
     A default implies the parameter is optional, so the annotation has to say so as well. This lists the
@@ -357,11 +357,11 @@ def unannotated_defaults(paths: list[Path] | None = None) -> list[tuple[str, int
     return rows
 
 
-def default_findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
+def _default_findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     """Repo-relative path, line and reason for every default that is computed when the module loads."""
     found = []
     for relative, node, argument, default in _function_defaults(paths):
-        kind = default_kind(argument, default, node)
+        kind = _default_kind(argument, default, node)
         if kind == "mutable":
             found.append((relative, default.lineno, f"{node.name}({argument.arg}) is a mutable default"))
         elif kind == "call":
@@ -380,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     targets = check_targets(args.paths, (".py",))
     if args.unannotated:
-        rows = unannotated_defaults(targets)
+        rows = _unannotated_defaults(targets)
         if rows:
             print(
                 render_table(
@@ -396,7 +396,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[OK] Unannotated: {len(rows)} default(s) beside a parameter with no annotation")
         return 0
     if args.census:
-        census = default_census(targets)
+        census = _default_census(targets)
         print(
             render_table(
                 [[kind, str(count)] for kind, count in sorted(census.items(), key=lambda item: (-item[1], item[0]))],
@@ -418,14 +418,14 @@ def main(argv: list[str] | None = None) -> int:
         )
     if len(over) > MAX_REPORTED:
         print(f"[WARN] {len(over) - MAX_REPORTED} further annotations; output bounded at {MAX_REPORTED}")
-    stale = future_imports(targets)
+    stale = _future_imports(targets)
     if stale:
         print(
             render_table(
                 [[display_path(path), "drop the future import"] for path in stale[:MAX_REPORTED]], ("file", "finding")
             )
         )
-    defaults = default_findings(targets)
+    defaults = _default_findings(targets)
     if defaults:
         print(
             render_table(

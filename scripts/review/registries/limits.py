@@ -16,18 +16,18 @@ from scripts.review.core.config import REVIEW
 from scripts.shared.tables import render_table
 
 
-def borderline_annotations() -> list[annotation_check.Annotation]:
+def _borderline_annotations() -> list[annotation_check.Annotation]:
     """Annotations in the band a stricter limit would catch: at the warning or above."""
     return annotation_check.findings()
 
 
-def report() -> list[str]:
+def _report() -> list[str]:
     """The whole rules table plus the detail a limit change would need."""
     folders, source_files = inventory_code.repository_inventory(REVIEW.root)
     folder_ends = inventory_code.folder_validation(folders)
     baseline = inventory_code.load_file_baseline()
     file_ends = inventory_code.file_lengths(source_files, baseline)
-    watched = borderline_annotations()
+    watched = _borderline_annotations()
     over_annotations = [
         item for item in watched if item.score > annotation_check.MAX_SCORE or item.depth > annotation_check.MAX_DEPTH
     ]
@@ -75,7 +75,7 @@ def report() -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args(argv)
-    print(render_table([[line] for line in report()], ("limits report",)))
+    print(render_table([[line] for line in _report()], ("limits report",)))
     return 0
 
 

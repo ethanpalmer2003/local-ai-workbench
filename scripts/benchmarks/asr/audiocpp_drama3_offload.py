@@ -27,10 +27,10 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
-from scripts.config.models.gguf_metadata import _read_str, _skip_value
+from scripts.config.models.gguf_metadata import read_str, skip_value
 from scripts.launchers import launch_util
 from scripts.launchers.audiocpp import audiocpp_catalog
-from scripts.launchers.audiocpp.audiocpp_proxy import _transform
+from scripts.launchers.audiocpp.audiocpp_proxy import transform
 from scripts.launchers.audiocpp.tts_proxy import run_tts_json_proxy
 from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
@@ -52,7 +52,7 @@ def _gguf_header(stream) -> tuple[int, int, list[str]]:
     alignment = 32
     original_names: list[str] = []
     for _ in range(metadata_count):
-        key = _read_str(stream)
+        key = read_str(stream)
         kind = struct.unpack("<I", stream.read(4))[0]
         if key == "general.alignment" and kind == 4:
             alignment = struct.unpack("<I", stream.read(4))[0]
@@ -60,16 +60,16 @@ def _gguf_header(stream) -> tuple[int, int, list[str]]:
             element_kind, length = struct.unpack("<IQ", stream.read(12))
             if element_kind != 8:
                 raise ValueError("Expected string tensor names")
-            original_names = [_read_str(stream) for _ in range(length)]
+            original_names = [read_str(stream) for _ in range(length)]
         else:
-            _skip_value(stream, kind)
+            skip_value(stream, kind)
     return count, alignment, original_names
 
 
 def _gguf_tensors(stream, count: int, original_names: list[str]) -> list[tuple[int, str]]:
     tensors: list[tuple[int, str]] = []
     for _ in range(count):
-        name = _read_str(stream)
+        name = read_str(stream)
         if name.startswith("_audiocpp."):
             name = original_names[int(name.split(".")[1])]
         dimensions = struct.unpack("<I", stream.read(4))[0]
@@ -118,7 +118,7 @@ def weight_estimates() -> dict[str, Any]:
     }
 
 
-def server_config(layers: int, path: Path, backend: str = "vulkan") -> None:
+def _server_config(layers: int, path: Path, backend: str = "vulkan") -> None:
     path.write_text(
         json.dumps(
             {
@@ -147,7 +147,7 @@ def server_config(layers: int, path: Path, backend: str = "vulkan") -> None:
     )
 
 
-def measure(
+def _measure(
     timeout: float, path: Path, text: str = "A quick test of Drama Three.", max_tokens: int = 160
 ) -> dict[str, Any]:
     reference = audiocpp_catalog.resolve_voice_ref(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
@@ -214,7 +214,7 @@ def run_case(
         raise RuntimeError(f"Test port {PORT} occupied; refusing to replace service")
     label = label or f"cpu-{layers}"
     config = run.temp / f"server-{label}.json"
-    server_config(layers, config, SERVER_BACKENDS[build])
+    _server_config(layers, config, SERVER_BACKENDS[build])
     speech_cfg.AUDIOCPP_SERVICE.model = MODEL_ID
     speech_cfg.AUDIOCPP_SERVICE.port = PORT
     speech_cfg.AUDIOCPP_SERVICE.voice = ""
@@ -244,9 +244,9 @@ def run_case(
                 for stage in progress(("warmup", "request"), "stage"):
                     monitor.stage = stage
                     result[stage] = (
-                        measure(timeout, run.artifacts / f"{label}-{stage}.wav")
+                        _measure(timeout, run.artifacts / f"{label}-{stage}.wav")
                         if stage == "warmup"
-                        else measure(timeout, run.artifacts / f"{label}-{stage}.wav", text, max_tokens)
+                        else _measure(timeout, run.artifacts / f"{label}-{stage}.wav", text, max_tokens)
                     )
                     result[f"{stage}_memory"] = snapshot_dict(process.pid)
         except Exception:
@@ -320,7 +320,7 @@ def _page_server() -> http.server.ThreadingHTTPServer:
     return http.server.ThreadingHTTPServer(("127.0.0.1", 18886), handler)
 
 
-def serve(layers: int, run: RunPaths) -> None:
+def _serve(layers: int, run: RunPaths) -> None:
     """Lazy loading keeps unselected catalog models unloaded."""
     if any(listening(port) for port in (8888, 18886, PORT)):
         raise RuntimeError("Audio proxy/test port occupied; reuse or stop the existing session explicitly")
@@ -349,7 +349,7 @@ def serve(layers: int, run: RunPaths) -> None:
                     run_tts_json_proxy(
                         speech_cfg.AUDIOCPP_SERVICE,
                         f"http://127.0.0.1:{PORT}",
-                        _transform,
+                        transform,
                         restart_controller=controller,
                     )
                 finally:
@@ -384,7 +384,7 @@ def main() -> int:
     if args.serve:
         if args.build != ["vulkan"]:
             parser.error("Interactive serve uses the default Vulkan launcher; --build selects measured runs only")
-        serve(args.layers[0], run)
+        _serve(args.layers[0], run)
         return 0
     started = time.perf_counter()
     with MODEL.open("rb") as source:

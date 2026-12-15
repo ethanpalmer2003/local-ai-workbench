@@ -19,7 +19,7 @@ def ready() -> bool:
     return native.service_ready(EMBEDDINGS_SERVER.port, strict=True)
 
 
-def command() -> list[str]:
+def _command() -> list[str]:
     settings = EMBEDDINGS_SERVER
     return [
         str(settings.exe),
@@ -46,19 +46,19 @@ def command() -> list[str]:
     ]
 
 
-def matching_server() -> bool:
-    return native.matches(command())
+def _matching_server() -> bool:
+    return native.matches(_command())
 
 
 def start() -> subprocess.Popen[Any] | None:
     settings = EMBEDDINGS_SERVER
     return native.start_server(
-        command(),
+        _command(),
         (settings.exe, settings.model),
         settings.port,
         "Embedding model",
         ready,
-        matching_server,
+        _matching_server,
         int(settings.startup_timeout_s),
         env=settings.env or None,
         component_key="embeddings",

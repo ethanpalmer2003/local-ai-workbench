@@ -53,7 +53,7 @@ class MergeRows(NamedTuple):
     cap_cuts: int
 
 
-def detect_silences(mp3_path, noise_db, min_dur, cache_path):
+def _detect_silences(mp3_path, noise_db, min_dur, cache_path):
     """Run ffmpeg's silencedetect once and cache (start, end) pairs to disk.
 
     - Reuse only when source identity and settings match
@@ -82,7 +82,7 @@ def detect_silences(mp3_path, noise_db, min_dur, cache_path):
     return silences
 
 
-def has_silence_between(t1, t2, silences):
+def _has_silence_between(t1, t2, silences):
     """True if any detected silence overlaps the window [t1, t2].
 
     - Overlap test: s_start < t2 and s_end > t1
@@ -90,7 +90,7 @@ def has_silence_between(t1, t2, silences):
     return any(s_start < t2 and s_end > t1 for s_start, s_end in silences)
 
 
-def merge_rows(
+def _merge_rows(
     rows: Sequence[dict[str, Any]], silences: Sequence[tuple[float, float]], max_dur: float = MAX_MERGED_DUR
 ) -> MergeRows:
     """Collapse consecutive CSV rows into sentence-ish groups.
@@ -117,7 +117,7 @@ def merge_rows(
         cur_start = float(rows[i]["Start"])
         elapsed = cur_start - float(rows[group_start_idx]["Start"])
 
-        by_silence = has_silence_between(prev_start, cur_start, silences)
+        by_silence = _has_silence_between(prev_start, cur_start, silences)
         by_cap = elapsed > max_dur
 
         if by_silence or by_cap:
@@ -154,9 +154,9 @@ def main():
     with paths.csv_path.open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
 
-    silences = detect_silences(paths.media_path, SILENCE_NOISE_DB, SILENCE_MIN_DUR, paths.silence_cache_path)
+    silences = _detect_silences(paths.media_path, SILENCE_NOISE_DB, SILENCE_MIN_DUR, paths.silence_cache_path)
 
-    grouped, silence_cuts, cap_cuts = merge_rows(rows, silences)
+    grouped, silence_cuts, cap_cuts = _merge_rows(rows, silences)
     print(f"[INFO] Merged {len(rows)} raw rows -> {len(grouped)} sentence-ish clips")
     print(f"  [INFO] boundaries from detected silence: {silence_cuts}")
     print(f"  [INFO] boundaries from MAX_MERGED_DUR cap: {cap_cuts}")

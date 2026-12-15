@@ -59,8 +59,8 @@ class GpuSelectionTests(unittest.TestCase):
             gpu_selection.discrete_device_id(Path("llama-server.exe"))
 
     def test_the_tracked_names_come_from_one_file(self):
-        self.assertEqual(hardware.discrete_gpu(), hardware.read()["discrete_gpu"])
-        self.assertIn("integrated_gpu", hardware.read())
+        self.assertEqual(hardware.discrete_gpu(), hardware._read()["discrete_gpu"])
+        self.assertIn("integrated_gpu", hardware._read())
 
     def test_each_engine_listing_format_yields_the_same_device(self):
         for listing, expected in (("llama", LISTING), ("sd", SD_LISTING), ("audio", AUDIO_LISTING)):
@@ -73,7 +73,7 @@ class GpuSelectionTests(unittest.TestCase):
         self.assertEqual(
             gpu_selection.devices(SD_LISTING),
             [
-                gpu_selection.Device("Vulkan1", hardware.read()["integrated_gpu"], 1),
+                gpu_selection.Device("Vulkan1", hardware._read()["integrated_gpu"], 1),
                 gpu_selection.Device("Vulkan0", hardware.discrete_gpu(), 0),
             ],
         )

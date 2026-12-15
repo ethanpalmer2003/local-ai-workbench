@@ -8,7 +8,7 @@ from scripts.benchmarks.asr.metrics import unicode_errors
 from scripts.benchmarks.shared.benchmark import measure_cold_process
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
-from scripts.launchers.asr.shared.file_cli import build_command, environment
+from scripts.launchers.asr.shared.file_cli import _build_command, environment
 from scripts.tests.shared.paths import RunPaths
 
 
@@ -24,7 +24,7 @@ def sample(engine: str, mode: str, clip: dict[str, Any], paths: RunPaths, timeou
     profile = ASR_FILE_PROFILES[engine]
     transcript_file = paths.artifacts / "transcript.txt"
     language = clip.get("language", "auto")
-    command = build_command(engine, Path(clip["file"]), mode, language, transcript_file)
+    command = _build_command(engine, Path(clip["file"]), mode, language, transcript_file)
     try:
         native, timing = measure_cold_process(
             lambda: subprocess.run(

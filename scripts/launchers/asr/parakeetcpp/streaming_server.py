@@ -117,7 +117,7 @@ class _StreamingHandler(BaseHTTPRequestHandler):
         self.wfile.flush()
 
 
-def serve(port: int) -> None:
+def _serve(port: int) -> None:
     os.environ["PARAKEET_DEVICE"] = "cpu"
     model = Model(speech_cfg.PARAKEETCPP_STREAM_LIBRARY, model_cfg.path("asr/parakeetcpp/nemotron-3.5-streaming-q8_0"))
     handler = type("Handler", (_StreamingHandler,), {"model": model, "lock": threading.Lock()})
@@ -131,4 +131,4 @@ def serve(port: int) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, required=True)
-    serve(parser.parse_args().port)
+    _serve(parser.parse_args().port)

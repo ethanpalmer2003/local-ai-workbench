@@ -73,7 +73,7 @@ class CleanupTests(unittest.TestCase):
             blocked.write_text("object", encoding="utf-8")
             os.chmod(blocked, 0o444)
             with unittest.mock.patch.object(trash_config, "trash_root", return_value=trash):
-                self.assertEqual(cleanup.empty_trash(1), 1)
+                self.assertEqual(cleanup._empty_trash(1), 1)
             self.assertFalse((trash / "2020-01-01").exists())
 
     def test_a_run_the_age_rule_and_the_area_cap_both_name_is_listed_once(self):
@@ -133,11 +133,11 @@ class CleanupTests(unittest.TestCase):
                 os.utime(generation, (old, old))
                 generations.append(generation)
             (case / "notes.txt").write_text("loose files are not generations", encoding="utf-8")
-            stale = cleanup.judgment_generations(root)
+            stale = cleanup._judgment_generations(root)
         self.assertEqual(stale, [generations[0]])
 
     def test_an_unreadable_directory_does_not_abort_the_walk(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             with unittest.mock.patch.object(Path, "iterdir", side_effect=OSError("locked")):
-                self.assertEqual(cleanup.run_directories(root), [])
+                self.assertEqual(cleanup._run_directories(root), [])

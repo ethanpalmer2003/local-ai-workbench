@@ -23,13 +23,13 @@ ORDER = (
 )
 
 
-def rows(records: list[engines.Engine]) -> list[engines.Engine]:
+def _rows(records: list[engines.Engine]) -> list[engines.Engine]:
     """Every engine grouped by status, in the order the statuses read."""
     return [entry for status in ORDER for entry in records if entry.status is status]
 
 
-def render(records: list[engines.Engine]) -> str:
-    ordered = rows(records)
+def _render(records: list[engines.Engine]) -> str:
+    ordered = _rows(records)
     counts = {status: sum(1 for entry in ordered if entry.status is status) for status in ORDER}
     lines = [
         "# LLM inference engines",
@@ -64,10 +64,10 @@ def render(records: list[engines.Engine]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     args = page_arguments(__doc__, argv)
-    text = render(engines.engines())
+    text = _render(engines.engines())
     status = publish(OUTPUT, text, args.check, "scripts.tools.reporting.engine_roster")
     if status == 0 and not args.check:
-        print(f"[INFO] {len(rows(engines.engines()))} LLM inference engines")
+        print(f"[INFO] {len(_rows(engines.engines()))} LLM inference engines")
     return status
 
 

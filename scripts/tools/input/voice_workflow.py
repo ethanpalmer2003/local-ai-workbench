@@ -37,11 +37,11 @@ from scripts.tools.input.voice_model import (
     voice_files,
 )
 from scripts.tools.input.voice_selection import (
-    _materialize_selection,
-    _selection_manifest_matches,
     download,
     load_map,
+    materialize_selection,
     select,
+    selection_manifest_matches,
     sort_map,
 )
 from scripts.tools.input.voice_text import clean_text, get_text, is_speech, norm_key
@@ -64,7 +64,7 @@ def get_selection(selected_dir: Path, request: SelectionRequest):
 
     keys = ("selection", "fallback", "count", "duration_target", "constraints", "mapping", "inventory")
 
-    old = _selection_manifest_matches(manifest, current, selected_dir, keys)
+    old = selection_manifest_matches(manifest, current, selected_dir, keys)
     if old is not None:
         print(f"[INFO] Selected files match current preferences; reusing '{old['method']}'.")
         return SelectionResult([selected_dir / f["name"] for f in old["files"]], old["method"])
@@ -72,7 +72,7 @@ def get_selection(selected_dir: Path, request: SelectionRequest):
     desired, method = select(request)
 
     current["method"] = method
-    _materialize_selection(selected_dir, manifest, desired, current)
+    materialize_selection(selected_dir, manifest, desired, current)
     return SelectionResult([selected_dir / f.name for f in desired], method)
 
 

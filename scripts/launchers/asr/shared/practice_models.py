@@ -12,7 +12,7 @@ from scripts.config.models import model_languages
 from scripts.config.shared import speech_delivery
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.launchers.audiocpp.audiocpp_catalog import resolve_voice_ref
-from scripts.launchers.audiocpp.audiocpp_proxy import _transform
+from scripts.launchers.audiocpp.audiocpp_proxy import transform
 from scripts.launchers.shared.media.text_processing import clean_speech_payload
 
 active_tts_id: str | None = None
@@ -153,7 +153,7 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
         payload.setdefault("voice", speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     else:
         payload.pop("voice", None)
-    value = _transform(payload)
+    value = transform(payload)
     if value is None:
         raise ValueError("Speech input is empty after text cleanup")
     return value

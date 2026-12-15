@@ -154,7 +154,7 @@ class StreamingPatch(unittest.TestCase):
             external_llm.server_exe()
         except FileNotFoundError:
             self.skipTest("llama.cpp is not installed in this checkout")
-        command = external_llm.command()
+        command = external_llm._command()
         self.assertIn("--jinja", command)
         self.assertEqual(command[command.index("--alias") + 1], external_llm.ALIAS)
         self.assertNotIn("--nomodel", command)

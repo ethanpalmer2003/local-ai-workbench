@@ -11,7 +11,7 @@ from scripts.launchers.llamacpp.llamacpp import LlamaMonitor
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage
 
 
-def run_server(cmd: list[str], cwd: Path, startup_marker: Path, log_file: Path) -> int:
+def _run_server(cmd: list[str], cwd: Path, startup_marker: Path, log_file: Path) -> int:
     before = get_gpu_memory_snapshot()
     process = subprocess.Popen(cmd, cwd=cwd)
 
@@ -46,7 +46,7 @@ def main() -> int:
     parser.add_argument("cmd", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     cmd = args.cmd[1:] if args.cmd[:1] == ["--"] else args.cmd
-    return run_server(cmd, args.cwd, args.startup_marker, args.log_file)
+    return _run_server(cmd, args.cwd, args.startup_marker, args.log_file)
 
 
 if __name__ == "__main__":

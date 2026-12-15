@@ -186,12 +186,12 @@ class BenchmarkLifecycleTests(unittest.TestCase):
         self.assertIsNone(pipeline["request_seconds"])
 
     def test_audio_identity_tracks_model_changes_but_not_mutable_tone_state(self):
-        from scripts.launchers.runtime.service_identity import audio_model_token
+        from scripts.launchers.runtime.service_identity import _audio_model_token
 
         config = {"model": "breeze", "selected_model": "breeze", "server_session_options": {}}
-        token = audio_model_token(config)
-        self.assertEqual(token, audio_model_token({**config, "proxy_defaults": {"instruction": "gentle"}}))
-        self.assertNotEqual(token, audio_model_token({**config, "selected_model": "ming"}))
+        token = _audio_model_token(config)
+        self.assertEqual(token, _audio_model_token({**config, "proxy_defaults": {"instruction": "gentle"}}))
+        self.assertNotEqual(token, _audio_model_token({**config, "selected_model": "ming"}))
 
 
 if __name__ == "__main__":

@@ -156,7 +156,7 @@ def _scope_findings(scope: ast.AST, relative: str, lines: list[str], modules: se
     return found
 
 
-def json_boundaries(path: Path) -> list[tuple[str, int, str]]:
+def _json_boundaries(path: Path) -> list[tuple[str, int, str]]:
     """Unguarded JSON container accesses in one Python module."""
     relative = display_path(path)
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -170,17 +170,17 @@ def json_boundaries(path: Path) -> list[tuple[str, int, str]]:
     return [finding for scope in scopes for finding in _scope_findings(scope, relative, lines, modules)]
 
 
-def findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
+def _findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     """Every unguarded JSON container access outside the tests tree."""
     unique: dict[tuple[str, int, str], None] = {}
-    for relative, line, detail in source_findings.scan(json_boundaries, paths):
+    for relative, line, detail in source_findings.scan(_json_boundaries, paths):
         unique.setdefault((relative, line, detail), None)
     return list(unique)
 
 
 def main(argv: list[str] | None = None) -> int:
     return source_findings.report(
-        argv, __doc__ or "", "access", "JSON boundaries", "unguarded JSON access(es) outside the tests tree", findings
+        argv, __doc__ or "", "access", "JSON boundaries", "unguarded JSON access(es) outside the tests tree", _findings
     )
 
 

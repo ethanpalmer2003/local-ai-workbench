@@ -36,7 +36,7 @@ class ContextStreamTests(unittest.TestCase):
 
     def test_windows_are_built_from_the_streamed_token_marks(self):
         traced = [{"tokens": 1, "seconds": 0.1}, {"tokens": 2, "seconds": 0.2}, {"tokens": 3, "seconds": 0.5}]
-        windows = stream.token_windows(traced, 2)
+        windows = stream._token_windows(traced, 2)
         self.assertTrue(windows)
         self.assertEqual((windows[-1]["start_token"], windows[-1]["end_token"]), (1, 3))
 

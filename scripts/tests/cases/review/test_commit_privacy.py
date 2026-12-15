@@ -19,7 +19,7 @@ class CommitPrivacyTests(unittest.TestCase):
         )
         env = folder / ".env"
         env.write_text("EXAMPLE_TOKEN=supersecretvalue\nSHORT=abc\n# comment\n", encoding="utf-8")
-        return commit_privacy.private_terms(overlay, env)
+        return commit_privacy._private_terms(overlay, env)
 
     def test_overlay_terms_and_secrets_are_loaded(self):
         with TemporaryDirectory() as folder:
@@ -38,21 +38,21 @@ class CommitPrivacyTests(unittest.TestCase):
     def test_a_message_naming_an_overlay_term_is_refused(self):
         with TemporaryDirectory() as folder:
             terms, secrets = self._terms(Path(folder))
-        findings = commit_privacy.find_leaks("Remove sdcpp/private-model-x entry", terms, secrets)
+        findings = commit_privacy._find_leaks("Remove sdcpp/private-model-x entry", terms, secrets)
         self.assertEqual(len(findings), 1)
         self.assertIn("overlay term", findings[0])
 
     def test_a_message_naming_only_a_name_is_refused(self):
         with TemporaryDirectory() as folder:
             terms, secrets = self._terms(Path(folder))
-        findings = commit_privacy.find_leaks("Tweak the quorbin preset", terms, secrets)
+        findings = commit_privacy._find_leaks("Tweak the quorbin preset", terms, secrets)
         self.assertEqual(len(findings), 1)
         self.assertIn("quorbin", findings[0])
 
     def test_a_message_with_a_secret_value_is_refused_by_key_name_only(self):
         with TemporaryDirectory() as folder:
             terms, secrets = self._terms(Path(folder))
-        findings = commit_privacy.find_leaks("Rotate supersecretvalue today", terms, secrets)
+        findings = commit_privacy._find_leaks("Rotate supersecretvalue today", terms, secrets)
         self.assertEqual(len(findings), 1)
         self.assertIn("EXAMPLE_TOKEN", findings[0])
         self.assertNotIn("supersecretvalue", findings[0])
@@ -60,7 +60,7 @@ class CommitPrivacyTests(unittest.TestCase):
     def test_a_message_with_a_home_path_is_refused(self):
         sep = chr(92)
         message = f"See C:{sep}Users{sep}example{sep}private{sep}thing"
-        findings = commit_privacy.find_leaks(message, [], [])
+        findings = commit_privacy._find_leaks(message, [], [])
         self.assertEqual(len(findings), 1)
         self.assertIn("home path", findings[0])
 
@@ -68,12 +68,12 @@ class CommitPrivacyTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             terms, secrets = self._terms(Path(folder))
         message = "Commit the completed quorbinship cleanup and private style pass"
-        self.assertEqual(commit_privacy.find_leaks(message, terms, secrets), [])
+        self.assertEqual(commit_privacy._find_leaks(message, terms, secrets), [])
 
     def test_a_clean_message_passes(self):
         with TemporaryDirectory() as folder:
             terms, secrets = self._terms(Path(folder))
-        self.assertEqual(commit_privacy.find_leaks("Fix the parser edge case", terms, secrets), [])
+        self.assertEqual(commit_privacy._find_leaks("Fix the parser edge case", terms, secrets), [])
 
 
 if __name__ == "__main__":

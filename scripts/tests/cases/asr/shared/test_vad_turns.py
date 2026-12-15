@@ -8,23 +8,23 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from scripts.launchers.asr.shared.streaming.vad import command, parse_event
+from scripts.launchers.asr.shared.streaming.vad import _command, _parse_event
 from scripts.launchers.audiocpp.asr_turns import Turns
 from scripts.launchers.shared.transport.streaming_http import StreamingPost
-from scripts.shared.http_server import server
+from scripts.shared.http_server import _server
 
 
 class VadTurns(unittest.TestCase):
     def test_streaming_settings_use_session_scope(self):
-        cmd = command()
+        cmd = _command()
         self.assertNotIn("--request-option", cmd)
         self.assertIn("threshold=0.5", cmd)
         self.assertIn("min_silence_duration_ms=700", cmd)
         self.assertEqual(cmd[cmd.index("--backend") + 1], "cpu")
-        event = parse_event("event=speech_end sample=16000 probability=0.02")
+        event = _parse_event("event=speech_end sample=16000 probability=0.02")
         assert event is not None
         self.assertEqual(event["sample"], 16000)
-        self.assertIsNone(parse_event("family=silero_vad"))
+        self.assertIsNone(_parse_event("family=silero_vad"))
 
     def test_preroll_is_forwarded_once_and_silence_finishes_one_turn(self):
         turns = Turns("http://127.0.0.1:12345", Path("unused.log"))
@@ -85,7 +85,7 @@ class VadTurns(unittest.TestCase):
                     self.wfile.write(b'data: {"type":"final","text":"hello"}\n\n')
                     self.wfile.flush()
 
-        with server(Handler) as url:
+        with _server(Handler) as url:
             post = StreamingPost(url)
             try:
                 post.start()

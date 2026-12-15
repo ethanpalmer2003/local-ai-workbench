@@ -10,27 +10,27 @@ from scripts.tools.maintenance import rewrite_imports
 
 class MoveParsingTests(unittest.TestCase):
     def test_a_move_pairs_two_dotted_modules(self):
-        self.assertEqual(rewrite_imports.parse_moves(["a.b=c.d"]), {"a.b": "c.d"})
+        self.assertEqual(rewrite_imports._parse_moves(["a.b=c.d"]), {"a.b": "c.d"})
 
     def test_a_move_cannot_name_a_non_identifier(self):
         with self.assertRaisesRegex(ValueError, "dotted identifiers"):
-            rewrite_imports.parse_moves(["a.b=c d"])
+            rewrite_imports._parse_moves(["a.b=c d"])
 
     def test_a_run_without_a_move_is_refused(self):
         with self.assertRaisesRegex(ValueError, "at least one"):
-            rewrite_imports.parse_moves([])
+            rewrite_imports._parse_moves([])
 
     def test_conflicting_targets_for_one_module_are_refused(self):
         with self.assertRaisesRegex(ValueError, "Conflicting mappings"):
-            rewrite_imports.parse_moves(["a=b", "a=c"])
+            rewrite_imports._parse_moves(["a=b", "a=c"])
 
 
 class RemapTests(unittest.TestCase):
     def test_a_longer_mapping_wins_over_its_prefix(self):
         moves = {"a": "x", "a.b": "y.z"}
-        self.assertEqual(rewrite_imports.remap("a.b.c", moves), "y.z.c")
-        self.assertEqual(rewrite_imports.remap("a.c", moves), "x.c")
-        self.assertEqual(rewrite_imports.remap("ab", moves), "ab")
+        self.assertEqual(rewrite_imports._remap("a.b.c", moves), "y.z.c")
+        self.assertEqual(rewrite_imports._remap("a.c", moves), "x.c")
+        self.assertEqual(rewrite_imports._remap("ab", moves), "ab")
 
 
 class SourceTests(unittest.TestCase):

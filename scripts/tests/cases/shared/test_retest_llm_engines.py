@@ -12,19 +12,19 @@ from scripts.benchmarks.inference_engines import retest_llm_engines as retest
 
 class RetestSelectionTests(unittest.TestCase):
     def test_broken_is_the_default_set(self):
-        self.assertEqual([row.key for row in retest.selected("broken")], ["hrx", "loom"])
+        self.assertEqual([row.key for row in retest._selected("broken")], ["hrx", "loom"])
 
     def test_working_set_covers_every_working_engine(self):
         self.assertEqual(
-            [row.key for row in retest.selected("working")], ["llamacpp", "strata-avalon", "lemonade-kobold"]
+            [row.key for row in retest._selected("working")], ["llamacpp", "strata-avalon", "lemonade-kobold"]
         )
 
     def test_all_keeps_the_roster_order(self):
-        self.assertEqual([row.key for row in retest.selected("all")], [row.key for row in retest.RETESTS])
+        self.assertEqual([row.key for row in retest._selected("all")], [row.key for row in retest.RETESTS])
 
     def test_an_unknown_set_is_refused(self):
         with self.assertRaises(ValueError):
-            retest.selected("blocked")
+            retest._selected("blocked")
 
 
 class RetestRunTests(unittest.TestCase):

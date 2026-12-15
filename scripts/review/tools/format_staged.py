@@ -16,7 +16,7 @@ from pathlib import Path
 from scripts.review.registries.navigation import BAT_PAGE, CHECK_PAGE, TEST_PAGE, write_pages
 
 
-def staged(suffixes: tuple[str, ...]) -> list[str]:
+def _staged(suffixes: tuple[str, ...]) -> list[str]:
     """Staged paths with one of the suffixes that still exist, in git's order."""
     names = subprocess.run(
         ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"], capture_output=True, text=True, check=True
@@ -33,8 +33,8 @@ def _codespell() -> str:
 
 
 def main() -> int:
-    python_files = staged((".py", ".pyi"))
-    text_files = staged((".py", ".pyi", ".md"))
+    python_files = _staged((".py", ".pyi"))
+    text_files = _staged((".py", ".pyi", ".md"))
     if not text_files:
         return 0
     if python_files:

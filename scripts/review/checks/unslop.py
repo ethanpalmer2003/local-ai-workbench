@@ -92,15 +92,15 @@ RULES = (
 )
 
 
-def findings(path: str, text: str) -> list[tuple[int, int, str, str]]:
+def _findings(path: str, text: str) -> list[tuple[int, int, str, str]]:
     """Line, rule id, rule name and matched text for every deterministic prose tell."""
     return prose.rule_findings(path, text, ((rule.number, rule.name, rule.pattern) for rule in RULES))
 
 
-def check(root: Path, paths: list[str]) -> int:
+def _check(root: Path, paths: list[str]) -> int:
     found: list[tuple[str, int, int, str, str]] = []
     for path, text in text_files.iter_text(root, paths):
-        found.extend((path, number, rule, name, text) for number, rule, name, text in findings(path, text))
+        found.extend((path, number, rule, name, text) for number, rule, name, text in _findings(path, text))
     issues = [f"{path}:{number}: rule {rule} {name}: {text}" for path, number, rule, name, text in found]
     emit_findings(issues[:MAX_REPORTED])
     return text_files.report_result(
@@ -112,7 +112,7 @@ def check(root: Path, paths: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    return text_files.run_text_check(argv, __doc__, check)
+    return text_files.run_text_check(argv, __doc__, _check)
 
 
 if __name__ == "__main__":

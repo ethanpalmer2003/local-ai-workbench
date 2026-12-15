@@ -35,7 +35,7 @@ INPUT_NAME = "benchmark_first_frame.png"
 FIRST_FRAME_SOURCE = project_cfg.COMFYUI_OUTPUT_DIR / "sdxl_smoke_00001_.png"
 
 
-def first_frame(target: Path) -> Path:
+def _first_frame(target: Path) -> Path:
     """The shared first frame: the verified smoke image resized and cropped to the benchmark dimensions."""
     with Image.open(FIRST_FRAME_SOURCE) as picture:
         resized = picture.convert("RGB")
@@ -47,7 +47,7 @@ def first_frame(target: Path) -> Path:
     return target
 
 
-def comfy_i2v_graph(prompt: str, seed: int) -> dict[str, Any]:
+def _comfy_i2v_graph(prompt: str, seed: int) -> dict[str, Any]:
     """The saved LTX workflow as image-to-video with the benchmark first frame patched in.
 
     the saved mode decodes all 121 frames in one temporal tile, which spikes RAM past the guard
@@ -63,7 +63,7 @@ def comfy_i2v_graph(prompt: str, seed: int) -> dict[str, Any]:
     return graph
 
 
-def sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Path, list[str], dict[str, str]]:
+def _sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Path, list[str], dict[str, str]]:
     """One vid_gen command for a build, with catalog LTX assets and the shared first frame.
 
     flash attention matches the server launches
@@ -114,14 +114,14 @@ def sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Pat
     return directory, command, backend_compare.subprocess_environment(build, directory)
 
 
-def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: float, frame: Path) -> dict[str, Any]:
+def _cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: float, frame: Path) -> dict[str, Any]:
     """One sd.cpp build through sd-cli vid_gen: a fresh process per repetition, load included.
 
     ROCm sampling measured about 55 s per step at this size, so its probe budget is honestly larger
     """
 
     def run_once(seed: int, path: Path, vram: BenchmarkVram) -> dict[str, Any]:
-        directory, command, env = sdcli_command(build, seed, path, frame)
+        directory, command, env = _sdcli_command(build, seed, path, frame)
         start = time.perf_counter()
         with (output.logs / f"{build}-{seed}.log").open("wb") as log:
             process = subprocess.Popen(command, cwd=directory, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -145,38 +145,38 @@ def cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: flo
     return backend_compare.run_cli_arm(build, output, context, run_once, run_once, warmup_budget_seconds=budget)
 
 
-def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
+def _comfy_request(prompt: str, seed: int) -> dict[str, Any]:
     return {"prompt": prompt, "seed": seed, "image": INPUT_NAME}
 
 
-def comfy_video_request(prompt: str, seed: int, path: Path) -> dict[str, Any]:
+def _comfy_video_request(prompt: str, seed: int, path: Path) -> dict[str, Any]:
     start = time.perf_counter()
     base = f"http://127.0.0.1:{COMFY_PORT}"
-    prompt_id = comfyui_generation._submit(base, comfy_i2v_graph(prompt, seed))
-    entry = comfyui_generation._wait(base, prompt_id)
-    item = comfyui_generation._output_file(entry, "videos")
-    path.write_bytes(comfyui_generation._fetch(base, item))
+    prompt_id = comfyui_generation.submit(base, _comfy_i2v_graph(prompt, seed))
+    entry = comfyui_generation.wait(base, prompt_id)
+    item = comfyui_generation.output_file(entry, "videos")
+    path.write_bytes(comfyui_generation.fetch(base, item))
     return {"seconds": time.perf_counter() - start, "video": str(path), "seed": seed}
 
 
-def comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame: Path) -> dict[str, Any]:
+def _comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame: Path) -> dict[str, Any]:
     """The ComfyUI arm through the shared server runner, same prompt and first frame as the CLI arms."""
     shutil.copyfile(frame, project_cfg.COMFYUI_ROCM_DIR / "input" / INPUT_NAME)
 
     def warmup() -> dict[str, Any]:
-        return comfy_video_request(PROMPT, 41, output.artifacts / "warmup.mp4")
+        return _comfy_video_request(PROMPT, 41, output.artifacts / "warmup.mp4")
 
     def measured(index: int) -> dict[str, Any]:
         """one constant prompt: the LTX conditioning cache then hits after warmup instead of.
 
         reloading the text encoder between repetitions.
         """
-        row = comfy_video_request(PROMPT, 42 + index, output.artifacts / f"video-{index}.mp4")
-        row["request"] = comfy_request(PROMPT, 42 + index)
+        row = _comfy_video_request(PROMPT, 42 + index, output.artifacts / f"video-{index}.mp4")
+        row["request"] = _comfy_request(PROMPT, 42 + index)
         return row
 
     return image_backend_compare.comfy_server_arm(
-        output, context, deadline, warmup, measured, comfy_request(PROMPT, 42), warmup_budget_seconds=300.0
+        output, context, deadline, warmup, measured, _comfy_request(PROMPT, 42), warmup_budget_seconds=300.0
     )
 
 
@@ -188,12 +188,12 @@ def main(argv: list[str] | None = None) -> None:
     if listening(COMFY_PORT):
         raise RuntimeError("Existing ComfyUI detected on the comparison port; no process stopped")
     output = backend_compare.comparison_output(args, __file__)
-    frame = first_frame(output.artifacts / "first_frame.png")
+    frame = _first_frame(output.artifacts / "first_frame.png")
     deadline = time.monotonic() + 2400
     arms = [
-        ("vulkan", lambda folder: cli_arm("vulkan", folder, context, deadline, frame)),
-        ("rocm", lambda folder: cli_arm("rocm", folder, context, deadline, frame)),
-        ("comfyui", lambda folder: comfy_arm(folder, context, deadline, frame)),
+        ("vulkan", lambda folder: _cli_arm("vulkan", folder, context, deadline, frame)),
+        ("rocm", lambda folder: _cli_arm("rocm", folder, context, deadline, frame)),
+        ("comfyui", lambda folder: _comfy_arm(folder, context, deadline, frame)),
     ]
     selected = [(name, run) for name, run in arms if not args.arm or name in args.arm]
     backend_compare.run_named_arms(

@@ -8,7 +8,7 @@ from scripts.benchmarks.asr.metrics import pooled_scores, unicode_errors
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
-from scripts.launchers.asr.shared.file_cli import build_command, required_files
+from scripts.launchers.asr.shared.file_cli import _build_command, _required_files
 from scripts.launchers.runtime import gpu_selection
 from scripts.tests.shared.paths import CasePaths, RunPaths
 from scripts.tests.shared.process_fixtures import running_process
@@ -33,7 +33,7 @@ class FileProfiles(unittest.TestCase):
     def test_ming_resident_path_normalizes_transcript_after_warmup(self):
         import time
 
-        from scripts.benchmarks.asr.asr_resident_compare import run_engine
+        from scripts.benchmarks.asr.asr_resident_compare import _run_engine_result
         from scripts.benchmarks.shared.resident_http import ResidentHttp
 
         with CasePaths(__file__).temporary_directory() as folder:
@@ -49,7 +49,7 @@ class FileProfiles(unittest.TestCase):
                 patch.object(ResidentHttp, "stop", lambda server: setattr(server, "process", None)),
                 patch.object(ResidentHttp, "post", return_value={"text": "en\tHello"}) as post,
             ):
-                result = run_engine(
+                result = _run_engine_result(
                     "audiocpp-ming-audio-tiny",
                     ["fixture", "{config}"],
                     model,
@@ -88,10 +88,10 @@ class FileProfiles(unittest.TestCase):
         streaming = audio_config("audiocpp-qwen3", mode="streaming")["models"][0]
         self.assertEqual(streaming["mode"], "streaming")
         self.assertEqual(streaming["default_request_options"]["audio_chunk_duration_sec"], 3)
-        self.assertIn("--session-option", build_command("audiocpp-qwen3", audio))
-        self.assertIn("enable_thinking=false", build_command("audiocpp-ming-audio-tiny", audio))
+        self.assertIn("--session-option", _build_command("audiocpp-qwen3", audio))
+        self.assertIn("enable_thinking=false", _build_command("audiocpp-ming-audio-tiny", audio))
         self.assertTrue(audio_config("audiocpp-ming-audio-tiny")["models"][0]["default_request_options"])
-        command = build_command("parakeetcpp-nemotron-streaming", audio, "streaming")
+        command = _build_command("parakeetcpp-nemotron-streaming", audio, "streaming")
         self.assertIn("--stream", command)
         self.assertNotIn("--vad", command)
         self.assertIn("cpu", Path(command[0]).parts)
@@ -100,10 +100,10 @@ class FileProfiles(unittest.TestCase):
         profile = ASR_FILE_PROFILES["parakeetcpp-nemotron-streaming"]
         self.assertEqual(environment(profile, "streaming")["PARAKEET_DEVICE"], "cpu")
         self.assertEqual(environment(profile, "offline")["PARAKEET_DEVICE"], "gpu")
-        self.assertIn("--vad", build_command("parakeetcpp-v3", audio))
+        self.assertIn("--vad", _build_command("parakeetcpp-v3", audio))
         for key in ("parakeetcpp-v3", "audiocpp-ming-audio-tiny"):
             with self.assertRaises(ValueError):
-                build_command(key, audio, "streaming")
+                _build_command(key, audio, "streaming")
         self.assertTrue(profiles(12345)["parakeetcpp-v3"][0][0].endswith("parakeet-server.exe"))
 
     def test_summary_pools_error_counts_instead_of_averaging_clip_rates(self):
@@ -125,28 +125,28 @@ class FileProfiles(unittest.TestCase):
         audio = project_cfg.DATA_DIR / "input/example.wav"
         for engine, profile in ASR_FILE_PROFILES.items():
             with self.subTest(engine=engine):
-                command = build_command(engine, audio)
+                command = _build_command(engine, audio)
                 self.assertEqual(command[0], str(profile.executable))
                 self.assertIn(str(audio), command)
-                self.assertTrue(all(path.is_absolute() for path in required_files(profile)))
+                self.assertTrue(all(path.is_absolute() for path in _required_files(profile)))
                 self.assertIn(str(model_cfg.path(profile.models[0])), " ".join(command))
 
     def test_modes_never_silently_fall_back(self):
         for engine in ("speechcpp",):
             with self.subTest(engine=engine), self.assertRaisesRegex(ValueError, "configured modes"):
-                build_command(engine, Path("sample.wav"), "streaming")
-        self.assertIn("--stream", build_command("nemo-speechcpp", Path("sample.wav"), "streaming"))
-        self.assertIn("streaming", build_command("audiocpp-vulkan", Path("sample.wav"), "streaming"))
+                _build_command(engine, Path("sample.wav"), "streaming")
+        self.assertIn("--stream", _build_command("nemo-speechcpp", Path("sample.wav"), "streaming"))
+        self.assertIn("streaming", _build_command("audiocpp-vulkan", Path("sample.wav"), "streaming"))
 
     def test_live_modes_use_local_vad_and_do_not_include_fake_file(self):
-        command = build_command("speechcpp", None, "live")
+        command = _build_command("speechcpp", None, "live")
         self.assertIn("--live", command)
         self.assertIn(str(model_cfg.path("asr/speechcpp/silero-vad")), command)
         self.assertNotIn("None", command)
         with self.assertRaisesRegex(ValueError, "input"):
-            build_command("speechcpp", None)
+            _build_command("speechcpp", None)
         with self.assertRaisesRegex(ValueError, "cannot be combined"):
-            build_command("speechcpp", Path("recording.wav"), "live")
+            _build_command("speechcpp", Path("recording.wav"), "live")
 
     def test_unicode_scores_keep_non_latin_text_and_accents(self):
         self.assertEqual(unicode_errors("\u4f60\u597d", "\u4f60\u597d")["cer"], 0)

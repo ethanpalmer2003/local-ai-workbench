@@ -10,10 +10,10 @@ from scripts.tools.reporting import default_stack as page
 
 class DefaultStackTests(unittest.TestCase):
     def test_the_committed_page_is_the_render_of_the_current_file(self):
-        self.assertEqual(page.OUTPUT.read_text(encoding="utf-8"), page.render(default_stack.load()))
+        self.assertEqual(page.OUTPUT.read_text(encoding="utf-8"), page._render(default_stack.load()))
 
     def test_the_page_names_its_owner_and_the_command_that_writes_it(self):
-        text = page.render(default_stack.load())
+        text = page._render(default_stack.load())
         self.assertIn("scripts.tools.reporting.default_stack", text)
         self.assertIn("default_stack.yaml", text)
 
@@ -26,13 +26,13 @@ class DefaultStackTests(unittest.TestCase):
                 "strata_128k_tok_s": dataclasses.replace(stack.stats["strata_128k_tok_s"], value="11.1 tok/s"),
             },
         )
-        self.assertIn("11.1 tok/s", page.render(changed))
-        self.assertNotIn("11.1 tok/s", page.render(stack))
+        self.assertIn("11.1 tok/s", page._render(changed))
+        self.assertNotIn("11.1 tok/s", page._render(stack))
 
     def test_a_changed_pick_changes_the_intro_and_reason_titles(self):
         stack = default_stack.load()
         changed = dataclasses.replace(stack, backend="OtherEngine")
-        rendered = page.render(changed)
+        rendered = page._render(changed)
         self.assertIn("driving OtherEngine on", rendered)
         self.assertIn("**OtherEngine is the faster engine on this pack.**", rendered)
 

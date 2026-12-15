@@ -188,7 +188,7 @@ def _serve_practice(
                 _await_exit(chat.pid)
 
 
-def _recogniser_path(engine: profile_cfg.AsrStartupEngine | None = None) -> Path:
+def recogniser_path(engine: profile_cfg.AsrStartupEngine | None = None) -> Path:
     """The file behind a recogniser, so its identity is recorded with the run."""
     engine = engine or speech_cfg.ASR_SERVICE.engine
     if engine is profile_cfg.AsrStartupEngine.QWEN3_ASR:
@@ -200,7 +200,7 @@ def _recogniser_path(engine: profile_cfg.AsrStartupEngine | None = None) -> Path
 
 def _recogniser_model(engine: profile_cfg.AsrStartupEngine, models: list[dict[str, Any]]) -> str:
     """Readable name for the recogniser that answered, not its internal request id."""
-    return _recogniser_path(engine).stem
+    return recogniser_path(engine).stem
 
 
 def _lemonade_catalog(base: str) -> dict[str, Any]:

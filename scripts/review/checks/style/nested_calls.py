@@ -80,7 +80,7 @@ def _resolved_names(tree: ast.Module) -> set[str]:
     return resolved
 
 
-def candidates(path) -> list[tuple[int, str]]:
+def _candidates(path) -> list[tuple[int, str]]:
     """(line, chain) for every call chain three deep with two repo-defined calls."""
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
@@ -105,7 +105,7 @@ def main(paths: list[str] | None = None) -> int:
     found = []
     for path in targets:
         relative = REVIEW.relative(path)
-        found.extend((relative, line, chain_text) for line, chain_text in candidates(path))
+        found.extend((relative, line, chain_text) for line, chain_text in _candidates(path))
     if found:
         print(
             render_table(

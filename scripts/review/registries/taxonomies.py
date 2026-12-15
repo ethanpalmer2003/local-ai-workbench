@@ -40,7 +40,7 @@ class Taxonomy:
     members: frozenset[str]
 
 
-def build_taxonomies() -> dict[str, Taxonomy]:
+def _build_taxonomies() -> dict[str, Taxonomy]:
     """Every known taxonomy, read from its owner."""
     rows = coverage()
     return {
@@ -147,7 +147,7 @@ KNOWN_OVERLAPS: dict[frozenset[str], str] = {
 }
 
 
-def overlapping(taxonomies: dict[str, Taxonomy]) -> list[tuple[str, str, frozenset[str]]]:
+def _overlapping(taxonomies: dict[str, Taxonomy]) -> list[tuple[str, str, frozenset[str]]]:
     """Taxonomy pairs sharing at least one member, minus the intended ones."""
     names = sorted(taxonomies)
     found = []
@@ -159,7 +159,7 @@ def overlapping(taxonomies: dict[str, Taxonomy]) -> list[tuple[str, str, frozens
     return found
 
 
-def index_families(path: Path = GROUPINGS_INDEX) -> set[str]:
+def _index_families(path: Path = GROUPINGS_INDEX) -> set[str]:
     """The Family column of the groupings index, which the label taxonomies must match exactly.
 
     Only tables headed by a Family column count. Other tables on the page (mechanisms, specific
@@ -180,22 +180,22 @@ def index_families(path: Path = GROUPINGS_INDEX) -> set[str]:
     return families
 
 
-def index_drift(taxonomies: dict[str, Taxonomy], path: Path = GROUPINGS_INDEX) -> set[str]:
+def _index_drift(taxonomies: dict[str, Taxonomy], path: Path = GROUPINGS_INDEX) -> set[str]:
     """Families the index and the registry disagree on, in either direction."""
     labels = {name for name, taxonomy in taxonomies.items() if taxonomy.kind == "label"}
-    return labels ^ index_families(path)
+    return labels ^ _index_families(path)
 
 
 def main(argv: list[str] | None = None) -> int:
     """Diff every taxonomy pair and the index. A new shared member or a drifted family fails."""
     _ = argv
-    known = build_taxonomies()
+    known = _build_taxonomies()
     status = 0
-    for left, right, shared in overlapping(known):
+    for left, right, shared in _overlapping(known):
         owners = f"{known[left].owner} vs {known[right].owner}"
         print(f"[FAIL] {left} <-> {right} share {sorted(shared)} ({owners})")
         status = 1
-    families = sorted(index_drift(known))
+    families = sorted(_index_drift(known))
     emit_findings([f"family drift: {family} is in the code registry or the index, not both" for family in families])
     if families:
         status = 1

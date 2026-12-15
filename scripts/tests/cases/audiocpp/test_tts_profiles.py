@@ -30,7 +30,7 @@ class TtsProfiles(unittest.TestCase):
         assert isinstance(streaming, dict)
         self.assertEqual(streaming["pcm_sample_rate"], 44100)
         with patch.object(audiocpp_catalog, "resolve_voice_ref", return_value=("voice.wav", "Hello")):
-            payload = audiocpp_proxy._transform({"model": model, "input": "Good morning.", "stream": False})
+            payload = audiocpp_proxy.transform({"model": model, "input": "Good morning.", "stream": False})
         assert payload is not None
         self.assertEqual(payload["model"], model)
         options = payload["options"]
@@ -57,8 +57,8 @@ class TtsProfiles(unittest.TestCase):
             "/launchers/shared/browser/pcm_audio.js",
             "/launchers/shared/browser/speech_tools.js",
         ):
-            self.assertIsNotNone(tts_proxy._test_asset(path))
-        self.assertIsNone(tts_proxy._test_asset("/test/../../../.env"))
+            self.assertIsNotNone(tts_proxy.test_asset(path))
+        self.assertIsNone(tts_proxy.test_asset("/test/../../../.env"))
 
     def test_release_executables_use_parallel_short_roots(self):
         self.assertEqual(compare.BUILDS["vulkan"].parent, project_cfg.AUDIOCPP_FRAMEWORK_DIR / "vulkan")

@@ -51,7 +51,7 @@ def _scalars(node: object, flow: bool = False):
             yield from _scalars(item, flow or node.flow_style)
 
 
-def scan(path: str, text: str) -> list[tuple[int, str]]:
+def _scan(path: str, text: str) -> list[tuple[int, str]]:
     """Line and kind for every quote or extension this file should not carry."""
     findings: list[tuple[int, str]] = []
     if path.endswith(".yml") and path not in TOOL_OWNED_YML:
@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         f"[FAIL] {path}:{number}: {kind}"
         for path in paths
         if Path(path).suffix.lower() in YAML_SUFFIXES
-        for number, kind in scan(path, file_sets.read_text(root / path, errors="ignore"))
+        for number, kind in _scan(path, file_sets.read_text(root / path, errors="ignore"))
     ]
     emit_findings(lines)
     print(f"[INFO] {len(lines)} yaml style finding(s); plain scalars, double quotes only where required")

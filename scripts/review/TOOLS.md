@@ -26,8 +26,7 @@ Slow or informational audits that never join the commit or push gate. Their find
 - `bat/checks/review_codecharta.bat`: regenerates the CodeCharta architecture map.
 - `bat/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
 - `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
-- `python -m scripts.review.tools.engineering_balance`: engineering balance pros/cons.
-- `python -m scripts.review.audit.visibility_audit`: visibility mismatches.
+- `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
 
 Not periodic: jscpd duplicates and dead code stay gated, at commit and push respectively, because both are fast token or reference scans. Handoff bundles and server-args reports are on-demand actions.
 

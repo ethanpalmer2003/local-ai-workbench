@@ -7,7 +7,7 @@ DISCRETE_GPU = "AMD Radeon RX 7800 XT"
 INTEGRATED_GPU = "AMD Radeon(TM) Graphics"
 
 
-def read() -> dict[str, str]:
+def _read() -> dict[str, str]:
     """The tracked adapter names as a mapping, for a caller that wants both at once."""
     return {"discrete_gpu": DISCRETE_GPU, "integrated_gpu": INTEGRATED_GPU}
 

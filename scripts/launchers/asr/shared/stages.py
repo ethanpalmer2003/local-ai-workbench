@@ -42,7 +42,7 @@ def _stage_tokens(part):
     return tuple(_TOKENS[token] for token in tokens)
 
 
-def parse_combination(name):
+def _parse_combination(name):
     """(loaded-now stages, on-demand stages, default picks) for one combination name."""
     multilingual = name.startswith("language_")
     rest = name.removeprefix("language_")
@@ -63,7 +63,7 @@ def parse_combination(name):
 
 def combination_picks(name):
     """Default model picks for one combination, as a selection value."""
-    return parse_combination(name)[2]
+    return _parse_combination(name)[2]
 
 
 def _available(runtime, stages):
@@ -92,7 +92,7 @@ def change(runtime, body, sessions):
 
 def apply_combination(runtime, name, sessions):
     """Load the combination's listed stages now, leave its on-demand stages for first use."""
-    desired, _demand, _picks = parse_combination(name)
+    desired, _demand, _picks = _parse_combination(name)
     desired = set(desired)
     available = set(_available(runtime, STAGES))
     unload = [stage for stage in STAGES if stage in available and stage not in desired]

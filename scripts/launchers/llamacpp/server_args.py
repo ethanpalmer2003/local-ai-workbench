@@ -12,7 +12,7 @@ from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 
 
-def layers(conf: LlamaConfig) -> list[tuple[str, dict[str, object]]]:
+def _layers(conf: LlamaConfig) -> list[tuple[str, dict[str, object]]]:
     """The argument maps that build the command, widest scope first."""
     shared: dict[str, object] = {
         key: value
@@ -27,7 +27,7 @@ def layers(conf: LlamaConfig) -> list[tuple[str, dict[str, object]]]:
     ]
 
 
-def report(profile: str, build: str | None) -> str:
+def _report(profile: str, build: str | None) -> str:
     """The layered view plus the duplicates and their winner.
 
     a flag is only a duplicate of an exact name: `--reasoning` is not `--reasoning-preserve`
@@ -41,7 +41,7 @@ def report(profile: str, build: str | None) -> str:
     ]
     seen: dict[str, str] = {}
     duplicates: list[str] = []
-    for name, table in layers(conf):
+    for name, table in _layers(conf):
         lines.append(f"[{name}] {len(table)} key(s)")
         for key, value in table.items():
             normalized = key.lstrip("-")
@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.profile not in ALL_LLAMACPP_PROFILES:
         parser.error(f"unknown profile {args.profile}; known: {', '.join(sorted(ALL_LLAMACPP_PROFILES))}")
-    print(report(args.profile, args.build))
+    print(_report(args.profile, args.build))
     return 0
 
 

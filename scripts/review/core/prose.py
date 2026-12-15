@@ -78,7 +78,7 @@ def rule_findings[Label](
     """Line, rule label, rule name and matched text for every prose rule that matches."""
     found: list[tuple[int, Label, str, str]] = []
     rule_list = tuple(rules)
-    for number, line in prose_lines(path, text):
+    for number, line in _prose_lines(path, text):
         cleaned = plain(line)
         for label, name, pattern in rule_list:
             for match in pattern.finditer(cleaned):
@@ -86,7 +86,7 @@ def rule_findings[Label](
     return found
 
 
-def prose_lines(path: str, text: str) -> list[tuple[int, str]]:
+def _prose_lines(path: str, text: str) -> list[tuple[int, str]]:
     """The numbered prose lines one maintained text file carries."""
     if path.endswith(".md"):
         return markdown_lines(text)

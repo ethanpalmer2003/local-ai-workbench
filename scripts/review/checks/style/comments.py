@@ -14,7 +14,7 @@ from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
 
 
-def issues(path: Path) -> list[str]:
+def _issues(path: Path) -> list[str]:
     """Policy breaches in one file, as printable lines."""
     text = path.read_text(encoding="utf-8-sig", errors="replace")
     found = []
@@ -34,7 +34,7 @@ def issues(path: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     files = check_targets(argv, (".py",))
-    found = [issue for path in files for issue in issues(path)]
+    found = [issue for path in files for issue in _issues(path)]
     if not found:
         print(f"[OK] Comments: {len(files)} files, 0 issues")
         return 0

@@ -29,7 +29,7 @@ def fake_git(command, **_kwargs):
 class WorkspaceTests(unittest.TestCase):
     def test_the_workspace_records_a_commit_and_a_dirty_flag(self):
         with patch.object(provenance.subprocess, "run", side_effect=fake_git):
-            state = provenance.workspace_state()
+            state = provenance._workspace_state()
         self.assertEqual(state["path"], str(project_config.BASE_DIR))
         self.assertEqual(state["commit"], COMMIT)
         self.assertFalse(state["dirty"])
@@ -42,7 +42,7 @@ class WorkspaceTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, stdout=output)
 
         with patch.object(provenance.subprocess, "run", side_effect=dirty_git):
-            self.assertTrue(provenance.git_state(project_config.BASE_DIR)["dirty"])
+            self.assertTrue(provenance._git_state(project_config.BASE_DIR)["dirty"])
 
     def test_a_folder_inside_the_workspace_does_not_borrow_its_commit(self):
         def nested_git(command, **_kwargs):
@@ -51,12 +51,12 @@ class WorkspaceTests(unittest.TestCase):
 
         install = project_config.component("llamacpp").framework_dir
         with patch.object(provenance.subprocess, "run", side_effect=nested_git):
-            self.assertEqual(provenance.git_state(install), {"commit": None, "dirty": None})
+            self.assertEqual(provenance._git_state(install), {"commit": None, "dirty": None})
 
     def test_a_folder_outside_a_checkout_records_no_commit_instead_of_failing(self):
         failed = subprocess.CalledProcessError(128, "git")
         with patch.object(provenance.subprocess, "run", side_effect=failed):
-            state = provenance.git_state(Path("not-a-repo"))
+            state = provenance._git_state(Path("not-a-repo"))
         self.assertEqual(state, {"commit": None, "dirty": None})
 
     def test_a_framework_identity_names_its_install_folder(self):
@@ -116,9 +116,9 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(block["corpus"], {"corpus": "google/fleurs", "manifest_sha256": "ff"})
 
     def test_settings_digest_ignores_key_order_and_changes_with_values(self):
-        first = provenance.digest({"a": 1, "b": 2})
-        self.assertEqual(first, provenance.digest({"b": 2, "a": 1}))
-        self.assertNotEqual(first, provenance.digest({"a": 1, "b": 3}))
+        first = provenance._digest({"a": 1, "b": 2})
+        self.assertEqual(first, provenance._digest({"b": 2, "a": 1}))
+        self.assertNotEqual(first, provenance._digest({"a": 1, "b": 3}))
 
 
 class ProducerTests(unittest.TestCase):
@@ -148,7 +148,7 @@ class BinaryTests(unittest.TestCase):
             (root / "vulkan").mkdir()
             (root / "vulkan" / "llama-server.exe").write_bytes(b"binary")
             (root / "vulkan" / "notes.txt").write_text("not an engine", encoding="utf-8")
-            states = provenance.engine_binaries(root)
+            states = provenance._engine_binaries(root)
         self.assertEqual(list(states), ["vulkan/llama-server.exe"])
         self.assertEqual(states["vulkan/llama-server.exe"]["bytes"], 6)
 
@@ -158,14 +158,14 @@ class BinaryTests(unittest.TestCase):
             (root / "vulkan").mkdir()
             binary = root / "vulkan" / "llama-server.exe"
             binary.write_bytes(b"old build")
-            recorded = provenance.engine_binaries(root)
+            recorded = provenance._engine_binaries(root)
             binary.write_bytes(b"new build, later release")
             self.assertEqual(
-                provenance.changed_binaries(recorded, provenance.engine_binaries(root)), ["vulkan/llama-server.exe"]
+                provenance.changed_binaries(recorded, provenance._engine_binaries(root)), ["vulkan/llama-server.exe"]
             )
             binary.unlink()
             self.assertEqual(
-                provenance.changed_binaries(recorded, provenance.engine_binaries(root)), ["vulkan/llama-server.exe"]
+                provenance.changed_binaries(recorded, provenance._engine_binaries(root)), ["vulkan/llama-server.exe"]
             )
 
 

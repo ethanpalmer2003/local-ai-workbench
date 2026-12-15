@@ -25,7 +25,7 @@ WARMUP_PROMPT = "Describe a red ball in one sentence."
 COLD_TAIL = "Explain Python lists versus tuples in at least 300 words."
 
 
-def cold_prompt(approx_tokens: int) -> str:
+def _cold_prompt(approx_tokens: int) -> str:
     """Deterministic filler close to the issue's 31.6K-token cold prompt."""
     parts: list[str] = []
     index = 0
@@ -38,12 +38,12 @@ def cold_prompt(approx_tokens: int) -> str:
     return "".join(parts) + "\n" + COLD_TAIL
 
 
-def request(connection: connections.StrataConnection, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
+def _request(connection: connections.StrataConnection, messages: list[dict[str, str]], tokens: int) -> dict[str, Any]:
     body = chat_body(connection.config["model_name"], messages, tokens)
     return stream_chat(connection, body, timeout=900)
 
 
-def prepare(source: connections.StrataConnection, arm: RunPaths) -> connections.StrataConnection:
+def _prepare(source: connections.StrataConnection, arm: RunPaths) -> connections.StrataConnection:
     secret = secrets.token_hex(32)
     data = strata_benchmark.runtime_config(source, arm.logs / "engine.log", api_key=secret, reasoning_off=True)
     path = arm.temp / "server.json"
@@ -51,7 +51,7 @@ def prepare(source: connections.StrataConnection, arm: RunPaths) -> connections.
     return connections.StrataConnection(path, data, coding_clients.STRATA_SERVICE.port, secret)
 
 
-def run_arm(
+def _run_arm(
     label: str, source: connections.StrataConnection, arm: RunPaths, args: argparse.Namespace
 ) -> dict[str, Any]:
     """the driver frees the previous engine's VRAM asynchronously. Starting at once loses the expert cache.
@@ -60,7 +60,7 @@ def run_arm(
     """
     launch_util.kill_processes_on_ports(coding_clients.STRATA_SERVICE.port)
     time.sleep(8)
-    connection = prepare(source, arm)
+    connection = _prepare(source, arm)
     result: dict[str, Any] = {"label": label, "source": str(source.config_path), "status": "running"}
     started = time.perf_counter()
     process = strata_pi.start_backend(connection, arm.logs / "server.log")
@@ -78,11 +78,11 @@ def run_arm(
         lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{label}" if process.poll() is None else "")
         lifecycle.adopt_prepared(result["startup_seconds"])
 
-        lifecycle.warmup(lambda: request(connection, [{"role": "user", "content": WARMUP_PROMPT}], args.decode_tokens))
+        lifecycle.warmup(lambda: _request(connection, [{"role": "user", "content": WARMUP_PROMPT}], args.decode_tokens))
         samples = []
         for index in range(args.repeats):
             row, timing = lifecycle.measure(
-                lambda: request(connection, [{"role": "user", "content": WARMUP_PROMPT}], args.decode_tokens)
+                lambda: _request(connection, [{"role": "user", "content": WARMUP_PROMPT}], args.decode_tokens)
             )
             row.update(timing)
             samples.append(row)
@@ -100,8 +100,8 @@ def run_arm(
             "samples": rates,
         }
 
-        prompt = cold_prompt(args.cold_tokens)
-        cold = request(connection, [{"role": "user", "content": prompt}], args.cold_output_tokens)
+        prompt = _cold_prompt(args.cold_tokens)
+        cold = _request(connection, [{"role": "user", "content": prompt}], args.cold_output_tokens)
         accounting = cold.get("accounting") or {}
         result["cold_prompt"] = {
             "prompt_tokens": accounting.get("prompt_tokens"),
@@ -119,7 +119,7 @@ def run_arm(
             {"role": "assistant", "content": cold["content"] or "ok"},
             {"role": "user", "content": "Repeat the last thing you said in one short sentence."},
         ]
-        reuse = request(connection, history, args.cold_output_tokens)
+        reuse = _request(connection, history, args.cold_output_tokens)
         reused = reuse.get("accounting") or {}
         total = reused.get("prompt_tokens") or 0
         prefilled = reused.get("prefilled_tokens") or 0
@@ -163,7 +163,7 @@ def main() -> None:
         arm.create()
         source = connections.saved_connections(path)[0]
         print(f"[ARM] {path.name}", flush=True)
-        results.append(run_arm(path.name, source, arm, args))
+        results.append(_run_arm(path.name, source, arm, args))
     (output.root / "artifacts").mkdir(parents=True, exist_ok=True)
     (output.root / "artifacts" / "summary.json").write_text(
         json.dumps({"execution_context": context, "results": results}, indent=2) + "\n", encoding="utf-8"

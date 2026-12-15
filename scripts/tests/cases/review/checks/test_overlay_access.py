@@ -15,7 +15,7 @@ class OverlayAccessTests(unittest.TestCase):
             target = root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8")
-            return overlay_access.issues(root, [Path(relative)])
+            return overlay_access._issues(root, [Path(relative)])
 
     def test_direct_environment_read_is_reported(self):
         found = self._scan("scripts/launchers/example.py", 'root = os.environ.get("AI_LOCAL_OVERLAY_DIR")\n')

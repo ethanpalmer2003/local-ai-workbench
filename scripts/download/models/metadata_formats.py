@@ -40,7 +40,7 @@ def json_file(path: Path) -> object:
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def safetensors(path: Path, tensor_index: bool = False) -> Inspection:
+def _safetensors(path: Path, tensor_index: bool = False) -> Inspection:
     with path.open("rb") as source:
         length = struct.unpack("<Q", source.read(8))[0]
         if length > 64 * 1024 * 1024 or length + 8 > path.stat().st_size:
@@ -59,7 +59,7 @@ def safetensors(path: Path, tensor_index: bool = False) -> Inspection:
     }
 
 
-def varint(source: BinaryIO) -> int:
+def _varint(source: BinaryIO) -> int:
     value = 0
     for shift in range(0, 70, 7):
         byte = source.read(1)
@@ -71,17 +71,17 @@ def varint(source: BinaryIO) -> int:
     raise ValueError("Invalid protobuf varint")
 
 
-def fields(source: BinaryIO, end: int) -> Iterator[tuple[int, int, int, int]]:
+def _fields(source: BinaryIO, end: int) -> Iterator[tuple[int, int, int, int]]:
     while source.tell() < end:
-        key = varint(source)
+        key = _varint(source)
         number, wire = key >> 3, key & 7
         if number == 0:
             raise ValueError("Invalid protobuf field")
         if wire == 0:
-            yield number, wire, varint(source), source.tell()
+            yield number, wire, _varint(source), source.tell()
             continue
         if wire == 2:
-            length = varint(source)
+            length = _varint(source)
         elif wire in (1, 5):
             length = 8 if wire == 1 else 4
         else:
@@ -93,54 +93,54 @@ def fields(source: BinaryIO, end: int) -> Iterator[tuple[int, int, int, int]]:
         source.seek(stop)
 
 
-def text(source: BinaryIO, size: int) -> str | dict[str, int]:
+def _text(source: BinaryIO, size: int) -> str | dict[str, int]:
     if size > JSON_LIMIT:
         return {"omitted_bytes": size}
     return source.read(size).decode("utf-8", errors="replace")
 
 
-def onnx_pair(source: BinaryIO, end: int) -> dict[str, object]:
+def _onnx_pair(source: BinaryIO, end: int) -> dict[str, object]:
     result: dict[str, object] = {}
-    for number, wire, size, _ in fields(source, end):
+    for number, wire, size, _ in _fields(source, end):
         if wire == 2 and number in (1, 2):
-            result[str(number)] = text(source, size)
+            result[str(number)] = _text(source, size)
         elif wire == 0 and number == 2:
             result[str(number)] = size
     return result
 
 
-def onnx_graph(source: BinaryIO, end: int) -> dict[str, Any]:
+def _onnx_graph(source: BinaryIO, end: int) -> dict[str, Any]:
     result: dict[str, Any] = {"nodes": 0, "initializers": 0, "inputs": [], "outputs": []}
-    for number, wire, size, stop in fields(source, end):
+    for number, wire, size, stop in _fields(source, end):
         if number in (1, 5):
             key = "nodes" if number == 1 else "initializers"
             result[key] += 1
         elif number == 2 and wire == 2:
-            result["name"] = text(source, size)
+            result["name"] = _text(source, size)
         elif number in (11, 12) and wire == 2:
-            entry = onnx_pair(source, stop)
+            entry = _onnx_pair(source, stop)
             result["inputs" if number == 11 else "outputs"].append({"name": entry.get("1")})
     return result
 
 
-def onnx(path: Path) -> Inspection:
+def _onnx(path: Path) -> Inspection:
     metadata: dict[str, Any] = {"metadata_props": {}, "opsets": []}
     scalar = {1: "ir_version", 5: "model_version"}
     strings = {2: "producer_name", 3: "producer_version", 4: "domain", 6: "doc_string"}
     with path.open("rb") as source:
-        for number, wire, value, stop in fields(source, path.stat().st_size):
+        for number, wire, value, stop in _fields(source, path.stat().st_size):
             if number in scalar and wire == 0:
                 metadata[scalar[number]] = value
             elif number in strings and wire == 2:
-                metadata[strings[number]] = text(source, value)
+                metadata[strings[number]] = _text(source, value)
             elif number == 7 and wire == 2:
-                metadata["graph"] = onnx_graph(source, stop)
+                metadata["graph"] = _onnx_graph(source, stop)
             elif number == 14 and wire == 2:
-                pair = onnx_pair(source, stop)
+                pair = _onnx_pair(source, stop)
                 if isinstance(pair.get("1"), str):
                     metadata["metadata_props"][pair["1"]] = pair.get("2")
             elif number == 8 and wire == 2:
-                metadata["opsets"].append(onnx_pair(source, stop))
+                metadata["opsets"].append(_onnx_pair(source, stop))
     return {
         "format": "onnx",
         "metadata": metadata,
@@ -155,9 +155,9 @@ def inspect(path: Path, *, full_arrays: bool = False, tensor_index: bool = False
         gguf = inspect_metadata(path, array_limit=None if full_arrays else 128, tensor_index=tensor_index)
         return Inspection(**gguf)
     if path.suffix.lower() == ".safetensors":
-        return safetensors(path, tensor_index)
+        return _safetensors(path, tensor_index)
     if path.suffix.lower() == ".onnx":
-        return onnx(path)
+        return _onnx(path)
     if magic in (b"lmgg", b"ggml"):
         with path.open("rb") as source:
             source.seek(4)

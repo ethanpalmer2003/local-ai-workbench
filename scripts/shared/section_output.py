@@ -16,7 +16,7 @@ SLOW_SECTION_SECONDS = 2.0
 MAX_SLOW_LISTED = 5
 
 
-def clean_line(stripped: str) -> bool:
+def _clean_line(stripped: str) -> bool:
     """Whether a section line only reports that nothing was found."""
     return (
         stripped.startswith(("[OK]", "[INFO]", "[SKIP]", "[SCOPE]", "==="))
@@ -51,7 +51,7 @@ def actionable_lines(output: str) -> list[str]:
         if stripped.startswith("[WARN] repeated pointer:"):
             repeated += 1
             continue
-        if not clean_line(stripped):
+        if not _clean_line(stripped):
             lines.append(line)
     if repeated:
         lines.append(f"[WARN] repeated pointers: {repeated}")
@@ -90,7 +90,7 @@ FINDING = re.compile(r"^(.*):(\d+): (.*)$")
 FINDING_COLUMNS = ("file", "line", "finding")
 
 
-def finding_rows(issues: Sequence[str]) -> list[list[str]]:
+def _finding_rows(issues: Sequence[str]) -> list[list[str]]:
     """Finding strings as table rows: `path:line: message` splits, anything else is the message cell."""
     rows: list[list[str]] = []
     for issue in issues:
@@ -102,7 +102,7 @@ def finding_rows(issues: Sequence[str]) -> list[list[str]]:
 def emit_findings(issues: Sequence[str]) -> None:
     """Print findings as one aligned table. Callers keep their own [FAIL]/[OK] summary line after it."""
     if issues:
-        print(render_table(finding_rows(issues), FINDING_COLUMNS))
+        print(render_table(_finding_rows(issues), FINDING_COLUMNS))
 
 
 def verdict_line(output: str) -> str:

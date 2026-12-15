@@ -16,9 +16,9 @@ from scripts.tests.shared.process_fixtures import running_process
 
 class StrataProfileTests(unittest.TestCase):
     def test_expression_grading_rejects_malformed_missing_and_extra_results(self):
-        self.assertTrue(screen.grade("```json\n" + json.dumps(screen.EXPECTED) + "\n```")["exact"])
+        self.assertTrue(screen._grade("```json\n" + json.dumps(screen.EXPECTED) + "\n```")["exact"])
         for value in ("explanation", "[]", json.dumps(screen.EXPECTED + [0])):
-            self.assertEqual(screen.grade(value)["passed"], 0)
+            self.assertEqual(screen._grade(value)["passed"], 0)
 
     def test_the_deadline_guard_only_stops_the_owned_process(self):
         process = running_process(pid=123)
@@ -48,7 +48,7 @@ class StrataProfileTests(unittest.TestCase):
         response.__exit__ = Mock(return_value=False)
         connection = StrataConnection(Path("unused"), {"model_name": "swift"}, 1, "test-key")
         with patch.object(benchmark_requests.requests, "post", return_value=response):
-            record = screen.request(connection, "prompt", 128, time.monotonic() + 60)
+            record = screen._request(connection, "prompt", 128, time.monotonic() + 60)
         self.assertEqual(record["content"], "ok")
         self.assertTrue(record["accounting"]["usage_complete"])
         self.assertEqual(record["accounting"]["total_tokens"], 11)

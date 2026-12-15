@@ -62,7 +62,7 @@ def outer(flag):
 
 class MetricTests(unittest.TestCase):
     def metrics(self) -> dict[str, Any]:
-        return codecharta.complexity_metrics(SOURCE, ast.parse(SOURCE), 3)
+        return codecharta._complexity_metrics(SOURCE, ast.parse(SOURCE), 3)
 
     def test_every_metric_the_parser_defines_is_present(self):
         self.assertEqual(
@@ -123,10 +123,10 @@ class MetricTests(unittest.TestCase):
 
     def test_local_max_counts_only_the_gates_nodes(self):
         """IfExp, the comprehension, Assert and With add nothing, and the nested def counts into its parent."""
-        self.assertEqual(codecharta.local_max_complexity(ast.parse(GATE_SOURCE)), 4)
+        self.assertEqual(codecharta._local_max_complexity(ast.parse(GATE_SOURCE)), 4)
 
     def test_local_complexity_follows_the_gate_after_a_change(self):
         """for, if and except in `counted`, then the if inside `outer`'s nested def."""
-        metrics = codecharta.complexity_metrics(GATE_SOURCE, ast.parse(GATE_SOURCE), 4)
+        metrics = codecharta._complexity_metrics(GATE_SOURCE, ast.parse(GATE_SOURCE), 4)
         self.assertEqual(metrics["logic_complexity"], 4)
         self.assertEqual(metrics["complexity"], 8)

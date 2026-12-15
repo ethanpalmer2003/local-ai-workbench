@@ -7,7 +7,7 @@ import regex
 from scripts.config import launcher_speech as speech_cfg
 
 
-def strip_emoji(text: str) -> str:
+def _strip_emoji(text: str) -> str:
     """Remove Unicode pictographs/sequences without deleting non-BMP language characters."""
 
     pattern = (
@@ -21,7 +21,7 @@ def strip_emoji(text: str) -> str:
     return regex.sub(pattern, " ", text)
 
 
-def filter_scripts(text: str, language: str | None) -> str:
+def _filter_scripts(text: str, language: str | None) -> str:
     """Speech-only script compatibility. Never claim language detection/transliteration."""
 
     code = (language or "").lower().replace("_", "-").split("-")[0]
@@ -48,8 +48,8 @@ def filter_scripts(text: str, language: str | None) -> str:
 
 def clean_text(text: str, *, language: str | None = None) -> str:
     """One generic owner: emoji, configured replacements/strips, then whitespace."""
-    text = strip_emoji(text)
-    text = filter_scripts(text, language)
+    text = _strip_emoji(text)
+    text = _filter_scripts(text, language)
     settings = speech_cfg.SHARED_TTS_TEXT_CLEANUP
     for pattern, replacement in settings.replace_patterns.items():
         text = re.sub(pattern, replacement, text)

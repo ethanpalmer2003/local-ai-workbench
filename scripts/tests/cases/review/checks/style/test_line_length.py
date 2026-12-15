@@ -37,14 +37,14 @@ class LineLengthTests(unittest.TestCase):
 
 class LimitsReportTests(unittest.TestCase):
     def test_the_page_names_every_rule_and_its_limit(self):
-        text = "\n".join(limits.report())
+        text = "\n".join(limits._report())
         for rule in ("line length", "annotations", "folders", "file length", "owned tokens", "duplicates"):
             self.assertIn(rule, text)
         self.assertIn(f"{line_length.LIMIT} characters", text)
 
     def test_the_borderline_list_matches_the_annotation_check(self):
-        expected = {str(item) for item in limits.borderline_annotations()}
-        reported = {line[2:] for line in limits.report() if line.startswith("- ") and " scores " in line}
+        expected = {str(item) for item in limits._borderline_annotations()}
+        reported = {line[2:] for line in limits._report() if line.startswith("- ") and " scores " in line}
         self.assertEqual(expected, reported)
 
 

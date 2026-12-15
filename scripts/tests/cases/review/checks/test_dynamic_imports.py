@@ -13,7 +13,7 @@ class DynamicImportTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "sample.py"
             path.write_text(source, encoding="utf-8")
-            return dynamic_imports.issues(path)
+            return dynamic_imports._issues(path)
 
     def test_a_module_loaded_by_name_is_reported_with_its_line(self):
         found = self.load("import importlib\nimportlib.import_module('scripts.tools.a')\n")

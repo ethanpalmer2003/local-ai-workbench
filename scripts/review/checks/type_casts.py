@@ -28,7 +28,7 @@ def _typing_names(tree: ast.AST) -> tuple[set[str], set[str]]:
     return casts, modules
 
 
-def type_casts(path: Path) -> list[tuple[str, int, str]]:
+def _type_casts(path: Path) -> list[tuple[str, int, str]]:
     """(path, line, source text) for every `typing.cast` call in one module."""
     found = []
     relative = display_path(path)
@@ -56,13 +56,15 @@ def type_casts(path: Path) -> list[tuple[str, int, str]]:
     return found
 
 
-def findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
+def _findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
     """Every `typing.cast` call outside the tests tree."""
-    return source_findings.scan(type_casts, paths)
+    return source_findings.scan(_type_casts, paths)
 
 
 def main(argv: list[str] | None = None) -> int:
-    return source_findings.report(argv, __doc__ or "", "call", "Type casts", "cast(s) outside the tests tree", findings)
+    return source_findings.report(
+        argv, __doc__ or "", "call", "Type casts", "cast(s) outside the tests tree", _findings
+    )
 
 
 if __name__ == "__main__":

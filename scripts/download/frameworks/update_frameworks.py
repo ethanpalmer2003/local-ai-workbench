@@ -24,7 +24,7 @@ def _tokens(text: str) -> set[str]:
     return {token for token in re.split(r"[^a-z0-9]+", text.lower()) if len(token) >= 3}
 
 
-def broken_tools(tools: list[cfg.ToolSpec]) -> set[str]:
+def _broken_tools(tools: list[cfg.ToolSpec]) -> set[str]:
     """Labels of active tools marked broken in the roster or parked wait-broken, still updated to check for a fix."""
     tokens: set[str] = set()
     for engine in inference_engines.engines():
@@ -36,8 +36,8 @@ def broken_tools(tools: list[cfg.ToolSpec]) -> set[str]:
     return {updater.tool_label(tool) for tool in tools if tokens & _tokens(tool.name)}
 
 
-def mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> None:
-    for label in broken_tools(tools):
+def _mark_broken(summary: updater.UpdateSummary, tools: list[cfg.ToolSpec]) -> None:
+    for label in _broken_tools(tools):
         summary.categories[label] = "broken"
 
 
@@ -90,7 +90,7 @@ def main() -> int:
         log_path.open("w", encoding="utf-8", buffering=1) as log,
     ):
         updater.check_tools(tools, Path(folder), summary, log)
-        mark_broken(summary, tools)
+        _mark_broken(summary, tools)
         summary.print()
         failed = bool(summary.failures)
         toolchain_rows: list[toolchains.Row] = []

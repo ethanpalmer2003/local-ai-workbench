@@ -24,7 +24,7 @@ class VocalEvent:
 
 
 @cache
-def events() -> tuple[VocalEvent, ...]:
+def _events() -> tuple[VocalEvent, ...]:
     """Every documented English event, in the order the vendor groups them."""
     payload = json.loads(EVENTS_PATH.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
@@ -38,7 +38,7 @@ def events() -> tuple[VocalEvent, ...]:
 @cache
 def tags() -> frozenset[str]:
     """Every accepted spelling, parenthesized exactly as a caller may send it."""
-    return frozenset(tag for event in events() for tag in event.tags)
+    return frozenset(tag for event in _events() for tag in event.tags)
 
 
 @cache
@@ -48,4 +48,4 @@ def tag_map() -> dict[str, str]:
     The first tag in an event is the vendor's own spelling, so every alternate form the model card shows
     resolves to it and the model always receives the documented tag.
     """
-    return {tag.lower(): event.tags[0] for event in events() for tag in event.tags}
+    return {tag.lower(): event.tags[0] for event in _events() for tag in event.tags}

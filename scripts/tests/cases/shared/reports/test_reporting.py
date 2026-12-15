@@ -14,12 +14,12 @@ class RangeFindings(unittest.TestCase):
     def test_only_out_of_range_values_are_findings(self):
         ranges = {"decode_tok_s[a]": (40.0, 300.0), "decode_tok_s[b]": (40.0, 300.0)}
         self.assertEqual(
-            reporting.range_findings({"decode_tok_s[a]": 5.0, "decode_tok_s[b]": 114.4}, ranges),
+            reporting._range_findings({"decode_tok_s[a]": 5.0, "decode_tok_s[b]": 114.4}, ranges),
             ["decode_tok_s[a]=5.0 outside expected [40.0, 300.0]"],
         )
 
     def test_a_missing_value_is_not_a_finding(self):
-        self.assertEqual(reporting.range_findings({}, {"decode_tok_s": (40.0, 300.0)}), [])
+        self.assertEqual(reporting._range_findings({}, {"decode_tok_s": (40.0, 300.0)}), [])
 
 
 class Reporting(unittest.TestCase):
@@ -102,7 +102,7 @@ class Reporting(unittest.TestCase):
             output = RunPaths(Path(folder))
             output.create()
             with (
-                patch.object(reporting.provenance, "workspace_state", return_value={"path": "workspace"}),
+                patch.object(reporting.provenance, "_workspace_state", return_value={"path": "workspace"}),
                 report_run(output, "fixture", "model-free") as report,
             ):
                 report.record_provenance(models=[], frameworks=[])
@@ -117,7 +117,7 @@ class Reporting(unittest.TestCase):
             output.create()
             with (
                 patch.object(reporting.provenance, "framework_state", return_value={"key": "llamacpp"}),
-                patch.object(reporting.provenance, "workspace_state", return_value={"path": "workspace"}),
+                patch.object(reporting.provenance, "_workspace_state", return_value={"path": "workspace"}),
                 report_run(output, "fixture", "model-free") as report,
             ):
                 reporting.record_inputs(report, frameworks=("llamacpp",), models={"chat": weight})

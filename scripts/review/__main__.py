@@ -370,6 +370,7 @@ def _early_sections(context: _GateContext) -> list[Section]:
         Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
         Section("single-owner tokens", "\n=== SINGLE-OWNER TOKENS ===", lambda: _owned_tokens_run(context)),
         Section("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
+        Section("visibility", "\n=== VISIBILITY ===", ai_workspace.visibility_main),
         Section("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
         Section("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
         Section("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),

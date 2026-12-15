@@ -70,39 +70,39 @@ class Workspace:
         shutil.rmtree(self.home, ignore_errors=True)
 
 
-def git(*args: str) -> subprocess.CompletedProcess[bytes]:
+def _git(*args: str) -> subprocess.CompletedProcess[bytes]:
     """Run git in the real checkout from one place."""
     return subprocess.run(["git", "-C", str(project_cfg.BASE_DIR), *args], capture_output=True, check=False)
 
 
-def repo_commit() -> str:
+def _repo_commit() -> str:
     """The commit the sandbox was copied from."""
-    result = git("rev-parse", "HEAD")
+    result = _git("rev-parse", "HEAD")
     if result.returncode != 0:
         raise RuntimeError(f"git rev-parse HEAD failed: {result.stderr.decode('utf-8', errors='replace')}")
     return result.stdout.decode("utf-8", errors="replace").strip()
 
 
-def repo_clean() -> bool:
+def _repo_clean() -> bool:
     """Whether the tracked tree and index match HEAD, so a snapshot names one state."""
-    result = git("status", "--porcelain")
+    result = _git("status", "--porcelain")
     if result.returncode != 0:
         raise RuntimeError(f"git status failed: {result.stderr.decode('utf-8', errors='replace')}")
     return not result.stdout.strip()
 
 
-def tracked_names() -> list[str]:
+def _tracked_names() -> list[str]:
     """Every tracked path, in git's order."""
-    result = git("ls-files", "-z")
+    result = _git("ls-files", "-z")
     if result.returncode != 0:
         raise RuntimeError(f"git ls-files failed: {result.stderr.decode('utf-8', errors='replace')}")
     return [name for name in result.stdout.decode("utf-8", errors="replace").split("\0") if name]
 
 
-def copy_tracked(root: Path, hidden_prefixes: tuple[str, ...] = (), hidden_files: frozenset[str] = frozenset()) -> int:
+def _copy_tracked(root: Path, hidden_prefixes: tuple[str, ...] = (), hidden_files: frozenset[str] = frozenset()) -> int:
     """Copy the tracked tree except the caller's hidden prefixes and files."""
     copied = 0
-    for name in tracked_names():
+    for name in _tracked_names():
         if name in hidden_files or any(name == prefix or name.startswith(prefix) for prefix in hidden_prefixes):
             continue
         source = project_cfg.BASE_DIR / name
@@ -130,14 +130,14 @@ def apply_edits(root: Path, edits: tuple[tuple[str, str, str], ...]) -> None:
         replace_once(root / path, old, new)
 
 
-def write_instructions(root: Path, header: str = EXERCISE_HEADER) -> None:
+def _write_instructions(root: Path, header: str = EXERCISE_HEADER) -> None:
     """Put the sandbox rules above the repository's own agent instructions."""
     path = root / "AGENTS.md"
     original = path.read_text(encoding="utf-8") if path.is_file() else ""
     path.write_text(header + original, encoding="utf-8", newline="\n")
 
 
-def python_environment(root: Path) -> dict[str, str]:
+def _python_environment(root: Path) -> dict[str, str]:
     """The model-free run environment: the copy's imports, no inherited Python home."""
     env = os.environ.copy()
     env["PYTHONPATH"] = str(root)
@@ -152,7 +152,7 @@ def run_command(root: Path, argv: list[str], timeout: float = 300) -> subprocess
     return subprocess.run(
         argv,
         cwd=root,
-        env=python_environment(root),
+        env=_python_environment(root),
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
@@ -203,17 +203,17 @@ def prepare_workspace(
     header: str = EXERCISE_HEADER,
 ) -> Workspace:
     """Copy, edit, probe, and refuse to hand over a leaking or non-failing copy."""
-    if require_clean and not repo_clean():
+    if require_clean and not _repo_clean():
         raise RuntimeError("The real checkout is dirty; commit or stash it before an exercise run.")
-    commit = repo_commit()
+    commit = _repo_commit()
     home = Path(tempfile.gettempdir()) / "opencode" / "exercise" / f"{name}-{uuid4().hex[:10]}"
     home.mkdir(parents=True)
     root = home / "workspace"
     root.mkdir()
     try:
-        copy_tracked(root, hidden_prefixes, hidden_files)
+        _copy_tracked(root, hidden_prefixes, hidden_files)
         edits(root)
-        write_instructions(root, header)
+        _write_instructions(root, header)
         result = run_python(root, probe)
         probe_log = result.stdout + result.stderr
         if result.returncode == 0:

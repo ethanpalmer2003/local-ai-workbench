@@ -14,7 +14,7 @@ LINK_EXTS = (".exe", ".dll", ".lib", ".a", ".so", ".dylib")
 OBJ_EXTS = (".obj", ".o")
 
 
-def ninja_commands(build_dir: Path) -> list[str]:
+def _ninja_commands(build_dir: Path) -> list[str]:
     ninja = shutil.which("ninja")
     if not ninja:
         raise RuntimeError("ninja not found in PATH")
@@ -24,8 +24,8 @@ def ninja_commands(build_dir: Path) -> list[str]:
     return [re.sub(r"^\[\d+/\d+\]\s*", "", line.strip()) for line in result.stdout.splitlines() if line.strip()]
 
 
-def command_kind(command: str) -> str | None:
-    output = command_output(command)
+def _command_kind(command: str) -> str | None:
+    output = _command_output(command)
 
     if not output:
         return None
@@ -44,7 +44,7 @@ def command_kind(command: str) -> str | None:
     return None
 
 
-def command_output(command: str) -> str | None:
+def _command_output(command: str) -> str | None:
     match = re.search(r'(?:^|\s)-o(?:\s+|=)(?:"([^"]+)"|(\S+))', command, re.I)
     if match:
         return match.group(1) or match.group(2)
@@ -86,7 +86,7 @@ def _output_kind(outputs: set[str]) -> str | None:
     return None
 
 
-def read_ninja_log(build_dir: Path) -> dict[str, list[tuple[str, float]]]:
+def _read_ninja_log(build_dir: Path) -> dict[str, list[tuple[str, float]]]:
     log_path = build_dir / ".ninja_log"
     if not log_path.exists():
         return {"compile": [], "link": []}
@@ -103,7 +103,7 @@ def read_ninja_log(build_dir: Path) -> dict[str, list[tuple[str, float]]]:
     return result
 
 
-def sccache_stats() -> dict[str, int] | None:
+def _sccache_stats() -> dict[str, int] | None:
     if not shutil.which("sccache"):
         return None
 
@@ -131,12 +131,12 @@ def sccache_stats() -> dict[str, int] | None:
     }
 
 
-def output_path(command: str) -> str | None:
-    output = command_output(command)
+def _output_path(command: str) -> str | None:
+    output = _command_output(command)
     return output.replace("\\", "/") if output else None
 
 
-def estimate_phase(commands: list[str], history: list[tuple[str, float]], jobs: int) -> tuple[float, int]:
+def _estimate_phase(commands: list[str], history: list[tuple[str, float]], jobs: int) -> tuple[float, int]:
     if not commands:
         return 0, 0
 
@@ -149,7 +149,7 @@ def estimate_phase(commands: list[str], history: list[tuple[str, float]], jobs: 
     durations: list[float] = []
 
     for command in commands:
-        output = output_path(command)
+        output = _output_path(command)
         samples = by_output.get(output or "", [])
 
         if samples:
@@ -183,14 +183,14 @@ def main() -> None:
     if not (build_dir / "build.ninja").exists():
         raise SystemExit(f"Missing {build_dir / 'build.ninja'}")
 
-    pending = ninja_commands(build_dir)
-    pending_compile = [x for x in pending if command_kind(x) == "compile"]
-    pending_link = [x for x in pending if command_kind(x) == "link"]
+    pending = _ninja_commands(build_dir)
+    pending_compile = [x for x in pending if _command_kind(x) == "compile"]
+    pending_link = [x for x in pending if _command_kind(x) == "link"]
     pending_archive = [x for x in pending if "llvm-ar.exe" in x.lower() or "llvm-lib.exe" in x.lower()]
     pending_other = [x for x in pending if x not in pending_compile + pending_link + pending_archive]
 
-    history = read_ninja_log(build_dir)
-    cache = sccache_stats()
+    history = _read_ninja_log(build_dir)
+    cache = _sccache_stats()
 
     print("=== BUILD ESTIMATE ===")
     print(f"[INFO] Pending compile : {len(pending_compile)}")
@@ -221,9 +221,9 @@ def main() -> None:
         else:
             print("[INFO] sccache        : no recorded compilations")
 
-    compile_time, _ = estimate_phase(pending_compile, history["compile"], args.jobs)
-    link_time, _ = estimate_phase(pending_link, history["link"], 1)
-    archive_time, _ = estimate_phase(pending_archive, history["link"], 1)
+    compile_time, _ = _estimate_phase(pending_compile, history["compile"], args.jobs)
+    link_time, _ = _estimate_phase(pending_link, history["link"], 1)
+    archive_time, _ = _estimate_phase(pending_archive, history["link"], 1)
 
     estimate = compile_time + link_time + archive_time
 

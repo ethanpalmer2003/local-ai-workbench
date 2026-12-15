@@ -23,22 +23,22 @@ HARNESSES: dict[str, tuple[str, list[str]]] = {
 }
 
 
-def policy_names() -> list[str]:
+def _policy_names() -> list[str]:
     return sorted(path.stem for path in POLICY_DIR.glob("*.js") if not path.stem.endswith(".test"))
 
 
-def covered(policy: str, adapters: list[str]) -> bool:
+def _covered(policy: str, adapters: list[str]) -> bool:
     """Whether one adapter bundle imports the policy module."""
     return any(f"policies/{policy}.js" in (HARNESS_DIR / adapter).read_text(encoding="utf-8") for adapter in adapters)
 
 
-def render() -> str:
+def _render() -> str:
     header = " | ".join(f"{name} ({status})" for name, (status, _) in HARNESSES.items())
     rows = [
         f"| {policy.replace('_', ' ')} | "
-        + " | ".join("yes" if covered(policy, adapters) else "no" for _, adapters in HARNESSES.values())
+        + " | ".join("yes" if _covered(policy, adapters) else "no" for _, adapters in HARNESSES.values())
         + " |"
-        for policy in policy_names()
+        for policy in _policy_names()
     ]
     lines = [
         "# Harness policy coverage",
@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate the harness-by-policy matrix.")
     parser.add_argument("--check", action="store_true", help="report whether the committed page is stale")
     args = parser.parse_args(argv)
-    return generated_page.publish(PAGE, render(), args.check, "python -m scripts.tools.reporting.harness_coverage")
+    return generated_page.publish(PAGE, _render(), args.check, "python -m scripts.tools.reporting.harness_coverage")
 
 
 if __name__ == "__main__":

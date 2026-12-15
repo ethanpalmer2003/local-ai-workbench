@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 
 
-def indexed_files(root: Path | None = None) -> frozenset[str]:
+def _indexed_files(root: Path | None = None) -> frozenset[str]:
     """Every path the commit would carry, staged additions included."""
     directory = root or project_cfg.BASE_DIR
     result = subprocess.run(
@@ -18,7 +18,7 @@ def indexed_files(root: Path | None = None) -> frozenset[str]:
     return frozenset(item for item in result.stdout.split("\0") if item)
 
 
-def imported_modules(tree: ast.AST) -> set[str]:
+def _imported_modules(tree: ast.AST) -> set[str]:
     """Absolute `scripts.*` modules this file names in an import statement."""
     modules: set[str] = set()
     for node in ast.walk(tree):
@@ -29,7 +29,7 @@ def imported_modules(tree: ast.AST) -> set[str]:
     return modules
 
 
-def resolves_module(module: str, indexed: frozenset[str]) -> bool:
+def _resolves_module(module: str, indexed: frozenset[str]) -> bool:
     """Whether the index carries this module as a file, a package, or a namespace package."""
     base = module.replace(".", "/")
     return (
@@ -39,7 +39,7 @@ def resolves_module(module: str, indexed: frozenset[str]) -> bool:
     )
 
 
-def ignored_indexed(root: Path | None = None) -> list[str]:
+def _ignored_indexed(root: Path | None = None) -> list[str]:
     """Indexed paths that also match an ignore rule: forced in, so a clone inherits generated state."""
     directory = root or project_cfg.BASE_DIR
     result = subprocess.run(
@@ -60,8 +60,8 @@ def index_issues(root: Path | None = None, paths: list[str] | None = None) -> li
     clone. A file forced in under an ignored path is app-written state every later run has to fight.
     """
     directory = root or project_cfg.BASE_DIR
-    indexed = indexed_files(directory)
-    issues = [f"{path}: indexed but matches an ignore rule; never force it in" for path in ignored_indexed(directory)]
+    indexed = _indexed_files(directory)
+    issues = [f"{path}: indexed but matches an ignore rule; never force it in" for path in _ignored_indexed(directory)]
     for path in sorted(indexed):
         if paths is not None and path not in paths:
             continue
@@ -73,7 +73,7 @@ def index_issues(root: Path | None = None, paths: list[str] | None = None) -> li
             continue
         issues.extend(
             f"{path}: imports {module}, which the index does not carry"
-            for module in sorted(imported_modules(tree))
-            if not resolves_module(module, indexed)
+            for module in sorted(_imported_modules(tree))
+            if not _resolves_module(module, indexed)
         )
     return issues

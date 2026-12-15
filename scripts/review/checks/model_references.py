@@ -20,7 +20,7 @@ LINK_ROOTS = ("launchers", "benchmarks", "tools")
 MODEL_FILE_URL = re.compile(r"https://huggingface\.co/[\w.\-]+/[\w.\-]+/(?:resolve|blob)/")
 
 
-def normalized(path: str | Path) -> str:
+def _normalized(path: str | Path) -> str:
     return str(Path(path).resolve()).casefold()
 
 
@@ -50,10 +50,10 @@ def _runtime_entry_issues(item: object, catalog: dict[str, Any], paths: dict[str
         return ["AudioCpp model entry must have string 'id' and 'path' fields"]
     registered = catalog.get(model_id)
     if registered is not None:
-        if normalized(model_path) != normalized(registered.path):
+        if _normalized(model_path) != _normalized(registered.path):
             return [f"AudioCpp model {model_id} path differs from catalog path {registered.path}"]
         return []
-    if normalized(model_path) not in paths:
+    if _normalized(model_path) not in paths:
         return [f"AudioCpp model {model_id} has no matching catalog model/path"]
     return []
 
@@ -86,7 +86,7 @@ def _proxy_issues(runtime_models: list[Any]) -> list[str]:
     ]
 
 
-def provenance_issues(models_in_catalog: dict[str, Any]) -> list[str]:
+def _provenance_issues(models_in_catalog: dict[str, Any]) -> list[str]:
     """An installed weight must be re-fetchable or byte-pinned: a source link, or a hash of the bytes.
 
     A local overlay entry may have no public link, but leaving both blank means a lost file cannot be
@@ -99,7 +99,7 @@ def provenance_issues(models_in_catalog: dict[str, Any]) -> list[str]:
     ]
 
 
-def link_issues() -> list[str]:
+def _link_issues() -> list[str]:
     """A model file link belongs to the catalog or the local overlay. Consumer code asks the catalog.
 
     Docs and evidence may quote a link, and the download package builds URLs from parsed ones, so only
@@ -119,12 +119,12 @@ def link_issues() -> list[str]:
     return issues
 
 
-def inspect() -> list[str]:
+def _inspect() -> list[str]:
     catalog = {model.label: model for model in models.MODELS}
-    paths = {normalized(model.path): model.label for model in models.MODELS}
+    paths = {_normalized(model.path): model.label for model in models.MODELS}
     issues = _catalog_issues(catalog)
-    issues.extend(provenance_issues(catalog))
-    issues.extend(link_issues())
+    issues.extend(_provenance_issues(catalog))
+    issues.extend(_link_issues())
     try:
         runtime = audiocpp_server.read()
     except (OSError, json.JSONDecodeError) as error:
@@ -138,7 +138,7 @@ def inspect() -> list[str]:
 
 
 def main() -> int:
-    issues = inspect()
+    issues = _inspect()
     if issues:
         emit_findings(issues)
         return 1

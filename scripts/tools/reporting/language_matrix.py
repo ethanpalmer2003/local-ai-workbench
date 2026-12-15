@@ -33,7 +33,7 @@ def _tiers(entry) -> str:
     return ", ".join(f"{tier} {len(codes)}" for tier, codes in tiers.items())
 
 
-def rows(catalog) -> list[dict[str, Any]]:
+def _rows(catalog) -> list[dict[str, Any]]:
     """One row per speech checkpoint, practice languages marked from its declared codes."""
     rendered = []
     for entry in catalog["models"]:
@@ -56,8 +56,8 @@ def rows(catalog) -> list[dict[str, Any]]:
     return rendered
 
 
-def render(catalog) -> str:
-    rendered = rows(catalog)
+def _render(catalog) -> str:
+    rendered = _rows(catalog)
     missing = [row["name"] for row in rendered if row["declared"] == "unknown"]
     lines = [
         "# Language matrix",
@@ -88,10 +88,10 @@ def render(catalog) -> str:
 def main(argv: list[str] | None = None) -> int:
     args = page_arguments(__doc__, argv)
     catalog = model_languages.read_catalog()
-    text = render(catalog)
+    text = _render(catalog)
     status = publish(OUTPUT, text, args.check, "scripts.tools.reporting.language_matrix")
     if status == 0 and not args.check:
-        print(f"[INFO] {len(rows(catalog))} speech checkpoints, {len(model_cfg.models_for('asr'))} ASR weights")
+        print(f"[INFO] {len(_rows(catalog))} speech checkpoints, {len(model_cfg.models_for('asr'))} ASR weights")
     return status
 
 

@@ -50,7 +50,7 @@ def _python_usages(path: Path, relative: str) -> list[Usage]:
     return found
 
 
-def usages(paths: list[Path] | None = None) -> list[Usage]:
+def _usages(paths: list[Path] | None = None) -> list[Usage]:
     """Every live guard call and its definition, sorted by file and line."""
     files = [path for path in maintained_files() if path.suffix == ".py"] if paths is None else paths
     found: list[Usage] = []
@@ -65,13 +65,13 @@ def usages(paths: list[Path] | None = None) -> list[Usage]:
     return sorted(found, key=lambda use: (use.file, use.line))
 
 
-def report() -> str:
+def _report() -> str:
     """The inventory as an aligned table, for the console or an answer."""
-    return render_table([[use.file, str(use.line), use.kind] for use in usages()], ["file", "line", "kind"])
+    return render_table([[use.file, str(use.line), use.kind] for use in _usages()], ["file", "line", "kind"])
 
 
 def main() -> int:
-    print(report())
+    print(_report())
     return 0
 
 

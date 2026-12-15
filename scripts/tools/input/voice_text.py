@@ -36,23 +36,23 @@ _ONES = [
 _TENS = ["_", "_", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
 
 
-def int_to_words(n):
+def _int_to_words(n):
     if n < 20:
         return _ONES[n]
     if n < 100:
         return _TENS[n // 10] + (f"-{_ONES[n % 10]}" if n % 10 else "")
     if n < 1000:
-        return f"{_ONES[n // 100]} hundred" + (f" {int_to_words(n % 100)}" if n % 100 else "")
+        return f"{_ONES[n // 100]} hundred" + (f" {_int_to_words(n % 100)}" if n % 100 else "")
     for size, name in ((10**6, "million"), (1000, "thousand")):
         if n >= size:
-            head = f"{int_to_words(n // size)} {name}"
-            return head + (f" {int_to_words(n % size)}" if n % size else "")
+            head = f"{_int_to_words(n // size)} {name}"
+            return head + (f" {_int_to_words(n % size)}" if n % size else "")
     return str(n)
 
 
-def spell_numbers(s):
+def _spell_numbers(s):
     """Spell plain integers (not 3.5, 1,000, 2B, 1st) so the text matches what is spoken."""
-    return re.sub(r"(?<![\w.,])\d{1,9}(?!\w|[.,]\d)", lambda m: int_to_words(int(m[0])), s)
+    return re.sub(r"(?<![\w.,])\d{1,9}(?!\w|[.,]\d)", lambda m: _int_to_words(int(m[0])), s)
 
 
 def clean_text(s):
@@ -65,7 +65,7 @@ def clean_text(s):
     s = re.sub(r"[*~#^|\\\U0001F300-\U0001FAFF\u2600-\u27BF]", " ", s)
     s = re.sub(r"[!?]{2,}", lambda m: "?" if "?" in m[0] else "!", s)
     s = re.sub(r"\.{4,}", "...", s)
-    s = spell_numbers(s)
+    s = _spell_numbers(s)
     s = re.sub(r"\s+([,.;:!?])", r"\1", s)
     return re.sub(r"\s+", " ", s).strip()
 

@@ -19,7 +19,7 @@ from pathlib import Path
 EXCLUDED = {".git", ".venv", "__pycache__", "node_modules", "output", "state"}
 
 
-def parse_moves(values: list[str]) -> dict[str, str]:
+def _parse_moves(values: list[str]) -> dict[str, str]:
     moves = {}
     for value in values:
         old, separator, new = value.partition("=")
@@ -35,7 +35,7 @@ def parse_moves(values: list[str]) -> dict[str, str]:
     return moves
 
 
-def remap(module: str, moves: dict[str, str]) -> str:
+def _remap(module: str, moves: dict[str, str]) -> str:
     for old in sorted(moves, key=len, reverse=True):
         if module == old or module.startswith(old + "."):
             return moves[old] + module[len(old) :]
@@ -52,18 +52,18 @@ def _from_statement(module: str, aliases: list[ast.alias]) -> str:
 
 def _rewrite_import(node: ast.Import | ast.ImportFrom, moves: dict[str, str]) -> str | None:
     if isinstance(node, ast.Import):
-        if all(remap(alias.name, moves) == alias.name for alias in node.names):
+        if all(_remap(alias.name, moves) == alias.name for alias in node.names):
             return None
         aliases = []
         for alias in node.names:
-            name = remap(alias.name, moves)
+            name = _remap(alias.name, moves)
             aliases.append(name + (f" as {alias.asname}" if alias.asname else ""))
         return "import " + ", ".join(aliases)
 
     if node.level or not node.module:
         return None
 
-    mapped_module = remap(node.module, moves)
+    mapped_module = _remap(node.module, moves)
     if mapped_module != node.module:
         return _from_statement(mapped_module, node.names)
 
@@ -74,7 +74,7 @@ def _rewrite_import(node: ast.Import | ast.ImportFrom, moves: dict[str, str]) ->
             groups[node.module].append(alias)
             continue
         full_name = f"{node.module}.{alias.name}"
-        mapped_name = remap(full_name, moves)
+        mapped_name = _remap(full_name, moves)
         if mapped_name == full_name:
             groups[node.module].append(alias)
         else:
@@ -145,7 +145,7 @@ def rewrite_source(source: str, path: Path, moves: dict[str, str]) -> tuple[str,
     return updated, len(edits) + replaced
 
 
-def rewrite_file(path: Path, moves: dict[str, str], *, dry_run: bool) -> bool:
+def _rewrite_file(path: Path, moves: dict[str, str], *, dry_run: bool) -> bool:
     with path.open("r", encoding="utf-8", newline="") as stream:
         source = stream.read()
     updated, _changes = rewrite_source(source, path, moves)
@@ -159,7 +159,7 @@ def rewrite_file(path: Path, moves: dict[str, str], *, dry_run: bool) -> bool:
     return True
 
 
-def python_files(root: Path):
+def _python_files(root: Path):
     for path in root.rglob("*.py"):
         if not any(part in EXCLUDED for part in path.parts):
             yield path
@@ -172,13 +172,13 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Report changed files without writing them")
     args = parser.parse_args()
     try:
-        moves = parse_moves(args.move)
+        moves = _parse_moves(args.move)
     except ValueError as error:
         parser.error(str(error))
     if not args.root.is_dir():
         parser.error(f"Source root does not exist: {args.root}")
 
-    changed = sum(rewrite_file(path, moves, dry_run=args.dry_run) for path in python_files(args.root))
+    changed = sum(_rewrite_file(path, moves, dry_run=args.dry_run) for path in _python_files(args.root))
     action = "would update" if args.dry_run else "updated"
     print(f"[OK] {action} {changed} Python files")
     return 0

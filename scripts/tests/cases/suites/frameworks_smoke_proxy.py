@@ -23,7 +23,7 @@ from scripts.launchers import proxy_util
 from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, audiocpp_proxy, tts_proxy, tts_text_processing
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.shared.http_server import request, server
+from scripts.shared.http_server import _server, request
 from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG, wav_fixture
 from scripts.tests.shared.paths import CasePaths
 
@@ -143,7 +143,7 @@ class ProxyHTTP(unittest.TestCase):
             def log_message(self, format: str, *args: object):
                 pass
 
-        upstream = self.stack.enter_context(server(Backend))
+        upstream = self.stack.enter_context(_server(Backend))
         folder = self.stack.enter_context(CasePaths(__file__).temporary_directory())
         self.image_dir = Path(folder) / "images"
         self.stack.enter_context(patch.object(speech_cfg, "SDCPP_OUTPUT_DIR", str(self.image_dir)))
@@ -152,13 +152,13 @@ class ProxyHTTP(unittest.TestCase):
             proxy_util.run_json_proxy(
                 base_cfg.SDCPP_SERVICE,
                 upstream,
-                transform=sdcpp_proxy._transform,
+                transform=sdcpp_proxy.transform,
                 on_response=sdcpp.save_generated_images,
             )
-        self.sd_url = self.stack.enter_context(server(serve.call_args.args[0]))
+        self.sd_url = self.stack.enter_context(_server(serve.call_args.args[0]))
         with patch.object(tts_proxy, "serve_proxy", autospec=True) as serve:
-            tts_proxy.run_tts_json_proxy(speech_cfg.AUDIOCPP_SERVICE, upstream, transform=audiocpp_proxy._transform)
-        self.audio_url = self.stack.enter_context(server(serve.call_args.args[0]))
+            tts_proxy.run_tts_json_proxy(speech_cfg.AUDIOCPP_SERVICE, upstream, transform=audiocpp_proxy.transform)
+        self.audio_url = self.stack.enter_context(_server(serve.call_args.args[0]))
 
     def test_image_generation_forwarding_and_saving(self):
         status, body, _ = request(
@@ -261,10 +261,10 @@ class ProxyHTTP(unittest.TestCase):
             def log_message(self, format: str, *args: object):
                 pass
 
-        with server(StreamingBackend) as upstream:
+        with _server(StreamingBackend) as upstream:
             with patch.object(tts_proxy, "serve_proxy") as serve:
-                tts_proxy.run_tts_json_proxy(speech_cfg.AUDIOCPP_SERVICE, upstream, transform=audiocpp_proxy._transform)
-            with server(serve.call_args.args[0]) as proxy:
+                tts_proxy.run_tts_json_proxy(speech_cfg.AUDIOCPP_SERVICE, upstream, transform=audiocpp_proxy.transform)
+            with _server(serve.call_args.args[0]) as proxy:
                 body = json.dumps({"input": "Hello", "stream": True}).encode()
                 try:
                     with requests.post(proxy + "/v1/audio/speech", data=body, timeout=2, stream=True) as response:
@@ -278,7 +278,7 @@ class ProxyHTTP(unittest.TestCase):
 
     def test_streaming_transform_sets_native_response_format(self):
         with patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", True):
-            result = audiocpp_proxy._transform({"input": "Hello"})
+            result = audiocpp_proxy.transform({"input": "Hello"})
         self.assertIsNotNone(result)
         assert result is not None
         payload = result
@@ -303,7 +303,7 @@ class ProxyHTTP(unittest.TestCase):
                     patch.object(tts_text_processing, "BREEZE_VOCAL_EVENTS", settings),
                     patch.object(tts_text_processing, "BREEZE_TONES", tones),
                 ):
-                    result = audiocpp_proxy._transform(
+                    result = audiocpp_proxy.transform(
                         {"input": "(giggle softly) Hello. (waves hello)", "stream": streaming}
                     )
                     assert result is not None
@@ -335,7 +335,7 @@ class ProxyHTTP(unittest.TestCase):
     def test_other_models_do_not_receive_breeze_text_rules(self):
         for streaming in (False, True):
             with self.subTest(streaming=streaming):
-                result = audiocpp_proxy._transform(
+                result = audiocpp_proxy.transform(
                     {
                         "input": '[Tone: happy] "Hello." (giggle softly)',
                         "model": speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value,
@@ -359,7 +359,7 @@ class ProxyHTTP(unittest.TestCase):
                 ("[Tone: sad] Goodbye.", {"instruction": "whisper", "guidance_scale": 2}, "whisper"),
                 ("Quiet now.", {}, "whisper"),
             ):
-                result = audiocpp_proxy._transform({"input": text, "options": options})
+                result = audiocpp_proxy.transform({"input": text, "options": options})
                 assert result is not None
                 payload = result
                 spoken = payload["input"]
@@ -443,7 +443,7 @@ class ProxyHTTP(unittest.TestCase):
             patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming", settings),
             patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", True),
         ):
-            result = audiocpp_proxy._transform({"input": "Hello", "options": {"stream_frames_per_event": 8}})
+            result = audiocpp_proxy.transform({"input": "Hello", "options": {"stream_frames_per_event": 8}})
         assert result is not None
         options = result["options"]
         assert isinstance(options, dict)
@@ -455,7 +455,7 @@ class ProxyHTTP(unittest.TestCase):
             patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", True),
             patch.object(tts_text_processing, "clean_text", return_value=("Hello", 0.0)),
         ):
-            result = audiocpp_proxy._transform({"input": "Hello", "stream": False, "response_format": "wav"})
+            result = audiocpp_proxy.transform({"input": "Hello", "stream": False, "response_format": "wav"})
         assert result is not None
         payload = result
         self.assertIs(payload["stream"], False)

@@ -1,9 +1,9 @@
-"""Report module functions whose public or private visibility disagrees with their callers.
+"""Check module functions whose public or private visibility disagrees with their callers.
 
 A top-level function with no production caller outside its own module needs no public name.
 A private function imported or reached through a module attribute from another production module
 needs a public name or a move to that caller's owner. Test references are evidence, not a reason for
-a public name. `main` and names listed in `__all__` stay public. This report changes nothing.
+a public name. `main` and names listed in `__all__` stay public. The check changes nothing.
 """
 
 import argparse
@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 from scripts.config import project_config as project_cfg
-from scripts.review.audit.inventory_code import maintained_python
 from scripts.review.core.reuse import MAX_REPORTED
+from scripts.shared import file_sets
 from scripts.shared.tables import render_table
 
 
@@ -50,6 +50,18 @@ class _Catalog(NamedTuple):
     functions: list[FunctionInfo]
     by_module: dict[str, set[str]]
     exports: dict[str, set[str]]
+
+
+class _Namespaces(NamedTuple):
+    attrs: dict[str, dict[str, str]]
+    reexports: dict[str, dict[str, tuple[str, str]]]
+
+
+class _Context(NamedTuple):
+    module_names: set[str]
+    functions: dict[str, set[str]]
+    module_attrs: dict[str, dict[str, str]]
+    module_reexports: dict[str, dict[str, tuple[str, str]]]
 
 
 def _relative(path: Path) -> str:
@@ -121,8 +133,25 @@ def _dotted(node: ast.AST, aliases: dict[str, str]) -> str | None:
     return None
 
 
-def _loaded_names(tree: ast.Module) -> set[str]:
-    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)}
+def _raw_dotted(node: ast.AST) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        base = _raw_dotted(node.value)
+        return f"{base}.{node.attr}" if base else None
+    return None
+
+
+def _dynamic_module(node: ast.AST, module_names: set[str]) -> str | None:
+    if not isinstance(node, ast.Call) or not node.args:
+        return None
+    argument = node.args[0]
+    if not (isinstance(argument, ast.Constant) and isinstance(argument.value, str) and argument.value in module_names):
+        return None
+    name = _raw_dotted(node.func)
+    if not name or name.rsplit(".", 1)[-1] not in {"_load", "import_module", "__import__"}:
+        return None
+    return argument.value
 
 
 def _add_imports(node: ast.Import, aliases: dict[str, str]) -> None:
@@ -132,12 +161,7 @@ def _add_imports(node: ast.Import, aliases: dict[str, str]) -> None:
 
 
 def _add_from_imports(
-    module: str,
-    names: list[ast.alias],
-    module_names: set[str],
-    functions: dict[str, set[str]],
-    used: set[str],
-    aliases: dict[str, str],
+    module: str, names: list[ast.alias], module_names: set[str], functions: dict[str, set[str]], aliases: dict[str, str]
 ) -> set[tuple[str, str]]:
     refs: set[tuple[str, str]] = set()
     for alias in names:
@@ -148,13 +172,21 @@ def _add_from_imports(
         candidate = f"{module}.{alias.name}" if module else alias.name
         if candidate in module_names:
             aliases[local] = candidate
-        elif local in used:
+        else:
             refs.add((module, alias.name))
     return refs
 
 
+def _add_dynamic_aliases(tree: ast.Module, module_names: set[str], aliases: dict[str, str]) -> None:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            module = _dynamic_module(node.value, module_names)
+            if module:
+                aliases[node.targets[0].id] = module
+
+
 def _import_bindings(
-    source: _Source, module_names: set[str], functions: dict[str, set[str]], used: set[str]
+    source: _Source, module_names: set[str], functions: dict[str, set[str]]
 ) -> tuple[dict[str, str], set[tuple[str, str]]]:
     aliases: dict[str, str] = {}
     refs: set[tuple[str, str]] = set()
@@ -162,28 +194,115 @@ def _import_bindings(
         if isinstance(node, ast.Import):
             _add_imports(node, aliases)
         elif isinstance(node, ast.ImportFrom) and (module := _from_module(source, node)) is not None:
-            refs.update(_add_from_imports(module, node.names, module_names, functions, used, aliases))
+            refs.update(_add_from_imports(module, node.names, module_names, functions, aliases))
+    _add_dynamic_aliases(source.tree, module_names, aliases)
     return aliases, refs
 
 
-def _attribute_refs(tree: ast.Module, aliases: dict[str, str], functions: dict[str, set[str]]) -> set[tuple[str, str]]:
+def _namespaces(sources: list[_Source], module_names: set[str]) -> _Namespaces:
+    attrs: dict[str, dict[str, str]] = {}
+    reexports: dict[str, dict[str, tuple[str, str]]] = {}
+    for source in sources:
+        source_attrs: dict[str, str] = {}
+        source_reexports: dict[str, tuple[str, str]] = {}
+        for node in source.tree.body:
+            if isinstance(node, ast.ImportFrom) and (module := _from_module(source, node)) is not None:
+                for alias in node.names:
+                    if alias.name == "*":
+                        continue
+                    local = alias.asname or alias.name
+                    candidate = f"{module}.{alias.name}" if module else alias.name
+                    if candidate in module_names:
+                        source_attrs[local] = candidate
+                    else:
+                        source_reexports[local] = (module, alias.name)
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    local = alias.asname or alias.name.split(".")[0]
+                    target = alias.name if alias.asname else alias.name.split(".")[0]
+                    if target in module_names:
+                        source_attrs[local] = target
+        attrs[source.module] = source_attrs
+        reexports[source.module] = source_reexports
+    return _Namespaces(attrs, reexports)
+
+
+def _resolve_surface(
+    value: str, module_names: set[str], module_attrs: dict[str, dict[str, str]]
+) -> tuple[str, str] | None:
+    parts = value.split(".")
+    for cut in range(len(parts), 0, -1):
+        prefix = ".".join(parts[:cut])
+        if prefix not in module_names:
+            continue
+        current = prefix
+        remaining = parts[cut:]
+        if not remaining:
+            return None
+        while len(remaining) > 1:
+            next_module = module_attrs.get(current, {}).get(remaining[0])
+            if next_module is None:
+                return None
+            current = next_module
+            remaining = remaining[1:]
+        return current, remaining[0]
+    return None
+
+
+def _resolve_reference(
+    surface: tuple[str, str], module_reexports: dict[str, dict[str, tuple[str, str]]]
+) -> tuple[str, str]:
+    module, name = surface
+    return module_reexports.get(module, {}).get(name, surface)
+
+
+def _escaped_modules(sources: list[_Source], module_names: set[str]) -> set[str]:
+    escaped: set[str] = set()
+    for source in sources:
+        aliases, _ = _import_bindings(source, module_names, {})
+        bases = {
+            id(node.value)
+            for node in ast.walk(source.tree)
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+        }
+        for node in ast.walk(source.tree):
+            if (
+                isinstance(node, ast.Name)
+                and isinstance(node.ctx, ast.Load)
+                and node.id in aliases
+                and id(node) not in bases
+            ):
+                escaped.add(aliases[node.id])
+    return escaped
+
+
+def _attribute_refs(tree: ast.Module, aliases: dict[str, str], context: _Context) -> set[tuple[str, str]]:
     refs: set[tuple[str, str]] = set()
     for node in ast.walk(tree):
         if not isinstance(node, ast.Attribute):
             continue
+        dynamic = _dynamic_module(node.value, context.module_names)
+        if dynamic:
+            target = _resolve_reference((dynamic, node.attr), context.module_reexports)
+            if target[1] in context.functions.get(target[0], set()):
+                refs.add(target)
+            continue
         dotted = _dotted(node, aliases)
         if not dotted or "." not in dotted:
             continue
-        module, _, name = dotted.rpartition(".")
-        if name in functions.get(module, set()):
-            refs.add((module, name))
+        surface = _resolve_surface(dotted, context.module_names, context.module_attrs)
+        if surface is None:
+            continue
+        target = _resolve_reference(surface, context.module_reexports)
+        if target[1] in context.functions.get(target[0], set()):
+            refs.add(target)
     return refs
 
 
-def _source_refs(source: _Source, module_names: set[str], functions: dict[str, set[str]]) -> set[tuple[str, str]]:
-    aliases, refs = _import_bindings(source, module_names, functions, _loaded_names(source.tree))
-    refs |= _attribute_refs(source.tree, aliases, functions)
-    return {ref for ref in refs if ref[1] in functions.get(ref[0], set())}
+def _source_refs(source: _Source, context: _Context) -> set[tuple[str, str]]:
+    aliases, refs = _import_bindings(source, context.module_names, context.functions)
+    refs |= _attribute_refs(source.tree, aliases, context)
+    return {ref for ref in refs if ref[1] in context.functions.get(ref[0], set())}
 
 
 def _production_functions(sources: list[_Source]) -> _Catalog:
@@ -202,12 +321,10 @@ def _production_functions(sources: list[_Source]) -> _Catalog:
     return _Catalog(functions, dict(by_module), exports)
 
 
-def _references(
-    sources: list[_Source], module_names: set[str], functions: dict[str, set[str]]
-) -> dict[tuple[str, str], set[str]]:
+def _references(sources: list[_Source], context: _Context) -> dict[tuple[str, str], set[str]]:
     found: dict[tuple[str, str], set[str]] = defaultdict(set)
     for source in sources:
-        for target in _source_refs(source, module_names, functions):
+        for target in _source_refs(source, context):
             if target[0] != source.module:
                 found[target].add(source.relative)
     return dict(found)
@@ -223,6 +340,7 @@ def _mismatches(
     exports: dict[str, set[str]],
     production_refs: dict[tuple[str, str], set[str]],
     test_refs: dict[tuple[str, str], set[str]],
+    escaped_modules: set[str],
 ) -> list[Mismatch]:
     rows: list[Mismatch] = []
     for info in functions:
@@ -231,7 +349,7 @@ def _mismatches(
             continue
         production = sorted(production_refs.get(key, set()))
         tests = sorted(test_refs.get(key, set()))
-        if info.public and not production:
+        if info.public and not production and info.module not in escaped_modules:
             evidence = "no external caller"
             if tests:
                 evidence += f", {len(tests)} test file(s)"
@@ -263,26 +381,33 @@ def _selected_paths(values: list[str], production_files: list[Path]) -> set[Path
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print visibility mismatches for production module functions. Never edits or fails on a candidate."""
+    """Check visibility mismatches for production module functions. Never edits."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "paths", nargs="*", help="files or folders to report (classification scans all production modules)"
+        "paths", nargs="*", help="files or folders to check (classification scans all production modules)"
     )
     args = parser.parse_args(argv)
-    production_files = list(maintained_python(project_cfg.SCRIPTS_DIR))
+    production_files = [
+        path
+        for path in file_sets.files_under(project_cfg.SCRIPTS_DIR, {".py"})
+        if path.relative_to(project_cfg.SCRIPTS_DIR).parts[0] != "tests"
+    ]
     try:
         selected = _selected_paths(args.paths, production_files)
     except FileNotFoundError as error:
-        print(f"[FAIL] Visibility audit: no such path: {error}")
+        print(f"[FAIL] Visibility: no such path: {error}")
         return 1
     production_sources = _parsed(production_files)
-    test_files = list(maintained_python(project_cfg.TESTS_DIR)) if project_cfg.TESTS_DIR.is_dir() else []
+    test_files = list(file_sets.files_under(project_cfg.TESTS_DIR, {".py"})) if project_cfg.TESTS_DIR.is_dir() else []
     test_sources = _parsed(test_files)
     module_names = {source.module for source in production_sources}
     functions, by_module, exports = _production_functions(production_sources)
-    production_refs = _references(production_sources, module_names, by_module)
-    test_refs = _references(test_sources, module_names, by_module)
-    rows = _mismatches(functions, exports, production_refs, test_refs)
+    namespaces = _namespaces(production_sources, module_names)
+    context = _Context(module_names, by_module, namespaces.attrs, namespaces.reexports)
+    escaped = _escaped_modules([*production_sources, *test_sources], module_names)
+    production_refs = _references(production_sources, context)
+    test_refs = _references(test_sources, context)
+    rows = _mismatches(functions, exports, production_refs, test_refs, escaped)
     if selected is not None:
         base = project_cfg.BASE_DIR.resolve()
         rows = [row for row in rows if (base / row.relative).resolve() in selected]
@@ -291,8 +416,8 @@ def main(argv: list[str] | None = None) -> int:
     tested_private = sum(1 for info in functions if not info.public and test_refs.get((info.module, info.name)))
     if not rows:
         print(
-            f"[OK] visibility audit: functions={len(functions)} public={public} private={private} "
-            f"test_referenced_private={tested_private} mismatches=0"
+            f"[OK] Visibility: mismatches=0 functions={len(functions)} public={public} private={private} "
+            f"test_referenced_private={tested_private}"
         )
         return 0
     make_private = sum(1 for row in rows if row.suggestion == "make private")
@@ -300,12 +425,12 @@ def main(argv: list[str] | None = None) -> int:
     table = [[row.relative, str(row.line), row.function, row.declared, row.suggestion, row.evidence] for row in rows]
     print(render_table(table[:MAX_REPORTED], ("file", "line", "function", "declared", "suggestion", "evidence")))
     if len(rows) > MAX_REPORTED:
-        print(f"[WARN] Visibility audit: {len(rows) - MAX_REPORTED} further mismatch(es); pass paths to narrow")
+        print(f"[WARN] Visibility: {len(rows) - MAX_REPORTED} further mismatch(es); pass paths to narrow")
     print(
-        f"[INFO] visibility functions: public={public} private={private} test_referenced_private={tested_private} "
-        f"make_private={make_private} make_public={make_public}"
+        f"[FAIL] Visibility: mismatches={len(rows)} make_private={make_private} make_public={make_public} "
+        f"public={public} private={private} test_referenced_private={tested_private}"
     )
-    return 0
+    return 1
 
 
 if __name__ == "__main__":

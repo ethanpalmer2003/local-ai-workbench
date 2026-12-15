@@ -12,7 +12,7 @@ from unittest.mock import patch
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe as probe
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
-from scripts.config.asr.file_profiles import binary
+from scripts.config.asr.file_profiles import _binary
 from scripts.download.frameworks import native_build
 from scripts.download.frameworks.llamacpp import rdna_build
 from scripts.review.audit import rocm_inventory
@@ -21,7 +21,7 @@ from scripts.tests.shared.model_free import fixture_processes
 
 class ConfigPathTests(unittest.TestCase):
     def test_a_placeholder_resolves_to_the_repository_root(self):
-        text = paths.resolve_text('{"path": "{AI_ROOT}/data"}')
+        text = paths._resolve_text('{"path": "{AI_ROOT}/data"}')
         self.assertEqual(text, f'{{"path": "{project_cfg.BASE_DIR.as_posix()}/data"}}')
 
     def test_a_json_object_loads_with_its_placeholder_resolved(self):
@@ -93,9 +93,9 @@ class PlatformDerivationTests(unittest.TestCase):
 
     def test_asr_binary_name_follows_the_suffix(self):
         with patch.object(project_cfg, "EXE_SUFFIX", ".exe"):
-            self.assertEqual(binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli.exe")
+            self.assertEqual(_binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli.exe")
         with patch.object(project_cfg, "EXE_SUFFIX", ""):
-            self.assertEqual(binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli")
+            self.assertEqual(_binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli")
 
     def _fresh_linux(self, script: str, *, spoof_platform: bool = True) -> subprocess.CompletedProcess[str]:
         """With the platform spoof, sys.platform is set before the first project.

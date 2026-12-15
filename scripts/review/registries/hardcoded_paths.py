@@ -139,7 +139,7 @@ def _chains(tree: ast.AST) -> list[tuple[ast.AST, list[str], int]]:
     return found
 
 
-def joined_path_literals(tree: ast.AST) -> list[tuple[str, int]]:
+def _joined_path_literals(tree: ast.AST) -> list[tuple[str, int]]:
     """Every `/`-joined chain of string literals, as a path and its line."""
     found: list[tuple[str, int]] = []
     for root, parts, line in _chains(tree):
@@ -165,7 +165,7 @@ def _literal_lines(relative: str, tree: ast.AST) -> list[Finding]:
     return found
 
 
-def segmented_joins(tree: ast.AST) -> list[tuple[str, int]]:
+def _segmented_joins(tree: ast.AST) -> list[tuple[str, int]]:
     """Outermost `/`-joined chains off a config root, as joined segments and line.
 
     A join is segmented when two or more literal segments hang off an uppercase config
@@ -184,7 +184,7 @@ def segmented_joins(tree: ast.AST) -> list[tuple[str, int]]:
 def _segmented_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Finding]:
     """Segmented joins off a config root, one finding per join."""
     found = []
-    for joined, line in segmented_joins(tree):
+    for joined, line in _segmented_joins(tree):
         if line in reported:
             continue
         found.append(
@@ -197,7 +197,7 @@ def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Find
     """Joined literals whose first segment is a config-owned tree, one finding per line."""
     found = []
     seen = set(reported)
-    for joined, line in joined_path_literals(tree):
+    for joined, line in _joined_path_literals(tree):
         if line in seen:
             continue
         segments = [part for part in re.split(r"[\\/]+", joined) if part]
@@ -207,7 +207,7 @@ def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Find
     return found
 
 
-def findings(paths: list[Path] | None = None) -> list[Finding]:
+def _findings(paths: list[Path] | None = None) -> list[Finding]:
     """Every hand-spelled config-owned or machine path outside its owner.
 
     a guard's own test spells the hostile path it proves is refused. That is the subject, not a copy
@@ -279,7 +279,7 @@ def _owned_lines(relative: str, text: str) -> tuple[list[Finding], set[int]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.parse_args(argv)
-    problems = findings()
+    problems = _findings()
     if problems:
         print(
             render_table(

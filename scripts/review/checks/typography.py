@@ -48,7 +48,7 @@ SUSPECT = BANNED | CONTROL
 SUSPECT_PATTERN = re.compile("|".join(re.escape(character) for character in SUSPECT))
 
 
-def scan_text(path: str, text: str) -> list[tuple[int, str]]:
+def _scan_text(path: str, text: str) -> list[tuple[int, str]]:
     """Line and kind for every substitute or control character this file would publish.
 
     The text splits on the line feed alone: `splitlines` also breaks on a vertical tab and a form
@@ -63,7 +63,7 @@ def scan_text(path: str, text: str) -> list[tuple[int, str]]:
 WORD_DASH = re.compile(r"(?<=[A-Za-z0-9]) - (?=[A-Za-z0-9])")
 
 
-def prose_dashes(path: str, text: str) -> list[tuple[int, str]]:
+def _prose_dashes(path: str, text: str) -> list[tuple[int, str]]:
     """Line and kind for every spaced dash between words inside a Python docstring or comment.
 
     A bullet in a docstring and the `# -` comment marker start with the dash, so they stay legal.
@@ -75,12 +75,12 @@ def prose_dashes(path: str, text: str) -> list[tuple[int, str]]:
     return [(number, "prose-dash") for number, line in prose.python_prose(text) if WORD_DASH.search(line)]
 
 
-def check(root: Path, paths: list[str]) -> int:
+def _check(root: Path, paths: list[str]) -> int:
     findings = []
     for path in paths:
         text = file_sets.read_text(root / path, errors="ignore")
-        findings.extend((path, number, kind) for number, kind in scan_text(path, text))
-        findings.extend((path, number, kind) for number, kind in prose_dashes(path, text))
+        findings.extend((path, number, kind) for number, kind in _scan_text(path, text))
+        findings.extend((path, number, kind) for number, kind in _prose_dashes(path, text))
     if findings:
         print(render_table([[path, str(number), kind] for path, number, kind in findings], ("file", "line", "kind")))
     print(f"[INFO] {len(findings)} unpublishable character(s); straight quotes, three dots and single spaces are fine")
@@ -89,7 +89,7 @@ def check(root: Path, paths: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Check every tracked text file, or the paths given."""
-    return text_files.run_text_check(argv, __doc__, check)
+    return text_files.run_text_check(argv, __doc__, _check)
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ class GgufInspection(TypedDict):
     limits: list[str]
 
 
-def _read_str(f: BinaryIO) -> str:
+def read_str(f: BinaryIO) -> str:
     (n,) = struct.unpack("<Q", f.read(8))
     if n > 64 * 1024 * 1024:
         raise ValueError("GGUF metadata string exceeds safety limit")
@@ -33,7 +33,7 @@ def _read_str(f: BinaryIO) -> str:
     return value.decode("utf-8", errors="replace")
 
 
-def _skip_value(f: BinaryIO, vtype: int) -> None:
+def skip_value(f: BinaryIO, vtype: int) -> None:
     if vtype in SCALAR_FMT:
         f.read(struct.calcsize(SCALAR_FMT[vtype]))
     elif vtype == TYPE_STRING:
@@ -45,7 +45,7 @@ def _skip_value(f: BinaryIO, vtype: int) -> None:
             f.seek(struct.calcsize(SCALAR_FMT[elem_type]) * count, 1)
         else:
             for _ in range(count):
-                _skip_value(f, elem_type)
+                skip_value(f, elem_type)
     else:
         raise ValueError(f"unknown gguf metadata type {vtype}")
 
@@ -59,15 +59,15 @@ def read_metadata(path: Path) -> dict[str, Any]:
         if version < 2:
             raise ValueError(f"gguf v{version} not supported")
         for _ in range(kv_count):
-            key = _read_str(f)
+            key = read_str(f)
             (vtype,) = struct.unpack("<I", f.read(4))
             if vtype in SCALAR_FMT:
                 (value,) = struct.unpack(SCALAR_FMT[vtype], f.read(struct.calcsize(SCALAR_FMT[vtype])))
                 meta[key] = value
             elif vtype == TYPE_STRING:
-                meta[key] = _read_str(f)
+                meta[key] = read_str(f)
             else:
-                _skip_value(f, vtype)
+                skip_value(f, vtype)
     return meta
 
 
@@ -75,7 +75,7 @@ def _value(f: BinaryIO, kind: int, array_limit: int | None):
     if kind in SCALAR_FMT:
         return struct.unpack(SCALAR_FMT[kind], f.read(struct.calcsize(SCALAR_FMT[kind])))[0]
     if kind == TYPE_STRING:
-        return _read_str(f)
+        return read_str(f)
     if kind != TYPE_ARRAY:
         raise ValueError(f"Unknown GGUF metadata type {kind}")
     element, count = struct.unpack("<IQ", f.read(12))
@@ -89,7 +89,7 @@ def _value(f: BinaryIO, kind: int, array_limit: int | None):
         f.seek(struct.calcsize(SCALAR_FMT[element]) * (count - retained), 1)
     else:
         for _ in range(count - retained):
-            _skip_value(f, element)
+            skip_value(f, element)
     return {"count": count, "element_type": element, "preview": values, "omitted": count - retained}
 
 
@@ -110,11 +110,11 @@ def inspect_metadata(
         if version not in (2, 3) or max(tensor_count, metadata_count) > 1000000:
             raise ValueError("Unsupported GGUF header/version")
         for _ in range(metadata_count):
-            key = _read_str(stream)
+            key = read_str(stream)
             kind = struct.unpack("<I", stream.read(4))[0]
             metadata[key] = _value(stream, kind, None if key in full_array_keys else array_limit)
         for _ in range(tensor_count):
-            name = _read_str(stream)
+            name = read_str(stream)
             dimensions = struct.unpack("<I", stream.read(4))[0]
             if not 1 <= dimensions <= 8:
                 raise ValueError("Invalid GGUF tensor rank")

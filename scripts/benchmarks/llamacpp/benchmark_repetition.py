@@ -44,7 +44,7 @@ class CaseResult:
     findings: tuple[str, ...]
 
 
-def repeated(items: list[str], minimum: int) -> list[tuple[str, int]]:
+def _repeated(items: list[str], minimum: int) -> list[tuple[str, int]]:
     counts: dict[str, int] = {}
     for item in items:
         key = item.strip().lower()
@@ -53,13 +53,13 @@ def repeated(items: list[str], minimum: int) -> list[tuple[str, int]]:
     return sorted(((key, count) for key, count in counts.items() if count >= minimum), key=lambda pair: -pair[1])
 
 
-def diagnose(text: str, repeats: int = 3) -> list[str]:
+def _diagnose(text: str, repeats: int = 3) -> list[str]:
     findings = []
     lines = [line for line in text.splitlines() if line.strip()]
-    for key, count in repeated(lines, repeats)[:3]:
+    for key, count in _repeated(lines, repeats)[:3]:
         findings.append(f"line x{count}: {key[:60]}")
     sentences = [part for part in SENTENCE_END.split(text) if part.strip()]
-    for key, count in repeated(sentences, repeats)[:3]:
+    for key, count in _repeated(sentences, repeats)[:3]:
         findings.append(f"sentence x{count}: {key[:60]}")
     match = WORD_RUN.search(text)
     if match:
@@ -70,7 +70,7 @@ def diagnose(text: str, repeats: int = 3) -> list[str]:
     return findings
 
 
-def complete(url: str, model: str, prompt: str, settings: dict[str, object], max_tokens: int) -> CaseResult:
+def _complete(url: str, model: str, prompt: str, settings: dict[str, object], max_tokens: int) -> CaseResult:
     body = json.dumps(
         {"model": model, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, **settings}
     ).encode()
@@ -85,7 +85,7 @@ def complete(url: str, model: str, prompt: str, settings: dict[str, object], max
     message = choice["message"]
     content = message.get("content") or ""
     thinking = message.get("reasoning_content") or ""
-    findings = diagnose(content + "\n" + thinking)
+    findings = _diagnose(content + "\n" + thinking)
     if not content and choice["finish_reason"] == "length":
         findings.append("unresolved thinking: budget spent before any answer")
     label = ",".join(f"{key}={value}" for key, value in sorted(settings.items()))
@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in args.prompts:
         for settings in matrix:
             try:
-                result = complete(args.url, args.model, PROMPTS[name], settings, args.max_tokens)
+                result = _complete(args.url, args.model, PROMPTS[name], settings, args.max_tokens)
                 summary = "; ".join(result.findings) or "clean"
                 rows.append([name, result.settings, result.finish, str(result.content_tokens), summary])
             except Exception as error:

@@ -121,7 +121,7 @@ class ResidencyCoordinator:
             self.condition.notify_all()
 
 
-def ensure_native_catalog() -> Path:
+def _ensure_native_catalog() -> Path:
     """Expose the existing sd.cpp folder through its required checkpoint category."""
     root = project_cfg.HF_MODELS_DIR.resolve()
     model = Path(base_cfg.SDCPP_MODELS[base_cfg.SDCPP_SERVICE.model]).resolve()
@@ -185,7 +185,7 @@ class NativeModelSessions:
 
     def start(self) -> None:
         """a failure after the first launch must not leave that process holding its port and VRAM."""
-        root = ensure_native_catalog()
+        root = _ensure_native_catalog()
         self.model_root = root
         try:
             self._start_servers(root)
@@ -378,7 +378,7 @@ class ImageSessionPipeline:
                 time.sleep(0.1)
             with self.coordinator.lease("conversation"):
                 pass
-            audiocpp_proxy._trigger_audiocpp_preload()
+            audiocpp_proxy.trigger_audiocpp_preload()
         except BaseException:
             self.close()
             raise
@@ -405,7 +405,7 @@ class ImageSessionPipeline:
             lambda: run_tts_json_proxy(
                 speech_cfg.AUDIOCPP_SERVICE,
                 self.native.audio_url,
-                transform=audiocpp_proxy._transform,
+                transform=audiocpp_proxy.transform,
                 tag="audiocpp-proxy",
                 request_scope=self.scope("audio"),
                 on_server=self.servers.append,
@@ -415,7 +415,7 @@ class ImageSessionPipeline:
             lambda: run_json_proxy(
                 base_cfg.SDCPP_SERVICE,
                 self.native.image_url,
-                transform=sdcpp_proxy._transform,
+                transform=sdcpp_proxy.transform,
                 on_response=sdcpp.save_generated_images,
                 tag="sdcpp-proxy",
                 transform_paths=sdcpp_proxy.TRANSFORM_PATHS,

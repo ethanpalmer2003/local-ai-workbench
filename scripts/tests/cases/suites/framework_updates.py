@@ -360,7 +360,7 @@ class FrameworkUpdates(unittest.TestCase):
         hrx = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/additions/hrx/hrx-system")
         summary = updater.UpdateSummary()
         summary.record(hrx, "current")
-        for label in update_frameworks.broken_tools([hrx]):
+        for label in update_frameworks._broken_tools([hrx]):
             summary.categories[label] = "broken"
         with contextlib.redirect_stdout(io.StringIO()) as output:
             summary.print()

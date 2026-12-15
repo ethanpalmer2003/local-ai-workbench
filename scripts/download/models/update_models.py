@@ -90,7 +90,7 @@ def _upgrade(api: updates.Hub, model: ModelDownload) -> Action | None:
     return Action("upgrade", model, _entry(model, filename, newer_repo))
 
 
-def plan(api: updates.Hub, models: list[ModelDownload]) -> list[Action]:
+def _plan(api: updates.Hub, models: list[ModelDownload]) -> list[Action]:
     """Upgrades for versioned families with a newer release, and refreshes for size drift."""
     actions: list[Action] = []
     for model in models:
@@ -167,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     models = [model for model in MODELS if model.in_use and model.url]
     if args.only:
         models = [model for model in models if model.label in set(args.only)]
-    actions = plan(api, models)
+    actions = _plan(api, models)
     if not actions:
         print("[OK] Nothing to update: no newer releases and no size drift.")
         return 0

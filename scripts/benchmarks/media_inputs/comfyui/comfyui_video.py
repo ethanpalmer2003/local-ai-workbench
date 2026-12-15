@@ -56,7 +56,7 @@ BENCHMARK_PORT = 8190
 CLIP_TIMEOUT_SECONDS = 900
 
 
-def tile_cases(group: str) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
+def _tile_cases(group: str) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
     cases = []
     if group in {"all", "spatial"}:
         for resolution in (480, 640):
@@ -103,7 +103,7 @@ def tile_cases(group: str) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
 WRAPPER = project_cfg.BAT_DIR / "browser/comfyui/launch_comfyui.bat"
 
 
-def launch_options() -> tuple[list[str], dict[str, str]]:
+def _launch_options() -> tuple[list[str], dict[str, str]]:
     wrapper = WRAPPER
     settings = dict(re.findall(r'(?m)^[ \t]*set "([A-Z_0-9]+)=([^"\r\n]*)"', wrapper.read_text(encoding="utf-8")))
     flags = ["--disable-partner-nodes", "--disable-pinned-memory", "--enable-manager", "--enable-manager-legacy-ui"]
@@ -146,8 +146,8 @@ def launch_options() -> tuple[list[str], dict[str, str]]:
     return flags, env
 
 
-def validation_options(case: str) -> tuple[list[str], dict[str, str]]:
-    flags, env = launch_options()
+def _validation_options(case: str) -> tuple[list[str], dict[str, str]]:
+    flags, env = _launch_options()
     controlled = {
         "--disable-triton-backend",
         "--enable-triton-backend",
@@ -175,9 +175,9 @@ def validation_options(case: str) -> tuple[list[str], dict[str, str]]:
     return flags, env
 
 
-def isolated_launch_options(case: str) -> tuple[list[str], dict[str, str]]:
+def _isolated_launch_options(case: str) -> tuple[list[str], dict[str, str]]:
     """the wrapper disables pinned memory unconditionally. This case is the only way to compare it."""
-    flags, env = validation_options("smart-memory-off-0111")
+    flags, env = _validation_options("smart-memory-off-0111")
     if case == "smart-on":
         flags.remove("--disable-smart-memory")
     elif case == "autotune-off":
@@ -194,7 +194,7 @@ def isolated_launch_options(case: str) -> tuple[list[str], dict[str, str]]:
     return flags, env
 
 
-def check_ports(port: int) -> None:
+def _check_ports(port: int) -> None:
     for candidate in {base_cfg.COMFYUI_PORT, port}:
         with socket.socket() as connection:
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
@@ -316,7 +316,7 @@ async def _fetch_history(session: aiohttp.ClientSession, base: str, prompt_id: s
         return await response.json()
 
 
-async def generate(
+async def _generate(
     session: aiohttp.ClientSession,
     base: str,
     graph: dict[str, Any],
@@ -413,7 +413,7 @@ def _workload_cases(args: argparse.Namespace, paths: RunPaths) -> tuple[tuple[st
     temporal_tile, temporal_overlap = args.temporal_tile or (None, None)
     video_vae, vae_decode = _vae_settings(args.vae)
     cases = (
-        tile_cases(tile_group)
+        _tile_cases(tile_group)
         if tile_group
         else (
             (
@@ -479,13 +479,13 @@ def _launch_plan(
     saved: dict[str, Any],
 ) -> LaunchPlan:
     if args.study in LAUNCH_CASES:
-        flags, overrides = isolated_launch_options(args.study)
+        flags, overrides = _isolated_launch_options(args.study)
     elif args.study in TILE_STUDIES:
-        flags, overrides = validation_options("smart-memory-off-0111")
+        flags, overrides = _validation_options("smart-memory-off-0111")
     elif args.study == "validation":
-        flags, overrides = validation_options(arm)
+        flags, overrides = _validation_options(arm)
     else:
-        flags, overrides = launch_options()
+        flags, overrides = _launch_options()
     command = _server_command(args, python, paths, flags)
     settings = replace(
         case_settings,
@@ -577,7 +577,7 @@ async def _generate_clips(
         try:
             with monitor:
                 with workflow_timing() as timing:
-                    result = await generate(session, base, graph, paths, clip_label, CLIP_TIMEOUT_SECONDS, monitor)
+                    result = await _generate(session, base, graph, paths, clip_label, CLIP_TIMEOUT_SECONDS, monitor)
                 result.update(timing)
                 if repeat == 0:
                     result["model_load_and_first_workflow_seconds"] = timing["workflow_seconds"]
@@ -617,7 +617,7 @@ async def _run_configuration(
     if args.dry_run:
         overall.update(args.repeat)
         return
-    check_ports(args.port)
+    _check_ports(args.port)
     env = _server_env(python, comfy, overrides)
     with (paths.logs / f"{label}-server.log").open("wb") as server_log:
         _rocm_sdk_env(comfy, python, env, server_log)
@@ -630,10 +630,10 @@ async def _run_configuration(
                 )
         finally:
             _stop_process(process)
-            check_ports(args.port)
+            _check_ports(args.port)
 
 
-async def benchmark(args: argparse.Namespace, paths: RunPaths, results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+async def _benchmark(args: argparse.Namespace, paths: RunPaths, results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     from tqdm import tqdm
 
     comfy = project_cfg.COMFYUI_ROCM_DIR
@@ -752,7 +752,7 @@ def main() -> None:
         paths, "ComfyUI LTX 2.5 video benchmark", "probes", settings={**vars(args), "workflow": str(args.workflow)}
     ) as report:
         print(f"[OUTPUT] {paths.root}", flush=True)
-        asyncio.run(benchmark(args, paths, report.results))
+        asyncio.run(_benchmark(args, paths, report.results))
         if args.dry_run:
             report.status = "dry-run"
 

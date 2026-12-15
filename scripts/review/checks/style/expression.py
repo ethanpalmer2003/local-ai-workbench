@@ -32,14 +32,14 @@ CONDITIONS = ast.If | ast.While | ast.IfExp
 OPAQUE = ast.Call | ast.Lambda | ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
 
 
-def nesting(node: ast.expr, depth: int = 0) -> int:
+def _nesting(node: ast.expr, depth: int = 0) -> int:
     """How deeply boolean, comparison and negation operators nest inside one condition."""
     deepest = depth
     for child in ast.iter_child_nodes(node):
         if not isinstance(child, ast.expr) or isinstance(child, OPAQUE):
             continue
         inner = depth + 1 if isinstance(child, (ast.BoolOp, ast.Compare, ast.UnaryOp)) else depth
-        deepest = max(deepest, nesting(child, inner))
+        deepest = max(deepest, _nesting(child, inner))
     return deepest
 
 
@@ -48,7 +48,7 @@ def _relative(path) -> str:
     return REVIEW.relative(path)
 
 
-def overlong_conditions(path) -> list[tuple[str, int, int, str]]:
+def _overlong_conditions(path) -> list[tuple[str, int, int, str]]:
     """(path, line, depth, source) for every if/while/ternary whose condition nests too deeply."""
     found: list[tuple[str, int, int, str]] = []
     relative = _relative(path)
@@ -59,7 +59,7 @@ def overlong_conditions(path) -> list[tuple[str, int, int, str]]:
     for node in ast.walk(tree):
         if not isinstance(node, CONDITIONS) or node.test is None:
             continue
-        depth = nesting(node.test)
+        depth = _nesting(node.test)
         if depth >= MAX_DEPTH:
             found.append((relative, getattr(node, "lineno", 0), depth, ast.unparse(node.test)))
     return found
@@ -81,7 +81,7 @@ def _line_node_counts(tree: ast.Module) -> Counter[int]:
     return counts
 
 
-def dense_lines(path) -> list[tuple[str, int, int]]:
+def _dense_lines(path) -> list[tuple[str, int, int]]:
     """(path, line, node count) for every line over the node limit outside f-strings."""
     relative = _relative(path)
     try:
@@ -96,8 +96,8 @@ def dense_lines(path) -> list[tuple[str, int, int]]:
 def main(paths: list[str] | None = None) -> int:
     """Report every condition above the nesting limit and every line above the node limit."""
     targets = check_targets(paths, (".py",)) if paths else check_targets(None, (".py",))
-    findings = [item for path in targets for item in overlong_conditions(path)]
-    dense = [item for path in targets for item in dense_lines(path)]
+    findings = [item for path in targets for item in _overlong_conditions(path)]
+    dense = [item for path in targets for item in _dense_lines(path)]
     if findings:
         print(
             render_table(

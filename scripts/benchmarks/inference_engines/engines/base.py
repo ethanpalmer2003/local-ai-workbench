@@ -62,9 +62,9 @@ def _result(engine: str, spec: RunSpec, status: str, reason: str) -> EngineResul
     )
 
 
-def skipped(engine: str, spec: RunSpec, reason: str) -> EngineResult:
+def _skipped(engine: str, spec: RunSpec, reason: str) -> EngineResult:
     return _result(engine, spec, "skipped", reason)
 
 
-def failed(engine: str, spec: RunSpec, error: Exception) -> EngineResult:
+def _failed(engine: str, spec: RunSpec, error: Exception) -> EngineResult:
     return _result(engine, spec, "failed", str(error))

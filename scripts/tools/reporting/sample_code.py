@@ -13,7 +13,7 @@ from scripts.config import project_config as project_cfg
 from scripts.shared.io.paths import display_path
 
 
-def definition(path: Path, name: str) -> str:
+def _definition(path: Path, name: str) -> str:
     """One top-level definition's own source, with the comment lines directly above it."""
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -36,7 +36,7 @@ def _defines(node: ast.stmt, name: str) -> bool:
     return False
 
 
-def build(module: Path, includes: list[tuple[Path, str]], title: str = "") -> str:
+def _build(module: Path, includes: list[tuple[Path, str]], title: str = "") -> str:
     """The whole sample: an optional title line, the module, then one comment and block per owner.
 
     a comment, so the sample stays valid Python even with a title for an attachment above it
@@ -44,7 +44,7 @@ def build(module: Path, includes: list[tuple[Path, str]], title: str = "") -> st
     text = module.read_text(encoding="utf-8")
     grouped: dict[Path, list[tuple[str, str]]] = {}
     for path, name in includes:
-        grouped.setdefault(path, []).append((name, definition(path, name)))
+        grouped.setdefault(path, []).append((name, _definition(path, name)))
     blocks = [text.rstrip("\n")]
     for path, entries in grouped.items():
         names = ", ".join(name for name, _source in entries)
@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         if not name:
             raise SystemExit(f"--include wants FILE:NAME, not {item}")
         includes.append((project_cfg.BASE_DIR / path, name))
-    sample = build(project_cfg.BASE_DIR / args.module, includes, args.title)
+    sample = _build(project_cfg.BASE_DIR / args.module, includes, args.title)
     target = project_cfg.BASE_DIR / args.out
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(sample, encoding="utf-8", newline="\n")

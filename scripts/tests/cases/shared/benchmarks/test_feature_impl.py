@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.benchmarks.exercise.runner import parse_junit
+from scripts.benchmarks.exercise.runner import _parse_junit
 from scripts.benchmarks.feature_impl.cases import CASES
-from scripts.benchmarks.feature_impl.sandbox import apply_removal
+from scripts.benchmarks.feature_impl.sandbox import _apply_removal
 from scripts.config import project_config as project_cfg
 
 
@@ -24,7 +24,7 @@ class FeatureRemovalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             case = self._root_with_case_files(root)
-            apply_removal(root, case, "code-only")
+            _apply_removal(root, case, "code-only")
             code = (root / case.code_path).read_text(encoding="utf-8")
             tests = (root / case.test_path).read_text(encoding="utf-8")
             self.assertNotIn("def speech_rate", code)
@@ -35,7 +35,7 @@ class FeatureRemovalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             case = self._root_with_case_files(root)
-            apply_removal(root, case, "tests-removed")
+            _apply_removal(root, case, "tests-removed")
             self.assertNotIn("def speech_rate", (root / case.code_path).read_text(encoding="utf-8"))
             self.assertNotIn(case.test_old, (root / case.test_path).read_text(encoding="utf-8"))
 
@@ -44,7 +44,7 @@ class FeatureRemovalTests(unittest.TestCase):
             root = Path(folder)
             case = self._root_with_case_files(root)
             with self.assertRaises(ValueError):
-                apply_removal(root, case, "everything")
+                _apply_removal(root, case, "everything")
             self.assertIn("def speech_rate", (root / case.code_path).read_text(encoding="utf-8"))
 
     def test_the_case_blocks_occur_once_in_the_real_files(self):
@@ -62,7 +62,7 @@ class FeatureRemovalTests(unittest.TestCase):
                 "<testcase /><testcase /><testcase /><testcase /><testcase /></testsuite></testsuites>",
                 encoding="utf-8",
             )
-            self.assertEqual(parse_junit(path), {"run": 5, "passed": 2, "failed": 1, "errors": 1, "skipped": 1})
+            self.assertEqual(_parse_junit(path), {"run": 5, "passed": 2, "failed": 1, "errors": 1, "skipped": 1})
 
 
 if __name__ == "__main__":

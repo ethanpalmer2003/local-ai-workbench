@@ -30,7 +30,7 @@ from scripts.shared.execution_context import ExecutionContext
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
 
 
-def start_tts_proxy() -> subprocess.Popen[Any] | None:
+def _start_tts_proxy() -> subprocess.Popen[Any] | None:
     """The one TTS service: reuse a healthy proxy, otherwise start it."""
     port = speech_cfg.AUDIOCPP_SERVICE.port
     return native.start_server(
@@ -115,7 +115,7 @@ class PracticeRuntime:
             "audio": self.audio_service(shared),
             "asr": Service(lambda: selector.backend(engine).start()),
             "llm": Service(lambda: self.start_chat(self.controls.llm)),
-            "tts": Service(start_tts_proxy),
+            "tts": Service(_start_tts_proxy),
         }
         groups = {"asr": "audio" if shared else "asr", "tts": "tts", "llm": "asr" if gemma else "llm"}
         models = {"asr": selector.model(engine).name, "tts": self.controls.tts, "llm": self.llm_path().name}

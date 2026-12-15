@@ -38,11 +38,11 @@ def _has_marker(directory: Path) -> bool:
     return any((directory / marker).is_file() or (directory / "bin" / marker).is_file() for marker in MARKERS)
 
 
-def is_rocm(root: Path) -> bool:
+def _is_rocm(root: Path) -> bool:
     return root.is_dir() and _has_marker(root)
 
 
-def kind_of(root: Path) -> str:
+def _kind_of(root: Path) -> str:
     if (root / "bin" / project_cfg.exe_name("clang++")).is_file() or (
         root / "lib" / "llvm" / "bin" / project_cfg.exe_name("clang++")
     ).is_file():
@@ -65,7 +65,7 @@ def _marker_version(text: str) -> str:
     return next((line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")), "")
 
 
-def version_of(root: Path) -> str:
+def _version_of(root: Path) -> str:
     for relative in VERSION_FILES:
         marker = root / relative
         if marker.is_file():
@@ -108,7 +108,7 @@ def _on_path(root: Path) -> bool:
     return str(root).lower() in entries or str(root / "bin").lower() in entries
 
 
-def references() -> dict[Path, str]:
+def _references() -> dict[Path, str]:
     """Project paths that load from a ROCm install, with the component that uses them."""
     return {
         project_cfg.ROCM_SDK_BIN_DIR.parent: "sd.cpp and AudioCpp rocm-release",
@@ -131,7 +131,7 @@ def _users(root: Path, known: dict[Path, str]) -> str:
     return ", ".join(dict.fromkeys(labels))
 
 
-def candidate_roots() -> list[Path]:
+def _candidate_roots() -> list[Path]:
     candidates: list[Path] = []
     for container in (
         AMD_ROOT,
@@ -146,10 +146,10 @@ def candidate_roots() -> list[Path]:
             rocm = folder / "rocm"
             if not rocm.is_dir():
                 continue
-            if is_rocm(rocm):
+            if _is_rocm(rocm):
                 candidates.append(rocm)
             else:
-                candidates.extend(sorted(item for item in rocm.iterdir() if item.is_dir() and is_rocm(item)))
+                candidates.extend(sorted(item for item in rocm.iterdir() if item.is_dir() and _is_rocm(item)))
     seen: set[str] = set()
     unique = []
     for root in candidates:
@@ -160,18 +160,18 @@ def candidate_roots() -> list[Path]:
     return unique
 
 
-def inventory(roots: list[Path], known: dict[Path, str] | None = None, sizes: bool = True) -> list[Install]:
-    known = references() if known is None else known
+def _inventory(roots: list[Path], known: dict[Path, str] | None = None, sizes: bool = True) -> list[Install]:
+    known = _references() if known is None else known
     found: list[Install] = []
     for root in roots:
-        if not is_rocm(root):
+        if not _is_rocm(root):
             continue
         total, files = _size(root) if sizes else (0, 0)
         found.append(
             Install(
                 root=str(root),
-                kind=kind_of(root),
-                version=version_of(root),
+                kind=_kind_of(root),
+                version=_version_of(root),
                 size=human_size(total) if sizes else "-",
                 size_bytes=total,
                 files=files,
@@ -221,7 +221,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
-    rows = inventory(candidate_roots(), sizes=not args.no_sizes)
+    rows = _inventory(_candidate_roots(), sizes=not args.no_sizes)
     if args.json:
         print(json.dumps([asdict(row) for row in rows], indent=2))
         return 0

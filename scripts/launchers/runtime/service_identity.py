@@ -12,7 +12,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import launch_util
 
 
-def audio_model_token(config: dict[str, Any]) -> str:
+def _audio_model_token(config: dict[str, Any]) -> str:
     """Generation/tone defaults may change without replacing the loaded model."""
     selected = {key: config.get(key) for key in ("model", "selected_model", "server_session_options")}
     if not selected["selected_model"]:
@@ -36,7 +36,7 @@ def endpoint_identity(port: int, model: str) -> str:
     return f"{model}:{identities}" if identities else ""
 
 
-def audio_identity() -> str:
+def _audio_identity() -> str:
 
     identities: list[tuple[int, float]] = []
     for port in (speech_cfg.AUDIOCPP_SERVICE.port, speech_cfg.AUDIOCPP_SERVICE.internal_port):
@@ -47,5 +47,5 @@ def audio_identity() -> str:
     response = requests.get(f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}/proxy/config", timeout=5)
     response.raise_for_status()
     config = response.json()
-    digest = audio_model_token(config)
+    digest = _audio_model_token(config)
     return f"{sorted(identities)}:{digest}"

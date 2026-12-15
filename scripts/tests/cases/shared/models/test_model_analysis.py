@@ -117,14 +117,14 @@ class ModelAnalysisTests(unittest.TestCase):
         with patch.object(
             analyze_model.metadata_sources, "hub_metadata", side_effect=lambda source: {"file": source.filename}
         ):
-            analyze_model.enrich_hub(records, {})
+            analyze_model._enrich_hub(records, {})
         self.assertNotEqual(records["first"]["hub"][0]["file"], records["second"]["hub"][0]["file"])
 
     def test_malformed_header_is_recorded_without_aborting_inventory(self):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "broken.gguf"
             path.write_bytes(b"GGUF")
-            result = analyze_model.inspect_record({"path": str(path), "groups": [], "ids": []}, {})
+            result = analyze_model._inspect_record({"path": str(path), "groups": [], "ids": []}, {})
             self.assertEqual(result["status"], "error")
 
 
