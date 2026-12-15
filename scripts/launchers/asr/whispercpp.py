@@ -4,18 +4,18 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr.shared import requests
 from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.shared.services import native
 
 
 def url() -> str:
-    return native.service_url(cfg.WHISPERCPP_ASR.port)
+    return native.service_url(speech_cfg.WHISPERCPP_ASR.port)
 
 
 def ready() -> bool:
-    return native.service_ready(cfg.WHISPERCPP_ASR.port, strict=True)
+    return native.service_ready(speech_cfg.WHISPERCPP_ASR.port, strict=True)
 
 
 def server_command(
@@ -50,7 +50,7 @@ def server_command(
 
 
 def command() -> list[str]:
-    settings = cfg.WHISPERCPP_ASR
+    settings = speech_cfg.WHISPERCPP_ASR
     device = settings.device if settings.device is not None else gpu_selection.vulkan_peer_index()
     return server_command(
         settings.exe,
@@ -68,7 +68,7 @@ def matching_server() -> bool:
 
 
 def start() -> subprocess.Popen[Any] | None:
-    settings = cfg.WHISPERCPP_ASR
+    settings = speech_cfg.WHISPERCPP_ASR
     return native.start_server(
         command(),
         (settings.exe, settings.model),
@@ -82,7 +82,7 @@ def start() -> subprocess.Popen[Any] | None:
 
 
 def transcription_body(body: bytes, content_type: str) -> tuple[bytes, str]:
-    return requests.multipart_body(body, content_type, cfg.WHISPERCPP_ASR.language)
+    return requests.multipart_body(body, content_type, speech_cfg.WHISPERCPP_ASR.language)
 
 
 def transcribe(body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:

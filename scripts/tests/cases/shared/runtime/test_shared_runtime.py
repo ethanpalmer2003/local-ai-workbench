@@ -310,19 +310,19 @@ class ExitReportTests(unittest.TestCase):
 
 class ReadinessRouteTests(unittest.TestCase):
     def test_kobold_ports_are_probed_on_a_route_kobold_serves(self):
-        from scripts.config import launcher_config as cfg
+        from scripts.config import launcher_speech as speech_cfg
         from scripts.shared import processes
 
-        self.assertEqual(processes.backend_for_port(cfg.KOBOLDCPP_PORT), "koboldcpp")
-        self.assertEqual(processes.backend_for_port(cfg.KOBOLDCPP_SERVICE.streaming_ui_port), "koboldcpp")
+        self.assertEqual(processes.backend_for_port(speech_cfg.KOBOLDCPP_PORT), "koboldcpp")
+        self.assertEqual(processes.backend_for_port(speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port), "koboldcpp")
         self.assertEqual(processes.ready_url("koboldcpp", 5002), "http://127.0.0.1:5002/api/v1/model")
 
     def test_other_ports_keep_the_llama_cpp_and_sd_cpp_routes(self):
-        from scripts.config import launcher_config as cfg
+        from scripts.config import launcher_base as base_cfg
         from scripts.shared import processes
 
-        self.assertEqual(processes.backend_for_port(cfg.SDCPP_SERVICE.port), "sdcpp")
-        self.assertEqual(processes.backend_for_port(cfg.LLAMACPP_SERVICE.port), "llamacpp")
+        self.assertEqual(processes.backend_for_port(base_cfg.SDCPP_SERVICE.port), "sdcpp")
+        self.assertEqual(processes.backend_for_port(base_cfg.LLAMACPP_SERVICE.port), "llamacpp")
 
 
 class SharedRuntimeTests(unittest.TestCase):

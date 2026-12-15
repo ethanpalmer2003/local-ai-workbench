@@ -16,7 +16,7 @@ from scripts.benchmarks.koboldcpp.kobold_helpers import kobold_reply, split_text
 from scripts.benchmarks.shared import backends
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.gpu_memory import (
@@ -169,8 +169,8 @@ def run(args: argparse.Namespace) -> None:
         "results": [],
         "cpu_layers": args.layers,
         "conditions": "Drama solo versus chat model resident and idle; no overlapping LLM generation.",
-        "kobold_model": cfg.KOBOLDCPP_SERVICE.model,
-        "kobold_settings": cfg.KOBOLDCPP_KCPPS_ARGS,
+        "kobold_model": speech_cfg.KOBOLDCPP_SERVICE.model,
+        "kobold_settings": speech_cfg.KOBOLDCPP_KCPPS_ARGS,
         "audiocpp_exe": str(project_cfg.AUDIOCPP_SERVER_EXE),
         "time_budget_reached": False,
     }

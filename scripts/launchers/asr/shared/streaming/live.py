@@ -11,7 +11,8 @@ import uuid
 from dataclasses import replace
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import speech_delivery
 from scripts.launchers.asr import selector
@@ -25,19 +26,19 @@ from scripts.launchers.proxy_util import read_request_body, same_workspace_origi
 def vad_settings(silence_ms: int | None = None):
     """The VAD settings for one session. A client may shorten or lengthen the silence that ends a turn."""
     if silence_ms is None:
-        return cfg.AUDIOCPP_VAD
+        return speech_cfg.AUDIOCPP_VAD
     if not isinstance(silence_ms, int) or not 200 <= silence_ms <= 1500:
         raise ValueError("Silence before send must be 200-1500 ms")
-    return replace(cfg.AUDIOCPP_VAD, silence_ms=silence_ms)
+    return replace(speech_cfg.AUDIOCPP_VAD, silence_ms=silence_ms)
 
 
 class Sessions:
-    def __init__(self, engine: cfg.AsrStartupEngine | None = cfg.AsrStartupEngine.AUDIOCPP):
+    def __init__(self, engine: profile_cfg.AsrStartupEngine | None = profile_cfg.AsrStartupEngine.AUDIOCPP):
         self.engine = engine
         self.lock = threading.Lock()
         self.turns = None
         self.token = ""
-        self.vad_settings = cfg.AUDIOCPP_VAD
+        self.vad_settings = speech_cfg.AUDIOCPP_VAD
         self.touched = 0.0
         self.closed = threading.Event()
         self.reaper = threading.Thread(target=self._expire, daemon=True)
@@ -67,7 +68,7 @@ class Sessions:
         self.reaper.join(timeout=6)
 
     def _nemo_transport(self, streaming: bool, language: str) -> "WebSocketBridge | None":
-        if not (streaming and self.engine == cfg.AsrStartupEngine.NEMO):
+        if not (streaming and self.engine == profile_cfg.AsrStartupEngine.NEMO):
             return None
         return WebSocketBridge(
             selector.backend(self.engine).url().replace("http://", "ws://") + "/v1/audio/transcriptions/realtime",
@@ -92,7 +93,8 @@ class Sessions:
         streaming = speech_delivery.asr_plan(self.engine.value)["mode"] == "streaming"
         factory = (
             None
-            if streaming and self.engine in cfg.AUDIOCPP_ASR_ENGINES + (cfg.AsrStartupEngine.PARAKEET_STREAM,)
+            if streaming
+            and self.engine in profile_cfg.AUDIOCPP_ASR_ENGINES + (profile_cfg.AsrStartupEngine.PARAKEET_STREAM,)
             else lambda: SegmentStream(selector.backend(self.engine), language)
         )
         transport = self._nemo_transport(streaming, language)
@@ -142,7 +144,7 @@ class Sessions:
                 raise ValueError("Audio must contain complete 512-sample PCM16 frames")
             return self._push(self.turns, body)
 
-    def route(self, handler, method: str, path: str, engine: cfg.AsrStartupEngine | None) -> bool:
+    def route(self, handler, method: str, path: str, engine: profile_cfg.AsrStartupEngine | None) -> bool:
         """Browsers must use this gateway's origin. Never let another website start a native helper."""
         if not path.startswith("/asr/live/"):
             return False
@@ -170,5 +172,5 @@ class Sessions:
         return True
 
 
-def supported(engine: cfg.AsrStartupEngine) -> bool:
+def supported(engine: profile_cfg.AsrStartupEngine) -> bool:
     return speech_delivery.asr_plan(engine.value)["mode"] != "whole"

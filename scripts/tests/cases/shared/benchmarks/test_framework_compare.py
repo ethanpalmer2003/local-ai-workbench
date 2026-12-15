@@ -369,9 +369,12 @@ class AlternateArmTests(unittest.TestCase):
 
     def test_the_alternate_arm_names_its_own_weights(self):
         self.assertEqual(
-            serving._recogniser_model(compare.ALTERNATE_ENGINE, []), Path(str(compare.cfg.WHISPERCPP_ASR.model)).stem
+            serving._recogniser_model(compare.ALTERNATE_ENGINE, []),
+            Path(str(compare.speech_cfg.WHISPERCPP_ASR.model)).stem,
         )
-        self.assertEqual(compare._recogniser_path(compare.ALTERNATE_ENGINE), Path(compare.cfg.WHISPERCPP_ASR.model))
+        self.assertEqual(
+            compare._recogniser_path(compare.ALTERNATE_ENGINE), Path(compare.speech_cfg.WHISPERCPP_ASR.model)
+        )
 
     def test_a_recognition_only_arm_is_absent_from_the_chat_and_speech_tables(self):
         results = [{"backend": "whisper", "models": {"chat": "-", "tts": "-", "asr": "whisper"}, "legs": {}}]

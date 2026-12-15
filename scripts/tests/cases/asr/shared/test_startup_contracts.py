@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.benchmarks.shared.resident_http import ResidentHttp
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.launchers.asr import whispercpp as whisper
 from scripts.launchers.asr.llamacpp import gemma_audio, qwen3_asr
 from scripts.launchers.asr.shared.resident_profiles import profiles
@@ -67,7 +67,7 @@ class StartupContracts(unittest.TestCase):
                             self.assertIs(adapter.start(), fixture.worker)
                             fixture.stop.assert_not_called()
                             self.assertEqual(
-                                fixture.launch.call_args.kwargs["mode"], cfg.ConsoleTerminalLaunchMode.MERGE
+                                fixture.launch.call_args.kwargs["mode"], base_cfg.ConsoleTerminalLaunchMode.MERGE
                             )
                             self.assertNotIn("kill_ports", fixture.launch.call_args.kwargs)
                         else:

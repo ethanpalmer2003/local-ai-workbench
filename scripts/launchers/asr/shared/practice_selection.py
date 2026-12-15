@@ -4,13 +4,14 @@ import threading
 from contextlib import contextmanager
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr.shared import practice_asr, practice_models
 from scripts.launchers.llamacpp import chat_models
 
 
 class Selection:
-    def __init__(self, engine: cfg.AsrStartupEngine | None = None, tts: str | None = None, llm=None):
+    def __init__(self, engine: profile_cfg.AsrStartupEngine | None = None, tts: str | None = None, llm=None):
         """llm stays bare because the chat catalog declares an id as `str | bool`, so no single.
 
           annotation fits both that caller and the plain-id callers. A missing pick falls back to
@@ -21,7 +22,7 @@ class Selection:
           to the page catalog and the launcher logs it, and startup persists the corrected
           values so the stale ids do not survive to the next launch.
         """
-        self.engine = engine or cfg.LANGUAGE_PRACTICE.asr_engine or cfg.AsrStartupEngine.COHERE
+        self.engine = engine or profile_cfg.LANGUAGE_PRACTICE.asr_engine or profile_cfg.AsrStartupEngine.COHERE
         self.tts = tts or practice_models.tts_id()
         self.llm = llm or chat_models.default_id()
         self.pending = None
@@ -52,7 +53,7 @@ class Selection:
             "tts": practice_models.tts_models(),
             "llm": chat_models.catalog(),
             "selected": {"asr": self.engine.value, "tts": self.tts, "llm": self.llm},
-            "test_tts": cfg.AUDIOCPP_SERVICE.model,
+            "test_tts": speech_cfg.AUDIOCPP_SERVICE.model,
             "error": self.error,
         }
 

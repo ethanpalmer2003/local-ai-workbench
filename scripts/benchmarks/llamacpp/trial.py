@@ -15,7 +15,7 @@ from typing import Any, NamedTuple, cast
 import requests
 
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.launchers.runtime import gpu_selection
@@ -83,7 +83,7 @@ def launch_server(
         title=title,
         cwd=str(conf.build_dir),
         kill_ports=kill_ports,
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         log_file=str(log),
         env=gpu_selection.resolve_env(conf.build_env),
     )
@@ -116,7 +116,7 @@ def running_server(
     base = f"http://127.0.0.1:{trial.port}"
     try:
         if wait:
-            await_http(base, process, ready_timeout or cfg.LLAMACPP_SERVICE.ready_timeout_s)
+            await_http(base, process, ready_timeout or base_cfg.LLAMACPP_SERVICE.ready_timeout_s)
         yield RunningServer(base, command, process)
     finally:
         stop_server(process)

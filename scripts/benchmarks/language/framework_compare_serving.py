@@ -21,7 +21,8 @@ import psutil
 import requests
 
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import lemonade_server as lemonade
 from scripts.launchers.asr import selector
@@ -32,7 +33,7 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.wait import http_ready, wait_ready
 
-ALTERNATE_ENGINE = cfg.AsrStartupEngine.WHISPER_VULKAN
+ALTERNATE_ENGINE = profile_cfg.AsrStartupEngine.WHISPER_VULKAN
 LEMONADE_TTS_MODEL = "kokoro-v1"
 LEMONADE_ASR_MODEL = "Whisper-Large-v3-Turbo"
 
@@ -88,7 +89,7 @@ def _chat_command(weights: Path, port: int) -> list[str]:
 
 
 def _gateway_thread(
-    port: int, engine: cfg.AsrStartupEngine, errors: list[str], box: dict[str, Any]
+    port: int, engine: profile_cfg.AsrStartupEngine, errors: list[str], box: dict[str, Any]
 ) -> threading.Thread:
     """Run the practice gateway in-process. It fronts AudioCpp speech and the profile's recogniser."""
 
@@ -118,7 +119,7 @@ def _await_gateway(base: str, errors: list[str]) -> None:
 
 @contextmanager
 def _serve_practice(
-    weights: Path, run: RunPaths, recogniser_engine: cfg.AsrStartupEngine | None = None
+    weights: Path, run: RunPaths, recogniser_engine: profile_cfg.AsrStartupEngine | None = None
 ) -> Iterator[Served]:
     """llama.cpp chat plus the AudioCpp speech/gateway pair of the language profile.
 
@@ -130,12 +131,12 @@ def _serve_practice(
     errors: list[str] = []
     box: dict[str, Any] = {}
     chat = speech = recogniser = thread = None
-    engine = recogniser_engine or cfg.ASR_SERVICE.engine
+    engine = recogniser_engine or speech_cfg.ASR_SERVICE.engine
     chat_port, speech_port, gateway_port = _free_port(), _free_port(), _free_port()
     command = _chat_command(weights, chat_port)
     with (
-        patch.object(cfg.LLAMACPP_PRACTICE, "internal_port", chat_port),
-        patch.object(cfg, "AUDIOCPP_VAD", replace(cfg.AUDIOCPP_VAD, server_port=speech_port)),
+        patch.object(speech_cfg.LLAMACPP_PRACTICE, "internal_port", chat_port),
+        patch.object(speech_cfg, "AUDIOCPP_VAD", replace(speech_cfg.AUDIOCPP_VAD, server_port=speech_port)),
     ):
         try:
             chat = native.start_server(
@@ -149,7 +150,7 @@ def _serve_practice(
                 component_key="llamacpp",
             )
             speech = audiocpp_asr.start(speech_port)
-            if engine is not cfg.AsrStartupEngine.AUDIOCPP:
+            if engine is not profile_cfg.AsrStartupEngine.AUDIOCPP:
                 recogniser = selector.backend(engine).start()
             base = f"http://127.0.0.1:{gateway_port}"
             thread = _gateway_thread(gateway_port, engine, errors, box)
@@ -161,7 +162,7 @@ def _serve_practice(
                 tts=base,
                 asr=base,
                 chat_model=weights.stem,
-                tts_model=cfg.LANGUAGE_PRACTICE.tts_model,
+                tts_model=profile_cfg.LANGUAGE_PRACTICE.tts_model,
                 asr_model=_recogniser_model(engine, models),
                 details={
                     "gateway": base,
@@ -187,17 +188,17 @@ def _serve_practice(
                 _await_exit(chat.pid)
 
 
-def _recogniser_path(engine: cfg.AsrStartupEngine | None = None) -> Path:
+def _recogniser_path(engine: profile_cfg.AsrStartupEngine | None = None) -> Path:
     """The file behind a recogniser, so its identity is recorded with the run."""
-    engine = engine or cfg.ASR_SERVICE.engine
-    if engine is cfg.AsrStartupEngine.QWEN3_ASR:
-        return Path(cfg.QWEN3_ASR.model)
-    if engine is cfg.AsrStartupEngine.WHISPER_VULKAN:
-        return Path(cfg.WHISPERCPP_ASR.model)
+    engine = engine or speech_cfg.ASR_SERVICE.engine
+    if engine is profile_cfg.AsrStartupEngine.QWEN3_ASR:
+        return Path(speech_cfg.QWEN3_ASR.model)
+    if engine is profile_cfg.AsrStartupEngine.WHISPER_VULKAN:
+        return Path(speech_cfg.WHISPERCPP_ASR.model)
     return Path(str(audiocpp_asr.speech_config(0)["models"][0]["path"]))
 
 
-def _recogniser_model(engine: cfg.AsrStartupEngine, models: list[dict[str, Any]]) -> str:
+def _recogniser_model(engine: profile_cfg.AsrStartupEngine, models: list[dict[str, Any]]) -> str:
     """Readable name for the recogniser that answered, not its internal request id."""
     return _recogniser_path(engine).stem
 
@@ -248,7 +249,7 @@ def _serve_lemonade(weights: Path, run: RunPaths) -> Iterator[Served]:
                 details={
                     "log": str(log),
                     "port": port,
-                    "install": str(cfg.LEMONADE_SERVICE.exe),
+                    "install": str(speech_cfg.LEMONADE_SERVICE.exe),
                     "backend": {key: loaded.get(key) for key in ("backend_url", "backend_health", "device")},
                     "launch_command": loaded.get("launch_command"),
                     "speech": {

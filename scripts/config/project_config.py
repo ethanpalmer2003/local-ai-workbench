@@ -1,6 +1,6 @@
 """Shared paths and environment setup for the AI project.
 
-- Llama build selection belongs in `launcher_config.py`
+- Llama build selection belongs in `launcher_base.py`
 - This module only owns project paths, model dirs, HF env vars
 
 This file lives in the project's shared config package.
@@ -69,8 +69,7 @@ App-managed weights not represented by individual download entries.
 --- koboldcpp (release unpacked once into its install tree) ---
 
 --- llamacpp (LLM inference) ---
-Build dir selection lives in launcher_config.py (LLAMACPP_BUILDS /
-  ACTIVE_LLAMACPP_BUILD) - single place deciding the active build
+Build dir selection lives in launcher_base.py (LLAMACPP_BUILDS) - single place deciding the active build
 Only the model dir is tracked here
 
 --- sdcpp (Stable Diffusion) ---
@@ -150,7 +149,6 @@ GENERATED_COMPLEXITY_DEBT_PAGE = REGISTRIES_DIR / "GENERATED-COMPLEXITY-DEBT.md"
 SEMICOLON_BASELINE = REGISTRIES_DIR / "semicolon-baseline.json"
 FILE_LENGTH_BASELINE = REGISTRIES_DIR / "file-length-baseline.json"
 IMPORT_FLOORS_BASELINE = REGISTRIES_DIR / "import-floors-baseline.json"
-LAUNCHER_CONFIG_PATH = CONFIG_DIR / "launcher_config.py"
 GENERATED_ENGINES_PAGE = SCRIPTS_DIR / "benchmarks" / "inference_engines" / "GENERATED-LLM-ENGINES.md"
 GENERATED_CAPABILITY_PAGE = TESTS_DIR / "notes" / "GENERATED-CAPABILITY-MATRIX.md"
 GENERATED_DEFAULT_STACK_PAGE = BASE_DIR / "notes" / "GENERATED-DEFAULT-STACK.md"

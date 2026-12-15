@@ -14,7 +14,7 @@ from typing import Any
 
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe as probe
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.framework_catalog import hrx_tools
 from scripts.shared import processes
@@ -226,7 +226,7 @@ def verify_installed_runtime(paths: RunPaths) -> dict[str, Any]:
     _, candidate = load_performance(paths.logs / "performance.log")
     speeds = verify_generation(installed, candidate)
     hashes = json.loads((paths.artifacts / "binaries.json").read_text(encoding="utf-8"))
-    runtime = cfg.LLAMACPP_BUILDS["hrx"].bin_dir
+    runtime = base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir
     for name, expected in hashes.items():
         with (runtime / name).open("rb") as stream:
             if (

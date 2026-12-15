@@ -46,7 +46,7 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLife
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
 from scripts.benchmarks.shared.vram import snapshot_dict
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
@@ -237,7 +237,7 @@ def profile_meta(profile_name: str, build_name: str | None) -> dict[str, str]:
     profile = ALL_LLAMACPP_PROFILES[profile_name]
     params = "; ".join(f"{k}={v}" for k, v in sorted(profile.extra_args.items()))
     return {
-        "build": build_name or cfg.llamacpp_build("coding"),
+        "build": build_name or base_cfg.llamacpp_build("coding"),
         "profile": profile_name,
         "model": profile.model,
         "ini": profile.ini,
@@ -316,7 +316,7 @@ def overthink_profile(
             results[label]["prompt"] = prompt
 
         transcript_path = (
-            output.artifacts / "overthink" / f"{build_name or cfg.llamacpp_build('coding')}-{profile_name}.json"
+            output.artifacts / "overthink" / f"{build_name or base_cfg.llamacpp_build('coding')}-{profile_name}.json"
         )
         transcript_path.parent.mkdir(parents=True, exist_ok=True)
         transcript_path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -343,7 +343,7 @@ def run_overthink(
     failed = False
     for build_name in builds:
         for profile_name in args.profiles:
-            run_label = f"{build_name or cfg.llamacpp_build('coding')}/{profile_name}"
+            run_label = f"{build_name or base_cfg.llamacpp_build('coding')}/{profile_name}"
             print(f"[INFO] {run_label}\t-\tstarting", flush=True)
             try:
                 results = overthink_profile(
@@ -444,7 +444,7 @@ def run_decode(
     csv_rows: list[dict[str, str]] = []
     for build_name in builds:
         for profile_name in args.profiles:
-            run_label = f"{build_name or cfg.llamacpp_build('coding')}/{profile_name}"
+            run_label = f"{build_name or base_cfg.llamacpp_build('coding')}/{profile_name}"
             print(f"[INFO] {run_label}\t-\tstarting", flush=True)
             try:
                 results, prefill, memory = run_profile(
@@ -519,7 +519,7 @@ def main() -> None:
     parser.add_argument(
         "--builds",
         nargs="+",
-        choices=sorted(cfg.LLAMACPP_BUILDS),
+        choices=sorted(base_cfg.LLAMACPP_BUILDS),
         default=None,
         help="llama.cpp build(s) to benchmark (default: the active build). "
         "Runs the cross product with --profiles, so one run can A/B builds.",
@@ -574,7 +574,7 @@ def main() -> None:
         summary_lines = [
             f"Benchmark started: {datetime.now().isoformat(timespec='seconds')}",
             f"Mode: {'overthink probe' if args.overthink else 'decode speed'}",
-            f"Builds: {', '.join(b or cfg.llamacpp_build('coding') for b in builds)}",
+            f"Builds: {', '.join(b or base_cfg.llamacpp_build('coding') for b in builds)}",
             f"Profiles: {', '.join(args.profiles)}",
             f"Prompts: {', '.join(prompts)}",
             f"Max tokens: {args.max_tokens}; warmup tokens: {args.warmup_tokens}; repeats: {args.repeats}",

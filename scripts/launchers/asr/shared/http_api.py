@@ -9,7 +9,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr import selector
 from scripts.launchers.asr.shared import languages, practice_models
 from scripts.launchers.asr.shared.delivery import tts_plan
@@ -18,7 +19,7 @@ from scripts.launchers.audiocpp import audiocpp_catalog, tts_proxy
 from scripts.launchers.proxy_util import build_forward_headers, forward_upstream_error, send_bytes, send_json_error
 
 
-def transcribe(handler, body: bytes, engine: cfg.AsrStartupEngine) -> None:
+def transcribe(handler, body: bytes, engine: profile_cfg.AsrStartupEngine) -> None:
     try:
         data, content_type = selector.backend(engine).transcribe(
             body, handler.headers.get("Content-Type", ""), build_forward_headers(handler.headers, body)
@@ -37,7 +38,7 @@ def transcribe(handler, body: bytes, engine: cfg.AsrStartupEngine) -> None:
 def static_get(
     handler: BaseHTTPRequestHandler,
     path: str,
-    engine: cfg.AsrStartupEngine | None,
+    engine: profile_cfg.AsrStartupEngine | None,
     chat_runtime: str,
     on_demand: bool = False,
     llm_model: str | None = None,
@@ -56,9 +57,9 @@ def static_get(
         return True
     if path == "/asr/status":
         chat_port = (
-            cfg.GEMMA_AUDIO_ASR.port
-            if engine == cfg.AsrStartupEngine.GEMMA_AUDIO
-            else cfg.LLAMACPP_PRACTICE.internal_port
+            speech_cfg.GEMMA_AUDIO_ASR.port
+            if engine == profile_cfg.AsrStartupEngine.GEMMA_AUDIO
+            else speech_cfg.LLAMACPP_PRACTICE.internal_port
         )
         status: dict[str, object] = {
             "engine": engine.value if engine is not None else "off",
@@ -66,7 +67,7 @@ def static_get(
             "chat_runtime": chat_runtime,
             "test_url": "/test/",
             "on_demand": on_demand,
-            "llm_model": llm_model or (cfg.GEMMA_AUDIO_ASR.model.name if on_demand else None),
+            "llm_model": llm_model or (speech_cfg.GEMMA_AUDIO_ASR.model.name if on_demand else None),
             "chat_ui_url": chat_ui_url or f"http://127.0.0.1:{chat_port}/",
             "automatic_turns": False,
             "delivery": delivery_plan,
@@ -92,9 +93,9 @@ def workspace_defaults(model: str | None = None) -> dict[str, object]:
 
     plan = tts_plan()
     spec = practice_models.tts_spec()
-    voice = cfg.TTS_FAMILY_DEFAULT_VOICE.get(str(spec["family"]), cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
+    voice = speech_cfg.TTS_FAMILY_DEFAULT_VOICE.get(str(spec["family"]), speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     selected = model or spec["id"]
-    service = replace(cfg.AUDIOCPP_SERVICE, model=selected, voice=voice)
+    service = replace(speech_cfg.AUDIOCPP_SERVICE, model=selected, voice=voice)
     result = (
         audiocpp_catalog.runtime_defaults(service, specs=[spec])
         if selected == spec["id"]
@@ -103,7 +104,7 @@ def workspace_defaults(model: str | None = None) -> dict[str, object]:
     result.update(
         practice_gateway=True,
         practice_url="/practice",
-        practice_model=cfg.LANGUAGE_PRACTICE.tts_model,
+        practice_model=profile_cfg.LANGUAGE_PRACTICE.tts_model,
         models=audiocpp_catalog.configured_models(),
         streaming_enabled=plan["mode"] == "streaming",
         streaming_supported="streaming" in plan["supported"],

@@ -12,7 +12,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.launcher_profiles import default_video_model
 from scripts.launchers import launch_util
@@ -30,10 +32,15 @@ PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_prox
 
 def start_tts_proxy() -> subprocess.Popen[Any] | None:
     """The one TTS service: reuse a healthy proxy, otherwise start it."""
-    port = cfg.AUDIOCPP_SERVICE.port
+    port = speech_cfg.AUDIOCPP_SERVICE.port
     return native.start_server(
         PROXY_COMMAND,
-        [Path(cfg.__file__), project_cfg.AUDIOCPP_SERVER_EXE],
+        [
+            Path(base_cfg.__file__),
+            Path(profile_cfg.__file__),
+            Path(speech_cfg.__file__),
+            project_cfg.AUDIOCPP_SERVER_EXE,
+        ],
         port,
         "AudioCpp TTS",
         lambda: launch_util.port_listening(port),
@@ -83,11 +90,15 @@ class PracticeRuntime:
 
     def audio_service(self, shared: bool):
         config: dict[str, Any] = (
-            asr.speech_config(cfg.AUDIOCPP_VAD.server_port, self.controls.engine.value)
+            asr.speech_config(speech_cfg.AUDIOCPP_VAD.server_port, self.controls.engine.value)
             if shared
-            else {"backend": "vulkan", "threads": cfg.AUDIOCPP_SPEECH.threads, "models": [practice_models.tts_spec()]}
+            else {
+                "backend": "vulkan",
+                "threads": speech_cfg.AUDIOCPP_SPEECH.threads,
+                "models": [practice_models.tts_spec()],
+            }
         )
-        port = cfg.AUDIOCPP_VAD.server_port if shared else cfg.AUDIOCPP_SERVICE.internal_port
+        port = speech_cfg.AUDIOCPP_VAD.server_port if shared else speech_cfg.AUDIOCPP_SERVICE.internal_port
         specs = {"asr": config["models"][0], "tts": config["models"][-1]}
         url = f"http://127.0.0.1:{port}"
         return Service(
@@ -98,7 +109,7 @@ class PracticeRuntime:
 
     def build(self):
         engine = self.controls.engine
-        shared = engine in cfg.AUDIOCPP_ASR_ENGINES
+        shared = engine in profile_cfg.AUDIOCPP_ASR_ENGINES
         gemma = self.shares_gemma()
         services = {
             "audio": self.audio_service(shared),
@@ -112,7 +123,7 @@ class PracticeRuntime:
         if start_image is not None:
             services["image"] = Service(start_image)
             groups["image"] = "image"
-            models["image"] = cfg.SDCPP_SERVICE.model
+            models["image"] = base_cfg.SDCPP_SERVICE.model
         start_comfyui = getattr(self, "start_comfyui", None)
         if start_comfyui is not None:
             services["video"] = Service(start_comfyui)
@@ -146,28 +157,31 @@ class PracticeRuntime:
     def video_url(self):
         if getattr(self, "start_comfyui", None) is None:
             return None
-        return f"http://127.0.0.1:{cfg.COMFYUI_PORT}"
+        return f"http://127.0.0.1:{base_cfg.COMFYUI_PORT}"
 
     def image_url(self):
         if getattr(self, "start_image", None) is None:
             return None
-        return f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}"
+        return f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}"
 
     def speech_url(self):
         """one TTS route for the practice turns and the test view: the AudioCpp proxy."""
-        return f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}"
+        return f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}"
 
     def llm_path(self):
         return chat_models.path(self.controls.llm)
 
     def shares_gemma(self):
-        return self.controls.engine == cfg.AsrStartupEngine.GEMMA_AUDIO and self.llm_path() == cfg.GEMMA_AUDIO_ASR.model
+        return (
+            self.controls.engine == profile_cfg.AsrStartupEngine.GEMMA_AUDIO
+            and self.llm_path() == speech_cfg.GEMMA_AUDIO_ASR.model
+        )
 
     def chat_url(self):
         return (
             selector.backend(self.controls.engine).url()
             if self.shares_gemma()
-            else f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.internal_port}"
+            else f"http://127.0.0.1:{speech_cfg.LLAMACPP_PRACTICE.internal_port}"
         )
 
     def snapshot(self):
@@ -186,7 +200,7 @@ class PracticeRuntime:
                     raise RuntimeError("Wait for model requests before switching")
                 before_change()
                 self.lifecycle.close()
-                self.controls.engine = cfg.AsrStartupEngine(selected["asr"])
+                self.controls.engine = profile_cfg.AsrStartupEngine(selected["asr"])
                 self.controls.tts = selected["tts"]
                 self.controls.llm = selected.get("llm", self.controls.llm)
                 practice_models.active_tts_id = self.controls.tts

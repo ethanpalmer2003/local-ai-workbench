@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr import whispercpp as whisper
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.runtime import gpu_selection
@@ -26,7 +27,7 @@ class WhisperProfiles(unittest.TestCase):
 
     def test_external_cli_refuses_an_existing_kobold_session_before_starting_whisper(self):
         with (
-            patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.EMBEDDED),
+            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.EMBEDDED),
             patch.object(kobold, "backend_running", return_value=False),
             patch.object(kobold, "port_listening", return_value=True),
             patch.object(whisper, "start") as start,
@@ -36,12 +37,14 @@ class WhisperProfiles(unittest.TestCase):
         start.assert_not_called()
 
     def test_external_profile_omits_embedded_model_and_selects_current_vulkan_flash(self):
-        with patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.WHISPER_VULKAN):
+        with patch.object(
+            speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.WHISPER_VULKAN
+        ):
             native = kobold.server_command()
         self.assertNotIn("--whispermodel", native)
         standalone = whisper.command()
-        self.assertEqual(standalone[0], str(cfg.WHISPERCPP_ASR.exe))
-        self.assertEqual(standalone[standalone.index("-m") + 1], str(cfg.WHISPERCPP_ASR.model))
+        self.assertEqual(standalone[0], str(speech_cfg.WHISPERCPP_ASR.exe))
+        self.assertEqual(standalone[standalone.index("-m") + 1], str(speech_cfg.WHISPERCPP_ASR.model))
         self.assertIn("-fa", standalone)
         self.assertNotIn("-nfa", standalone)
         self.assertNotIn("-ng", standalone)
@@ -89,7 +92,9 @@ class WhisperProfiles(unittest.TestCase):
         payload = json.dumps({"audio_data": base64.b64encode(b"WAVE").decode(), "langcode": "en"}).encode()
         opened = json_response({"text": "Hello"})
         with (
-            patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.WHISPER_VULKAN),
+            patch.object(
+                speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.WHISPER_VULKAN
+            ),
             patch.object(kobold_lite, "serve_proxy", side_effect=serve),
             patch.object(kobold_lite, "read_request_body", return_value=payload),
             patch.object(requests, "post", return_value=opened) as posted,
@@ -110,7 +115,9 @@ class WhisperProfiles(unittest.TestCase):
         for ready in (True, False):
             with (
                 self.subTest(ready=ready),
-                patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.WHISPER_VULKAN),
+                patch.object(
+                    speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.WHISPER_VULKAN
+                ),
                 patch.object(kobold_lite, "serve_proxy", side_effect=serve),
                 patch.object(
                     kobold_lite.requests,

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from scripts.benchmarks.asr.coverage import coverage
 from scripts.benchmarks.shared.paths import Outcome
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as models
@@ -93,7 +93,10 @@ def build_taxonomies() -> dict[str, Taxonomy]:
             "Test runner", "label", "scripts/benchmarks/asr/coverage.py", frozenset(row["runner"] for row in rows)
         ),
         "Workflow profile": Taxonomy(
-            "Workflow profile", "label", "scripts/config/launcher_config.py", frozenset(cfg.PROFILE_REQUIREMENTS)
+            "Workflow profile",
+            "label",
+            "scripts/config/launcher_profiles.py",
+            frozenset(profile_cfg.PROFILE_REQUIREMENTS),
         ),
         "Test suite": Taxonomy(
             "Test suite", "check-run", "scripts/config/shared/test_plans.py", frozenset(TEST_SUITES)

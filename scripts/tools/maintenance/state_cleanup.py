@@ -27,7 +27,7 @@ import stat
 import time
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets, sizes
 from scripts.shared.retention import KEEP_SUITE_RUNS
@@ -165,7 +165,7 @@ def prune_review_reports(dry_run: bool) -> tuple[int, int]:
 
 def prune_launch_cache(cutoff: float, dry_run: bool) -> tuple[int, int]:
     """Drop launch scratch entries past the age floor. The directory refills on demand."""
-    root = cfg.LAUNCH.temp_dir
+    root = base_cfg.LAUNCH.temp_dir
     if not root.is_dir():
         return 0, 0
     count = freed = 0
@@ -218,7 +218,7 @@ def _drop_empty_folders(root: Path, launch: Path) -> None:
 def prune_cache_root(cutoff: float, dry_run: bool) -> tuple[int, int]:
     """Files under `CACHE_DIR` past the age cap, then the folders they leave empty."""
     root = project_cfg.STATE_DIR / "cache"
-    launch = cfg.LAUNCH.temp_dir
+    launch = base_cfg.LAUNCH.temp_dir
     if not root.is_dir():
         return 0, 0
     count, freed = _remove_paths(_stale_cache_files(root, launch, cutoff), dry_run)
@@ -438,7 +438,7 @@ def prune_generated(
         ("old launch scratch entries", prune_launch_cache(cache_cutoff, dry_run)),
         (
             "surplus launch extractions",
-            prune_extractions(cfg.LAUNCH.temp_dir, dry_run, **_extraction_limits(clear_extractions)),
+            prune_extractions(base_cfg.LAUNCH.temp_dir, dry_run, **_extraction_limits(clear_extractions)),
         ),
         ("old cache entries", prune_cache_root(cache_cutoff, dry_run)),
         ("stale graphify cache", _prune_graphify(cache_cutoff, dry_run)),

@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config.models import model_languages
 from scripts.tools.reporting import language_matrix
 
@@ -21,8 +21,8 @@ class LanguageMatrixTests(unittest.TestCase):
         catalog = model_languages.read_catalog()
         rows = {row["name"]: row for row in language_matrix.rows(catalog)}
         supertonic = rows["Supertonic 3"]
-        self.assertEqual(set(supertonic["cells"]), set(cfg.PRACTICE_LANGUAGES))
-        self.assertTrue(all(supertonic["cells"][code] for code in cfg.PRACTICE_LANGUAGES))
+        self.assertEqual(set(supertonic["cells"]), set(profile_cfg.PRACTICE_LANGUAGES))
+        self.assertTrue(all(supertonic["cells"][code] for code in profile_cfg.PRACTICE_LANGUAGES))
         self.assertEqual(rows["Parakeet TDT 0.6B v3"]["cells"]["ja"], "")
         self.assertEqual(rows["Parakeet TDT 0.6B v3"]["cells"]["en"], "yes")
 

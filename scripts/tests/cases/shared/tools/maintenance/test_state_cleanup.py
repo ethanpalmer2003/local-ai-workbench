@@ -135,7 +135,7 @@ class StateCleanupTests(unittest.TestCase):
             (folder / "payload.bin").write_bytes(b"x")
         self.age(old, 9)
         self.age(extraction, 9)
-        with unittest.mock.patch.object(state_cleanup.cfg.LAUNCH, "temp_dir", root):
+        with unittest.mock.patch.object(state_cleanup.base_cfg.LAUNCH, "temp_dir", root):
             count, _ = state_cleanup.prune_launch_cache(time.time() - 7 * 86400, False)
         self.assertEqual(count, 1)
         self.assertFalse(old.exists())
@@ -250,7 +250,7 @@ class StateCleanupTests(unittest.TestCase):
         self.age(live, 40)
         with (
             unittest.mock.patch.object(state_cleanup.project_cfg, "STATE_DIR", root),
-            unittest.mock.patch.object(state_cleanup.cfg.LAUNCH, "temp_dir", launch),
+            unittest.mock.patch.object(state_cleanup.base_cfg.LAUNCH, "temp_dir", launch),
         ):
             count, _ = state_cleanup.prune_cache_root(time.time() - 30 * 86400, False)
         self.assertEqual(count, 1)

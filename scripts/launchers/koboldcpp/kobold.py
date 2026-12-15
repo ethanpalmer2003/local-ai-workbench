@@ -11,10 +11,11 @@ from pathlib import Path
 from threading import Thread
 from typing import Any, cast
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
-from scripts.config.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.asr import selector as transcription
 from scripts.launchers.koboldcpp import external_llm, speech
 from scripts.launchers.launch_util import backend_running, launch_module, launch_process, port_listening
@@ -22,8 +23,8 @@ from scripts.launchers.runtime.browser import open_browser
 from scripts.shared.wait import http_ready, wait_ready
 
 PROXY_SERVICES = [
-    ("Audiocpp", "scripts.launchers.audiocpp.audiocpp_proxy", "AudioCpp Proxy", cfg.AUDIOCPP_SERVICE),
-    ("Sdcpp", "scripts.launchers.sdcpp.proxy", "SdCpp Proxy", cfg.SDCPP_SERVICE),
+    ("Audiocpp", "scripts.launchers.audiocpp.audiocpp_proxy", "AudioCpp Proxy", speech_cfg.AUDIOCPP_SERVICE),
+    ("Sdcpp", "scripts.launchers.sdcpp.proxy", "SdCpp Proxy", base_cfg.SDCPP_SERVICE),
 ]
 
 LOG_DIR = project_cfg.component("koboldcpp").logs_dir
@@ -32,17 +33,17 @@ Running = tuple[str, subprocess.Popen[Any]]
 
 
 def model_overrides(usage_profile: str = "standalone") -> dict[str, Any]:
-    if usage_profile not in cfg.USAGE_PROFILES:
+    if usage_profile not in profile_cfg.USAGE_PROFILES:
         raise ValueError(f"Unknown usage profile: {usage_profile}")
-    options = dict(cfg.KOBOLDCPP_MODEL_KCPPS_OVERRIDES.get(cfg.KOBOLDCPP_SERVICE.model, {}))
+    options = dict(speech_cfg.KOBOLDCPP_MODEL_KCPPS_OVERRIDES.get(speech_cfg.KOBOLDCPP_SERVICE.model, {}))
     if usage_profile == "shared":
-        options.update(cfg.KOBOLDCPP_MODEL_SHARED_ARGS.get(cfg.KOBOLDCPP_SERVICE.model, {}))
+        options.update(speech_cfg.KOBOLDCPP_MODEL_SHARED_ARGS.get(speech_cfg.KOBOLDCPP_SERVICE.model, {}))
     return options
 
 
 def _service_config() -> dict[str, Any]:
-    base = json.loads(cfg.KOBOLDCPP_SERVICE.config.read_text(encoding="utf-8"))
-    if cfg.KOBOLDCPP_SERVICE.streaming_ui and base.get("launch"):
+    base = json.loads(speech_cfg.KOBOLDCPP_SERVICE.config.read_text(encoding="utf-8"))
+    if speech_cfg.KOBOLDCPP_SERVICE.streaming_ui and base.get("launch"):
         raise ValueError("Set launch to false in the native Kobold config when using the streaming UI.")
     return base
 
@@ -53,15 +54,18 @@ def _server_options(usage_profile: str, embedded_whisper: bool = False) -> dict[
     its own process or turns transcription off, so the flag is dropped and the config's empty
     whispermodel keeps the weight unloaded.
     """
-    options = {**cfg.KOBOLDCPP_KCPPS_ARGS, **model_overrides(usage_profile)}
-    if not embedded_whisper and cfg.KOBOLDCPP_SERVICE.transcription_engine != cfg.AsrStartupEngine.EMBEDDED:
+    options = {**speech_cfg.KOBOLDCPP_KCPPS_ARGS, **model_overrides(usage_profile)}
+    if (
+        not embedded_whisper
+        and speech_cfg.KOBOLDCPP_SERVICE.transcription_engine != profile_cfg.AsrStartupEngine.EMBEDDED
+    ):
         options["whispermodel"] = None
-    if cfg.KOBOLDCPP_SERVICE.transcription_engine == cfg.AsrStartupEngine.GEMMA_KOBOLD:
-        if cfg.kobold_chat_model_path() != cfg.GEMMA_AUDIO_ASR.model:
+    if speech_cfg.KOBOLDCPP_SERVICE.transcription_engine == profile_cfg.AsrStartupEngine.GEMMA_KOBOLD:
+        if speech_cfg.kobold_chat_model_path() != speech_cfg.GEMMA_AUDIO_ASR.model:
             raise ValueError("Gemma audio needs the matching Gemma 4 E4B chat model")
-        options["mmproj"] = str(cfg.GEMMA_AUDIO_ASR.mmproj)
-    if cfg.KOBOLDCPP_ADMIN_PASSWORD:
-        options["adminpassword"] = cfg.KOBOLDCPP_ADMIN_PASSWORD
+        options["mmproj"] = str(speech_cfg.GEMMA_AUDIO_ASR.mmproj)
+    if speech_cfg.KOBOLDCPP_ADMIN_PASSWORD:
+        options["adminpassword"] = speech_cfg.KOBOLDCPP_ADMIN_PASSWORD
     return options
 
 
@@ -70,8 +74,8 @@ def _model_config(options: dict[str, Any], no_model: bool) -> Path:
     if no_model:
         options.pop("model", None)
         return external_llm.no_model_config()
-    options["model"] = str(cfg.kobold_chat_model_path())
-    return cfg.KOBOLDCPP_SERVICE.config
+    options["model"] = str(speech_cfg.kobold_chat_model_path())
+    return speech_cfg.KOBOLDCPP_SERVICE.config
 
 
 def _override_arguments(options: dict[str, Any]) -> list[str]:
@@ -97,7 +101,7 @@ def server_command(
     if alias_port != options.get("port"):
         raise ValueError("Kobold port and port_param overrides must agree")
     config_path = _model_config(options, no_model)
-    command = [str(cfg.KOBOLDCPP_SERVICE.exe), "--config", str(paths.materialize(config_path))]
+    command = [str(speech_cfg.KOBOLDCPP_SERVICE.exe), "--config", str(paths.materialize(config_path))]
     if no_model:
         command.append("--nomodel")
     command.extend(_override_arguments(options))
@@ -117,14 +121,14 @@ def start_kobold(
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     log_path = new_log_path(usage_profile)
     command = server_command(usage_profile, no_model)
-    config_path = cfg.KOBOLDCPP_SERVICE.config
+    config_path = speech_cfg.KOBOLDCPP_SERVICE.config
     process = launch_process(
         command,
         title="KoboldCpp Server",
         cwd=str(project_cfg.SCRIPTS_DIR),
         kill_ports=None
-        if transcription.external(cfg.KOBOLDCPP_SERVICE.transcription_engine) or speech.selected()
-        else cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["port"]),
+        if transcription.external(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine) or speech.selected()
+        else cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]),
         report_vram=True,
         log_file=str(log_path),
         bind_job=owned,
@@ -135,35 +139,35 @@ def start_kobold(
 def print_summary(log_path: Path, usage_profile: str = "standalone") -> None:
     extra_args = model_overrides(usage_profile)
     print(f"[INFO] GPU profile: {usage_profile}")
-    print(f"[INFO] Model:     {cfg.KOBOLDCPP_SERVICE.model}")
-    print(f"[INFO] GGUF:      {cfg.kobold_chat_model_path().name}")
-    print(f"[INFO] Context:   {cfg.KOBOLDCPP_KCPPS_ARGS['contextsize']}")
-    engine = cfg.KOBOLDCPP_SERVICE.transcription_engine
+    print(f"[INFO] Model:     {speech_cfg.KOBOLDCPP_SERVICE.model}")
+    print(f"[INFO] GGUF:      {speech_cfg.kobold_chat_model_path().name}")
+    print(f"[INFO] Context:   {speech_cfg.KOBOLDCPP_KCPPS_ARGS['contextsize']}")
+    engine = speech_cfg.KOBOLDCPP_SERVICE.transcription_engine
     if engine is None:
         print("[INFO] STT:       off")
     elif transcription.external(engine):
         print(f"[INFO] STT:       {transcription.model(engine)} ({engine.value})")
     else:
-        print(f"[INFO] Whisper:   {cfg.KOBOLDCPP_KCPPS_ARGS['whispermodel']} (built-in)")
-    print(f"[INFO] Speech:    {cfg.KOBOLDCPP_SERVICE.speech_engine.value}")
+        print(f"[INFO] Whisper:   {speech_cfg.KOBOLDCPP_KCPPS_ARGS['whispermodel']} (built-in)")
+    print(f"[INFO] Speech:    {speech_cfg.KOBOLDCPP_SERVICE.speech_engine.value}")
     if speech.selected():
         backend = "CPU"
-        if cfg.KOBOLDCPP_SERVICE.transcription_engine == cfg.AsrStartupEngine.AUDIOCPP:
+        if speech_cfg.KOBOLDCPP_SERVICE.transcription_engine == profile_cfg.AsrStartupEngine.AUDIOCPP:
             backend = "shared Vulkan"
-        elif cfg.KOBOLDCPP_SERVICE.transcription_engine in (
-            cfg.AsrStartupEngine.PARAKEET_STREAM,
-            cfg.AsrStartupEngine.NEMO,
-            cfg.AsrStartupEngine.SPEECHCPP,
-            cfg.AsrStartupEngine.WHISPER_VULKAN,
-            cfg.AsrStartupEngine.PARAKEET_V3,
+        elif speech_cfg.KOBOLDCPP_SERVICE.transcription_engine in (
+            profile_cfg.AsrStartupEngine.PARAKEET_STREAM,
+            profile_cfg.AsrStartupEngine.NEMO,
+            profile_cfg.AsrStartupEngine.SPEECHCPP,
+            profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
+            profile_cfg.AsrStartupEngine.PARAKEET_V3,
         ):
             backend = "Vulkan"
-        print(f"[INFO] TTS:       {speech.family()} on {backend}, {cfg.AUDIOCPP_SPEECH.threads} threads")
+        print(f"[INFO] TTS:       {speech.family()} on {backend}, {speech_cfg.AUDIOCPP_SPEECH.threads} threads")
     print(f"[INFO] Extra args: {extra_args or 'none'}")
     print(f"[INFO] Log:       {log_path}")
-    audio_enabled = speech.selected() or cfg.AUDIOCPP_SERVICE.enabled
+    audio_enabled = speech.selected() or speech_cfg.AUDIOCPP_SERVICE.enabled
     print(f"[INFO] Audiocpp:  {'on' if audio_enabled else 'off'}")
-    print(f"[INFO] Sdcpp:     {'on' if cfg.SDCPP_SERVICE.enabled else 'off'}")
+    print(f"[INFO] Sdcpp:     {'on' if base_cfg.SDCPP_SERVICE.enabled else 'off'}")
 
 
 def open_streaming_ui() -> None:
@@ -171,8 +175,8 @@ def open_streaming_ui() -> None:
 
     since the proxy health endpoint can answer before Kobold has loaded.
     """
-    url = f"http://localhost:{cfg.KOBOLDCPP_SERVICE.streaming_ui_port}{cfg.KOBOLDCPP_SERVICE.streaming_ui_path}"
-    backend_url = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
+    url = f"http://localhost:{speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port}{speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_path}"
+    backend_url = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
     print(f"[INFO] KoboldCpp Lite Proxy: {url}")
     try:
         wait_ready(
@@ -195,7 +199,7 @@ def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usa
       loop needed
     """
     for name, script, title, service in PROXY_SERVICES:
-        if name == "Audiocpp" and cfg.KOBOLDCPP_SERVICE.transcription_engine in cfg.AUDIOCPP_ASR_ENGINES:
+        if name == "Audiocpp" and speech_cfg.KOBOLDCPP_SERVICE.transcription_engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
             continue
         if name == "Audiocpp" and speech.selected():
             if backend_running(service.internal_port):
@@ -207,13 +211,13 @@ def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usa
                         speech.audio_command(
                             service.internal_port,
                             backend="vulkan"
-                            if cfg.KOBOLDCPP_SERVICE.transcription_engine
+                            if speech_cfg.KOBOLDCPP_SERVICE.transcription_engine
                             in (
-                                cfg.AsrStartupEngine.PARAKEET_STREAM,
-                                cfg.AsrStartupEngine.NEMO,
-                                cfg.AsrStartupEngine.SPEECHCPP,
-                                cfg.AsrStartupEngine.WHISPER_VULKAN,
-                                cfg.AsrStartupEngine.PARAKEET_V3,
+                                profile_cfg.AsrStartupEngine.PARAKEET_STREAM,
+                                profile_cfg.AsrStartupEngine.NEMO,
+                                profile_cfg.AsrStartupEngine.SPEECHCPP,
+                                profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
+                                profile_cfg.AsrStartupEngine.PARAKEET_V3,
                             )
                             else "cpu",
                         ),
@@ -224,7 +228,7 @@ def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usa
                 )
             )
             continue
-        if service.enabled and service.mode == cfg.ServiceMode.PROXY:
+        if service.enabled and service.mode == base_cfg.ServiceMode.PROXY:
             print(f"[INFO] Starting {name} proxy...")
             processes.append(
                 (
@@ -232,7 +236,7 @@ def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usa
                     launch_module(
                         script,
                         title,
-                        mode=ConsoleTerminalLaunchMode.SPLIT_DEPENDENT,
+                        mode=base_cfg.ConsoleTerminalLaunchMode.SPLIT_DEPENDENT,
                         extra_args=["--usage-profile", usage_profile],
                     ),
                 )
@@ -241,17 +245,19 @@ def start_proxy_services(processes: list[tuple[str, subprocess.Popen[Any]]], usa
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=sorted(cfg.KOBOLDCPP_MODELS), help="Select a configured chat model")
-    parser.add_argument("--speech-engine", choices=[engine.value for engine in cfg.KoboldcppSpeechStartupEngine])
+    parser.add_argument("--model", choices=sorted(speech_cfg.KOBOLDCPP_MODELS), help="Select a configured chat model")
+    parser.add_argument(
+        "--speech-engine", choices=[engine.value for engine in profile_cfg.KoboldcppSpeechStartupEngine]
+    )
     parser.add_argument("--practice-ui", action="store_true", help="Open the common language-practice interface")
-    parser.add_argument("--transcription-engine", choices=[engine.value for engine in cfg.AsrStartupEngine])
+    parser.add_argument("--transcription-engine", choices=[engine.value for engine in profile_cfg.AsrStartupEngine])
     parser.add_argument(
         "--with-image",
         action="store_true",
-        default=cfg.KOBOLD_CHAT.image == "with",
+        default=profile_cfg.KOBOLD_CHAT.image == "with",
         help="Include sd.cpp using the shared GPU profile (default from the overlay's chat.image)",
     )
-    parser.add_argument("--usage-profile", choices=cfg.USAGE_PROFILES, default="shared")
+    parser.add_argument("--usage-profile", choices=profile_cfg.USAGE_PROFILES, default="shared")
     parser.add_argument(
         "--llm",
         choices=("kobold", "external"),
@@ -261,7 +267,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--image-on-demand",
         action="store_true",
-        default=cfg.KOBOLD_CHAT.image == "on-demand",
+        default=profile_cfg.KOBOLD_CHAT.image == "on-demand",
         help="Keep Kobold loaded; swap TTS/Nova through native APIs (default from the overlay's chat.image)",
     )
     parser.add_argument(
@@ -272,11 +278,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def apply_practice_ui(args: argparse.Namespace) -> None:
     """The practice page implies the practice stack. A named model or engine still wins."""
-    cfg.KOBOLDCPP_SERVICE.streaming_ui_path = "/practice"
+    speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_path = "/practice"
     if not args.model:
-        cfg.KOBOLDCPP_SERVICE.model = cfg.LANGUAGE_PRACTICE.llm_model
-    if not args.transcription_engine and cfg.LANGUAGE_PRACTICE.asr_engine is not None:
-        cfg.KOBOLDCPP_SERVICE.transcription_engine = cfg.LANGUAGE_PRACTICE.asr_engine
+        speech_cfg.KOBOLDCPP_SERVICE.model = profile_cfg.LANGUAGE_PRACTICE.llm_model
+    if not args.transcription_engine and profile_cfg.LANGUAGE_PRACTICE.asr_engine is not None:
+        speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = profile_cfg.LANGUAGE_PRACTICE.asr_engine
 
 
 def apply_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> bool:
@@ -284,19 +290,19 @@ def apply_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
     if args.practice_ui:
         apply_practice_ui(args)
     if args.model:
-        cfg.KOBOLDCPP_SERVICE.model = args.model
+        speech_cfg.KOBOLDCPP_SERVICE.model = args.model
     if args.speech_engine:
-        cfg.KOBOLDCPP_SERVICE.speech_engine = cfg.KoboldcppSpeechStartupEngine(args.speech_engine)
+        speech_cfg.KOBOLDCPP_SERVICE.speech_engine = profile_cfg.KoboldcppSpeechStartupEngine(args.speech_engine)
     if args.transcription_engine:
-        cfg.KOBOLDCPP_SERVICE.transcription_engine = cfg.AsrStartupEngine(args.transcription_engine)
-    if transcription.external(cfg.KOBOLDCPP_SERVICE.transcription_engine) and (
-        not cfg.KOBOLDCPP_SERVICE.streaming_ui or args.image_on_demand
+        speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = profile_cfg.AsrStartupEngine(args.transcription_engine)
+    if transcription.external(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine) and (
+        not speech_cfg.KOBOLDCPP_SERVICE.streaming_ui or args.image_on_demand
     ):
         parser.error("External transcription requires the Lite proxy and the normal language-practice lifecycle")
     if speech.selected() and args.image_on_demand:
         parser.error("An AudioCpp speech profile uses its own lifecycle; omit --image-on-demand")
     external = args.llm == "external"
-    if external and not cfg.KOBOLDCPP_SERVICE.streaming_ui:
+    if external and not speech_cfg.KOBOLDCPP_SERVICE.streaming_ui:
         parser.error("External LLM needs the Lite proxy so the page can point at llama.cpp")
     if external and args.image_on_demand:
         parser.error("External LLM uses the normal lifecycle; omit --image-on-demand")
@@ -305,36 +311,36 @@ def apply_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
 
 def check_profile_ports() -> None:
     """Refuse an occupied port instead of starting a second session on the same profile."""
-    if not (speech.selected() or transcription.external(cfg.KOBOLDCPP_SERVICE.transcription_engine)):
+    if not (speech.selected() or transcription.external(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine)):
         return
-    ports = [cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["port"])]
-    if cfg.KOBOLDCPP_SERVICE.streaming_ui:
-        ports.append(cfg.KOBOLDCPP_SERVICE.streaming_ui_port)
-    if speech.selected() and cfg.KOBOLDCPP_SERVICE.transcription_engine not in cfg.AUDIOCPP_ASR_ENGINES:
-        ports.append(cfg.AUDIOCPP_SERVICE.internal_port)
+    ports = [cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"])]
+    if speech_cfg.KOBOLDCPP_SERVICE.streaming_ui:
+        ports.append(speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port)
+    if speech.selected() and speech_cfg.KOBOLDCPP_SERVICE.transcription_engine not in profile_cfg.AUDIOCPP_ASR_ENGINES:
+        ports.append(speech_cfg.AUDIOCPP_SERVICE.internal_port)
     occupied = [port for port in ports if backend_running(port) or port_listening(port)]
     if occupied:
         raise RuntimeError(f"Kobold profile ports are occupied: {occupied}; close the existing session first")
 
 
 def start_lite_proxy(external: bool) -> subprocess.Popen[Any]:
-    proxy_args = ["--speech-engine", cfg.KOBOLDCPP_SERVICE.speech_engine.value]
-    if cfg.KOBOLDCPP_SERVICE.transcription_engine is not None:
-        proxy_args += ["--transcription-engine", cfg.KOBOLDCPP_SERVICE.transcription_engine.value]
+    proxy_args = ["--speech-engine", speech_cfg.KOBOLDCPP_SERVICE.speech_engine.value]
+    if speech_cfg.KOBOLDCPP_SERVICE.transcription_engine is not None:
+        proxy_args += ["--transcription-engine", speech_cfg.KOBOLDCPP_SERVICE.transcription_engine.value]
     if external:
         proxy_args += ["--external-endpoint", external_llm.base_url(), "--external-model", external_llm.ALIAS]
     return launch_module(
         "scripts.launchers.koboldcpp.kobold_lite",
         "KoboldCpp Lite Proxy",
-        mode=ConsoleTerminalLaunchMode.SPLIT_DEPENDENT,
+        mode=base_cfg.ConsoleTerminalLaunchMode.SPLIT_DEPENDENT,
         extra_args=proxy_args,
     )
 
 
 def start_stack(external: bool, usage_profile: str) -> tuple[list[Running], Path]:
     processes: list[Running] = []
-    if transcription.external(cfg.KOBOLDCPP_SERVICE.transcription_engine):
-        asr_process = transcription.backend(cfg.KOBOLDCPP_SERVICE.transcription_engine).start()
+    if transcription.external(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine):
+        asr_process = transcription.backend(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine).start()
         if asr_process is not None:
             processes.append(("Transcription", asr_process))
     process, _, log_path = start_kobold(usage_profile, no_model=external)
@@ -344,7 +350,9 @@ def start_stack(external: bool, usage_profile: str) -> tuple[list[Running], Path
         processes.insert(
             0, ("llama.cpp", external_llm.start(LOG_DIR / f"llamacpp_external_{time.strftime('%Y%m%d-%H%M%S')}.log"))
         )
-    if cfg.KOBOLDCPP_SERVICE.streaming_ui and not backend_running(cfg.KOBOLDCPP_SERVICE.streaming_ui_port):
+    if speech_cfg.KOBOLDCPP_SERVICE.streaming_ui and not backend_running(
+        speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port
+    ):
         processes.append(("Streaming Lite", start_lite_proxy(external)))
     start_proxy_services(processes, usage_profile)
     return processes, log_path
@@ -380,15 +388,18 @@ def main(argv: list[str] | None = None) -> None:
     if args.image_on_demand:
         from scripts.launchers.runtime.image_on_demand import run
 
-        run(lambda: start_kobold("standalone")[0], open_streaming_ui if cfg.KOBOLDCPP_SERVICE.streaming_ui else None)
+        run(
+            lambda: start_kobold("standalone")[0],
+            open_streaming_ui if speech_cfg.KOBOLDCPP_SERVICE.streaming_ui else None,
+        )
         return
     if args.with_image:
-        cfg.SDCPP_SERVICE.enabled = True
+        base_cfg.SDCPP_SERVICE.enabled = True
     check_profile_ports()
     try:
         processes, log_path = start_stack(external, args.usage_profile)
         print_summary(log_path, args.usage_profile)
-        if cfg.KOBOLDCPP_SERVICE.streaming_ui:
+        if speech_cfg.KOBOLDCPP_SERVICE.streaming_ui:
             Thread(target=open_streaming_ui, daemon=True).start()
         supervise(processes)
     except KeyboardInterrupt:

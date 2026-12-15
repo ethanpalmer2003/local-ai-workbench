@@ -29,8 +29,8 @@ from pathlib import Path
 
 import huggingface_hub
 
-from scripts.config import launcher_config as launcher_cfg
 from scripts.config import project_config as project_cfg
+from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.models import catalog
 from scripts.config.trash import trash_dir
@@ -379,7 +379,7 @@ def _plan_retirement(model: model_cfg.ModelDownload, retire_profiles: bool) -> P
     """The profile retirement a delete-only removal asked for, printed before the plan."""
     if not retire_profiles:
         return None
-    retirement = retirement_plan(model, PROFILES_PATH.read_text(encoding="utf-8"), launcher_cfg.LLAMACPP_PROFILES)
+    retirement = retirement_plan(model, PROFILES_PATH.read_text(encoding="utf-8"), LLAMACPP_PROFILES)
     docs = [item for item in mentions(model) if item.path.suffix == ".md"]
     _print_retirement(model, retirement, docs)
     return retirement

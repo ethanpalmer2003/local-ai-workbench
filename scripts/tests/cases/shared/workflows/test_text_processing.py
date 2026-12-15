@@ -3,7 +3,8 @@
 import json
 import unittest
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.audiocpp import tts_text_processing
 from scripts.launchers.koboldcpp import speech
 from scripts.launchers.shared.media import text_processing
@@ -47,7 +48,8 @@ class TextProcessingTests(unittest.TestCase):
         expected = text_processing.clean_text(text)
         self.assertEqual(expected, "Hello - bonjour")
         self.assertEqual(
-            tts_text_processing.clean_text({"input": text, "model": cfg.LANGUAGE_PRACTICE.tts_model})[0], expected
+            tts_text_processing.clean_text({"input": text, "model": profile_cfg.LANGUAGE_PRACTICE.tts_model})[0],
+            expected,
         )
         value = json.loads(speech.speech_body(json.dumps({"input": text}).encode()))
         self.assertEqual(value["input"], expected)
@@ -62,7 +64,7 @@ class TextProcessingTests(unittest.TestCase):
         text = '"Hello" (waves) 🙂'
         self.assertEqual(text_processing.clean_text(text), '"Hello" (waves)')
         self.assertEqual(
-            tts_text_processing.clean_text({"input": text, "model": cfg.AudiocppModel.BREEZE_TTS.value})[0],
+            tts_text_processing.clean_text({"input": text, "model": speech_cfg.AudiocppModel.BREEZE_TTS.value})[0],
             "Hello waves",
         )
 

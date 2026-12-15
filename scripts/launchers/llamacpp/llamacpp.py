@@ -20,10 +20,9 @@ from typing import Any
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.launcher_config import ConsoleTerminalLaunchMode
-from scripts.config.llamacpp import profiles as profiles
+from scripts.config.llamacpp import profiles as llama_profiles
 from scripts.config.models import api as model_cfg
 from scripts.launchers.launch_util import (
     build_cli_args,
@@ -42,7 +41,7 @@ from scripts.shared.tables import render_table
 DRY_RUN_LOG_FILE = project_cfg.component("llamacpp").logs_dir / "llama_server.log"
 
 
-def _merge_profile(profile: profiles.LLMProfile, overrides: dict[str, str] | None) -> profiles.LLMProfile:
+def _merge_profile(profile: llama_profiles.LLMProfile, overrides: dict[str, str] | None) -> llama_profiles.LLMProfile:
     """Apply supported CLI profile overrides.
 
     - without weakening the profile type.
@@ -77,7 +76,7 @@ class LlamaConfig:
         prof_overrides: dict[str, str] | None = None,
         ini_overrides: dict[str, str] | None = None,
         skip_ini: bool = False,
-        profiles: dict[str, profiles.LLMProfile] | None = None,
+        profiles: dict[str, llama_profiles.LLMProfile] | None = None,
         port: int | None = None,
         context_size: int | None = None,
     ) -> None:
@@ -86,8 +85,8 @@ class LlamaConfig:
         the profile names a catalog label. A CLI override may still pass a basename or a raw path
         """
         build = self._resolve_build(build_name, build_dir)
-        self.name: str = profile_name or build.default_profile or cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE
-        profiles = profiles if profiles is not None else cfg.LLAMACPP_PROFILES
+        self.name: str = profile_name or build.default_profile or base_cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE
+        profiles = profiles if profiles is not None else llama_profiles.LLAMACPP_PROFILES
 
         if self.name not in profiles:
             raise ValueError(f"Unknown profile: {self.name}")
@@ -102,13 +101,13 @@ class LlamaConfig:
         self.unsupported_server_args = build.unsupported_server_args
         self.model: Path = _model_path(self.profile.model)
         self.exe: Path = self.build_dir / project_cfg.exe_name("llama-server")
-        self.ini_path: Path = cfg.LLAMACPP_INI_DIR / self.profile.ini
+        self.ini_path: Path = base_cfg.LLAMACPP_INI_DIR / self.profile.ini
         self.skip_ini: bool = skip_ini
         self.ini_overrides: dict[str, str] = ini_overrides or {}
-        self.port: int = cfg.LLAMACPP_SERVICE.port if port is None else port
+        self.port: int = base_cfg.LLAMACPP_SERVICE.port if port is None else port
 
-    def _resolve_build(self, name: str | None, dir_path: str | Path | None) -> cfg.LlamacppStartupBuild:
-        builds = cfg.LLAMACPP_BUILDS
+    def _resolve_build(self, name: str | None, dir_path: str | Path | None) -> base_cfg.LlamacppStartupBuild:
+        builds = base_cfg.LLAMACPP_BUILDS
 
         if name:
             if name not in builds:
@@ -120,9 +119,9 @@ class LlamaConfig:
             for build in builds.values():
                 if Path(build.bin_dir).resolve() == dp:
                     return build
-            return cfg.LlamacppStartupBuild(bin_dir=dp)
+            return base_cfg.LlamacppStartupBuild(bin_dir=dp)
 
-        return builds[cfg.llamacpp_build("coding")]
+        return builds[base_cfg.llamacpp_build("coding")]
 
     @property
     def alias(self) -> str:
@@ -138,7 +137,7 @@ class LlamaConfig:
             return {}
 
         parser = configparser.ConfigParser(interpolation=None, inline_comment_prefixes=("#", ";"))
-        parser.read([str(cfg.LLAMACPP_INI_DIR / "defaults.ini"), str(self.ini_path)])
+        parser.read([str(base_cfg.LLAMACPP_INI_DIR / "defaults.ini"), str(self.ini_path)])
         return {**dict(parser.defaults()), **self.ini_overrides}
 
     def build_cmd(self, log_file: Path) -> list[str]:
@@ -151,12 +150,12 @@ class LlamaConfig:
             {
                 **{
                     key: value
-                    for key, value in cfg.LLAMACPP_SERVER_ARGS.items()
+                    for key, value in base_cfg.LLAMACPP_SERVER_ARGS.items()
                     if key.lstrip("-") not in self.unsupported_server_args
                 },
-                "--host": cfg.LLAMACPP_SERVICE.listen_ip,
+                "--host": base_cfg.LLAMACPP_SERVICE.listen_ip,
                 "--port": self.port,
-                "-lv": cfg.LLAMACPP_SERVICE.verbosity,
+                "-lv": base_cfg.LLAMACPP_SERVICE.verbosity,
             }
         )
 
@@ -196,8 +195,8 @@ def _parse_kv_list(pairs: list[str]) -> dict[str, str]:
 def add_config_args(parser: argparse.ArgumentParser) -> None:
     """The server-config CLI every llama.cpp client launcher accepts."""
     parser.add_argument("--llama-cpp-dir", default=None, help="Raw override for the llama.cpp build dir.")
-    parser.add_argument("--llama-cpp-build", default=None, help="Select a named build from cfg.LLAMACPP_BUILDS.")
-    parser.add_argument("--ini-profile", default=None, help="Override cfg.ACTIVE_LLAMACPP_CODING_AGENT_PROFILE.")
+    parser.add_argument("--llama-cpp-build", default=None, help="Select a named build from base_cfg.LLAMACPP_BUILDS.")
+    parser.add_argument("--ini-profile", default=None, help="Override base_cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE.")
     parser.add_argument("--ini-skip", action="store_true", help="Skip parsing the profile's base INI entirely.")
     parser.add_argument("--ini-set", action="append", default=[], metavar="KEY=VALUE", help="Override any INI key.")
     parser.add_argument(
@@ -215,7 +214,7 @@ def config_from_args(args: argparse.Namespace, port: int | None = None) -> Llama
     a named build that is not on disk is the only selection this refuses. Everything else fails where
       llama-server rejects it, so a parked build stays selectable until its directory is gone
     """
-    named = cfg.LLAMACPP_BUILDS.get(args.llama_cpp_build) if args.llama_cpp_build else None
+    named = base_cfg.LLAMACPP_BUILDS.get(args.llama_cpp_build) if args.llama_cpp_build else None
     if named is not None and not Path(named.bin_dir).is_dir():
         raise SystemExit(
             f"{args.llama_cpp_build} is not installed: {named.bin_dir} does not exist; "
@@ -283,7 +282,7 @@ class LlamaMonitor:
         """
         print("[llm] waiting for llama-server...")
 
-        return wait_for_backend(port, cfg.LLAMACPP_SERVICE.ready_timeout_s, process=process)
+        return wait_for_backend(port, base_cfg.LLAMACPP_SERVICE.ready_timeout_s, process=process)
 
     def allocation_report(self) -> LlamaAllocationReport:
         report = LlamaAllocationReport()
@@ -320,12 +319,12 @@ class LlamaMonitor:
 
 def warmup(conf: LlamaConfig) -> None:
     """finish before short-lived launchers exit and discard a daemon thread."""
-    if cfg.LLAMACPP_SERVICE.warmup:
+    if base_cfg.LLAMACPP_SERVICE.warmup:
         print("[llm] warming up with a one-token request...")
     trigger_preload(
-        enabled=cfg.LLAMACPP_SERVICE.warmup,
+        enabled=base_cfg.LLAMACPP_SERVICE.warmup,
         tag="llm",
-        url=f"{cfg.llama_base_url(conf.port)}/chat/completions",
+        url=f"{base_cfg.llama_base_url(conf.port)}/chat/completions",
         payload={
             "model": conf.alias,
             "messages": [{"role": "user", "content": "Hello"}],
@@ -340,7 +339,7 @@ def warmup(conf: LlamaConfig) -> None:
 def launch(
     extra_args: list[str] | None = None,
     conf: LlamaConfig | None = None,
-    mode: ConsoleTerminalLaunchMode | None = None,
+    mode: base_cfg.ConsoleTerminalLaunchMode | None = None,
     log_dir: Path | None = None,
     clear_port: bool = True,
 ):
@@ -443,7 +442,7 @@ def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea
     sampler.start()
     try:
         response = requests.post(
-            f"{cfg.llama_base_url(conf.port)}/chat/completions",
+            f"{base_cfg.llama_base_url(conf.port)}/chat/completions",
             json={
                 "model": conf.alias,
                 "messages": [{"role": "user", "content": prompt}],

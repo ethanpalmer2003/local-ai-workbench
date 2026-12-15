@@ -21,7 +21,8 @@ from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
@@ -59,7 +60,7 @@ def sample(arm: str, index: int, paths: RunPaths, deadline: float) -> dict[str, 
     if timeout <= 0:
         raise TimeoutError("Whole-run budget exhausted")
     native = {
-        "negative_prompt": str(cfg.SDCPP_REQUEST_DEFAULTS["negative_prompt"]),
+        "negative_prompt": str(speech_cfg.SDCPP_REQUEST_DEFAULTS["negative_prompt"]),
         "clip_skip": IMAGE["clip_skip"],
         "seed": IMAGE["seed"],
         "sample_params": {
@@ -107,7 +108,7 @@ def sample(arm: str, index: int, paths: RunPaths, deadline: float) -> dict[str, 
 def command(arm: str) -> list[str]:
     if arm == "internal":
         return [
-            str(cfg.KOBOLDCPP_SERVICE.exe),
+            str(speech_cfg.KOBOLDCPP_SERVICE.exe),
             "--nomodel",
             "--host",
             "127.0.0.1",
@@ -116,9 +117,9 @@ def command(arm: str) -> list[str]:
             "--usevulkan",
             "0",
             "--sdmodel",
-            cfg.SDCPP_MODELS["nova3d-q4"],
+            base_cfg.SDCPP_MODELS["nova3d-q4"],
             "--sdthreads",
-            str(cfg.AUDIOCPP_SPEECH.threads),
+            str(speech_cfg.AUDIOCPP_SPEECH.threads),
             "--sdconvdirect",
             "full",
             "--sdclipdevice",
@@ -127,7 +128,7 @@ def command(arm: str) -> list[str]:
     return [
         str(sdcpp.build_dir("vulkan") / "sd-server.exe"),
         "-m",
-        cfg.SDCPP_MODELS["nova3d-q4"],
+        base_cfg.SDCPP_MODELS["nova3d-q4"],
         "--listen-ip",
         "127.0.0.1",
         "--listen-port",
@@ -135,7 +136,7 @@ def command(arm: str) -> list[str]:
         "--rng",
         "cpu",
         "--threads",
-        str(cfg.AUDIOCPP_SPEECH.threads),
+        str(speech_cfg.AUDIOCPP_SPEECH.threads),
         "--diffusion-fa",
     ]
 
@@ -156,7 +157,7 @@ def wait_ready(process: subprocess.Popen[Any], deadline: float, port: int = PORT
 def run_arm(arm: str, paths: RunPaths, context: dict[str, Any], count: int, deadline: float) -> dict[str, Any]:
     cmd = command(arm)
     result: dict[str, Any] = {"arm": arm, "command": cmd, "samples": [], "status": "running"}
-    model = Path(cfg.SDCPP_MODELS["nova3d-q4"])
+    model = Path(base_cfg.SDCPP_MODELS["nova3d-q4"])
     with model.open("rb") as source:
         result["model"] = {
             "path": str(model),
@@ -168,9 +169,11 @@ def run_arm(arm: str, paths: RunPaths, context: dict[str, Any], count: int, dead
     ).strip()
     env = os.environ.copy()
     env.update(
-        TEMP=str(cfg.LAUNCH.temp_dir), TMP=str(cfg.LAUNCH.temp_dir), OMP_NUM_THREADS=str(cfg.AUDIOCPP_SPEECH.threads)
+        TEMP=str(base_cfg.LAUNCH.temp_dir),
+        TMP=str(base_cfg.LAUNCH.temp_dir),
+        OMP_NUM_THREADS=str(speech_cfg.AUDIOCPP_SPEECH.threads),
     )
-    cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
+    base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
     env["PATH"] = str(Path(cmd[0]).parent) + os.pathsep + env.get("PATH", "")
     samples, stop = [], threading.Event()
     started = time.perf_counter()
@@ -317,7 +320,7 @@ def main() -> None:
                 raise RuntimeError(result["error"])
         frameworks = {"koboldcpp" if arm == "internal" else "sdcpp" for arm in args.arms}
         reporting.record_inputs(
-            report, frameworks=tuple(sorted(frameworks)), models={"image": Path(cfg.SDCPP_MODELS["nova3d-q4"])}
+            report, frameworks=tuple(sorted(frameworks)), models={"image": Path(base_cfg.SDCPP_MODELS["nova3d-q4"])}
         )
     write_summary(run)
 

@@ -34,7 +34,7 @@ from scripts.benchmarks.coding_agent.strata_profiles import PREFIX
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
@@ -97,15 +97,15 @@ def llamacpp_session(args: argparse.Namespace, output: RunPaths) -> EngineSessio
         "Coding engine benchmark",
         cwd=str(config.build_dir),
         kill_ports=config.port,
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         log_file=str(log_file),
         env=gpu_selection.resolve_env(config.build_env),
     )
     return EngineSession(
         name="llamacpp",
-        connection=Connection(f"http://127.0.0.1:{cfg.LLAMACPP_SERVICE.port}/v1", ""),
+        connection=Connection(f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/v1", ""),
         model=Path(profiles[args.profile].model).name,
-        features=f"build {args.build or cfg.llamacpp_build('coding')}; profile {args.profile}",
+        features=f"build {args.build or base_cfg.llamacpp_build('coding')}; profile {args.profile}",
         process=process,
         log_file=log_file,
     )

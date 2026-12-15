@@ -14,7 +14,7 @@ from scripts.benchmarks.asr.metrics import word_errors
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime import gpu_selection
@@ -63,7 +63,7 @@ def main() -> None:
     run = CasePaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
     clips = prepare_corpus(run, None)
-    settings = cfg.PARAKEETCPP_ASR
+    settings = speech_cfg.PARAKEETCPP_ASR
     hashes = {}
     for path in (settings.model, settings.vad_model):
         with path.open("rb") as source:

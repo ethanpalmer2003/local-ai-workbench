@@ -5,7 +5,7 @@ a clone speaks the reference clip, so a transcript naming a sound teaches the mo
 
 from typing import TypedDict
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.shared.tables import render_table
 
@@ -37,7 +37,7 @@ def problems(transcript: str) -> list[str]:
 def report() -> list[Row]:
     """One row per configured clone voice: its chosen clip and what makes that clip unfit, if anything."""
     rows: list[Row] = []
-    for voice in cfg.AUDIOCPP_PROXY_CLONE_VOICES:
+    for voice in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES:
         reference = audiocpp_catalog.resolve_voice_ref(voice)
         if reference is None:
             rows.append({"voice": voice, "clip": "", "problems": ["no reference clip"]})

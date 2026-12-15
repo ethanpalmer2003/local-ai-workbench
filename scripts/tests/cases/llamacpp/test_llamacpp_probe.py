@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import patch
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
@@ -59,7 +59,7 @@ class LlamaProbeTests(unittest.TestCase):
                 ]
             )
         conf = run.call_args.args[0]
-        self.assertEqual(conf.build_dir, Path(cfg.LLAMACPP_BUILDS["rocm-lemonade"].bin_dir))
+        self.assertEqual(conf.build_dir, Path(base_cfg.LLAMACPP_BUILDS["rocm-lemonade"].bin_dir))
         self.assertEqual(conf.ini_overrides["ctx-size"], "131072")
 
     def test_a_server_that_does_not_start_is_one_failure_line(self):

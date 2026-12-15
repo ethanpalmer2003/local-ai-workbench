@@ -34,7 +34,7 @@ class StackProbeTests(unittest.TestCase):
         self.assertEqual(shared[shared.index("--contextsize") + 1], "16384")
         self.assertEqual(shared[shared.index("--quantkv") + 1], "q8_0")
         self.assertNotIn("--gpulayers", kobold.server_command())
-        self.assertNotIn("gpulayers", probe.cfg.KOBOLDCPP_KCPPS_ARGS)
+        self.assertNotIn("gpulayers", probe.speech_cfg.KOBOLDCPP_KCPPS_ARGS)
 
     def test_text_workload_uses_chat_and_records_usage(self):
         text = "The teammate waited quietly beside the trees while we watched the distant facility. " * 2
@@ -60,7 +60,7 @@ class StackProbeTests(unittest.TestCase):
                 self.assertIsNone(probe.generate("audio", paths, "audio"))
             with (
                 patch.object(probe, "request", return_value=(200, json.dumps(image).encode(), "application/json")),
-                patch.dict(probe.cfg.SDCPP_REQUEST_DEFAULTS, {"width": 1, "height": 1}),
+                patch.dict(probe.speech_cfg.SDCPP_REQUEST_DEFAULTS, {"width": 1, "height": 1}),
             ):
                 self.assertIsNone(probe.generate("image", paths, "image"))
 

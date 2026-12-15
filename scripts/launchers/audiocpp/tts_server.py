@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime import gpu_selection
 
@@ -24,7 +24,7 @@ def audio_command(
         "host": "127.0.0.1",
         "port": port,
         "backend": backend,
-        "threads": cfg.AUDIOCPP_SPEECH.threads,
+        "threads": speech_cfg.AUDIOCPP_SPEECH.threads,
         "lazy_load": True,
         "models": [spec],
     }
@@ -39,7 +39,7 @@ def audio_environment() -> dict[str, str]:
     """The process environment the server needs: its linked eSpeak NG and MeCab frontends."""
     return {
         **os.environ,
-        "AUDIOCPP_ESPEAK_LIBRARY": str(cfg.AUDIOCPP_SPEECH.espeak_dir / "libespeak-ng.dll"),
-        "AUDIOCPP_ESPEAK_DATA": str(cfg.AUDIOCPP_SPEECH.espeak_dir / "espeak-ng-data"),
-        "AUDIOCPP_MECAB_LIBRARY": str(cfg.AUDIOCPP_SPEECH.mecab_library),
+        "AUDIOCPP_ESPEAK_LIBRARY": str(speech_cfg.AUDIOCPP_SPEECH.espeak_dir / "libespeak-ng.dll"),
+        "AUDIOCPP_ESPEAK_DATA": str(speech_cfg.AUDIOCPP_SPEECH.espeak_dir / "espeak-ng-data"),
+        "AUDIOCPP_MECAB_LIBRARY": str(speech_cfg.AUDIOCPP_SPEECH.mecab_library),
     }

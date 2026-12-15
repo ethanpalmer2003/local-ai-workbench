@@ -3,13 +3,13 @@
 import base64
 import json
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr.llamacpp import module_api
 from scripts.launchers.asr.llamacpp.llama_audio import LlamaAudioBackend
 from scripts.launchers.asr.shared import requests
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample, pcm_wav
 
-BACKEND = LlamaAudioBackend(cfg.GEMMA_AUDIO_ASR, alias="gemma-audio", label="Gemma audio")
+BACKEND = LlamaAudioBackend(speech_cfg.GEMMA_AUDIO_ASR, alias="gemma-audio", label="Gemma audio")
 
 url, ready, command, matching_server, start = module_api.bind(BACKEND, globals())
 
@@ -18,9 +18,9 @@ def prepare_audio(audio: bytes) -> tuple[str, float]:
 
     samples, rate = decode_audio(audio)
     duration = len(samples) / rate
-    if not 0 < duration <= cfg.GEMMA_AUDIO_ASR.max_audio_seconds:
+    if not 0 < duration <= speech_cfg.GEMMA_AUDIO_ASR.max_audio_seconds:
         raise ValueError(
-            f"Gemma audio accepts up to {cfg.GEMMA_AUDIO_ASR.max_audio_seconds:g} seconds; got {duration:.2f}s. Split the clip into shorter turns."
+            f"Gemma audio accepts up to {speech_cfg.GEMMA_AUDIO_ASR.max_audio_seconds:g} seconds; got {duration:.2f}s. Split the clip into shorter turns."
         )
     samples = mono_resample(samples, rate, clip=True)
     return base64.b64encode(pcm_wav(samples)).decode(), duration
@@ -53,7 +53,7 @@ def chat_request(request: requests.AudioRequest) -> bytes:
                 }
             ],
             "temperature": 0,
-            "max_tokens": cfg.GEMMA_AUDIO_ASR.max_tokens,
+            "max_tokens": speech_cfg.GEMMA_AUDIO_ASR.max_tokens,
             "stream": False,
         }
     ).encode()

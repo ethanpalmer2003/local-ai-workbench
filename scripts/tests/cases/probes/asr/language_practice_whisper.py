@@ -19,7 +19,9 @@ from scripts.benchmarks.asr.metrics import word_errors
 from scripts.benchmarks.asr.requests import multipart
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.asr import selector as transcription
@@ -70,7 +72,7 @@ def _start_services(
         processes.append(process)
         launch_util.assign_process_to_job(process.pid)
         health = (
-            transcription.backend(cfg.KOBOLDCPP_SERVICE.transcription_engine).url() + "/health"
+            transcription.backend(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine).url() + "/health"
             if name == "asr"
             else "http://127.0.0.1:18885/api/extra/version"
         )
@@ -167,28 +169,28 @@ def main() -> None:
     args = parser.parse_args()
     context = dict(require_native_execution("Language-practice ASR integration"))
     _require_free_sessions()
-    cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
-    cfg.KOBOLDCPP_SERVICE.transcription_engine = cfg.AsrStartupEngine(args.transcription_engine)
-    cfg.KOBOLDCPP_SERVICE.streaming_ui_host, cfg.KOBOLDCPP_SERVICE.streaming_ui_port = "127.0.0.1", 18886
-    cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18885, port_param=18885)
-    cfg.WHISPERCPP_ASR.port = 18887
-    cfg.QWEN3_ASR.port = 18887
+    speech_cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
+    speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = profile_cfg.AsrStartupEngine(args.transcription_engine)
+    speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_host, speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port = "127.0.0.1", 18886
+    speech_cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18885, port_param=18885)
+    speech_cfg.WHISPERCPP_ASR.port = 18887
+    speech_cfg.QWEN3_ASR.port = 18887
     run = CasePaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
     embedded_whisper = args.transcription_engine == "whisper-vulkan"
     commands = {
-        "asr": transcription.backend(cfg.KOBOLDCPP_SERVICE.transcription_engine).command(),
+        "asr": transcription.backend(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine).command(),
         "kobold": kobold.server_command("shared", embedded_whisper=embedded_whisper),
     }
     settings = {
         "execution_context": context,
         "commands": commands,
         "transcription_engine": args.transcription_engine,
-        "asr_model": str(transcription.model(cfg.KOBOLDCPP_SERVICE.transcription_engine)),
+        "asr_model": str(transcription.model(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine)),
         "embedded_whisper": embedded_whisper,
     }
-    cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "TEMP": str(cfg.LAUNCH.temp_dir), "TMP": str(cfg.LAUNCH.temp_dir)}
+    base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "TEMP": str(base_cfg.LAUNCH.temp_dir), "TMP": str(base_cfg.LAUNCH.temp_dir)}
     processes: list[subprocess.Popen[Any]] = []
     servers: list[ThreadingHTTPServer] = []
     thread: threading.Thread | None = None
@@ -211,8 +213,8 @@ def main() -> None:
                         "koboldcpp",
                     ),
                     models={
-                        "asr": transcription.model(cfg.KOBOLDCPP_SERVICE.transcription_engine),
-                        "chat": cfg.GEMMA_AUDIO_ASR.model,
+                        "asr": transcription.model(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine),
+                        "chat": speech_cfg.GEMMA_AUDIO_ASR.model,
                     },
                 )
                 native_caps = request("http://127.0.0.1:18885/api/extra/version")

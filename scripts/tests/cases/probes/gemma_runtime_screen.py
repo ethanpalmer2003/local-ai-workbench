@@ -11,7 +11,7 @@ from scripts.benchmarks.coding_agent.shared.benchmark_requests import observe_ch
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
 
@@ -22,10 +22,10 @@ PROMPTS = (
 
 
 def command(engine: str, port: int) -> list[str]:
-    model = str(cfg.GEMMA_AUDIO_ASR.model)
+    model = str(speech_cfg.GEMMA_AUDIO_ASR.model)
     if engine == "koboldcpp":
         return [
-            str(cfg.KOBOLDCPP_SERVICE.exe),
+            str(speech_cfg.KOBOLDCPP_SERVICE.exe),
             "--model",
             model,
             "--usevulkan",
@@ -50,7 +50,7 @@ def command(engine: str, port: int) -> list[str]:
             "--quiet",
         ]
     return [
-        str(cfg.GEMMA_AUDIO_ASR.exe),
+        str(speech_cfg.GEMMA_AUDIO_ASR.exe),
         "-m",
         model,
         "--host",
@@ -165,7 +165,7 @@ def main():
     context = dict(require_native_execution("Brief Gemma runtime screen"))
     run = CasePaths(__file__).new_run()
     run.create()
-    with cfg.GEMMA_AUDIO_ASR.model.open("rb") as source:
+    with speech_cfg.GEMMA_AUDIO_ASR.model.open("rb") as source:
         digest = hashlib.file_digest(source, "sha256").hexdigest()
     results = []
     print(f"[OUTPUT] {run.root}", flush=True)
@@ -178,7 +178,7 @@ def main():
             subject="probes/gemma_runtime_screen",
             config={"execution_context": context},
             frameworks=[provenance.framework_state("koboldcpp"), provenance.framework_state("llamacpp")],
-            models=[provenance.file_identity("chat", Path(cfg.GEMMA_AUDIO_ASR.model))],
+            models=[provenance.file_identity("chat", Path(speech_cfg.GEMMA_AUDIO_ASR.model))],
         ),
         "limits": "One warmup/two short prompts; thinking disabled, 192-token cap; templates/cache/runtime defaults "
         "may differ. No ASR/TTS overlap or quality ranking.",

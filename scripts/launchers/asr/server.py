@@ -9,7 +9,8 @@ from http.server import ThreadingHTTPServer
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.asr import selector
@@ -84,7 +85,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             return
         self._relay(method, path, selected_engine, speech_url, chat_url, image_url)
 
-    def _runtime_routes(self, method: str, path: str, selected_engine: cfg.AsrStartupEngine) -> bool:
+    def _runtime_routes(self, method: str, path: str, selected_engine: profile_cfg.AsrStartupEngine) -> bool:
         if not self.runtime:
             return False
         if path == "/workspace/restart":
@@ -143,7 +144,9 @@ class _AsrProxyHandler(ProxyHandlerMixin):
             send_json_error(self, 409, str(error), "busy")
         return True
 
-    def _static_get(self, method: str, path: str, selected_engine: cfg.AsrStartupEngine, chat_url: str | None) -> bool:
+    def _static_get(
+        self, method: str, path: str, selected_engine: profile_cfg.AsrStartupEngine, chat_url: str | None
+    ) -> bool:
         if method == "GET" and path == "/health":
             ready = bool(self.runtime) or selector.backend(selected_engine).ready()
             send_bytes(self, 200 if ready else 503, b'{"service":"asr"}', "application/json")
@@ -165,7 +168,7 @@ class _AsrProxyHandler(ProxyHandlerMixin):
         self,
         method: str,
         path: str,
-        selected_engine: cfg.AsrStartupEngine,
+        selected_engine: profile_cfg.AsrStartupEngine,
         speech_url: str | None,
         chat_url: str | None,
         image_url: str | None = None,
@@ -259,7 +262,7 @@ def make_handler(engine, chat_upstream=None, speech_upstream=None, controls=None
 
 
 def run_proxy(
-    engine: cfg.AsrStartupEngine,
+    engine: profile_cfg.AsrStartupEngine,
     host: str,
     port: int,
     chat_upstream: str | None = None,
@@ -284,17 +287,17 @@ def main() -> None:
         "--engine",
         choices=[
             item.value
-            for item in cfg.AsrStartupEngine
-            if item not in (cfg.AsrStartupEngine.EMBEDDED, cfg.AsrStartupEngine.GEMMA_KOBOLD)
+            for item in profile_cfg.AsrStartupEngine
+            if item not in (profile_cfg.AsrStartupEngine.EMBEDDED, profile_cfg.AsrStartupEngine.GEMMA_KOBOLD)
         ],
-        default=cfg.ASR_SERVICE.engine.value,
+        default=speech_cfg.ASR_SERVICE.engine.value,
     )
-    parser.add_argument("--port", type=int, default=cfg.ASR_SERVICE.port)
+    parser.add_argument("--port", type=int, default=speech_cfg.ASR_SERVICE.port)
     args = parser.parse_args()
-    engine = cfg.AsrStartupEngine(args.engine)
+    engine = profile_cfg.AsrStartupEngine(args.engine)
     process = selector.backend(engine).start()
     try:
-        run_proxy(engine, cfg.ASR_SERVICE.host, args.port)
+        run_proxy(engine, speech_cfg.ASR_SERVICE.host, args.port)
     except KeyboardInterrupt:
         pass
     finally:

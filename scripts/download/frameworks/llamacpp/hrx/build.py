@@ -20,7 +20,7 @@ from pathlib import Path
 from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.paths import RunPaths, dated_run
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import github, native_build
 from scripts.download.frameworks.framework_catalog import hrx_tools
@@ -332,7 +332,7 @@ def install_candidate(paths: RunPaths) -> Path:
 
     checks = hrx_update_validation.verify_candidate_evidence(paths)
     hrx_update_validation.record_sources(paths)
-    runtime = cfg.LLAMACPP_BUILDS["hrx"].bin_dir
+    runtime = base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir
     previous = json.loads((runtime / "checkpoint.json").read_text(encoding="utf-8"))
     prepare_hrx.verify_hashes(runtime, previous["sha256"])
     verified = paths.root.parent.parent / "verified" / paths.root.name

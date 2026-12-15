@@ -28,7 +28,7 @@ class LauncherBehaviors(unittest.TestCase):
         with patch.object(sys, "argv", ["launcher", "--flag"]), patch.object(launch_util, "wait_for_exit", waited):
             launch_util.run_console_launcher(started)
         self.assertEqual(started.call_args.kwargs["extra_args"], ["--flag"])
-        self.assertEqual(started.call_args.kwargs["mode"], launch_util.ConsoleTerminalLaunchMode.MERGE)
+        self.assertEqual(started.call_args.kwargs["mode"], launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE)
         waited.assert_called_once_with(started.return_value)
 
     def test_console_launch_values_control_window_and_process_ownership(self):
@@ -115,8 +115,8 @@ class LauncherBehaviors(unittest.TestCase):
         audio_exe = str(project_cfg.component("audiocpp").framework_dir / "vulkan" / "audiocpp_server.exe")
         roots = shutdown.agent_roots()
         ports = shutdown.agent_ports()
-        self.assertIn(shutdown.cfg.LLAMACPP_SERVICE.port, ports)
-        self.assertIn(shutdown.cfg.LLAMACPP_SERVICE.internal_port, ports)
+        self.assertIn(shutdown.base_cfg.LLAMACPP_SERVICE.port, ports)
+        self.assertIn(shutdown.base_cfg.LLAMACPP_SERVICE.internal_port, ports)
         self.assertIn(shutdown.coding_clients.STRATA_SERVICE.port, ports)
         agents = (
             {
@@ -158,7 +158,7 @@ class LauncherBehaviors(unittest.TestCase):
                 launch_util.launch_process(
                     ["C:/tools/it's audio.exe", "hello world"],
                     title="AudioCpp Server",
-                    mode=launch_util.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
+                    mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
                     log_file=log_file,
                 )
             command = spawn.call_args.args[0]
@@ -169,45 +169,45 @@ class LauncherBehaviors(unittest.TestCase):
 
     def test_one_llamacpp_default_serves_every_use_and_an_override_wins(self):
         """an override naming a build the registry does not hold fails here, not as a KeyError later."""
-        from scripts.config import launcher_config as cfg
+        from scripts.config import launcher_base as base_cfg
 
-        self.assertEqual(cfg.LLAMACPP_DEFAULT_BUILD, "vulkan")
-        self.assertEqual(cfg.llamacpp_build("coding"), cfg.LLAMACPP_DEFAULT_BUILD)
-        self.assertEqual(cfg.llamacpp_build("embeddings"), cfg.LLAMACPP_DEFAULT_BUILD)
-        with patch.dict(cfg._BUILD_OVERRIDES, {"embeddings": "rocm-lemonade"}):
-            self.assertEqual(cfg.llamacpp_build("embeddings"), "rocm-lemonade")
-            self.assertEqual(cfg.llamacpp_build("coding"), cfg.LLAMACPP_DEFAULT_BUILD)
+        self.assertEqual(base_cfg.LLAMACPP_DEFAULT_BUILD, "vulkan")
+        self.assertEqual(base_cfg.llamacpp_build("coding"), base_cfg.LLAMACPP_DEFAULT_BUILD)
+        self.assertEqual(base_cfg.llamacpp_build("embeddings"), base_cfg.LLAMACPP_DEFAULT_BUILD)
+        with patch.dict(base_cfg._BUILD_OVERRIDES, {"embeddings": "rocm-lemonade"}):
+            self.assertEqual(base_cfg.llamacpp_build("embeddings"), "rocm-lemonade")
+            self.assertEqual(base_cfg.llamacpp_build("coding"), base_cfg.LLAMACPP_DEFAULT_BUILD)
         with self.assertRaises(ValueError):
-            cfg.llamacpp_build("unknown-use")
+            base_cfg.llamacpp_build("unknown-use")
         with (
-            patch.dict(cfg._BUILD_OVERRIDES, {"coding": "not-a-build"}),
+            patch.dict(base_cfg._BUILD_OVERRIDES, {"coding": "not-a-build"}),
             self.assertRaisesRegex(ValueError, "unknown build"),
         ):
-            cfg.llamacpp_build("coding")
+            base_cfg.llamacpp_build("coding")
 
     def test_a_named_build_without_its_directory_is_refused_at_the_cli(self):
         import argparse
         import tempfile
         from pathlib import Path
 
-        from scripts.config import launcher_config as cfg
+        from scripts.config import launcher_base as base_cfg
         from scripts.launchers.llamacpp import llamacpp
 
         parser = argparse.ArgumentParser()
         llamacpp.add_config_args(parser)
         absent = Path(tempfile.gettempdir()) / "llamacpp-absent-build"
-        with patch.dict(cfg.LLAMACPP_BUILDS, {"absent": cfg.LlamacppStartupBuild(bin_dir=absent)}):
+        with patch.dict(base_cfg.LLAMACPP_BUILDS, {"absent": base_cfg.LlamacppStartupBuild(bin_dir=absent)}):
             with self.assertRaises(SystemExit):
                 llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "absent"]))
             llamacpp.config_from_args(parser.parse_args(["--llama-cpp-build", "vulkan"]))
 
     def test_hrx_selection_uses_the_normal_profile_and_leaves_default_build_unchanged(self):
-        from scripts.config import launcher_config as cfg
+        from scripts.config import launcher_base as base_cfg
 
         hrx = LlamaConfig(build_name="hrx")
         self.assertEqual(hrx.name, "inkling")
         self.assertEqual(LlamaConfig(build_dir=hrx.build_dir).name, "inkling")
-        self.assertEqual(LlamaConfig().name, cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE)
+        self.assertEqual(LlamaConfig().name, base_cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE)
         command = hrx.build_cmd(Path("test.log"))
         self.assertNotIn("--reasoning-effort", command)
         self.assertNotIn("--spec-type", command)
@@ -236,7 +236,7 @@ class LauncherBehaviors(unittest.TestCase):
                 (directory / "payload.dll").write_bytes(b"x")
             old = time.time() - 3 * 86400
             os.utime(stale, (old, old))
-            with patch.object(launch_util.cfg.LAUNCH, "temp_dir", root):
+            with patch.object(launch_util.base_cfg.LAUNCH, "temp_dir", root):
                 self.assertEqual(launch_util.prune_stale_temp(), 1)
             self.assertFalse(stale.exists())
             self.assertTrue(fresh.exists())
@@ -251,7 +251,7 @@ class LauncherBehaviors(unittest.TestCase):
             launch_util.launch_process(
                 ["unused"],
                 title="test",
-                mode=launch_util.ConsoleTerminalLaunchMode.MERGE,
+                mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE,
                 env={"HSA_OVERRIDE_GFX_VERSION": None, "ROCR_VISIBLE_DEVICES": "1"},
             )
             self.assertNotIn("HSA_OVERRIDE_GFX_VERSION", spawn.call_args.kwargs["env"])
@@ -292,7 +292,7 @@ class LauncherBehaviors(unittest.TestCase):
             self.assertRaises(OSError),
         ):
             launch_util.launch_process(
-                ["unused"], title="test", mode=launch_util.ConsoleTerminalLaunchMode.MERGE, report_vram=False
+                ["unused"], title="test", mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE, report_vram=False
             )
         kill.assert_called_once_with(42)
         process.wait.assert_called_once_with(timeout=10)

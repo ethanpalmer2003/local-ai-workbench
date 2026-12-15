@@ -2,18 +2,18 @@
 
 import json
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.asr.shared.practice_selection import Selection
 
 
-def _saved_engine(requested: str) -> tuple[cfg.AsrStartupEngine, str | None]:
+def _saved_engine(requested: str) -> tuple[profile_cfg.AsrStartupEngine, str | None]:
     """The saved transcription engine when the enum still carries it, else the default with a correction note."""
     try:
-        return cfg.AsrStartupEngine(requested), None
+        return profile_cfg.AsrStartupEngine(requested), None
     except ValueError:
-        engine = cfg.LANGUAGE_PRACTICE.asr_engine or cfg.AsrStartupEngine.COHERE
+        engine = profile_cfg.LANGUAGE_PRACTICE.asr_engine or profile_cfg.AsrStartupEngine.COHERE
         note = f"Saved asr selection '{requested}' is no longer a transcription engine. Using default '{engine.value}'."
         return engine, note
 

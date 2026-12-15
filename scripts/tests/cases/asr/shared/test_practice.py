@@ -12,7 +12,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as models
 from scripts.config.shared import contexts
@@ -43,7 +45,7 @@ class PracticeTests(unittest.TestCase):
         candidate = next(
             row
             for row in models.MODELS
-            if row.label in allowed and row.path != cfg.GEMMA_AUDIO_ASR.model and "mmproj" not in row.path.name
+            if row.label in allowed and row.path != speech_cfg.GEMMA_AUDIO_ASR.model and "mmproj" not in row.path.name
         )
         command = language_practice.chat_command(candidate.label)
         self.assertEqual(command[command.index("-m") + 1], str(candidate.path))
@@ -58,7 +60,7 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.practice_selection import Selection
         from scripts.launchers.llamacpp import chat_models
 
-        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
         runtime = PracticeRuntime.__new__(PracticeRuntime)
         runtime.controls = controls
         self.assertTrue(runtime.shares_gemma())
@@ -80,7 +82,7 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.practice_selection import Selection
         from scripts.launchers.llamacpp import chat_models
 
-        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts", "llamacpp/gemma-4-E4B-it-Q4_0")
+        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts", "llamacpp/gemma-4-E4B-it-Q4_0")
         self.assertEqual(controls.llm, chat_models.default_id())
         self.assertIn("llamacpp/gemma-4-E4B-it-Q4_0", controls.error or "")
         self.assertIn(chat_models.default_id(), controls.error or "")
@@ -89,7 +91,7 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared import practice_models
         from scripts.launchers.asr.shared.practice_selection import Selection
 
-        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "audiocpp/removed-tts")
+        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "audiocpp/removed-tts")
         self.assertEqual(controls.tts, practice_models.tts_id())
         self.assertIn("audiocpp/removed-tts", controls.error or "")
 
@@ -104,13 +106,13 @@ class PracticeTests(unittest.TestCase):
         self.assertIsNone(runtime.stage_for("GET", "/v1/images/generations"))
         self.assertEqual(runtime.stage_for("GET", "/props"), "llm")
         self.assertEqual(runtime.stage_for("GET", "/slots/0"), "llm")
-        self.assertEqual(runtime.image_url(), f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}")
+        self.assertEqual(runtime.image_url(), f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}")
 
     def test_the_image_service_joins_the_lifecycle_only_when_supplied(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
         from scripts.launchers.asr.shared.practice_selection import Selection
 
-        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
         runtime = PracticeRuntime.__new__(PracticeRuntime)
         runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
         runtime.start_image = None
@@ -121,7 +123,7 @@ class PracticeTests(unittest.TestCase):
         with patch.object(PracticeRuntime, "audio_service", return_value=Mock()):
             with_image = runtime.build()
         self.assertEqual(with_image.groups["image"], "image")
-        self.assertEqual(with_image.models["image"], cfg.SDCPP_SERVICE.model)
+        self.assertEqual(with_image.models["image"], base_cfg.SDCPP_SERVICE.model)
         with_image.close()
 
     def test_the_image_relay_strips_the_browser_origin_before_forwarding(self):
@@ -135,7 +137,12 @@ class PracticeTests(unittest.TestCase):
             patch.object(server, "relay_stream") as relay,
         ):
             handler._relay(
-                "POST", "/v1/images/generations", cfg.AsrStartupEngine.AUDIOCPP, None, None, "http://127.0.0.1:1234"
+                "POST",
+                "/v1/images/generations",
+                profile_cfg.AsrStartupEngine.AUDIOCPP,
+                None,
+                None,
+                "http://127.0.0.1:1234",
             )
         forwarded = relay.call_args.args
         self.assertEqual(forwarded[2], "http://127.0.0.1:1234/v1/images/generations")
@@ -178,7 +185,7 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
         from scripts.launchers.asr.shared.practice_selection import Selection
 
-        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
         runtime = PracticeRuntime.__new__(PracticeRuntime)
         runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
         runtime.start_image = None
@@ -198,7 +205,7 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
         from scripts.launchers.asr.shared.practice_selection import Selection
 
-        controls = Selection(cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
         runtime = PracticeRuntime.__new__(PracticeRuntime)
         runtime.controls, runtime.start_chat, runtime.no_tts = controls, Mock(), False
         runtime.start_image = Mock()
@@ -232,7 +239,7 @@ class PracticeTests(unittest.TestCase):
             patch.object(live, "Sessions"),
             patch.object(owner, "stop_owned"),
         ):
-            server.run_proxy(cfg.AsrStartupEngine.AUDIOCPP, "127.0.0.1", 9999, runtime=runtime)
+            server.run_proxy(profile_cfg.AsrStartupEngine.AUDIOCPP, "127.0.0.1", 9999, runtime=runtime)
             manager.close()
         self.assertEqual([row["phase"] for row in manager.events], ["startup_ready", "request"])
 
@@ -334,22 +341,22 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(
             speech_stages.combination_picks("language_llm_tts_asr"),
             {
-                "asr": cfg.DEFAULT_MULTILINGUAL_ASR.value,
-                "tts": cfg.DEFAULT_MULTILINGUAL_TTS,
-                "llm": cfg.DEFAULT_MULTILINGUAL_LLM,
+                "asr": profile_cfg.DEFAULT_MULTILINGUAL_ASR.value,
+                "tts": profile_cfg.DEFAULT_MULTILINGUAL_TTS,
+                "llm": profile_cfg.DEFAULT_MULTILINGUAL_LLM,
             },
         )
         self.assertEqual(
             speech_stages.combination_picks("llm_tts_asr"),
-            {"asr": cfg.DEFAULT_ASR.value, "tts": cfg.DEFAULT_TTS, "llm": cfg.DEFAULT_LLM},
+            {"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM},
         )
         self.assertEqual(
             speech_stages.combination_picks("llm_image"),
-            {"asr": cfg.DEFAULT_ASR.value, "tts": cfg.DEFAULT_TTS, "llm": cfg.DEFAULT_LLM},
+            {"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM},
         )
         self.assertEqual(
             speech_stages.combination_picks("video"),
-            {"asr": cfg.DEFAULT_ASR.value, "tts": cfg.DEFAULT_TTS, "llm": cfg.DEFAULT_LLM},
+            {"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM},
         )
         demand_runtime, demand_sessions = Mock(), Mock()
         speech_stages.apply_combination(demand_runtime, "llm_tts_on_demand_image", demand_sessions)
@@ -407,21 +414,21 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.streaming import live
 
         self.assertEqual(live.vad_settings(900).silence_ms, 900)
-        self.assertEqual(live.vad_settings().silence_ms, cfg.AUDIOCPP_VAD.silence_ms)
+        self.assertEqual(live.vad_settings().silence_ms, speech_cfg.AUDIOCPP_VAD.silence_ms)
         with self.assertRaises(ValueError):
             live.vad_settings(100)
 
     def test_shared_test_page_uses_actual_practice_tts_without_advertising_streaming(self):
         from scripts.launchers.asr.shared import http_api
 
-        spec = {"id": cfg.LANGUAGE_PRACTICE.tts_model, "family": "supertonic", "path": "selected.gguf"}
+        spec = {"id": profile_cfg.LANGUAGE_PRACTICE.tts_model, "family": "supertonic", "path": "selected.gguf"}
         with (
             patch.object(http_api.practice_models, "tts_spec", return_value=spec),
             patch.object(http_api.audiocpp_catalog, "runtime_defaults", return_value={}) as defaults,
         ):
             result = http_api.workspace_defaults()
         self.assertEqual(defaults.call_args.kwargs["specs"], [spec])
-        self.assertEqual(defaults.call_args.args[0].model, cfg.LANGUAGE_PRACTICE.tts_model)
+        self.assertEqual(defaults.call_args.args[0].model, profile_cfg.LANGUAGE_PRACTICE.tts_model)
         self.assertFalse(result["streaming_supported"])
         self.assertTrue(result["practice_gateway"])
         self.assertEqual(result["practice_url"], "/practice")
@@ -458,13 +465,13 @@ class PracticeTests(unittest.TestCase):
         with patch.object(
             resident_backend.requests, "post", return_value=(b'{"text":"hello"}', "application/json")
         ) as post:
-            ResidentBackend(cfg.COHERE_ASR).transcribe(body, kind)
+            ResidentBackend(speech_cfg.COHERE_ASR).transcribe(body, kind)
         self.assertIn(b"benchmark-asr", post.call_args.args[1])
 
     def test_model_switch_validates_allowlist_and_refuses_active_requests(self):
         from scripts.launchers.asr.shared.practice_selection import Selection
 
-        control = Selection(cfg.AsrStartupEngine.AUDIOCPP, "tts")
+        control = Selection(profile_cfg.AsrStartupEngine.AUDIOCPP, "tts")
         catalog = {"asr": [{"id": "known", "available": True}], "tts": [{"id": "tts", "available": True}]}
         with patch.object(control, "catalog", return_value=catalog):
             with self.assertRaises(ValueError):
@@ -506,7 +513,7 @@ class PracticeTests(unittest.TestCase):
             ),
             patch.object(languages.practice_models, "tts_id", return_value="tts"),
         ):
-            result = languages.capabilities(cfg.AsrStartupEngine.AUDIOCPP)
+            result = languages.capabilities(profile_cfg.AsrStartupEngine.AUDIOCPP)
         self.assertEqual({row["code"] for row in result["common"]}, {"en", "ja"})
         self.assertEqual(len(result["asr"]["languages"]), 3)
 
@@ -562,22 +569,22 @@ class PracticeTests(unittest.TestCase):
 
     def test_all_selected_alternatives_have_automatic_turn_routes(self):
         for engine in (
-            cfg.AsrStartupEngine.SPEECHCPP,
-            cfg.AsrStartupEngine.WHISPER_VULKAN,
-            cfg.AsrStartupEngine.PARAKEET_V3,
+            profile_cfg.AsrStartupEngine.SPEECHCPP,
+            profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
+            profile_cfg.AsrStartupEngine.PARAKEET_V3,
         ):
             self.assertTrue(live.supported(engine))
             self.assertTrue(selector.model(engine).suffix in (".gguf", ".bin"))
-        self.assertFalse(live.supported(cfg.AsrStartupEngine.QWEN3_ASR))
+        self.assertFalse(live.supported(profile_cfg.AsrStartupEngine.QWEN3_ASR))
 
     def test_streaming_practice_engine_owns_the_audiocpp_server_beside_tts(self):
-        engine = cfg.AsrStartupEngine.QWEN3_AUDIOCPP
+        engine = profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP
         self.assertTrue(live.supported(engine))
         self.assertEqual(selector.model(engine), Path(models.path("asr/audiocpp/qwen3-asr-1.7b-q8_0")))
-        config = asr_qwen3.speech_config(cfg.AUDIOCPP_VAD.server_port)
+        config = asr_qwen3.speech_config(speech_cfg.AUDIOCPP_VAD.server_port)
         self.assertEqual(config["models"][0]["family"], "qwen3_asr")
         self.assertEqual(config["models"][0]["mode"], "streaming")
-        self.assertEqual(config["models"][-1]["id"], cfg.LANGUAGE_PRACTICE.tts_model)
+        self.assertEqual(config["models"][-1]["id"], profile_cfg.LANGUAGE_PRACTICE.tts_model)
 
     @fixture_processes()
     def test_browser_capture_turn_and_reply_contract(self):
@@ -651,7 +658,7 @@ class PracticeTests(unittest.TestCase):
                     headers["Origin"] = origin
                 handler = SimpleNamespace(headers=headers, rfile=io.BytesIO(b"{}"))
                 with patch.object(live, "send_json_error") as error, patch.object(live, "Turns") as create:
-                    sessions.route(handler, "POST", "/asr/live/start", cfg.AsrStartupEngine.AUDIOCPP)
+                    sessions.route(handler, "POST", "/asr/live/start", profile_cfg.AsrStartupEngine.AUDIOCPP)
                     self.assertEqual(error.call_args.args[1], expected)
                     create.assert_not_called()
         finally:
@@ -671,7 +678,7 @@ class PracticeTests(unittest.TestCase):
                 patch.object(gateway, "serve_proxy", side_effect=serve),
             ):
                 if gateway is server:
-                    server.run_proxy(cfg.AsrStartupEngine.AUDIOCPP, "127.0.0.1", 9999)
+                    server.run_proxy(profile_cfg.AsrStartupEngine.AUDIOCPP, "127.0.0.1", 9999)
                 else:
                     kobold_lite.run_proxy()
             sessions.route.assert_called_once()
@@ -679,7 +686,7 @@ class PracticeTests(unittest.TestCase):
 
     def test_combined_server_skips_separate_kobold_tts(self):
         with (
-            patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.AUDIOCPP),
+            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.AUDIOCPP),
             patch.object(kobold, "PROXY_SERVICES", [kobold.PROXY_SERVICES[0]]),
             patch.object(kobold, "launch_module") as launch,
         ):
@@ -687,21 +694,23 @@ class PracticeTests(unittest.TestCase):
             kobold.start_proxy_services(processes, "shared")
             self.assertEqual(processes, [])
             launch.assert_not_called()
-        self.assertIs(selector.backend(cfg.AsrStartupEngine.AUDIOCPP), asr)
+        self.assertIs(selector.backend(profile_cfg.AsrStartupEngine.AUDIOCPP), asr)
         config = asr.speech_config(9999)
         self.assertEqual(
-            [model["id"] for model in config["models"]], ["benchmark-asr", cfg.LANGUAGE_PRACTICE.tts_model]
+            [model["id"] for model in config["models"]], ["benchmark-asr", profile_cfg.LANGUAGE_PRACTICE.tts_model]
         )
         self.assertFalse(config["lazy_load"])
-        self.assertEqual(cfg.LANGUAGE_PRACTICE.asr_engine, cfg.AsrStartupEngine.COHERE)
-        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.COHERE)
+        self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.asr_engine, profile_cfg.AsrStartupEngine.COHERE)
+        self.assertEqual(speech_cfg.ASR_SERVICE.engine, profile_cfg.AsrStartupEngine.COHERE)
 
     def test_both_audiocpp_recognizers_share_the_server_that_speaks(self):
-        for engine in cfg.AUDIOCPP_ASR_ENGINES:
+        for engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
             with (
                 self.subTest(engine=engine.value),
-                patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
-                patch.object(cfg.KOBOLDCPP_SERVICE, "speech_engine", cfg.KoboldcppSpeechStartupEngine.AUDIOCPP),
+                patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
+                patch.object(
+                    speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP
+                ),
                 patch.object(kobold, "PROXY_SERVICES", [kobold.PROXY_SERVICES[0]]),
                 patch.object(kobold, "launch_module") as launch,
             ):
@@ -709,13 +718,17 @@ class PracticeTests(unittest.TestCase):
                 kobold.start_proxy_services(processes, "shared")
                 self.assertEqual(processes, [])
                 launch.assert_not_called()
-            self.assertEqual(kobold_lite.speech_server(engine), f"http://127.0.0.1:{cfg.AUDIOCPP_VAD.server_port}")
+            self.assertEqual(
+                kobold_lite.speech_server(engine), f"http://127.0.0.1:{speech_cfg.AUDIOCPP_VAD.server_port}"
+            )
 
     def test_a_recognizer_outside_audiocpp_keeps_its_own_speech_server(self):
-        with patch.object(cfg.KOBOLDCPP_SERVICE, "speech_engine", cfg.KoboldcppSpeechStartupEngine.AUDIOCPP):
+        with patch.object(
+            speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP
+        ):
             self.assertEqual(
-                kobold_lite.speech_server(cfg.AsrStartupEngine.SPEECHCPP),
-                f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.internal_port}",
+                kobold_lite.speech_server(profile_cfg.AsrStartupEngine.SPEECHCPP),
+                f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}",
             )
 
 
@@ -732,16 +745,17 @@ class WholeTurnTests(unittest.TestCase):
         self.assertAlmostEqual(practice_smoke.final_after_speech_end(0.43, 200), 0.63)
 
     def test_the_embedded_engine_reports_no_automatic_turns(self):
-        self.assertFalse(live.supported(cfg.AsrStartupEngine.EMBEDDED))
-        self.assertTrue(live.supported(cfg.AsrStartupEngine.AUDIOCPP))
+        self.assertFalse(live.supported(profile_cfg.AsrStartupEngine.EMBEDDED))
+        self.assertTrue(live.supported(profile_cfg.AsrStartupEngine.AUDIOCPP))
 
     def test_embedded_weights_come_from_the_kobold_whisper_setting(self):
         self.assertEqual(
-            practice_smoke.engine_model(cfg.AsrStartupEngine.EMBEDDED),
-            Path(str(cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"])),
+            practice_smoke.engine_model(profile_cfg.AsrStartupEngine.EMBEDDED),
+            Path(str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"])),
         )
         self.assertEqual(
-            practice_smoke.engine_model(cfg.AsrStartupEngine.AUDIOCPP), selector.model(cfg.AsrStartupEngine.AUDIOCPP)
+            practice_smoke.engine_model(profile_cfg.AsrStartupEngine.AUDIOCPP),
+            selector.model(profile_cfg.AsrStartupEngine.AUDIOCPP),
         )
 
 

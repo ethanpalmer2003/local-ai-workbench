@@ -222,7 +222,7 @@ class SharedContracts(unittest.TestCase):
             launch_util.launch_process(
                 ["backend.exe", "a'b $value `text"],
                 "test",
-                mode=launch_util.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
+                mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
                 log_file="D:/work/repo/log $value.txt",
                 report_vram=False,
             )

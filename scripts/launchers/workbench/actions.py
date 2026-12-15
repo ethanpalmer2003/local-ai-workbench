@@ -11,7 +11,7 @@ from typing import Any, cast
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_all, launch_util
@@ -61,7 +61,7 @@ def _post(url: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 def _audio_model() -> dict[str, Any]:
     models = audio_cfg.read()["models"]
-    return next(model for model in models if model["id"] == cfg.AUDIOCPP_SERVICE.model)
+    return next(model for model in models if model["id"] == speech_cfg.AUDIOCPP_SERVICE.model)
 
 
 def _audio_load() -> None:

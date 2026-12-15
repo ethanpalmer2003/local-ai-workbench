@@ -12,7 +12,8 @@ from typing import Any
 
 from scripts.benchmarks.koboldcpp.kobold_stack_vram import generate
 from scripts.benchmarks.shared import backends
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime import shared_gpu
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
@@ -42,10 +43,10 @@ class SwapProbe:
             "guards": {"whole_run_seconds": RUN_SECONDS, "request_seconds": 90},
             "events": [],
             "settings": {
-                "kobold_model": cfg.KOBOLDCPP_SERVICE.model,
+                "kobold_model": speech_cfg.KOBOLDCPP_SERVICE.model,
                 "kobold_usage_profile": "standalone",
-                "audio_model": cfg.AUDIOCPP_SERVICE.model,
-                "image_model": cfg.SDCPP_SERVICE.model,
+                "audio_model": speech_cfg.AUDIOCPP_SERVICE.model,
+                "image_model": base_cfg.SDCPP_SERVICE.model,
                 "image_args": shared_gpu.image_args(),
                 "speech_text": SPEECH,
                 "swap_method": "stop/restart owned native server and proxy worker; no model downloads",

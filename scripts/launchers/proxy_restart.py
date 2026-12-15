@@ -12,9 +12,12 @@ from threading import Lock, Thread
 from typing import Any
 from urllib.parse import urlsplit
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.launch_util import kill_process_tree
 from scripts.shared.wait import http_ready, wait_ready
+
+SERVICE_MODULES = {"AUDIOCPP_SERVICE": speech_cfg, "SDCPP_SERVICE": base_cfg}
 
 
 class OwnedBackendLifecycle:
@@ -55,13 +58,16 @@ class OwnedBackendLifecycle:
 def reload_proxy_configuration(service: object, service_name: str) -> None:
     """Rebinding listen ports or backend addresses requires a full launcher relaunch."""
     bindings = {key: getattr(service, key) for key in ("listen_ip", "port", "internal_port")}
-    importlib.reload(cfg)
-    updated = getattr(cfg, service_name)
+    module = SERVICE_MODULES.get(service_name)
+    if module is None:
+        raise ValueError(f"Unknown service setting: {service_name}")
+    importlib.reload(module)
+    updated = getattr(module, service_name)
     for field in fields(updated):
         setattr(service, field.name, getattr(updated, field.name))
     for key, value in bindings.items():
         setattr(service, key, value)
-    setattr(cfg, service_name, service)
+    setattr(module, service_name, service)
 
 
 class ProxyRestartController:

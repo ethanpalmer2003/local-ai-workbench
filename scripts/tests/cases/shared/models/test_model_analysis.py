@@ -54,12 +54,13 @@ class ModelAnalysisTests(unittest.TestCase):
         )
 
     def test_voice_reference_transcriber_defaults_to_qwen_asr(self):
-        from scripts.config import launcher_config, project_config
+        from scripts.config import launcher_speech as speech_cfg
+        from scripts.config import project_config
         from scripts.config.models import api as models
 
         expected = project_config.component("asr/llamacpp").models_dir / "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf"
         self.assertEqual(models.path("asr/llamacpp/qwen3-asr-1.7b-q8_0"), expected)
-        self.assertEqual(launcher_config.QWEN3_ASR.model, expected)
+        self.assertEqual(speech_cfg.QWEN3_ASR.model, expected)
 
     def test_gguf_arrays_are_bounded_and_scalar_reader_stays_compatible(self):
         def string(value):

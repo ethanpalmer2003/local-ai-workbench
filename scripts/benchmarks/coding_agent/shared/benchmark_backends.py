@@ -15,9 +15,10 @@ import requests
 from scripts.benchmarks.inference_engines.engines import avalon
 from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
+from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.shared import contexts
 from scripts.config.strata import connections as strata_connections
 from scripts.launchers import launch_util
@@ -60,7 +61,7 @@ def benchmark_llama_config(
     overrides: dict[str, str], profile: str = "inkling", build: str | None = None
 ) -> llamacpp.LlamaConfig:
     conf = llamacpp.LlamaConfig(
-        profile_name=profile, build_name=build, ini_overrides=overrides, profiles=dict(cfg.LLAMACPP_PROFILES)
+        profile_name=profile, build_name=build, ini_overrides=overrides, profiles=dict(LLAMACPP_PROFILES)
     )
     conf.profile = replace(conf.profile, extra_args={**conf.profile.extra_args, **overrides})
     return conf
@@ -100,7 +101,7 @@ def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Ben
     settings = {**conf.get_ini(), **conf.profile.extra_args}
     started = time.perf_counter()
     process = llamacpp.launch(
-        conf=conf, mode=cfg.ConsoleTerminalLaunchMode.MERGE, log_dir=output.logs / "llamacpp", clear_port=False
+        conf=conf, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE, log_dir=output.logs / "llamacpp", clear_port=False
     )
     process_started = launch_util.process_start_time(process.pid)
     try:
@@ -111,7 +112,7 @@ def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Ben
             "llamacpp",
             conf.alias,
             f"http://127.0.0.1:{conf.port}/v1",
-            cfg.LLAMACPP_API_KEY_NOOP,
+            base_cfg.LLAMACPP_API_KEY_NOOP,
             int(settings["ctx-size"]),
             metadata={
                 "build": str(conf.build_dir),
@@ -177,7 +178,7 @@ def strata_endpoint(
         command,
         title="Strata benchmark",
         cwd=str(control),
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         log_file=str(output.logs / "strata-server.log"),
         env={"STRATA_API_KEY": source.api_key, "PYTHONHOME": None},
     )
@@ -210,7 +211,7 @@ def strata_endpoint(
 @contextlib.contextmanager
 def avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[BenchmarkEndpoint]:
 
-    port = cfg.LLAMACPP_SERVICE.port
+    port = base_cfg.LLAMACPP_SERVICE.port
     free_ports(port, "llama.cpp/Avalon server")
     for check in (avalon.server_exe(), avalon.model_path(), avalon.mtp_path()):
         if not check.is_file():
@@ -222,7 +223,7 @@ def avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Be
         argv,
         "Avalon benchmark",
         cwd=str(avalon.server_exe().parent),
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         log_file=str(output.logs / "avalon-server.log"),
         env=avalon.ENV,
     )

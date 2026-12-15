@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.launchers.launch_util import print_ready
 from scripts.launchers.proxy_restart import ProxyRestartController
 
@@ -521,7 +521,7 @@ OnResponse = Callable[[JsonObject, JsonObject], None]
 
 
 def run_json_proxy(
-    service: cfg.GenericStartupServiceSettings,
+    service: base_cfg.GenericStartupServiceSettings,
     upstream_url: str,
     transform: Transform | None = None,
     tag: str = "proxy",

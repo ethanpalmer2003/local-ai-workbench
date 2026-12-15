@@ -221,13 +221,13 @@ class NativePassthroughTests(unittest.TestCase):
                 with patch.object(module, "serve_proxy") as serve:
                     if module is proxy_util:
                         module.run_json_proxy(
-                            demand.cfg.SDCPP_SERVICE,
+                            demand.base_cfg.SDCPP_SERVICE,
                             upstream,
                             transform=transform,
                             transform_paths=sdcpp_proxy.TRANSFORM_PATHS,
                         )
                     else:
-                        module.run_tts_json_proxy(demand.cfg.AUDIOCPP_SERVICE, upstream, transform=transform)
+                        module.run_tts_json_proxy(demand.speech_cfg.AUDIOCPP_SERVICE, upstream, transform=transform)
                 handler = serve.call_args.args[0]
                 body = b'{ "opaque-native-command": ??? }\n'
                 with server(handler) as url:

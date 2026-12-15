@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr import selector as transcription
 from scripts.launchers.asr.llamacpp import gemma_audio, llama_audio
 from scripts.launchers.asr.llamacpp import qwen3_asr as qwen_asr
@@ -25,16 +26,16 @@ class QwenAsrProfiles(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_alternative_selects_separate_model_projector_and_disables_embedded_whisper(self):
-        with patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.QWEN3_ASR):
-            self.assertTrue(transcription.external(cfg.KOBOLDCPP_SERVICE.transcription_engine))
-            self.assertIs(transcription.backend(cfg.KOBOLDCPP_SERVICE.transcription_engine), qwen_asr)
+        with patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.QWEN3_ASR):
+            self.assertTrue(transcription.external(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine))
+            self.assertIs(transcription.backend(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine), qwen_asr)
             native = kobold.server_command()
         self.assertNotIn("--whispermodel", native)
         command = qwen_asr.command()
         for flag, value in (
-            ("-m", cfg.QWEN3_ASR.model),
-            ("--mmproj", cfg.QWEN3_ASR.mmproj),
-            ("--port", cfg.QWEN3_ASR.port),
+            ("-m", speech_cfg.QWEN3_ASR.model),
+            ("--mmproj", speech_cfg.QWEN3_ASR.mmproj),
+            ("--port", speech_cfg.QWEN3_ASR.port),
             ("--device", "Vulkan0"),
             ("--cache-type-k", "q8_0"),
             ("--cache-type-v", "q8_0"),
@@ -42,7 +43,7 @@ class QwenAsrProfiles(unittest.TestCase):
         ):
             self.assertEqual(command[command.index(flag) + 1], str(value))
         self.assertEqual(command[command.index("-fa") + 1], "on")
-        self.assertNotEqual(cfg.QWEN3_ASR.port, cfg.KOBOLDCPP_KCPPS_ARGS["port"])
+        self.assertNotEqual(speech_cfg.QWEN3_ASR.port, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"])
 
     def test_audio_backends_share_one_start_contract(self):
         for backend in (gemma_audio.BACKEND, qwen_asr.BACKEND):
@@ -95,7 +96,7 @@ class QwenAsrProfiles(unittest.TestCase):
             instance._forward("POST")
 
         with (
-            patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.QWEN3_ASR),
+            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.QWEN3_ASR),
             patch.object(kobold_lite, "serve_proxy", side_effect=serve),
             patch.object(kobold_lite, "read_request_body", return_value=b"request"),
             patch.object(qwen_asr, "transcribe", return_value=(b'{"text":"Hello"}', "application/json")) as asr,

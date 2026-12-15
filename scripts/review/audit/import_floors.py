@@ -15,7 +15,6 @@ import argparse
 import json
 from collections.abc import Iterable
 
-from scripts.review.audit import config_facade
 from scripts.review.config import REVIEW
 from scripts.review.reuse import MAX_REPORTED
 from scripts.shared.import_graph import import_graph
@@ -92,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         save_baseline(current)
         print(f"[OK] accepted {len(current)} crossing edge(s)")
         return 0
-    return max(check(), config_facade.main([]))
+    return check()
 
 
 if __name__ == "__main__":

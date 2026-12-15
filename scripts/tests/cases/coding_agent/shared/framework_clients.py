@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 from scripts.benchmarks.coding_agent.shared import benchmark_agents as benchmark
 from scripts.benchmarks.coding_agent.shared.framework_tasks import TASKS
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.launchers import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
@@ -73,7 +74,7 @@ class FrameworkClients(unittest.TestCase):
                 patch.object(coding_clients, prepare, return_value=(["client.exe"], {"STATE": name})),
                 patch.object(llamacpp, "launch") as launch,
                 patch.object(llamacpp_coding.subprocess, "run") as run,
-                patch.object(cfg.LLAMACPP_SERVICE, "mode", cfg.ServiceMode.SERVER),
+                patch.object(base_cfg.LLAMACPP_SERVICE, "mode", base_cfg.ServiceMode.SERVER),
             ):
                 llamacpp_coding.main(default_client=name)
                 launch.assert_called_once()
@@ -83,7 +84,7 @@ class FrameworkClients(unittest.TestCase):
 
     @fixture_processes()
     def test_verifier_rejects_broken_fixture_and_accepts_real_fix(self):
-        if not cfg.VENV_PYTHON.is_file():
+        if not project_cfg.VENV_PYTHON.is_file():
             self.skipTest("this checkout has no virtual environment")
         solutions = {
             "text_utils.py": "def normalize_spaces(text):\n    return ' '.join(text.split())\n",
@@ -134,7 +135,7 @@ class FrameworkClients(unittest.TestCase):
             self.assertEqual(popen.call_args.kwargs["env"]["HARNESS_BENCHMARK_MAX_TURNS"], "12")
             self.assertIn("-m unittest discover", popen.call_args.args[0][-1])
             self.assertIn("reply only Done", popen.call_args.args[0][-1])
-            self.assertTrue(popen.call_args.kwargs["env"]["PATH"].startswith(str(cfg.VENV_PYTHON.parent)))
+            self.assertTrue(popen.call_args.kwargs["env"]["PATH"].startswith(str(project_cfg.VENV_PYTHON.parent)))
 
 
 if __name__ == "__main__":

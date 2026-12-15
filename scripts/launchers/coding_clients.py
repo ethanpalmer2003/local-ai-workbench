@@ -5,7 +5,7 @@ from typing import Any
 
 import yaml
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import contexts
 from scripts.launchers.llamacpp import llamacpp
@@ -18,7 +18,7 @@ def model_provider(conf: llamacpp.LlamaConfig) -> dict[str, Any]:
     return {
         "baseUrl": f"http://127.0.0.1:{conf.port}/v1",
         "api": "openai-completions",
-        "apiKey": cfg.LLAMACPP_API_KEY_NOOP,
+        "apiKey": base_cfg.LLAMACPP_API_KEY_NOOP,
         "models": [
             {
                 "id": conf.alias,
@@ -67,7 +67,7 @@ def prepare_ohmypi(
     data_dir = client.agent_dir.parent / "data"
     (data_dir / "omp").mkdir(parents=True, exist_ok=True)
     env["XDG_DATA_HOME"] = str(data_dir)
-    env[cfg.LLAMACPP_API_KEY_ENV] = cfg.LLAMACPP_API_KEY_NOOP
+    env[base_cfg.LLAMACPP_API_KEY_ENV] = base_cfg.LLAMACPP_API_KEY_NOOP
     return [str(client.entry), "--provider", provider_name, "--model", provider["models"][0]["id"]], env
 
 

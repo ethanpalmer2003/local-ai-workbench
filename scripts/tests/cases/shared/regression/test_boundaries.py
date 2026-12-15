@@ -114,13 +114,13 @@ class TestBoundaries(unittest.TestCase):
             native_suites.refuse_existing_sessions()
 
     def test_native_policy_refuses_and_restores(self):
-        from scripts.config import launcher_config as cfg
+        from scripts.config import launcher_base as base_cfg
         from scripts.tests.shared import native_suites
 
-        previous = cfg.LAUNCH.existing_service_policy
+        previous = base_cfg.LAUNCH.existing_service_policy
         with native_suites.native_policy():
-            self.assertIs(cfg.LAUNCH.existing_service_policy, cfg.ExistingServicePolicy.ERROR)
-        self.assertIs(cfg.LAUNCH.existing_service_policy, previous)
+            self.assertIs(base_cfg.LAUNCH.existing_service_policy, base_cfg.ExistingServicePolicy.ERROR)
+        self.assertIs(base_cfg.LAUNCH.existing_service_policy, previous)
 
     def test_native_policy_exports_env_for_child_processes(self):
         from scripts.tests.shared import native_suites

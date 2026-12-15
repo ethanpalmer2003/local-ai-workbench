@@ -18,7 +18,7 @@ from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle, RequestTiming
 from scripts.benchmarks.shared.resident_http import ResidentHttp
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.audiocpp.asr_turns import speech_config
 from scripts.launchers.audiocpp.tts_server import audio_environment
@@ -41,7 +41,7 @@ def inventory():
 
 def assert_resident(value):
     models = {item["id"]: item for item in value.get("data", [])}
-    if set(models) != {"benchmark-asr", cfg.LANGUAGE_PRACTICE.tts_model} or not all(
+    if set(models) != {"benchmark-asr", profile_cfg.LANGUAGE_PRACTICE.tts_model} or not all(
         item.get("loaded") is True for item in models.values()
     ):
         raise RuntimeError(f"Both requested models must remain loaded: {value}")
@@ -52,7 +52,7 @@ def tts(timing: RequestTiming | None = None):
 
     body = speech_body(
         {
-            "model": cfg.LANGUAGE_PRACTICE.tts_model,
+            "model": profile_cfg.LANGUAGE_PRACTICE.tts_model,
             "input": TEXT,
             "stream": True,
             "stream_format": "audio",

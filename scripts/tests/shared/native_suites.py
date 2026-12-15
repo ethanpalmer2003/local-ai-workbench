@@ -7,7 +7,7 @@ import os
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config.shared.test_plans import TEST_SUITES
 from scripts.launchers import launch_util
 from scripts.launchers.kill_all_services import configured_ports
@@ -41,16 +41,16 @@ def native_policy() -> Iterator[None]:
 
     The env var carries the same policy into worker and probe subprocesses.
     """
-    previous = cfg.LAUNCH.existing_service_policy
+    previous = base_cfg.LAUNCH.existing_service_policy
     previous_env = os.environ.get("AI_EXISTING_SERVICE_POLICY")
     previous_browser = os.environ.get("AI_NO_BROWSER")
-    cfg.LAUNCH.existing_service_policy = cfg.ExistingServicePolicy.ERROR
-    os.environ["AI_EXISTING_SERVICE_POLICY"] = cfg.ExistingServicePolicy.ERROR.value
+    base_cfg.LAUNCH.existing_service_policy = base_cfg.ExistingServicePolicy.ERROR
+    os.environ["AI_EXISTING_SERVICE_POLICY"] = base_cfg.ExistingServicePolicy.ERROR.value
     os.environ["AI_NO_BROWSER"] = "1"
     try:
         yield
     finally:
-        cfg.LAUNCH.existing_service_policy = previous
+        base_cfg.LAUNCH.existing_service_policy = previous
         if previous_env is None:
             os.environ.pop("AI_EXISTING_SERVICE_POLICY", None)
         else:

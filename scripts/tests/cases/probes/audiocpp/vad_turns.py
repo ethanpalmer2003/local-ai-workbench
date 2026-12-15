@@ -12,7 +12,7 @@ from scripts.benchmarks.asr.corpus import prepare_corpus
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.resident_http import ResidentHttp
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.audiocpp.asr_turns import Turns, speech_config
 from scripts.launchers.audiocpp.tts_server import audio_environment
@@ -98,7 +98,7 @@ def main():
     )
     report: dict[str, Any] = {
         "execution_context": context,
-        "settings": {**asdict(cfg.AUDIOCPP_VAD), "model": str(cfg.AUDIOCPP_VAD.model)},
+        "settings": {**asdict(speech_cfg.AUDIOCPP_VAD), "model": str(speech_cfg.AUDIOCPP_VAD.model)},
         "config": config,
         "clip": clip,
         "results": [],
@@ -111,7 +111,7 @@ def main():
         with server.lifecycle as lifecycle:
             lifecycle.prepare(server.start, combined=True)
             models = {str(item["task"]): Path(item["path"]) for item in config["models"]}
-            models["vad"] = cfg.AUDIOCPP_VAD.model
+            models["vad"] = speech_cfg.AUDIOCPP_VAD.model
             report["provenance"] = provenance.block(
                 subject="audiocpp/vad_turns",
                 config=report["settings"],

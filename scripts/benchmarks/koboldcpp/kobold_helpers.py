@@ -6,12 +6,12 @@ import shutil
 import subprocess
 import time
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
+from scripts.config import project_config as project_cfg
 
 NODE_SEGMENTER = """
 const fs = require('node:fs');
@@ -54,9 +54,9 @@ def _events(url: str, payload: dict[str, Any], timeout: float) -> Iterator[dict[
 
 
 def kobold_reply(timeout: float, max_tokens: int) -> dict[str, Any]:
-    url = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}/v1/chat/completions"
+    url = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}/v1/chat/completions"
     payload = {
-        "model": cfg.KOBOLDCPP_SERVICE.model,
+        "model": speech_cfg.KOBOLDCPP_SERVICE.model,
         "messages": [
             {
                 "role": "system",
@@ -99,7 +99,13 @@ def split_text(text: str, mode: str) -> list[str]:
     if not node:
         raise RuntimeError("Node.js is required to match Kobold Lite's Intl.Segmenter sentence mode")
     result = subprocess.run(
-        [node, "-e", NODE_SEGMENTER, mode, str(Path(cfg.__file__).parent / "koboldcpp/kobold_streaming.js")],
+        [
+            node,
+            "-e",
+            NODE_SEGMENTER,
+            mode,
+            str(project_cfg.component("koboldcpp").launcher_dir / "kobold_streaming.js"),
+        ],
         input=text,
         capture_output=True,
         text=True,
@@ -114,11 +120,11 @@ def split_text(text: str, mode: str) -> list[str]:
 
 
 def speech_request(text: str, timeout: float) -> dict[str, Any]:
-    url = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}/v1/audio/speech"
+    url = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}/v1/audio/speech"
     payload = {
         "input": text,
-        "model": cfg.AUDIOCPP_SERVICE.model,
-        "voice": cfg.AUDIOCPP_SERVICE.voice,
+        "model": speech_cfg.AUDIOCPP_SERVICE.model,
+        "voice": speech_cfg.AUDIOCPP_SERVICE.voice,
         "stream": True,
         "response_format": "pcm",
         "stream_format": "sse",

@@ -3,7 +3,8 @@
 from pathlib import Path
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as models
 from scripts.launchers.asr import selector
 
@@ -12,17 +13,17 @@ def asr_models() -> list[dict[str, Any]]:
 
     rows = []
     labels = {
-        cfg.AsrStartupEngine.COHERE: ("AudioCpp", "Cohere Transcribe 2.0"),
-        cfg.AsrStartupEngine.GRANITE: ("llama.cpp", "Granite Speech 5.0 2B"),
-        cfg.AsrStartupEngine.AUDIOCPP: ("AudioCpp", "Nemotron 3.5 Streaming 0.6B"),
-        cfg.AsrStartupEngine.NEMO: ("NeMo-Speech.cpp", "Nemotron 3.5 Streaming 0.6B"),
-        cfg.AsrStartupEngine.PARAKEET_STREAM: ("parakeet.cpp (CPU streaming)", "Nemotron 3.5 Streaming 0.6B"),
-        cfg.AsrStartupEngine.PARAKEET_V3: ("parakeet.cpp (Vulkan)", "Parakeet TDT v3 0.6B"),
-        cfg.AsrStartupEngine.SPEECHCPP: ("speech.cpp", "Qwen3-ASR 0.6B"),
-        cfg.AsrStartupEngine.WHISPER_VULKAN: ("whisper.cpp", "Whisper large-v3-turbo Q5"),
-        cfg.AsrStartupEngine.QWEN3_ASR: ("llama.cpp", "Qwen3-ASR 1.7B"),
-        cfg.AsrStartupEngine.QWEN3_AUDIOCPP: ("AudioCpp", "Qwen3-ASR 1.7B"),
-        cfg.AsrStartupEngine.GEMMA_AUDIO: ("llama.cpp", "Gemma 4 E4B audio"),
+        profile_cfg.AsrStartupEngine.COHERE: ("AudioCpp", "Cohere Transcribe 2.0"),
+        profile_cfg.AsrStartupEngine.GRANITE: ("llama.cpp", "Granite Speech 5.0 2B"),
+        profile_cfg.AsrStartupEngine.AUDIOCPP: ("AudioCpp", "Nemotron 3.5 Streaming 0.6B"),
+        profile_cfg.AsrStartupEngine.NEMO: ("NeMo-Speech.cpp", "Nemotron 3.5 Streaming 0.6B"),
+        profile_cfg.AsrStartupEngine.PARAKEET_STREAM: ("parakeet.cpp (CPU streaming)", "Nemotron 3.5 Streaming 0.6B"),
+        profile_cfg.AsrStartupEngine.PARAKEET_V3: ("parakeet.cpp (Vulkan)", "Parakeet TDT v3 0.6B"),
+        profile_cfg.AsrStartupEngine.SPEECHCPP: ("speech.cpp", "Qwen3-ASR 0.6B"),
+        profile_cfg.AsrStartupEngine.WHISPER_VULKAN: ("whisper.cpp", "Whisper large-v3-turbo Q5"),
+        profile_cfg.AsrStartupEngine.QWEN3_ASR: ("llama.cpp", "Qwen3-ASR 1.7B"),
+        profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: ("AudioCpp", "Qwen3-ASR 1.7B"),
+        profile_cfg.AsrStartupEngine.GEMMA_AUDIO: ("llama.cpp", "Gemma 4 E4B audio"),
     }
     for engine, (framework, label) in labels.items():
         path = selector.model(engine)
@@ -31,8 +32,8 @@ def asr_models() -> list[dict[str, Any]]:
         required = [path, Path(command[0])]
         if "--mmproj" in command:
             required.append(Path(command[command.index("--mmproj") + 1]))
-        if engine == cfg.AsrStartupEngine.PARAKEET_STREAM:
-            required.append(cfg.PARAKEETCPP_STREAM_LIBRARY)
+        if engine == profile_cfg.AsrStartupEngine.PARAKEET_STREAM:
+            required.append(speech_cfg.PARAKEETCPP_STREAM_LIBRARY)
         available = all(item.is_file() for item in required)
         rows.append(
             {

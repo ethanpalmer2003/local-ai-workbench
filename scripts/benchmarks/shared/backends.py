@@ -10,7 +10,8 @@ from typing import Any
 
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.audiocpp import audiocpp_proxy
@@ -24,7 +25,7 @@ NATIVE_BACKENDS = {"kobold": "koboldcpp", "image": "sdcpp", "audio": "audiocpp"}
 
 
 def kobold_port() -> int:
-    value = cfg.KOBOLDCPP_KCPPS_ARGS["port"]
+    value = speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]
     if not isinstance(value, int):
         raise TypeError("Kobold port must be an integer")
     return value
@@ -39,7 +40,7 @@ def ports(backend: str) -> tuple[int, ...]:
         raise ValueError(f"Unknown benchmark backend: {backend}")
     if backend == "kobold":
         return (kobold_port(),)
-    service = cfg.AUDIOCPP_SERVICE if backend == "audio" else cfg.SDCPP_SERVICE
+    service = speech_cfg.AUDIOCPP_SERVICE if backend == "audio" else base_cfg.SDCPP_SERVICE
     return service.port, service.internal_port
 
 
@@ -52,9 +53,9 @@ def require_free(backend: str) -> None:
 def worker(backend: str, usage_profile: str = "standalone", llm: str = "kobold") -> None:
     """Explicit measured requests replace automatic warmups in this probe only."""
     require_free(backend)
-    cfg.LAUNCH.console_terminal_mode = cfg.ConsoleTerminalLaunchMode.MERGE
-    cfg.AUDIOCPP_SERVICE.warmup = False
-    cfg.SDCPP_SERVICE.warmup = False
+    base_cfg.LAUNCH.console_terminal_mode = base_cfg.ConsoleTerminalLaunchMode.MERGE
+    speech_cfg.AUDIOCPP_SERVICE.warmup = False
+    base_cfg.SDCPP_SERVICE.warmup = False
     if backend in ("audio", "image") and usage_profile == "shared":
         sys.argv = [sys.argv[0], "--usage-profile", "shared"]
     if backend == "audio":
@@ -69,7 +70,7 @@ def worker(backend: str, usage_profile: str = "standalone", llm: str = "kobold")
             kobold.server_command(usage_profile, no_model=llm == "external"),
             title="Kobold VRAM probe",
             cwd=str(project_cfg.SCRIPTS_DIR),
-            mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+            mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         )
         process.wait()
         if process.returncode:

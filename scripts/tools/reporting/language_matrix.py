@@ -5,15 +5,15 @@ Declared coverage only: a cell says a model lists the language, never that it tr
 
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models import model_languages
 from scripts.shared.generated_page import page_arguments, publish
 
 OUTPUT = project_cfg.GENERATED_LANGUAGE_MATRIX_PAGE
-HEADER = "| Model | Stage | " + " | ".join(cfg.PRACTICE_LANGUAGES) + " | Declared | Tiers |"
-HEADER_RULE = "| --- | --- | " + " | ".join(":-:" for _ in cfg.PRACTICE_LANGUAGES) + " | ---: | --- |"
+HEADER = "| Model | Stage | " + " | ".join(profile_cfg.PRACTICE_LANGUAGES) + " | Declared | Tiers |"
+HEADER_RULE = "| --- | --- | " + " | ".join(":-:" for _ in profile_cfg.PRACTICE_LANGUAGES) + " | ---: | --- |"
 
 
 def _codes(entry) -> set[str]:
@@ -46,7 +46,8 @@ def rows(catalog) -> list[dict[str, Any]]:
                 "name": entry["name"],
                 "stage": _stage(entry),
                 "cells": {
-                    code: ("" if unknown else ("yes" if code in codes else "")) for code in cfg.PRACTICE_LANGUAGES
+                    code: ("" if unknown else ("yes" if code in codes else ""))
+                    for code in profile_cfg.PRACTICE_LANGUAGES
                 },
                 "declared": "unknown" if unknown else len(entry["languages"]),
                 "tiers": _tiers(entry),
@@ -70,11 +71,13 @@ def render(catalog) -> str:
         HEADER_RULE,
     ]
     for row in rendered:
-        cells = " | ".join(str(row["cells"][code]) for code in cfg.PRACTICE_LANGUAGES)
+        cells = " | ".join(str(row["cells"][code]) for code in profile_cfg.PRACTICE_LANGUAGES)
         lines.append(f"| {row['name']} | {row['stage']} | {cells} | {row['declared']} | {row['tiers']} |")
     lines += [
         "",
-        f"{len(rendered)} speech checkpoints. Practice languages are " + ", ".join(cfg.PRACTICE_LANGUAGES) + ".",
+        f"{len(rendered)} speech checkpoints. Practice languages are "
+        + ", ".join(profile_cfg.PRACTICE_LANGUAGES)
+        + ".",
         "`Declared` counts listed languages. `Tiers` names coverage tiers where a checkpoint publishes them.",
         "Unknown: " + (", ".join(missing) if missing else "none") + ".",
         "",

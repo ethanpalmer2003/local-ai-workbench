@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr.shared.streaming.segment_stream import SegmentStream
 from scripts.launchers.asr.shared.streaming.vad import Silero
 from scripts.launchers.asr.shared.streaming.websocket_stream import WebSocketBridge, WebSocketStream
@@ -24,11 +24,11 @@ class Turns:
         *,
         model: str = "benchmark-asr",
         language: str = "en-US",
-        settings: cfg.AudiocppVadSettings | None = None,
+        settings: speech_cfg.AudiocppVadSettings | None = None,
         stream_factory: Callable[[], StreamSource] | None = None,
         transport: WebSocketBridge | None = None,
     ):
-        settings = cfg.AUDIOCPP_VAD if settings is None else settings
+        settings = speech_cfg.AUDIOCPP_VAD if settings is None else settings
         self.transport = transport
         self.stream_factory = stream_factory
         self.url = (

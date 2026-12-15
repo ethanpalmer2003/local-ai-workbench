@@ -11,7 +11,7 @@ from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as backe
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.asr.shared import comfyui_generation
 from scripts.shared import consent
@@ -29,7 +29,7 @@ def comfy_request(prompt: str, seed: int) -> dict[str, Any]:
 
     sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
     """
-    defaults = cfg.SDCPP_REQUEST_DEFAULTS
+    defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
     sampler = str(defaults["sampler_name"])
     return {
         "prompt": prompt,

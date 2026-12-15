@@ -25,7 +25,8 @@ import time
 from pathlib import Path
 from typing import Any, cast
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.models.gguf_metadata import read_metadata
@@ -79,7 +80,7 @@ def report(label: str, path: Path, ctx: int, bytes_per_elem: float, compute_mib:
 def collect(kobold_ctx: int, kobold_bytes_per_elem: float) -> dict[str, dict[str, float]]:
     """One entry per model: {weights_gib, kv_mib, total_gib, ctx}."""
     out: dict[str, dict[str, float]] = {}
-    for name, path in cfg.KOBOLDCPP_MODELS.items():
+    for name, path in speech_cfg.KOBOLDCPP_MODELS.items():
         if not path.is_file():
             continue
         meta = read_metadata(path)
@@ -109,8 +110,8 @@ def _cache_path() -> Path:
 
 
 def refresh_cache() -> None:
-    kobold_ctx = int(cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["contextsize"]))
-    quantkv = str(cfg.KOBOLDCPP_KCPPS_ARGS.get("quantkv", "f16"))
+    kobold_ctx = int(cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["contextsize"]))
+    quantkv = str(speech_cfg.KOBOLDCPP_KCPPS_ARGS.get("quantkv", "f16"))
     kobold_bytes_per_elem = 1.0 if quantkv == "q8_0" else 2.0
 
     models = collect(kobold_ctx, kobold_bytes_per_elem)
@@ -154,13 +155,13 @@ def main() -> None:
         lookup(args[1])
         return
 
-    kobold_ctx = int(cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["contextsize"]))
-    quantkv = str(cfg.KOBOLDCPP_KCPPS_ARGS.get("quantkv", "f16"))
+    kobold_ctx = int(cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["contextsize"]))
+    quantkv = str(speech_cfg.KOBOLDCPP_KCPPS_ARGS.get("quantkv", "f16"))
     kobold_bytes_per_elem = 1.0 if quantkv == "q8_0" else 2.0
 
     print(f"[INFO] == kobold models (ctx={kobold_ctx}, quantkv={quantkv}) ==\n")
     print(f"[INFO] {'model':28} {'file GiB':>9} {'kv MiB':>8} {'est total GiB':>14}")
-    for name, path in cfg.KOBOLDCPP_MODELS.items():
+    for name, path in speech_cfg.KOBOLDCPP_MODELS.items():
         report(name, path, kobold_ctx, kobold_bytes_per_elem)
 
     print(f"\n[INFO] == audiocpp models (no ctx; graph_arena {AUDIOCPP_COMPUTE_MIB:.0f} MiB from model_spec) ==\n")
@@ -173,7 +174,7 @@ def main() -> None:
 def _audiocpp_models() -> list[tuple[str, Path]]:
     """(label, path) per model entry in audiocpp's server.json."""
 
-    server_json = Path(str(cfg.AUDIOCPP_SERVER_ARGS["config"]))
+    server_json = Path(str(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))
     data: Any = audio_cfg.read(server_json)
     models = cast(list[dict[str, Any]], data.get("models", []))
     return [(str(m["id"]), Path(str(m["path"]))) for m in models]

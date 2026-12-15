@@ -21,7 +21,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import hardware
 
@@ -106,7 +106,7 @@ def _llamacpp_peer(build: str) -> Path:
     adapters in one order. A startup log from whisper or parakeet confirms the same first device.
     """
 
-    return cfg.LLAMACPP_BUILDS[build].bin_dir / project_cfg.exe_name("llama-server")
+    return base_cfg.LLAMACPP_BUILDS[build].bin_dir / project_cfg.exe_name("llama-server")
 
 
 def vulkan_peer_id() -> str:

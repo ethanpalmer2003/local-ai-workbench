@@ -1,13 +1,13 @@
 """Configured llama.cpp audio-chat ASR. Reuse Gemma transport and native lifecycle."""
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr.llamacpp import gemma_audio
 from scripts.launchers.shared.services import native
 from scripts.shared.wait import http_ready
 
 
 class AudioChatBackend:
-    def __init__(self, settings: cfg.GemmaAudioAsrStartupRequestSettings):
+    def __init__(self, settings: speech_cfg.GemmaAudioAsrStartupRequestSettings):
         self.settings = settings
 
     def url(self):

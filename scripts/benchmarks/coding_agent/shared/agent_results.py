@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 
-from scripts.config import launcher_config as cfg
+from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers.llamacpp import llamacpp
 
@@ -181,7 +181,7 @@ def save_results(
         else:
             versions[name] = json.loads((entry.parent.parent / "package.json").read_text(encoding="utf-8"))["version"]
     payload: ResultsPayload = {
-        "python_executable": str(cfg.VENV_PYTHON),
+        "python_executable": str(project_cfg.VENV_PYTHON),
         "python_version": sys.version.split()[0],
         "model": results[0].model if results and len({result.model for result in results}) == 1 else None,
         "configured_build": str(conf.build_dir) if any(result.backend == "llamacpp" for result in results) else None,

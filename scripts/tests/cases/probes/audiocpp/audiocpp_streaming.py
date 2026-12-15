@@ -17,7 +17,7 @@ from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.backends import backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.runtime.service_identity import audio_identity
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
@@ -70,7 +70,7 @@ def write_summary(artifacts: Path, report: dict[str, Any]) -> None:
 
 def measure(text: str, options: dict[str, object], wav_path: Path, timeout: float = 60) -> dict[str, Any]:
     payload = {"input": text, "stream": True, "response_format": "pcm", "stream_format": "sse", "options": options}
-    url = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}/v1/audio/speech"
+    url = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}/v1/audio/speech"
     started = time.perf_counter()
     chunks = []
     pcm = bytearray()
@@ -172,7 +172,7 @@ def _selected(options: dict[str, Any], requested: list[str] | None) -> dict[str,
 
 
 def _fetch_server_models(run: RunPaths) -> None:
-    url = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}/v1/models?include_params=true&include_session_options=true"
+    url = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}/v1/models?include_params=true&include_session_options=true"
     models = requests.get(url, timeout=10)
     models.raise_for_status()
     (run.artifacts / "server-models.json").write_bytes(models.content)

@@ -4,9 +4,9 @@ Every default has one owner in the repository. The local overlay overrides only 
 
 | Default | Repository owner | Overlay override |
 | --- | --- | --- |
-| Ports, modes, enable flags, timeouts | [launcher_config.py](../launcher_config.py) | none |
-| Chat LLM, chat TTS model/voice/instruction | `KOBOLD_CHAT` in [launcher_config.py](../launcher_config.py) | `chat.llm`, `chat.tts.*` |
-| Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_config.py](../launcher_config.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |
+| Ports, modes, enable flags, timeouts | [launcher_base.py](../launcher_base.py) and [launcher_speech.py](../launcher_speech.py) | none |
+| Chat LLM, chat TTS model/voice/instruction | `KOBOLD_CHAT` in [launcher_profiles.py](../launcher_profiles.py) | `chat.llm`, `chat.tts.*` |
+| Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_speech.py](../launcher_speech.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |
 | AudioCpp native models and session options | [audiocpp/server.json](../audiocpp/server.json) | none |
 | Strata profile | [strata/](../strata/README.md) | none |
 | Model identity, sources, restore selection | [models/catalog.json](../models/catalog.json) | `models.overlay.yaml` |

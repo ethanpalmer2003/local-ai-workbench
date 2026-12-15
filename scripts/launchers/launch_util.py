@@ -25,9 +25,8 @@ from typing import Any, TextIO, cast
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
 from scripts.shared.processes import assign_current_process_to_job as assign_current_process_to_job
 from scripts.shared.processes import assign_process_to_job as assign_process_to_job
@@ -77,8 +76,8 @@ def prepare_service_port(port: int, title: str) -> None:
     """Apply the configured policy to an occupied port before service startup."""
     if not port_listening(port):
         return
-    policy = cfg.LAUNCH.existing_service_policy
-    if policy != cfg.ExistingServicePolicy.KILL:
+    policy = base_cfg.LAUNCH.existing_service_policy
+    if policy != base_cfg.ExistingServicePolicy.KILL:
         raise RuntimeError(f"Service port {port} is occupied; existing-service policy is {policy.value}")
     print(f"[INFO] Stopping existing service on port {port} before starting {title}")
     kill_processes_on_ports(port)
@@ -201,7 +200,7 @@ def prune_stale_temp(max_age_hours: float = 24) -> int:
     running child safe. Keeping the newest few by count is
     [state_cleanup.prune_extractions](../tools/state_cleanup.py), which the gate runs.
     """
-    root = cfg.LAUNCH.temp_dir
+    root = base_cfg.LAUNCH.temp_dir
     if not root.is_dir():
         return 0
     cutoff = time.time() - max_age_hours * 3600
@@ -216,10 +215,10 @@ def prune_stale_temp(max_age_hours: float = 24) -> int:
     return removed
 
 
-def _launch_mode(mode: ConsoleTerminalLaunchMode | str | None) -> ConsoleTerminalLaunchMode:
+def _launch_mode(mode: base_cfg.ConsoleTerminalLaunchMode | str | None) -> base_cfg.ConsoleTerminalLaunchMode:
     if mode is None:
-        return cfg.LAUNCH.console_terminal_mode
-    return mode if isinstance(mode, ConsoleTerminalLaunchMode) else ConsoleTerminalLaunchMode(mode)
+        return base_cfg.LAUNCH.console_terminal_mode
+    return mode if isinstance(mode, base_cfg.ConsoleTerminalLaunchMode) else base_cfg.ConsoleTerminalLaunchMode(mode)
 
 
 def _clear_requested_ports(kill_ports: int | list[int] | None, title: str) -> None:
@@ -238,7 +237,7 @@ def _child_environment(env: Mapping[str, str | None] | None) -> dict[str, str]:
         else:
             child_env[key] = value
     for name in ("TEMP", "TMP", "TMPDIR"):
-        child_env[name] = str(cfg.LAUNCH.temp_dir)
+        child_env[name] = str(base_cfg.LAUNCH.temp_dir)
     return child_env
 
 
@@ -252,23 +251,25 @@ def _powershell_launch_cmd(cmd: list[str], title: str, log_file: str | None) -> 
     return ["powershell.exe", "-NoProfile", "-NoExit", "-Command", ps_command]
 
 
-def _merge_streams(mode: ConsoleTerminalLaunchMode, capture: TextIO | None) -> tuple[TextIO | None, TextIO | None]:
+def _merge_streams(
+    mode: base_cfg.ConsoleTerminalLaunchMode, capture: TextIO | None
+) -> tuple[TextIO | None, TextIO | None]:
     """MERGE runs headless. An opened log_file replaces the inherited console."""
-    if mode != ConsoleTerminalLaunchMode.MERGE:
+    if mode != base_cfg.ConsoleTerminalLaunchMode.MERGE:
         return None, None
     if capture is None:
         return sys.stdout, sys.stderr
     return capture, capture
 
 
-def _bind_job(proc: subprocess.Popen[Any], mode: ConsoleTerminalLaunchMode, bind_job: bool) -> None:
+def _bind_job(proc: subprocess.Popen[Any], mode: base_cfg.ConsoleTerminalLaunchMode, bind_job: bool) -> None:
     """Join the launcher's kill-on-close job, unless this launch is meant to outlive it.
 
     - SPLIT_INDEPENDENT: no job object, so the process outlives this launcher and every other terminal by
       design. An owned launch passes `bind_job=True` and joins it anyway
     - On POSIX the binding happens at spawn through a parent-death signal, so the assignment here is a no-op
     """
-    if mode == ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT and not bind_job:
+    if mode == base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT and not bind_job:
         return
     try:
         assign_process_to_job(proc.pid)
@@ -285,7 +286,7 @@ def launch_process(
     kill_ports: int | list[int] | None = None,
     report_vram: bool = False,
     extra_args: list[str] | None = None,
-    mode: ConsoleTerminalLaunchMode | str | None = None,
+    mode: base_cfg.ConsoleTerminalLaunchMode | str | None = None,
     log_file: str | None = None,
     env: Mapping[str, str | None] | None = None,
     bind_job: bool = False,
@@ -313,10 +314,10 @@ def launch_process(
     _clear_requested_ports(kill_ports, title)
 
     vram_before = get_gpu_memory_snapshot() if report_vram else None
-    new_console = sys.platform == "win32" and resolved != ConsoleTerminalLaunchMode.MERGE
-    separate_session = sys.platform != "win32" and resolved != ConsoleTerminalLaunchMode.MERGE
+    new_console = sys.platform == "win32" and resolved != base_cfg.ConsoleTerminalLaunchMode.MERGE
+    separate_session = sys.platform != "win32" and resolved != base_cfg.ConsoleTerminalLaunchMode.MERGE
 
-    cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
+    base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
     prune_stale_temp()
 
     launch_cmd = _powershell_launch_cmd(full_cmd, title, log_file) if new_console else full_cmd
@@ -324,10 +325,10 @@ def launch_process(
 
     with contextlib.ExitStack() as stack:
         capture = None
-        if resolved == ConsoleTerminalLaunchMode.MERGE and log_file:
+        if resolved == base_cfg.ConsoleTerminalLaunchMode.MERGE and log_file:
             capture = stack.enter_context(open(log_file, "w", encoding="utf-8"))
         output, error_output = _merge_streams(resolved, capture)
-        bound = resolved != ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT or bind_job
+        bound = resolved != base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT or bind_job
         session_kwargs: dict[str, Any] = {}
         if separate_session:
             session_kwargs["start_new_session"] = True
@@ -346,7 +347,7 @@ def launch_process(
 
 
 def launch_module(
-    module: str, title: str, mode: ConsoleTerminalLaunchMode | None = None, extra_args: list[str] | None = None
+    module: str, title: str, mode: base_cfg.ConsoleTerminalLaunchMode | None = None, extra_args: list[str] | None = None
 ) -> subprocess.Popen[Any]:
     return launch_process(
         [sys.executable, "-m", module], title=title, cwd=str(project_cfg.BASE_DIR), mode=mode, extra_args=extra_args
@@ -363,7 +364,7 @@ def wait_for_exit(proc: subprocess.Popen[Any]) -> None:
 
 def run_console_launcher(launch: Callable[..., subprocess.Popen[Any]]) -> None:
     """Run one launcher in the merged console terminal and wait, so a crash stays visible."""
-    proc = launch(extra_args=sys.argv[1:], mode=ConsoleTerminalLaunchMode.MERGE)
+    proc = launch(extra_args=sys.argv[1:], mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
     wait_for_exit(proc)
 
 
@@ -419,27 +420,27 @@ def trigger_preload(
 
     def _preload_task():
         headers = {"Content-Type": "application/json"}
-        budget = cfg.LAUNCH.warmup_policy.request_timeout_s
+        budget = base_cfg.LAUNCH.warmup_policy.request_timeout_s
 
-        for _ in range(cfg.LAUNCH.warmup_policy.attempts):
+        for _ in range(base_cfg.LAUNCH.warmup_policy.attempts):
             try:
                 if ready_url and not http_ready(ready_url, timeout=budget, strict=True):
-                    time.sleep(cfg.LAUNCH.warmup_policy.retry_interval_s)
+                    time.sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
                     continue
                 response = requests.post(url, json=cast(Any, payload), headers=headers, timeout=budget)
                 if backend_unavailable(response.status_code):
-                    time.sleep(cfg.LAUNCH.warmup_policy.retry_interval_s)
+                    time.sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
                     continue
                 response.raise_for_status()
             except (requests.ConnectionError, requests.Timeout):
-                time.sleep(cfg.LAUNCH.warmup_policy.retry_interval_s)
+                time.sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
                 continue
             if on_success:
                 on_success()
             print(f"[{tag}] Warmup complete")
             break
         else:
-            raise TimeoutError(f"[{tag}] Warmup failed after {cfg.LAUNCH.warmup_policy.attempts} attempts")
+            raise TimeoutError(f"[{tag}] Warmup failed after {base_cfg.LAUNCH.warmup_policy.attempts} attempts")
 
     if background:
         threading.Thread(target=_preload_task, daemon=True).start()

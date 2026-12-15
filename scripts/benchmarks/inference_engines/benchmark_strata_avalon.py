@@ -30,7 +30,7 @@ from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.strata import connections
 from scripts.launchers import launch_util
@@ -238,20 +238,20 @@ def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
         argv,
         "Strata vs Avalon benchmark",
         cwd=str(avalon.server_exe().parent),
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         log_file=str(log_file),
         env=avalon.ENV,
     )
     monitor = GpuMemoryMonitor(process.pid, output.logs / "vram-avalon.jsonl")
     monitor.stage = "startup"
     process_started = launch_util.process_start_time(process.pid)
-    base_url = f"http://127.0.0.1:{cfg.LLAMACPP_SERVICE.port}/v1"
+    base_url = f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/v1"
     result: dict[str, Any] | None = None
     try:
         started = time.perf_counter()
         with monitor:
             wait_ready(
-                lambda: http_ready(f"http://127.0.0.1:{cfg.LLAMACPP_SERVICE.port}/health", timeout=2),
+                lambda: http_ready(f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}/health", timeout=2),
                 args.startup_timeout,
                 label="Avalon",
                 process=process,
@@ -271,7 +271,7 @@ def avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, An
     finally:
         if process.poll() is None:
             launch_util.kill_process_tree(process.pid)
-        launch_util.sweep_escaped_children(cfg.LLAMACPP_SERVICE.port, process_started)
+        launch_util.sweep_escaped_children(base_cfg.LLAMACPP_SERVICE.port, process_started)
         process.wait(timeout=15)
         if result is not None:
             result["prompt_reuse"] = prompt_reuse(log_file, "avalon")
@@ -321,7 +321,7 @@ def main() -> None:
     args = parser.parse_args()
 
     context = require_native_execution("Strata vs Avalon benchmark")
-    selected_ports = {"strata": coding_clients.STRATA_SERVICE.port, "avalon": cfg.LLAMACPP_SERVICE.port}
+    selected_ports = {"strata": coding_clients.STRATA_SERVICE.port, "avalon": base_cfg.LLAMACPP_SERVICE.port}
     for name in args.engines:
         port = selected_ports[name]
         if launch_util.port_listening(port):

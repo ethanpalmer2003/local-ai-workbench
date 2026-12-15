@@ -1,7 +1,5 @@
 """Speech and ASR settings, and the workflow defaults built on them.
 
-deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
-
 --- SHARED TTS REQUEST SETTINGS (AUDIOCPP, KOBOLD LITE, TEST UI) ---
 
 --- KOBOLDCPP SETTINGS ---
@@ -108,7 +106,6 @@ from scripts.config.launcher_profiles import (
     AsrStartupEngine,
     KoboldcppSpeechStartupEngine,
 )
-from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.shared import contexts
 

@@ -10,7 +10,8 @@ from typing import Any
 from scripts.benchmarks.koboldcpp.kobold_helpers import kobold_reply, speech_request, split_text
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.backends import backend_sessions
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
@@ -83,22 +84,22 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
 
     audio_model = next(
         Path(model["path"])
-        for model in audio_cfg.read(Path(cfg.AUDIOCPP_SERVER_ARGS["config"]))["models"]
-        if model["id"] == cfg.AUDIOCPP_SERVICE.model
+        for model in audio_cfg.read(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))["models"]
+        if model["id"] == speech_cfg.AUDIOCPP_SERVICE.model
     )
     report = {
         "name": "Kobold chat model reply delivered to Breeze through AudioCpp proxy",
         "execution_context": context,
-        "model": cfg.KOBOLDCPP_SERVICE.model,
-        "audiocpp_model": cfg.AUDIOCPP_SERVICE.model,
-        "voice": cfg.AUDIOCPP_SERVICE.voice,
+        "model": speech_cfg.KOBOLDCPP_SERVICE.model,
+        "audiocpp_model": speech_cfg.AUDIOCPP_SERVICE.model,
+        "voice": speech_cfg.AUDIOCPP_SERVICE.voice,
         "playback_buffer_ms": 2000,
         "provenance": provenance.block(
             subject="Kobold to Breeze delivery modes",
             config={"execution_context": context, "playback_buffer_ms": 2000},
             frameworks=[provenance.framework_state("koboldcpp"), provenance.framework_state("audiocpp")],
             models=[
-                provenance.file_identity("chat", cfg.kobold_chat_model_path()),
+                provenance.file_identity("chat", speech_cfg.kobold_chat_model_path()),
                 provenance.file_identity("speech", audio_model),
             ],
         ),
@@ -148,7 +149,7 @@ def main() -> None:
     parser.add_argument("--max-tokens", type=int, default=100)
     parser.add_argument("--timeout", type=float, default=45)
     args = parser.parse_args()
-    if cfg.AUDIOCPP_SERVICE.model != cfg.AudiocppModel.BREEZE_TTS.value:
+    if speech_cfg.AUDIOCPP_SERVICE.model != speech_cfg.AudiocppModel.BREEZE_TTS.value:
         raise RuntimeError("Select Breeze 2 as the AudioCpp proxy model before running this probe")
     context = dict(require_native_execution("Kobold/Breeze comparison"))
     print(json.dumps({"execution_context": context}), flush=True)

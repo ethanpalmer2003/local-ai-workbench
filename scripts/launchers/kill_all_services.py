@@ -15,7 +15,9 @@ from typing import NamedTuple
 
 import psutil
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_util
@@ -87,7 +89,7 @@ def agent_roots() -> list[Path]:
 
 
 def agent_ports() -> set[int]:
-    return {cfg.LLAMACPP_SERVICE.port, cfg.LLAMACPP_SERVICE.internal_port, coding_clients.STRATA_SERVICE.port}
+    return {base_cfg.LLAMACPP_SERVICE.port, base_cfg.LLAMACPP_SERVICE.internal_port, coding_clients.STRATA_SERVICE.port}
 
 
 def is_agent_process(info: Mapping[str, object], roots: list[Path]) -> bool:
@@ -130,7 +132,7 @@ def _collect_ports(module: object, ports: set[int]) -> None:
 def configured_ports() -> list[int]:
     """Collect configured service ports from the launcher config and the coding-agent settings."""
     ports = set(EXTRA_SERVICE_PORTS)
-    for module in (cfg, coding_clients):
+    for module in (base_cfg, profile_cfg, speech_cfg, coding_clients):
         _collect_ports(module, ports)
     return sorted(ports)
 

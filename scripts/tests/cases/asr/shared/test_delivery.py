@@ -6,7 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import speech_delivery
 from scripts.launchers.asr.shared import delivery, practice_models
@@ -36,19 +37,24 @@ class DeliveryTests(unittest.TestCase):
 
     def test_asr_does_not_confuse_vad_segments_with_streaming(self):
         with patch.object(speech_delivery, "overrides", return_value={}):
-            self.assertEqual(delivery.asr_plan(cfg.AsrStartupEngine.AUDIOCPP)["mode"], "streaming")
-            self.assertEqual(delivery.asr_plan(cfg.AsrStartupEngine.QWEN3_AUDIOCPP)["mode"], "streaming")
-            self.assertEqual(delivery.asr_plan(cfg.AsrStartupEngine.WHISPER_VULKAN)["mode"], "chunked")
-            self.assertEqual(delivery.asr_plan(cfg.AsrStartupEngine.QWEN3_ASR)["mode"], "whole")
+            self.assertEqual(delivery.asr_plan(profile_cfg.AsrStartupEngine.AUDIOCPP)["mode"], "streaming")
+            self.assertEqual(delivery.asr_plan(profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP)["mode"], "streaming")
+            self.assertEqual(delivery.asr_plan(profile_cfg.AsrStartupEngine.WHISPER_VULKAN)["mode"], "chunked")
+            self.assertEqual(delivery.asr_plan(profile_cfg.AsrStartupEngine.QWEN3_ASR)["mode"], "whole")
         with patch.object(speech_delivery, "overrides", return_value={"asr:audiocpp-nemotron": "whole"}):
-            self.assertFalse(live.supported(cfg.AsrStartupEngine.AUDIOCPP))
+            self.assertFalse(live.supported(profile_cfg.AsrStartupEngine.AUDIOCPP))
 
     def test_tts_capability_and_request_format_are_preserved(self):
         """Supertonic's packaged spec declares no locale field, so a client `language` is dropped and.
 
         the model's own voice option stands. The language comes from the text.
         """
-        spec = {"id": cfg.LANGUAGE_PRACTICE.tts_model, "family": "supertonic", "path": "unused", "mode": "streaming"}
+        spec = {
+            "id": profile_cfg.LANGUAGE_PRACTICE.tts_model,
+            "family": "supertonic",
+            "path": "unused",
+            "mode": "streaming",
+        }
         with (
             patch.object(speech_delivery, "overrides", return_value={}),
             patch.object(practice_models, "tts_spec", return_value=spec),
@@ -62,7 +68,7 @@ class DeliveryTests(unittest.TestCase):
         options = payload["options"]
         assert isinstance(options, dict)
         self.assertNotIn("language", options)
-        self.assertEqual(options["voice_id"], cfg.SUPERTONIC_TTS.voice)
+        self.assertEqual(options["voice_id"], speech_cfg.SUPERTONIC_TTS.voice)
         with (
             patch.object(speech_delivery, "overrides", return_value={}),
             patch.object(practice_models, "tts_spec", return_value={**spec, "mode": "buffered"}),

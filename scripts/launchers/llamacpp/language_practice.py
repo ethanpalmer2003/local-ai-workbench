@@ -5,7 +5,8 @@ import subprocess
 import sys
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
@@ -23,7 +24,7 @@ def chat_command(model_id: str | None = None) -> list[str]:
     command[command.index("-m") + 1] = str(chat_models.path(model_id))
     index = command.index("--mmproj")
     del command[index : index + 2]
-    command[command.index("--port") + 1] = str(cfg.LLAMACPP_PRACTICE.internal_port)
+    command[command.index("--port") + 1] = str(speech_cfg.LLAMACPP_PRACTICE.internal_port)
     command[command.index("--alias") + 1] = "speech-workspace-chat"
     command[command.index("-c") + 1] = str(contexts.PRACTICE)
     command.extend(["--reasoning-effort", "none", "--chat-template-kwargs", '{"enable_thinking":false}'])
@@ -34,11 +35,11 @@ def start_chat(model_id: str | None = None) -> subprocess.Popen[Any] | None:
     if launch_util.llama_server_running():
         print("[INFO] Existing coding llama.cpp session retained; language practice uses its own port")
     command = chat_command(model_id)
-    url = f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.internal_port}"
+    url = f"http://127.0.0.1:{speech_cfg.LLAMACPP_PRACTICE.internal_port}"
     return native.start_server(
         command,
-        (cfg.GEMMA_AUDIO_ASR.exe, chat_models.path(model_id)),
-        cfg.LLAMACPP_PRACTICE.internal_port,
+        (speech_cfg.GEMMA_AUDIO_ASR.exe, chat_models.path(model_id)),
+        speech_cfg.LLAMACPP_PRACTICE.internal_port,
         "Practice chat",
         lambda: http_ready(url + "/health", strict=True),
         lambda: native.matches(command),
@@ -48,10 +49,10 @@ def start_chat(model_id: str | None = None) -> subprocess.Popen[Any] | None:
 
 def start_image():
     """The one image service: reuse a healthy sd.cpp proxy, otherwise start it."""
-    port = cfg.SDCPP_SERVICE.port
+    port = base_cfg.SDCPP_SERVICE.port
     command = [sys.executable, "-m", "scripts.launchers.sdcpp.proxy"]
     proxy = project_cfg.component("sdcpp").launcher_dir / "proxy.py"
-    server = cfg.SDCPP_BUILDS[cfg.SDCPP_SERVICE.build] / project_cfg.exe_name("sd-server")
+    server = base_cfg.SDCPP_BUILDS[base_cfg.SDCPP_SERVICE.build] / project_cfg.exe_name("sd-server")
     return native.start_server(
         command,
         (proxy, server),
@@ -91,15 +92,15 @@ def start_comfyui():
         "--listen",
         "127.0.0.1",
         "--port",
-        str(cfg.COMFYUI_PORT),
+        str(base_cfg.COMFYUI_PORT),
         "--disable-auto-launch",
     ]
     return native.start_server(
         command,
         (comfy / "main.py", python),
-        cfg.COMFYUI_PORT,
+        base_cfg.COMFYUI_PORT,
         "ComfyUI",
-        lambda: launch_util.port_listening(cfg.COMFYUI_PORT),
+        lambda: launch_util.port_listening(base_cfg.COMFYUI_PORT),
         lambda: native.matches(command),
         env=env,
         component_key="comfyui",
@@ -111,6 +112,6 @@ def start_tts():
     """Legacy opt-in smoke entry. Production stages use the lifecycle manager."""
 
     return model_management.start(
-        {"backend": "vulkan", "threads": cfg.AUDIOCPP_SPEECH.threads, "models": [practice_models.tts_spec()]},
-        cfg.AUDIOCPP_SERVICE.internal_port,
+        {"backend": "vulkan", "threads": speech_cfg.AUDIOCPP_SPEECH.threads, "models": [practice_models.tts_spec()]},
+        speech_cfg.AUDIOCPP_SERVICE.internal_port,
     )

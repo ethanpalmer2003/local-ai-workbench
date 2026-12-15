@@ -147,12 +147,12 @@ class SimilaritySourceTests(unittest.TestCase):
 
     def test_the_embedding_server_follows_the_llamacpp_default(self):
         """one llama.cpp default across uses. An embedding override is the only way to diverge."""
-        from scripts.config import launcher_config as cfg
+        from scripts.config import launcher_base as base_cfg
 
-        settings = cfg.EMBEDDINGS_SERVER
-        self.assertEqual(settings.build, cfg.llamacpp_build("embeddings"))
-        self.assertEqual(settings.exe.parts[-2:], (cfg.llamacpp_build("embeddings"), "llama-server.exe"))
-        self.assertEqual(settings.env, dict(cfg.LLAMACPP_BUILDS[cfg.llamacpp_build("embeddings")].env))
+        settings = base_cfg.EMBEDDINGS_SERVER
+        self.assertEqual(settings.build, base_cfg.llamacpp_build("embeddings"))
+        self.assertEqual(settings.exe.parts[-2:], (base_cfg.llamacpp_build("embeddings"), "llama-server.exe"))
+        self.assertEqual(settings.env, dict(base_cfg.LLAMACPP_BUILDS[base_cfg.llamacpp_build("embeddings")].env))
 
 
 if __name__ == "__main__":

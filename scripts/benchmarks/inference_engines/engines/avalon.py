@@ -30,7 +30,7 @@ from scripts.benchmarks.llamacpp.trial import await_http, stop_server
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.benchmarks.shared.vram import snapshot_dict
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
@@ -102,11 +102,11 @@ def command(log_file: Path, context: str | int = contexts.REPO_LIGHT, draft_n_ma
         "--parallel",
         "1",
         "--host",
-        cfg.LLAMACPP_SERVICE.listen_ip,
+        base_cfg.LLAMACPP_SERVICE.listen_ip,
         "--port",
-        str(cfg.LLAMACPP_SERVICE.port),
+        str(base_cfg.LLAMACPP_SERVICE.port),
         "-lv",
-        str(cfg.LLAMACPP_SERVICE.verbosity),
+        str(base_cfg.LLAMACPP_SERVICE.verbosity),
         "--log-file",
         str(log_file),
     ]
@@ -147,11 +147,11 @@ class AvalonEngine:
         return True, ""
 
     def run(self, spec: RunSpec, options: EngineOptions, output: RunPaths) -> EngineResult:
-        if launch_util.llama_server_running() or launch_util.port_listening(cfg.LLAMACPP_SERVICE.port):
+        if launch_util.llama_server_running() or launch_util.port_listening(base_cfg.LLAMACPP_SERVICE.port):
             raise RuntimeError("Existing llama.cpp session/port retained; use a free benchmark session")
         log_file = output.logs / "avalon-strata-iq2_xs.log"
         argv = command(log_file)
-        base_url = f"http://127.0.0.1:{cfg.LLAMACPP_SERVICE.port}"
+        base_url = f"http://127.0.0.1:{base_cfg.LLAMACPP_SERVICE.port}"
         baseline = snapshot_dict()
         monitor = GpuMemoryMonitor(None, output.logs / "vram-avalon-strata-iq2_xs.jsonl")
         monitor.stage = "startup"
@@ -163,7 +163,7 @@ class AvalonEngine:
             "LLM inference benchmark",
             cwd=str(server_exe().parent),
             kill_ports=None,
-            mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+            mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
             log_file=str(log_file),
             env=ENV,
         )

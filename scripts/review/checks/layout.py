@@ -27,7 +27,9 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import paths as config_paths
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
@@ -52,7 +54,7 @@ def _component_key_issues() -> list[str]:
 def _binding_issues() -> list[str]:
     return [
         f"{module.__name__}.{name} must be a Path"
-        for module in (project_cfg, cfg)
+        for module in (project_cfg, base_cfg, profile_cfg, speech_cfg)
         for name, value in vars(module).items()
         if name.isupper() and name.endswith("_DIR") and not isinstance(value, Path)
     ]

@@ -6,7 +6,8 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, tts_text_processing
 from scripts.launchers.audiocpp.tts_proxy import is_streaming_request, run_tts_json_proxy
@@ -26,7 +27,7 @@ def _transform(payload: Payload) -> Payload | None:
     if is_streaming_request(payload):
         _apply_streaming_options(payload)
     model = _apply_model_fallback(payload)
-    clone_requested = str(payload.get("voice", "")).strip() in cfg.AUDIOCPP_PROXY_CLONE_VOICES
+    clone_requested = str(payload.get("voice", "")).strip() in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES
     if audiocpp_catalog.supports_clone(model) and (
         clone_requested or not audiocpp_catalog.declares_voice_presets(model)
     ):
@@ -35,7 +36,7 @@ def _transform(payload: Payload) -> Payload | None:
         payload.pop("voice", None)
         payload.pop("voice_ref", None)
         payload.pop("reference_text", None)
-    if model in cfg.BREEZE_MODELS:
+    if model in speech_cfg.BREEZE_MODELS:
         tts_text_processing.apply_breeze_tone(payload)
     if not isinstance(payload.get("input"), str):
         return None
@@ -58,8 +59,8 @@ def _apply_stream_defaults(payload: Payload) -> None:
     - A streamed request always carries response_format=pcm, since audio.cpp accepts no other
       format for streaming. A client-supplied value can never leave it inconsistent.
     """
-    selected = str(payload.get("model") or cfg.AUDIOCPP_SERVICE.model)
-    preset = _preset_for(selected) if selected in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS else None
+    selected = str(payload.get("model") or speech_cfg.AUDIOCPP_SERVICE.model)
+    preset = _preset_for(selected) if selected in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS else None
     if payload.get("stream") is False:
         payload.pop("stream_format", None)
     if preset and not preset.streaming_supported:
@@ -68,9 +69,9 @@ def _apply_stream_defaults(payload: Payload) -> None:
         payload["stream"] = False
         payload.setdefault("response_format", "wav")
         return
-    if cfg.AUDIOCPP_SERVICE.streaming_enabled and payload.get("stream") is not False:
+    if speech_cfg.AUDIOCPP_SERVICE.streaming_enabled and payload.get("stream") is not False:
         payload["stream"] = True
-        payload.setdefault("stream_format", cfg.AUDIOCPP_SERVICE.streaming.transport.value)
+        payload.setdefault("stream_format", speech_cfg.AUDIOCPP_SERVICE.streaming.transport.value)
         payload["response_format"] = "pcm"
 
 
@@ -82,15 +83,15 @@ def _apply_streaming_options(payload: Payload) -> None:
     options = payload.setdefault("options", {})
     if not isinstance(options, dict):
         return
-    settings = cfg.AUDIOCPP_SERVICE.streaming
+    settings = speech_cfg.AUDIOCPP_SERVICE.streaming
     for key in ("stream_frames_per_event", "stream_lookahead_margin", "stream_chunk_policy"):
         value = getattr(settings, key)
         if value is not None:
             options.setdefault(key, value)
 
 
-def _preset_for(model: str) -> cfg.AudiocppProxyRequestModelPreset | None:
-    return cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(cfg.AudiocppModel(model))
+def _preset_for(model: str) -> speech_cfg.AudiocppProxyRequestModelPreset | None:
+    return speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(speech_cfg.AudiocppModel(model))
 
 
 def _apply_model_fallback(payload: Payload) -> str:
@@ -100,8 +101,8 @@ def _apply_model_fallback(payload: Payload) -> str:
       this itself.
     """
     model = str(payload.get("model", ""))
-    if model not in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
-        model = str(cfg.AUDIOCPP_SERVICE.model)
+    if model not in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
+        model = str(speech_cfg.AUDIOCPP_SERVICE.model)
         payload["model"] = model
     return model
 
@@ -116,9 +117,9 @@ def _apply_voice_ref_fallback(payload: Payload) -> None:
 
     with no local voice references at all, the model's own voice is the intended default
     """
-    default_voice = cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
+    default_voice = speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
     requested = str(payload.get("voice", "")).strip()
-    voice = requested if requested in cfg.AUDIOCPP_PROXY_CLONE_VOICES else default_voice
+    voice = requested if requested in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES else default_voice
     if requested and voice != requested:
         payload["_voice_fallback"] = requested
 
@@ -133,11 +134,13 @@ def _apply_voice_ref_fallback(payload: Payload) -> None:
     payload["voice"] = default_voice
     payload.pop("voice_ref", None)
     payload.pop("reference_text", None)
-    if cfg.AUDIOCPP_PROXY_CLONE_VOICES:
+    if speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES:
         print(f"[audiocpp-proxy] warning: no clone files found for {candidates}")
 
 
-def _apply_request_options(payload: Payload, preset: cfg.AudiocppProxyRequestModelPreset | None, model: str) -> None:
+def _apply_request_options(
+    payload: Payload, preset: speech_cfg.AudiocppProxyRequestModelPreset | None, model: str
+) -> None:
     """the packaged spec is the authority: a client option the model does not declare fails the whole.
 
       request upstream, so it is dropped here with one line naming what went (Breeze has no `language`).
@@ -171,18 +174,18 @@ def _trigger_audiocpp_preload(on_success: Callable[[], None] | None = None) -> N
 
     Breeze can retain the first reference context it sees in its model session.
     """
-    default_voice = cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
-    payload: Payload = {"input": "hello", "model": str(cfg.AUDIOCPP_SERVICE.model), "voice": default_voice}
+    default_voice = speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
+    payload: Payload = {"input": "hello", "model": str(speech_cfg.AUDIOCPP_SERVICE.model), "voice": default_voice}
     if ref := audiocpp_catalog.resolve_voice_ref(default_voice):
         payload["voice_ref"], payload["reference_text"] = ref
 
     trigger_preload(
-        enabled=cfg.AUDIOCPP_SERVICE.warmup,
+        enabled=speech_cfg.AUDIOCPP_SERVICE.warmup,
         tag="audiocpp-proxy",
-        url=f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}/v1/audio/speech",
+        url=f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}/v1/audio/speech",
         payload=payload,
         on_success=on_success,
-        ready_url=ready_url("audiocpp", cfg.AUDIOCPP_SERVICE.internal_port),
+        ready_url=ready_url("audiocpp", speech_cfg.AUDIOCPP_SERVICE.internal_port),
     )
 
 
@@ -203,35 +206,35 @@ def _log_settings() -> None:
         tts_text_processing.BREEZE_TONES,
         off=not (tts_text_processing.BREEZE_TONES.tags_enabled or tts_text_processing.BREEZE_TONES.default_enabled),
     )
-    print_settings(tag, "cleanup", cfg.SHARED_TTS_TEXT_CLEANUP)
-    model = str(cfg.AUDIOCPP_SERVICE.model)
+    print_settings(tag, "cleanup", speech_cfg.SHARED_TTS_TEXT_CLEANUP)
+    model = str(speech_cfg.AUDIOCPP_SERVICE.model)
     if preset := _preset_for(model):
         print_settings(tag, f"preset[{model}]", preset)
 
 
 def launch_proxy(extra_args: list[str] | None = None) -> None:
     forwarded = list(sys.argv[1:] if extra_args is None else extra_args)
-    prepare_service_port(cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")
+    prepare_service_port(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")
     _log_settings()
     before = get_gpu_memory_snapshot()
-    print(f"[audiocpp-proxy] native audio streaming: {cfg.AUDIOCPP_SERVICE.streaming_enabled}")
-    process = audiocpp.launch(port=cfg.AUDIOCPP_SERVICE.internal_port, extra_args=forwarded, report_vram=False)
+    print(f"[audiocpp-proxy] native audio streaming: {speech_cfg.AUDIOCPP_SERVICE.streaming_enabled}")
+    process = audiocpp.launch(port=speech_cfg.AUDIOCPP_SERVICE.internal_port, extra_args=forwarded, report_vram=False)
 
-    upstream = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.internal_port}"
+    upstream = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
 
     _trigger_audiocpp_preload(lambda: report_vram_usage_async("audio.cpp", process.pid, before))
 
-    service = cfg.AUDIOCPP_SERVICE
-    source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
+    service = speech_cfg.AUDIOCPP_SERVICE
+    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
     lifecycle = OwnedBackendLifecycle(
         process,
         lambda: audiocpp.launch(
             port=service.internal_port,
             extra_args=forwarded,
             report_vram=False,
-            mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+            mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         ),
-        ready_url("audiocpp", cfg.AUDIOCPP_SERVICE.internal_port),
+        ready_url("audiocpp", speech_cfg.AUDIOCPP_SERVICE.internal_port),
         lambda: audio_cfg.read(source),
     )
 
@@ -241,7 +244,10 @@ def launch_proxy(extra_args: list[str] | None = None) -> None:
 
     controller = ProxyRestartController(
         {"backend": lifecycle.restart, "proxy": reload_settings},
-        {"backend": [source, Path(cfg.__file__)], "proxy": [Path(cfg.__file__), Path(tts_text_processing.__file__)]},
+        {
+            "backend": [source, Path(base_cfg.__file__), Path(speech_cfg.__file__)],
+            "proxy": [Path(base_cfg.__file__), Path(speech_cfg.__file__), Path(tts_text_processing.__file__)],
+        },
     )
     run_tts_json_proxy(service, upstream, transform=_transform, tag="audiocpp-proxy", restart_controller=controller)
 

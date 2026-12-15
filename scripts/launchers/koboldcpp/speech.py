@@ -3,7 +3,8 @@
 import json
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.audiocpp.tts_server import audio_command as audio_command_impl
 from scripts.launchers.audiocpp.tts_server import audio_environment as audio_environment
@@ -11,7 +12,7 @@ from scripts.launchers.shared.media.text_processing import clean_speech_payload
 
 
 def selected() -> bool:
-    return cfg.KOBOLDCPP_SERVICE.speech_engine != cfg.KoboldcppSpeechStartupEngine.CONFIGURED
+    return speech_cfg.KOBOLDCPP_SERVICE.speech_engine != profile_cfg.KoboldcppSpeechStartupEngine.CONFIGURED
 
 
 def practice_spec() -> dict[str, object]:
@@ -37,7 +38,7 @@ def speech_body(body: bytes) -> bytes:
     payload = json.loads(body)
     if not isinstance(payload, dict):
         raise ValueError("Speech request must be a JSON object")
-    clean_speech_payload(payload, language=cfg.AUDIOCPP_SPEECH.language)
+    clean_speech_payload(payload, language=speech_cfg.AUDIOCPP_SPEECH.language)
     payload.update(model=str(practice_spec()["id"]))
     for key in ("voice_ref", "reference_text", "instructions", "instruction"):
         payload.pop(key, None)
@@ -45,9 +46,9 @@ def speech_body(body: bytes) -> bytes:
     if family() == "supertonic":
         payload.pop("voice", None)
         if isinstance(options, dict):
-            options["voice_id"] = cfg.SUPERTONIC_TTS.voice
+            options["voice_id"] = speech_cfg.SUPERTONIC_TTS.voice
     elif family() == "kokoro_tts":
-        payload.setdefault("voice", cfg.KOKORO_TTS.voice)
+        payload.setdefault("voice", speech_cfg.KOKORO_TTS.voice)
         if isinstance(options, dict):
-            options.setdefault("language", cfg.KOKORO_TTS.language)
+            options.setdefault("language", speech_cfg.KOKORO_TTS.language)
     return json.dumps(payload).encode("utf-8")

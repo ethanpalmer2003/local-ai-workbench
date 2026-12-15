@@ -25,7 +25,9 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLife
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as models
 from scripts.config.shared import contexts
@@ -53,8 +55,8 @@ def run_arm(
     command = gemma_audio.command() if engine == "llamacpp" else kobold.server_command()
     result: dict[str, Any] = {"engine": engine, "command": command, "samples": [], "warmups": []}
     traces, stop = [], threading.Event()
-    cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "TEMP": str(cfg.LAUNCH.temp_dir), "TMP": str(cfg.LAUNCH.temp_dir)}
+    base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "TEMP": str(base_cfg.LAUNCH.temp_dir), "TMP": str(base_cfg.LAUNCH.temp_dir)}
     with (paths.logs / "server.log").open("wb") as log, BenchmarkVram(paths, context) as memory:
         process = subprocess.Popen(command, cwd=project_cfg.BASE_DIR, env=env, stdout=log, stderr=subprocess.STDOUT)
         launch_util.assign_process_to_job(process.pid)
@@ -67,13 +69,13 @@ def run_arm(
                 time.sleep(0.2)
             result["startup_seconds"] = time.perf_counter() - started
             lifecycle = BenchmarkLifecycle(
-                lambda: f"{process.pid}:{cfg.GEMMA_AUDIO_ASR.model}" if process.poll() is None else ""
+                lambda: f"{process.pid}:{speech_cfg.GEMMA_AUDIO_ASR.model}" if process.poll() is None else ""
             )
             lifecycle.adopt_prepared(result["startup_seconds"])
             children = [
                 p
                 for p in psutil.Process(process.pid).children(recursive=True)
-                if p.name().lower() == cfg.KOBOLDCPP_SERVICE.exe.name.lower()
+                if p.name().lower() == speech_cfg.KOBOLDCPP_SERVICE.exe.name.lower()
             ]
             pid = children[-1].pid if children else process.pid
             memory.watch_backend(engine, [pid])
@@ -160,10 +162,10 @@ def main() -> None:
     active = [p.info for p in psutil.process_iter(["pid", "name"]) if (p.info["name"] or "").lower() in names]
     if active or any(launch_util.port_listening(port) for port in (18891, 18892)):
         raise RuntimeError(f"Existing native sessions/test ports; nothing was stopped: {active}")
-    cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
-    cfg.KOBOLDCPP_SERVICE.transcription_engine = cfg.AsrStartupEngine.GEMMA_KOBOLD
-    cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18891, port_param=18891, contextsize=contexts.ASR_LITE, threads=4)
-    cfg.GEMMA_AUDIO_ASR.port = 18892
+    speech_cfg.KOBOLDCPP_SERVICE.model = "llamacpp/gemma-4-E4B-it-IQ4_XS"
+    speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = profile_cfg.AsrStartupEngine.GEMMA_KOBOLD
+    speech_cfg.KOBOLDCPP_KCPPS_ARGS.update(port=18891, port_param=18891, contextsize=contexts.ASR_LITE, threads=4)
+    speech_cfg.GEMMA_AUDIO_ASR.port = 18892
     run = BenchmarkPaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
     clips = prepare_corpus(run, None)
@@ -181,11 +183,11 @@ def main() -> None:
         }
     )
     integrity = {}
-    for path in (cfg.GEMMA_AUDIO_ASR.model, cfg.GEMMA_AUDIO_ASR.mmproj):
+    for path in (speech_cfg.GEMMA_AUDIO_ASR.model, speech_cfg.GEMMA_AUDIO_ASR.mmproj):
         with path.open("rb") as source:
             integrity[str(path)] = hashlib.file_digest(source, "sha256").hexdigest()
-    projector = integrity[str(cfg.GEMMA_AUDIO_ASR.mmproj)]
-    expected = next((row.sha256 for row in models.MODELS if row.path == cfg.GEMMA_AUDIO_ASR.mmproj), None)
+    projector = integrity[str(speech_cfg.GEMMA_AUDIO_ASR.mmproj)]
+    expected = next((row.sha256 for row in models.MODELS if row.path == speech_cfg.GEMMA_AUDIO_ASR.mmproj), None)
     if expected and projector != expected:
         raise RuntimeError(f"Gemma projector checksum {projector} differs from the recorded catalog {expected}")
     if not expected:
@@ -212,7 +214,7 @@ def main() -> None:
         reporting.record_inputs(
             report,
             frameworks=("llamacpp", "koboldcpp"),
-            models={"chat": cfg.GEMMA_AUDIO_ASR.model, "mmproj": cfg.GEMMA_AUDIO_ASR.mmproj},
+            models={"chat": speech_cfg.GEMMA_AUDIO_ASR.model, "mmproj": speech_cfg.GEMMA_AUDIO_ASR.mmproj},
         )
         summary = {result["engine"]: summarize_results(result) for result in report.results}
         (run.artifacts / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

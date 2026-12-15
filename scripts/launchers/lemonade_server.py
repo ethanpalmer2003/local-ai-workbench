@@ -14,7 +14,7 @@ from typing import Any
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.shared.wait import http_ready, wait_ready
@@ -26,11 +26,11 @@ LOAD_TIMEOUT_S = 180.0
 
 
 def server_command(port: int | None = None) -> list[str]:
-    return [str(cfg.LEMONADE_SERVICE.exe), "--port", str(port or cfg.LEMONADE_SERVICE.port)]
+    return [str(speech_cfg.LEMONADE_SERVICE.exe), "--port", str(port or speech_cfg.LEMONADE_SERVICE.port)]
 
 
 def health_url(port: int | None = None) -> str:
-    return f"http://127.0.0.1:{port or cfg.LEMONADE_SERVICE.port}{HEALTH_ROUTE}"
+    return f"http://127.0.0.1:{port or speech_cfg.LEMONADE_SERVICE.port}{HEALTH_ROUTE}"
 
 
 @contextmanager
@@ -41,11 +41,15 @@ def run_config(models_dir: Path, port: int | None = None) -> Iterator[None]:
 
     one server per run: a fixed websocket port would collide with an existing one
     """
-    path = cfg.LEMONADE_SERVICE.config
+    path = speech_cfg.LEMONADE_SERVICE.config
     original = path.read_text(encoding="utf-8")
     settings = json.loads(original)
     settings.update(
-        {"port": port or cfg.LEMONADE_SERVICE.port, "extra_models_dir": str(models_dir), "websocket_port": "auto"}
+        {
+            "port": port or speech_cfg.LEMONADE_SERVICE.port,
+            "extra_models_dir": str(models_dir),
+            "websocket_port": "auto",
+        }
     )
     path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     try:
@@ -63,8 +67,8 @@ def _answers(port: int) -> bool:
 
 def ready(port: int | None = None, timeout_s: float | None = None) -> bool:
     """Bool form of wait_ready: an adapter asking whether the service can take work."""
-    served = port or cfg.LEMONADE_SERVICE.port
-    budget = timeout_s if timeout_s is not None else cfg.LEMONADE_SERVICE.startup_timeout_s
+    served = port or speech_cfg.LEMONADE_SERVICE.port
+    budget = timeout_s if timeout_s is not None else speech_cfg.LEMONADE_SERVICE.startup_timeout_s
     try:
         wait_ready(
             lambda: launch_util.port_listening(served) and _answers(served), budget, label="Lemonade", interval=0.5
@@ -101,12 +105,12 @@ def start(models_dir: Path, port: int | None = None, owned: bool = False) -> tup
 
 
 def stop(process: subprocess.Popen[Any], port: int | None = None) -> None:
-    launch_util.kill_process_tree(process.pid, ports=port or cfg.LEMONADE_SERVICE.port)
+    launch_util.kill_process_tree(process.pid, ports=port or speech_cfg.LEMONADE_SERVICE.port)
 
 
 def health(port: int | None = None) -> dict[str, Any]:
     """The server's own view of what is loaded and whether each wrapped backend is ready."""
-    url = f"http://127.0.0.1:{port or cfg.LEMONADE_SERVICE.port}{HEALTH_ROUTE}"
+    url = f"http://127.0.0.1:{port or speech_cfg.LEMONADE_SERVICE.port}{HEALTH_ROUTE}"
     response = requests.get(url, timeout=15)
     response.raise_for_status()
     value = response.json()
@@ -119,7 +123,7 @@ def loaded(port: int | None = None) -> list[dict[str, Any]]:
 
 def load(model: str, port: int | None = None, timeout_s: float | None = None) -> dict[str, Any]:
     """Load one model by name and wait for its backend, instead of stalling inside a first request."""
-    served = port or cfg.LEMONADE_SERVICE.port
+    served = port or speech_cfg.LEMONADE_SERVICE.port
     requests.post(f"http://127.0.0.1:{served}{LOAD_ROUTE}", json={"model_name": model}, timeout=60).raise_for_status()
     deadline = time.monotonic() + (timeout_s if timeout_s is not None else LOAD_TIMEOUT_S)
     while time.monotonic() < deadline:

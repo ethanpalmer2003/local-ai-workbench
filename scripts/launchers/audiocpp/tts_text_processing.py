@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import local_overlay
 from scripts.config.audiocpp import tts_events
 from scripts.launchers.shared.media import text_processing
@@ -165,7 +165,7 @@ def clean_text(payload: dict[str, object]) -> tuple[str | None, float]:
     if not isinstance(text, str):
         return None, 0.0
     cleaned = text
-    if payload.get("model") in cfg.BREEZE_MODELS:
+    if payload.get("model") in speech_cfg.BREEZE_MODELS:
         cleaned = filter_breeze_vocal_events(cleaned).replace('"', "")
     options = payload.get("options")
     language = options.get("language") if isinstance(options, dict) else None

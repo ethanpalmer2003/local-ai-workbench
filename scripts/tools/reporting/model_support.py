@@ -15,7 +15,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.config import launcher_config as launcher_cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
@@ -183,7 +183,7 @@ def fetch_architectures(commit: str, timeout: float = 20.0) -> list[str]:
 def architecture_report(path: Path, commit: str | None = None) -> tuple[str, str, bool]:
     """The GGUF architecture, the build commit checked, and whether that build lists it."""
     architecture = gguf_architecture(path)
-    commit = commit or llama_build_commit(launcher_cfg.LLAMACPP_BUILDS[launcher_cfg.llamacpp_build("coding")].bin_dir)
+    commit = commit or llama_build_commit(base_cfg.LLAMACPP_BUILDS[base_cfg.llamacpp_build("coding")].bin_dir)
     return architecture, commit, architecture in fetch_architectures(commit)
 
 
@@ -283,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             if args.list:
                 commit = args.commit or llama_build_commit(
-                    launcher_cfg.LLAMACPP_BUILDS[launcher_cfg.llamacpp_build("coding")].bin_dir
+                    base_cfg.LLAMACPP_BUILDS[base_cfg.llamacpp_build("coding")].bin_dir
                 )
                 architectures = fetch_architectures(commit)
                 if architectures:

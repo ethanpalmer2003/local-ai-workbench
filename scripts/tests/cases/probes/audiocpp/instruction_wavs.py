@@ -14,7 +14,8 @@ import json
 import requests
 
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.launch_util import (
     backend_running,
@@ -27,7 +28,7 @@ from scripts.shared.timing import timed
 from scripts.tests.shared.paths import CasePaths
 
 TEST_PORT = 18992
-PORT_CANDIDATES = (cfg.AUDIOCPP_SERVICE.internal_port, cfg.AUDIOCPP_SERVICE.port, TEST_PORT)
+PORT_CANDIDATES = (speech_cfg.AUDIOCPP_SERVICE.internal_port, speech_cfg.AUDIOCPP_SERVICE.port, TEST_PORT)
 
 TEXT = "Well, I suppose I didn't see that coming. Let the weird wash over you, man."
 
@@ -49,7 +50,9 @@ def main() -> None:
             port = TEST_PORT
             cmd = [
                 str(project_cfg.AUDIOCPP_SERVER_EXE),
-                *build_cli_args({**cfg.AUDIOCPP_SERVER_ARGS, "port": port, "model": cfg.AUDIOCPP_SERVICE.model}),
+                *build_cli_args(
+                    {**base_cfg.AUDIOCPP_SERVER_ARGS, "port": port, "model": speech_cfg.AUDIOCPP_SERVICE.model}
+                ),
             ]
             print(f"[instruction-wavs] no server found, spawning on {port}")
             log_path = output.logs / "server.log"
@@ -58,7 +61,7 @@ def main() -> None:
                 "audio.cpp instruction probe",
                 cwd=str(project_cfg.AUDIOCPP_BIN_DIR),
                 kill_ports=port,
-                mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+                mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
                 log_file=str(log_path),
             )
             if not wait_for_backend(port, 240):
@@ -72,7 +75,7 @@ def main() -> None:
             output.artifacts.mkdir(parents=True, exist_ok=True)
             for i, instruction in enumerate(INSTRUCTIONS):
                 payload = json.dumps(
-                    {"input": TEXT, "model": cfg.AUDIOCPP_SERVICE.model, "options": {"instruction": instruction}}
+                    {"input": TEXT, "model": speech_cfg.AUDIOCPP_SERVICE.model, "options": {"instruction": instruction}}
                 ).encode("utf-8")
                 try:
                     speech = requests.post(

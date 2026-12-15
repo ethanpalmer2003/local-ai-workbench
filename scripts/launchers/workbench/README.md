@@ -9,7 +9,7 @@ python -m scripts.launchers.workbench --no-browser
 bat/browser/launch_workbench.bat
 ```
 
-The page is served on `WORKBENCH` in [launcher_config.py](../../config/launcher_config.py). Startup loads no model
+The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py). Startup loads no model
 and starts no service. The default bind is loopback. `--host 0.0.0.0` serves the LAN (for a phone on the
 same network) behind a token. `WORKBENCH_TOKEN` env wins, otherwise a token is generated into
 `data/.env` and the page prompts for it once on a 401, then remembers it locally.
@@ -60,8 +60,9 @@ services sequentially in request order, and one failure is reported per service 
 
 ## Boundaries
 
-- The UI reads existing owners: `model_cfg`, `launcher_config`, `launch_util`, `gpu_memory`, `cleanup`
-  and the log/generated roots.
+- The UI reads existing owners: `model_cfg`, [launcher_base.py](../../config/launcher_base.py),
+  [launcher_profiles.py](../../config/launcher_profiles.py), [launcher_speech.py](../../config/launcher_speech.py),
+  `launch_util`, `gpu_memory`, `cleanup` and the log/generated roots.
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.

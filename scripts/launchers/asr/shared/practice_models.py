@@ -4,7 +4,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_config
 from scripts.config.models import api as models
 from scripts.config.models import model_languages
@@ -19,7 +20,7 @@ DEFAULT_PRACTICE_LANGUAGE = "en"
 
 
 def tts_id() -> str:
-    return active_tts_id or cfg.LANGUAGE_PRACTICE.tts_model
+    return active_tts_id or profile_cfg.LANGUAGE_PRACTICE.tts_model
 
 
 def _native_tts_specs() -> list[dict[str, Any]]:
@@ -77,7 +78,7 @@ def tts_models() -> list[dict[str, Any]]:
     for row in rows:
         row["available"] = models.path(row["id"]).is_file()
         row["reason"] = "" if row["available"] else "Model file is not installed"
-        row["coverage"] = "tested" if row["id"] in cfg.LIVE_TESTED_TTS_MODELS else "untested"
+        row["coverage"] = "tested" if row["id"] in speech_cfg.LIVE_TESTED_TTS_MODELS else "untested"
         spec = next((item for item in native_specs if item["id"] == row.get("native_id")), None)
         language_entry = next((entry for entry in language_catalog if row["id"] in entry["model_ids"]), None)
         row["default_language"] = (
@@ -87,7 +88,7 @@ def tts_models() -> list[dict[str, Any]]:
         )
 
         row.update(audiocpp_catalog.voice_data(row["id"], spec))
-        if row.get("family") == "ming3_tts" and not resolve_voice_ref(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value):
+        if row.get("family") == "ming3_tts" and not resolve_voice_ref(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value):
             row.update(available=False, reason="Prepare a reference voice for Ming cloning first")
     return rows
 
@@ -105,7 +106,7 @@ def tts_spec(key: str | None = None) -> dict[str, Any]:
 
 def ordered_languages(codes: list[str]) -> list[str]:
     """Target languages first, then the order the model declares. The sort is stable."""
-    targets = cfg.PRACTICE_LANGUAGES
+    targets = profile_cfg.PRACTICE_LANGUAGES
     return sorted(codes, key=lambda code: targets.index(code) if code in targets else len(targets))
 
 
@@ -113,7 +114,7 @@ def language_profiles():
     spec = tts_spec()
 
     entry = next(entry for entry in model_languages.read_catalog()["models"] if tts_id() in entry["model_ids"])
-    voice = cfg.TTS_FAMILY_DEFAULT_VOICE.get(spec["family"], cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
+    voice = speech_cfg.TTS_FAMILY_DEFAULT_VOICE.get(spec["family"], speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     return [
         {"code": code, "locale": code, "voice": voice, "available": True, "unavailable_reason": ""}
         for code in ordered_languages(entry["languages"] or [])
@@ -134,12 +135,12 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
     else:
         payload.pop("stream_format", None)
     if spec["family"] == "kokoro_tts":
-        clean_speech_payload(payload, language=cfg.KOKORO_TTS.language)
-        payload.setdefault("voice", cfg.KOKORO_TTS.voice)
+        clean_speech_payload(payload, language=speech_cfg.KOKORO_TTS.language)
+        payload.setdefault("voice", speech_cfg.KOKORO_TTS.voice)
         options = payload.setdefault("options", {})
         if not isinstance(options, dict):
             raise ValueError("Speech options must be an object")
-        options.setdefault("language", cfg.KOKORO_TTS.language)
+        options.setdefault("language", speech_cfg.KOKORO_TTS.language)
         return payload
 
     if spec["family"] == "supertonic":
@@ -147,9 +148,9 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
         options = payload.setdefault("options", {})
         if not isinstance(options, dict):
             raise ValueError("Speech options must be an object")
-        options.setdefault("voice_id", cfg.SUPERTONIC_TTS.voice)
+        options.setdefault("voice_id", speech_cfg.SUPERTONIC_TTS.voice)
     elif audiocpp_catalog.supports_clone(spec["id"]) and not audiocpp_catalog.declares_voice_presets(spec["id"]):
-        payload.setdefault("voice", cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
+        payload.setdefault("voice", speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     else:
         payload.pop("voice", None)
     value = _transform(payload)
@@ -161,10 +162,10 @@ def speech_body(payload: dict[str, object]) -> dict[str, object]:
 def delivery_plan():
 
     spec = tts_spec()
-    service = replace(cfg.AUDIOCPP_SERVICE, model=spec["id"])
+    service = replace(speech_cfg.AUDIOCPP_SERVICE, model=spec["id"])
     preset = (
-        cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(cfg.AudiocppModel(spec["id"]))
-        if spec["id"] in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
+        speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(speech_cfg.AudiocppModel(spec["id"]))
+        if spec["id"] in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
         else None
     )
     streaming = spec.get("mode") == "streaming" and (preset is None or preset.streaming_supported)

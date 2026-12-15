@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler
 from typing import Any, ClassVar, Protocol
 from urllib.parse import parse_qs, urlsplit
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.parakeetcpp.streaming import Model, clean_transcript
 from scripts.launchers.asr.shared import requests
@@ -119,7 +119,7 @@ class _StreamingHandler(BaseHTTPRequestHandler):
 
 def serve(port: int) -> None:
     os.environ["PARAKEET_DEVICE"] = "cpu"
-    model = Model(cfg.PARAKEETCPP_STREAM_LIBRARY, model_cfg.path("asr/parakeetcpp/nemotron-3.5-streaming-q8_0"))
+    model = Model(speech_cfg.PARAKEETCPP_STREAM_LIBRARY, model_cfg.path("asr/parakeetcpp/nemotron-3.5-streaming-q8_0"))
     handler = type("Handler", (_StreamingHandler,), {"model": model, "lock": threading.Lock()})
     try:
         with ExclusiveThreadingHTTPServer(("127.0.0.1", port), handler) as server:

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, PropertyMock, patch
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.shared.services import native
 from scripts.shared.wait import wait_ready as real_wait_ready
@@ -40,7 +40,7 @@ class StartupHarness:
 def startup_fixture(adapter: Any, settings_key: str, root: Path) -> Iterator[StartupHarness]:
     root = root / settings_key
     root.mkdir(parents=True, exist_ok=True)
-    current = getattr(cfg, settings_key)
+    current = getattr(speech_cfg, settings_key)
     files = {key: root / (key + ".fixture") for key in ("exe", "model", "mmproj") if hasattr(current, key)}
     for path in files.values():
         path.touch()
@@ -48,7 +48,7 @@ def startup_fixture(adapter: Any, settings_key: str, root: Path) -> Iterator[Sta
     with ExitStack() as stack:
         init_fields = {field.name for field in dataclass_fields(current) if field.init}
         overrides = {key: path for key, path in files.items() if key in init_fields}
-        stack.enter_context(patch.object(cfg, settings_key, replace(current, **overrides)))
+        stack.enter_context(patch.object(speech_cfg, settings_key, replace(current, **overrides)))
         for key, path in files.items():
             if key not in init_fields:
                 stack.enter_context(patch.object(type(current), key, PropertyMock(return_value=path)))

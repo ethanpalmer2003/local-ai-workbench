@@ -14,7 +14,8 @@ from urllib.parse import urlsplit
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.shared import image_on_demand as demand_cfg
@@ -123,7 +124,7 @@ class ResidencyCoordinator:
 def ensure_native_catalog() -> Path:
     """Expose the existing sd.cpp folder through its required checkpoint category."""
     root = project_cfg.HF_MODELS_DIR.resolve()
-    model = Path(cfg.SDCPP_MODELS[cfg.SDCPP_SERVICE.model]).resolve()
+    model = Path(base_cfg.SDCPP_MODELS[base_cfg.SDCPP_SERVICE.model]).resolve()
     if not model.is_relative_to(root):
         raise ValueError("Native image catalog requires the configured model beneath HF_MODELS_DIR")
     alias = root / "checkpoints"
@@ -153,10 +154,10 @@ class NativeModelSessions:
         self.calls: list[dict[str, Any]] = []
         self.restarts: list[dict[str, Any]] = []
         self.model_root: Path | None = None
-        self.audio_url = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.internal_port}"
-        self.image_url = f"http://127.0.0.1:{cfg.SDCPP_SERVICE.internal_port}"
-        source = audio_cfg.read(Path(cfg.AUDIOCPP_SERVER_ARGS["config"]))
-        self.audio_model = next(model for model in source["models"] if model["id"] == cfg.AUDIOCPP_SERVICE.model)
+        self.audio_url = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
+        self.image_url = f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}"
+        source = audio_cfg.read(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))
+        self.audio_model = next(model for model in source["models"] if model["id"] == speech_cfg.AUDIOCPP_SERVICE.model)
         self.image_selection: dict[str, Any] = {}
         self.image_lock = Lock()
 
@@ -197,17 +198,17 @@ class NativeModelSessions:
     def _start_servers(self, root: Path) -> None:
         self.log_dir.mkdir(parents=True, exist_ok=True)
         for name, port in (
-            ("audiocpp", cfg.AUDIOCPP_SERVICE.internal_port),
-            ("sdcpp", cfg.SDCPP_SERVICE.internal_port),
+            ("audiocpp", speech_cfg.AUDIOCPP_SERVICE.internal_port),
+            ("sdcpp", base_cfg.SDCPP_SERVICE.internal_port),
         ):
             if launch_util.port_listening(port):
                 raise RuntimeError(f"An existing {name} instance cannot be owned by image-session mode")
         self.processes.append(
             audiocpp.launch(
-                port=cfg.AUDIOCPP_SERVICE.internal_port,
+                port=speech_cfg.AUDIOCPP_SERVICE.internal_port,
                 extra_args=["--ui-management"],
                 report_vram=False,
-                mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+                mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
                 log_file=str(self.log_dir / "audiocpp-native.log"),
             )
         )
@@ -217,9 +218,9 @@ class NativeModelSessions:
         if self.model_root is None:
             raise RuntimeError("Native model catalog has not been prepared")
         return sdcpp.launch(
-            port=cfg.SDCPP_SERVICE.internal_port,
+            port=base_cfg.SDCPP_SERVICE.internal_port,
             extra_args=["--usage-profile", "shared", "--model-dir", str(self.model_root)],
-            mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+            mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
             load_model_on_start=False,
             log_file=str(self.log_dir / f"sdcpp-native-{len(self.restarts)}.log"),
         )
@@ -231,7 +232,7 @@ class NativeModelSessions:
         print(f"[image-session] Native sd.cpp control failed; restarting owned server: {reason}", flush=True)
         launch_util.stop_process(process, "sd.cpp image server", timeout=20)
         deadline = time.monotonic() + 10
-        while launch_util.port_listening(cfg.SDCPP_SERVICE.internal_port):
+        while launch_util.port_listening(base_cfg.SDCPP_SERVICE.internal_port):
             if time.monotonic() >= deadline:
                 raise RuntimeError("sd.cpp port is still occupied; refusing to replace an unowned listener")
             time.sleep(0.1)
@@ -251,7 +252,7 @@ class NativeModelSessions:
     def _wait_for_servers(self) -> None:
         for name, port, process in zip(
             ("audiocpp", "sdcpp"),
-            (cfg.AUDIOCPP_SERVICE.internal_port, cfg.SDCPP_SERVICE.internal_port),
+            (speech_cfg.AUDIOCPP_SERVICE.internal_port, base_cfg.SDCPP_SERVICE.internal_port),
             self.processes,
             strict=True,
         ):
@@ -270,7 +271,7 @@ class NativeModelSessions:
             raise ValueError(
                 f"Native recipe {recipe!r} missing; available SD recipes: {[r['id'] for r in recipes if 'sd' in r['id']]}"
             )
-        filename = Path(cfg.SDCPP_MODELS[cfg.SDCPP_SERVICE.model]).name
+        filename = Path(base_cfg.SDCPP_MODELS[base_cfg.SDCPP_SERVICE.model]).name
         files = self.call(self.image_url, "/sdcpp/v1/model-files")["files"]
         selected = [row for row in files if Path(row["relative_path"]).name == filename]
         if len(selected) != 1:
@@ -385,16 +386,16 @@ class ImageSessionPipeline:
     def _check_ports(self) -> None:
         if launch_util.llama_server_running():
             raise RuntimeError("Existing llama-server is active; it was not stopped")
-        kobold_port = cfg.KOBOLDCPP_KCPPS_ARGS["port"]
+        kobold_port = speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]
         if not isinstance(kobold_port, int):
             raise TypeError("Kobold port must be an integer")
         ports = (
             kobold_port,
-            cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
-            cfg.AUDIOCPP_SERVICE.port,
-            cfg.AUDIOCPP_SERVICE.internal_port,
-            cfg.SDCPP_SERVICE.port,
-            cfg.SDCPP_SERVICE.internal_port,
+            speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+            speech_cfg.AUDIOCPP_SERVICE.port,
+            speech_cfg.AUDIOCPP_SERVICE.internal_port,
+            base_cfg.SDCPP_SERVICE.port,
+            base_cfg.SDCPP_SERVICE.internal_port,
         )
         if any(launch_util.port_listening(port) for port in ports):
             raise RuntimeError("A required port is occupied; image-session mode will not replace existing services")
@@ -402,7 +403,7 @@ class ImageSessionPipeline:
     def _start_proxies(self) -> None:
         self.start_frontend(
             lambda: run_tts_json_proxy(
-                cfg.AUDIOCPP_SERVICE,
+                speech_cfg.AUDIOCPP_SERVICE,
                 self.native.audio_url,
                 transform=audiocpp_proxy._transform,
                 tag="audiocpp-proxy",
@@ -412,7 +413,7 @@ class ImageSessionPipeline:
         )
         self.start_frontend(
             lambda: run_json_proxy(
-                cfg.SDCPP_SERVICE,
+                base_cfg.SDCPP_SERVICE,
                 self.native.image_url,
                 transform=sdcpp_proxy._transform,
                 on_response=sdcpp.save_generated_images,

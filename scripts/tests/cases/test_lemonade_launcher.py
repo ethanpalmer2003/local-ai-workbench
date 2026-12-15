@@ -5,7 +5,7 @@ import unittest
 from dataclasses import replace
 from unittest.mock import patch
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import lemonade_server as lemonade
 from scripts.tests.shared import process_fixtures
 from scripts.tests.shared.paths import CasePaths
@@ -40,7 +40,7 @@ class LemonadeLauncherTests(unittest.TestCase):
         self.config.write_text(self.original, encoding="utf-8")
 
     def service(self):
-        return patch.object(cfg, "LEMONADE_SERVICE", replace(cfg.LEMONADE_SERVICE, config=self.config))
+        return patch.object(speech_cfg, "LEMONADE_SERVICE", replace(speech_cfg.LEMONADE_SERVICE, config=self.config))
 
     def settings(self) -> dict[str, object]:
         return json.loads(self.config.read_text(encoding="utf-8"))
@@ -67,9 +67,12 @@ class LemonadeLauncherTests(unittest.TestCase):
     def test_command_and_health_route_come_from_the_service_settings(self):
         with self.service():
             self.assertEqual(
-                lemonade.server_command(), [str(cfg.LEMONADE_SERVICE.exe), "--port", str(cfg.LEMONADE_SERVICE.port)]
+                lemonade.server_command(),
+                [str(speech_cfg.LEMONADE_SERVICE.exe), "--port", str(speech_cfg.LEMONADE_SERVICE.port)],
             )
-            self.assertEqual(lemonade.health_url(), f"http://127.0.0.1:{cfg.LEMONADE_SERVICE.port}/api/v0/health")
+            self.assertEqual(
+                lemonade.health_url(), f"http://127.0.0.1:{speech_cfg.LEMONADE_SERVICE.port}/api/v0/health"
+            )
             self.assertEqual(lemonade.server_command(14002)[-1], "14002")
 
     def test_ready_needs_a_listening_port_and_an_answering_route(self):

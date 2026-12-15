@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.audiocpp import audiocpp_catalog, audiocpp_proxy, tts_proxy
 from scripts.tests.cases.probes.audiocpp import audiocpp_backend_compare as compare
@@ -15,7 +15,7 @@ from scripts.tests.shared.paths import CasePaths
 class TtsProfiles(unittest.TestCase):
     @requires_model_check
     def test_ming_is_installed_for_the_page(self):
-        model = cfg.AudiocppModel.MING3_TTS.value
+        model = speech_cfg.AudiocppModel.MING3_TTS.value
         rows = [row for row in audiocpp_catalog.configured_models() if row["id"] == model]
         if not any(row["installed"] for row in rows):
             self.skipTest("Ming TTS weights are not installed in this checkout")
@@ -23,8 +23,8 @@ class TtsProfiles(unittest.TestCase):
 
     @requires_model_check
     def test_ming_preserves_its_request(self):
-        model = cfg.AudiocppModel.MING3_TTS.value
-        defaults = audiocpp_catalog.runtime_defaults(cfg.AUDIOCPP_SERVICE, model)
+        model = speech_cfg.AudiocppModel.MING3_TTS.value
+        defaults = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
         self.assertEqual(defaults["instruction_option"], "instruct")
         streaming = defaults["streaming"]
         assert isinstance(streaming, dict)
@@ -41,7 +41,7 @@ class TtsProfiles(unittest.TestCase):
     def test_ming_stream_log_uses_44100_hz(self):
         stats = {"audio_bytes": 88200, "ttfb": 0.2, "total": 2, "disconnected": 0}
         with patch("builtins.print") as output:
-            tts_proxy._log_stream_stats("test", "1", stats, cfg.AudiocppModel.MING3_TTS.value)
+            tts_proxy._log_stream_stats("test", "1", stats, speech_cfg.AudiocppModel.MING3_TTS.value)
         self.assertIn("dur=1s", output.call_args.args[0])
 
     def test_an_unreadable_wav_reports_no_duration_instead_of_failing_the_reply(self):
@@ -104,7 +104,7 @@ class TtsProfiles(unittest.TestCase):
             flat = root / "placeholder_name_2" / "placeholder_name_2_1.wav"
             flat.parent.mkdir()
             flat.write_bytes(b"RIFF")
-            with patch.object(cfg, "AUDIOCPP_INPUT_DIR", str(root)):
+            with patch.object(speech_cfg, "AUDIOCPP_INPUT_DIR", str(root)):
                 self.assertEqual(audiocpp_catalog.resolve_voice_ref("placeholder_name_1"), (str(clip), "hello"))
                 self.assertEqual(audiocpp_catalog.resolve_voice_ref("placeholder_name_2"), (str(flat), ""))
                 self.assertIsNone(audiocpp_catalog.resolve_voice_ref("placeholder_name_1_2"))
@@ -121,7 +121,7 @@ class TtsProfiles(unittest.TestCase):
                 clip = generated / f"placeholder_name_1_{variant}.wav"
                 clip.write_bytes(b"RIFF")
                 clip.with_suffix(".txt").write_text(f"text {variant}\n", encoding="utf-8")
-            with patch.object(cfg, "AUDIOCPP_INPUT_DIR", str(root)):
+            with patch.object(speech_cfg, "AUDIOCPP_INPUT_DIR", str(root)):
                 self.assertEqual(
                     audiocpp_catalog.resolve_voice_ref("placeholder_name_1"),
                     (str(generated / "placeholder_name_1_max30.wav"), "text max30"),
@@ -135,8 +135,8 @@ class TtsProfiles(unittest.TestCase):
 
     @requires_model_check
     def test_heavier_ming_is_offline_and_rejects_explicit_streaming(self):
-        model = cfg.AudiocppModel.MING3_AUDIO.value
-        defaults = audiocpp_catalog.runtime_defaults(cfg.AUDIOCPP_SERVICE, model)
+        model = speech_cfg.AudiocppModel.MING3_AUDIO.value
+        defaults = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
         self.assertFalse(defaults["streaming_supported"])
         self.assertFalse(defaults["streaming_enabled"])
         self.assertIsNone(defaults["instruction_option"])

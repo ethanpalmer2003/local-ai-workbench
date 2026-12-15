@@ -22,7 +22,8 @@ import requests
 from scripts.benchmarks.asr.corpus import default_corpus
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.asr import selector, server
 from scripts.launchers.asr.shared import practice_models
@@ -39,19 +40,19 @@ from scripts.tests.shared.native_suites import refuse_existing_sessions
 from scripts.tests.shared.paths import CasePaths
 
 ENGINE_COMPONENTS = {
-    cfg.AsrStartupEngine.AUDIOCPP: "audiocpp",
-    cfg.AsrStartupEngine.QWEN3_AUDIOCPP: "audiocpp",
-    cfg.AsrStartupEngine.COHERE: "audiocpp",
-    cfg.AsrStartupEngine.NEMO: "asr/nemo-speechcpp",
-    cfg.AsrStartupEngine.PARAKEET_STREAM: "asr/parakeetcpp",
-    cfg.AsrStartupEngine.PARAKEET_V3: "asr/parakeetcpp",
-    cfg.AsrStartupEngine.SPEECHCPP: "asr/speechcpp",
-    cfg.AsrStartupEngine.WHISPER_VULKAN: "asr/whispercpp",
-    cfg.AsrStartupEngine.QWEN3_ASR: "llamacpp",
-    cfg.AsrStartupEngine.GEMMA_AUDIO: "llamacpp",
-    cfg.AsrStartupEngine.GRANITE: "llamacpp",
-    cfg.AsrStartupEngine.GEMMA_KOBOLD: "koboldcpp",
-    cfg.AsrStartupEngine.EMBEDDED: "koboldcpp",
+    profile_cfg.AsrStartupEngine.AUDIOCPP: "audiocpp",
+    profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP: "audiocpp",
+    profile_cfg.AsrStartupEngine.COHERE: "audiocpp",
+    profile_cfg.AsrStartupEngine.NEMO: "asr/nemo-speechcpp",
+    profile_cfg.AsrStartupEngine.PARAKEET_STREAM: "asr/parakeetcpp",
+    profile_cfg.AsrStartupEngine.PARAKEET_V3: "asr/parakeetcpp",
+    profile_cfg.AsrStartupEngine.SPEECHCPP: "asr/speechcpp",
+    profile_cfg.AsrStartupEngine.WHISPER_VULKAN: "asr/whispercpp",
+    profile_cfg.AsrStartupEngine.QWEN3_ASR: "llamacpp",
+    profile_cfg.AsrStartupEngine.GEMMA_AUDIO: "llamacpp",
+    profile_cfg.AsrStartupEngine.GRANITE: "llamacpp",
+    profile_cfg.AsrStartupEngine.GEMMA_KOBOLD: "koboldcpp",
+    profile_cfg.AsrStartupEngine.EMBEDDED: "koboldcpp",
 }
 
 
@@ -80,10 +81,10 @@ def final_after_speech_end(decode_seconds: float, silence_ms: int = WHOLE_TURN_S
     return silence_ms / 1000 + decode_seconds
 
 
-def engine_model(engine: cfg.AsrStartupEngine) -> Path:
+def engine_model(engine: profile_cfg.AsrStartupEngine) -> Path:
     """The weights a startup engine loads. Kobold's built-in Whisper has no selector entry of its own."""
-    if engine is cfg.AsrStartupEngine.EMBEDDED:
-        return Path(str(cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"]))
+    if engine is profile_cfg.AsrStartupEngine.EMBEDDED:
+        return Path(str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"]))
     return selector.model(engine)
 
 
@@ -97,8 +98,8 @@ def _gateway_thread(runtime, engine, proxy_port, chat_port, on_server, errors) -
                     proxy_port,
                     f"http://127.0.0.1:{chat_port}",
                     asr.url()
-                    if engine in cfg.AUDIOCPP_ASR_ENGINES
-                    else f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.internal_port}",
+                    if engine in profile_cfg.AUDIOCPP_ASR_ENGINES
+                    else f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}",
                     on_server,
                 )
             else:
@@ -116,10 +117,10 @@ def _start_chat(runtime, chat_port):
     if runtime == "llamacpp":
         launch_util.llama_server_running()
         command = chat_command()
-        files = (cfg.GEMMA_AUDIO_ASR.exe, cfg.GEMMA_AUDIO_ASR.model)
+        files = (speech_cfg.GEMMA_AUDIO_ASR.exe, speech_cfg.GEMMA_AUDIO_ASR.model)
     else:
         command = kobold.server_command("shared")
-        files = (cfg.KOBOLDCPP_SERVICE.exe, cfg.GEMMA_AUDIO_ASR.model)
+        files = (speech_cfg.KOBOLDCPP_SERVICE.exe, speech_cfg.GEMMA_AUDIO_ASR.model)
     command[command.index("--port") + 1] = str(chat_port)
     return native.start_server(
         command,
@@ -240,7 +241,7 @@ class SmokeSession:
     chat_port = 19194
     proxy_port = 19195
 
-    def __init__(self, runtime: str, engine: cfg.AsrStartupEngine, errors: list[str]) -> None:
+    def __init__(self, runtime: str, engine: profile_cfg.AsrStartupEngine, errors: list[str]) -> None:
         self.runtime, self.engine, self.errors = runtime, engine, errors
         self.base = f"http://127.0.0.1:{self.proxy_port}"
         self.process: subprocess.Popen[Any] | None = None
@@ -379,11 +380,11 @@ def exercise(
     pcm: bytes,
     wav: bytes,
     report: dict[str, Any],
-    engine: cfg.AsrStartupEngine = cfg.AsrStartupEngine.AUDIOCPP,
+    engine: profile_cfg.AsrStartupEngine = profile_cfg.AsrStartupEngine.AUDIOCPP,
     repeats: int = 1,
 ):
     session = SmokeSession(runtime, engine, [])
-    if engine is cfg.AsrStartupEngine.EMBEDDED:
+    if engine is profile_cfg.AsrStartupEngine.EMBEDDED:
         _whole_turn_arm(session.base, wav, report, session.timer(), session.setup, repeats)
     else:
         _live_arm(session, pcm, report, repeats)
@@ -413,8 +414,8 @@ def main():
     parser.add_argument("--resources", action="store_true", help="Sample ASR process CPU/RSS and GPU memory")
     parser.add_argument("--repeats", type=int, choices=range(1, 4), default=1, help="saved-PCM passes per runtime")
     args = parser.parse_args()
-    engine = cfg.AsrStartupEngine(args.engine)
-    if engine is cfg.AsrStartupEngine.EMBEDDED and "koboldcpp" not in args.runtimes:
+    engine = profile_cfg.AsrStartupEngine(args.engine)
+    if engine is profile_cfg.AsrStartupEngine.EMBEDDED and "koboldcpp" not in args.runtimes:
         parser.error("Embedded Whisper runs inside KoboldCpp; include koboldcpp in --runtimes")
     context = require_native_execution("Practice gateway smoke")
     refuse_existing_sessions([19193, 19194, 19195, 19196])
@@ -432,7 +433,7 @@ def main():
             provenance.framework_state(key) for key in sorted({"audiocpp", ENGINE_COMPONENTS[engine], *args.runtimes})
         ],
         models=[
-            provenance.file_identity("chat", cfg.GEMMA_AUDIO_ASR.model),
+            provenance.file_identity("chat", speech_cfg.GEMMA_AUDIO_ASR.model),
             provenance.file_identity("asr", engine_model(engine)),
             provenance.file_identity("tts", Path(practice_models.tts_spec()["path"])),
         ],
@@ -448,7 +449,7 @@ def main():
 
     def start_speech():
         nonlocal process
-        process = selector.backend(engine).start() if engine in cfg.AUDIOCPP_ASR_ENGINES else start_tts()
+        process = selector.backend(engine).start() if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else start_tts()
 
     speech_timer = BenchmarkLifecycle(
         lambda: str(process.pid) if process else "reused-matching-server",
@@ -468,48 +469,50 @@ def main():
         with (
             speech_timer,
             asr_timer,
-            patch.object(cfg.PARAKEETCPP_STREAM_ASR, "port", 19196),
-            patch.object(cfg.NEMO_SPEECHCPP_ASR, "port", 19196),
-            patch.object(cfg.SPEECHCPP_ASR, "port", 19196),
-            patch.object(cfg.PARAKEETCPP_V3_ASR, "port", 19196),
-            patch.object(cfg.WHISPERCPP_ASR, "port", 19196),
-            patch.object(cfg.AUDIOCPP_SERVICE, "internal_port", 19193),
-            patch.object(cfg, "AUDIOCPP_VAD", replace(cfg.AUDIOCPP_VAD, server_port=19193)),
-            patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
-            patch.object(cfg.KOBOLDCPP_SERVICE, "speech_engine", cfg.KoboldcppSpeechStartupEngine.AUDIOCPP),
-            patch.object(cfg.KOBOLDCPP_SERVICE, "model", "llamacpp/gemma-4-E4B-it-IQ4_XS"),
-            patch.dict(cfg.KOBOLDCPP_KCPPS_ARGS, port=19194, port_param=19194),
-            patch.object(cfg.KOBOLDCPP_SERVICE, "streaming_ui_port", 19195),
+            patch.object(speech_cfg.PARAKEETCPP_STREAM_ASR, "port", 19196),
+            patch.object(speech_cfg.NEMO_SPEECHCPP_ASR, "port", 19196),
+            patch.object(speech_cfg.SPEECHCPP_ASR, "port", 19196),
+            patch.object(speech_cfg.PARAKEETCPP_V3_ASR, "port", 19196),
+            patch.object(speech_cfg.WHISPERCPP_ASR, "port", 19196),
+            patch.object(speech_cfg.AUDIOCPP_SERVICE, "internal_port", 19193),
+            patch.object(speech_cfg, "AUDIOCPP_VAD", replace(speech_cfg.AUDIOCPP_VAD, server_port=19193)),
+            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
+            patch.object(
+                speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP
+            ),
+            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "model", "llamacpp/gemma-4-E4B-it-IQ4_XS"),
+            patch.dict(speech_cfg.KOBOLDCPP_KCPPS_ARGS, port=19194, port_param=19194),
+            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "streaming_ui_port", 19195),
         ):
             speech_timer.prepare(start_speech, combined=True)
             speech_url = (
                 asr.url()
-                if engine in cfg.AUDIOCPP_ASR_ENGINES
-                else f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.internal_port}"
+                if engine in profile_cfg.AUDIOCPP_ASR_ENGINES
+                else f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
             )
             speech_timer.warmup(
                 lambda: post(
                     speech_url,
                     "/v1/audio/speech",
                     practice_models.speech_body(
-                        {"model": cfg.LANGUAGE_PRACTICE.tts_model, "input": "Hello.", "response_format": "wav"}
+                        {"model": profile_cfg.LANGUAGE_PRACTICE.tts_model, "input": "Hello.", "response_format": "wav"}
                     ),
                 )
             )
-            if selector.external(engine) and engine not in cfg.AUDIOCPP_ASR_ENGINES:
+            if selector.external(engine) and engine not in profile_cfg.AUDIOCPP_ASR_ENGINES:
                 asr_timer.prepare(start_asr, combined=True)
-            if engine is not cfg.AsrStartupEngine.EMBEDDED:
+            if engine is not profile_cfg.AsrStartupEngine.EMBEDDED:
                 from scripts.launchers.shared.transport.multipart import audio_upload
 
                 upload = audio_upload(
                     Path(default_corpus()[0]["file"]).read_bytes(), {"language": "en", "response_format": "json"}
                 )
-                recognizer_timer = speech_timer if engine in cfg.AUDIOCPP_ASR_ENGINES else asr_timer
+                recognizer_timer = speech_timer if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else asr_timer
                 recognizer_timer.warmup(lambda: selector.backend(engine).transcribe(*upload))
             target = asr_process or process
             module = (
                 "scripts.launchers.asr.parakeetcpp.streaming_server"
-                if engine == cfg.AsrStartupEngine.PARAKEET_STREAM
+                if engine == profile_cfg.AsrStartupEngine.PARAKEET_STREAM
                 else None
             )
             monitor = (

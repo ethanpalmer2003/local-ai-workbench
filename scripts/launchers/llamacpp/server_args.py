@@ -7,7 +7,7 @@ one it shadows. Answers "why is this flag set" without reading four files.
 import argparse
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 
@@ -16,7 +16,7 @@ def layers(conf: LlamaConfig) -> list[tuple[str, dict[str, object]]]:
     """The argument maps that build the command, widest scope first."""
     shared: dict[str, object] = {
         key: value
-        for key, value in cfg.LLAMACPP_SERVER_ARGS.items()
+        for key, value in base_cfg.LLAMACPP_SERVER_ARGS.items()
         if key.lstrip("-") not in conf.unsupported_server_args
     }
     return [

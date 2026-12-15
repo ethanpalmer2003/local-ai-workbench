@@ -27,7 +27,7 @@ from scripts.benchmarks.media_inputs.comfyui.video_records import LaunchPlan, Se
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, workflow_timing
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run, write_results
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
 from scripts.config.comfyui.workflow_overrides import CONTROL_NAMES, LTXWorkflowOverrides, VAEDecode, VideoVAE, workflow
@@ -190,7 +190,7 @@ def isolated_launch_options(case: str) -> tuple[list[str], dict[str, str]]:
 
 
 def check_ports(port: int) -> None:
-    for candidate in {cfg.COMFYUI_PORT, port}:
+    for candidate in {base_cfg.COMFYUI_PORT, port}:
         with socket.socket() as connection:
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
                 connection.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)

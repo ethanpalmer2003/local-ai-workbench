@@ -7,15 +7,15 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.execution_context import require_native_execution
 
 
-def command(settings: cfg.AudiocppVadSettings | None = None):
-    settings = cfg.AUDIOCPP_VAD if settings is None else settings
+def command(settings: speech_cfg.AudiocppVadSettings | None = None):
+    settings = speech_cfg.AUDIOCPP_VAD if settings is None else settings
     return [
         str(project_cfg.AUDIOCPP_SERVER_EXE.with_name(project_cfg.exe_name("audiocpp_cli"))),
         "--family",
@@ -55,8 +55,8 @@ def parse_event(line: str):
 
 
 class Silero:
-    def __init__(self, log: Path, settings: cfg.AudiocppVadSettings | None = None):
-        settings = cfg.AUDIOCPP_VAD if settings is None else settings
+    def __init__(self, log: Path, settings: speech_cfg.AudiocppVadSettings | None = None):
+        settings = speech_cfg.AUDIOCPP_VAD if settings is None else settings
         self.log, self.settings = log, settings
         self.process: subprocess.Popen[bytes] | None = None
         self.reader: threading.Thread | None = None

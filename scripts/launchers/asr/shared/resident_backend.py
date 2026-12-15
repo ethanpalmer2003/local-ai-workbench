@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
@@ -16,7 +16,7 @@ from scripts.launchers.shared.transport.multipart import audio_upload
 
 
 class ResidentBackend:
-    def __init__(self, settings: cfg.ResidentAsrStartupSettings):
+    def __init__(self, settings: speech_cfg.ResidentAsrStartupSettings):
         self.settings = settings
 
     def url(self) -> str:

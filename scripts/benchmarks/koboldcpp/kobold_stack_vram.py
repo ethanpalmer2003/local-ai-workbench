@@ -23,7 +23,8 @@ from scripts.benchmarks.shared import backends, provenance
 from scripts.benchmarks.shared import preflight as preflight_check
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.audiocpp import audiocpp_catalog
@@ -42,8 +43,8 @@ SPEECH_TEXT = "Hello there, this is a short voice test."
 def text_target() -> tuple[int, str]:
     """Kobold's own model, or the llama.cpp server that replaces it."""
     if llm_mode == "external":
-        return cfg.LLAMACPP_SERVICE.internal_port, external_llm.ALIAS
-    return backends.ports("kobold")[0], cfg.KOBOLDCPP_SERVICE.model
+        return base_cfg.LLAMACPP_SERVICE.internal_port, external_llm.ALIAS
+    return backends.ports("kobold")[0], speech_cfg.KOBOLDCPP_SERVICE.model
 
 
 def _request_spec(kind: str, text: str, text_port: int | None) -> tuple[dict[str, object], int, str]:
@@ -70,8 +71,8 @@ def _request_spec(kind: str, text: str, text_port: int | None) -> tuple[dict[str
     if kind == "audio":
         return (
             {
-                "model": cfg.AUDIOCPP_SERVICE.model,
-                "voice": cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
+                "model": speech_cfg.AUDIOCPP_SERVICE.model,
+                "voice": speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
                 "input": text[:240],
                 "stream": True,
                 "response_format": "pcm",
@@ -135,7 +136,7 @@ def _describe_image(result: dict[str, Any], paths: RunPaths, label: str, body: b
     if not image.startswith(b"\x89PNG\r\n\x1a\n"):
         raise RuntimeError("Image response is not PNG")
     result["dimensions"] = struct.unpack(">II", image[16:24])
-    expected = cfg.SDCPP_REQUEST_DEFAULTS["width"], cfg.SDCPP_REQUEST_DEFAULTS["height"]
+    expected = speech_cfg.SDCPP_REQUEST_DEFAULTS["width"], speech_cfg.SDCPP_REQUEST_DEFAULTS["height"]
     if result["dimensions"] != expected:
         raise RuntimeError(f"Expected image {expected}, received {result['dimensions']}")
 
@@ -283,9 +284,9 @@ def preflight() -> None:
     inputs = (
         {"llama.cpp server": external_llm.server_exe(), "llama.cpp model": external_llm.model_path()}
         if external
-        else {"kobold model": cfg.kobold_chat_model_path()}
+        else {"kobold model": speech_cfg.kobold_chat_model_path()}
     )
-    inputs["audio config"] = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
+    inputs["audio config"] = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
     preflight_check.require_paths(inputs)
     if external and not external_llm.no_model_config().is_file():
         raise FileNotFoundError("Derived no-model config was not written")
@@ -297,8 +298,8 @@ def preflight() -> None:
         }
     )
     audio_config = audio_cfg.read(inputs["audio config"])
-    if not any(model["id"] == cfg.AUDIOCPP_SERVICE.model for model in audio_config["models"]):
-        raise ValueError(f"AudioCpp model {cfg.AUDIOCPP_SERVICE.model} is not in the server config")
+    if not any(model["id"] == speech_cfg.AUDIOCPP_SERVICE.model for model in audio_config["models"]):
+        raise ValueError(f"AudioCpp model {speech_cfg.AUDIOCPP_SERVICE.model} is not in the server config")
     preflight_check.announce(f"{llm_mode} mode")
 
 
@@ -315,7 +316,7 @@ def _watch_backend(
     """the external server loads after Kobold's UI port is already answering."""
     backends.start(backend, paths, owned, usage_profile="shared", llm=llm_mode)
     port = (
-        cfg.LLAMACPP_SERVICE.internal_port
+        base_cfg.LLAMACPP_SERVICE.internal_port
         if backend == "kobold" and llm_mode == "external"
         else backends.ports(backend)[-1]
     )
@@ -350,32 +351,32 @@ def _require_environment() -> dict[str, Any]:
         raise RuntimeError("Local llama-server is active; confirm session safety before this GPU workload")
     for backend in ("kobold", "audio", "image"):
         backends.require_free(backend)
-    audio_config = audio_cfg.read(Path(cfg.AUDIOCPP_SERVER_ARGS["config"]))
-    audio_model = next(model for model in audio_config["models"] if model["id"] == cfg.AUDIOCPP_SERVICE.model)
+    audio_config = audio_cfg.read(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))
+    audio_model = next(model for model in audio_config["models"] if model["id"] == speech_cfg.AUDIOCPP_SERVICE.model)
     if Path(audio_model["path"]).name != "breeze-tts-2-q4_0.gguf":
         raise ValueError("This probe requires the configured Breeze 2 Q4_0 model")
-    if audiocpp_catalog.resolve_voice_ref(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value) is None:
+    if audiocpp_catalog.resolve_voice_ref(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value) is None:
         raise FileNotFoundError("Configured voice reference is missing")
     return audio_model
 
 
 def _settings(audio_model: dict[str, Any], guards: dict[str, Any]) -> dict[str, Any]:
     return {
-        "kobold": asdict(cfg.KOBOLDCPP_SERVICE),
-        "kobold_args": cfg.KOBOLDCPP_KCPPS_ARGS,
+        "kobold": asdict(speech_cfg.KOBOLDCPP_SERVICE),
+        "kobold_args": speech_cfg.KOBOLDCPP_KCPPS_ARGS,
         "llm_mode": llm_mode,
         "kobold_effective_command": kobold.server_command("shared", no_model=llm_mode == "external"),
         "kobold_shared_model_args": kobold.model_overrides("shared"),
-        "kobold_model": str(cfg.kobold_chat_model_path()),
+        "kobold_model": str(speech_cfg.kobold_chat_model_path()),
         "audio_model": audio_model,
-        "audio_service": asdict(cfg.AUDIOCPP_SERVICE),
-        "image_args": cfg.SDCPP_SERVER_ARGS,
+        "audio_service": asdict(speech_cfg.AUDIOCPP_SERVICE),
+        "image_args": base_cfg.SDCPP_SERVER_ARGS,
         "usage_profile": "shared",
         "guards": guards,
         "image_shared_args": shared_gpu.image_args(),
         "audio_shared_session_options": shared_gpu.AUDIO_SESSION_OPTIONS,
         "audio_offload_applied": shared_gpu.AUDIO_SESSION_OPTIONS.get(audio_model["family"], {}),
-        "image_defaults": cfg.SDCPP_REQUEST_DEFAULTS,
+        "image_defaults": speech_cfg.SDCPP_REQUEST_DEFAULTS,
         "automatic_warmup": False,
         "gpu_sampling_interval_seconds": 0.1,
         "resource_sampling_interval_seconds": 0.5,
@@ -413,9 +414,9 @@ def run() -> None:
         Thread(target=_ram_guard, args=(stop, started, owned, report), daemon=True).start()
         preflight()
         models = {
-            "chat": cfg.kobold_chat_model_path() if llm_mode != "external" else external_llm.model_path(),
+            "chat": speech_cfg.kobold_chat_model_path() if llm_mode != "external" else external_llm.model_path(),
             "speech": Path(audio_model["path"]),
-            "image": Path(str(cfg.SDCPP_SERVER_ARGS["m"])),
+            "image": Path(str(base_cfg.SDCPP_SERVER_ARGS["m"])),
         }
         frameworks = ["koboldcpp", "audiocpp", "sdcpp"]
         if llm_mode == "external":

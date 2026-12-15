@@ -15,7 +15,7 @@ class VoiceReferences(unittest.TestCase):
 
     def test_a_voice_without_a_reference_is_reported(self):
         with (
-            patch.object(voice_references.cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ["2b"]),
+            patch.object(voice_references.speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ["2b"]),
             patch.object(voice_references.audiocpp_catalog, "resolve_voice_ref", return_value=None),
         ):
             rows = voice_references.report()
@@ -23,7 +23,7 @@ class VoiceReferences(unittest.TestCase):
 
     def test_a_conforming_reference_reports_no_problems(self):
         with (
-            patch.object(voice_references.cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ["2b"]),
+            patch.object(voice_references.speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ["2b"]),
             patch.object(
                 voice_references.audiocpp_catalog, "resolve_voice_ref", return_value=("clip.wav", "Operator, come in.")
             ),

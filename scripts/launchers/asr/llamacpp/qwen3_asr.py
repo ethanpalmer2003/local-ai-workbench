@@ -3,12 +3,12 @@
 import json
 import re
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr.llamacpp import module_api
 from scripts.launchers.asr.llamacpp.llama_audio import LlamaAudioBackend
 from scripts.launchers.asr.shared import requests
 
-BACKEND = LlamaAudioBackend(cfg.QWEN3_ASR, alias="qwen3-asr", label="Qwen ASR")
+BACKEND = LlamaAudioBackend(speech_cfg.QWEN3_ASR, alias="qwen3-asr", label="Qwen ASR")
 
 url, ready, command, matching_server, start = module_api.bind(BACKEND, globals())
 

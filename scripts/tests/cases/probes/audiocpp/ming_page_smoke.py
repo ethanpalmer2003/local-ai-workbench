@@ -7,7 +7,7 @@ import requests
 
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.cases.probes.audiocpp.audiocpp_transport import measure
@@ -17,12 +17,12 @@ from scripts.tests.shared.paths import CasePaths
 def main() -> None:
     """/test/ redirects to the practice workspace when it runs, and falls back to this proxy's own page."""
     context = dict(require_native_execution("Ming test-page smoke"))
-    root = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}"
-    model = cfg.AudiocppModel.MING3_TTS.value
+    root = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}"
+    model = speech_cfg.AudiocppModel.MING3_TTS.value
     run = CasePaths(__file__).new_run()
     print(f"[OUTPUT] {run.root}", flush=True)
     with report_run(run, "Ming test page / clone / SSE", "audiocpp", settings={"execution_context": context}) as report:
-        practice = requests.get(f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.port}/test/", timeout=3)
+        practice = requests.get(f"http://127.0.0.1:{speech_cfg.LLAMACPP_PRACTICE.port}/test/", timeout=3)
         for path, expected in (
             ("/test/", 200 if practice.status_code == 200 else 307),
             ("/test/comparison.js", 200),
@@ -38,8 +38,8 @@ def main() -> None:
         assert defaults["instruction_option"] == "instruct"
         reporting.record_inputs(report, frameworks=("audiocpp",), models={"tts": model_cfg.path(model)})
         (run.artifacts / "page-defaults.json").write_text(json.dumps(defaults, indent=2), encoding="utf-8")
-        cfg.AUDIOCPP_SERVICE.model = model
-        cfg.AUDIOCPP_SERVICE.streaming.pcm_sample_rate = 44100
+        speech_cfg.AUDIOCPP_SERVICE.model = model
+        speech_cfg.AUDIOCPP_SERVICE.streaming.pcm_sample_rate = 44100
         path = run.artifacts / "ming-clone-stream.wav"
         result = measure("sse", "Good morning.", 1895, 45, path)
         with wave.open(str(path), "rb") as audio:

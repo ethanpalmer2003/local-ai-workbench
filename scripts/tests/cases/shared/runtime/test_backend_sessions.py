@@ -34,14 +34,14 @@ class BackendSessions(unittest.TestCase):
         stop.assert_not_called()
 
     def test_shared_image_readiness_uses_models_route(self):
-        from scripts.config import launcher_config
+        from scripts.config import launcher_base as base_cfg
         from scripts.launchers import launch_util
         from scripts.shared import processes
 
-        expected = f"http://127.0.0.1:{launcher_config.SDCPP_SERVICE.port}/v1/models"
-        self.assertEqual(processes.ready_url("sdcpp", launcher_config.SDCPP_SERVICE.port), expected)
+        expected = f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}/v1/models"
+        self.assertEqual(processes.ready_url("sdcpp", base_cfg.SDCPP_SERVICE.port), expected)
         with patch.object(wait.requests, "get", return_value=answer(200)) as get:
-            self.assertTrue(launch_util.backend_running(launcher_config.SDCPP_SERVICE.port))
+            self.assertTrue(launch_util.backend_running(base_cfg.SDCPP_SERVICE.port))
         self.assertEqual(get.call_args.args[0], expected)
         with patch.object(wait.requests, "get", return_value=answer(200)) as get:
             self.assertTrue(launch_util.backend_running(18889, backend="sdcpp"))

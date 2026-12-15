@@ -9,7 +9,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audiocpp_server
 from scripts.config.models import api as models
@@ -28,10 +29,10 @@ def _catalog_issues(catalog: dict[str, Any]) -> list[str]:
     duplicates = sorted(label for label, count in Counter(labels).items() if count > 1)
     issues = [f"Duplicate catalog ID: {label}" for label in duplicates]
     selected = {
-        "KOBOLD_CHAT.llm_model": cfg.KOBOLD_CHAT.llm_model,
-        "KOBOLD_CHAT.tts_model": cfg.KOBOLD_CHAT.tts_model,
-        "LANGUAGE_PRACTICE.llm_model": cfg.LANGUAGE_PRACTICE.llm_model,
-        "LANGUAGE_PRACTICE.tts_model": cfg.LANGUAGE_PRACTICE.tts_model,
+        "KOBOLD_CHAT.llm_model": profile_cfg.KOBOLD_CHAT.llm_model,
+        "KOBOLD_CHAT.tts_model": profile_cfg.KOBOLD_CHAT.tts_model,
+        "LANGUAGE_PRACTICE.llm_model": profile_cfg.LANGUAGE_PRACTICE.llm_model,
+        "LANGUAGE_PRACTICE.tts_model": profile_cfg.LANGUAGE_PRACTICE.tts_model,
     }
     issues.extend(
         f"{owner} references unknown catalog ID: {model_id}"
@@ -67,7 +68,7 @@ def _runtime_issues(runtime_models: list[Any], catalog: dict[str, Any], paths: d
 
 
 def _proxy_issues(runtime_models: list[Any]) -> list[str]:
-    accepted = set(cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS)
+    accepted = set(speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS)
     speech_ids = {
         item["id"]
         for item in runtime_models

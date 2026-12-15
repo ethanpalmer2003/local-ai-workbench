@@ -22,7 +22,7 @@ from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, Outcome, RunPaths
 from scripts.benchmarks.shared.vram import snapshot_dict
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.shared import contexts
@@ -182,7 +182,7 @@ def stream_request(
 def parse_settings() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--builds", nargs="+", choices=tuple(sorted(cfg.LLAMACPP_BUILDS)), default=["vulkan", "rocm-lemonade"]
+        "--builds", nargs="+", choices=tuple(sorted(base_cfg.LLAMACPP_BUILDS)), default=["vulkan", "rocm-lemonade"]
     )
     parser.add_argument("--profile", default="inkling")
     parser.add_argument("--capacity", type=int, default=contexts.BENCHMARK_SMALL)
@@ -280,7 +280,7 @@ def benchmark_build(
         command,
         title="llama.cpp context comparison",
         cwd=str(config.build_dir),
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         log_file=str(log),
         env=gpu_selection.resolve_env(config.build_env),
     )

@@ -11,7 +11,8 @@ from typing import Any
 
 from scripts.benchmarks.koboldcpp.kobold_stack_vram import generate
 from scripts.benchmarks.shared import backends
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.shared import image_on_demand as demand_cfg
 from scripts.launchers.koboldcpp import kobold
 from scripts.launchers.runtime import image_on_demand as demand
@@ -32,8 +33,8 @@ class NativeSessionProbe:
         self.paths = CasePaths(__file__).new_run()
         print(f"[OUTPUT] {self.paths.root}", flush=True)
         kobold.LOG_DIR = self.paths.logs
-        cfg.AUDIOCPP_SERVICE.warmup = False
-        cfg.SDCPP_SERVICE.warmup = False
+        speech_cfg.AUDIOCPP_SERVICE.warmup = False
+        base_cfg.SDCPP_SERVICE.warmup = False
         self.pipeline = demand.ImageSessionPipeline(lambda: kobold.start_kobold("standalone")[0], self.paths.logs)
         self.memory = GpuMemoryMonitor(None, self.paths.logs / "vram.jsonl", fast_windows=True)
         self.started, self.stop = time.monotonic(), Event()
@@ -49,7 +50,7 @@ class NativeSessionProbe:
                 "model_method": "native HTTP load/unload; no restart during mode changes",
                 "kobold_command": kobold.server_command("standalone"),
                 "audio_model": self.pipeline.native.audio_model,
-                "image_profile": cfg.SDCPP_SERVICE.model,
+                "image_profile": base_cfg.SDCPP_SERVICE.model,
                 "image_args": shared_gpu.image_args(),
                 "native_management": asdict(demand_cfg.SETTINGS),
                 "speech": SPEECH,
@@ -87,7 +88,7 @@ class NativeSessionProbe:
 
     def generate_one(self, kind: str, label: str):
         self.memory.stage = label
-        result = generate(kind, self.paths, label, SPEECH, text_port=cfg.KOBOLDCPP_SERVICE.streaming_ui_port)
+        result = generate(kind, self.paths, label, SPEECH, text_port=speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port)
         self.save()
         print(f"[DONE] {label}", flush=True)
         return result
@@ -135,7 +136,7 @@ class NativeSessionProbe:
                     self.paths,
                     "conversation-concurrent",
                     SPEECH,
-                    cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+                    speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
                 )
                 for kind in ("text", "audio")
             ]
@@ -157,7 +158,7 @@ class NativeSessionProbe:
         deadline = time.monotonic() + 5
         ports = (
             *backends.ports("kobold"),
-            cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+            speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
             *backends.ports("audio"),
             *backends.ports("image"),
         )
@@ -177,11 +178,16 @@ class NativeSessionProbe:
         checks: tuple[tuple[str, int, str, dict[str, object]], ...] = (
             (
                 self.pipeline.native.audio_url,
-                cfg.AUDIOCPP_SERVICE.port,
+                speech_cfg.AUDIOCPP_SERVICE.port,
                 "/v1/models/unload",
                 {"id": "missing-benchmark-model"},
             ),
-            (self.pipeline.native.image_url, cfg.SDCPP_SERVICE.port, "/sdcpp/v1/jobs/missing-benchmark-job/cancel", {}),
+            (
+                self.pipeline.native.image_url,
+                base_cfg.SDCPP_SERVICE.port,
+                "/sdcpp/v1/jobs/missing-benchmark-job/cancel",
+                {},
+            ),
         )
         for native, port, route, data in checks:
             with (self.paths.logs / "control-stacks.log").open("w") as trace:
@@ -206,7 +212,9 @@ class NativeSessionProbe:
             ("/v1/models/unload", {"id": self.pipeline.native.audio_model["id"]}),
             ("/v1/models/load", self.pipeline.native.audio_model),
         ):
-            status, response, _ = request(f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}" + route, payload, timeout=90)
+            status, response, _ = request(
+                f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}" + route, payload, timeout=90
+            )
             if status != 200:
                 raise RuntimeError(f"Native AudioCpp control failed: {response!r}")
             controls.append({"route": route, "status": status})
@@ -215,7 +223,9 @@ class NativeSessionProbe:
                 ("/sdcpp/v1/models/unload", {}),
                 ("/sdcpp/v1/models/load", self.pipeline.native.image_selection),
             ):
-                status, response, _ = request(f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}" + route, payload, timeout=90)
+                status, response, _ = request(
+                    f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}" + route, payload, timeout=90
+                )
                 if status != 200:
                     raise RuntimeError(f"Native sd.cpp control failed: {response!r}")
                 controls.append({"route": route, "status": status})
@@ -226,7 +236,7 @@ class NativeSessionProbe:
         try:
             self.pipeline.native.image_selection = {"recipe": "nonexistent-recipe", "models": {}}
             status, _, _ = request(
-                f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}/v1/images/generations", {"prompt": "test"}, timeout=90
+                f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}/v1/images/generations", {"prompt": "test"}, timeout=90
             )
             if status != 503 or self.pipeline.coordinator.mode != "conversation":
                 raise RuntimeError("Failed image load did not restore conversation mode")

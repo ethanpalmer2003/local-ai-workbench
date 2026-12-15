@@ -6,7 +6,8 @@ from email.message import Message
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers.koboldcpp import kobold_lite
 from scripts.launchers.koboldcpp.kobold_lite import export_diff, patch_lite, preview_html, streaming_assets
@@ -23,7 +24,7 @@ class StreamingPatch(unittest.TestCase):
             "&& !is_test) {} </script>",
         )
         patched = patch_lite(original)
-        preset = cfg.AUDIOCPP_PROXY_MODEL_PRESETS[cfg.AudiocppModel.BREEZE_TTS]
+        preset = speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS[speech_cfg.AudiocppModel.BREEZE_TTS]
         self.assertIn(f'"playback_buffer_ms": {preset.playback_buffer_ms}', patched)
         self.assertEqual(patched.count("window.koboldAudioStream.speak("), 1)
         self.assertIn("payload.stream = false", patched)
@@ -119,14 +120,21 @@ class StreamingPatch(unittest.TestCase):
         from scripts.launchers.asr.shared import practice_models
         from scripts.launchers.koboldcpp import kobold_lite
 
-        spec = {"id": cfg.LANGUAGE_PRACTICE.tts_model, "family": "supertonic", "path": "unused", "mode": "streaming"}
+        spec = {
+            "id": profile_cfg.LANGUAGE_PRACTICE.tts_model,
+            "family": "supertonic",
+            "path": "unused",
+            "mode": "streaming",
+        }
         with (
             patch.object(practice_models, "active_tts_id", None),
             patch.object(practice_models, "tts_spec", return_value=spec),
             patch.object(speech_delivery, "overrides", return_value={}),
         ):
             self.assertEqual(kobold_lite.audio_delivery_plan()["mode"], "whole", "Lite-native TTS cannot stream")
-            with patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.AUDIOCPP):
+            with patch.object(
+                speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.AUDIOCPP
+            ):
                 self.assertEqual(kobold_lite.audio_delivery_plan()["mode"], "streaming")
                 with patch.object(
                     speech_delivery, "overrides", return_value={f"tts:{practice_models.tts_id()}": "whole"}
@@ -151,7 +159,7 @@ class StreamingPatch(unittest.TestCase):
         self.assertEqual(command[command.index("--alias") + 1], external_llm.ALIAS)
         self.assertNotIn("--nomodel", command)
 
-        with patch.object(kobold.cfg.KOBOLDCPP_SERVICE, "streaming_ui", True):
+        with patch.object(kobold.speech_cfg.KOBOLDCPP_SERVICE, "streaming_ui", True):
             server = kobold.server_command("shared", no_model=True)
         self.assertIn("--nomodel", server)
         self.assertNotIn("--model", server)

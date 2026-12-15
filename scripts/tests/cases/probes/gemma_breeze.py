@@ -11,7 +11,9 @@ import requests
 
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.backends import backend_sessions
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import chat_models, language_practice
@@ -27,7 +29,7 @@ from scripts.tests.shared.paths import CasePaths
 
 
 def gemma_reply(timeout: float, max_tokens: int) -> dict[str, Any]:
-    url = f"http://127.0.0.1:{cfg.LLAMACPP_PRACTICE.internal_port}/v1/chat/completions"
+    url = f"http://127.0.0.1:{speech_cfg.LLAMACPP_PRACTICE.internal_port}/v1/chat/completions"
     payload = {
         "model": "speech-workspace-chat",
         "messages": [
@@ -92,12 +94,14 @@ def save_wav(path: Path, pcm: bytes) -> None:
 
 def audio_model_path() -> Path:
     """The AudioCpp model file the proxy loads, from the server config it reads."""
-    server_config = audio_cfg.read(Path(cfg.AUDIOCPP_SERVER_ARGS["config"]))
-    return next(Path(model["path"]) for model in server_config["models"] if model["id"] == cfg.AUDIOCPP_SERVICE.model)
+    server_config = audio_cfg.read(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))
+    return next(
+        Path(model["path"]) for model in server_config["models"] if model["id"] == speech_cfg.AUDIOCPP_SERVICE.model
+    )
 
 
 def run(timeout: float, max_tokens: int) -> Path:
-    if cfg.AUDIOCPP_SERVICE.model != cfg.AudiocppModel.BREEZE_TTS.value:
+    if speech_cfg.AUDIOCPP_SERVICE.model != speech_cfg.AudiocppModel.BREEZE_TTS.value:
         raise RuntimeError("Select Breeze 2 as the AudioCpp proxy model before running this probe")
 
     tts_model_path = audio_model_path()
@@ -110,17 +114,17 @@ def run(timeout: float, max_tokens: int) -> Path:
         "name": "Gemma E4B generated reply delivered to Breeze 2 Q4_0",
         "status": "running",
         "execution_context": context,
-        "llm_model": cfg.LANGUAGE_PRACTICE.llm_model,
-        "llm_model_path": str(chat_models.path(cfg.LANGUAGE_PRACTICE.llm_model)),
-        "tts_model": cfg.AUDIOCPP_SERVICE.model,
-        "voice": cfg.AUDIOCPP_SERVICE.voice,
+        "llm_model": profile_cfg.LANGUAGE_PRACTICE.llm_model,
+        "llm_model_path": str(chat_models.path(profile_cfg.LANGUAGE_PRACTICE.llm_model)),
+        "tts_model": speech_cfg.AUDIOCPP_SERVICE.model,
+        "voice": speech_cfg.AUDIOCPP_SERVICE.voice,
         "llm_generation_finished_before_tts": True,
     }
     try:
         with backend_sessions(paths, ("audio",)) as memory:
             memory.stage = "gemma_startup"
-            gemma_process = language_practice.start_chat(cfg.LANGUAGE_PRACTICE.llm_model)
-            port = cfg.LLAMACPP_PRACTICE.internal_port
+            gemma_process = language_practice.start_chat(profile_cfg.LANGUAGE_PRACTICE.llm_model)
+            port = speech_cfg.LLAMACPP_PRACTICE.internal_port
             pids = launch_util.listening_process_ids(port)
             if not pids:
                 raise RuntimeError(f"No Gemma listener found on port {port}")

@@ -11,7 +11,7 @@ import queue
 from pathlib import Path
 from urllib.parse import urlencode
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.asr.shared import requests
 from scripts.launchers.asr.shared.practice_models import tts_spec
@@ -41,15 +41,15 @@ def speech_config(port: int, engine: str = DEFAULT_ENGINE):
 
 
 def url() -> str:
-    return native.service_url(cfg.AUDIOCPP_VAD.server_port)
+    return native.service_url(speech_cfg.AUDIOCPP_VAD.server_port)
 
 
 def ready() -> bool:
-    return native.service_ready(cfg.AUDIOCPP_VAD.server_port)
+    return native.service_ready(speech_cfg.AUDIOCPP_VAD.server_port)
 
 
 def command(port: int | None = None, engine: str = DEFAULT_ENGINE) -> list[str]:
-    port = cfg.AUDIOCPP_VAD.server_port if port is None else port
+    port = speech_cfg.AUDIOCPP_VAD.server_port if port is None else port
     text = json.dumps(speech_config(port, engine), indent=2)
     folder = project_cfg.component("audiocpp").generated_dir
     folder.mkdir(parents=True, exist_ok=True)
@@ -59,7 +59,7 @@ def command(port: int | None = None, engine: str = DEFAULT_ENGINE) -> list[str]:
 
 
 def start(port: int | None = None, engine: str = DEFAULT_ENGINE):
-    port = cfg.AUDIOCPP_VAD.server_port if port is None else port
+    port = speech_cfg.AUDIOCPP_VAD.server_port if port is None else port
     argv = command(port, engine)
     return native.start_server(
         argv,

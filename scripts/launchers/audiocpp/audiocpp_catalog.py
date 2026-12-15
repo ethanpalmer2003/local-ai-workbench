@@ -14,7 +14,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, TypedDict
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.gguf_metadata import read_metadata
@@ -39,20 +41,20 @@ def _packaged_defaults(path: Path, modified_ns: int, size: int) -> dict[str, obj
 
 
 def streaming_defaults(
-    service: cfg.AudiocppStartupRequestServiceSettings, model: str | None = None
+    service: speech_cfg.AudiocppStartupRequestServiceSettings, model: str | None = None
 ) -> dict[str, object]:
     selected = model or service.model
     streaming = asdict(service.streaming)
     server = server_request_defaults(selected)
     preset = (
-        cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(cfg.AudiocppModel(selected))
-        if selected in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
+        speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(speech_cfg.AudiocppModel(selected))
+        if selected in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
         else None
     )
     for key in ("stream_frames_per_event", "stream_lookahead_margin", "stream_chunk_policy"):
         if streaming[key] is None:
             streaming[key] = server.get(key)
-    if selected in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
+    if selected in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
         if preset and preset.pcm_sample_rate is not None:
             streaming["pcm_sample_rate"] = preset.pcm_sample_rate
         if preset and preset.playback_buffer_ms is not None:
@@ -61,7 +63,7 @@ def streaming_defaults(
 
 
 def streaming_default_sources(
-    service: cfg.AudiocppStartupRequestServiceSettings, model: str | None = None
+    service: speech_cfg.AudiocppStartupRequestServiceSettings, model: str | None = None
 ) -> dict[str, str]:
     selected = model or service.model
     server = server_request_defaults(selected)
@@ -81,7 +83,7 @@ def server_request_defaults(model: str) -> dict[str, object]:
 
 def _configured_spec(model: str) -> dict[str, Any] | None:
     """The server config's entry for one model, or None when it is not configured."""
-    source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
+    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
     specs = audio_cfg.read(source)["models"]
     return next((entry for entry in specs if entry["id"] == model), None)
 
@@ -105,7 +107,7 @@ def configured_voices() -> list[dict[str, object]]:
     """
     found = _voice_refs()
     rows: list[dict[str, object]] = []
-    for voice in cfg.AUDIOCPP_PROXY_CLONE_VOICES:
+    for voice in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES:
         reference = found.get(voice.lower())
         rows.append(
             {
@@ -121,7 +123,7 @@ def configured_voices() -> list[dict[str, object]]:
 
 def _voice_refs() -> dict[str, Path]:
     """Voice name -> its first reference clip, for every `<voice>/` folder at any depth."""
-    root = Path(cfg.AUDIOCPP_INPUT_DIR)
+    root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
     if not root.is_dir():
         return {}
     matches: dict[str, list[Path]] = {}
@@ -144,7 +146,9 @@ def breeze_defaults() -> tuple[dict[str, object], str]:
 
 
 def runtime_defaults(
-    service: cfg.AudiocppStartupRequestServiceSettings, model: str | None = None, specs: list[ModelSpec] | None = None
+    service: speech_cfg.AudiocppStartupRequestServiceSettings,
+    model: str | None = None,
+    specs: list[ModelSpec] | None = None,
 ) -> dict[str, object]:
     """an option the model does not declare is dropped by the proxy, so the page must not offer it.
 
@@ -152,7 +156,7 @@ def runtime_defaults(
       proxy's own service model, so Breeze stays one route away
     """
     selected = model or service.model
-    source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
+    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
     selected_specs: list[dict[str, Any]] = audio_cfg.read(source)["models"] if specs is None else specs
     spec = next((entry for entry in selected_specs if entry["id"] == selected), None)
     packaged: dict[str, object] = {}
@@ -168,13 +172,13 @@ def runtime_defaults(
     streaming = streaming_defaults(service, selected)
     playback_buffer_source = "Launcher"
     preset = (
-        cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(cfg.AudiocppModel(selected))
-        if selected in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
+        speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(speech_cfg.AudiocppModel(selected))
+        if selected in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
         else None
     )
     if preset and preset.playback_buffer_ms is not None:
         playback_buffer_source = "Model preset"
-    if selected in cfg.BREEZE_MODELS:
+    if selected in speech_cfg.BREEZE_MODELS:
         proxy, inherited_tone = breeze_defaults()
     voices = voice_data(selected, spec)
     accepted = accepted_request_options(selected)
@@ -191,7 +195,7 @@ def runtime_defaults(
         "streaming_sources": streaming_default_sources(service, selected),
         "playback_buffer_source": playback_buffer_source,
         "playback_note": preset.playback_note if preset else "",
-        "practice_url": f"http://127.0.0.1:{cfg.WORKBENCH.port}/practice",
+        "practice_url": f"http://127.0.0.1:{base_cfg.WORKBENCH.port}/practice",
         "model": service.model,
         "voice": voices.get("default_voice") or (service.voice if voices.get("voice_mode") == "clone" else ""),
         "selected_model": selected,
@@ -202,14 +206,14 @@ def runtime_defaults(
         **voices,
         "proxy_defaults": proxy,
         "inherited_tone": inherited_tone,
-        "practice_model": cfg.LANGUAGE_PRACTICE.tts_model,
+        "practice_model": profile_cfg.LANGUAGE_PRACTICE.tts_model,
         "model_preset_defaults": preset.request_options if preset else {},
         "packaged_defaults": packaged,
         "server_session_options": spec.get("session_options", {}) if spec else {},
         "server_request_defaults": spec.get("default_request_options", {}) if spec else {},
         "packaged_defaults_source": "Installed GGUF model metadata; runtime overrides may differ",
         "tone_settings": asdict(tts_text_processing.BREEZE_TONES),
-        "text_cleanup": asdict(cfg.SHARED_TTS_TEXT_CLEANUP),
+        "text_cleanup": asdict(speech_cfg.SHARED_TTS_TEXT_CLEANUP),
     }
 
 
@@ -232,7 +236,7 @@ def voice_variants(voice_name: str) -> list[str]:
 
 def voice_variant_seconds(voice_name: str) -> dict[str, float]:
     """Each built reference variant and its length, which decides whether a small-context model can take it."""
-    root = Path(cfg.AUDIOCPP_INPUT_DIR)
+    root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
     folders = [d for d in (*root.glob("*"), *root.glob("*/*")) if d.is_dir() and d.name.lower() == voice_name]
     return {
         wav.stem[len(voice_name) + 1 :]: wav_seconds(wav)
@@ -251,7 +255,7 @@ def resolve_voice_ref(voice_name: str, variant: str | None = None) -> tuple[str,
       assets, so walking all of it costs a directory scan per request
     - `variant` names one built reference (max30, min30, ...). Omitted keeps the configured pick.
     """
-    root = Path(cfg.AUDIOCPP_INPUT_DIR)
+    root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
     folders = [d for d in (*root.glob("*"), *root.glob("*/*")) if d.is_dir() and d.name.lower() == voice_name]
     wavs = sorted(f for folder in folders for f in folder.rglob(f"{voice_name}_*.wav"))
     if variant:
@@ -271,11 +275,11 @@ def configured_models() -> list[dict[str, object]]:
 
     a checkpoint with a small context refuses a long reference. The launcher states its cap
     """
-    source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
+    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
     specs = audio_cfg.read(source)["models"]
     models = []
     for spec in specs:
-        if spec["id"] not in cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
+        if spec["id"] not in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
             continue
         path = Path(spec["path"])
         if not path.is_absolute():
@@ -284,8 +288,8 @@ def configured_models() -> list[dict[str, object]]:
             {
                 "id": spec["id"],
                 "installed": path.is_file(),
-                "clone": spec["id"] != cfg.AudiocppModel.BREEZE_DESIGN.value and _accepts_reference(path),
-                "reference_seconds_limit": cfg.AUDIOCPP_MODEL_REFERENCE_LIMITS.get(spec["id"]),
+                "clone": spec["id"] != speech_cfg.AudiocppModel.BREEZE_DESIGN.value and _accepts_reference(path),
+                "reference_seconds_limit": speech_cfg.AUDIOCPP_MODEL_REFERENCE_LIMITS.get(spec["id"]),
             }
         )
     return models
@@ -368,7 +372,7 @@ def voice_data(model: str, spec: dict[str, Any] | None) -> dict[str, object]:
         return {
             "voice_mode": "clone",
             "voices": configured_voices(),
-            "default_voice": cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
+            "default_voice": speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
         }
     return {"voice_mode": "none", "voices": [], "default_voice": ""}
 
@@ -389,7 +393,7 @@ def _voice_option(path: Path) -> dict[str, Any]:
 
 def _declares_voice_presets(spec: dict[str, Any]) -> bool:
     """Whether the model speaks its own named voices. A clone-only checkpoint declares none here."""
-    return spec.get("family") in cfg.TTS_FAMILY_DEFAULT_VOICE
+    return spec.get("family") in speech_cfg.TTS_FAMILY_DEFAULT_VOICE
 
 
 def model_default_voice(model: str, spec: dict[str, Any] | None) -> str:
@@ -397,8 +401,8 @@ def model_default_voice(model: str, spec: dict[str, Any] | None) -> str:
     if not spec:
         return ""
     family = spec.get("family")
-    if family in cfg.TTS_FAMILY_DEFAULT_VOICE:
-        return cfg.TTS_FAMILY_DEFAULT_VOICE[family]
+    if family in speech_cfg.TTS_FAMILY_DEFAULT_VOICE:
+        return speech_cfg.TTS_FAMILY_DEFAULT_VOICE[family]
     path = Path(spec["path"])
     if not path.is_file():
         return ""
@@ -434,5 +438,5 @@ def validate_comparison(payload: Payload) -> None:
             "Comparison requires an installed, configured clone-capable model; no fallback was used"
         )
     voice = str(payload.get("voice", ""))
-    if voice not in cfg.AUDIOCPP_PROXY_CLONE_VOICES or resolve_voice_ref(voice) is None:
+    if voice not in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES or resolve_voice_ref(voice) is None:
         raise ComparisonSelectionError(f"Comparison voice {voice!r} has no usable reference; no fallback was used")

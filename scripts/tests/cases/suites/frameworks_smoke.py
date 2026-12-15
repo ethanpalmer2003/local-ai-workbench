@@ -21,7 +21,9 @@ from unittest.mock import Mock, patch
 import requests
 
 from scripts.benchmarks.shared.reporting import RunReport
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.coding_agent import clients as coding_clients
@@ -68,19 +70,19 @@ class DefaultPaths(unittest.TestCase):
                 self.assertEqual(installed_version, version)
 
     def test_sdcpp_default_files(self):
-        for path in (sdcpp.build_dir() / "sd-server.exe", Path(str(cfg.SDCPP_SERVER_ARGS["m"]))):
+        for path in (sdcpp.build_dir() / "sd-server.exe", Path(str(base_cfg.SDCPP_SERVER_ARGS["m"]))):
             self.assertTrue(path.is_file(), str(path))
-        self.assertTrue(Path(cfg.SDCPP_LORA_DIR).is_dir(), cfg.SDCPP_LORA_DIR)
+        self.assertTrue(Path(base_cfg.SDCPP_LORA_DIR).is_dir(), base_cfg.SDCPP_LORA_DIR)
 
     def test_audiocpp_default_files_and_voice(self):
         """a configured default voice must resolve to a clip reference. With none, cloning stays off."""
         self.assertTrue(project_cfg.AUDIOCPP_SERVER_EXE.is_file())
-        config = audio_cfg.read(Path(cfg.AUDIOCPP_SERVER_ARGS["config"]))
-        models = [model for model in config["models"] if model["id"] == cfg.AUDIOCPP_SERVICE.model]
+        config = audio_cfg.read(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))
+        models = [model for model in config["models"] if model["id"] == speech_cfg.AUDIOCPP_SERVICE.model]
         self.assertEqual(len(models), 1, "default audio model must exist in server.json")
         self.assertTrue(Path(models[0]["path"]).is_file(), models[0]["path"])
-        reference = audiocpp_catalog.resolve_voice_ref(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
-        if cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value:
+        reference = audiocpp_catalog.resolve_voice_ref(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
+        if speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value:
             self.assertIsNotNone(reference, "configured default voice has no reference clip")
         else:
             self.assertIsNone(reference)
@@ -99,7 +101,11 @@ class DefaultPaths(unittest.TestCase):
         self.assertTrue(conf.get_ini(), "default INI is empty or unreadable")
 
     def test_kobold_default_files(self):
-        for path in (cfg.KOBOLDCPP_SERVICE.exe, cfg.KOBOLDCPP_SERVICE.config, cfg.kobold_chat_model_path()):
+        for path in (
+            speech_cfg.KOBOLDCPP_SERVICE.exe,
+            speech_cfg.KOBOLDCPP_SERVICE.config,
+            speech_cfg.kobold_chat_model_path(),
+        ):
             self.assertTrue(path.is_file(), str(path))
 
     def test_dsh_default_files(self):
@@ -111,8 +117,8 @@ class DefaultPorts(unittest.TestCase):
     """Port ownership is this repository's config, so it runs without a model check."""
 
     def test_ports_are_distinct(self):
-        ports = [cfg.LLAMACPP_SERVICE.port, cfg.LLAMACPP_SERVICE.internal_port, live_frameworks.kobold_port()]
-        for service in (cfg.SDCPP_SERVICE, cfg.AUDIOCPP_SERVICE):
+        ports = [base_cfg.LLAMACPP_SERVICE.port, base_cfg.LLAMACPP_SERVICE.internal_port, live_frameworks.kobold_port()]
+        for service in (base_cfg.SDCPP_SERVICE, speech_cfg.AUDIOCPP_SERVICE):
             ports.extend((service.port, service.internal_port))
         self.assertEqual(len(ports), len(set(ports)), "default ports collide")
 
@@ -134,7 +140,7 @@ class LaunchCommands(unittest.TestCase):
             cmd = spawn.call_args.args[0]
             self.assertIn("scripts.launchers.llamacpp.llamacpp_terminal", cmd)
             self.assertNotIn("report_vram", spawn.call_args.kwargs)
-            self.assertEqual(preload.call_args.kwargs["url"], cfg.llama_base_url(conf.port) + "/chat/completions")
+            self.assertEqual(preload.call_args.kwargs["url"], base_cfg.llama_base_url(conf.port) + "/chat/completions")
             self.assertEqual(preload.call_args.kwargs["payload"]["model"], conf.alias)
             self.assertEqual(preload.call_args.kwargs["payload"]["max_tokens"], 1)
             self.assertFalse(preload.call_args.kwargs["background"])
@@ -146,10 +152,10 @@ class LaunchCommands(unittest.TestCase):
 
     def test_sdcpp_backend_port_and_extra_args(self):
         with patch.object(sdcpp, "launch_process", autospec=True) as spawn:
-            sdcpp.launch(port=cfg.SDCPP_SERVICE.internal_port, extra_args=["--threads", "2"])
+            sdcpp.launch(port=base_cfg.SDCPP_SERVICE.internal_port, extra_args=["--threads", "2"])
         cmd = spawn.call_args.args[0]
         self.assertEqual(cmd[0], str(sdcpp.build_dir() / "sd-server.exe"))
-        self.assertEqual(cmd[cmd.index("--listen-port") + 1], str(cfg.SDCPP_SERVICE.internal_port))
+        self.assertEqual(cmd[cmd.index("--listen-port") + 1], str(base_cfg.SDCPP_SERVICE.internal_port))
         self.assertEqual(cmd[-2:], ["--threads", "2"])
         self.assertTrue(spawn.call_args.kwargs["env"]["PATH"].startswith(str(sdcpp.build_dir())))
 
@@ -157,30 +163,30 @@ class LaunchCommands(unittest.TestCase):
         with patch.object(sdcpp, "launch_process", autospec=True) as spawn:
             sdcpp.launch(extra_args=["--build", "vulkan", "--threads", "2"])
         command = spawn.call_args.args[0]
-        self.assertEqual(command[0], str(cfg.SDCPP_BUILDS["vulkan"] / "sd-server.exe"))
+        self.assertEqual(command[0], str(base_cfg.SDCPP_BUILDS["vulkan"] / "sd-server.exe"))
         self.assertNotIn("--build", command)
         self.assertEqual(command[-2:], ["--threads", "2"])
-        self.assertTrue(spawn.call_args.kwargs["env"]["PATH"].startswith(str(cfg.SDCPP_BUILDS["vulkan"])))
+        self.assertTrue(spawn.call_args.kwargs["env"]["PATH"].startswith(str(base_cfg.SDCPP_BUILDS["vulkan"])))
 
     def test_sdcpp_q4_profile_selects_actual_file_and_runtime_label(self):
-        original = cfg.SDCPP_SERVICE.model
+        original = base_cfg.SDCPP_SERVICE.model
         with (
-            patch.object(cfg, "SDCPP_SERVICE", replace(cfg.SDCPP_SERVICE)),
+            patch.object(base_cfg, "SDCPP_SERVICE", replace(base_cfg.SDCPP_SERVICE)),
             patch.object(sdcpp, "launch_process", autospec=True) as spawn,
         ):
             sdcpp.launch(extra_args=["--model-profile", "nova3d-q4"])
             command = spawn.call_args.args[0]
             self.assertNotIn("--model-profile", command)
-            self.assertEqual(command[command.index("-m") + 1], cfg.SDCPP_MODELS["nova3d-q4"])
-            self.assertEqual(cfg.SDCPP_SERVICE.model, "nova3d-q4")
-        self.assertEqual(cfg.SDCPP_SERVICE.model, original)
+            self.assertEqual(command[command.index("-m") + 1], base_cfg.SDCPP_MODELS["nova3d-q4"])
+            self.assertEqual(base_cfg.SDCPP_SERVICE.model, "nova3d-q4")
+        self.assertEqual(base_cfg.SDCPP_SERVICE.model, original)
 
     def test_audio_backend_port_and_default_model(self):
         with patch.object(audiocpp, "launch_process", autospec=True) as spawn:
-            audiocpp.launch(port=cfg.AUDIOCPP_SERVICE.internal_port, report_vram=False)
+            audiocpp.launch(port=speech_cfg.AUDIOCPP_SERVICE.internal_port, report_vram=False)
         cmd = spawn.call_args.args[0]
-        self.assertEqual(cmd[cmd.index("--port") + 1], str(cfg.AUDIOCPP_SERVICE.internal_port))
-        self.assertEqual(cmd[cmd.index("--model") + 1], cfg.AUDIOCPP_SERVICE.model)
+        self.assertEqual(cmd[cmd.index("--port") + 1], str(speech_cfg.AUDIOCPP_SERVICE.internal_port))
+        self.assertEqual(cmd[cmd.index("--model") + 1], speech_cfg.AUDIOCPP_SERVICE.model)
         self.assertFalse(spawn.call_args.kwargs["report_vram"])
 
     def test_sdcpp_proxy_wiring(self):
@@ -191,9 +197,9 @@ class LaunchCommands(unittest.TestCase):
             proxy = stack.enter_context(patch.object(sdcpp_proxy, "run_json_proxy", autospec=True))
             stack.enter_context(patch.object(sys, "argv", ["sdcpp_proxy"]))
             sdcpp_proxy.launch_proxy()
-        kill.assert_called_once_with(cfg.SDCPP_SERVICE.port, "SdCpp Proxy")
-        self.assertEqual(backend.call_args.kwargs["port"], cfg.SDCPP_SERVICE.internal_port)
-        self.assertEqual(proxy.call_args.args[1], f"http://127.0.0.1:{cfg.SDCPP_SERVICE.internal_port}")
+        kill.assert_called_once_with(base_cfg.SDCPP_SERVICE.port, "SdCpp Proxy")
+        self.assertEqual(backend.call_args.kwargs["port"], base_cfg.SDCPP_SERVICE.internal_port)
+        self.assertEqual(proxy.call_args.args[1], f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}")
         self.assertIs(proxy.call_args.kwargs["on_response"], sdcpp.save_generated_images)
 
     def test_audio_proxy_wiring(self):
@@ -205,9 +211,9 @@ class LaunchCommands(unittest.TestCase):
             proxy = stack.enter_context(patch.object(audiocpp_proxy, "run_tts_json_proxy", autospec=True))
             stack.enter_context(patch.object(sys, "argv", ["audiocpp_proxy"]))
             audiocpp_proxy.launch_proxy()
-        kill.assert_called_once_with(cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")
-        self.assertEqual(backend.call_args.kwargs["port"], cfg.AUDIOCPP_SERVICE.internal_port)
-        self.assertEqual(proxy.call_args.args[1], f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.internal_port}")
+        kill.assert_called_once_with(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")
+        self.assertEqual(backend.call_args.kwargs["port"], speech_cfg.AUDIOCPP_SERVICE.internal_port)
+        self.assertEqual(proxy.call_args.args[1], f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}")
         self.assertIs(proxy.call_args.kwargs["transform"], audiocpp_proxy._transform)
 
     def test_llama_ini_overrides_and_alias(self):
@@ -242,7 +248,7 @@ class LaunchCommands(unittest.TestCase):
 
     def test_kobold_native_config_and_cli_launch(self):
         """the chat stack asks for no transcription, so the built-in Whisper weight stays off."""
-        original = cfg.KOBOLDCPP_SERVICE.config.read_bytes()
+        original = speech_cfg.KOBOLDCPP_SERVICE.config.read_bytes()
         with (
             CasePaths(__file__).temporary_directory() as folder,
             patch.object(kobold, "LOG_DIR", Path(folder)),
@@ -251,38 +257,43 @@ class LaunchCommands(unittest.TestCase):
         ):
             _, config_path, _ = kobold.start_kobold()
             command = spawn.call_args.args[0]
-            self.assertEqual(config_path, cfg.KOBOLDCPP_SERVICE.config)
+            self.assertEqual(config_path, speech_cfg.KOBOLDCPP_SERVICE.config)
             generated = Path(command[command.index("--config") + 1])
             self.assertEqual(
-                generated, Path(folder) / "generated" / "shared" / "configs" / cfg.KOBOLDCPP_SERVICE.config.name
+                generated, Path(folder) / "generated" / "shared" / "configs" / speech_cfg.KOBOLDCPP_SERVICE.config.name
             )
             self.assertNotIn("{AI_ROOT}", generated.read_text(encoding="utf-8"))
-            self.assertEqual(command[command.index("--model") + 1], str(cfg.kobold_chat_model_path()))
-            self.assertEqual(command[command.index("--port") + 1], str(cfg.KOBOLDCPP_KCPPS_ARGS["port"]))
+            self.assertEqual(command[command.index("--model") + 1], str(speech_cfg.kobold_chat_model_path()))
+            self.assertEqual(command[command.index("--port") + 1], str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]))
             self.assertEqual(command[command.index("--usevulkan") + 1], "0")
             self.assertNotIn("--whispermodel", command)
-            self.assertEqual(cfg.KOBOLDCPP_SERVICE.config.read_text(encoding="utf-8").count('"whispermodel": ""'), 1)
+            self.assertEqual(
+                speech_cfg.KOBOLDCPP_SERVICE.config.read_text(encoding="utf-8").count('"whispermodel": ""'), 1
+            )
             self.assertNotIn("--cli", command)
             self.assertTrue((Path(folder) / "generated").exists())
-        self.assertEqual(cfg.KOBOLDCPP_SERVICE.config.read_bytes(), original)
+        self.assertEqual(speech_cfg.KOBOLDCPP_SERVICE.config.read_bytes(), original)
 
     def test_kobold_admin_password_comes_from_environment(self):
-        with patch.object(cfg, "KOBOLDCPP_ADMIN_PASSWORD", "local-secret"):
+        with patch.object(speech_cfg, "KOBOLDCPP_ADMIN_PASSWORD", "local-secret"):
             command = kobold.server_command()
             self.assertEqual(command[command.index("--adminpassword") + 1], "local-secret")
-        with patch.object(cfg, "KOBOLDCPP_ADMIN_PASSWORD", ""):
+        with patch.object(speech_cfg, "KOBOLDCPP_ADMIN_PASSWORD", ""):
             self.assertNotIn("--adminpassword", kobold.server_command())
 
     def test_kobold_external_transcription_omits_whispermodel_flag(self):
         engines = (
-            cfg.AsrStartupEngine.AUDIOCPP,
-            cfg.AsrStartupEngine.NEMO,
-            cfg.AsrStartupEngine.WHISPER_VULKAN,
-            cfg.AsrStartupEngine.QWEN3_ASR,
-            cfg.AsrStartupEngine.PARAKEET_V3,
+            profile_cfg.AsrStartupEngine.AUDIOCPP,
+            profile_cfg.AsrStartupEngine.NEMO,
+            profile_cfg.AsrStartupEngine.WHISPER_VULKAN,
+            profile_cfg.AsrStartupEngine.QWEN3_ASR,
+            profile_cfg.AsrStartupEngine.PARAKEET_V3,
         )
         for engine in engines:
-            with self.subTest(engine=engine), patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine):
+            with (
+                self.subTest(engine=engine),
+                patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
+            ):
                 command = kobold.server_command()
                 self.assertNotIn("--whispermodel", command)
                 for index, token in enumerate(command):
@@ -290,14 +301,16 @@ class LaunchCommands(unittest.TestCase):
                         self.assertNotEqual(command[index + 1], "", f"{token} has an empty value")
 
     def test_kobold_without_a_transcription_engine_loads_no_whisper_model(self):
-        with patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", None):
+        with patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", None):
             command = kobold.server_command()
         self.assertNotIn("--whispermodel", command)
 
     def test_kobold_embedded_engine_keeps_the_built_in_whisper_model(self):
-        with patch.object(cfg.KOBOLDCPP_SERVICE, "transcription_engine", cfg.AsrStartupEngine.EMBEDDED):
+        with patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.EMBEDDED):
             command = kobold.server_command()
-        self.assertEqual(command[command.index("--whispermodel") + 1], str(cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"]))
+        self.assertEqual(
+            command[command.index("--whispermodel") + 1], str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"])
+        )
 
     def test_kobold_opens_localhost_proxy_only_after_page_is_ready(self):
         with (
@@ -306,13 +319,13 @@ class LaunchCommands(unittest.TestCase):
             patch.object(kobold, "open_browser") as browser,
         ):
             kobold.open_streaming_ui()
-        url = f"http://localhost:{cfg.KOBOLDCPP_SERVICE.streaming_ui_port}"
-        backend_url = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
+        url = f"http://localhost:{speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port}"
+        backend_url = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
         self.assertEqual([call.args[0] for call in probe.call_args_list], [backend_url, backend_url, url])
         browser.assert_called_once_with(url)
 
     def test_kobold_without_proxy_preserves_native_browser_setting(self):
-        with patch.object(cfg.KOBOLDCPP_SERVICE, "streaming_ui", False):
+        with patch.object(speech_cfg.KOBOLDCPP_SERVICE, "streaming_ui", False):
             command = kobold.server_command()
         self.assertNotIn("--launch", command)
         self.assertNotIn("--cli", command)
@@ -326,10 +339,10 @@ class LaunchCommands(unittest.TestCase):
                 patch.object(kobold, "start_kobold", return_value=(process, path, Path(folder) / "log")),
                 patch.object(kobold, "print_summary"),
                 patch.object(kobold.time, "sleep"),
-                patch.object(cfg.KOBOLDCPP_SERVICE, "streaming_ui", False),
-                patch.object(cfg.KOBOLDCPP_SERVICE, "model", cfg.KOBOLDCPP_SERVICE.model),
-                patch.object(cfg.AUDIOCPP_SERVICE, "enabled", False),
-                patch.object(cfg.SDCPP_SERVICE, "enabled", False),
+                patch.object(speech_cfg.KOBOLDCPP_SERVICE, "streaming_ui", False),
+                patch.object(speech_cfg.KOBOLDCPP_SERVICE, "model", speech_cfg.KOBOLDCPP_SERVICE.model),
+                patch.object(speech_cfg.AUDIOCPP_SERVICE, "enabled", False),
+                patch.object(base_cfg.SDCPP_SERVICE, "enabled", False),
             ):
                 kobold.main(["--model", "llamacpp/gemma-4-E4B-it-IQ4_XS"])
                 command = kobold.server_command("shared")
@@ -346,7 +359,7 @@ class LaunchCommands(unittest.TestCase):
             launch_util.launch_module(
                 "scripts.launchers.audiocpp.audiocpp_proxy",
                 "test",
-                mode=cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
+                mode=base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
                 extra_args=["--threads", "2"],
             )
         cmd = spawn.call_args.args[0]
@@ -356,7 +369,7 @@ class LaunchCommands(unittest.TestCase):
         else:
             self.assertEqual(cmd[-2:], ["--threads", "2"])
         for name in ("TEMP", "TMP", "TMPDIR"):
-            self.assertEqual(spawn.call_args.kwargs["env"][name], str(cfg.LAUNCH.temp_dir))
+            self.assertEqual(spawn.call_args.kwargs["env"][name], str(base_cfg.LAUNCH.temp_dir))
 
     def test_live_worker_uses_existing_launchers(self):
         for name, module in (
@@ -368,13 +381,13 @@ class LaunchCommands(unittest.TestCase):
             with (
                 self.subTest(framework=name),
                 patch.object(module, "main", autospec=True) as launch,
-                patch.object(cfg.LAUNCH, "console_terminal_mode"),
+                patch.object(base_cfg.LAUNCH, "console_terminal_mode"),
                 patch.object(sys, "argv", ["test"]),
                 patch.object(launch_util, "kill_processes_on_ports"),
             ):
                 live_frameworks.launch_worker(name)
                 launch.assert_called_once_with()
-                self.assertEqual(cfg.LAUNCH.console_terminal_mode, cfg.ConsoleTerminalLaunchMode.MERGE)
+                self.assertEqual(base_cfg.LAUNCH.console_terminal_mode, base_cfg.ConsoleTerminalLaunchMode.MERGE)
                 self.assertEqual(sys.argv[1:], ["--client", "none"] if name == "llamacpp" else [])
 
     def test_merge_logging_launches_executable_directly(self):
@@ -388,7 +401,7 @@ class LaunchCommands(unittest.TestCase):
                 launch_util.launch_process(
                     ["backend.exe", "--config", "test.json"],
                     "test",
-                    mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+                    mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
                     log_file=str(path),
                 )
             self.assertEqual(spawn.call_args.args[0], ["backend.exe", "--config", "test.json"])

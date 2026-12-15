@@ -12,10 +12,12 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.audiocpp import server as audio_cfg
+from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.strata import connections
 from scripts.download.models import download_catalog as download
@@ -80,28 +82,30 @@ def workflow_references() -> list[ModelReference]:
 
 
 def runtime_references() -> list[ModelReference]:
-    references = [ModelReference(path, f"KOBOLDCPP_MODELS[{name}]") for name, path in cfg.KOBOLDCPP_MODELS.items()]
+    references = [
+        ModelReference(path, f"KOBOLDCPP_MODELS[{name}]") for name, path in speech_cfg.KOBOLDCPP_MODELS.items()
+    ]
     references += [
         ModelReference(model_cfg.path(label), f"ASR_FILE_PROFILES[{name}]:{label}")
         for name, profile in ASR_FILE_PROFILES.items()
         for label in profile.models
     ]
     references.append(
-        ModelReference(Path(str(cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"])), "KOBOLDCPP_KCPPS_ARGS[whispermodel]")
+        ModelReference(Path(str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"])), "KOBOLDCPP_KCPPS_ARGS[whispermodel]")
     )
     references += [
-        ModelReference(cfg.QWEN3_ASR.model, "QWEN3_ASR.model"),
-        ModelReference(cfg.QWEN3_ASR.mmproj, "QWEN3_ASR.mmproj"),
-        ModelReference(cfg.GEMMA_AUDIO_ASR.mmproj, "GEMMA_AUDIO_ASR.mmproj"),
-        ModelReference(cfg.PARAKEETCPP_ASR.model, "PARAKEETCPP_ASR.model"),
-        ModelReference(cfg.PARAKEETCPP_ASR.vad_model, "PARAKEETCPP_ASR.vad_model"),
+        ModelReference(speech_cfg.QWEN3_ASR.model, "QWEN3_ASR.model"),
+        ModelReference(speech_cfg.QWEN3_ASR.mmproj, "QWEN3_ASR.mmproj"),
+        ModelReference(speech_cfg.GEMMA_AUDIO_ASR.mmproj, "GEMMA_AUDIO_ASR.mmproj"),
+        ModelReference(speech_cfg.PARAKEETCPP_ASR.model, "PARAKEETCPP_ASR.model"),
+        ModelReference(speech_cfg.PARAKEETCPP_ASR.vad_model, "PARAKEETCPP_ASR.vad_model"),
     ]
-    references += [ModelReference(Path(path), f"SDCPP_MODELS[{name}]") for name, path in cfg.SDCPP_MODELS.items()]
+    references += [ModelReference(Path(path), f"SDCPP_MODELS[{name}]") for name, path in base_cfg.SDCPP_MODELS.items()]
     references += [
         ModelReference(model_cfg.path(profile.model), f"LLAMACPP_PROFILES[{name}]")
-        for name, profile in cfg.LLAMACPP_PROFILES.items()
+        for name, profile in LLAMACPP_PROFILES.items()
     ]
-    source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
+    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
     for model in audio_cfg.read(source)["models"]:
         path = Path(model["path"])
         references.append(

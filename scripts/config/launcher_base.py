@@ -1,10 +1,6 @@
 """Service settings every launcher shares: modes, generic startup, and llama.cpp builds.
 
-deliberate re-export: consumers read it as cfg.LLAMACPP_PROFILES
-
 --- GENERIC PATHS AND LAUNCH SETTINGS ---
-
-owned by project_config beside the venv layout. Re-exported here for cfg.VENV_PYTHON readers
 
 --- LLAMACPP SETTINGS ---
 
@@ -80,12 +76,9 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_server_cfg
-from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES as LLAMACPP_PROFILES
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import path as model_path
 from scripts.config.models.ids import ModelId
-
-VENV_PYTHON = project_cfg.VENV_PYTHON
 
 
 class ServiceMode(str, Enum):

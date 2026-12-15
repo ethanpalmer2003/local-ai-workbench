@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as model_cfg
@@ -58,7 +58,7 @@ def clean_transcript(engine: str, text: str) -> str:
 
 
 def whisper_model() -> Path:
-    return Path(str(cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"]))
+    return Path(str(speech_cfg.KOBOLDCPP_KCPPS_ARGS["whispermodel"]))
 
 
 def whisper_frameworks() -> dict[str, Path]:
@@ -70,7 +70,7 @@ def whisper_command(engine: str, port: int) -> list[str]:
     model = whisper_model()
     if engine == "internal":
         return [
-            str(cfg.KOBOLDCPP_SERVICE.exe),
+            str(speech_cfg.KOBOLDCPP_SERVICE.exe),
             "--nomodel",
             "--usevulkan",
             "0",
@@ -112,7 +112,7 @@ def profiles(port: int) -> dict[str, tuple[list[str], Path]]:
     for key, engine in (("whispercpp-vulkan-fa", "vulkan-fa"), ("koboldcpp-whisper", "internal")):
         result[key] = (whisper_command(engine, port), whisper_model())
 
-    for key, backend, settings in (("llamacpp-qwen-1.7b", qwen3_asr, cfg.QWEN3_ASR),):
+    for key, backend, settings in (("llamacpp-qwen-1.7b", qwen3_asr, speech_cfg.QWEN3_ASR),):
         command = backend.command()
         command[command.index("--port") + 1] = str(port)
         result[key] = (command, settings.model)

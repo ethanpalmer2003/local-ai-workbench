@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
 from scripts.config.coding_agent.pi import packages as pi_packages
@@ -87,14 +87,14 @@ def _export_env(
     env.update(pi_packages.environment(client.packages, env))
     if client is agent_settings.LITTLECODER_CLIENT:
         env["LITTLE_CODER_MODELS_FILE"] = str(agent_dir / "models.json")
-    cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
-    env["TEMP"] = str(cfg.LAUNCH.temp_dir)
-    env["TMP"] = str(cfg.LAUNCH.temp_dir)
-    env["LLAMACPP_BASE_URL"] = cfg.llama_base_url()
-    env[cfg.LLAMACPP_API_KEY_ENV] = cfg.LLAMACPP_API_KEY_NOOP
+    base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
+    env["TEMP"] = str(base_cfg.LAUNCH.temp_dir)
+    env["TMP"] = str(base_cfg.LAUNCH.temp_dir)
+    env["LLAMACPP_BASE_URL"] = base_cfg.llama_base_url()
+    env[base_cfg.LLAMACPP_API_KEY_ENV] = base_cfg.LLAMACPP_API_KEY_NOOP
     allowed = [
         env.get("LITTLE_CODER_BASH_ALLOW", ""),
-        cfg.VENV_PYTHON.as_posix(),
+        project_cfg.VENV_PYTHON.as_posix(),
         "uv",
         "where.exe" if project_cfg.IS_WINDOWS else "which",
         "sleep",
@@ -175,7 +175,7 @@ def main(default_client: str = "pi"):
     else:
         env = prepare_pi_env(client) if args.client != "none" else None
 
-    if cfg.LLAMACPP_SERVICE.mode == cfg.ServiceMode.PROXY:
+    if base_cfg.LLAMACPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
         if llamacpp_proxy.running():
             print(f"[INFO] {tag} llama.cpp proxy already up")
             if llamacpp.config_given(args):

@@ -118,7 +118,7 @@ class TargetTests(unittest.TestCase):
 class SuffixTests(unittest.TestCase):
     def test_prose_and_config_are_text_but_weights_are_not(self):
         self.assertTrue(file_sets.is_text("README.md"))
-        self.assertTrue(file_sets.is_text("scripts/config/launcher_config.py"))
+        self.assertTrue(file_sets.is_text("scripts/config/launcher_base.py"))
         self.assertTrue(file_sets.is_text("scripts/config/benchmarks/language_corpus.json"))
         self.assertTrue(file_sets.is_text("scripts/tests/ui/speech.html"))
         self.assertTrue(file_sets.is_text("scripts/tests/notes/asr-leaderboards-2026-10-29/table-15.csv"))

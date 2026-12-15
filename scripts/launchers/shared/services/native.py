@@ -8,7 +8,7 @@ from typing import Any
 
 import psutil
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.shared.services.process import stop_owned
@@ -71,7 +71,7 @@ def start_server(
         command,
         title,
         cwd=cwd or str(Path(command[0]).parent),
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         log_file=str(logs / f"{title.lower().replace(' ', '-')}_{time.time_ns()}.log"),
         env=env,
     )

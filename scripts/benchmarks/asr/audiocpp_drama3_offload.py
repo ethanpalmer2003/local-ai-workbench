@@ -23,7 +23,8 @@ from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.vram import snapshot_dict
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.config.models.gguf_metadata import _read_str, _skip_value
@@ -38,7 +39,7 @@ from scripts.shared.execution_context import require_native_execution
 from scripts.shared.progress import progress
 
 MODEL = project_cfg.AUDIOCPP_MODELS_DIR / "drama-3-backbone-8bit-experts-Q2_K.gguf"
-MODEL_ID = cfg.AudiocppModel.FISH_DRAMA3_Q2.value
+MODEL_ID = speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value
 PORT = 18884
 
 
@@ -149,7 +150,7 @@ def server_config(layers: int, path: Path, backend: str = "vulkan") -> None:
 def measure(
     timeout: float, path: Path, text: str = "A quick test of Drama Three.", max_tokens: int = 160
 ) -> dict[str, Any]:
-    reference = audiocpp_catalog.resolve_voice_ref(cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
+    reference = audiocpp_catalog.resolve_voice_ref(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
     if reference is None:
         raise FileNotFoundError("Drama 3 requires an installed voice reference")
     payload = {
@@ -214,10 +215,10 @@ def run_case(
     label = label or f"cpu-{layers}"
     config = run.temp / f"server-{label}.json"
     server_config(layers, config, SERVER_BACKENDS[build])
-    cfg.AUDIOCPP_SERVICE.model = MODEL_ID
-    cfg.AUDIOCPP_SERVICE.port = PORT
-    cfg.AUDIOCPP_SERVICE.voice = ""
-    cfg.AUDIOCPP_SERVICE.streaming.pcm_sample_rate = 44100
+    speech_cfg.AUDIOCPP_SERVICE.model = MODEL_ID
+    speech_cfg.AUDIOCPP_SERVICE.port = PORT
+    speech_cfg.AUDIOCPP_SERVICE.voice = ""
+    speech_cfg.AUDIOCPP_SERVICE.streaming.pcm_sample_rate = 44100
     exe = BUILDS[build]
     result: dict[str, Any] = {
         "build": build,
@@ -260,18 +261,18 @@ def run_case(
 
 def _interactive_config(run: RunPaths, layers: int) -> tuple[Path, Path]:
     config = run.temp / "server-interactive.json"
-    source = Path(cfg.AUDIOCPP_SERVER_ARGS["config"])
+    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
     settings = audio_cfg.read(source)
     for model in settings["models"]:
-        if model["id"] == cfg.AudiocppModel.BREEZE_TTS.value:
+        if model["id"] == speech_cfg.AudiocppModel.BREEZE_TTS.value:
             model["mode"] = "streaming"
         if model["id"] == MODEL_ID:
             model["session_options"]["fish_drama3.cpu_expert_layers"] = layers
     config.write_text(json.dumps(settings, indent=2), encoding="utf-8")
-    cfg.AUDIOCPP_SERVER_ARGS["config"] = str(config)
-    cfg.AUDIOCPP_SERVICE.model = cfg.AudiocppModel.BREEZE_TTS.value
-    cfg.AUDIOCPP_SERVICE.port = 8888
-    cfg.AUDIOCPP_SERVICE.streaming.pcm_sample_rate = 24000
+    base_cfg.AUDIOCPP_SERVER_ARGS["config"] = str(config)
+    speech_cfg.AUDIOCPP_SERVICE.model = speech_cfg.AudiocppModel.BREEZE_TTS.value
+    speech_cfg.AUDIOCPP_SERVICE.port = 8888
+    speech_cfg.AUDIOCPP_SERVICE.streaming.pcm_sample_rate = 24000
     return config, source
 
 
@@ -295,7 +296,7 @@ def _lifecycle(
     def prepare_backend() -> None:
         updated = audio_cfg.read(source)
         for model in updated["models"]:
-            if model["id"] == cfg.AudiocppModel.BREEZE_TTS.value:
+            if model["id"] == speech_cfg.AudiocppModel.BREEZE_TTS.value:
                 model["mode"] = "streaming"
         config.write_text(json.dumps(updated, indent=2), encoding="utf-8")
 
@@ -310,8 +311,8 @@ def _lifecycle(
 
 def _reload_settings(config: Path) -> None:
 
-    reload_proxy_configuration(cfg.AUDIOCPP_SERVICE, "AUDIOCPP_SERVICE")
-    cfg.AUDIOCPP_SERVER_ARGS["config"] = str(config)
+    reload_proxy_configuration(speech_cfg.AUDIOCPP_SERVICE, "AUDIOCPP_SERVICE")
+    base_cfg.AUDIOCPP_SERVER_ARGS["config"] = str(config)
 
 
 def _page_server() -> http.server.ThreadingHTTPServer:
@@ -334,7 +335,10 @@ def serve(layers: int, run: RunPaths) -> None:
             lifecycle = _lifecycle(process, exe, config, source, log, monitor)
             controller = ProxyRestartController(
                 {"backend": lifecycle.restart, "proxy": functools.partial(_reload_settings, config)},
-                {"backend": [source, Path(cfg.__file__)], "proxy": [Path(cfg.__file__)]},
+                {
+                    "backend": [source, Path(base_cfg.__file__), Path(speech_cfg.__file__)],
+                    "proxy": [Path(base_cfg.__file__), Path(speech_cfg.__file__)],
+                },
             )
             page_server = _page_server()
             threading.Thread(target=page_server.serve_forever, daemon=True).start()
@@ -343,7 +347,10 @@ def serve(layers: int, run: RunPaths) -> None:
                 print("[OK] Test page: http://127.0.0.1:18886/tests/ui/speech.html", flush=True)
                 try:
                     run_tts_json_proxy(
-                        cfg.AUDIOCPP_SERVICE, f"http://127.0.0.1:{PORT}", _transform, restart_controller=controller
+                        speech_cfg.AUDIOCPP_SERVICE,
+                        f"http://127.0.0.1:{PORT}",
+                        _transform,
+                        restart_controller=controller,
                     )
                 finally:
                     page_server.shutdown()

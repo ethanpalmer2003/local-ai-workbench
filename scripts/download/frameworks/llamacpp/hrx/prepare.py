@@ -6,7 +6,7 @@ import json
 import shutil
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.shared import processes
 
@@ -25,7 +25,7 @@ def install_runtime(source: Path, hashes: dict[str, str], checkpoint: Path) -> N
     if processes.llama_server_running():
         raise RuntimeError("Stop the configured llama-server before installing the HRX checkpoint")
     verify_hashes(source, hashes)
-    runtime = cfg.LLAMACPP_BUILDS["hrx"].bin_dir
+    runtime = base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir
     runtime.mkdir(parents=True, exist_ok=True)
     for name in hashes:
         shutil.copy2(source / name, runtime / name)
@@ -58,7 +58,7 @@ def main() -> None:
         marker = (
             CHECKPOINT_POINTER
             if CHECKPOINT_POINTER.exists()
-            else cfg.LLAMACPP_BUILDS["hrx"].bin_dir / "checkpoint.json"
+            else base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir / "checkpoint.json"
         )
         checkpoint = Path(json.loads(marker.read_text(encoding="utf-8"))["checkpoint"])
     install_checkpoint(checkpoint)

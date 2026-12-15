@@ -8,7 +8,7 @@ from typing import Any
 import psutil
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import launch_util
 
 
@@ -39,12 +39,12 @@ def endpoint_identity(port: int, model: str) -> str:
 def audio_identity() -> str:
 
     identities: list[tuple[int, float]] = []
-    for port in (cfg.AUDIOCPP_SERVICE.port, cfg.AUDIOCPP_SERVICE.internal_port):
+    for port in (speech_cfg.AUDIOCPP_SERVICE.port, speech_cfg.AUDIOCPP_SERVICE.internal_port):
         found = _process_identities(launch_util.listening_process_ids(port))
         if not found:
             return ""
         identities.extend(found)
-    response = requests.get(f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}/proxy/config", timeout=5)
+    response = requests.get(f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}/proxy/config", timeout=5)
     response.raise_for_status()
     config = response.json()
     digest = audio_model_token(config)

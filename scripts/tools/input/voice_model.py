@@ -1,6 +1,6 @@
 """Voice source settings, workspace paths, loading and duration bookkeeping.
 
-single source: launcher_config
+single source: launcher_speech
 
 Audio files stream for minutes, so the bound is a stalled connection rather than total transfer time
 """
@@ -19,10 +19,10 @@ from typing import Literal
 
 import yaml
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import local_overlay
 
-DATA = Path(cfg.AUDIOCPP_INPUT_DIR)
+DATA = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
 
 PERSONAS = ["Default", "English", "ENG"]
 

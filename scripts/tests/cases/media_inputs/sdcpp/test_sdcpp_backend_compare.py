@@ -7,13 +7,13 @@ from unittest.mock import MagicMock, patch
 
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as compare
 from scripts.benchmarks.shared.paths import RunPaths
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.tests.shared.paths import CasePaths
 
 
 class SdcppBackendCompareTests(unittest.TestCase):
     def test_the_request_body_carries_the_shared_defaults(self):
-        defaults = cfg.SDCPP_REQUEST_DEFAULTS
+        defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
         body = compare.request_body("a cabin")
         self.assertEqual(body["size"], f"{defaults['width']}x{defaults['height']}")
         self.assertIn("a cabin", body["prompt"])

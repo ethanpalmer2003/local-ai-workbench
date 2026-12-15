@@ -10,7 +10,7 @@ from typing import Any
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
 from scripts.config.shared import contexts
@@ -114,7 +114,7 @@ def start_backend(
         ],
         title="Strata backend",
         cwd=str(control),
-        mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+        mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
         log_file=str(log_file or LOG_DIR / "pi-server.log"),
         env={
             **engine_env,

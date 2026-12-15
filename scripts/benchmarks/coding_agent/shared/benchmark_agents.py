@@ -31,8 +31,10 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLife
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_settings
+from scripts.config.llamacpp.profiles import LLAMACPP_PROFILES
 from scripts.config.shared import contexts
 from scripts.launchers import coding_clients, launch_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
@@ -44,13 +46,13 @@ from scripts.shared.timing import timed
 
 CLIENTS = ("pi", "littlecoder", "ohmypi", "nanocoder")
 DEFAULT_CLIENTS = ("pi",)
-PROFILES = dict(cfg.LLAMACPP_PROFILES)
+PROFILES = dict(LLAMACPP_PROFILES)
 
 
 def configure_python_env(env: dict[str, str]) -> None:
     """Put this repository's interpreter first on PATH for a child agent."""
-    env["PATH"] = str(cfg.VENV_PYTHON.parent) + os.pathsep + env.get("PATH", "")
-    env["VIRTUAL_ENV"] = str(cfg.VENV_PYTHON.parent.parent)
+    env["PATH"] = str(project_cfg.VENV_PYTHON.parent) + os.pathsep + env.get("PATH", "")
+    env["VIRTUAL_ENV"] = str(project_cfg.VENV_PYTHON.parent.parent)
     env["PYTHONIOENCODING"] = "utf-8"
 
 
@@ -135,7 +137,7 @@ def grade(task: CodingTask, workspace: Path, output: Path) -> bool:
     """verifier source stays outside the agent's working directory."""
     try:
         result = subprocess.run(
-            [str(cfg.VENV_PYTHON), "-X", "utf8", "-c", task.checks],
+            [str(project_cfg.VENV_PYTHON), "-X", "utf8", "-c", task.checks],
             cwd=workspace,
             capture_output=True,
             text=True,
@@ -209,7 +211,7 @@ def run_task(
     env.pop("PYTHONHOME", None)
     prompt = task.prompt + " Edit the files in the working directory, then stop. Do not merely show a proposed patch."
     if any(name.endswith("_test.py") for name in task.files):
-        test_command = f'"{cfg.VENV_PYTHON.as_posix()}" -m unittest discover -p "*_test.py" -v'
+        test_command = f'"{project_cfg.VENV_PYTHON.as_posix()}" -m unittest discover -p "*_test.py" -v'
         prompt += f" Run the provided tests with: {test_command}. No pytest installation is needed."
     prompt += " Once the tests pass, reply only Done and stop."
     print(f"[RUN] {client}/{task.name}/{repeat}", flush=True)
@@ -387,7 +389,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--strata-config", type=Path, help="Prepared Strata model configuration; default: discover Swift"
     )
     parser.add_argument("--profile", choices=sorted(PROFILES), default="inkling")
-    parser.add_argument("--build", choices=sorted(cfg.LLAMACPP_BUILDS))
+    parser.add_argument("--build", choices=sorted(base_cfg.LLAMACPP_BUILDS))
     parser.add_argument(
         "--context-size",
         type=int,

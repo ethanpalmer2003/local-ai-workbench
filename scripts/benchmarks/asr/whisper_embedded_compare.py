@@ -24,7 +24,8 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLife
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared.resident_profiles import whisper_command, whisper_frameworks, whisper_model
@@ -91,11 +92,11 @@ def run_block(
         **os.environ,
         "GGML_VK_VISIBLE_DEVICES": "0",
         "OMP_NUM_THREADS": str(THREADS),
-        "TEMP": str(cfg.LAUNCH.temp_dir),
-        "TMP": str(cfg.LAUNCH.temp_dir),
+        "TEMP": str(base_cfg.LAUNCH.temp_dir),
+        "TMP": str(base_cfg.LAUNCH.temp_dir),
     }
     env["PATH"] = str(Path(cmd[0]).parent) + os.pathsep + env.get("PATH", "")
-    cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
+    base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
     traces, stop = [], threading.Event()
     started = time.perf_counter()
     with (paths.logs / "server.log").open("wb") as log, BenchmarkVram(paths, context) as memory:
@@ -255,7 +256,9 @@ def main() -> None:
         "execution_context": context,
         "model": str(MODEL),
         "model_sha256": model_hash,
-        "kobold_version": subprocess.check_output([str(cfg.KOBOLDCPP_SERVICE.exe), "--version"], text=True, timeout=30)
+        "kobold_version": subprocess.check_output(
+            [str(speech_cfg.KOBOLDCPP_SERVICE.exe), "--version"], text=True, timeout=30
+        )
         .strip()
         .splitlines()[-1],
         "standalone_release_published": (STANDALONE / ".release_published_at").read_text().strip(),

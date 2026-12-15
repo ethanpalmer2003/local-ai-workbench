@@ -5,7 +5,8 @@ import json
 import requests
 
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.launch_util import (
     backend_running,
@@ -27,7 +28,7 @@ def get_json(base: str, path: str) -> object:
 def main() -> None:
     output = CasePaths(__file__).new_run()
     with report_run(output, "audiocpp/audiocpp_ctx_probe", "audio-probe"):
-        ports = (cfg.AUDIOCPP_SERVICE.internal_port, cfg.AUDIOCPP_SERVICE.port, 18889)
+        ports = (speech_cfg.AUDIOCPP_SERVICE.internal_port, speech_cfg.AUDIOCPP_SERVICE.port, 18889)
         port = next((port for port in ports if backend_running(port)), 18889)
         base = f"http://127.0.0.1:{port}"
         process = None
@@ -36,21 +37,23 @@ def main() -> None:
             if not backend_running(port):
                 command = [
                     str(project_cfg.AUDIOCPP_SERVER_EXE),
-                    *build_cli_args({**cfg.AUDIOCPP_SERVER_ARGS, "port": port}),
+                    *build_cli_args({**base_cfg.AUDIOCPP_SERVER_ARGS, "port": port}),
                 ]
                 process = launch_process(
                     command,
                     "audio.cpp context probe",
                     cwd=str(project_cfg.AUDIOCPP_BIN_DIR),
                     kill_ports=port,
-                    mode=cfg.ConsoleTerminalLaunchMode.MERGE,
+                    mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
                     log_file=str(log),
                 )
                 if not wait_for_backend(port, 90):
                     raise TimeoutError(f"Audio server did not become ready; see {log}")
             before = get_json(base, "/v1/models")
             speech = requests.post(
-                base + "/v1/audio/speech", json={"model": cfg.AUDIOCPP_SERVICE.model, "input": "hello"}, timeout=300
+                base + "/v1/audio/speech",
+                json={"model": speech_cfg.AUDIOCPP_SERVICE.model, "input": "hello"},
+                timeout=300,
             )
             speech.raise_for_status()
             (output.artifacts / "speech.wav").write_bytes(speech.content)

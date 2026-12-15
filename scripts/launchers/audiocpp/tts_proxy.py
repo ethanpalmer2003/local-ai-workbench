@@ -18,7 +18,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.launchers.proxy_restart import ProxyRestartController
@@ -167,7 +168,7 @@ def _log_stream_stats(tag: str, rid: str, stats: dict[str, float], model: str | 
 
     - dur assumes 16-bit mono PCM at the configured rate.
     """
-    rate = audiocpp_catalog.streaming_defaults(cfg.AUDIOCPP_SERVICE, model)["pcm_sample_rate"]
+    rate = audiocpp_catalog.streaming_defaults(speech_cfg.AUDIOCPP_SERVICE, model)["pcm_sample_rate"]
     line = f"[{tag}] [{rid}] Stream: ttfb={_fmt_seconds(stats['ttfb'])} total={_fmt_seconds(stats['total'])}"
     dur = stats["audio_bytes"] / (rate * 2) if isinstance(rate, (int, float)) and rate > 0 else 0.0
     if dur > 0:
@@ -392,7 +393,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
 
 
 def run_tts_json_proxy(
-    service: cfg.GenericStartupServiceSettings,
+    service: base_cfg.GenericStartupServiceSettings,
     upstream_url: str,
     transform: Callable[[Payload], Payload | None] | None = None,
     tag: str = "audiocpp-proxy",
@@ -404,7 +405,7 @@ def run_tts_json_proxy(
 
     a plain function attribute would bind as a method and receive self
     """
-    audio_service = service if isinstance(service, cfg.AudiocppStartupRequestServiceSettings) else None
+    audio_service = service if isinstance(service, speech_cfg.AudiocppStartupRequestServiceSettings) else None
     attributes: dict[str, object] = {
         "upstream_url": upstream_url,
         "tag": tag,

@@ -7,7 +7,8 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers.audiocpp import audiocpp_catalog, audiocpp_proxy
 from scripts.tests.shared.paths import CasePaths
@@ -15,7 +16,9 @@ from scripts.tests.shared.paths import CasePaths
 
 class AudioComparison(unittest.TestCase):
     def test_proxy_transport_inherits_config_but_explicit_client_choice_wins(self):
-        with patch.object(cfg.AUDIOCPP_SERVICE.streaming, "transport", cfg.SharedTtsStreamingRequestTransport.SSE):
+        with patch.object(
+            speech_cfg.AUDIOCPP_SERVICE.streaming, "transport", speech_cfg.SharedTtsStreamingRequestTransport.SSE
+        ):
             inherited: dict[str, object] = {}
             audiocpp_proxy._apply_stream_defaults(inherited)
             self.assertEqual(inherited["stream_format"], "sse")
@@ -35,7 +38,7 @@ class AudioComparison(unittest.TestCase):
 
     def test_a_named_voice_model_reports_its_own_default(self):
         """a clone model answers with the configured voice, so the expectation reads the same owner."""
-        clone_voice = cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
+        clone_voice = speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
         for model, mode, voice, clone, instruction, guidance in (
             ("audiocpp/supertonic-3-q8_0", "builtin", "F1", False, None, None),
             ("audiocpp/kokoro-audiocpp-multilingual-q8_0", "builtin", "af_heart", False, None, None),
@@ -44,7 +47,7 @@ class AudioComparison(unittest.TestCase):
         ):
             if not model_cfg.path(model).is_file():
                 continue
-            data = audiocpp_catalog.runtime_defaults(cfg.AUDIOCPP_SERVICE, model)
+            data = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
             self.assertEqual(data["voice_mode"], mode, model)
             self.assertEqual(data["voice"], voice, model)
             self.assertEqual(audiocpp_catalog.supports_clone(model), clone, model)
@@ -55,9 +58,9 @@ class AudioComparison(unittest.TestCase):
         model = "audiocpp/breeze-tts-2-q4_0"
         if not model_cfg.path(model).is_file():
             self.skipTest("Breeze weights are not installed")
-        data = audiocpp_catalog.runtime_defaults(cfg.AUDIOCPP_SERVICE, model)
+        data = audiocpp_catalog.runtime_defaults(speech_cfg.AUDIOCPP_SERVICE, model)
         self.assertEqual(data["voice_mode"], "clone")
-        self.assertEqual(data["voice"], cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
+        self.assertEqual(data["voice"], speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)
         self.assertEqual(data["instruction_option"], "instruction")
         self.assertEqual(data["guidance_scale_option"], "guidance_scale")
 
@@ -73,18 +76,18 @@ class AudioComparison(unittest.TestCase):
         self.assertEqual(options["voice_id"], "F1")
 
     def test_a_request_option_the_model_does_not_declare_is_dropped(self):
-        preset = cfg.AUDIOCPP_PROXY_MODEL_PRESETS[cfg.AudiocppModel.BREEZE_TTS]
+        preset = speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS[speech_cfg.AudiocppModel.BREEZE_TTS]
         options: dict[str, object] = {"language": "en", "instruction": "calm", "guidance_scale": 4.0}
         payload: dict[str, object] = {"input": "hi", "options": options}
         accepted = frozenset({"guidance_scale", "instruct", "instruction"})
         with patch.object(audiocpp_catalog, "accepted_request_options", return_value=accepted):
-            audiocpp_proxy._apply_request_options(payload, preset, cfg.AudiocppModel.BREEZE_TTS.value)
+            audiocpp_proxy._apply_request_options(payload, preset, speech_cfg.AudiocppModel.BREEZE_TTS.value)
         self.assertNotIn("language", options)
         self.assertEqual(options["instruction"], "calm")
         self.assertEqual(options["guidance_scale"], 4.0)
 
     def test_the_installed_spec_accepts_the_spelling_the_tone_path_sends(self):
-        accepted = audiocpp_catalog.accepted_request_options(cfg.AudiocppModel.BREEZE_TTS.value)
+        accepted = audiocpp_catalog.accepted_request_options(speech_cfg.AudiocppModel.BREEZE_TTS.value)
         self.assertIn("instruction", accepted)
         self.assertNotIn("language", accepted)
 
@@ -95,7 +98,7 @@ class AudioComparison(unittest.TestCase):
             patch.object(audiocpp_catalog, "server_request_defaults", return_value={}),
             patch.object(audiocpp_catalog, "declares_voice_presets", return_value=False),
         ):
-            audiocpp_proxy._apply_request_options(payload, None, cfg.AudiocppModel.MING3_TTS.value)
+            audiocpp_proxy._apply_request_options(payload, None, speech_cfg.AudiocppModel.MING3_TTS.value)
         self.assertEqual(payload["options"], {"language": "en"})
 
     def test_live_defaults_read_model_metadata_and_refresh_after_file_changes(self):
@@ -115,19 +118,19 @@ class AudioComparison(unittest.TestCase):
             config = root / "server.json"
             model = root / "breeze.gguf"
             config.write_text(
-                json.dumps({"models": [{"id": cfg.AudiocppModel.BREEZE_TTS.value, "path": "breeze.gguf"}]}),
+                json.dumps({"models": [{"id": speech_cfg.AudiocppModel.BREEZE_TTS.value, "path": "breeze.gguf"}]}),
                 encoding="utf-8",
             )
             write_model(model, 0.9)
-            with patch.dict(cfg.AUDIOCPP_SERVER_ARGS, {"config": str(config)}):
-                service = replace(cfg.AUDIOCPP_SERVICE, model=cfg.AudiocppModel.BREEZE_TTS.value)
+            with patch.dict(base_cfg.AUDIOCPP_SERVER_ARGS, {"config": str(config)}):
+                service = replace(speech_cfg.AUDIOCPP_SERVICE, model=speech_cfg.AudiocppModel.BREEZE_TTS.value)
                 first = audiocpp_catalog.runtime_defaults(service)
                 self.assertEqual(first["packaged_defaults"], {"request": {"temperature": 0.9}})
                 write_model(model, 1.25)
                 refreshed = audiocpp_catalog.runtime_defaults(service)
                 self.assertEqual(refreshed["packaged_defaults"], {"request": {"temperature": 1.25}})
                 self.assertEqual(refreshed["streaming"], first["streaming"])
-                self.assertEqual(refreshed["streaming_enabled"], cfg.AUDIOCPP_SERVICE.streaming_enabled)
+                self.assertEqual(refreshed["streaming_enabled"], speech_cfg.AUDIOCPP_SERVICE.streaming_enabled)
                 streaming = refreshed["streaming"]
                 assert isinstance(streaming, dict)
                 self.assertNotIn("enabled", streaming)
@@ -142,9 +145,9 @@ class AudioComparison(unittest.TestCase):
                 json.dumps(
                     {
                         "models": [
-                            {"id": cfg.AudiocppModel.BREEZE_TTS.value, "path": "breeze.gguf"},
-                            {"id": cfg.AudiocppModel.FISH_DRAMA3_Q2.value, "path": "missing.gguf"},
-                            {"id": cfg.AudiocppModel.BREEZE_DESIGN.value, "path": "breeze.gguf"},
+                            {"id": speech_cfg.AudiocppModel.BREEZE_TTS.value, "path": "breeze.gguf"},
+                            {"id": speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value, "path": "missing.gguf"},
+                            {"id": speech_cfg.AudiocppModel.BREEZE_DESIGN.value, "path": "breeze.gguf"},
                             {"id": model_cfg.ModelId.ASR_AUDIOCPP_QWEN3_ASR_1_7B_Q8_0.value, "path": "breeze.gguf"},
                         ]
                     }
@@ -152,8 +155,8 @@ class AudioComparison(unittest.TestCase):
                 encoding="utf-8",
             )
             with (
-                patch.object(cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("test-voice", "other-voice")),
-                patch.dict(cfg.AUDIOCPP_SERVER_ARGS, {"config": str(config)}),
+                patch.object(speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("test-voice", "other-voice")),
+                patch.dict(base_cfg.AUDIOCPP_SERVER_ARGS, {"config": str(config)}),
                 patch.object(audiocpp_catalog, "_voice_refs", return_value={"test-voice": Path("voice.wav")}),
                 patch.object(audiocpp_catalog, "_accepts_reference", return_value=True),
                 patch.object(audiocpp_catalog, "_declares_voice_presets", return_value=False),
@@ -163,19 +166,19 @@ class AudioComparison(unittest.TestCase):
                 catalog["models"],
                 [
                     {
-                        "id": cfg.AudiocppModel.BREEZE_TTS.value,
+                        "id": speech_cfg.AudiocppModel.BREEZE_TTS.value,
                         "installed": True,
                         "clone": True,
                         "reference_seconds_limit": None,
                     },
                     {
-                        "id": cfg.AudiocppModel.FISH_DRAMA3_Q2.value,
+                        "id": speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value,
                         "installed": False,
                         "clone": True,
                         "reference_seconds_limit": None,
                     },
                     {
-                        "id": cfg.AudiocppModel.BREEZE_DESIGN.value,
+                        "id": speech_cfg.AudiocppModel.BREEZE_DESIGN.value,
                         "installed": True,
                         "clone": False,
                         "reference_seconds_limit": None,
@@ -192,28 +195,28 @@ class AudioComparison(unittest.TestCase):
             )
 
     def test_comparison_rejects_missing_model_or_voice_before_default_fallback(self):
-        catalog = {"models": [{"id": cfg.AudiocppModel.BREEZE_TTS.value, "installed": True, "clone": True}]}
+        catalog = {"models": [{"id": speech_cfg.AudiocppModel.BREEZE_TTS.value, "installed": True, "clone": True}]}
         with (
-            patch.object(cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("test-voice", "other-voice")),
+            patch.object(speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("test-voice", "other-voice")),
             patch.object(audiocpp_catalog, "configured_models", return_value=catalog["models"]),
             patch.object(audiocpp_catalog, "resolve_voice_ref", return_value=None),
             patch.object(audiocpp_proxy, "_apply_model_fallback") as fallback,
         ):
-            for model, voice in [("unknown", "test-voice"), (cfg.AudiocppModel.BREEZE_TTS.value, "test-voice")]:
+            for model, voice in [("unknown", "test-voice"), (speech_cfg.AudiocppModel.BREEZE_TTS.value, "test-voice")]:
                 with self.assertRaisesRegex(ValueError, "no fallback was used"):
                     audiocpp_proxy._transform({"_comparison": True, "model": model, "voice": voice})
             fallback.assert_not_called()
 
     def test_valid_comparison_retains_exact_selection(self):
-        catalog = {"models": [{"id": cfg.AudiocppModel.BREEZE_TTS.value, "installed": True, "clone": True}]}
+        catalog = {"models": [{"id": speech_cfg.AudiocppModel.BREEZE_TTS.value, "installed": True, "clone": True}]}
         with (
-            patch.object(cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("test-voice", "other-voice")),
+            patch.object(speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("test-voice", "other-voice")),
             patch.object(audiocpp_catalog, "configured_models", return_value=catalog["models"]),
             patch.object(audiocpp_catalog, "resolve_voice_ref", return_value=("test-voice.wav", "reference")),
         ):
-            payload: dict[str, object] = {"model": cfg.AudiocppModel.BREEZE_TTS.value, "voice": "test-voice"}
+            payload: dict[str, object] = {"model": speech_cfg.AudiocppModel.BREEZE_TTS.value, "voice": "test-voice"}
             audiocpp_catalog.validate_comparison(payload)
-            self.assertEqual(payload, {"model": cfg.AudiocppModel.BREEZE_TTS.value, "voice": "test-voice"})
+            self.assertEqual(payload, {"model": speech_cfg.AudiocppModel.BREEZE_TTS.value, "voice": "test-voice"})
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ from scripts.benchmarks.media_inputs.sdcpp.sdcpp_backend_compare import arm, pre
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.launchers.runtime import gpu_selection, shared_gpu
 from scripts.shared import consent
 
@@ -97,8 +97,8 @@ def main():
         settings={
             "execution_context": context,
             "guards": {"whole_run_seconds": BENCHMARK_SECONDS},
-            "model_profile": cfg.SDCPP_SERVICE.model,
-            "model_path": cfg.SDCPP_SERVER_ARGS["m"],
+            "model_profile": base_cfg.SDCPP_SERVICE.model,
+            "model_path": base_cfg.SDCPP_SERVER_ARGS["m"],
             "variants": {name: VARIANTS[name] for name in args.variants},
             "seed": 42,
             "rng": "cpu",

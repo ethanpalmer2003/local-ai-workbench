@@ -53,7 +53,8 @@ from scripts.benchmarks.language.framework_compare_serving import (
 from scripts.benchmarks.shared import provenance, reporting
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
@@ -79,7 +80,7 @@ TTS_TEXTS = (
 BACKENDS = ("practice", "whisper", "lemonade")
 DEFAULT_BACKENDS = ("practice", "whisper")
 LEGS = ("chat", "tts", "asr")
-DEFAULT_WEIGHTS = model_cfg.path(cfg.LANGUAGE_PRACTICE.llm_model)
+DEFAULT_WEIGHTS = model_cfg.path(profile_cfg.LANGUAGE_PRACTICE.llm_model)
 CJK_LANGUAGES = frozenset({"ja", "zh", "yue", "ko"})
 SILENCE_RMS = 0.005
 
@@ -237,7 +238,7 @@ def _practice_voice(fallback: str) -> str:
     """The preset voice the practice stack serves. A family without one keeps the caller's id."""
 
     spec = practice_models.tts_spec()
-    return str(cfg.TTS_FAMILY_DEFAULT_VOICE.get(spec["family"], fallback))
+    return str(speech_cfg.TTS_FAMILY_DEFAULT_VOICE.get(spec["family"], fallback))
 
 
 def _tts_row(served: Served, run: RunPaths, text: tuple[str, str, str, str]) -> dict[str, Any]:
@@ -542,10 +543,10 @@ def _source_models(weights: Path) -> list[provenance.ModelIdentity]:
     """Weight files behind every stack, recorded so a swap is visible later."""
     return [
         provenance.file_identity("chat", weights),
-        provenance.file_identity("practice tts", model_cfg.path(cfg.LANGUAGE_PRACTICE.tts_model)),
+        provenance.file_identity("practice tts", model_cfg.path(profile_cfg.LANGUAGE_PRACTICE.tts_model)),
         provenance.file_identity("practice asr", _recogniser_path()),
         provenance.file_identity("practice asr alternate", _recogniser_path(ALTERNATE_ENGINE)),
-        provenance.file_identity("lemonade server", cfg.LEMONADE_SERVICE.exe),
+        provenance.file_identity("lemonade server", speech_cfg.LEMONADE_SERVICE.exe),
     ]
 
 

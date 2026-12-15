@@ -4,7 +4,8 @@ import unittest
 
 from scripts.benchmarks.asr.coverage import coverage
 from scripts.benchmarks.shared.paths import Outcome
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.asr.file_profiles import ASR_FILE_PROFILES
 from scripts.config.models import api as models
 from scripts.config.models import catalog
@@ -43,20 +44,20 @@ class LabelVocabularyTests(unittest.TestCase):
         self.assertFalse(set(live_frameworks.LAUNCHER_TARGETS) & set(quick_validation.PROBES))
 
     def test_profiles_are_declared_by_the_stacks_that_run_them(self):
-        for stack in (cfg.KOBOLD_CHAT, cfg.LANGUAGE_PRACTICE):
+        for stack in (profile_cfg.KOBOLD_CHAT, profile_cfg.LANGUAGE_PRACTICE):
             with self.subTest(stack=stack.profile):
-                self.assertIn(stack.profile, cfg.PROFILE_REQUIREMENTS)
-        self.assertEqual(cfg.ASR_SERVICE.engine, cfg.AsrStartupEngine.COHERE)
+                self.assertIn(stack.profile, profile_cfg.PROFILE_REQUIREMENTS)
+        self.assertEqual(speech_cfg.ASR_SERVICE.engine, profile_cfg.AsrStartupEngine.COHERE)
 
     def test_profile_requirements_match_the_defaults_they_claim(self):
-        agent_profiles = {name for name, row in cfg.PROFILE_REQUIREMENTS.items() if row.agent}
+        agent_profiles = {name for name, row in profile_cfg.PROFILE_REQUIREMENTS.items() if row.agent}
         self.assertEqual(agent_profiles, {"coding"})
-        recognition = {name for name, row in cfg.PROFILE_REQUIREMENTS.items() if row.asr}
+        recognition = {name for name, row in profile_cfg.PROFILE_REQUIREMENTS.items() if row.asr}
         self.assertEqual(recognition, {"llm_tts_asr", "tool"})
-        self.assertIsNotNone(cfg.LANGUAGE_PRACTICE.asr_engine)
-        for stack in (cfg.KOBOLD_CHAT, cfg.LANGUAGE_PRACTICE):
+        self.assertIsNotNone(profile_cfg.LANGUAGE_PRACTICE.asr_engine)
+        for stack in (profile_cfg.KOBOLD_CHAT, profile_cfg.LANGUAGE_PRACTICE):
             with self.subTest(stack=stack.profile):
-                self.assertTrue(cfg.model_fits_profile(stack.profile, stack.tts_model))
+                self.assertTrue(profile_cfg.model_fits_profile(stack.profile, stack.tts_model))
 
     def test_tts_weights_declare_the_speech_class_the_profile_check_reads(self):
         weights = (".gguf", ".onnx", ".pth", ".safetensors")
@@ -66,9 +67,9 @@ class LabelVocabularyTests(unittest.TestCase):
                     self.assertIn(model.speech_class, catalog.SPEECH_CLASSES)
                 else:
                     self.assertIsNone(model.speech_class)
-        self.assertEqual(cfg.tts_class_for("audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN)
-        self.assertEqual(cfg.tts_class_for("audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL)
-        self.assertEqual(cfg.tts_class_for("unknown/model"), catalog.SpeechClass.NONE)
+        self.assertEqual(profile_cfg.tts_class_for("audiocpp/breeze-tts-2-q4_0"), catalog.SpeechClass.VOICE_DESIGN)
+        self.assertEqual(profile_cfg.tts_class_for("audiocpp/supertonic-3-q8_0"), catalog.SpeechClass.FAST_MULTILINGUAL)
+        self.assertEqual(profile_cfg.tts_class_for("unknown/model"), catalog.SpeechClass.NONE)
 
     @requires_model_check
     def test_voice_modes_stay_with_the_model_metadata(self):

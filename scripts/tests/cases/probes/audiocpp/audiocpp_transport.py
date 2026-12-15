@@ -15,7 +15,7 @@ import requests
 from scripts.benchmarks.shared.audio_reader import AudioReader
 from scripts.benchmarks.shared.backends import backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.runtime.service_identity import audio_identity
 from scripts.tests.cases.probes.audiocpp.audiocpp_streaming import buffer_metrics
 from scripts.tests.shared.paths import CasePaths
@@ -23,21 +23,24 @@ from scripts.tests.shared.paths import CasePaths
 
 def measure(transport: str, text: str, seed: int, timeout: float, path: Path) -> dict[str, Any]:
     payload = {
-        "model": cfg.AUDIOCPP_SERVICE.model,
-        "voice": cfg.AUDIOCPP_SERVICE.voice,
+        "model": speech_cfg.AUDIOCPP_SERVICE.model,
+        "voice": speech_cfg.AUDIOCPP_SERVICE.voice,
         "input": text,
         "stream": True,
         "response_format": "pcm",
         "stream_format": transport,
         "options": {"seed": str(seed)},
     }
-    reader = AudioReader(transport, cfg.AUDIOCPP_SERVICE.streaming.pcm_sample_rate)
+    reader = AudioReader(transport, speech_cfg.AUDIOCPP_SERVICE.streaming.pcm_sample_rate)
     started = time.perf_counter()
     trace = []
     body_bytes = 0
     decode_cpu = 0.0
     with requests.post(
-        f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}/v1/audio/speech", json=payload, timeout=timeout, stream=True
+        f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}/v1/audio/speech",
+        json=payload,
+        timeout=timeout,
+        stream=True,
     ) as response:
         response.raise_for_status()
         content_type = response.headers.get("Content-Type", "").split(";")[0]
@@ -119,7 +122,7 @@ def main() -> None:
                 "Backend session acquisition including monitor setup; reused services have no observable original load "
                 "time"
             )
-            url = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}/proxy/config"
+            url = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}/proxy/config"
             defaults = requests.get(url, timeout=5)
             defaults.raise_for_status()
             (run.artifacts / "defaults.json").write_bytes(defaults.content)
@@ -170,7 +173,7 @@ def main() -> None:
         report.update(
             total_seconds=time.perf_counter() - started,
             samples=len(results),
-            streaming=asdict(cfg.AUDIOCPP_SERVICE.streaming),
+            streaming=asdict(speech_cfg.AUDIOCPP_SERVICE.streaming),
             reasoning="not applicable",
             limitations="Standalone TTS only. Body bytes exclude HTTP headers/framing. Python reader CPU is not "
             "browser "

@@ -18,7 +18,7 @@ import threading
 import time
 from typing import Any, ClassVar
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.launchers.launch_util import backend_running, kill_process_tree, kill_processes_on_ports, launch_module
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.proxy_util import (
@@ -39,7 +39,7 @@ TITLE = "LlamaCpp Proxy"
 
 def running() -> bool:
     """True when a proxy already answers the client port."""
-    return backend_running(int(cfg.LLAMACPP_SERVICE.port))
+    return backend_running(int(base_cfg.LLAMACPP_SERVICE.port))
 
 
 def start(args: argparse.Namespace, port: int | None = None) -> subprocess.Popen[Any]:
@@ -84,7 +84,7 @@ class Backend:
 
         MERGE keeps the server windowless and lets the job object take it down with this proxy."""
         print(f"[{TAG}] loading profile '{self.conf.name}' on port {self.port}")
-        self._proc = llamacpp.launch(conf=self.conf, mode=cfg.ConsoleTerminalLaunchMode.MERGE)
+        self._proc = llamacpp.launch(conf=self.conf, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
 
     def _stop(self) -> None:
         """Caller holds the lock.
@@ -194,7 +194,7 @@ def _watch_idle(backend: Backend) -> None:
 
 
 def main() -> None:
-    service = cfg.LLAMACPP_SERVICE
+    service = base_cfg.LLAMACPP_SERVICE
 
     parser = argparse.ArgumentParser(
         description="Lazy llama.cpp proxy: starts llama-server on the first request that needs it."

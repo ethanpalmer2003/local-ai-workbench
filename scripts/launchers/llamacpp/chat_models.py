@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.config.models import api as models
 
 
 def default_id() -> str:
-    return cfg.LANGUAGE_PRACTICE.llm_model
+    return profile_cfg.LANGUAGE_PRACTICE.llm_model
 
 
 def catalog():

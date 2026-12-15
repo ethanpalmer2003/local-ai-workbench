@@ -29,7 +29,8 @@ import requests
 
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.reporting import RunReport
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import live_stamp, stage_times
@@ -64,8 +65,8 @@ def audiocpp_payload() -> dict[str, object]:
     """The proxy defaults to streaming when stream is absent. RIFF requires false."""
     return {
         "input": "This is a short framework test.",
-        "voice": cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
-        "model": cfg.AUDIOCPP_SERVICE.model,
+        "voice": speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
+        "model": speech_cfg.AUDIOCPP_SERVICE.model,
         "response_format": "wav",
         "stream": False,
     }
@@ -73,7 +74,7 @@ def audiocpp_payload() -> dict[str, object]:
 
 class LiveFrameworks(unittest.TestCase):
     def test_sdcpp(self):
-        url = f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}"
+        url = f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}"
         status, body, _ = request(
             url + "/v1/images/generations",
             {
@@ -96,7 +97,7 @@ class LiveFrameworks(unittest.TestCase):
             generated.verify()
 
     def test_audiocpp(self):
-        url = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}"
+        url = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}"
         status, body, _ = request(url + "/v1/audio/speech", audiocpp_payload(), timeout=live_timeout)
         self.assertEqual(status, 200, body[:1000])
         self.assertEqual(body[:4], b"RIFF", body[:200])
@@ -108,7 +109,7 @@ class LiveFrameworks(unittest.TestCase):
 
     def test_llamacpp(self):
         """Pi is the coding client this repository starts, tests and updates. The rest are parked."""
-        status, body, _ = request(cfg.llama_base_url() + "/models", timeout=10)
+        status, body, _ = request(base_cfg.llama_base_url() + "/models", timeout=10)
         self.assertEqual(status, 200, body[:1000])
         self.assertIn(llamacpp.LlamaConfig().alias, [entry["id"] for entry in json.loads(body)["data"]])
         env = llamacpp_coding.prepare_pi_env(coding_clients.PI_CLIENT)
@@ -153,7 +154,7 @@ class LiveFrameworks(unittest.TestCase):
         self.assertNotEqual(messages[-1].get("stopReason"), "error")
 
     def test_kobold(self):
-        url = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
+        url = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
         status, body, _ = request(
             url + "/api/v1/generate",
             {"prompt": "A short greeting: Hello", "max_length": 16, "temperature": 0.1},
@@ -174,7 +175,7 @@ class LiveFrameworks(unittest.TestCase):
             patched = kobold_lite.patch_lite(body.decode("utf-8"), variant)
             marker = "window.koboldAudioStream" if variant == "local" else "tts_stream_audio"
             self.assertIn(marker, patched)
-        lite = f"http://127.0.0.1:{cfg.KOBOLDCPP_SERVICE.streaming_ui_port}/"
+        lite = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port}/"
         status, served, _ = request(lite, timeout=30)
         self.assertEqual(status, 200, served[:500])
         self.assertIn("window.koboldAudioStream", served, "the Lite proxy served an unpatched page")
@@ -182,8 +183,8 @@ class LiveFrameworks(unittest.TestCase):
     def test_combined_proxies(self):
         """Readiness only. Standalone AudioCpp/sd.cpp targets own generation."""
         targets = []
-        for service, path in ((cfg.AUDIOCPP_SERVICE, "/health"), (cfg.SDCPP_SERVICE, "/v1/models")):
-            if service.enabled and service.mode == cfg.ServiceMode.PROXY:
+        for service, path in ((speech_cfg.AUDIOCPP_SERVICE, "/health"), (base_cfg.SDCPP_SERVICE, "/v1/models")):
+            if service.enabled and service.mode == base_cfg.ServiceMode.PROXY:
                 targets.append((service.port, path))
         self.assertTrue(targets, "Kobold combined launch started no proxies")
         for port, path in targets:
@@ -192,7 +193,7 @@ class LiveFrameworks(unittest.TestCase):
 
 
 def kobold_port() -> int:
-    value = cfg.KOBOLDCPP_KCPPS_ARGS["port"]
+    value = speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]
     if not isinstance(value, int):
         raise TypeError("Kobold port must be an integer")
     return value
@@ -200,22 +201,24 @@ def kobold_port() -> int:
 
 def workflow_ports(framework: str) -> list[int]:
     if framework == "llamacpp":
-        return [cfg.LLAMACPP_SERVICE.port] + (
-            [cfg.LLAMACPP_SERVICE.internal_port] if cfg.LLAMACPP_SERVICE.mode == cfg.ServiceMode.PROXY else []
+        return [base_cfg.LLAMACPP_SERVICE.port] + (
+            [base_cfg.LLAMACPP_SERVICE.internal_port]
+            if base_cfg.LLAMACPP_SERVICE.mode == base_cfg.ServiceMode.PROXY
+            else []
         )
     if framework == "kobold":
         ports = [kobold_port()]
-        for service in (cfg.AUDIOCPP_SERVICE, cfg.SDCPP_SERVICE):
-            if service.enabled and service.mode == cfg.ServiceMode.PROXY:
+        for service in (speech_cfg.AUDIOCPP_SERVICE, base_cfg.SDCPP_SERVICE):
+            if service.enabled and service.mode == base_cfg.ServiceMode.PROXY:
                 ports.extend((service.port, service.internal_port))
         return ports
-    service = cfg.SDCPP_SERVICE if framework == "sdcpp" else cfg.AUDIOCPP_SERVICE
+    service = base_cfg.SDCPP_SERVICE if framework == "sdcpp" else speech_cfg.AUDIOCPP_SERVICE
     return [service.port, service.internal_port]
 
 
 def launch_worker(framework: str, ini_set: list[str] | None = None) -> None:
     """use existing launchers for ports, commands, config, warmup and proxy wiring."""
-    cfg.LAUNCH.console_terminal_mode = cfg.ConsoleTerminalLaunchMode.MERGE
+    base_cfg.LAUNCH.console_terminal_mode = base_cfg.ConsoleTerminalLaunchMode.MERGE
     sys.argv = ["framework-test-worker", *(["--client", "none"] if framework == "llamacpp" else [])]
     for setting in ini_set or []:
         sys.argv.extend(["--ini-set", setting])

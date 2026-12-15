@@ -5,13 +5,13 @@ import os
 import subprocess
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers.runtime import gpu_selection
 from scripts.shared.execution_context import require_native_execution
 
 
-def _parser(settings: cfg.ParakeetcppAsrStartupRequestSettings) -> argparse.ArgumentParser:
+def _parser(settings: speech_cfg.ParakeetcppAsrStartupRequestSettings) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, type=Path, help="Input WAV file")
     parser.add_argument("--build", choices=("vulkan", "cpu"), default=settings.build)
@@ -37,7 +37,7 @@ def _validate(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None
         parser.error("Explicit --language is configured only for Nemotron")
 
 
-def _profile_model(profile: str, settings: cfg.ParakeetcppAsrStartupRequestSettings) -> Path:
+def _profile_model(profile: str, settings: speech_cfg.ParakeetcppAsrStartupRequestSettings) -> Path:
     return {
         "110m": settings.model,
         "v3": model_cfg.path("asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0"),
@@ -46,7 +46,7 @@ def _profile_model(profile: str, settings: cfg.ParakeetcppAsrStartupRequestSetti
 
 
 def _command(
-    args: argparse.Namespace, settings: cfg.ParakeetcppAsrStartupRequestSettings, exe: Path, vad: bool
+    args: argparse.Namespace, settings: speech_cfg.ParakeetcppAsrStartupRequestSettings, exe: Path, vad: bool
 ) -> list[str]:
     command = [str(exe), "transcribe", "--model", str(args.model), "--input", str(args.input)]
     command += ["--threads", str(settings.threads)]
@@ -65,7 +65,7 @@ def _command(
 
 def main() -> int:
     """parakeet reads its device from the environment and cannot list devices itself."""
-    settings = cfg.PARAKEETCPP_ASR
+    settings = speech_cfg.PARAKEETCPP_ASR
     parser = _parser(settings)
     args = parser.parse_args()
     _validate(parser, args)

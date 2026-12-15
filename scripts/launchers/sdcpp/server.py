@@ -5,9 +5,10 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
-from scripts.config.launcher_config import ConsoleTerminalLaunchMode
 from scripts.launchers.launch_util import (
     build_cli_args,
     launch_process,
@@ -20,7 +21,7 @@ from scripts.launchers.runtime import shared_gpu
 
 
 def build_dir(build: str | None = None) -> Path:
-    return cfg.SDCPP_BUILDS[cfg.SDCPP_SERVICE.build if build is None else build]
+    return base_cfg.SDCPP_BUILDS[base_cfg.SDCPP_SERVICE.build if build is None else build]
 
 
 def _server_env(build: str, directory: Path) -> dict[str, str]:
@@ -34,25 +35,25 @@ def _server_env(build: str, directory: Path) -> dict[str, str]:
 def launch(
     port: int | None = None,
     extra_args: list[str] | None = None,
-    mode: ConsoleTerminalLaunchMode | None = None,
+    mode: base_cfg.ConsoleTerminalLaunchMode | None = None,
     load_model_on_start: bool = True,
     log_file: str | None = None,
 ):
     parser = argparse.ArgumentParser(add_help=False)
-    parser.add_argument("--build", choices=tuple(cfg.SDCPP_BUILDS), default=cfg.SDCPP_SERVICE.build)
-    parser.add_argument("--model-profile", choices=tuple(cfg.SDCPP_MODELS), default=cfg.SDCPP_SERVICE.model)
-    parser.add_argument("--usage-profile", choices=cfg.USAGE_PROFILES, default="standalone")
+    parser.add_argument("--build", choices=tuple(base_cfg.SDCPP_BUILDS), default=base_cfg.SDCPP_SERVICE.build)
+    parser.add_argument("--model-profile", choices=tuple(base_cfg.SDCPP_MODELS), default=base_cfg.SDCPP_SERVICE.model)
+    parser.add_argument("--usage-profile", choices=profile_cfg.USAGE_PROFILES, default="standalone")
     selection, native_args = parser.parse_known_args(extra_args or [])
-    cfg.SDCPP_SERVICE.model = selection.model_profile
+    base_cfg.SDCPP_SERVICE.model = selection.model_profile
     directory = build_dir(selection.build)
     server_exe = str(directory / project_cfg.exe_name("sd-server"))
     if selection.usage_profile == "shared":
         native_args = [*shared_gpu.image_args(Path(server_exe)), *native_args]
-    port = port if port is not None else cfg.SDCPP_SERVICE.port
+    port = port if port is not None else base_cfg.SDCPP_SERVICE.port
 
-    server_opts = {**cfg.SDCPP_SERVER_ARGS, "listen-ip": cfg.SDCPP_SERVICE.listen_ip, "listen-port": port}
+    server_opts = {**base_cfg.SDCPP_SERVER_ARGS, "listen-ip": base_cfg.SDCPP_SERVICE.listen_ip, "listen-port": port}
     if load_model_on_start:
-        server_opts["m"] = cfg.SDCPP_MODELS[selection.model_profile]
+        server_opts["m"] = base_cfg.SDCPP_MODELS[selection.model_profile]
     else:
         server_opts.pop("m", None)
     args = build_cli_args(server_opts)
@@ -87,16 +88,16 @@ def _image_ext(data: bytes) -> str:
 def save_generated_images(response: dict[str, object], request: dict[str, object]) -> None:
     """Proxy on_response hook.
 
-    - write returned images to cfg.SDCPP_OUT_DIR (optional setting, blank disables) - bytes are saved as-is, so the
-    extension follows the format the server actually returned.
+    - write returned images to speech_cfg.SDCPP_OUTPUT_DIR when SDCPP_SAVE_OUTPUTS is set. Bytes are saved as-is, so
+    the extension follows the format the server actually returned.
     """
-    if not cfg.SDCPP_SAVE_OUTPUTS or request.get("_skip_save"):
+    if not speech_cfg.SDCPP_SAVE_OUTPUTS or request.get("_skip_save"):
         return
     data = response.get("data")
     if not isinstance(data, list):
         return
 
-    out_dir = Path(cfg.SDCPP_OUTPUT_DIR)
+    out_dir = Path(speech_cfg.SDCPP_OUTPUT_DIR)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
     for i, item in enumerate(data):
@@ -115,18 +116,18 @@ def run_saving_proxy(extra_args: list[str] | None = None) -> None:
     - the raw server moves to the internal port: the proxy re-serves the public port untouched, writing each
     generated image to SDCPP_OUT_DIR, because the raw binary has no output option of its own to hook.
     """
-    port = cfg.SDCPP_SERVICE.port
-    internal_port = cfg.SDCPP_SERVICE.internal_port
+    port = base_cfg.SDCPP_SERVICE.port
+    internal_port = base_cfg.SDCPP_SERVICE.internal_port
     prepare_service_port(port, "SdCpp Server")
-    launch(port=internal_port, extra_args=extra_args, mode=ConsoleTerminalLaunchMode.MERGE)
+    launch(port=internal_port, extra_args=extra_args, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
 
     run_json_proxy(
-        cfg.SDCPP_SERVICE, f"http://127.0.0.1:{internal_port}", tag="sdcpp", on_response=save_generated_images
+        base_cfg.SDCPP_SERVICE, f"http://127.0.0.1:{internal_port}", tag="sdcpp", on_response=save_generated_images
     )
 
 
 def main() -> None:
-    if cfg.SDCPP_SAVE_OUTPUTS:
+    if speech_cfg.SDCPP_SAVE_OUTPUTS:
         run_saving_proxy(extra_args=sys.argv[1:])
         return
 

@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 from threading import Thread
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.launch_util import port_listening, prepare_service_port, print_settings, trigger_preload
 from scripts.launchers.proxy_restart import OwnedBackendLifecycle, ProxyRestartController, reload_proxy_configuration
 from scripts.launchers.proxy_util import run_json_proxy
@@ -26,16 +27,16 @@ def _transform(payload: dict[str, object]) -> dict[str, object]:
     payload.pop("_skip_save", None)
 
     model = payload.get("model")
-    if not model or str(model) not in cfg.SDCPP_PROXY_ACCEPTED_MODELS:
-        payload["model"] = str(cfg.SDCPP_SERVICE.model)
+    if not model or str(model) not in speech_cfg.SDCPP_PROXY_ACCEPTED_MODELS:
+        payload["model"] = str(base_cfg.SDCPP_SERVICE.model)
 
     prompt = payload.get("prompt")
     if prompt is not None and not isinstance(prompt, str):
         raise ValueError("prompt must be a string")
-    payload["prompt"] = cfg.SDCPP_PROXY_PROMPT.build(prompt)
+    payload["prompt"] = speech_cfg.SDCPP_PROXY_PROMPT.build(prompt)
     print(f"[sdcpp-proxy] wrapped prompt: {payload['prompt'][:100]}...")
 
-    for key, value in cfg.SDCPP_REQUEST_DEFAULTS.items():
+    for key, value in speech_cfg.SDCPP_REQUEST_DEFAULTS.items():
         if key not in payload or payload[key] is None:
             payload[key] = value
 
@@ -56,10 +57,10 @@ def _transform(payload: dict[str, object]) -> dict[str, object]:
 def _trigger_sdcpp_preload(*, force: bool = False) -> None:
     """warmup image, don't write it to SDCPP_OUT_DIR."""
     trigger_preload(
-        enabled=True if force else cfg.SDCPP_SERVICE.warmup,
+        enabled=True if force else base_cfg.SDCPP_SERVICE.warmup,
         tag="sdcpp",
-        ready_url=ready_url("sdcpp", cfg.SDCPP_SERVICE.internal_port),
-        url=f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}/v1/images/generations",
+        ready_url=ready_url("sdcpp", base_cfg.SDCPP_SERVICE.internal_port),
+        url=f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}/v1/images/generations",
         payload={
             "prompt": " ",
             "width": 256,
@@ -73,13 +74,13 @@ def _trigger_sdcpp_preload(*, force: bool = False) -> None:
 
 def load_model() -> None:
     """Load the configured image model with the same one-step warmup the proxy uses at startup."""
-    if not port_listening(cfg.SDCPP_SERVICE.port):
+    if not port_listening(base_cfg.SDCPP_SERVICE.port):
         raise RuntimeError("sd.cpp proxy is not listening; start it first")
     _trigger_sdcpp_preload(force=True)
 
 
 def _open_test_page() -> None:
-    url = f"http://127.0.0.1:{cfg.SDCPP_SERVICE.port}/"
+    url = f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}/"
     try:
         wait_ready(lambda: http_ready(url, strict=True), 120, label="sdcpp test page", interval=1)
     except TimeoutError:
@@ -89,27 +90,30 @@ def _open_test_page() -> None:
 
 
 def launch_proxy(extra_args: list[str] | None = None, open_test: bool = False) -> None:
-    port = cfg.SDCPP_SERVICE.port
-    internal_port = cfg.SDCPP_SERVICE.internal_port
+    port = base_cfg.SDCPP_SERVICE.port
+    internal_port = base_cfg.SDCPP_SERVICE.internal_port
     prepare_service_port(port, "SdCpp Proxy")
-    print_settings("sdcpp-proxy", "request defaults", cfg.SDCPP_REQUEST_DEFAULTS)
-    print_settings("sdcpp-proxy", "prompt", cfg.SDCPP_PROXY_PROMPT)
+    print_settings("sdcpp-proxy", "request defaults", speech_cfg.SDCPP_REQUEST_DEFAULTS)
+    print_settings("sdcpp-proxy", "prompt", speech_cfg.SDCPP_PROXY_PROMPT)
     forwarded = list(sys.argv[1:] if extra_args is None else extra_args)
-    process = sdcpp.launch(port=internal_port, extra_args=forwarded, mode=cfg.ConsoleTerminalLaunchMode.MERGE)
+    process = sdcpp.launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
 
     _trigger_sdcpp_preload()
 
     upstream = f"http://127.0.0.1:{internal_port}"
-    service = cfg.SDCPP_SERVICE
+    service = base_cfg.SDCPP_SERVICE
     lifecycle = OwnedBackendLifecycle(
         process,
-        lambda: sdcpp.launch(port=internal_port, extra_args=forwarded, mode=cfg.ConsoleTerminalLaunchMode.MERGE),
+        lambda: sdcpp.launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE),
         ready_url("sdcpp", internal_port),
         lambda: None,
     )
     controller = ProxyRestartController(
         {"backend": lifecycle.restart, "proxy": lambda: reload_proxy_configuration(service, "SDCPP_SERVICE")},
-        {"backend": [Path(cfg.__file__)], "proxy": [Path(cfg.__file__)]},
+        {
+            "backend": [Path(base_cfg.__file__), Path(speech_cfg.__file__)],
+            "proxy": [Path(base_cfg.__file__), Path(speech_cfg.__file__)],
+        },
     )
     if open_test:
         Thread(target=_open_test_page, daemon=True).start()

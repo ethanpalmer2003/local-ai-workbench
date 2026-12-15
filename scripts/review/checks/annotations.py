@@ -40,7 +40,7 @@ from scripts.shared.tables import render_table
 WARN_SCORE = 14
 MAX_SCORE = 16
 MAX_DEPTH = 3
-CONFIG_MODULES = frozenset({"cfg", "project_cfg", "project_config", "launcher_config"})
+CONFIG_MODULES = frozenset({"cfg", "project_cfg", "project_config", "base_cfg", "profile_cfg", "speech_cfg"})
 IMMUTABLE_CALLS = frozenset({"frozenset"})
 MUTABLE_CALLS = frozenset({"list", "dict", "set", "defaultdict", "OrderedDict"})
 
@@ -211,7 +211,7 @@ def future_imports(paths: list[Path] | None = None) -> list[Path]:
 
 
 def _config_read(node: ast.expr) -> str | None:
-    """A bare `cfg.VALUE` is frozen at import. `cfg.Kind.MEMBER` names a class constant and is fine."""
+    """A bare config read such as `base_cfg.VALUE` is frozen at import. A class member is fine."""
     depth = 0
     root = node
     while isinstance(root, ast.Attribute):

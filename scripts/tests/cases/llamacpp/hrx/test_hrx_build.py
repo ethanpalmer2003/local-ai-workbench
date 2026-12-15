@@ -117,7 +117,7 @@ class HrxBuildTests(unittest.TestCase):
                 build_hrx.verify_prebuilt_discovery(paths, candidate)
 
     def test_the_hrx_launcher_env_names_the_platform_libhsa(self):
-        env = build_hrx.cfg.LLAMACPP_BUILDS["hrx"].env
+        env = build_hrx.base_cfg.LLAMACPP_BUILDS["hrx"].env
         libhsa_path = env["IREE_HAL_AMDGPU_LIBHSA_PATH"] or ""
         self.assertTrue(libhsa_path.endswith(build_hrx.project_cfg.LIBHSA_NAME))
         if not build_hrx.project_cfg.IS_WINDOWS:
@@ -140,7 +140,7 @@ class HrxBuildTests(unittest.TestCase):
             (paths.temp / "bin/runtime.dll").write_bytes(b"new")
             checks = {"hashes": {"runtime.dll": hashlib.sha256(b"new").hexdigest()}}
             with (
-                patch.dict(build_hrx.cfg.LLAMACPP_BUILDS, {"hrx": SimpleNamespace(bin_dir=runtime)}),
+                patch.dict(build_hrx.base_cfg.LLAMACPP_BUILDS, {"hrx": SimpleNamespace(bin_dir=runtime)}),
                 patch.object(build_hrx.prepare_hrx, "CHECKPOINT_POINTER", root / "latest.json"),
                 patch.object(build_hrx.processes, "llama_server_running", return_value=False),
                 patch.object(hrx_update_validation, "verify_candidate_evidence", return_value=checks),

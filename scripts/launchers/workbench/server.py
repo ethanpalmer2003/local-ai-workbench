@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.proxy_util import ExclusiveThreadingHTTPServer, send_bytes, send_json_error
@@ -482,8 +482,8 @@ def _asset_path(request_path: str) -> Path | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default=cfg.WORKBENCH.host)
-    parser.add_argument("--port", type=int, default=cfg.WORKBENCH.port)
+    parser.add_argument("--host", default=base_cfg.WORKBENCH.host)
+    parser.add_argument("--port", type=int, default=base_cfg.WORKBENCH.port)
     parser.add_argument("--no-browser", action="store_true", help="serve without opening the page")
     args = parser.parse_args(argv)
     try:

@@ -4,7 +4,7 @@ import re
 
 import regex
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_speech as speech_cfg
 
 
 def strip_emoji(text: str) -> str:
@@ -50,7 +50,7 @@ def clean_text(text: str, *, language: str | None = None) -> str:
     """One generic owner: emoji, configured replacements/strips, then whitespace."""
     text = strip_emoji(text)
     text = filter_scripts(text, language)
-    settings = cfg.SHARED_TTS_TEXT_CLEANUP
+    settings = speech_cfg.SHARED_TTS_TEXT_CLEANUP
     for pattern, replacement in settings.replace_patterns.items():
         text = re.sub(pattern, replacement, text)
     for item in settings.strip_characters:

@@ -7,7 +7,7 @@ It does not silently start a second ASR/TTS server or rebuild AudioCpp.
 
 ## Settings and model
 
-`launcher_config.AUDIOCPP_VAD` owns threshold **0.5**, silence **700 ms**, pre-roll
+`launcher_speech.AUDIOCPP_VAD` owns threshold **0.5**, silence **700 ms**, pre-roll
 **300 ms**, server port **8894**, 16 kHz mono PCM16/512-sample frames and a
 30-second turn limit. Native Silero's default negative-threshold hysteresis applies.
 Streaming thresholds/silence are **session options**, not request options in this

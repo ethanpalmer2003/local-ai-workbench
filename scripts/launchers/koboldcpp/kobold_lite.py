@@ -15,7 +15,8 @@ from urllib.parse import urlsplit
 
 import requests
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_profiles as profile_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr import selector as transcription
 from scripts.launchers.asr.shared import http_api, practice_models
 from scripts.launchers.asr.shared.streaming import live
@@ -41,19 +42,21 @@ def audio_delivery_plan():
         """AudioCpp """
         """path."""
     )
-    external = cfg.KOBOLDCPP_SERVICE.transcription_engine in cfg.AUDIOCPP_ASR_ENGINES or speech.selected()
+    external = (
+        speech_cfg.KOBOLDCPP_SERVICE.transcription_engine in profile_cfg.AUDIOCPP_ASR_ENGINES or speech.selected()
+    )
     plan = practice_models.delivery_plan()
     return plan if external else {**plan, "mode": "whole", "supported": ["whole"]}
 
 
-def speech_server(engine: cfg.AsrStartupEngine | None) -> str | None:
+def speech_server(engine: profile_cfg.AsrStartupEngine | None) -> str | None:
     """Where a recognizer's speech requests go. None keeps them on the upstream server."""
-    if engine in cfg.AUDIOCPP_ASR_ENGINES:
+    if engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
         from scripts.launchers.audiocpp import asr
 
         return asr.url()
     if speech.selected():
-        return f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.internal_port}"
+        return f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
     return None
 
 
@@ -104,11 +107,11 @@ def _patch_local(html: str) -> tuple[str, str]:
     plan = audio_delivery_plan()
     settings = json.dumps(
         {
-            **audiocpp_catalog.streaming_defaults(cfg.AUDIOCPP_SERVICE),
+            **audiocpp_catalog.streaming_defaults(speech_cfg.AUDIOCPP_SERVICE),
             "streaming_enabled": plan["mode"] == "streaming",
-            "audioProxyPort": cfg.AUDIOCPP_SERVICE.port,
+            "audioProxyPort": speech_cfg.AUDIOCPP_SERVICE.port,
             "tone_tags_supported": not speech.selected()
-            and cfg.AUDIOCPP_SERVICE.model in cfg.BREEZE_MODELS
+            and speech_cfg.AUDIOCPP_SERVICE.model in speech_cfg.BREEZE_MODELS
             and tts_text_processing.BREEZE_TONES.tags_enabled,
         }
     )
@@ -270,8 +273,10 @@ def preview_html(original: str, variant: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--speech-engine", choices=[engine.value for engine in cfg.KoboldcppSpeechStartupEngine])
-    parser.add_argument("--transcription-engine", choices=[engine.value for engine in cfg.AsrStartupEngine])
+    parser.add_argument(
+        "--speech-engine", choices=[engine.value for engine in profile_cfg.KoboldcppSpeechStartupEngine]
+    )
+    parser.add_argument("--transcription-engine", choices=[engine.value for engine in profile_cfg.AsrStartupEngine])
     parser.add_argument("--export-diff", type=Path, help="export a standalone Lite patch against the installed UI")
     parser.add_argument(
         "--export-html", type=Path, help="export a self-contained UI preview with its streaming controls open"
@@ -284,10 +289,10 @@ def main() -> None:
     parser.add_argument("--external-model", help="model name the page should request from that endpoint")
     args = parser.parse_args()
     if args.speech_engine:
-        cfg.KOBOLDCPP_SERVICE.speech_engine = cfg.KoboldcppSpeechStartupEngine(args.speech_engine)
+        speech_cfg.KOBOLDCPP_SERVICE.speech_engine = profile_cfg.KoboldcppSpeechStartupEngine(args.speech_engine)
     if args.transcription_engine:
-        cfg.KOBOLDCPP_SERVICE.transcription_engine = cfg.AsrStartupEngine(args.transcription_engine)
-    upstream = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
+        speech_cfg.KOBOLDCPP_SERVICE.transcription_engine = profile_cfg.AsrStartupEngine(args.transcription_engine)
+    upstream = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
     if args.export_diff or args.export_html:
         if args.source_file:
             original = args.source_file.read_text(encoding="utf-8")
@@ -324,8 +329,8 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
     sessions: ClassVar[Any] = None
 
     @property
-    def engine(self) -> cfg.AsrStartupEngine | None:
-        return cfg.KOBOLDCPP_SERVICE.transcription_engine
+    def engine(self) -> profile_cfg.AsrStartupEngine | None:
+        return speech_cfg.KOBOLDCPP_SERVICE.transcription_engine
 
     def _forward(self, method: str) -> None:
         path = urlsplit(self.path).path
@@ -402,7 +407,7 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
         if method == "POST" and self.external is not None and path in external_bridge.GENERATE_PATHS:
             external_bridge.respond(self, self.external[0], path, body)
             return
-        target = f"http://127.0.0.1:{cfg.AUDIOCPP_SERVICE.port}" if path == "/v1/audio/speech" else self.upstream
+        target = f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.port}" if path == "/v1/audio/speech" else self.upstream
         if self.external is not None and path.startswith("/v1/") and path != "/v1/audio/speech":
             target = self.external[0].removesuffix("/v1")
         engine = self.engine
@@ -439,8 +444,8 @@ def run_proxy(
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     external: tuple[str, str] | None = None,
 ) -> None:
-    upstream = f"http://127.0.0.1:{cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
-    sessions = live.Sessions(cfg.KOBOLDCPP_SERVICE.transcription_engine)
+    upstream = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
+    sessions = live.Sessions(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine)
     handler = type(
         "Handler",
         (_KoboldLiteHandler,),
@@ -456,8 +461,8 @@ def run_proxy(
     try:
         serve_proxy(
             handler,
-            cfg.KOBOLDCPP_SERVICE.streaming_ui_host,
-            cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+            speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_host,
+            speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
             upstream,
             "kobold-lite",
             on_server,

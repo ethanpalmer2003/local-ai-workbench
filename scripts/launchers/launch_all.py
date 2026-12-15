@@ -8,7 +8,8 @@ from collections.abc import Callable
 from subprocess import Popen
 from typing import Any
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.audiocpp import audiocpp
 from scripts.launchers.launch_util import launch_module
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
@@ -28,27 +29,27 @@ def service_launches(*, include_disabled: bool = False) -> dict[str, tuple[str, 
     """
     services: dict[str, tuple[str, Callable[[], Any]]] = {}
 
-    if cfg.LLAMACPP_SERVICE.mode == cfg.ServiceMode.PROXY:
+    if base_cfg.LLAMACPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
         services["llamacpp"] = ("LlamaCpp Proxy", lambda: launch_module(llamacpp_proxy.MODULE, llamacpp_proxy.TITLE))
     else:
         services["llamacpp"] = ("llama.cpp", llamacpp.launch)
 
-    if cfg.AUDIOCPP_SERVICE.enabled or include_disabled:
-        if cfg.AUDIOCPP_SERVICE.mode == cfg.ServiceMode.SERVER:
+    if speech_cfg.AUDIOCPP_SERVICE.enabled or include_disabled:
+        if speech_cfg.AUDIOCPP_SERVICE.mode == base_cfg.ServiceMode.SERVER:
             services["audiocpp"] = ("audio.cpp", audiocpp.launch)
-        elif cfg.AUDIOCPP_SERVICE.mode == cfg.ServiceMode.PROXY:
+        elif speech_cfg.AUDIOCPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
             services["audiocpp"] = (
                 "AudioCpp Proxy",
                 lambda: launch_module("scripts.launchers.audiocpp.audiocpp_proxy", "AudioCpp Proxy"),
             )
 
-    if cfg.SDCPP_SERVICE.enabled or include_disabled:
-        if cfg.SDCPP_SERVICE.mode == cfg.ServiceMode.SERVER:
+    if base_cfg.SDCPP_SERVICE.enabled or include_disabled:
+        if base_cfg.SDCPP_SERVICE.mode == base_cfg.ServiceMode.SERVER:
             services["sdcpp"] = (
                 "SdCpp Server",
                 lambda: launch_module("scripts.launchers.sdcpp.server", "SdCpp Server"),
             )
-        elif cfg.SDCPP_SERVICE.mode == cfg.ServiceMode.PROXY:
+        elif base_cfg.SDCPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
             services["sdcpp"] = ("SdCpp Proxy", lambda: launch_module("scripts.launchers.sdcpp.proxy", "SdCpp Proxy"))
 
     return services

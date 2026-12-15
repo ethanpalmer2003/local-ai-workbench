@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict, cast
 
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
@@ -43,17 +44,19 @@ class ServiceEndpoint:
 
 
 SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
-    "llamacpp": ServiceEndpoint("llama.cpp", "chat/coding", cfg.LLAMACPP_SERVICE.port, "llamacpp"),
+    "llamacpp": ServiceEndpoint("llama.cpp", "chat/coding", base_cfg.LLAMACPP_SERVICE.port, "llamacpp"),
     "audiocpp": ServiceEndpoint(
-        "AudioCpp", "speech", cfg.AUDIOCPP_SERVICE.port, "audiocpp", cfg.AUDIOCPP_SERVICE.internal_port
+        "AudioCpp", "speech", speech_cfg.AUDIOCPP_SERVICE.port, "audiocpp", speech_cfg.AUDIOCPP_SERVICE.internal_port
     ),
-    "sdcpp": ServiceEndpoint("sd.cpp", "images", cfg.SDCPP_SERVICE.port, "sdcpp", cfg.SDCPP_SERVICE.internal_port),
+    "sdcpp": ServiceEndpoint(
+        "sd.cpp", "images", base_cfg.SDCPP_SERVICE.port, "sdcpp", base_cfg.SDCPP_SERVICE.internal_port
+    ),
     "koboldcpp": ServiceEndpoint(
         "KoboldCpp",
         "chat/speech",
-        cast(int, cfg.KOBOLDCPP_KCPPS_ARGS["port"]),
+        cast(int, speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]),
         "koboldcpp",
-        cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+        speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
     ),
     "strata": ServiceEndpoint("Strata", "coding", coding_clients.STRATA_SERVICE.port, "strata"),
 }
@@ -453,8 +456,8 @@ def _status() -> dict[str, object]:
         services = services_future.result()
     return {
         "workbench": {
-            "host": cfg.WORKBENCH.host,
-            "port": cfg.WORKBENCH.port,
+            "host": base_cfg.WORKBENCH.host,
+            "port": base_cfg.WORKBENCH.port,
             "platform": platform.platform(),
             "pid": os.getpid(),
         },

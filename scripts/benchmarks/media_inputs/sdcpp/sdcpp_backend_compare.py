@@ -23,7 +23,8 @@ from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLife
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run
 from scripts.benchmarks.shared.vram import BenchmarkVram
-from scripts.config import launcher_config as cfg
+from scripts.config import launcher_base as base_cfg
+from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime.resources import summarize_resources, watch_resources
@@ -83,7 +84,7 @@ def _run_samples(
 
 
 def request_body(prompt: str = PROMPT) -> dict[str, Any]:
-    defaults = cfg.SDCPP_REQUEST_DEFAULTS
+    defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
     native = {
         "negative_prompt": defaults["negative_prompt"],
         "clip_skip": defaults["clip_skip"],
@@ -113,7 +114,7 @@ def image_request(body: dict[str, Any], path, timeout: float) -> dict[str, Any]:
     with Image.open(io.BytesIO(image)) as picture:
         picture.load()
         dimensions = picture.size
-        if dimensions != (cfg.SDCPP_REQUEST_DEFAULTS["width"], cfg.SDCPP_REQUEST_DEFAULTS["height"]):
+        if dimensions != (speech_cfg.SDCPP_REQUEST_DEFAULTS["width"], speech_cfg.SDCPP_REQUEST_DEFAULTS["height"]):
             raise ValueError(f"Unexpected image size: {dimensions}")
     path.write_bytes(image)
     return {
@@ -129,7 +130,7 @@ def _launch_context(build: str, extra_args: tuple[str, ...]) -> tuple[Path, list
     directory = sdcpp.build_dir(build)
     command = [
         str(directory / project_cfg.exe_name("sd-server")),
-        *launch_util.build_cli_args(cfg.SDCPP_SERVER_ARGS),
+        *launch_util.build_cli_args(base_cfg.SDCPP_SERVER_ARGS),
         "--listen-ip",
         "127.0.0.1",
         "--listen-port",
