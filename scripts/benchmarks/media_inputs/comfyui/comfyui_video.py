@@ -1,4 +1,4 @@
-"""Compare ComfyUI launcher presets and local LTX 2.5 models with the saved I2V workflow.
+"""Measure ComfyUI launcher settings and the local LTX 2.5 model with the saved I2V workflow.
 
 one wrapper carries the launch settings. Its `set "NAME=value"` lines decide the flags
 """
@@ -23,7 +23,7 @@ import aiohttp
 import requests
 from tqdm import tqdm
 
-from scripts.benchmarks.media_inputs.comfyui.video_records import LaunchPlan, SelectedSources
+from scripts.benchmarks.media_inputs.comfyui.video_records import LaunchPlan
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, workflow_timing
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import report_run, write_results
@@ -45,10 +45,15 @@ class ModelGroup(NamedTuple):
     files: tuple[str, ...]
 
 
-MODELS = (model_cfg.path("comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL").name,)
-ENCODERS = (model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M").name,)
-PRESETS = ("user",)
+MODEL = model_cfg.path("comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL").name
+ENCODER = model_cfg.path("comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M").name
 LAUNCH_CASES = ("baseline", "smart-on", "autotune-off", "triton-on", "dynamic-off", "pinned-on")
+VALIDATION_CASES = ("all-on-1111", "smart-memory-off-0111", "all-off-0000")
+TILE_STUDIES = {"tiles": "all", "tiles-spatial": "spatial", "tiles-temporal": "temporal"}
+STUDIES = ("default", "validation", *TILE_STUDIES, *LAUNCH_CASES)
+DEFAULT_WORKFLOW = project_cfg.FRAMEWORKS_DIR / "comfyui/rocm/user/default/workflows/video_ltx2_5_i2v_default.json"
+BENCHMARK_PORT = 8190
+CLIP_TIMEOUT_SECONDS = 900
 
 
 def tile_cases(group: str) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
@@ -95,11 +100,11 @@ def tile_cases(group: str) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
     return tuple(cases)
 
 
-WRAPPERS = {"user": "launch_comfyui.bat"}
+WRAPPER = project_cfg.BAT_DIR / "browser/comfyui/launch_comfyui.bat"
 
 
-def launch_options(preset: str) -> tuple[list[str], dict[str, str]]:
-    wrapper = project_cfg.BAT_DIR / "browser/comfyui" / WRAPPERS.get(preset, "launch_comfyui.bat")
+def launch_options() -> tuple[list[str], dict[str, str]]:
+    wrapper = WRAPPER
     settings = dict(re.findall(r'(?m)^[ \t]*set "([A-Z_0-9]+)=([^"\r\n]*)"', wrapper.read_text(encoding="utf-8")))
     flags = ["--disable-partner-nodes", "--disable-pinned-memory", "--enable-manager", "--enable-manager-legacy-ui"]
     for setting, on, off in (
@@ -142,7 +147,7 @@ def launch_options(preset: str) -> tuple[list[str], dict[str, str]]:
 
 
 def validation_options(case: str) -> tuple[list[str], dict[str, str]]:
-    flags, env = launch_options("user")
+    flags, env = launch_options()
     controlled = {
         "--disable-triton-backend",
         "--enable-triton-backend",
@@ -367,8 +372,8 @@ def _require_model_files(model_root: Path, groups: Iterable[ModelGroup]) -> None
                 raise FileNotFoundError(model_root / folder / filename)
 
 
-def _stage_source(name: str, saved: dict[str, Any], comfy: Path, paths: RunPaths) -> None:
-    (paths.artifacts / f"source-{name}.json").write_text(json.dumps(saved, indent=2), encoding="utf-8")
+def _stage_source(saved: dict[str, Any], comfy: Path, paths: RunPaths) -> None:
+    (paths.artifacts / "source-selected.json").write_text(json.dumps(saved, indent=2), encoding="utf-8")
     for node in saved["nodes"]:
         if node["type"] == "LoadImage" and node.get("mode", 0) == 0:
             image_name = node["widgets_values_named"]["image"]
@@ -382,28 +387,34 @@ def _stage_source(name: str, saved: dict[str, Any], comfy: Path, paths: RunPaths
             shutil.copy2(source_image, target_image)
 
 
-def _select_sources(args: argparse.Namespace, comfy: Path, model_root: Path, paths: RunPaths) -> SelectedSources:
-    models = MODELS if args.model == "all" else (MODELS[int(args.model) - 1],)
-    encoders = ENCODERS if args.encoder == "all" else (ENCODERS[int(args.encoder) - 1],)
-    presets = PRESETS if args.preset == "all" else (args.preset,)
-    if args.validate_findings:
-        presets = ("all-on-1111", "smart-memory-off-0111", "all-off-0000")
-    sources = {"selected": args.workflow}
-    saved_workflows = {name: json.loads(source.read_text(encoding="utf-8")) for name, source in sources.items()}
-    selected_vae = LTXWorkflowOverrides(video_vae=VideoVAE(args.video_vae)).video_vae_filename
-    for name, saved in saved_workflows.items():
-        vaes = _workflow_vaes(saved, selected_vae)
-        _require_model_files(
-            model_root, (ModelGroup("unet", models), ModelGroup("clip", encoders), ModelGroup("vae", vaes))
-        )
-        _stage_source(name, saved, comfy, paths)
-    return SelectedSources(models, encoders, presets, sources, saved_workflows)
+def _vae_settings(mode: str) -> tuple[VideoVAE, VAEDecode]:
+    """Saved graph defaults, diffusion video VAE with tiled decode, or saved VAE with untiled decode."""
+    if mode == "diffusion":
+        return VideoVAE.DIFFUSION, VAEDecode.TILED
+    if mode == "untiled":
+        return VideoVAE.SAVED, VAEDecode.UNTILED
+    return VideoVAE.SAVED, VAEDecode.SAVED
+
+
+def _select_sources(args: argparse.Namespace, comfy: Path, model_root: Path, paths: RunPaths) -> dict[str, Any]:
+    selected_vae = LTXWorkflowOverrides(video_vae=_vae_settings(args.vae)[0]).video_vae_filename
+    saved = json.loads(args.workflow.read_text(encoding="utf-8"))
+    vaes = _workflow_vaes(saved, selected_vae)
+    _require_model_files(
+        model_root, (ModelGroup("unet", (MODEL,)), ModelGroup("clip", (ENCODER,)), ModelGroup("vae", vaes))
+    )
+    _stage_source(saved, comfy, paths)
+    return saved
 
 
 def _workload_cases(args: argparse.Namespace, paths: RunPaths) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
+    tile_group = TILE_STUDIES.get(args.study)
+    spatial_tile, spatial_overlap = args.spatial_tile or (None, None)
+    temporal_tile, temporal_overlap = args.temporal_tile or (None, None)
+    video_vae, vae_decode = _vae_settings(args.vae)
     cases = (
-        tile_cases(args.tile_sweep)
-        if args.tile_sweep
+        tile_cases(tile_group)
+        if tile_group
         else (
             (
                 "saved",
@@ -411,18 +422,17 @@ def _workload_cases(args: argparse.Namespace, paths: RunPaths) -> tuple[tuple[st
                     seconds=args.seconds,
                     fps=args.fps,
                     resolution=args.resolution,
-                    mode=args.mode,
-                    spatial_tile=args.spatial_tile,
-                    spatial_overlap=args.spatial_overlap,
-                    temporal_tile=args.temporal_tile,
-                    temporal_overlap=args.temporal_overlap,
-                    video_vae=VideoVAE(args.video_vae),
-                    vae_decode=VAEDecode(args.vae_decode),
+                    spatial_tile=spatial_tile,
+                    spatial_overlap=spatial_overlap,
+                    temporal_tile=temporal_tile,
+                    temporal_overlap=temporal_overlap,
+                    video_vae=video_vae,
+                    vae_decode=vae_decode,
                 ),
             ),
         )
     )
-    if args.tile_sweep:
+    if tile_group:
         matrix = [{"name": name, "settings": asdict(settings)} for name, settings in cases]
         (paths.artifacts / "tile-matrix.json").write_text(json.dumps(matrix, indent=2), encoding="utf-8")
         print(
@@ -431,9 +441,10 @@ def _workload_cases(args: argparse.Namespace, paths: RunPaths) -> tuple[tuple[st
     return cases
 
 
-def _configuration_label(args: argparse.Namespace, preset: str, model: str, encoder: str, case_name: str) -> str:
-    label = f"{preset}-m{MODELS.index(model) + 1}-e{ENCODERS.index(encoder) + 1}"
-    if args.tile_sweep:
+def _configuration_label(args: argparse.Namespace, arm: str, case_name: str) -> str:
+    prefix = arm if args.study == "validation" else "user"
+    label = f"{prefix}-m1-e1"
+    if args.study in TILE_STUDIES:
         label += f"-{case_name}"
     return label
 
@@ -459,45 +470,44 @@ def _server_command(args: argparse.Namespace, python: Path, paths: RunPaths, fla
 
 def _launch_plan(
     args: argparse.Namespace,
-    preset: str,
+    arm: str,
     label: str,
-    model: str,
-    encoder: str,
     case_name: str,
     python: Path,
     paths: RunPaths,
     case_settings: LTXWorkflowOverrides,
     saved: dict[str, Any],
-    source: dict[str, Any],
 ) -> LaunchPlan:
-    if args.launch_case:
-        flags, overrides = isolated_launch_options(args.launch_case)
-    elif args.tile_sweep:
+    if args.study in LAUNCH_CASES:
+        flags, overrides = isolated_launch_options(args.study)
+    elif args.study in TILE_STUDIES:
         flags, overrides = validation_options("smart-memory-off-0111")
+    elif args.study == "validation":
+        flags, overrides = validation_options(arm)
     else:
-        flags, overrides = validation_options(preset) if args.validate_findings else launch_options(preset)
+        flags, overrides = launch_options()
     command = _server_command(args, python, paths, flags)
     settings = replace(
         case_settings,
-        model=model,
-        encoder=encoder,
+        model=MODEL,
+        encoder=ENCODER,
         prefix=label,
         dynamic_vram=False if "--disable-dynamic-vram" in flags else True if "--enable-dynamic-vram" in flags else None,
     )
     graph = workflow(saved, settings)
     (paths.artifacts / f"{label}-prompt.json").write_text(json.dumps(graph, indent=2), encoding="utf-8")
     metadata = {
-        "preset": preset,
-        "launch_case": args.launch_case,
-        "model": model,
-        "encoder": encoder,
+        "study": args.study,
+        "launch_arm": arm,
+        "model": MODEL,
+        "encoder": ENCODER,
         "command": command,
         "environment": overrides,
         "vae_decode": settings.vae_decode,
-        "tile_case": case_name if args.tile_sweep else None,
+        "tile_case": case_name if args.study in TILE_STUDIES else None,
         "workflow_overrides": asdict(settings),
         "effective_settings": settings.effective_settings(graph, saved["extra"]["benchmark_controls"]),
-        "workflow": str(source),
+        "workflow": str(args.workflow),
     }
     (paths.artifacts / f"{label}-launch.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     return LaunchPlan(command, graph, metadata, overrides)
@@ -567,7 +577,7 @@ async def _generate_clips(
         try:
             with monitor:
                 with workflow_timing() as timing:
-                    result = await generate(session, base, graph, paths, clip_label, args.timeout, monitor)
+                    result = await generate(session, base, graph, paths, clip_label, CLIP_TIMEOUT_SECONDS, monitor)
                 result.update(timing)
                 if repeat == 0:
                     result["model_load_and_first_workflow_seconds"] = timing["workflow_seconds"]
@@ -595,22 +605,15 @@ async def _run_configuration(
     comfy: Path,
     python: Path,
     base: str,
-    saved_workflows: dict[str, Any],
-    sources: dict[str, Any],
-    preset: str,
-    model: str,
-    encoder: str,
+    saved: dict[str, Any],
+    arm: str,
     case_name: str,
     case_settings: LTXWorkflowOverrides,
 ) -> None:
     import aiohttp
 
-    label = _configuration_label(args, preset, model, encoder, case_name)
-    saved = saved_workflows["selected"]
-    source = sources["selected"]
-    command, graph, metadata, overrides = _launch_plan(
-        args, preset, label, model, encoder, case_name, python, paths, case_settings, saved, source
-    )
+    label = _configuration_label(args, arm, case_name)
+    command, graph, metadata, overrides = _launch_plan(args, arm, label, case_name, python, paths, case_settings, saved)
     if args.dry_run:
         overall.update(args.repeat)
         return
@@ -636,31 +639,14 @@ async def benchmark(args: argparse.Namespace, paths: RunPaths, results: list[dic
     comfy = project_cfg.COMFYUI_ROCM_DIR
     python = comfy / "python_env" / project_cfg.exe_name("python")
     model_root = project_cfg.DATA_DIR / "videogen"
-    models, encoders, presets, sources, saved_workflows = _select_sources(args, comfy, model_root, paths)
+    saved = _select_sources(args, comfy, model_root, paths)
     base = f"http://127.0.0.1:{args.port}"
     cases = _workload_cases(args, paths)
-    with tqdm(
-        total=len(presets) * len(models) * len(encoders) * len(cases) * args.repeat,
-        desc="Configurations",
-        ascii=True,
-        unit="clip",
-    ) as overall:
-        for preset, model, encoder, (case_name, case_settings) in itertools.product(presets, models, encoders, cases):
+    arms = VALIDATION_CASES if args.study == "validation" else (args.study,)
+    with tqdm(total=len(arms) * len(cases) * args.repeat, desc="Configurations", ascii=True, unit="clip") as overall:
+        for arm, (case_name, case_settings) in itertools.product(arms, cases):
             await _run_configuration(
-                args,
-                paths,
-                results,
-                overall,
-                comfy,
-                python,
-                base,
-                saved_workflows,
-                sources,
-                preset,
-                model,
-                encoder,
-                case_name,
-                case_settings,
+                args, paths, results, overall, comfy, python, base, saved, arm, case_name, case_settings
             )
     return results
 
@@ -668,83 +654,78 @@ async def benchmark(args: argparse.Namespace, paths: RunPaths, results: list[dic
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--workflow", type=Path, help="Defaults to the optimized workflow; comparison uses the baseline"
+        "--study",
+        choices=STUDIES,
+        default="default",
+        help="Experiment selector: wrapper default, validation arms, tile matrices, or an isolated launch case",
     )
     parser.add_argument(
-        "--seconds", type=float, help="Override clip duration; rounded to the nearest supported interval"
+        "--workload",
+        nargs=3,
+        metavar=("SECONDS", "FPS", "RESOLUTION"),
+        help="Override clip duration, FPS and square-equivalent resolution",
     )
-    parser.add_argument("--mode", type=int, choices=(1, 2, 3, 4), help="1 Preview, 2 Speed, 3 Quality, 4 Long")
-    parser.add_argument("--fps", type=int, help="Override FPS for conditioning, audio and saved video")
-    parser.add_argument("--resolution", type=int, help="Square-equivalent resolution, e.g. 480 -> 230400 target pixels")
-    parser.add_argument("--preset", choices=("all", *PRESETS), default="all")
-    parser.add_argument("--model", choices=("all", "1"), default="all")
-    parser.add_argument("--encoder", choices=("all", "1"), default="all")
     parser.add_argument("--repeat", type=int, help="Clips per fresh process (default: 1; validation: 2)")
-    parser.add_argument("--vae-decode", choices=("saved", "tiled", "untiled"), default="saved")
-    parser.add_argument("--video-vae", choices=("saved", "diffusion"), default="saved")
-    parser.add_argument("--spatial-tile", type=int, help="Override spatial tile size")
-    parser.add_argument("--spatial-overlap", type=int, help="Override spatial overlap")
-    parser.add_argument("--temporal-tile", type=int, help="Override temporal tile size")
-    parser.add_argument("--temporal-overlap", type=int, help="Override temporal overlap")
     parser.add_argument(
-        "--validate-findings", action="store_true", help="Three-case 1111/0111/0000 comparison; encoder 1"
+        "--vae",
+        choices=("saved", "diffusion", "untiled"),
+        default="saved",
+        help="Saved graph defaults, diffusion video VAE with tiled decode, or saved VAE with untiled decode",
     )
     parser.add_argument(
-        "--tile-sweep",
-        nargs="?",
-        const="all",
-        choices=("all", "spatial", "temporal"),
-        help="Original-VAE tile matrix: all 9, spatial 6, temporal 3 configurations; two clips each",
+        "--spatial-tile", nargs=2, type=int, metavar=("SIZE", "OVERLAP"), help="Override spatial tile size and overlap"
     )
-    parser.add_argument("--port", type=int, default=8190)
-    parser.add_argument("--timeout", type=float, default=900, help="Maximum seconds per clip")
+    parser.add_argument(
+        "--temporal-tile",
+        nargs=2,
+        type=int,
+        metavar=("SIZE", "OVERLAP"),
+        help="Override temporal tile size and overlap",
+    )
+    parser.add_argument("--port", type=int, default=BENCHMARK_PORT)
     parser.add_argument("--dry-run", action="store_true", help="Write graphs/commands without launching or generating")
     parser.add_argument("--no-vram-monitor", action="store_true", help="Disable sampled OS VRAM monitoring")
-    parser.add_argument("--launch-case", choices=LAUNCH_CASES, help="Fixed 0111 baseline or one isolated flag change")
     return parser
 
 
-def _resolve_tile_sweep(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    if args.validate_findings:
-        parser.error("tile sweep cannot be combined with validate-findings")
-    if args.vae_decode == "untiled":
-        parser.error("tile sweep uses only the original VAE with tiled decoding")
-    if any(getattr(args, name) is not None for name in CONTROL_NAMES):
-        parser.error("tile sweep defines its own workloads and tiles; omit workload/tile overrides")
-    if args.model not in {"all", "1"} or args.encoder not in {"all", "1"}:
-        parser.error("tile sweep fixes model 1 and encoder 1")
-    args.model, args.encoder, args.preset = "1", "1", "user"
-    args.video_vae, args.vae_decode = "diffusion", "tiled"
+def _parse_workload(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if args.workload is None:
+        args.seconds = args.fps = args.resolution = None
+        return
+    try:
+        args.seconds, args.fps, args.resolution = (
+            float(args.workload[0]),
+            int(args.workload[1]),
+            int(args.workload[2]),
+        )
+    except ValueError:
+        parser.error("workload must be numeric SECONDS FPS RESOLUTION")
+
+
+def _resolve_tiles(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if args.vae == "untiled":
+        parser.error("tile studies use only the original VAE with tiled decoding")
+    if any(getattr(args, name, None) is not None for name in CONTROL_NAMES):
+        parser.error("tile studies define their own workloads and tiles; omit workload/tile overrides")
+    args.vae = "diffusion"
 
 
 def _resolve_repeat(args: argparse.Namespace) -> None:
     if args.repeat is None:
-        args.repeat = 2 if args.validate_findings or args.tile_sweep else 1
-
-
-def _pin_single_model(args: argparse.Namespace) -> None:
-    if not args.validate_findings:
-        return
-    if args.model == "all":
-        args.model = "1"
-    if args.encoder == "all":
-        args.encoder = "1"
+        args.repeat = 2 if args.study == "validation" or args.study in TILE_STUDIES else 1
 
 
 def _resolve_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    if args.launch_case and (args.validate_findings or args.tile_sweep):
-        parser.error("launch-case cannot be combined with launcher/tile comparisons")
-    if args.workflow is None:
-        args.workflow = project_cfg.FRAMEWORKS_DIR / "comfyui/rocm/user/default/workflows/video_ltx2_5_i2v_default.json"
-    if args.tile_sweep:
-        _resolve_tile_sweep(parser, args)
+    args.workflow = DEFAULT_WORKFLOW
+    _parse_workload(parser, args)
+    if args.study in TILE_STUDIES:
+        _resolve_tiles(parser, args)
     _resolve_repeat(args)
-    _pin_single_model(args)
 
 
 def _validate_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    if args.repeat < 1 or args.timeout <= 0:
-        parser.error("repeat and timeout must be positive")
+    if args.repeat < 1:
+        parser.error("repeat must be positive")
     if args.seconds is not None and args.seconds <= 0:
         parser.error("seconds must be positive")
     if args.fps is not None and not 1 <= args.fps <= 120:
@@ -753,16 +734,11 @@ def _validate_arguments(parser: argparse.ArgumentParser, args: argparse.Namespac
         parser.error("resolution must be at least 32")
     for name in ("spatial_tile", "temporal_tile"):
         value = getattr(args, name)
-        if value is not None and value <= 0:
-            parser.error(f"{name} must be positive")
-    for name in ("spatial_overlap", "temporal_overlap"):
-        value = getattr(args, name)
-        if value is not None and value < 0:
-            parser.error(f"{name} must be nonnegative")
-    if args.vae_decode == "untiled" and any(
-        getattr(args, name) is not None
-        for name in ("spatial_tile", "spatial_overlap", "temporal_tile", "temporal_overlap")
-    ):
+        if value is not None and value[0] <= 0:
+            parser.error(f"{name} size must be positive")
+        if value is not None and value[1] < 0:
+            parser.error(f"{name} overlap must be nonnegative")
+    if args.vae == "untiled" and (args.spatial_tile is not None or args.temporal_tile is not None):
         parser.error("tile overrides require tiled VAE decoding")
 
 

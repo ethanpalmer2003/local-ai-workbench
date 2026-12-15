@@ -8,7 +8,7 @@ Measured settings for this GPU, an RX 7800 XT under ROCm. The runner and its pro
 `bat/browser/comfyui/launch_comfyui.bat` starts the `smart-memory-off-0111` case: Sage attention,
 cache off, flash-attention Triton autotune on, Triton backend off, dynamic VRAM on, smart memory off.
 
-- Change one flag at a time through `--launch-case` (`smart-on`, `autotune-off`, `triton-on`,
+- Change one flag at a time through `--study` (`smart-on`, `autotune-off`, `triton-on`,
   `dynamic-off`) and keep the default until a comparison shows a gain.
 - Smart memory stays off. Autotune and dynamic-VRAM flags have isolated runs only, not a settled default.
 

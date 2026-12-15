@@ -1,16 +1,6 @@
-"""The small records the ComfyUI video benchmark returns from its selection and launch steps."""
+"""The small record the ComfyUI video benchmark returns from its launch step."""
 
 from typing import Any, NamedTuple
-
-
-class SelectedSources(NamedTuple):
-    """The model, encoder and preset choices a run resolved, with their sources."""
-
-    models: tuple[str, ...]
-    encoders: tuple[str, ...]
-    presets: tuple[str, ...]
-    sources: dict[str, Any]
-    saved_workflows: dict[str, Any]
 
 
 class LaunchPlan(NamedTuple):

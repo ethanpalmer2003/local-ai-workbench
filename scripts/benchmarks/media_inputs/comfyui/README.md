@@ -7,12 +7,12 @@
 
 ## Workflow comparison and simplification
 
-- The fixed480 pair and the upstream-original template were retired. The default workflow is the only saved LTX I2V workflow. Untiled decode remains available through `--vae-decode untiled` on the default graph.
+- The fixed480 pair and the upstream-original template were retired. The default workflow is the only saved LTX I2V workflow. Untiled decode remains available through `--vae untiled` on the default graph.
 - Historical completed smoke corrected FPS output to FLOAT. Partial/interrupted comparisons remain incomplete.
 
 ## Original-VAE tile sweep
 
-- `--tile-sweep`: multiple spatial/temporal configurations. Each case needs matched clips and decode plus total-time reporting.
+- `--study tiles`, `--study tiles-spatial`, `--study tiles-temporal`: spatial/temporal tile matrices with matched clips and total-time reporting. `--study` also selects the wrapper default, validation arms, and isolated launch cases.
 - Smaller tiles may reduce memory while increasing time. Keep original/reference VAE distinct from changed model/workflow conditions.
 
 ## Focused settings screens

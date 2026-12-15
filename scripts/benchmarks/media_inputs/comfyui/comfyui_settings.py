@@ -17,18 +17,18 @@ from scripts.shared.timing import timed
 def setting_cases(group: str) -> list[tuple[str, list[str]]]:
     if group == "scaling":
         return [
-            (
-                f"{workload}-spatial-{size}-{overlap}",
-                [*options, "--spatial-tile", str(size), "--spatial-overlap", str(overlap)],
+            (f"{workload}-spatial-{size}-{overlap}", [*options, "--spatial-tile", str(size), str(overlap)])
+            for workload, options in (
+                ("higher-res", ["--workload", "5", "24", "640"]),
+                ("longer-clip", ["--workload", "10", "24", "480"]),
             )
-            for workload, options in (("higher-res", ["--resolution", "640"]), ("longer-clip", ["--seconds", "10"]))
             for size, overlap in ((512, 64), (1024, 256))
         ]
     if group == "focused":
         return [
             ("baseline", []),
-            ("dynamic-off", ["--launch-case", "dynamic-off"]),
-            ("spatial-1024-256", ["--spatial-tile", "1024", "--spatial-overlap", "256"]),
+            ("dynamic-off", ["--study", "dynamic-off"]),
+            ("spatial-1024-256", ["--spatial-tile", "1024", "256"]),
         ]
     if group == "stability":
         return [
@@ -39,19 +39,19 @@ def setting_cases(group: str) -> list[tuple[str, list[str]]]:
         ]
     if group == "flags":
         return [
-            (case, ["--launch-case", case])
+            (case, ["--study", case])
             for case in ("baseline", "smart-on", "autotune-off", "triton-on", "dynamic-off", "pinned-on", "baseline")
         ]
     if group == "spatial":
         return [
-            (f"spatial-{size}-{overlap}", ["--spatial-tile", str(size), "--spatial-overlap", str(overlap)])
+            (f"spatial-{size}-{overlap}", ["--spatial-tile", str(size), str(overlap)])
             for size, overlap in ((512, 64), (768, 192), (1024, 256), (512, 64))
         ]
     if group == "temporal":
         return [
             (
                 f"temporal-{size}-{overlap}",
-                ["--seconds", "10", "--temporal-tile", str(size), "--temporal-overlap", str(overlap)],
+                ["--workload", "10", "24", "480", "--temporal-tile", str(size), str(overlap)],
             )
             for size, overlap in ((128, 32), (64, 16), (192, 48), (128, 32))
         ]
@@ -64,39 +64,23 @@ def commands(group: str, repeat: int, reverse: bool, dry_run: bool) -> list[tupl
         sys.executable,
         "-m",
         "scripts.benchmarks.media_inputs.comfyui.comfyui_video",
-        "--workflow",
-        str(project_cfg.CONFIG_DIR / "comfyui/video_ltx2_5_i2v_default.json"),
-        "--preset",
-        "user",
-        "--model",
-        "1",
-        "--encoder",
-        "1",
         "--repeat",
         str(repeat),
-        "--mode",
-        "2",
-        "--seconds",
+        "--workload",
         "5",
-        "--fps",
         "24",
-        "--resolution",
         "480",
-        "--video-vae",
+        "--vae",
         "diffusion",
-        "--vae-decode",
-        "tiled",
         "--spatial-tile",
         "512",
-        "--spatial-overlap",
         "64",
         "--temporal-tile",
         "128",
-        "--temporal-overlap",
         "32",
     ]
     if group != "flags":
-        common += ["--launch-case", "baseline"]
+        common += ["--study", "baseline"]
     if dry_run:
         common.append("--dry-run")
     cases = setting_cases(group)

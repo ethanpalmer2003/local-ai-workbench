@@ -29,6 +29,6 @@ nodes serve weights whose workflows are not tracked here.
 - Screen at square-equivalent 480, then validate useful settings at 640. Longer clips, appearance/listening and autotune are separate checks.
 - Tile/frame/conditioning changes alter the workload. Record decode plus total time, sampled memory and monitor overhead. Do not infer scalable gains from one small sample.
 - [Video benchmark and prior limits](../../benchmarks/media_inputs/comfyui/README.md), [pending work](../../../notes/TODO.md).
-- Saved variants (default, original, fast480, fast480_v3) live together in workflows/. Select one with --workflow <path>. Historical benchmark results keep the paths they recorded. Do not rewrite them as current defaults.
+- The tracked default workflow is [video_ltx2_5_i2v_default.json](video_ltx2_5_i2v_default.json). Historical benchmark results keep the paths they recorded. Do not rewrite them as current defaults.
 - Prompt text in save workflows is a generic LTX-2 placeholder. Personal `video.prompt` / `video.negative` (replace) or `video.prompt_append` / `video.negative_append` (extend) come from the local overlay and are applied to the installed copies during `--only comfyui --apply`, so one tracked workflow serves both.
 - The tracked workflow LoadImage keeps `workflow_overrides.PLACEHOLDER_IMAGE`. Sync patches the installed copy with the overlay `video.image` when one is set.

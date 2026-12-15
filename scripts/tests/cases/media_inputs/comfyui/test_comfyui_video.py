@@ -9,8 +9,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from scripts.benchmarks.media_inputs.comfyui.comfyui_settings import commands, setting_cases
 from scripts.benchmarks.media_inputs.comfyui.comfyui_video import (
-    ENCODERS,
-    MODELS,
+    ENCODER,
+    MODEL,
+    _build_parser,
+    _resolve_arguments,
     _wait_object_info,
     check_ports,
     generate,
@@ -45,20 +47,28 @@ class WorkflowTests(unittest.TestCase):
             setting_cases("focused"),
             [
                 ("baseline", []),
-                ("dynamic-off", ["--launch-case", "dynamic-off"]),
-                ("spatial-1024-256", ["--spatial-tile", "1024", "--spatial-overlap", "256"]),
+                ("dynamic-off", ["--study", "dynamic-off"]),
+                ("spatial-1024-256", ["--spatial-tile", "1024", "256"]),
             ],
         )
         scaling = setting_cases("scaling")
         self.assertEqual(len(scaling), 4)
-        self.assertEqual([options[1] for _, options in scaling], ["640", "640", "10", "10"])
         self.assertEqual(
-            [options[-3:] for _, options in scaling],
+            [options[:4] for _, options in scaling],
             [
-                ["512", "--spatial-overlap", "64"],
-                ["1024", "--spatial-overlap", "256"],
-                ["512", "--spatial-overlap", "64"],
-                ["1024", "--spatial-overlap", "256"],
+                ["--workload", "5", "24", "640"],
+                ["--workload", "5", "24", "640"],
+                ["--workload", "10", "24", "480"],
+                ["--workload", "10", "24", "480"],
+            ],
+        )
+        self.assertEqual(
+            [options[4:] for _, options in scaling],
+            [
+                ["--spatial-tile", "512", "64"],
+                ["--spatial-tile", "1024", "256"],
+                ["--spatial-tile", "512", "64"],
+                ["--spatial-tile", "1024", "256"],
             ],
         )
         for group in ("focused", "scaling", "stability", "flags", "spatial", "temporal"):
@@ -66,11 +76,38 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(commands(group, 2, True, True), list(reversed(plan)))
             for _, command in plan:
                 self.assertIn("--dry-run", command)
-                self.assertEqual(command[command.index("--video-vae") + 1], "diffusion")
-                self.assertEqual(command[command.index("--model") + 1], "1")
-                self.assertEqual(command[command.index("--encoder") + 1], "1")
+                self.assertIn("--study", command)
+                self.assertEqual(command[command.index("--vae") + 1], "diffusion")
+                for removed in (
+                    "--preset",
+                    "--model",
+                    "--encoder",
+                    "--mode",
+                    "--workflow",
+                    "--video-vae",
+                    "--vae-decode",
+                    "--spatial-overlap",
+                    "--temporal-overlap",
+                ):
+                    self.assertNotIn(removed, command)
         stability = setting_cases("stability")
         self.assertEqual(["--no-vram-monitor" in options for _, options in stability], [False, True, True, False])
+
+    def test_setting_screen_commands_parse_with_the_study_selector(self) -> None:
+        parser = _build_parser()
+        for group in ("focused", "scaling", "stability", "flags", "spatial", "temporal"):
+            for name, command in commands(group, 1, False, True):
+                with self.subTest(group=group, name=name):
+                    args = parser.parse_args(command[3:])
+                    _resolve_arguments(parser, args)
+                    expected_study = [command[index + 1] for index, value in enumerate(command) if value == "--study"][
+                        -1
+                    ]
+                    self.assertEqual(args.study, expected_study)
+        tile = parser.parse_args(["--study", "tiles"])
+        _resolve_arguments(parser, tile)
+        self.assertEqual(tile.repeat, 2)
+        self.assertEqual(tile.vae, "diffusion")
 
     def test_tile_matrix_is_bounded_and_uses_original_vae(self) -> None:
         cases = tile_cases("all")
@@ -208,7 +245,7 @@ class WorkflowTests(unittest.TestCase):
             "pathlib.Path.read_text",
             return_value='::set "DYNAMIC_VRAM=1"\nREM set "FA_AUTOTUNE=1"\nset "DISABLE_TRITON=0"\n',
         ):
-            flags, env = launch_options("user")
+            flags, env = launch_options()
         self.assertIn("--enable-triton-backend", flags)
         self.assertNotIn("--enable-dynamic-vram", flags)
         self.assertNotIn("--disable-dynamic-vram", flags)
@@ -244,7 +281,7 @@ class WorkflowTests(unittest.TestCase):
         controls = {node["id"]: node for node in saved["nodes"]}
         self.assertEqual(controls[54]["widgets_values_named"]["value"], 2)
         self.assertEqual(controls[57]["widgets_values_named"]["value"], 5.0)
-        graph = workflow(saved, LTXWorkflowOverrides(model=MODELS[0], encoder=ENCODERS[0], prefix="test"))
+        graph = workflow(saved, LTXWorkflowOverrides(model=MODEL, encoder=ENCODER, prefix="test"))
         self.assertEqual(graph["10"]["inputs"]["length"], ["43", 1])
         self.assertEqual(graph["11"]["inputs"]["strength"], ["45", 0])
         self.assertEqual(graph["45"]["inputs"]["value"], 0.7)
@@ -252,8 +289,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(graph["49"]["inputs"]["value"], 1536)
         self.assertEqual(graph["27"]["inputs"]["values.c"], ["31", 1])
         self.assertEqual(graph["10"]["inputs"]["width"], ["27", 1])
-        self.assertEqual(graph["2"]["inputs"]["unet_name"], MODELS[0])
-        self.assertEqual(graph["35"]["inputs"]["clip_name"], ENCODERS[0])
+        self.assertEqual(graph["2"]["inputs"]["unet_name"], MODEL)
+        self.assertEqual(graph["35"]["inputs"]["clip_name"], ENCODER)
         self.assertNotIn("control_after_generate", graph["14"]["inputs"])
         for node in graph.values():
             for value in node["inputs"].values():
@@ -280,9 +317,7 @@ class WorkflowTests(unittest.TestCase):
             )
 
         for mode, seconds, resolution in ((1, 2, 320), (2, 5, 480), (3, 10, 640), (4, 15, 720)):
-            graph = workflow(
-                saved, LTXWorkflowOverrides(model=MODELS[0], encoder=ENCODERS[0], prefix="test", mode=mode)
-            )
+            graph = workflow(saved, LTXWorkflowOverrides(model=MODEL, encoder=ENCODER, prefix="test", mode=mode))
             self.assertEqual(evaluate(graph, "41"), seconds)
             self.assertEqual(evaluate(graph, "40"), resolution)
             temporal = (128, 32) if mode == 2 else (64, 16)
@@ -291,13 +326,10 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(evaluate(graph, "43", 1), 1 + 8 * round(seconds * 24 / 8))
         targets = {node["id"]: node for node in saved["nodes"]}
         targets[71]["widgets_values_named"]["value"] = 32
-        graph = workflow(saved, LTXWorkflowOverrides(model=MODELS[0], encoder=ENCODERS[0], prefix="test", mode=1))
+        graph = workflow(saved, LTXWorkflowOverrides(model=MODEL, encoder=ENCODER, prefix="test", mode=1))
         self.assertEqual(evaluate(graph, "52", 1), 32)
         graph = workflow(
-            saved,
-            LTXWorkflowOverrides(
-                model=MODELS[0], encoder=ENCODERS[0], prefix="test", temporal_tile=96, spatial_tile=768
-            ),
+            saved, LTXWorkflowOverrides(model=MODEL, encoder=ENCODER, prefix="test", temporal_tile=96, spatial_tile=768)
         )
         self.assertEqual(evaluate(graph, "52", 1), 96)
         self.assertEqual(evaluate(graph, "50", 1), 768)
@@ -306,7 +338,7 @@ class WorkflowTests(unittest.TestCase):
             graph = workflow(
                 saved,
                 LTXWorkflowOverrides(
-                    model=MODELS[0], encoder=ENCODERS[0], prefix="test", seconds=seconds, fps=fps, resolution=480
+                    model=MODEL, encoder=ENCODER, prefix="test", seconds=seconds, fps=fps, resolution=480
                 ),
             )
             self.assertEqual(evaluate(graph, "43", 1), video)
