@@ -72,9 +72,6 @@ function updateAssistantMode() {
     $('learning-level').disabled = !practice;
     $('correction-mode').disabled = !practice;
     renderPracticePrompt();
-    $('assistant-mode-help').textContent = practice
-        ? 'Adds language and correction guidance.'
-        : 'Uses the model default prompt.';
 }
 updateAssistantMode();
 document.title = practiceView ? 'Language practice' : 'Speech workspace';

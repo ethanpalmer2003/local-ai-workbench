@@ -409,13 +409,12 @@ class PracticeTests(unittest.TestCase):
             self.assertIn(name, ids)
         self.assertIn("html[data-view=settings] .chat", html)
         self.assertIn("html[data-view=comparison] .chat", html)
-        self.assertIn(
-            "html:not([data-view=practice]) :is(#language-settings,.language-pickers,.language-prompt-mode)", html
-        )
+        self.assertIn("html:not([data-view=practice]) :is(#language-settings,.language-pickers)", html)
         self.assertIn('<details id="language-settings">', html)
+        self.assertNotIn("Adds language and correction guidance.", html)
         header = html.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
         self.assertIn('class="language-pickers"', header)
-        for name in ("language", "learning-level", "correction-mode"):
+        for name in ("assistant-practice-toggle", "language", "learning-level", "correction-mode"):
             self.assertIn(f'id="{name}"', header)
         self.assertGreater(html.index('id="language-settings"'), html.index("</aside>"))
         self.assertGreater(html.index('id="measurements"'), html.index("</aside>"))
