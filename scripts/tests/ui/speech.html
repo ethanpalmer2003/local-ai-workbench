@@ -108,12 +108,13 @@
   .settings-groups { display:flex; flex-direction:column; gap:10px; }
   .settings-groups details { margin:0; } .controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
   .controls>label { flex:0 1 auto; min-width:0; }
-  .language-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:12px 14px; }
-  .language-controls > .practice-mode { grid-column:1 / -1; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .language-controls > .practice-mode .hint { margin:0; }
-  .language-controls > label { min-width:0; }
-  @media(max-width:620px) { .language-controls { grid-template-columns:1fr; } }
-  .language-controls select, .language-controls #language { width:100%; }
+  .language-pickers { display:flex; align-items:flex-end; justify-content:flex-end; flex-wrap:wrap; gap:8px 10px; }
+  .language-pickers label { font-size:12px; gap:4px; min-width:0; }
+  .language-pickers select { width:auto; min-width:0; min-height:32px; padding:4px 8px; font-size:13px; }
+  .language-pickers #language { width:auto; min-width:7.5rem; max-width:11rem; }
+  .language-prompt-mode { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 12px; }
+  .language-prompt-mode .hint { margin:0; }
+  @media(max-width:820px) { html[data-view=practice] .page-head { align-items:flex-start; } .language-pickers { justify-content:flex-start; } }
   #language-settings .prompt-preview textarea { width:100%; min-height:110px; }
   #language-settings .supported-languages { margin-top:14px; }
   #language-settings .supported-languages h3 { margin:0 0 8px; font-size:15px; }
@@ -174,7 +175,9 @@
   html[data-view=settings] .workspace { padding:0; }
   html[data-view=settings] #settings-panel { position:static; width:auto; padding:0; border:0; background:transparent; overflow:visible; transform:none; visibility:visible; }
   html[data-view=settings] #settings-panel > .panel-head { display:none; }
-  html:not([data-view=practice]) :is(#language-settings,.language-controls) { display:none!important; }
+  html:not([data-view=practice]) :is(#language-settings,.language-pickers,.language-prompt-mode) { display:none!important; }
+  html[data-view=practice] .page-head { align-items:center; justify-content:space-between; }
+  html[data-view=practice] .page-head .rail { display:none; }
   /* Speech test keeps conversation and measurements; Compare voices and models has its own view. */
   html[data-view=test] #comparison { display:none!important; }
   html[data-view=comparison] .page-head,
@@ -195,7 +198,12 @@
     <div class="rail">
       <button type="button" id="settings-toggle" aria-expanded="false" aria-controls="settings-panel">Settings</button>
     </div>
-    <div><h1 id="workspace-title">Speech workspace</h1><span id="restart-workspace-status" class="hint" role="status" aria-live="polite"></span></div>
+    <div class="page-title"><h1 id="workspace-title">Speech workspace</h1><span id="restart-workspace-status" class="hint" role="status" aria-live="polite"></span></div>
+    <div class="language-pickers">
+      <label>Speech language<select id="language" disabled></select></label>
+      <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+      <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
+    </div>
   </header>
   <div id="settings-backdrop" hidden></div>
   <aside id="settings-panel" aria-label="Settings" aria-hidden="true">
@@ -311,14 +319,9 @@
   </aside>
   <main class="chat">
   <p id="status" role="status" aria-live="polite"></p>
-  <div class="language-controls">
-    <div class="practice-mode">
-      <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
-      <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
-    </div>
-    <label>Speech language<select id="language" disabled></select></label>
-    <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
-    <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
+  <div class="language-prompt-mode">
+    <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
+    <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
   </div>
   <details id="language-settings">
     <summary>Practice prompt and supported languages</summary>
