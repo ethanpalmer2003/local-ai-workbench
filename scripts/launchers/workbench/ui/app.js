@@ -73,7 +73,7 @@ async function render(name = currentView()) {
   loadingbar.hidden = false;
   const loading = document.createElement('p');
   loading.className = 'muted';
-  loading.textContent = 'Loading...';
+  loading.textContent = `Loading ${selected.label}...`;
   view.replaceChildren(loading);
   const holder = document.createElement('div');
   await selected.render(holder, selected.id, selected.label);

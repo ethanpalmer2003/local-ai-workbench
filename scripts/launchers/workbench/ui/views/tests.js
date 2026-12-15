@@ -1,17 +1,17 @@
 import { api } from '../api.js';
 import { card, el, failure } from '../components.js';
 
-function frame(container, src) {
-  const loading = el('span', { class: 'frame-loading', text: 'Loading...' });
+function frame(container, src, label) {
+  const loading = el('span', { class: 'frame-loading', text: `Loading ${label}...` });
   const view = el('iframe', { class: 'frame', src, title: src });
   view.addEventListener('load', () => loading.remove());
   container.replaceChildren(el('div', { class: 'frame-wrap' }, loading, view));
 }
 
-async function renderFrame(container, routeKey) {
+async function renderFrame(container, routeKey, label) {
   try {
     const ui = await api.ui();
-    frame(container, ui.routes[routeKey]);
+    frame(container, ui.routes[routeKey], label);
   } catch (error) {
     container.replaceChildren(failure(error));
   }
@@ -40,7 +40,13 @@ async function renderLink(container, label, routeKey) {
   }
 }
 
-export const langPractice = { render: (container) => renderFrame(container, 'practice') };
-export const speechTest = { render: (container) => renderFrame(container, 'speech_test') };
-export const ttsTest = { render: (container) => renderFrame(container, 'tts_comparison') };
+export const langPractice = {
+  render: (container, _viewId, label) => renderFrame(container, 'practice', label),
+};
+export const speechTest = {
+  render: (container, _viewId, label) => renderFrame(container, 'speech_test', label),
+};
+export const ttsTest = {
+  render: (container, _viewId, label) => renderFrame(container, 'tts_comparison', label),
+};
 export const llamaUi = { render: (container, _viewId, label) => renderLink(container, label, 'llama_ui') };
