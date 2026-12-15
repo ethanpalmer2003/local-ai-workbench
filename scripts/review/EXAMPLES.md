@@ -22,6 +22,7 @@ template has its message in that tool.
 | yaml_style | a quoted YAML scalar plain YAML reads the same, or a `.yml` name no tool owns | `unnecessary double quotes` | write it plain, double quotes only where syntax requires them, `.yaml` unless a tool owns the name |
 | semicolons | a semicolon in prose or a docstring | `prose semicolon line(s), baseline` | split it into two sentences |
 | unslop | a deterministic AI prose tell | `deterministic prose tell` | rewrite the line with the concrete word or fact |
+| technical_writing | two h1 headings, a missing h1, or `etc.`, `(s)`, `simply`, `easy` or `quickly` in prose | `technical-writing ...` | use one h1 and rewrite the line |
 | comments | any Python comment except a first-line shebang | `... comment (...)` | put the rationale in a docstring or a name |
 | spellings | a British spelling | `... -> ...` | use the American form |
 | dead_code | a function nothing references | vulture names the definition, its line and the confidence | delete it |

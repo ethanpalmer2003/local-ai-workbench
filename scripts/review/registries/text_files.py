@@ -5,7 +5,7 @@ the pinned corpus quotes third-party transcript text verbatim, so its references
 
 import argparse
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 from scripts.review.config import REVIEW
@@ -48,3 +48,21 @@ def run_text_check(argv: list[str] | None, description: str, check: Callable[[Pa
     """Run one tracked-text check over the arguments it was given, or over every tracked text file."""
     root, paths = text_check_targets(argv, description)
     return check(root, paths)
+
+
+def iter_text(root: Path, paths: Iterable[str]) -> Iterator[tuple[str, str]]:
+    """Each readable text file as a path and its text, skipping files that cannot be read."""
+    for path in paths:
+        try:
+            yield path, file_sets.read_text(root / path, errors="ignore")
+        except OSError:
+            continue
+
+
+def report_result(found: int, total: int, fail: str, ok: str) -> int:
+    """Print the check verdict and return its exit status."""
+    if found:
+        print(fail)
+        return 1
+    print(ok)
+    return 0

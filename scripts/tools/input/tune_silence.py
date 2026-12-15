@@ -1,5 +1,5 @@
 """
-Quickly sweep SILENCE_NOISE_DB / SILENCE_MIN_DUR combos against the mp3.
+Sweep SILENCE_NOISE_DB / SILENCE_MIN_DUR combos against the mp3.
 
 - Reports how many silences each combo finds
 - Does not touch MAX_MERGED_DUR or export any clips

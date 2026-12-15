@@ -9,6 +9,7 @@ import ast
 import io
 import re
 import tokenize
+from collections.abc import Iterable
 
 FENCE = re.compile(r"^\s{0,3}(```+|~~~+)")
 INLINE_CODE = re.compile(r"(`+)(.+?)\1")
@@ -25,6 +26,7 @@ def plain(line: str) -> str:
 
 def markdown_lines(text: str) -> list[tuple[int, str]]:
     """Numbered Markdown lines outside fenced code blocks."""
+    text = text.removeprefix("\ufeff")
     lines: list[tuple[int, str]] = []
     fence = ""
     for number, line in enumerate(text.split("\n"), 1):
@@ -68,6 +70,20 @@ def python_prose(text: str) -> list[tuple[int, str]]:
 def comment_lines(text: str, marker: re.Pattern[str]) -> list[tuple[int, str]]:
     """Numbered lines from a comment format named by its own marker."""
     return [(number, line) for number, line in enumerate(text.split("\n"), 1) if marker.match(line)]
+
+
+def rule_findings[Label](
+    path: str, text: str, rules: Iterable[tuple[Label, str, re.Pattern[str]]]
+) -> list[tuple[int, Label, str, str]]:
+    """Line, rule label, rule name and matched text for every prose rule that matches."""
+    found: list[tuple[int, Label, str, str]] = []
+    rule_list = tuple(rules)
+    for number, line in prose_lines(path, text):
+        cleaned = plain(line)
+        for label, name, pattern in rule_list:
+            for match in pattern.finditer(cleaned):
+                found.append((number, label, name, match.group(0).strip()))
+    return found
 
 
 def prose_lines(path: str, text: str) -> list[tuple[int, str]]:

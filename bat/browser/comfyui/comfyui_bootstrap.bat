@@ -123,7 +123,7 @@ if /I NOT "!GPU_ARCH!"=="gfx1100" (
     set "ROCBLAS_TENSILE_LIBPATH=%PYTHON_DIR%/Lib/site-packages/_rocm_sdk_devel/bin/rocblas/library"
 )
 
-:: ---------------------- advanced settings (miopen, triton etc.) ------------- ::
+:: ---------------------- advanced settings (miopen, triton and others) ------------- ::
 set COMFYUI_ENABLE_MIOPEN=0
 set FLASH_ATTENTION_TRITON_AMD_ENABLE=TRUE
 if "!FA_AUTOTUNE!"=="1" set FLASH_ATTENTION_TRITON_AMD_AUTOTUNE=TRUE

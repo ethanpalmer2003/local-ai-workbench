@@ -68,4 +68,5 @@ class GateScopeTests(unittest.TestCase):
         self.assertNotIn("layout", names)
         self.assertNotIn("docs", names)
         self.assertIn("unslop", names)
+        self.assertIn("technical writing", names)
         self.assertIn("line length", names)

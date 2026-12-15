@@ -41,6 +41,7 @@ PYTHON_SECTIONS = frozenset(
         "walrus",
         "semicolons",
         "unslop",
+        "technical writing",
         "expression",
         "nested calls",
         "output",
@@ -51,7 +52,9 @@ PYTHON_SECTIONS = frozenset(
         "timing contract",
     }
 )
-MARKDOWN_SECTIONS = frozenset({"typography", "semicolons", "unslop", "spelling variants", "spelling"})
+MARKDOWN_SECTIONS = frozenset(
+    {"typography", "semicolons", "unslop", "technical writing", "spelling variants", "spelling"}
+)
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
 PUSH_ONLY_SECTIONS = frozenset({"types", "dead code"})
 ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
@@ -77,7 +80,7 @@ def touched_sections(paths: list[str]) -> set[str]:
     if suffixes & {".yaml", ".yml"}:
         sections.add("yaml style")
     if suffixes & {".bat", ".sh"}:
-        sections.add("unslop")
+        sections.update({"unslop", "technical writing"})
     if any(path.startswith("scripts/config/comfyui/") and path.endswith(".json") for path in paths) or suffixes & {
         ".jinja",
         ".bat",

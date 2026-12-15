@@ -168,7 +168,16 @@ class GateScopeTests(unittest.TestCase):
 
         self.assertEqual(
             touched_sections(["bat/checks/test_full.bat"]),
-            {"layout", "docs", "single-owner tokens", "private data", "package markers", "overlay access", "unslop"},
+            {
+                "layout",
+                "docs",
+                "single-owner tokens",
+                "private data",
+                "package markers",
+                "overlay access",
+                "unslop",
+                "technical writing",
+            },
         )
 
     def test_a_python_edit_adds_the_code_sections(self):
@@ -259,7 +268,7 @@ class GateScopeTests(unittest.TestCase):
         from scripts.review.__main__ import touched_sections
 
         sections = touched_sections(["notes/TODO.md"])
-        self.assertTrue({"docs", "typography", "spelling"} <= sections)
+        self.assertTrue({"docs", "typography", "spelling", "technical writing"} <= sections)
         self.assertNotIn("lint", sections)
 
     def test_git_output_is_decoded_as_text_whatever_the_console_codec(self):

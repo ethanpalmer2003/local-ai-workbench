@@ -33,17 +33,20 @@ new rule.
   [typography.py](checks/typography.py). The semicolon rule is owned by
   [semicolons.py](checks/semicolons.py). The remaining ids need tone or meaning and stay prose:
   3, 10, 11, 12, 14, 15, 16, 17, 18, 24, 25, 27, 28, 29, 30, 32 and 33.
+- [x] `technical-writing`: deterministic subset converted on 2026-12-14. One level-one heading per
+  Markdown page, no `etc.`, no `(s)`, and no `simply`, `easy` or `quickly` in prose live in
+  [technical_writing.py](checks/technical_writing.py). Rhythm, mode, voice, sentence meaning,
+  sentence-case headings and the tab-indent rule stay prose.
 - [x] Triage of the other 59 skills at `dc4938d`, 2026-12-14. Only `unslop` publishes stable
-  numbered ids. No remaining skill adds a deterministic source or tree rule beyond rules already
-  owned by a check. Everything else stays prose or a handoff procedure.
+  numbered ids. Beyond `technical-writing`, no remaining skill adds a deterministic source or tree
+  rule beyond rules already owned by a check. Everything else stays prose or a handoff procedure.
 
 ## Triage of the 59 remaining skills
 
 - Owned by existing checks: `no-comments` by [comments.py](checks/comments.py).
-  `technical-writing` punctuation and wording by [typography.py](checks/typography.py),
-  [semicolons.py](checks/semicolons.py) and [unslop.py](checks/unslop.py), with heading jumps in
-  [docs.py](checks/docs.py). Its one-h1, word-list and tab-indent bullets need judgment or conflict
-  with repository Markdown spacing.
+  `technical-writing` is converted above. Its deterministic punctuation and wording parts still map
+  to [typography.py](checks/typography.py), [semicolons.py](checks/semicolons.py) and
+  [unslop.py](checks/unslop.py), with heading jumps in [docs.py](checks/docs.py).
 - Live or model-judged: `benchmark-checklist` and `no-prose`. `benchmark-checklist` pairs with the
   timing contract and `uncited_numbers.py`. `no-prose` runs a blinded model evaluation.
 - Conditional candidates, not gated: `typescript-best-practices` needs a TypeScript-aware checker

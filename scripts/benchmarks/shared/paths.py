@@ -40,7 +40,7 @@ def platform_segment() -> str:
 def cited_run_ids() -> frozenset[str]:
     """Run ids a tracked file names, so evidence behind a written decision is never auto-replaced.
 
-    Unreadable in a disposable copy with no git history: there the answer is simply none.
+    Unreadable in a disposable copy with no git history: there the answer is none.
     """
     cited: set[str] = set()
     try:

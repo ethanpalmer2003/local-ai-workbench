@@ -16,7 +16,6 @@ from typing import NamedTuple
 
 from scripts.review import prose
 from scripts.review.registries import text_files
-from scripts.shared import file_sets
 
 
 class Rule(NamedTuple):
@@ -93,30 +92,21 @@ RULES = (
 
 def findings(path: str, text: str) -> list[tuple[int, int, str, str]]:
     """Line, rule id, rule name and matched text for every deterministic prose tell."""
-    found: list[tuple[int, int, str, str]] = []
-    for number, line in prose.prose_lines(path, text):
-        line = prose.plain(line)
-        for rule in RULES:
-            for match in rule.pattern.finditer(line):
-                found.append((number, rule.number, rule.name, match.group(0).strip()))
-    return found
+    return prose.rule_findings(path, text, ((rule.number, rule.name, rule.pattern) for rule in RULES))
 
 
 def check(root: Path, paths: list[str]) -> int:
     found: list[tuple[str, int, int, str, str]] = []
-    for path in paths:
-        try:
-            text = file_sets.read_text(root / path, errors="ignore")
-        except OSError:
-            continue
+    for path, text in text_files.iter_text(root, paths):
         found.extend((path, number, rule, name, text) for number, rule, name, text in findings(path, text))
     for path, number, rule, name, text in found:
         print(f"[FAIL] {path}:{number}: rule {rule} {name}: {text}")
-    if found:
-        print(f"[FAIL] Unslop: {len(found)} deterministic prose tell(s); rewrite each line")
-        return 1
-    print(f"[OK] Unslop: {len(paths)} file(s), no deterministic prose tells")
-    return 0
+    return text_files.report_result(
+        len(found),
+        len(paths),
+        f"[FAIL] Unslop: {len(found)} deterministic prose tell(s); rewrite each line",
+        f"[OK] Unslop: {len(paths)} file(s), no deterministic prose tells",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -38,8 +38,9 @@ repeats and unlinked documents. A link fails when it is absolute, uses a backsla
 path, or misses its target. A semicolon in prose is the same one-line-two-thoughts habit as a chat
 interface: `checks/semicolons.py` holds a reviewed baseline and fails a file that grows. `checks/unslop.py`
 rejects the deterministic leftover AI prose tells: vague attribution, AI vocabulary, filler, praise openers,
-chatbot phrases, metaphor nouns, and words such as `leverage` where `use` is meant. The model-free
-suite runs from the commit and push hooks. Document organization:
+chatbot phrases, metaphor nouns, and words such as `leverage` where `use` is meant. `checks/technical_writing.py`
+rejects deterministic technical-writing mistakes: missing or extra level-one Markdown headings, clipped
+forms, and vague effort and speed words. The model-free suite runs from the commit and push hooks. Document organization:
 [NOTES-CONVENTIONS](../../.agents/NOTES-CONVENTIONS.md).
 
 ## Framework validation
@@ -65,7 +66,7 @@ Data is local only, so its audits report and prune instead of blocking.
   paths, duplicates) plus the kind and minimality audits under `scripts/review/audit/`, which
   check tests/benchmarks/probes alignment and runner repetition counts, import-checking probe entry
   scripts.
-- **Documentation**: the docs sections (roles, budgets, links, spelling, typography, unslop) plus
+- **Documentation**: the docs sections (roles, budgets, links, spelling, typography, unslop, technical writing) plus
   `uncited_numbers.py`, which requires measured tuning bullets to cite their run.
 - **Data**: `generated_files.py` counts by owner, cleanup and state_cleanup retention (write-time
   replacement, push-time pruning, trash expiry), and `duplicate_tests.py` queues test dedup. The

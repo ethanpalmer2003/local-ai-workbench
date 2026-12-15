@@ -27,6 +27,7 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertFalse(config.section_enabled("layout"))
         self.assertFalse(config.section_enabled("docs"))
         self.assertTrue(config.section_enabled("unslop"))
+        self.assertTrue(config.section_enabled("technical writing"))
         self.assertTrue(config.section_enabled("line length"))
 
     def test_run_kinds_follow_the_configured_roots(self):

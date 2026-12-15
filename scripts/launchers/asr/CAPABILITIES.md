@@ -6,7 +6,7 @@ multiple servers, concurrent ASR/chat/TTS and interruption handling.
 Profile counts, streaming/VAD terminology and pacing status: see
 [CAPABILITIES-NOTES.md](CAPABILITIES-NOTES.md).
 
-| Selected profile(s) | Recognition group | VAD support / local state |
+| Selected profiles | Recognition group | VAD support / local state |
 | --- | --- | --- |
 | AudioCpp Vulkan/ROCm | Stateful streaming. Multilingual | [Silero turn controller](../audiocpp/ASR-VAD.md) connected/tested with Vulkan. ROCm VAD path untested |
 | AudioCpp Qwen3-ASR | Fixed-window streaming with partial results. 31 languages | Silero practice turns plus 3 s decode windows. First caption 3.2 s into speech, final 0.10 s after it |

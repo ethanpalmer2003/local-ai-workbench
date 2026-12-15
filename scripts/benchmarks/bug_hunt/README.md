@@ -46,7 +46,7 @@ checkout.
 - `check`: a short Python script that must pass after a correct repair.
 - `summary`: one line for `--list`.
 
-Three demos form a difficulty ladder. `staleness-size` (easy) hashes file size instead of file bytes, so every
+Three demos form a difficulty ladder. `staleness-size` (low) hashes file size instead of file bytes, so every
 same-length edit is invisible. `staleness-large` (medium) reads files under 4 KiB but hashes only the size of
 larger ones, so the small-file tests still pass and only a large same-length edit fails. It is the default, and
 Pi on Strata Qwen4 solved it in 58.2 s on 2026-12-10. `lifecycle-poison` (hard) marks a stage resident before
