@@ -369,6 +369,8 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
             forward_upstream_error(self, "kobold-lite", error)
             return
         capabilities = response.json()
+        if not isinstance(capabilities, dict):
+            raise ValueError("Expected a JSON object")
         capabilities["transcribe"] = transcription.backend(self.engine).ready()
         send_bytes(self, 200, json.dumps(capabilities).encode(), "application/json")
 

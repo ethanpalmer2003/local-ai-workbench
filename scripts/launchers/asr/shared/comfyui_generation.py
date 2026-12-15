@@ -84,6 +84,8 @@ def _submit(base: str, graph: dict[str, Any]) -> str:
     except requests.RequestException as error:
         raise RuntimeError(f"ComfyUI refused the prompt submission: {error}") from error
     submitted = response.json()
+    if not isinstance(submitted, dict):
+        raise ValueError("Expected a JSON object")
     if response.status_code != 200:
         raise RuntimeError(f"ComfyUI rejected the workflow: {submitted}")
     return str(submitted["prompt_id"])
@@ -93,9 +95,12 @@ def _wait(base: str, prompt_id: str) -> dict[str, Any]:
     deadline = time.monotonic() + POLL_TIMEOUT
     while time.monotonic() < deadline:
         try:
-            entry = requests.get(base + "/history/" + prompt_id, timeout=SUBMIT_TIMEOUT).json().get(prompt_id)
+            history = requests.get(base + "/history/" + prompt_id, timeout=SUBMIT_TIMEOUT).json()
         except requests.RequestException as error:
             raise RuntimeError(f"ComfyUI stopped answering while polling prompt {prompt_id}: {error}") from error
+        if not isinstance(history, dict):
+            raise RuntimeError("ComfyUI history response is not a JSON object")
+        entry = history.get(prompt_id)
         if entry:
             status = entry.get("status", {})
             if status.get("status_str") == "success":

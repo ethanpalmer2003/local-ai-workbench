@@ -109,6 +109,8 @@ def image_request(body: dict[str, Any], path, timeout: float) -> dict[str, Any]:
     response = requests.post(f"http://127.0.0.1:{PORT}/v1/images/generations", json=body, timeout=timeout)
     response.raise_for_status()
     payload = response.json()
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
     seconds = time.perf_counter() - start
     image = base64.b64decode(payload["data"][0]["b64_json"], validate=True)
     with Image.open(io.BytesIO(image)) as picture:
@@ -358,6 +360,8 @@ def run_named_arms(
             saved = folder.artifacts / "results.json"
             if resume and saved.is_file():
                 loaded = json.loads(saved.read_text(encoding="utf-8"))
+                if not isinstance(loaded, dict):
+                    raise ValueError("Expected a JSON object")
                 if loaded.get("status") == "completed":
                     print(f"[REUSE] {name}: completed result kept from {saved}", flush=True)
                     report.results.append(loaded)

@@ -36,6 +36,8 @@ def variant_args(name: str, device_id: str) -> list[str]:
 
 def summarize(result: dict[str, Any], folder: RunPaths) -> dict[str, Any]:
     memory = json.loads((folder.artifacts / "vram.json").read_text())
+    if not isinstance(memory, dict):
+        raise ValueError("Expected a JSON object")
     rows = [
         json.loads(line)
         for log in sorted(folder.logs.glob("vram-*.jsonl"))

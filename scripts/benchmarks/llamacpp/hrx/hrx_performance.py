@@ -17,11 +17,14 @@ from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.shared import consent
+from scripts.shared.json_values import object_value
 
 
 def compare_runs(previous: Path, current: Path) -> dict[str, Any]:
-    old = json.loads((previous / "artifacts/results.json").read_text(encoding="utf-8"))
-    new = json.loads((current / "artifacts/results.json").read_text(encoding="utf-8"))
+    previous_file = previous / "artifacts/results.json"
+    current_file = current / "artifacts/results.json"
+    old = object_value(json.loads(previous_file.read_text(encoding="utf-8")), str(previous_file))
+    new = object_value(json.loads(current_file.read_text(encoding="utf-8")), str(current_file))
 
     def options(command: list[str]) -> list[str]:
         result = []

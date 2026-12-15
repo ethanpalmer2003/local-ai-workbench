@@ -42,6 +42,7 @@ from scripts.launchers.runtime.service_identity import endpoint_identity
 from scripts.shared import consent
 from scripts.shared.alternation import measured_order
 from scripts.shared.execution_context import require_native_execution
+from scripts.shared.json_values import object_value
 from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
 
@@ -93,7 +94,8 @@ def client_command(
     )
     if name == "pi" and not pi_extensions:
         settings_path = client.agent_dir / "settings.json"
-        settings = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.is_file() else {}
+        loaded = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.is_file() else {}
+        settings = object_value(loaded, str(settings_path))
         settings["packages"] = []
         settings.pop("defaultTools", None)
         settings_path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
@@ -101,7 +103,8 @@ def client_command(
         env["LITTLE_CODER_MODELS_FILE"] = str(client.agent_dir / "models.json")
     if endpoint:
         path = client.agent_dir / "models.json"
-        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        loaded = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        data = object_value(loaded, str(path))
         data.setdefault("providers", {})[provider_name] = provider
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         cmd = [

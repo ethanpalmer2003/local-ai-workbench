@@ -117,6 +117,8 @@ def _consume_stream(
         if data == b"[DONE]":
             break
         item = json.loads(data)
+        if not isinstance(item, dict):
+            raise ValueError("Expected a JSON object")
         output.write(json.dumps({"seconds": elapsed, "response": item}) + "\n")
         if item.get("error"):
             raise RuntimeError(str(item["error"]))
@@ -322,7 +324,7 @@ def benchmark_build(
     )
 
 
-def _write_csv(path: Path, columns: list[str], fill: Callable[[csv.DictWriter], None]) -> None:
+def _write_csv(path: Path, columns: list[str], fill: Callable[[csv.DictWriter[Any]], None]) -> None:
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns)
         writer.writeheader()
@@ -350,7 +352,7 @@ def write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
         "vram_peak_process_mib",
     ]
 
-    def fill_summary(writer: csv.DictWriter) -> None:
+    def fill_summary(writer: csv.DictWriter[Any]) -> None:
         for build, result in evidence["results"].items():
             for row in result["requests"]:
                 writer.writerow(
@@ -368,7 +370,7 @@ def write_outputs(run: RunPaths, evidence: dict[str, Any]) -> None:
     _write_csv(run.artifacts / "summary.csv", columns, fill_summary)
     columns = ["build", "request", "start_token", "end_token", "seconds", "tokens_per_second"]
 
-    def fill_windows(writer: csv.DictWriter) -> None:
+    def fill_windows(writer: csv.DictWriter[Any]) -> None:
         for build, result in evidence["results"].items():
             for row in result["requests"]:
                 writer.writerows({"build": build, "request": row["label"], **window} for window in row["windows"])

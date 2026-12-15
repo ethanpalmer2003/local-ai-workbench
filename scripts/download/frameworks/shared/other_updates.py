@@ -230,9 +230,18 @@ def process_js_package(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> 
         raise shared.UpdateError(f"Missing npm package for {tool.name}")
     response = requests.get(f"https://registry.npmjs.org/{tool.package}/latest", timeout=30)
     response.raise_for_status()
-    latest = response.json()["version"]
+    latest_payload = response.json()
+    if not isinstance(latest_payload, dict):
+        raise shared.UpdateError(f"{tool.name}: npm registry returned a non-object response")
+    latest = str(latest_payload["version"])
     manifest = dest_dir / "node_modules" / tool.package / "package.json"
-    local = json.loads(manifest.read_text(encoding="utf-8"))["version"] if manifest.exists() else None
+    if manifest.exists():
+        local_payload = json.loads(manifest.read_text(encoding="utf-8"))
+        if not isinstance(local_payload, dict):
+            raise shared.UpdateError(f"{tool.name}: installed package.json is not a JSON object")
+        local = str(local_payload["version"])
+    else:
+        local = None
     print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest))))
     if local == latest:
         print("[INFO] Status: UP TO DATE")
@@ -427,7 +436,11 @@ def installed_desktop_version(tool: ToolSpec, dest_dir: Path) -> str | None:
     """
     manifest = dest_dir / "resources" / "app" / "package.json"
     if manifest.is_file():
-        return json.loads(manifest.read_text(encoding="utf-8"))["version"]
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise shared.UpdateError(f"{tool.name}: packaged package.json is not a JSON object")
+        version = payload.get("version")
+        return str(version) if version is not None else None
     exe = dest_dir / tool.exe
     if not exe.is_file():
         return None

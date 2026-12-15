@@ -30,7 +30,10 @@ def local_release(destination: Path) -> str | None:
     marker = destination / RELEASE_JSON
     if not marker.is_file():
         return None
-    release = json.loads(marker.read_text(encoding="utf-8")).get("release")
+    payload = json.loads(marker.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        return None
+    release = payload.get("release")
     return str(release) if release else None
 
 

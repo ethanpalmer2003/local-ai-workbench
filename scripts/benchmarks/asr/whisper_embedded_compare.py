@@ -67,6 +67,8 @@ def transcribe(engine: str, clip: dict[str, Any], deadline: float) -> dict[str, 
         )
         response.raise_for_status()
         value = response.json()
+        if not isinstance(value, dict):
+            raise ValueError("Expected a JSON object")
     except requests.HTTPError as error:
         status = error.response.status_code if error.response is not None else "unknown"
         detail = error.response.text[:2000] if error.response is not None else ""

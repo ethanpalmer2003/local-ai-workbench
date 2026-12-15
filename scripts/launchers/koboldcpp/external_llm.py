@@ -16,6 +16,8 @@ ALIAS = "chat-external"
 def no_model_config() -> Path:
     """KoboldCpp applies --config after the CLI, so the file itself must ask for no model."""
     data = json.loads(speech_cfg.KOBOLDCPP_SERVICE.config.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object")
     data.update({"nomodel": True, "model": [], "model_param": ""})
     folder = project_cfg.component("shared").cache_dir / "koboldcpp"
     folder.mkdir(parents=True, exist_ok=True)

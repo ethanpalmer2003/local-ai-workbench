@@ -59,6 +59,8 @@ def load_baseline() -> set[str]:
     if not BASELINE.is_file():
         return set()
     payload = json.loads(BASELINE.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
     return set(payload.get("edges", []))
 
 

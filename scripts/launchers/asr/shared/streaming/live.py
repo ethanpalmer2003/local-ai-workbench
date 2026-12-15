@@ -82,6 +82,8 @@ class Sessions:
         if self.engine is None:
             raise ValueError("Transcription is off for this stack")
         request = json.loads(body)
+        if not isinstance(request, dict):
+            raise ValueError("Expected a JSON object")
         language = request.get("language", "auto")
         self.vad_settings = vad_settings(request.get("silence_ms"))
 

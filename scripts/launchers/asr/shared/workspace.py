@@ -25,6 +25,8 @@ def saved_controls(requested: str | None = None) -> Selection:
     """
     state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
     saved = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}
+    if not isinstance(saved, dict):
+        raise ValueError("Expected a JSON object")
     saved_engine = requested or saved.get("asr")
     engine, engine_error = _saved_engine(saved_engine) if saved_engine else (None, None)
     controls = Selection(engine, saved.get("tts"), saved.get("llm"))

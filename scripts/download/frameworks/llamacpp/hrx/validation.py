@@ -126,7 +126,11 @@ def validate_candidate(paths: RunPaths) -> None:
         print(f"[OK] Tensor capture: chunk={chunk}", flush=True)
     probe.server_smoke(candidate / "hrx-tensor-probe.exe", paths, "HRX0", 32, runtime=candidate)
     code = json.loads((paths.artifacts / "code-response.json").read_text(encoding="utf-8"))
+    if not isinstance(code, dict):
+        raise ValueError("Expected a JSON object")
     chat = json.loads((paths.artifacts / "chat-response.json").read_text(encoding="utf-8"))
+    if not isinstance(chat, dict):
+        raise ValueError("Expected a JSON object")
     evidence.append(
         {
             "smoke_run": str(paths.root),
@@ -162,7 +166,10 @@ def _verify_tensor_chunks(evidence: list[dict[str, Any]]) -> None:
 
 
 def _verify_smoke(evidence: list[dict[str, Any]], paths: RunPaths) -> None:
-    golden = json.loads((REFERENCE / "artifacts/correctness-no-publish.json").read_text(encoding="utf-8"))[-1]
+    reference = json.loads((REFERENCE / "artifacts/correctness-no-publish.json").read_text(encoding="utf-8"))
+    if not isinstance(reference, list):
+        raise RuntimeError("Retained correctness reference is not a JSON array")
+    golden = reference[-1]
     smoke = evidence[-1]
     if smoke["code_tokens"] != golden["code_tokens"] or smoke["code"] != golden["code"] or smoke["chat"] != "OK":
         raise RuntimeError("Code tokens/text or chat differs from the retained reference")
@@ -226,6 +233,8 @@ def verify_installed_runtime(paths: RunPaths) -> dict[str, Any]:
     _, candidate = load_performance(paths.logs / "performance.log")
     speeds = verify_generation(installed, candidate)
     hashes = json.loads((paths.artifacts / "binaries.json").read_text(encoding="utf-8"))
+    if not isinstance(hashes, dict):
+        raise ValueError("Expected a JSON object")
     runtime = base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir
     for name, expected in hashes.items():
         with (runtime / name).open("rb") as stream:

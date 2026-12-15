@@ -129,6 +129,17 @@ class SummaryPayload(TypedDict):
     results: list[ResultRow]
 
 
+def _package_version(directory: Path) -> str | None:
+    manifest_path = directory / "package.json"
+    if not manifest_path.is_file():
+        return None
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
+    version = payload.get("version")
+    return version if isinstance(version, str) else None
+
+
 def client_sources() -> dict[str, coding_clients.SharedStartupRequestCodingClientSettings]:
     return {
         "pi": coding_clients.PI_CLIENT,
@@ -179,7 +190,13 @@ def save_results(
                 [str(entry), "--version"], text=True, encoding="utf-8", timeout=10
             ).strip()
         else:
-            versions[name] = json.loads((entry.parent.parent / "package.json").read_text(encoding="utf-8"))["version"]
+            manifest = json.loads((entry.parent.parent / "package.json").read_text(encoding="utf-8"))
+            if not isinstance(manifest, dict):
+                raise ValueError("Expected a JSON object")
+            version = manifest.get("version")
+            if not isinstance(version, str):
+                raise ValueError("Expected a string package version")
+            versions[name] = version
     payload: ResultsPayload = {
         "python_executable": str(project_cfg.VENV_PYTHON),
         "python_version": sys.version.split()[0],
@@ -198,13 +215,7 @@ def save_results(
                 if name != "pi" or any(row.pi_extensions for row in results if row.client == name)
                 else ["--no-extensions"],
                 packages=[
-                    ClientPackage(
-                        name=path.name,
-                        path=str(path),
-                        version=json.loads((path / "package.json").read_text(encoding="utf-8")).get("version")
-                        if (path / "package.json").is_file()
-                        else None,
-                    )
+                    ClientPackage(name=path.name, path=str(path), version=_package_version(path))
                     for path in (
                         clients[name].packages
                         if name != "pi" or any(row.pi_extensions for row in results if row.client == name)

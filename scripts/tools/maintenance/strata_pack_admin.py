@@ -43,6 +43,8 @@ def source_shards(name: str) -> tuple[str, ...]:
         return ()
     try:
         payload = json.loads(manifest.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("Expected a JSON object")
     except (OSError, ValueError):
         return ()
     return tuple(str(item.get("name")) for item in payload.get("source_shards") or [] if item.get("name"))
@@ -104,6 +106,8 @@ def runtime_state(folder: Path, runtime: str) -> dict[str, Any]:
 def hub_revision(repo: str) -> str:
     with urllib.request.urlopen(f"{HUB_API}/{repo}", timeout=30) as response:
         payload: dict[str, object] = json.load(response)
+        if not isinstance(payload, dict):
+            raise ValueError("Expected a JSON object")
     return str(payload["sha"])
 
 
@@ -111,6 +115,8 @@ def hub_tree(repo: str, revision: str) -> dict[str, str]:
     """Each file at a revision, by its content id, so a moved pin and a changed file are different answers."""
     with urllib.request.urlopen(f"{HUB_API}/{repo}/tree/{revision}", timeout=60) as response:
         payload = json.load(response)
+        if not isinstance(payload, list):
+            raise ValueError("Expected a JSON array")
     return {str(item["path"]): str((item.get("lfs") or {}).get("oid") or item.get("oid") or "") for item in payload}
 
 
@@ -121,6 +127,8 @@ def mtp_source_shards(work: Path) -> tuple[str, ...]:
         return ()
     try:
         items = json.loads(manifest.read_text(encoding="utf-8"))
+        if not isinstance(items, list):
+            raise ValueError("Expected a JSON array")
     except (OSError, ValueError):
         return ()
     return tuple(sorted({str(item["shard"]) for item in items if item.get("shard")}))

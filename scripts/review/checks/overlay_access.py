@@ -44,6 +44,8 @@ def _workflow_issues(base: Path, path: str) -> list[str]:
     """A tracked workflow naming local inputs or prompts fails. The overlay supplies both at sync time."""
     try:
         saved = json.loads((base / path).read_text(encoding="utf-8", errors="ignore"))
+        if not isinstance(saved, dict):
+            raise ValueError("Expected a JSON object")
     except (OSError, ValueError):
         return []
     found = []
@@ -138,7 +140,7 @@ def issues(root: Path | None = None, paths: list[Path] | None = None) -> list[st
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = check_parser(__doc__).parse_args(argv)
+    args = check_parser(__doc__ or "").parse_args(argv)
     found = issues(paths=check_targets(args.paths, (".py", ".json", ".jinja", *TEXT_SUFFIXES)) if args.paths else None)
     emit_findings(found)
     if not found:

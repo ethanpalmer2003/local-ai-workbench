@@ -27,6 +27,8 @@ class VocalEvent:
 def events() -> tuple[VocalEvent, ...]:
     """Every documented English event, in the order the vendor groups them."""
     payload = json.loads(EVENTS_PATH.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
     return tuple(
         VocalEvent(str(row["canonical"]), str(row["category"]), tuple(str(tag) for tag in row["tags"]))
         for row in payload["events"]

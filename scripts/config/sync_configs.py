@@ -53,6 +53,8 @@ def workflow_retirements(files: dict[Path, bytes], record: Path) -> list[Path]:
     if not record.is_file():
         return []
     data = json.loads(record.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object")
     if data.get("installation") != project_cfg.COMFYUI_ROCM_DIR.resolve().as_posix():
         return []
     root = (project_cfg.COMFYUI_ROCM_DIR / "user/default/workflows").resolve()

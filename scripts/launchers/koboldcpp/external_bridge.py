@@ -73,9 +73,12 @@ def streamed_token(line: bytes) -> str:
     if not data or data == b"[DONE]":
         return ""
     try:
-        choices = json.loads(data).get("choices") or []
+        payload = json.loads(data)
     except json.JSONDecodeError:
         return ""
+    if not isinstance(payload, dict):
+        return ""
+    choices = payload.get("choices") or []
     if not choices:
         return ""
     delta = choices[0].get("delta") or {}
@@ -83,7 +86,10 @@ def streamed_token(line: bytes) -> str:
 
 
 def completion_text(body: bytes) -> str:
-    choices = json.loads(body or b"{}").get("choices") or []
+    payload = json.loads(body or b"{}")
+    if not isinstance(payload, dict):
+        return ""
+    choices = payload.get("choices") or []
     if not choices:
         return ""
     message = choices[0].get("message") or {}
@@ -112,6 +118,8 @@ def tokens(base: str, payload: dict[str, Any]) -> Iterator[str]:
 def respond(handler: ResponseWriter, base: str, path: str, body: bytes) -> None:
     """Answer one Lite generation request from the external server, in the shapes Lite parses."""
     payload = json.loads(body or b"{}")
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
     if path != STREAM_PATH:
         text = generated_text(base, payload)
         send_bytes(handler, 200, json.dumps({"results": [{"text": text}]}).encode(), "application/json")

@@ -86,7 +86,13 @@ def local_extensions() -> tuple[Path, ...]:
 
 
 def managed_names() -> set[str]:
-    previous = json.loads(STATE_FILE.read_text(encoding="utf-8")).get("managed", []) if STATE_FILE.is_file() else []
+    if STATE_FILE.is_file():
+        state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            raise ValueError("Expected a JSON object")
+        previous = state.get("managed", [])
+    else:
+        previous = []
     names = {*LEGACY_PACKAGES, *previous, *(extension.package for extension in extensions(True))}
     return {name for name in names if PACKAGE_NAME.fullmatch(name) and name != manifest()["core_package"]}
 
@@ -121,6 +127,8 @@ def environment(selected: tuple[Path, ...], inherited: dict[str, str]) -> dict[s
 
 def sync_settings(path: Path, selected: tuple[Path, ...]) -> None:
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object")
     data["packages"] = [value for value in data.get("packages", []) if not managed_package_reference(value)]
     data["packages"].extend(package.as_posix() for package in selected)
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -114,7 +114,10 @@ def run_arm(
                     print(f"[{engine}] {clip['id']}: FAILED ({error})", flush=True)
                     continue
                 elapsed = time.perf_counter() - tick
-                text = json.loads(data)["text"]
+                payload = json.loads(data)
+                if not isinstance(payload, dict):
+                    raise RuntimeError(f"{engine} returned a non-object response")
+                text = payload["text"]
                 if not text.strip():
                     raise RuntimeError(f"{engine} returned empty transcription")
                 row = {

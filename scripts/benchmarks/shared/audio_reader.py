@@ -3,6 +3,17 @@
 import base64
 import json
 from dataclasses import dataclass, field
+from typing import Any
+
+from scripts.shared.json_values import object_value
+
+
+def stream_event(data: bytes) -> dict[str, Any]:
+    """One decoded stream event, raising when the server reports an error."""
+    event = object_value(json.loads(data), "stream event")
+    if event.get("error") or event.get("type") == "error":
+        raise RuntimeError(f"stream failed: {event}")
+    return event
 
 
 @dataclass
@@ -31,9 +42,7 @@ class AudioReader:
         if data == b"[DONE]":
             self.complete = True
             return
-        event = json.loads(data)
-        if event.get("error") or event.get("type") == "error":
-            raise RuntimeError(event)
+        event = stream_event(data)
         if event.get("type") == "speech.audio.delta":
             self.pcm.extend(base64.b64decode(event["audio"], validate=True))
 

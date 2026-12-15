@@ -604,9 +604,18 @@ def download_source_folder(repo: str, commit: str, source_path: str, destination
 
 
 def process_snapshot(tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool) -> bool:
-    commit = github.get_json(f"{github.API}/repos/{tool.repo}/commits/{tool.branch}")["sha"]
+    commit_payload = github.get_json(f"{github.API}/repos/{tool.repo}/commits/{tool.branch}")
+    if not isinstance(commit_payload, dict):
+        raise UpdateError(f"{tool.name}: commit response is not a JSON object")
+    commit = commit_payload["sha"]
     marker = dest_dir / "SOURCE.json"
-    local = json.loads(marker.read_text(encoding="utf-8"))["commit"] if marker.exists() else None
+    if marker.exists():
+        marker_payload = json.loads(marker.read_text(encoding="utf-8"))
+        if not isinstance(marker_payload, dict):
+            raise UpdateError(f"{tool.name}: installed marker is not a JSON object")
+        local = marker_payload["commit"]
+    else:
+        local = None
     print(render_fields((("Local commit", local or "NOT INSTALLED"), ("Upstream commit", commit))))
     if local == commit:
         print("[INFO] Status: UP TO DATE")

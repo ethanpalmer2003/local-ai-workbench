@@ -525,6 +525,8 @@ def _get_rocm_memory() -> tuple[float, float | None] | None:
             check=False,
         )
         data = json.loads(result.stdout)
+        if not isinstance(data, dict):
+            raise ValueError("Expected a JSON object")
         used_mb = total_mb = 0.0
         found_total = False
         for gpu in data.values():

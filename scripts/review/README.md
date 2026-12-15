@@ -41,8 +41,10 @@ rejects the deterministic leftover AI prose tells: vague attribution, AI vocabul
 chatbot phrases, metaphor nouns, and words such as `leverage` where `use` is meant. `checks/technical_writing.py`
 rejects deterministic technical-writing mistakes: missing or extra level-one Markdown headings, clipped
 forms, and vague effort and speed words. `checks/type_casts.py` rejects `typing.cast` outside the tests
-tree, while inline type ignores are already comments. The model-free suite runs from the commit and push
-hooks. Document organization: [NOTES-CONVENTIONS](../../.agents/NOTES-CONVENTIONS.md).
+tree, while inline type ignores are already comments. `checks/json_boundaries.py` rejects indexing,
+mapping reads or iteration on parsed JSON before an `isinstance` check. [json_values.py](../shared/json_values.py)
+holds the runtime validators for new boundary code. The model-free suite runs from the commit and push hooks.
+Document organization: [NOTES-CONVENTIONS](../../.agents/NOTES-CONVENTIONS.md).
 
 ## Framework validation
 

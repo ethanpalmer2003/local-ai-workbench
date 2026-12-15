@@ -87,6 +87,8 @@ def _request_payloads(name: str, clips: list[dict[str, Any]]) -> tuple[str, list
         if name == "llamacpp-granite-5-2b":
             for index, (body, _) in enumerate(payloads):
                 request = json.loads(body)
+                if not isinstance(request, dict):
+                    raise ValueError("Expected a JSON object")
                 request["messages"][0]["content"][0]["text"] = (
                     "Transcribe the speech with proper punctuation and capitalization."
                 )
@@ -228,6 +230,8 @@ def _parser() -> argparse.ArgumentParser:
 def _selected_engines(parser, args, available) -> list[str]:
     if args.group:
         group = json.loads((project_cfg.CONFIG_DIR / "asr/leaderboard_group.json").read_text(encoding="utf-8"))
+        if not isinstance(group, dict):
+            raise ValueError("Expected a JSON object")
         args.engines = [member["engine"] for member in group["members"]]
     engines = args.engines or list(available)
     for name in engines:

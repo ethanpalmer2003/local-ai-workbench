@@ -34,6 +34,8 @@ class ComparisonSelectionError(ValueError):
 @lru_cache(maxsize=16)
 def _packaged_defaults(path: Path, modified_ns: int, size: int) -> dict[str, object]:
     spec = json.loads(read_metadata(path).get("audiocpp.model_spec.json", "{}"))
+    if not isinstance(spec, dict):
+        raise ValueError("Expected a JSON object")
     return {
         group: {entry["name"]: entry["default"] for entry in entries if "default" in entry}
         for group, entries in spec.get("options", {}).items()

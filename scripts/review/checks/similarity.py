@@ -129,6 +129,8 @@ def embed(texts: list[str], base: str, batch: int = BATCH) -> np.ndarray:
         response = requests.post(base + "/v1/embeddings", json={"input": texts[start : start + batch]}, timeout=300)
         response.raise_for_status()
         payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Expected a JSON object")
         rows = sorted(payload["data"], key=lambda row: row["index"])
         vectors.extend(row["embedding"] for row in rows)
     matrix = np.asarray(vectors, dtype=np.float32)

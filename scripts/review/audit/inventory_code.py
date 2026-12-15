@@ -54,7 +54,10 @@ FILE_BASELINE = project_cfg.FILE_LENGTH_BASELINE
 def load_file_baseline() -> dict[str, int]:
     if not FILE_BASELINE.is_file():
         return {}
-    return dict(json.loads(FILE_BASELINE.read_text(encoding="utf-8"))["files"])
+    payload = json.loads(FILE_BASELINE.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
+    return dict(payload["files"])
 
 
 BaselineRow = dict[str, int | str]

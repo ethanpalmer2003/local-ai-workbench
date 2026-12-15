@@ -46,6 +46,8 @@ def safetensors(path: Path, tensor_index: bool = False) -> Inspection:
         if length > 64 * 1024 * 1024 or length + 8 > path.stat().st_size:
             raise ValueError("Invalid/oversized safetensors header")
         header = json.loads(source.read(length))
+        if not isinstance(header, dict):
+            raise ValueError("Expected a JSON object")
     tensors = {key: value for key, value in header.items() if key != "__metadata__"}
     types = Counter(value["dtype"] for value in tensors.values())
     elements = sum(math.prod(value["shape"]) for value in tensors.values())

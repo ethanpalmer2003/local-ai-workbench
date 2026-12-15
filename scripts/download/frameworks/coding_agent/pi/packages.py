@@ -14,9 +14,12 @@ from scripts.shared.tables import render_grouped_table
 
 def installed_packages() -> set[str]:
     manifest = packages.INSTALL_DIR / "package.json"
-    return (
-        set(json.loads(manifest.read_text(encoding="utf-8")).get("dependencies", {})) if manifest.is_file() else set()
-    )
+    if not manifest.is_file():
+        return set()
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
+    return set(payload.get("dependencies", {}))
 
 
 def sync_plan() -> tuple[list[str], list[str]]:
@@ -35,6 +38,8 @@ def sync_local_extensions() -> None:
     root = project_cfg.component("coding_agent/pi").state_dir / "agent/extensions"
     root.mkdir(parents=True, exist_ok=True)
     previous = json.loads(packages.STATE_FILE.read_text(encoding="utf-8")) if packages.STATE_FILE.is_file() else {}
+    if not isinstance(previous, dict):
+        raise ValueError("Expected a JSON object")
     sources = packages.local_extensions()
     names = {source.name for source in sources}
     for name in previous.get("local_extensions", []):

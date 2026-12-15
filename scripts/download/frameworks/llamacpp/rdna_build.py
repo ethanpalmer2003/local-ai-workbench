@@ -98,7 +98,13 @@ def discover_rdna_patches(boosts_dir: Path) -> list[Path]:
 
 
 def get_baseline_commit(boosts_dir: Path) -> str:
-    return json.loads((boosts_dir / "release.json").read_text(encoding="utf-8"))["base"]
+    payload = json.loads((boosts_dir / "release.json").read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
+    base = payload["base"]
+    if not isinstance(base, str):
+        raise ValueError("Expected a string baseline commit")
+    return base
 
 
 def apply_patch_one(src_dir: Path, patch_file: Path) -> tuple[bool, str]:

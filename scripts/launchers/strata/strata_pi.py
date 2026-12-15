@@ -36,7 +36,10 @@ def ready_model(connection: strata_connections.StrataConnection) -> dict[str, An
         raise RuntimeError(
             f"Strata API on port {connection.port} returned HTTP {response.status_code}; check its API key."
         )
-    models = response.json().get("data", [])
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"Strata API on port {connection.port} returned a non-object response")
+    models = payload.get("data", [])
     names = {connection.config["model_name"], *(connection.config.get("aliases") or [])}
     model = next((model for model in models if model.get("id") in names), None)
     if model is None:
@@ -141,6 +144,8 @@ def wait_for_model(connection: strata_connections.StrataConnection, process: sub
 def pi_command(connection: strata_connections.StrataConnection, model: dict[str, Any]) -> list[str]:
     path = agent_clients.PI_CLIENT.agent_dir / "models.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object")
     context = int(model.get("meta", {}).get("n_ctx") or contexts.QUICK)
     inputs = model.get("architecture", {}).get("input_modalities", ["text"])
     data.setdefault("providers", {})["strata"] = {

@@ -8,6 +8,7 @@ from typing import Any
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import project_config as project_cfg
 from scripts.launchers.shared.media.audio import decode_audio, mono_resample, pcm_wav
+from scripts.shared.json_values import object_value
 
 
 def default_corpus() -> list[dict[str, str]]:
@@ -23,7 +24,7 @@ def default_corpus() -> list[dict[str, str]]:
         report = directory / "artifacts/report.json"
         if not report.is_file():
             continue
-        value = json.loads(report.read_text(encoding="utf-8"))
+        value = object_value(json.loads(report.read_text(encoding="utf-8")), str(report))
         settings = value.get("settings", {})
         if value.get("status") != "completed" or settings.get("kind") != "tts" or settings.get("with_chat"):
             continue
@@ -32,7 +33,7 @@ def default_corpus() -> list[dict[str, str]]:
             result = directory / engine / "artifacts/results.json"
             if not result.is_file():
                 break
-            samples = json.loads(result.read_text(encoding="utf-8"))["samples"]
+            samples = object_value(json.loads(result.read_text(encoding="utf-8")), str(result))["samples"]
             if len(samples) < 2:
                 break
             clips.extend(

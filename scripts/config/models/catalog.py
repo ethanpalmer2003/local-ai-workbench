@@ -146,6 +146,8 @@ def _build(payload: dict[str, Any]) -> tuple[ModelDownload, ...]:
 def _load(path: str, overlay: bool) -> tuple[ModelDownload, ...]:
     """personal entries stay in the local overlay, never in the tracked catalog."""
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a JSON object")
     if overlay and Path(path) == CATALOG_PATH.resolve() and local_overlay.model_overlay_path().is_file():
         payload_overlay = yaml.safe_load(local_overlay.model_overlay_path().read_text(encoding="utf-8"))
         extra = (payload_overlay or {}).get("models") or []

@@ -45,6 +45,8 @@ def install_checkpoint(checkpoint: Path) -> None:
 
 def restore_backup(backup: Path) -> None:
     previous = json.loads((backup / "checkpoint.json").read_text(encoding="utf-8"))
+    if not isinstance(previous, dict):
+        raise ValueError("Expected a JSON object")
     install_runtime(backup, previous["sha256"], Path(previous["checkpoint"]))
 
 
@@ -60,7 +62,10 @@ def main() -> None:
             if CHECKPOINT_POINTER.exists()
             else base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir / "checkpoint.json"
         )
-        checkpoint = Path(json.loads(marker.read_text(encoding="utf-8"))["checkpoint"])
+        payload = json.loads(marker.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("Expected a JSON object")
+        checkpoint = Path(payload["checkpoint"])
     install_checkpoint(checkpoint)
 
 

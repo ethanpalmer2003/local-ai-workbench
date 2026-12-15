@@ -62,6 +62,8 @@ def graphify_status(graph: Path = GRAPH_JSON) -> Index:
     """Node, edge and community counts from the current graph.json, plus the covered files."""
     try:
         data = json.loads(graph.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("Expected a JSON object")
     except (OSError, json.JSONDecodeError):
         return _missing("graphify", f"no readable graph at {graph}")
     nodes = data.get("nodes", [])

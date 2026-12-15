@@ -37,6 +37,7 @@ from scripts.review.checks import (
     dead_code,
     dynamic_imports,
     expression,
+    json_boundaries,
     line_length,
     nested_calls,
     network_timeouts,
@@ -131,6 +132,8 @@ def security_audit() -> tuple[int, str]:
     )
     try:
         report = json.loads(result.stdout)
+        if not isinstance(report, dict):
+            raise ValueError("Expected a JSON object")
     except json.JSONDecodeError:
         return 0, "[WARN] Advisory feed unreachable; nothing was checked"
     findings = sum(len(dep.get("vulns") or []) for dep in report.get("dependencies", []))
@@ -538,6 +541,7 @@ def touched_gate(
         ("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_files)),
         ("bare any", "\n=== BARE ANY ===", lambda: bare_any.main(python_files)),
         ("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main(python_files)),
+        ("json boundaries", "\n=== JSON BOUNDARIES ===", lambda: json_boundaries.main(python_files)),
         (
             "dead code",
             "\n=== DEAD CODE ===",
@@ -725,6 +729,7 @@ def full_gate(
             Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main([])),
             Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main([])),
             Section("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main([])),
+            Section("json boundaries", "\n=== JSON BOUNDARIES ===", lambda: json_boundaries.main([])),
             Section("dead code", "\n=== DEAD CODE ===", dead_run),
             Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
             Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),

@@ -50,6 +50,8 @@ class WebSocketBridge:
                 if len(line) > 1048576:
                     raise RuntimeError("WebSocket helper event exceeds limit")
                 item = json.loads(line)
+                if not isinstance(item, dict):
+                    raise ValueError("Expected a JSON object")
                 if item.get("type") == "ready":
                     self.ready.set()
                 with self.lock:

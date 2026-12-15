@@ -306,6 +306,8 @@ def stage_candidate(paths: RunPaths) -> Path:
     else:
         hrx_tensor_probe.build(candidate)
     checkpoint = json.loads((HRX_ROOT / "runtime/checkpoint.json").read_text(encoding="utf-8"))
+    if not isinstance(checkpoint, dict):
+        raise ValueError("Expected a JSON object")
     special = {
         "hrx.dll": HRX_ROOT / "build/hrx/libhrx/src/libhrx/Release/hrx.dll",
         "loomc.dll": HRX_ROOT / "build/hrx/loom/binding/c/Release/loomc.dll",
@@ -334,6 +336,8 @@ def install_candidate(paths: RunPaths) -> Path:
     hrx_update_validation.record_sources(paths)
     runtime = base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir
     previous = json.loads((runtime / "checkpoint.json").read_text(encoding="utf-8"))
+    if not isinstance(previous, dict):
+        raise ValueError("Expected a JSON object")
     prepare_hrx.verify_hashes(runtime, previous["sha256"])
     verified = paths.root.parent.parent / "verified" / paths.root.name
     if verified.exists():

@@ -54,12 +54,17 @@ def strata_rows(term: str, config_paths: Iterable[Path]) -> Iterator[tuple[str, 
     for path in sorted(config_paths):
         try:
             config = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(config, dict):
+                raise ValueError("Expected a JSON object")
         except (OSError, ValueError):
             continue
         entries = [config]
-        if isinstance(config.get("models"), dict):
+        models = config.get("models")
+        if isinstance(models, dict):
             shared = config.get("shared") if isinstance(config.get("shared"), dict) else {}
-            entries = [{**shared, **entry} for entry in config["models"].values() if isinstance(entry, dict)]
+            entries = [
+                {**shared, **entry} for entry in models.values() if isinstance(entry, dict) and isinstance(shared, dict)
+            ]
         for entry in entries:
             fields = [entry.get("model_name"), entry.get("tokenizer"), *(entry.get("args") or [])]
             if not mentions(term, *fields):
@@ -78,6 +83,8 @@ def loom_rows(term: str, model_root: Path) -> Iterator[tuple[str, str, str, str]
     for card in sorted(model_root.rglob("model.json")):
         try:
             document = json.loads(card.read_text(encoding="utf-8"))
+            if not isinstance(document, dict):
+                raise ValueError("Expected a JSON object")
         except (OSError, ValueError):
             continue
         model_id = str((document.get("model") or {}).get("id") or "")

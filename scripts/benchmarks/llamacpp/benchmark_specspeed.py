@@ -46,6 +46,8 @@ def run_candidate(output: RunPaths, probe: Path, conf: LlamaConfig, candidate: C
                 [sys.executable, str(probe)], env=env, stdout=transcript, stderr=subprocess.STDOUT, check=True
             )
         result = json.loads((output.artifacts / f"{candidate.name}.json").read_text(encoding="utf-8"))
+        if not isinstance(result, dict):
+            raise ValueError("Expected a JSON object")
         if any("err" in row for row in result["rows"]):
             raise RuntimeError(f"{candidate.name} probe returned request errors")
         print(f"[RESULT] {candidate.name}: {result['mean_gen']} tokens/sec", flush=True)

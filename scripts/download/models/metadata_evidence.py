@@ -33,6 +33,8 @@ class MeasurementError(TypedDict):
 
 def published(records: dict[str, dict[str, Any]]) -> None:
     catalog = json.loads(QUALITY_FILE.read_text(encoding="utf-8"))
+    if not isinstance(catalog, dict):
+        raise ValueError("Expected a JSON object")
     for row in records.values():
         row["published_quality"] = [entry for entry in catalog["results"] if set(entry["model_ids"]) & set(row["ids"])]
 

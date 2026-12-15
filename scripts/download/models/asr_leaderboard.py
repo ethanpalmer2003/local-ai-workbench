@@ -11,6 +11,7 @@ from typing import Any
 import requests
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.json_values import list_value, object_value
 
 BASE = "https://hf-audio-open-asr-leaderboard.hf.space"
 
@@ -47,7 +48,9 @@ def main():
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     folder = project_cfg.component("asr/shared").generated_dir / "leaderboard" / stamp
     folder.mkdir(parents=True, exist_ok=True)
-    config = json.loads(fetch("/config"))
+    config_response = fetch("/config")
+    raw_config = json.loads(config_response)
+    config = object_value(raw_config, "Open ASR config")
     (folder / "source-config.json").write_text(json.dumps(config, ensure_ascii=True), encoding="utf-8")
     components = config["components"]
     main_table = next(
@@ -70,11 +73,15 @@ def main():
         elif isinstance(value, list):
             value = [*value, "Size (B)", "# Languages", "License", "Encoder", "Decoder"]
         data.append(value)
-    call = json.loads(fetch("/gradio_api/call/" + dependency["api_name"], {"data": data}))
+    call_response = fetch("/gradio_api/call/" + dependency["api_name"], {"data": data})
+    raw_call = json.loads(call_response)
+    call = object_value(raw_call, "Open ASR call")
     events = fetch("/gradio_api/call/" + dependency["api_name"] + "/" + call["event_id"])
     (folder / "filtered-response.sse").write_text(events, encoding="utf-8")
     complete = next(block for block in events.split("\n\n") if block.startswith("event: complete"))
-    payload = json.loads(next(line[6:] for line in complete.splitlines() if line.startswith("data: ")))
+    data_line = next(line[6:] for line in complete.splitlines() if line.startswith("data: "))
+    raw_payload = json.loads(data_line)
+    payload = list_value(raw_payload, "Open ASR complete event")
     table = next(
         item.get("value", item)
         for item in payload

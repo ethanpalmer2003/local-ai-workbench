@@ -34,6 +34,8 @@ def latest_source_tag(tool: ToolSpec) -> str:
 
 def _install_is_current(marker: Path, commit: str, destination: Path, force: bool) -> bool:
     installed = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else {}
+    if not isinstance(installed, dict):
+        raise ValueError("Expected a JSON object")
     return (
         not force
         and installed.get("source_commit") == commit

@@ -432,6 +432,8 @@ def last_full_run(directory: Path | None = None) -> FullRun | None:
     for path in reversed(summaries):
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("Expected a JSON object")
         except (OSError, ValueError):
             continue
         rows = payload.get("stages") or []

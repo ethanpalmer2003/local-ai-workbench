@@ -20,6 +20,8 @@ def ready() -> bool:
     except requests.RequestException:
         return False
     capabilities = response.json()
+    if not isinstance(capabilities, dict):
+        raise ValueError("Expected a JSON object")
     return bool(capabilities.get("audio") and capabilities.get("llm"))
 
 

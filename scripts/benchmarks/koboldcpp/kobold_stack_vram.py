@@ -131,7 +131,10 @@ def _describe_audio(result: dict[str, Any], paths: RunPaths, label: str, body: b
 
 
 def _describe_image(result: dict[str, Any], paths: RunPaths, label: str, body: bytes) -> None:
-    image = base64.b64decode(json.loads(body)["data"][0]["b64_json"], validate=True)
+    payload = json.loads(body)
+    if not isinstance(payload, dict):
+        raise RuntimeError("Image response is not a JSON object")
+    image = base64.b64decode(payload["data"][0]["b64_json"], validate=True)
     (paths.artifacts / f"{label}.png").write_bytes(image)
     if not image.startswith(b"\x89PNG\r\n\x1a\n"):
         raise RuntimeError("Image response is not PNG")

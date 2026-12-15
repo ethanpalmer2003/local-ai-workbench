@@ -63,6 +63,8 @@ def detect_silences(mp3_path, noise_db, min_dur, cache_path):
     if cache_path.exists():
         try:
             cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            if not isinstance(cached, dict):
+                raise ValueError("Expected a JSON object")
             if cached.get("key") == cache_key:
                 print(f"[INFO] Using cached silence detection ({len(cached['silences'])} pauses)")
                 return [tuple(p) for p in cached["silences"]]
@@ -167,7 +169,9 @@ def main():
 
     subtitles = {}
     with contextlib.suppress(FileNotFoundError, json.JSONDecodeError):
-        subtitles = json.loads(paths.subtitles_path.read_text(encoding="utf-8"))
+        payload = json.loads(paths.subtitles_path.read_text(encoding="utf-8"))
+        if isinstance(payload, dict):
+            subtitles = payload
 
     for i, (start, dur, text) in enumerate(grouped):
         key = f"{i:04d}"

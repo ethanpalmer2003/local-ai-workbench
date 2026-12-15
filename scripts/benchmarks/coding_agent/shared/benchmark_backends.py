@@ -106,7 +106,10 @@ def llama_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Ben
     process_started = launch_util.process_start_time(process.pid)
     try:
         status, body, _ = request(f"http://127.0.0.1:{conf.port}/v1/models", timeout=10)
-        if status != 200 or conf.alias not in [entry["id"] for entry in json.loads(body)["data"]]:
+        payload = json.loads(body)
+        if not isinstance(payload, dict):
+            raise RuntimeError("Server model list is malformed")
+        if status != 200 or conf.alias not in [entry["id"] for entry in payload.get("data", [])]:
             raise RuntimeError("Server model does not match the benchmark model")
         yield BenchmarkEndpoint(
             "llamacpp",
@@ -236,7 +239,10 @@ def avalon_endpoint(conf: llamacpp.LlamaConfig, output: RunPaths) -> Iterator[Be
             process=process,
             interval=1,
         )
-        models = requests.get(f"http://127.0.0.1:{port}/v1/models", timeout=10).json().get("data", [])
+        listing = requests.get(f"http://127.0.0.1:{port}/v1/models", timeout=10).json()
+        if not isinstance(listing, dict):
+            raise RuntimeError("Avalon model list is malformed")
+        models = listing.get("data", [])
         if avalon.ALIAS not in [entry.get("id") for entry in models]:
             raise RuntimeError("Avalon serves an unexpected model alias")
         yield BenchmarkEndpoint(

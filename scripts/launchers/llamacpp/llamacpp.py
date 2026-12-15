@@ -455,6 +455,8 @@ def probe(conf: LlamaConfig, prompt: str = "Write a short sentence about the sea
             print(f"[FAIL] {conf.name}: {response.status_code} {response.text[:300]}")
             return 1
         body = response.json()
+        if not isinstance(body, dict):
+            raise ValueError("Expected a JSON object")
         message = (body.get("choices") or [{}])[0].get("message") or {}
         usage = body.get("usage") or {}
         timings = body.get("timings") or {}

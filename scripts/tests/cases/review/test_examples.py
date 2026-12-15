@@ -20,6 +20,7 @@ CHECKS: dict[str, str | None] = {
     "line_length": "line_length",
     "bare_any": "bare_any",
     "type_casts": "type_casts",
+    "json_boundaries": "json_boundaries",
     "layout": "layout",
     "owned_tokens": "owned_tokens",
     "duplicates": None,

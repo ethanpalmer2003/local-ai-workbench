@@ -10,6 +10,7 @@ from typing import Any
 
 import requests
 
+from scripts.benchmarks.shared.audio_reader import stream_event
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 
@@ -47,10 +48,7 @@ def _events(url: str, payload: dict[str, Any], timeout: float) -> Iterator[dict[
             data = line[5:].strip()
             if data == b"[DONE]":
                 return
-            event = json.loads(data)
-            if event.get("error") or event.get("type") == "error":
-                raise RuntimeError(f"stream failed: {event}")
-            yield event
+            yield stream_event(data)
 
 
 def kobold_reply(timeout: float, max_tokens: int) -> dict[str, Any]:

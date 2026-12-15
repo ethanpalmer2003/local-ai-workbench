@@ -47,6 +47,8 @@ def roots() -> dict[str, Path]:
 
 def records() -> tuple[Fix, ...]:
     raw = json.loads(RECORDS_PATH.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        raise ValueError("Expected a JSON array")
     return tuple(
         Fix(
             identity=str(item["id"]),

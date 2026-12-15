@@ -66,6 +66,8 @@ def transcribe(
     payload = chat_request(request)
     data, _ = requests.post((server_url or url()) + "/v1/chat/completions", payload, "application/json", headers)
     response = json.loads(data)
+    if not isinstance(response, dict):
+        raise ValueError("Expected a JSON object")
     try:
         choice = response["choices"][0]
         text = choice["message"]["content"]

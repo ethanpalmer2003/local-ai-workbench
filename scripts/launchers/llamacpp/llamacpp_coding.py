@@ -53,6 +53,8 @@ def _install_extensions(agent_dir: Path, client: agent_settings.SharedStartupReq
 def _merge_settings(agent_dir: Path, client: agent_settings.SharedStartupRequestCodingClientSettings) -> None:
     settings_path = agent_dir / "settings.json"
     settings = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.exists() else {}
+    if not isinstance(settings, dict):
+        raise ValueError("Expected a JSON object")
     settings["packages"] = [
         value for value in settings.get("packages", []) if not pi_packages.managed_package_reference(value)
     ]
@@ -133,6 +135,8 @@ def pi_command(
     client = agent_settings.PI_CLIENT if client is None else client
     models_path = client.agent_dir / "models.json"
     models = json.loads(models_path.read_text(encoding="utf-8")) if models_path.exists() else {}
+    if not isinstance(models, dict):
+        raise ValueError("Expected a JSON object")
     models.setdefault("providers", {})["llamacpp"] = coding_clients.model_provider(conf)
     models_path.write_text(json.dumps(models, indent=2) + "\n", encoding="utf-8")
     return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", "llamacpp", "--model", conf.alias]

@@ -188,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     previous = json.loads(args.output.read_text(encoding="utf-8")) if args.output.is_file() else {}
+    if not isinstance(previous, dict):
+        raise ValueError("Expected a JSON object")
     saved = previous.get("models", {})
     candidates = discover(args.group, args.path)
     selected = {

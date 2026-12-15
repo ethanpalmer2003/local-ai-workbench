@@ -115,7 +115,10 @@ def sccache_stats() -> dict[str, int] | None:
         return None
 
     try:
-        stats = json.loads(result.stdout)["stats"]
+        decoded = json.loads(result.stdout)
+        if not isinstance(decoded, dict):
+            return None
+        stats = decoded["stats"]
         hits = stats["cache_hits"]["counts"]
         misses = stats["cache_misses"]["counts"]
     except (KeyError, TypeError, json.JSONDecodeError):

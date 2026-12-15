@@ -27,6 +27,7 @@ from scripts.launchers.runtime.gpu_memory import (
 )
 from scripts.shared import consent
 from scripts.shared.execution_context import require_native_execution
+from scripts.shared.json_values import object_value
 
 
 def process_ram(pid: int | None) -> dict[str, float] | None:
@@ -175,7 +176,10 @@ def run(args: argparse.Namespace) -> None:
         "time_budget_reached": False,
     }
     if args.resume_run:
-        report = json.loads((paths.artifacts / "results.json").read_text(encoding="utf-8"))
+        report = object_value(
+            json.loads((paths.artifacts / "results.json").read_text(encoding="utf-8")),
+            str(paths.artifacts / "results.json"),
+        )
         if sorted(report["cpu_layers"]) != sorted(args.layers):
             raise ValueError("Resume layer choices must match the recorded matrix")
         history = report.setdefault("resumes", [])

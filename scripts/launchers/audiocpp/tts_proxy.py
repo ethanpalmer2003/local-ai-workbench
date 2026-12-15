@@ -336,6 +336,8 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
             body = read_request_body(self)
             transform_start = time.perf_counter()
             payload: Payload = json.loads(body)
+            if not isinstance(payload, dict):
+                raise ValueError("Expected a JSON object")
             raw = payload.get("input")
             raw_input = raw if isinstance(raw, str) else None
             fallback = None

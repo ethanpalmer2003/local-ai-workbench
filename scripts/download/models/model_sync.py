@@ -68,6 +68,8 @@ def workflow_references() -> list[ModelReference]:
     references = []
     for file in sorted((project_cfg.component("comfyui").config_dir / "workflows").glob("*.json")):
         workflow = json.loads(file.read_text(encoding="utf-8"))
+        if not isinstance(workflow, dict):
+            raise ValueError("Expected a JSON object")
         for node in workflow.get("nodes", []):
             category = next((folder for word, folder in categories.items() if word in node["type"].lower()), None)
             if not category:

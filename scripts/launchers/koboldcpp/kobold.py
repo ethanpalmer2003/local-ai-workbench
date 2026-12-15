@@ -43,6 +43,8 @@ def model_overrides(usage_profile: str = "standalone") -> dict[str, Any]:
 
 def _service_config() -> dict[str, Any]:
     base = json.loads(speech_cfg.KOBOLDCPP_SERVICE.config.read_text(encoding="utf-8"))
+    if not isinstance(base, dict):
+        raise ValueError("Expected a JSON object")
     if speech_cfg.KOBOLDCPP_SERVICE.streaming_ui and base.get("launch"):
         raise ValueError("Set launch to false in the native Kobold config when using the streaming UI.")
     return base

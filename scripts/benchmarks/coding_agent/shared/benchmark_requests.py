@@ -174,6 +174,8 @@ def stream_chat_request(
                 record["finished"] = True
                 break
             chunk = json.loads(payload)
+            if not isinstance(chunk, dict):
+                raise ValueError("Expected a JSON object")
             if chunk.get("error"):
                 raise RuntimeError(chunk["error"])
             observe_chunk(record, chunk, time.perf_counter() - started)
@@ -254,6 +256,8 @@ def warmup(endpoint: BenchmarkEndpoint, tokens: int = 64) -> dict[str, Any]:
     response = requests.post(endpoint.base_url + "/chat/completions", json=body, headers=headers, timeout=600)
     response.raise_for_status()
     result = response.json()
+    if not isinstance(result, dict):
+        raise ValueError("Expected a JSON object")
     return {"seconds": time.perf_counter() - started, "usage": result.get("usage"), "max_tokens": tokens}
 
 
@@ -403,6 +407,8 @@ class _BenchmarkRelayHandler(QuietLog, BaseHTTPRequestHandler):
     def _prepared_body(self, record: dict[str, Any]) -> dict[str, Any]:
         relay = type(self).relay
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if not isinstance(body, dict):
+            raise ValueError("Expected a JSON object")
         body = request_settings(body, relay.endpoint, relay.settings)
         record["request_settings"] = {key: body[key] for key in _REQUEST_SETTING_KEYS if key in body}
         return body

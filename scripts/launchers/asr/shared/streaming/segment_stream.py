@@ -50,7 +50,10 @@ class SegmentStream:
                     output.getvalue(), {"language": self.language, "response_format": "json"}
                 )
                 data, _ = self.backend.transcribe(body, content_type)
-                text = json.loads(data).get("text")
+                payload = json.loads(data)
+                if not isinstance(payload, dict):
+                    raise RuntimeError("Recognizer returned a non-object response")
+                text = payload.get("text")
                 if not isinstance(text, str) or not text.strip():
                     raise RuntimeError("Recognizer returned no transcription text")
                 if not self.canceled.is_set():

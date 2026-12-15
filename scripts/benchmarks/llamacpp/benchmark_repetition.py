@@ -79,6 +79,8 @@ def complete(url: str, model: str, prompt: str, settings: dict[str, object], max
     )
     with urllib.request.urlopen(request, timeout=300) as response:
         payload = json.loads(response.read())
+        if not isinstance(payload, dict):
+            raise ValueError("Expected a JSON object")
     choice = payload["choices"][0]
     message = choice["message"]
     content = message.get("content") or ""

@@ -185,6 +185,8 @@ class _SseAudioCounter:
     def _count(self, line: bytes) -> None:
         with contextlib.suppress(Exception):
             event = json.loads(line[6:])
+            if not isinstance(event, dict):
+                raise ValueError("Expected a JSON object")
             encoded = event.get("audio") or event.get("delta") or ""
             self.audio_bytes += len(base64.b64decode(encoded))
 

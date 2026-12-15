@@ -17,6 +17,7 @@ template has its message in that tool.
 | annotations | a five-part tuple spelled inline in a signature | `... atoms, depth ... union members` | name the record in a NamedTuple or dataclass |
 | bare_any | a parameter or return annotated exactly `Any` | `: Any` | name the real type, or `object` for an opaque value |
 | type_casts | a `typing.cast` call outside the tests tree | `Type casts` | narrow with `isinstance`, a callable check or a validated boundary object |
+| json_boundaries | parsed JSON read as a container before an `isinstance` check | `JSON boundaries` | narrow the parsed payload with `isinstance` or validate it at the boundary |
 | line_length | a wrappable line over 120 characters | `characters (` | wrap prose and code. Templates and long tokens are exempt |
 | inventory_code | an inline `# noqa`, or a folder over 20 direct files | `Inline suppression: ...` | move the suppression into `pyproject.toml`, or split the folder by purpose |
 | typography | an em dash or curly quote in shipped text | `em-dash` | use a comma or a plain hyphen |

@@ -62,7 +62,10 @@ def _pypi_latest(package: str) -> str | None:
     try:
         response = requests.get(f"https://pypi.org/pypi/{package}/json", timeout=15)
         response.raise_for_status()
-        return str(response.json()["info"]["version"])
+        payload = response.json()
+        if not isinstance(payload, dict):
+            return None
+        return str(payload["info"]["version"])
     except (requests.RequestException, KeyError, ValueError, TypeError):
         return None
 
@@ -76,7 +79,10 @@ def _bun_latest() -> str | None:
     try:
         response = requests.get("https://registry.npmjs.org/bun/latest", timeout=15)
         response.raise_for_status()
-        return str(response.json()["version"])
+        payload = response.json()
+        if not isinstance(payload, dict):
+            return None
+        return str(payload["version"])
     except (requests.RequestException, KeyError, ValueError, TypeError):
         return None
 

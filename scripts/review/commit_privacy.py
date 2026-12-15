@@ -68,6 +68,8 @@ def _public_tokens() -> set[str]:
         return set()
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("Expected a JSON object")
     except (OSError, json.JSONDecodeError):
         return set()
     tokens: set[str] = set()

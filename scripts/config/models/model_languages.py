@@ -36,6 +36,8 @@ def packaged_locales(model_id: str) -> list[str] | None:
     except ValueError:
         return None
     spec = json.loads(metadata.get("audiocpp.model_spec.json", "{}"))
+    if not isinstance(spec, dict):
+        raise ValueError("Expected a JSON object")
     return [str(code) for code in spec.get("languages", [])] or None
 
 

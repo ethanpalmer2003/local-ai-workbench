@@ -229,6 +229,8 @@ def _wait_object_info(base: str, process: subprocess.Popen[bytes]) -> dict[str, 
 async def _submit_prompt(session: aiohttp.ClientSession, base: str, graph: dict[str, Any], client: str) -> str:
     async with session.post(base + "/prompt", json={"prompt": graph, "client_id": client}) as response:
         submitted = await response.json()
+        if not isinstance(submitted, dict):
+            raise ValueError("Expected a JSON object")
         if response.status != 200:
             raise RuntimeError(f"Workflow rejected: {submitted}")
     return submitted["prompt_id"]
@@ -285,6 +287,8 @@ async def _consume_events(
             if message.type != aiohttp.WSMsgType.TEXT:
                 raise RuntimeError(f"ComfyUI websocket closed: {message.type}")
             event = json.loads(message.data)
+            if not isinstance(event, dict):
+                raise ValueError("Expected a JSON object")
             data = event.get("data", {})
             if data.get("prompt_id") not in (None, prompt_id):
                 continue

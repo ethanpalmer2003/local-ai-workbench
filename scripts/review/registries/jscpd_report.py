@@ -147,6 +147,8 @@ def summary() -> str:
     if not REPORT.is_file():
         return f"no report at {REVIEW.relative(REPORT)}; run the check first"
     data = json.loads(REPORT.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object")
     statistics = data.get("statistics", {}).get("total", {})
     entries = clone_entries(data)
     lines = [

@@ -529,7 +529,10 @@ def label_graph(root: Path) -> int:
     if not graph_path.is_file():
         print(f"[FAIL] no graph at {graph_path}; run graphify first")
         return 1
-    labels = community_names(json.loads(graph_path.read_text(encoding="utf-8")).get("nodes", []))
+    graph = json.loads(graph_path.read_text(encoding="utf-8"))
+    if not isinstance(graph, dict):
+        raise ValueError("Expected a JSON object")
+    labels = community_names(graph.get("nodes", []))
     body = json.dumps({str(k): v for k, v in sorted(labels.items())}, indent=2, ensure_ascii=False)
     labels_path.write_text(body + "\n", encoding="utf-8")
     labels_path.with_name(labels_path.name + ".sig").unlink(missing_ok=True)

@@ -44,6 +44,8 @@ def run_config(models_dir: Path, port: int | None = None) -> Iterator[None]:
     path = speech_cfg.LEMONADE_SERVICE.config
     original = path.read_text(encoding="utf-8")
     settings = json.loads(original)
+    if not isinstance(settings, dict):
+        raise ValueError("Expected a JSON object")
     settings.update(
         {
             "port": port or speech_cfg.LEMONADE_SERVICE.port,

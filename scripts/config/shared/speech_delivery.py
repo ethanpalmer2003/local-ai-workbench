@@ -39,7 +39,12 @@ def state_path():
 def overrides():
     with _LOCK:
         path = state_path()
-        return json.loads(path.read_text(encoding="utf-8")).get("overrides", {}) if path.is_file() else {}
+        if not path.is_file():
+            return {}
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            return {}
+        return payload.get("overrides", {})
 
 
 def save(stage, model, mode):

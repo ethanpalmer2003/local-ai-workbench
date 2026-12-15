@@ -262,6 +262,8 @@ def server_smoke(exe: Path, paths: RunPaths, device: str, predict: int, runtime:
                 response = http.post(f"http://127.0.0.1:{port}{endpoint}", json=body, timeout=90)
                 response.raise_for_status()
                 payload = response.json()
+                if not isinstance(payload, dict):
+                    raise ValueError("Expected a JSON object")
                 (paths.artifacts / f"{name}-response.json").write_text(
                     json.dumps(payload, indent=2) + "\n", encoding="utf-8"
                 )

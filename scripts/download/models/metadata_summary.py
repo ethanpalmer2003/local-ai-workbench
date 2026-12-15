@@ -51,9 +51,12 @@ def language_codes(value: object, key: str) -> list[str] | None:
         value = value.get("code")
     if isinstance(value, str):
         try:
-            value = json.loads(value) if value.startswith("[") else value.split(",")
+            parsed = json.loads(value) if value.startswith("[") else value.split(",")
         except ValueError:
             return None
+        if not isinstance(parsed, list):
+            return None
+        value = parsed
     if not isinstance(value, list) or not all(isinstance(code, str) for code in value):
         return None
     return sorted({code.strip() for code in value if code.strip().lower() not in NON_LANGUAGES}) or None

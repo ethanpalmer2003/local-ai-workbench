@@ -25,6 +25,8 @@ def latest_wheel(package: str) -> tuple[str, str]:
     response = requests.get(PYPI.format(package=package), timeout=30)
     response.raise_for_status()
     data = response.json()
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object")
     version = str(data["info"]["version"])
     wheels = [item for item in data["urls"] if str(item["filename"]).endswith(WHEEL_SUFFIX)]
     if not wheels:
@@ -37,7 +39,10 @@ def installed_version(root: Path) -> str | None:
     record = root / "INSTALL.json"
     if not record.is_file():
         return None
-    tokens = str(json.loads(record.read_text(encoding="utf-8")).get("version", "")).split()
+    payload = json.loads(record.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        return None
+    tokens = str(payload.get("version", "")).split()
     return tokens[-1] if tokens else None
 
 

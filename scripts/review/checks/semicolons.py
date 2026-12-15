@@ -103,7 +103,10 @@ def load_baseline() -> dict[str, int]:
     """The accepted count per file, so a file the baseline does not hold may carry none."""
     if not BASELINE.is_file():
         return {}
-    return dict(json.loads(BASELINE.read_text(encoding="utf-8")).get("files", {}))
+    payload = json.loads(BASELINE.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        return {}
+    return dict(payload.get("files", {}))
 
 
 def save_baseline(counts: dict[str, int]) -> None:
