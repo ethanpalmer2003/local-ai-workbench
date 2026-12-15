@@ -24,6 +24,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import ALL_LLAMACPP_PROFILES
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.shared import consent
+from scripts.shared.alternation import measured_order
 from scripts.shared.timing import timed
 
 
@@ -388,8 +389,7 @@ def main() -> None:
         contexts: dict[int, str] = {}
         try:
             for round_index in range(settings.rounds):
-                candidates = selected if round_index % 2 == 0 else tuple(reversed(selected))
-                for candidate in candidates:
+                for candidate in measured_order(selected, round_index):
                     run_candidate(conf, output, report, settings, candidate, round_index, contexts)
             if any(result["correct"] is False for result in report["results"]):
                 raise RuntimeError("One or more source rewrites failed grading; see results.json")

@@ -19,6 +19,7 @@ from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.runtime.service_identity import audio_identity
+from scripts.shared.alternation import measured_order
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
 
@@ -288,7 +289,7 @@ def _sweep(
     unsupported: set[str] = set()
     context = _SweepContext(args, run, lifecycle, memory, profiles, deadline, unsupported, results)
     for repeat in range(args.repeats):
-        names = list(profiles) if repeat % 2 == 0 else list(reversed(profiles))
+        names = list(measured_order(profiles, repeat))
         for text_case, text in texts.items():
             timed_out, transport_failed = _run_text(context, text_case, text, names, repeat)
             if timed_out or transport_failed:

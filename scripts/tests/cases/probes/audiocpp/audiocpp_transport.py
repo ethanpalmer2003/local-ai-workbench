@@ -17,6 +17,7 @@ from scripts.benchmarks.shared.backends import backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.runtime.service_identity import audio_identity
+from scripts.shared.alternation import measured_order
 from scripts.tests.cases.probes.audiocpp.audiocpp_streaming import buffer_metrics
 from scripts.tests.shared.paths import CasePaths
 
@@ -142,7 +143,7 @@ def main() -> None:
             for repeat in range(args.repeats):
                 if time.perf_counter() + 2 * args.request_timeout > deadline:
                     break
-                for transport in ("sse", "audio") if repeat % 2 == 0 else ("audio", "sse"):
+                for transport in measured_order(("sse", "audio"), repeat):
                     memory.stage = f"{transport}-{repeat}"
                     result, timing = lifecycle.measure(
                         lambda transport=transport, repeat=repeat: measure(

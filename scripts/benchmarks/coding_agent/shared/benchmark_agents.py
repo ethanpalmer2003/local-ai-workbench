@@ -40,6 +40,7 @@ from scripts.launchers import coding_clients, launch_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
 from scripts.launchers.runtime.service_identity import endpoint_identity
 from scripts.shared import consent
+from scripts.shared.alternation import measured_order
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.tables import render_table
 from scripts.shared.timing import timed
@@ -275,8 +276,7 @@ def _run_round_tasks(
     repeat: int,
 ) -> None:
     for task in tasks:
-        order = args.clients[(repeat - 1) % len(args.clients) :] + args.clients[: (repeat - 1) % len(args.clients)]
-        for client in order:
+        for client in measured_order(args.clients, repeat - 1):
             memory.stage = f"{client}/{task.name}/{repeat}"
             results.append(
                 run_task(
@@ -362,8 +362,7 @@ def run_matrix(
     }
     try:
         for repeat in range(1, args.repeats + 1):
-            offset = (repeat - 1) % len(args.backends)
-            for backend in args.backends[offset:] + args.backends[:offset]:
+            for backend in measured_order(args.backends, repeat - 1):
                 _run_backend_round(
                     args, tasks, conf, output, execution_context, results, metadata, settings, backend, repeat
                 )

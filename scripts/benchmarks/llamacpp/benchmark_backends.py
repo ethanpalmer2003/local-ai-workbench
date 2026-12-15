@@ -17,6 +17,7 @@ from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.shared import consent
+from scripts.shared.alternation import measured_order
 
 
 def run_trial(
@@ -166,8 +167,7 @@ def main() -> None:
 
     try:
         for round_index in range(args.repeats):
-            order = ("rocm-lemonade", "hrx") if round_index % 2 == 0 else ("hrx", "rocm-lemonade")
-            for build in order:
+            for build in measured_order(("rocm-lemonade", "hrx"), round_index):
                 model = run_trial(evidence, paths, round_index, build, prompts, args, port)
         summary = summarize_evidence(evidence)
         evidence["summary"] = summary

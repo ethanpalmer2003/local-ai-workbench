@@ -14,7 +14,7 @@ Benchmark runners and their timing support live here, separate from correctness 
 
 New runs go under `data/benchmarks`, inside a `YYYY-MM-DD` folder for their date. Media-generation areas (`sdcpp`, `comfyui`) nest under `media_inputs/`. `asr` and `koboldcpp` stay at the root because the same engines serve language practice. Existing evidence stays at its historical path.
 
-`shared/benchmark.py` owns timing across ASR, TTS, language models and images. Adapters own loading, request protocols and task-owned cleanup.
+`shared/benchmark.py` owns timing across ASR, TTS, language models and images. Adapters own loading, request protocols and task-owned cleanup. Runners that alternate arm order call `scripts.shared.alternation.measured_order`, which rotates the starting arm each round. Fixed-order runners stay fixed.
 
 The [model inventory](../download/models/METADATA.md) can index existing reports
 as measured metadata, separately from declared capabilities and published quality.

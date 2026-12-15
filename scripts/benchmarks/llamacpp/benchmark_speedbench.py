@@ -21,6 +21,7 @@ from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, repo
 from scripts.config import project_config as project_cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.shared import consent
+from scripts.shared.alternation import measured_order
 from scripts.shared.timing import timed
 
 
@@ -166,9 +167,8 @@ def main() -> None:
             if round_index and time.perf_counter() - started + previous_pair_seconds > args.seconds:
                 break
             pair_started = time.perf_counter()
-            offset = round_index % len(selected)
             pair = {}
-            for candidate in selected[offset:] + selected[:offset]:
+            for candidate in measured_order(selected, round_index):
                 pair[candidate.name] = run_candidate(
                     conf, output, bench, samples, inputs, candidate, round_index, args.repeats
                 )
