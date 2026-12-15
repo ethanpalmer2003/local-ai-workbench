@@ -102,8 +102,16 @@
   .settings-groups { display:flex; flex-direction:column; gap:10px; }
   .settings-groups details { margin:0; } .controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
   .controls>label { flex:0 1 auto; min-width:0; }
-  .language-controls { display:flex; align-items:end; flex-wrap:wrap; gap:12px; }
-  .language-controls .hint { flex:1 1 240px; margin:0; }
+  .language-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:12px 14px; }
+  .language-controls > .practice-mode { grid-column:1 / -1; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .language-controls > .practice-mode .hint { margin:0; }
+  .language-controls > label { min-width:0; }
+  @media(max-width:620px) { .language-controls { grid-template-columns:1fr; } }
+  #language-settings .language-controls select { width:100%; }
+  .language-controls .prompt-preview { grid-column:1 / -1; }
+  .language-controls .prompt-preview textarea { width:100%; min-height:110px; }
+  #language-settings > details { margin:14px 0 0; }
+  #language-settings .hint { margin:0; }
   #streaming-settings { margin:0; padding:0; border:0; } fieldset:disabled .controls { opacity:.5; }
   #measurements { margin-top:20px; overflow-x:auto; }
   #measurements table { width:100%; border-collapse:collapse; text-align:left; }
@@ -256,8 +264,10 @@
   <details id="language-settings" open>
     <summary>Language and prompt</summary>
     <div class="language-controls">
-      <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
-      <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
+      <div class="practice-mode">
+        <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true" aria-describedby="assistant-mode-help">Language practice prompt</button>
+        <p id="assistant-mode-help" class="hint">Adds language and correction guidance.</p>
+      </div>
       <label>Speech language<select id="language" disabled></select></label>
       <label>Language level<select id="learning-level"><option>A1</option><option selected>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
       <label>Corrections<select id="correction-mode"><option value="brief" selected>Brief correction</option><option value="full">Full correction</option><option value="none">No correction</option></select></label>
