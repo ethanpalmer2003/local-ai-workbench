@@ -39,6 +39,9 @@ def _listing(text: str = LISTING, code: int = 0) -> subprocess.CompletedProcess[
 
 
 class GpuSelectionTests(unittest.TestCase):
+    def setUp(self):
+        gpu_selection._listing.cache_clear()
+
     def test_the_discrete_adapter_is_the_listed_device(self):
         with patch.object(gpu_selection.subprocess, "run", return_value=_listing()):
             self.assertEqual(gpu_selection.discrete_device_id(Path("llama-server.exe")), "Vulkan0")

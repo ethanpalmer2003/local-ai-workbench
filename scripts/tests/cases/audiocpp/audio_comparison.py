@@ -156,7 +156,7 @@ class AudioComparison(unittest.TestCase):
             with (
                 patch.object(speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("test-voice", "other-voice")),
                 patch.dict(base_cfg.AUDIOCPP_SERVER_ARGS, {"config": str(config)}),
-                patch.object(audiocpp_catalog, "_voice_refs", return_value={"test-voice": Path("voice.wav")}),
+                patch.object(audiocpp_catalog, "_voice_scan", return_value=({"test-voice": Path("voice.wav")}, {})),
                 patch.object(audiocpp_catalog, "_accepts_reference", return_value=True),
                 patch.object(audiocpp_catalog, "_declares_voice_presets", return_value=False),
             ):

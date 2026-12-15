@@ -19,6 +19,7 @@ import re
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from scripts.config import launcher_base as base_cfg
@@ -69,6 +70,7 @@ def discrete_from_listing(text: str) -> Device:
     raise RuntimeError(f"the engine did not list {hardware.discrete_gpu()}; available: {available}")
 
 
+@lru_cache(maxsize=32)
 def _listing(binary: Path) -> str:
     result = subprocess.run(
         [str(binary), "--list-devices"],

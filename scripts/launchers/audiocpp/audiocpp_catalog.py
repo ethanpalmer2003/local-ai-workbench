@@ -8,7 +8,9 @@ Which built reference a clone uses when several exist: the 30 s cap first, becau
 """
 
 import json
+import os
 import wave
+from collections import defaultdict
 from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
@@ -101,39 +103,57 @@ def default_voice_for(model: str) -> str:
     return model_default_voice(model, _configured_spec(model))
 
 
+def _voice_scan(root: Path) -> tuple[dict[str, Path], dict[str, list[Path]]]:
+    """One walk of the voice tree for reference picks and per-folder built clips."""
+    if not root.is_dir():
+        return {}, {}
+    matches: dict[str, list[Path]] = defaultdict(list)
+    folders: dict[str, list[Path]] = defaultdict(list)
+    for directory, _, filenames in os.walk(root):
+        folder = Path(directory)
+        parts = folder.relative_to(root).parts
+        for name in filenames:
+            if not name.lower().endswith(".wav"):
+                continue
+            wav = folder / name
+            for part in (item.lower() for item in parts):
+                if name.startswith(f"{part}_"):
+                    matches[part].append(wav)
+            if parts:
+                folders[parts[0].lower()].append(wav)
+            if len(parts) > 1:
+                folders[parts[1].lower()].append(wav)
+    refs = {voice: _pick_reference(sorted(paths)) for voice, paths in matches.items()}
+    return refs, folders
+
+
+def _variant_seconds(files: list[Path], voice_name: str) -> dict[str, float]:
+    prefix = f"{voice_name}_"
+    return {wav.stem[len(voice_name) + 1 :]: wav_seconds(wav) for wav in files if wav.stem.startswith(prefix)}
+
+
 def configured_voices() -> list[dict[str, object]]:
     """One walk of the voice tree for every configured voice. Each row names its built clips.
 
     `variants` is every reference built for that voice and `default_variant` is the one a clone
     actually uses, so a comparison can show the default rather than guess it.
     """
-    found = _voice_refs()
+    root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
+    found, folders = _voice_scan(root)
     rows: list[dict[str, object]] = []
     for voice in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES:
         reference = found.get(voice.lower())
+        seconds = _variant_seconds(folders.get(voice.lower(), []), voice) if reference is not None else {}
         rows.append(
             {
                 "id": voice,
                 "available": reference is not None,
-                "variants": voice_variants(voice) if reference is not None else [],
-                "variant_seconds": voice_variant_seconds(voice) if reference is not None else {},
+                "variants": sorted(seconds),
+                "variant_seconds": seconds,
                 "default_variant": reference.stem[len(voice) + 1 :] if reference is not None else "",
             }
         )
     return rows
-
-
-def _voice_refs() -> dict[str, Path]:
-    """Voice name -> its first reference clip, for every `<voice>/` folder at any depth."""
-    root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
-    if not root.is_dir():
-        return {}
-    matches: dict[str, list[Path]] = {}
-    for wav in root.rglob("*.wav"):
-        for folder in (part.lower() for part in wav.relative_to(root).parts[:-1]):
-            if wav.name.startswith(f"{folder}_"):
-                matches.setdefault(folder, []).append(wav)
-    return {voice: _pick_reference(sorted(paths)) for voice, paths in matches.items()}
 
 
 def breeze_defaults() -> tuple[dict[str, object], str]:
@@ -239,13 +259,8 @@ def voice_variants(voice_name: str) -> list[str]:
 def voice_variant_seconds(voice_name: str) -> dict[str, float]:
     """Each built reference variant and its length, which decides whether a small-context model can take it."""
     root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
-    folders = [d for d in (*root.glob("*"), *root.glob("*/*")) if d.is_dir() and d.name.lower() == voice_name]
-    return {
-        wav.stem[len(voice_name) + 1 :]: wav_seconds(wav)
-        for folder in folders
-        for wav in folder.rglob(f"{voice_name}_*.wav")
-        if wav.stem.startswith(f"{voice_name}_")
-    }
+    _, folders = _voice_scan(root)
+    return _variant_seconds(folders.get(voice_name.lower(), []), voice_name)
 
 
 def resolve_voice_ref(voice_name: str, variant: str | None = None) -> tuple[str, str] | None:
@@ -352,28 +367,33 @@ def builtin_voices(path: Path) -> list[dict[str, object]]:
     return [{"id": voice, "available": True} for voice in voices]
 
 
-def voice_data(model: str, spec: dict[str, Any] | None) -> dict[str, object]:
+def voice_data(
+    model: str, spec: dict[str, Any] | None, voices: list[dict[str, object]] | None = None
+) -> dict[str, object]:
     """the light Ming checkpoint takes a preset speaker or a cloned reference, so both lists apply.
 
     and the page marks which names are references rather than packaged speakers.
     """
     clone = next((row["clone"] for row in configured_models() if row["id"] == model), False)
+    references: list[dict[str, object]] | None = voices
+    if clone and references is None:
+        references = configured_voices()
     if spec and _declares_voice_presets(spec):
         path = Path(spec["path"])
         presets = builtin_voices(path) if path.is_file() else []
         if clone:
-            references = configured_voices()
+            reference_rows = references or []
             return {
                 "voice_mode": "both",
-                "voices": presets + references,
-                "clone_voices": [voice["id"] for voice in references],
+                "voices": presets + reference_rows,
+                "clone_voices": [voice["id"] for voice in reference_rows],
                 "default_voice": model_default_voice(model, spec),
             }
         return {"voice_mode": "builtin", "voices": presets, "default_voice": model_default_voice(model, spec)}
     if clone:
         return {
             "voice_mode": "clone",
-            "voices": configured_voices(),
+            "voices": references or [],
             "default_voice": speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value,
         }
     return {"voice_mode": "none", "voices": [], "default_voice": ""}
@@ -427,9 +447,7 @@ class ComparisonCatalog(TypedDict):
 def comparison_catalog() -> ComparisonCatalog:
     """Voices, clone models and the built reference variants a comparison can choose between."""
     voices = configured_voices()
-    variants = sorted(
-        {variant for voice in voices if voice["available"] for variant in voice_variants(str(voice["id"]))}
-    )
+    variants = sorted({str(variant) for voice in voices if voice["available"] for variant in voice["variants"]})
     return {"voices": voices, "models": configured_models(), "variants": variants}
 
 

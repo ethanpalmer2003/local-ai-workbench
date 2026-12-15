@@ -66,6 +66,7 @@ def tts_models() -> list[dict[str, Any]]:
                 "native_id": spec["id"],
             }
         )
+    voices = None
     for row in rows:
         spec = next((item for item in native_specs if item["id"] == row.get("native_id")), None)
         model = _catalog_model(spec) if spec is not None else None
@@ -80,7 +81,9 @@ def tts_models() -> list[dict[str, Any]]:
         )
 
         if spec is not None:
-            row.update(audiocpp_catalog.voice_data(spec["id"], spec))
+            if voices is None:
+                voices = audiocpp_catalog.configured_voices()
+            row.update(audiocpp_catalog.voice_data(spec["id"], spec, voices))
     return rows
 
 
