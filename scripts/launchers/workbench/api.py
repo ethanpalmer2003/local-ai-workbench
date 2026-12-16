@@ -25,6 +25,7 @@ from scripts.config.models.catalog import CATEGORIES as MODEL_CATEGORIES
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import stages
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
+from scripts.launchers.shared.services.vram_estimate import model_vram_estimate_mb, read_measured_vram
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 
@@ -99,6 +100,8 @@ class ModelRow(TypedDict):
     category: str
     installed: bool
     size_bytes: int | None
+    estimated_vram_mb: float | None
+    real_vram_mb: float | None
     filename: str | None
     notes: str
 
@@ -214,9 +217,23 @@ def invalidate_caches() -> None:
 
 
 def model_rows() -> list[ModelRow]:
-    """Every catalog entry with its local install and size (cached 5 minutes)."""
+    """Every catalog entry with its local install, size and VRAM estimates (cached 5 minutes)."""
     key = "models:" + repr(tuple((model.label, str(model.path)) for model in model_cfg.MODELS))
-    return _cached(key, 300, _model_rows)
+    rows = _cached(key, 300, _model_rows)
+    measured = read_measured_vram()
+    return [
+        {
+            "id": row["id"],
+            "category": row["category"],
+            "installed": row["installed"],
+            "size_bytes": row["size_bytes"],
+            "estimated_vram_mb": row["estimated_vram_mb"],
+            "real_vram_mb": measured.get(row["id"]),
+            "filename": row["filename"],
+            "notes": row["notes"],
+        }
+        for row in rows
+    ]
 
 
 def _model_rows() -> list[ModelRow]:
@@ -232,6 +249,8 @@ def _model_rows() -> list[ModelRow]:
             "category": model.category,
             "installed": installed,
             "size_bytes": size,
+            "estimated_vram_mb": model_vram_estimate_mb(model.category, model.path) if installed else None,
+            "real_vram_mb": None,
             "filename": model.filename,
             "notes": model.notes,
         }

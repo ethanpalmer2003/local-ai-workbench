@@ -1,9 +1,12 @@
 """Static VRAM estimates from model files and GGUF metadata. Never loads weights."""
 
+import json
 from pathlib import Path
 from typing import Any
 
+from scripts.config import project_config as project_cfg
 from scripts.config.models.gguf_metadata import read_metadata
+from scripts.config.shared import contexts
 
 MIB = 1024 * 1024
 COMPUTE_ALLOWANCE_MIB = 400.0
@@ -56,3 +59,63 @@ def gguf_estimate_mb(
         meta = {}
     kv = _kv_cache_mib(meta, ctx, kv_bytes_per_elem) if ctx else 0.0
     return file_estimate_mb(path, compute_mib=compute_mib) + kv
+
+
+def model_vram_estimate_mb(category: str, path: Path) -> float | None:
+    """Estimate one catalog row's VRAM from its category and local file."""
+    if not path.is_file():
+        return None
+    try:
+        if category in ("llm-chat", "llm-multilingual"):
+            value = gguf_estimate_mb(path, contexts.PRACTICE, kv_bytes_per_elem=1.0)
+        elif category == "llm-coding":
+            value = gguf_estimate_mb(path, contexts.QUICK, kv_bytes_per_elem=1.0)
+        elif category == "embedding":
+            value = gguf_estimate_mb(path, 4096, kv_bytes_per_elem=2.0)
+        elif category in ("asr", "tts", "tts-multilingual"):
+            value = (
+                gguf_estimate_mb(path, 0, compute_mib=512.0)
+                if path.suffix.lower() == ".gguf"
+                else file_estimate_mb(path)
+            )
+        else:
+            value = file_estimate_mb(path)
+    except (OSError, ValueError):
+        return None
+    return round(value, 1)
+
+
+def _measured_vram_path() -> Path:
+    return project_cfg.component("asr/shared").state_dir / "vram_measurements.json"
+
+
+def read_measured_vram() -> dict[str, float]:
+    """Catalog id to last measured load VRAM in MiB."""
+    try:
+        payload = json.loads(_measured_vram_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    measured: dict[str, float] = {}
+    for model_id, value in payload.items():
+        entry = value.get("vram_mb") if isinstance(value, dict) else value
+        if isinstance(entry, (int, float)) and not isinstance(entry, bool):
+            measured[str(model_id)] = round(float(entry), 1)
+    return measured
+
+
+def record_measured_vram(model_id: str, vram_mb: float, stage: str = "") -> None:
+    """Keep the latest measured load VRAM for one catalog model."""
+    path = _measured_vram_path()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    payload[model_id] = {"vram_mb": round(float(vram_mb), 1), "stage": stage}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+    temporary.replace(path)

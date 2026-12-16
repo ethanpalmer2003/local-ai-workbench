@@ -28,7 +28,7 @@ from scripts.launchers.llamacpp import chat_models
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
-from scripts.launchers.shared.services.vram_estimate import file_estimate_mb, gguf_estimate_mb
+from scripts.launchers.shared.services.vram_estimate import file_estimate_mb, gguf_estimate_mb, record_measured_vram
 from scripts.shared.execution_context import ExecutionContext
 
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
@@ -39,6 +39,17 @@ def _adapter_vram() -> tuple[float, float | None] | None:
     if snapshot is None:
         return None
     return snapshot.used_mb, snapshot.total_mb
+
+
+def _comfyui_video_model() -> model_cfg.ModelDownload | None:
+    return next(
+        (
+            row
+            for row in model_cfg.models_for("video")
+            if row.group == "comfyui" and (row.filename or "").startswith("unet/")
+        ),
+        None,
+    )
 
 
 def _start_tts_proxy() -> subprocess.Popen[Any] | None:
@@ -135,17 +146,31 @@ class PracticeRuntime:
         add("tts", lambda: gguf_estimate_mb(Path(practice_models.tts_spec()["path"]), 0, compute_mib=512.0))
         if has_image:
             add("image", lambda: file_estimate_mb(Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])))
-        video = next(
-            (
-                row
-                for row in model_cfg.models_for("video")
-                if row.group == "comfyui" and (row.filename or "").startswith("unet/")
-            ),
-            None,
-        )
+        video = _comfyui_video_model()
         if video is not None:
             add("video", lambda path=video.path: file_estimate_mb(path))
         return estimates
+
+    def _catalog_ids(self, has_image: bool) -> dict[str, str]:
+        """Catalog ids for stages whose model maps to one catalog entry."""
+        ids: dict[str, str] = {}
+        labels = {row.label for row in model_cfg.MODELS}
+        if self.controls.tts in labels:
+            ids["tts"] = self.controls.tts
+
+        def add(stage: str, path: Path) -> None:
+            label = model_cfg.label_for_path(path)
+            if label is not None:
+                ids[stage] = label
+
+        add("llm", self.llm_path())
+        add("asr", selector.model(self.controls.engine))
+        if has_image:
+            add("image", Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)]))
+        video = _comfyui_video_model()
+        if video is not None:
+            ids["video"] = video.label
+        return ids
 
     def build(self):
         engine = self.controls.engine
@@ -169,6 +194,13 @@ class PracticeRuntime:
             services["video"] = Service(start_comfyui)
             groups["video"] = "video"
             models["video"] = default_video_model()
+        catalog_ids = self._catalog_ids(start_image is not None)
+
+        def record(stage: str, vram_mb: float) -> None:
+            model_id = catalog_ids.get(stage)
+            if model_id is not None:
+                record_measured_vram(model_id, vram_mb, stage=stage)
+
         return ServiceLifecycle(
             services,
             groups,
@@ -176,6 +208,7 @@ class PracticeRuntime:
             models,
             vram=_adapter_vram,
             estimates=self.static_estimates(start_image is not None),
+            on_measured=record,
         )
 
     def stage_for(self, method, path):

@@ -34,10 +34,12 @@ class ServiceLifecycle:
         *,
         vram: Callable[[], tuple[float, float | None] | None] | None = None,
         estimates: dict[str, float] | None = None,
+        on_measured: Callable[[str, float], None] | None = None,
     ):
         self.services, self.groups, self.sink = services, groups, sink
         self.models = dict(models or {})
         self.vram = vram
+        self.on_measured = on_measured
         self.lock = threading.RLock()
         self.events: list[dict[str, Any]] = []
         self.active = 0
@@ -160,8 +162,11 @@ class ServiceLifecycle:
             self.states[stage] = "external" if service.external else "loaded"
             after = self._used_mb()
             if not service.external and before is not None and after is not None:
-                self.requirements[stage] = max(0.0, after - before)
+                measured = max(0.0, after - before)
+                self.requirements[stage] = measured
                 self.requirement_sources[stage] = "measured"
+                if self.on_measured is not None:
+                    self.on_measured(stage, measured)
         except Exception as error:
             self.states[stage] = "failed"
             self.event(stage, "load_failed", started, error=str(error))

@@ -260,12 +260,14 @@ class PracticeTests(unittest.TestCase):
             usage["used"] -= {"401": 0.0, "402": 1000.0, "403": 6000.0}[str(process.pid)]
 
         services = {stage: Service(start(stage)) for stage in ("tts", "asr", "llm")}
+        measured = Mock()
         manager = ServiceLifecycle(
             services,
             {stage: stage for stage in services},
             models={"llm": "model.gguf"},
             vram=lambda: (usage["used"], usage["total"]),
             estimates={"llm": 6000.0},
+            on_measured=measured,
         )
         with patch.object(owner, "stop_owned", side_effect=stop):
             manager.ensure("tts")
@@ -280,6 +282,7 @@ class PracticeTests(unittest.TestCase):
             snapshot = manager.snapshot()["stages"]
             self.assertEqual(snapshot["llm"]["required_mb"], 6000.0)
             self.assertEqual(snapshot["llm"]["requirement_source"], "measured")
+            measured.assert_any_call("llm", 6000.0)
             manager.close()
 
     def test_evict_mode_retries_after_failure_skipping_active_and_non_evictable_stages(self):
