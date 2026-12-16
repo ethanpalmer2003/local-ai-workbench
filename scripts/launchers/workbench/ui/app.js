@@ -89,7 +89,7 @@ async function refreshConnection() {
     connection.textContent = 'connected';
     connection.dataset.tone = 'success';
   } catch (error) {
-    connection.textContent = 'offline';
+    connection.textContent = 'not connected';
     connection.dataset.tone = 'error';
     connection.title = error instanceof Error ? error.message : String(error);
   }

@@ -17,12 +17,12 @@ export async function render(container) {
           sortCell(el('span', { class: 'mono', text: model.id }), model.id),
           model.category,
           model.group,
-          badge(model.installed ? 'installed' : 'missing', model.installed ? 'success' : 'neutral'),
+          badge(model.installed ? 'installed' : 'not installed', model.installed ? 'success' : 'neutral'),
           sortCell(bytes(model.size_bytes), model.size_bytes),
         ]);
       results.replaceChildren(
         rows.length
-          ? table(['Model', 'Category', 'Framework', 'Install', 'Size'], rows, { sort })
+          ? table(['Model', 'Category', 'Group', 'Installed', 'Size'], rows, { sort })
           : el('p', { class: 'muted', text: 'No model matches that filter.' }),
       );
     };

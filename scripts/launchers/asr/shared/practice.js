@@ -462,7 +462,7 @@ function setBusy(value) {
     busy = value; $('enable-tts').disabled = value;
     for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'upload', 'upload-turns', 'assistant-practice-toggle']) $(id).disabled = value;
     if ($('run-all-stages')) $('run-all-stages').disabled = value;
-    $('load-active-models').disabled = value || !globalThis.SpeechLifecycle?.available();
+    $('load-enabled-models').disabled = value || !globalThis.SpeechLifecycle?.available();
     $('unload-all').disabled = value || !globalThis.SpeechLifecycle?.available();
     $('learning-level').disabled = value || !$('assistant-practice-toggle').checked;
     $('correction-mode').disabled = value || !$('assistant-practice-toggle').checked;
@@ -761,14 +761,14 @@ async function stagesChanged(id) {
     } else status(`${({'enable-asr': 'ASR', 'enable-llm': 'LLM', 'enable-tts': 'TTS'})[id]} enabled; loads on request.`);
 }
 for (const id of ['enable-asr', 'enable-llm', 'enable-tts']) $(id).onchange = () => stagesChanged(id);
-function activeStages() {
+function enabledStages() {
     return [['asr', 'enable-asr'], ['llm', 'enable-llm'], ['tts', 'enable-tts']]
         .filter(([, toggle]) => $(toggle).checked).map(([stage]) => stage);
 }
-$('load-active-models').onclick = async () => {
+$('load-enabled-models').onclick = async () => {
     if (busy) { status('Wait for request to finish.'); return; }
-    const stages = activeStages();
-    if (!stages.length) { status('No active stages.'); return; }
+    const stages = enabledStages();
+    if (!stages.length) { status('No enabled stages.'); return; }
     for (const stage of stages) globalThis.SpeechLifecycle?.loading(stage, 'preload', true);
     if (pendingModels() && !await applyModels()) {
         await globalThis.SpeechLifecycle?.refresh().catch(() => {});
@@ -778,7 +778,7 @@ $('load-active-models').onclick = async () => {
     try {
         await stopListening();
         for (const stage of stages) await globalThis.SpeechLifecycle.action(stage, 'load', 'preload');
-        status('Active models loaded.');
+        status('Enabled models loaded.');
     } catch (error) { status(error.message); }
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
 };
@@ -832,7 +832,7 @@ function pendingModels() {
     });
 }
 function showPendingModels() {
-    $('model-status').textContent = pendingModels() ? 'Pending · applies on Send or Load all active' : '';
+    $('model-status').textContent = pendingModels() ? 'Pending · applies on Send or Load all enabled' : '';
 }
 $('asr-framework').onchange = () => {
     const family = asrChoices()[0];
@@ -855,7 +855,7 @@ function renderDelivery(plan) {
         const control = $(`delivery-${stage}`);
         if (!control) continue;
         control.replaceChildren(new Option(`Auto - ${plan[stage].mode}`, 'auto'),
-            ...['streaming', 'chunked', 'whole'].map(mode => modelOption(mode === 'whole' ? 'Whole request' : mode,
+            ...['streaming', 'chunked', 'whole'].map(mode => modelOption(mode,
                 mode, plan[stage].supported.includes(mode), 'Unsupported by this runtime')));
         control.value = plan[stage].requested; control.disabled = false;
     }

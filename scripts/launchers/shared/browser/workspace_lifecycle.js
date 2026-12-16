@@ -75,7 +75,7 @@
                 return;
             }
             $('lifecycle-note').textContent = 'Lifecycle controls unavailable.';
-            $('load-active-models').disabled = true;
+            $('load-enabled-models').disabled = true;
             $('unload-all').disabled = true;
             for (const stage of ['asr', 'tts', 'llm', 'image', 'video']) {
                 const node = $(`residency-${stage}`);
@@ -90,12 +90,12 @@
         const value = await response.json(); available = true;
         if (revision !== statusRevision) { refreshAgain = true; return; }
         const busy = globalThis.SpeechWorkspace?.busy() || false;
-        $('load-active-models').disabled = busy;
+        $('load-enabled-models').disabled = busy;
         $('unload-all').disabled = busy;
         for (const [stage, service] of Object.entries(value.stages)) {
             const node = $(`residency-${stage}`);
             showControl(stage, service.state, busy);
-            const labels = {unloaded: 'Unloaded · starts on request', loading: 'Loading model...', loaded: 'Loaded', external: 'Reused service', failed: 'Load failed', 'shared resident': 'Resident (shared)'};
+            const labels = {unloaded: 'Unloaded · starts on request', loading: 'Loading model...', loaded: 'Loaded', external: 'External service', failed: 'Failed', 'shared resident': 'Shared resident'};
             node.hidden = false;
             node.dataset.state = service.state;
             const pending = loadingContexts.get(stage);
@@ -122,7 +122,7 @@
             if (seen.has(key)) continue;
             seen.add(key);
             const phase = event.phase === 'startup_ready' && event.includes_model_load ? 'startup + model ready' : event.phase.replaceAll('_', ' ');
-            const result = event.error ? `failed · ${event.error}` : event.outcome || (event.reused ? 'reused; load time unknown' : 'server time');
+            const result = event.error ? `failed · ${event.error}` : event.outcome || (event.reused ? 'external; load time unknown' : 'server time');
             globalThis.SpeechWorkspace?.record(`${event.stage.toUpperCase()} ${phase}`, event.duration_ms, result, event.model || 'Not recorded');
         }
         last = value;

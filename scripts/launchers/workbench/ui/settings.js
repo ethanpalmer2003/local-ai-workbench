@@ -145,7 +145,7 @@ function showError(error) {
 }
 
 function option(row, selectedId) {
-  const choice = el('option', { value: row.id, text: row.label + (row.available ? '' : ' (missing)') });
+  const choice = el('option', { value: row.id, text: row.label + (row.available ? '' : ' (unavailable)') });
   if (!row.available) choice.disabled = true;
   if (row.id === selectedId) choice.selected = true;
   return choice;
@@ -175,7 +175,7 @@ async function load() {
 function serviceState(services, serviceId) {
   const row = (services || []).find((service) => service.id === serviceId);
   if (!row) return 'unknown';
-  return row.ready ? 'ready' : row.listening ? 'listening' : 'down';
+  return row.ready ? 'ready' : row.listening ? 'listening' : 'not ready';
 }
 
 function combinationAction(name) {

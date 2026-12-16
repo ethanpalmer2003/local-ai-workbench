@@ -14,7 +14,7 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
 - Opening the page starts only the gateway. Each stage header select is Disabled,
   Loaded, or On demand, with Video defaulting to Disabled. Disabled unloads and
   refuses requests. Loaded preloads and stays resident. On demand loads on first
-  request. Requests start required services typed messages skip ASR. Load all active
+  request. Requests start required services typed messages skip ASR. Load all enabled
   preloads enabled stages. Send and Listen apply pending choices for enabled stages
   first. The full stack test's Run all enabled stages sends ASR, TTS, LLM and image
   requests and excludes video. Changes stop capture and unload the previous owned
@@ -26,11 +26,11 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   AudioCpp ASR/TTS share one lazy server with per-model residency. Its last unload
   stops the process. Shared Gemma audio/chat uses one process only when both select
   the same Gemma weights. A different LLM gets a separate chat server.
-  Reused/unowned services are preserved and reported.
+  External/unowned services are preserved and reported.
 - Startup failures remain visible for retry or another selection. Large/untested
   profiles are not automatically benchmarked. Drama validation remains opt-in.
 
 ## Saved state
 
-- Both routes restore `speech-workspace.preferences.v1` (models, language, level, corrections, auto-send) and the `speech-workspace.catalog.v1` cache. Cached controls stay disabled until re-verified, and restoring never loads a model. Pending choices apply on Send, Listen or Load all active. Unavailable choices fall back to the server.
+- Both routes restore `speech-workspace.preferences.v1` (models, language, level, corrections, auto-send) and the `speech-workspace.catalog.v1` cache. Cached controls stay disabled until re-verified, and restoring never loads a model. Pending choices apply on Send, Listen or Load all enabled. Unavailable choices fall back to the server.
 - `/test/` Settings (overrides, transport, mode, buffer, rate, voice) never persist: each load refetches `/proxy/config` and resets them. Comparison selections are unsaved. Kobold Lite keeps its own `kobold-audio-streaming`.

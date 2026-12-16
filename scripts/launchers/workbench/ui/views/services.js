@@ -137,7 +137,7 @@ export async function render(container) {
           return [
             sortCell(box, service.label),
             service.label,
-            badge(service.ready ? 'ready' : service.listening ? 'listening' : 'down', serviceTone(service)),
+            badge(service.ready ? 'ready' : service.listening ? 'listening' : 'not ready', serviceTone(service)),
             sortCell(service.pid ? String(service.pid) : '-', service.pid ?? null),
             controls(service, state, run),
           ];
@@ -146,7 +146,7 @@ export async function render(container) {
     );
     configHost.replaceChildren(
       table(
-        ['Service', 'Role', 'Port', 'Internal', 'Load', 'Gateway'],
+        ['Service', 'Role', 'Port', 'Internal port', 'Launch', 'Gateway'],
         services.map((service) => [
           service.label,
           service.role,

@@ -84,7 +84,7 @@
       const option = document.createElement('option');
       option.value = entry.id;
       option.disabled = !entry[available];
-      option.textContent = entry.id + (option.disabled ? ' (missing local files)' : '');
+      option.textContent = entry.id + (option.disabled ? ` (${available === 'installed' ? 'not installed' : 'unavailable'})` : '');
       option.selected = !option.disabled && (Array.isArray(current) ? current.includes(entry.id) : entry.id === current);
       return option;
     });

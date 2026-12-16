@@ -28,7 +28,7 @@ export async function render(container, viewId) {
                 [
                   image.label,
                   sortCell(String(image.port), image.port),
-                  badge(image.ready ? 'ready' : 'down', serviceTone(image)),
+                  badge(image.ready ? 'ready' : 'not ready', serviceTone(image)),
                   sortCell(image.pid ?? '-', image.pid ?? null),
                 ],
               ],

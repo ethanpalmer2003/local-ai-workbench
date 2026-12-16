@@ -13,7 +13,7 @@ export async function render(container) {
         'section',
         { class: 'grid' },
         stat('Services ready', `${up} / ${services.length}`, 'configured endpoints'),
-        stat('Models installed', `${installed} / ${status.models.total}`, `${status.models.total - installed} missing`),
+        stat('Models installed', `${installed} / ${status.models.total}`, `${status.models.total - installed} not installed`),
         stat(
           'GPU memory',
           gpu ? `${(gpu.used_mb / 1024).toFixed(1)} GiB` : 'unavailable',
@@ -31,7 +31,7 @@ export async function render(container) {
             service.label,
             service.role,
             sortCell(String(service.port), service.port),
-            badge(service.ready ? 'ready' : service.listening ? 'listening' : 'down', serviceTone(service)),
+            badge(service.ready ? 'ready' : service.listening ? 'listening' : 'not ready', serviceTone(service)),
             sortCell(service.pid ? String(service.pid) : '-', service.pid ?? null),
           ]),
         ),

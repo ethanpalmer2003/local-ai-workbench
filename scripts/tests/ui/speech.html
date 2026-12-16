@@ -64,7 +64,7 @@
   input:read-only { color:var(--dim); background:var(--panel); border-color:#303b49; cursor:default; }
   select { min-height:36px; padding:6px 9px; text-overflow:ellipsis; }
   :is(#asr-framework,#language) { width:11rem; }
-  #load-active-models,#unload-all { min-height:36px; padding:6px 12px; }
+  #load-enabled-models,#unload-all { min-height:36px; padding:6px 12px; }
   #workspace-options :is(select,button,.framework-display) { height:38px; min-height:38px; padding:7px 10px; font-size:13px; line-height:22px; }
   #workspace-options .toggle { min-width:10rem; }
   #workspace-options legend .toggle { min-width:0; height:auto; min-height:0; padding:2px 10px; font-size:12px; line-height:18px; }
@@ -265,7 +265,7 @@
       <label class="model-option test-only">Delivery<select id="delivery-llm" disabled><option value="auto">Auto</option></select></label></fieldset>
   </div>
   <p id="lifecycle-note" class="hint test-only"></p>
-  <div class="toolbar model-option" hidden><button type="button" id="load-active-models" disabled>Load all active</button><button type="button" id="unload-all" disabled>Unload all</button><span id="model-status" class="hint">Loading model choices...</span></div>
+  <div class="toolbar model-option" hidden><button type="button" id="load-enabled-models" disabled>Load all enabled</button><button type="button" id="unload-all" disabled>Unload all</button><span id="model-status" class="hint">Loading model choices...</span></div>
   <p id="interim-transcript" class="hint" aria-live="polite"></p>
   </div>
   <details id="settings" class="test-only" open>
@@ -407,7 +407,7 @@
       <div><label>Clone-capable models<select id="comparison-models" multiple disabled aria-describedby="comparison-select-help"><option>Loading...</option></select></label>
         <p class="actions"><button id="comparison-all-models" type="button">All installed clone models</button></p></div>
     </div>
-    <p id="comparison-select-help" class="hint">Missing files disabled · Server-supported models only · No downloads or restarts</p>
+    <p id="comparison-select-help" class="hint">Unavailable files disabled · Server-supported models only · No downloads or restarts</p>
     <p id="comparison-status" class="hint" data-state="loading" aria-busy="true" aria-live="polite">Loading choices...</p>
   </details>
   <main id="log" aria-live="polite">

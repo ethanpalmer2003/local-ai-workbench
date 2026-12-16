@@ -34,7 +34,7 @@ let selectedModels = {asr: 'audiocpp-nemotron', tts: 'kokoro', llm: 'llamacpp/ge
 for (const id of ['tts-choice', 'conversation-actions', 'conversation-history', 'test-link', 'chat-link']) elements[id] = {};
 for (const id of ['enable-asr', 'enable-llm', 'measurements', 'measurement-rows', 'clear-metrics', 'workspace-title', 'conversation-title', 'llm-runtime']) elements[id] = {children: [], append(...rows) {this.children.push(...rows);}, prepend(...rows) {this.children.unshift(...rows);}, replaceChildren(...rows) {this.children = rows;}};
 Object.assign(elements, {'enable-tts': elements.speak, 'speak': elements.send, 'capture-stop': elements.stop, 'practice-audio': elements.audio, 'box': elements.transcript});
-for (const id of ['load-active-models', 'unload-all']) elements[id] = {};
+for (const id of ['load-enabled-models', 'unload-all']) elements[id] = {};
 for (const id of ['learning-level', 'auto-send', 'assistant-practice-toggle', 'assistant-mode-help', 'interim-transcript', 'save-conversation', 'lifecycle-note', 'lifecycle-log', 'residency-asr', 'residency-llm', 'residency-tts', 'residency-image', 'residency-video', 'correction-mode', 'practice-prompt', 'run-all-stages', 'run-all-status']) elements[id] = {value: '', textContent: '', hidden: false, disabled: false, dataset: {}, onclick: null};
 for (const id of ['asr-runtime', 'asr-model-display', 'llm-runtime', 'llm-model-display', 'tts-runtime', 'tts-model-display', 'image-runtime', 'image-model-display', 'video-runtime', 'video-model-display']) elements[id] = {value: '', textContent: '', title: '', hidden: false, dataset: {}};
 elements['asr-silence'] = {value: '700', textContent: '', hidden: false, dataset: {}};
