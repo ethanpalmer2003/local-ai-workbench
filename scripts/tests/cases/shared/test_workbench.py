@@ -81,6 +81,11 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(views["sd.cpp image screen"], ["images"])
         self.assertEqual(views["model-free suite"], [])
 
+    def test_comfyui_is_a_configured_service_with_its_launch_path(self):
+        endpoint = api.SERVICE_ENDPOINTS["comfyui"]
+        self.assertEqual((endpoint.label, endpoint.port), ("ComfyUI", base_cfg.COMFYUI_PORT))
+        self.assertEqual(api.SERVICE_BATS["comfyui"], "bat/browser/comfyui/launch_comfyui.bat")
+
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
         rows = {row["id"]: row for row in ui["stages"]}

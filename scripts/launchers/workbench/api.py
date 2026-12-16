@@ -46,6 +46,8 @@ class ServiceEndpoint:
     internal_port: int | None = None
 
 
+COMFYUI_LABEL = "ComfyUI"
+COMFYUI_BAT = "bat/browser/comfyui/launch_comfyui.bat"
 SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "llamacpp": ServiceEndpoint("llama.cpp", "chat/coding", base_cfg.LLAMACPP_SERVICE.port, "llamacpp"),
     "audiocpp": ServiceEndpoint(
@@ -54,6 +56,7 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "sdcpp": ServiceEndpoint(
         "sd.cpp", "images", base_cfg.SDCPP_SERVICE.port, "sdcpp", base_cfg.SDCPP_SERVICE.internal_port
     ),
+    "comfyui": ServiceEndpoint(COMFYUI_LABEL, "images/video", base_cfg.COMFYUI_PORT),
     "koboldcpp": ServiceEndpoint(
         "KoboldCpp",
         "chat/speech",
@@ -90,12 +93,10 @@ class ServiceRow(TypedDict):
 SERVICE_BATS: dict[str, str] = {
     "llamacpp": "bat/launch_llamacpp_pi_agent.bat",
     "sdcpp": "bat/browser/launch_sdcpp.bat",
+    "comfyui": COMFYUI_BAT,
     "koboldcpp": "bat/browser/launch_kobold.bat",
     "strata": "bat/launch_strata_pi_agent.bat",
 }
-
-COMFYUI_LABEL = "ComfyUI"
-COMFYUI_BAT = "bat/browser/comfyui/launch_comfyui.bat"
 BENCHMARK_BATS = ("bat/benchmarks/benchmark_framework_compare.bat", "bat/benchmarks/benchmark_coding_agent.bat")
 VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
     "services": (SERVICE_BATS["koboldcpp"], SERVICE_BATS["sdcpp"]),

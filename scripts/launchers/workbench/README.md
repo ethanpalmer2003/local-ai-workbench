@@ -57,7 +57,7 @@ Load and unload go to the service that owns the model:
 | `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
 | `llamacpp` | not exposed. The raw server owns its model | stop the service |
 
-KoboldCpp and Strata are not managed here. Speech model choices live in the Model panel, and the workbench
+KoboldCpp, Strata and ComfyUI are not managed here. Speech model choices live in the Model panel, and the workbench
 header selects each speech stage mode: Disabled, Loaded, or On demand. Disabled unloads and refuses requests,
 Loaded preloads and keeps resident, On demand leaves the stage unloaded until a request needs it, and Video
 defaults to Disabled. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
