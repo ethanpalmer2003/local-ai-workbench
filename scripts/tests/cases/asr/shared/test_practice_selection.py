@@ -149,6 +149,10 @@ class PracticeSelectionTests(unittest.TestCase):
             {row["code"] for row in result["common"]},
             {"en", "es", "fr", "ja", "de", "ar", "el", "it", "ko", "nl", "pl", "pt", "vi"},
         )
+        plain = languages.capabilities(
+            profile_cfg.AsrStartupEngine.COHERE, tts_id=profile_cfg.DEFAULT_TTS, llm_id=profile_cfg.DEFAULT_LLM
+        )
+        self.assertEqual({row["code"] for row in plain["common"]}, {"en", "zh"})
 
     def test_a_selected_llm_language_list_narrows_the_intersection(self):
         from scripts.launchers.asr.shared import languages

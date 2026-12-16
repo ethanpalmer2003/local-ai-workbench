@@ -131,7 +131,7 @@ const context = vm.createContext({
             asr: {state: 'unloaded', mode: 'load_on_first'}, llm: {state: 'unloaded', mode: 'load_on_first'},
             tts: {state: 'unloaded', mode: 'load_on_first'}, image: {state: 'unloaded', mode: lifecycleModes.image},
             video: {state: 'unloaded', mode: lifecycleModes.video}}, events: []};
-        else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
+        else if (url.startsWith('/asr/status')) value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
             image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}},
             speakers: [{id: 'alpha', label: 'Alpha', voice: 'alpha', description: 'A calm test speaker in a blue coat.',
                 loras: [{file: 'style.safetensors', weight: 0.6}]}], default_speaker: 'alpha', languages: {
@@ -315,7 +315,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     const start = requests.length;
     await elements.send.onclick();
     assert.ok(requests.slice(start).some(([url]) => url === '/v1/audio/speech'));
-    assert.ok(!requests.slice(start).some(([url]) => (url.includes('/asr/') && url !== '/asr/status') || url === '/v1/chat/completions'));
+    assert.ok(!requests.slice(start).some(([url]) => (url.includes('/asr/') && !url.startsWith('/asr/status')) || url === '/v1/chat/completions'));
     elements['enable-tts'].checked = false; elements['enable-llm'].checked = true;
     await elements['enable-tts'].onchange();
     const chatOnly = requests.length; await elements.send.onclick();

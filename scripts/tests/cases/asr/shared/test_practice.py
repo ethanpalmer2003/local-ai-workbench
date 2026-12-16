@@ -140,6 +140,20 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(payload["speakers"], rows)
         self.assertEqual(payload["default_speaker"], "alpha")
 
+    def test_workspace_status_reports_requested_route_models_without_switching(self):
+        from scripts.launchers.asr.shared import http_api
+
+        handler = type("Handler", (), {"path": "/asr/status?tts=tts&llm=llm", "headers": {}})()
+        with (
+            patch.object(http_api.practice_models, "tts_models", return_value=[{"id": "tts"}]),
+            patch.object(http_api.languages, "capabilities", return_value={}) as capabilities,
+            patch.object(http_api, "send_bytes"),
+        ):
+            self.assertTrue(
+                http_api.static_get(handler, "/asr/status", profile_cfg.AsrStartupEngine.COHERE, "test", on_demand=True)
+            )
+        capabilities.assert_called_once_with(profile_cfg.AsrStartupEngine.COHERE, tts_id="tts", llm_id="llm")
+
     def test_installed_speaker_loras_reach_sdcpp_and_comfyui_image_requests(self):
         from scripts.config import speaker_profiles
         from scripts.launchers.asr.shared import comfyui_generation

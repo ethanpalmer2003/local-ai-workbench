@@ -83,10 +83,20 @@ def static_get(
             "languages": {},
         }
         if engine is not None:
+            query = parse_qs(urlsplit(handler.path).query)
+            tts_id = (query.get("tts") or [None])[0]
+            llm_id = (query.get("llm") or [None])[0]
+            if tts_id not in {row["id"] for row in practice_models.tts_models()}:
+                tts_id = None
+            capability_args: dict[str, str] = {}
+            if tts_id is not None:
+                capability_args["tts_id"] = tts_id
+            if llm_id is not None:
+                capability_args["llm_id"] = llm_id
             status.update(
                 ready=on_demand or (selector.backend(engine).ready() if selector.external(engine) else True),
                 automatic_turns=live.supported(engine),
-                languages=languages.capabilities(engine),
+                languages=languages.capabilities(engine, **capability_args),
             )
         send_bytes(handler, 200, json.dumps(status).encode(), "application/json")
         return True

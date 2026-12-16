@@ -105,10 +105,11 @@ def ordered_languages(codes: list[str]) -> list[str]:
     return sorted(codes, key=lambda code: targets.index(code) if code in targets else len(targets))
 
 
-def language_profiles():
-    spec = tts_spec()
+def language_profiles(key: str | None = None):
+    selected = key or tts_id()
+    spec = tts_spec(selected)
     catalog_model = _catalog_model(spec)
-    catalog_id = catalog_model.label if catalog_model is not None else tts_id()
+    catalog_id = catalog_model.label if catalog_model is not None else selected
 
     entry = next(entry for entry in model_languages.read_catalog()["models"] if catalog_id in entry["model_ids"])
     voice = speech_cfg.TTS_FAMILY_DEFAULT_VOICE.get(spec["family"], speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value)

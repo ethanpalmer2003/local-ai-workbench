@@ -963,7 +963,10 @@ $('unload-all').onclick = async () => {
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
 };
 async function refreshPracticeStatus() {
-    const response = await checked(await fetch('/asr/status')), value = await response.json();
+    const query = standalonePractice && modelCatalog
+        ? `?tts=${encodeURIComponent($('tts-model').value)}&llm=${encodeURIComponent($('llm-model').value)}`
+        : '';
+    const response = await checked(await fetch(`/asr/status${query}`)), value = await response.json();
     llmModel = value.llm_model;
     speechClient.policy = value.delivery || null;
     if (value.delivery) renderDelivery(value.delivery);
@@ -1056,7 +1059,7 @@ for (const stage of ['asr', 'llm', 'tts']) {
     };
 }
 restoreModelChoices();
-Promise.all([refreshPracticeStatus(), loadModelChoices()]).catch(error => {
+loadModelChoices().then(refreshPracticeStatus).catch(error => {
     serviceReady = false; chatAvailable = false;
     for (const id of ['enable-asr', 'enable-llm']) { $(id).checked = false; $(id).disabled = true; }
     // - a TTS-only page has no speech or reply choices to offer, so the stages are hidden rather than

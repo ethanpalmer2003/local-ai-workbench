@@ -24,7 +24,7 @@ def _llm_entry(model_id: str) -> dict[str, Any]:
     return {"model": row["model"], "languages": row["languages"], "notes": row["notes"]}
 
 
-def capabilities(engine) -> dict[str, Any]:
+def capabilities(engine, tts_id: str | None = None, llm_id: str | None = None) -> dict[str, Any]:
     catalog = model_languages.read_catalog()
     names = catalog["language_names"]
     try:
@@ -43,9 +43,10 @@ def capabilities(engine) -> dict[str, Any]:
         }
         if "nb" in ready:
             ready.add("no")
-    profiles = practice_models.language_profiles()
-    selected_tts = next(row for row in practice_models.tts_models() if row["id"] == practice_models.tts_id())
-    llm_id = practice_models.active_llm_id or profile_cfg.LANGUAGE_PRACTICE.llm_model
+    selected_tts_id = tts_id or practice_models.tts_id()
+    profiles = practice_models.language_profiles(selected_tts_id)
+    selected_tts = next(row for row in practice_models.tts_models() if row["id"] == selected_tts_id)
+    llm_id = llm_id or practice_models.active_llm_id or profile_cfg.LANGUAGE_PRACTICE.llm_model
     llm = _llm_entry(llm_id)
     llm_codes = set(llm.get("languages") or [])
     common = []
@@ -81,7 +82,7 @@ def capabilities(engine) -> dict[str, Any]:
     }
     selected = {
         "asr": {"model": asr["model"], "languages": asr["languages"], "notes": asr["notes"]},
-        "tts": default_entry(str(selected_tts.get("catalog_id") or practice_models.tts_id()), selected_tts["label"]),
+        "tts": default_entry(str(selected_tts.get("catalog_id") or selected_tts_id), selected_tts["label"]),
         "llm": llm,
     }
 
