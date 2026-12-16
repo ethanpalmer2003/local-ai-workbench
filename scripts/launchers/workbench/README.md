@@ -39,7 +39,8 @@ per-service controls.
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
 | `POST /api/speech-stage` | set one speech stage mode `{"stage": "tts", "mode": "loaded"}` or eviction priority `{"stage": "tts", "priority": 4}` (token-gated) |
-| `POST /api/speech-combination` | apply one stage-only combination preset: `{"combination": "llm_tts"}` (token-gated) |
+| `POST /api/speech-combination` | select one combination's model picks without loading stages: `{"combination": "llm_tts"}` (token-gated) |
+| `POST /api/speech-load-combination` | apply one combination's stage modes and load its resident stages: `{"combination": "llm_tts"}` (token-gated) |
 | `POST /api/speech-default` | reset model picks to the plain workbench defaults (token-gated) |
 | `POST /api/token/clear` | clear the browser workbench token cookie |
 
@@ -65,9 +66,10 @@ loads for one request and unloads after it finishes, Evictable loads on first re
 needs room, and Video defaults to Unloaded. Each header stage also has a P1 to P5 eviction priority. Lower
 priorities unload first. Known stage VRAM requirements start from model files and GGUF metadata and are replaced by the
 measured adapter delta after a successful load. A load first frees evictable idle stages when free VRAM is short, then evicts
-the lowest-priority idle evictable resident and retries if it still fails. The header also holds the combination select and
-Reset to default. The Not in use tab keeps the Video view and the Coding LLM Start/Stop controls, parked out of the
-active workspace flow. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
+the lowest-priority idle evictable resident and retries if it still fails. The header also holds the combination select,
+Load combination and Reset to default. Selecting a combination changes model picks only and starts nothing. Load
+combination applies its stage modes and loads its resident stages. The Not in use tab keeps the Video view and the
+Coding LLM Start/Stop controls, parked out of the active workspace flow. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
 delivery, image generation, video generation, advanced TTS) without the test page diagnostics. Image and
 video generation stay separate sections there, as they are in the Images route, Not in use tab and the backend. A
 configured service that is disabled for the all-stack launch still appears here so it can be started on

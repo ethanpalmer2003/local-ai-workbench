@@ -120,6 +120,32 @@ class PracticeLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(reset_calls, ["engine"])
 
+    def test_select_combination_only_selects_picks_without_loading(self):
+        from scripts.launchers.asr.shared import stages as speech_stages
+
+        selected, reset_calls = [], []
+
+        def select(picks, before):
+            before()
+            selected.append(picks)
+
+        runtime = SimpleNamespace(
+            select=select, snapshot=lambda: {"stages": {}}, controls=SimpleNamespace(engine="engine")
+        )
+        sessions = SimpleNamespace(reset=lambda engine: reset_calls.append(engine))
+        self.assertEqual(speech_stages.select_combination(runtime, "language_llm_tts_asr", sessions), {"stages": {}})
+        self.assertEqual(
+            selected,
+            [
+                {
+                    "asr": profile_cfg.DEFAULT_ASR.value,
+                    "tts": profile_cfg.DEFAULT_MULTILINGUAL_TTS,
+                    "llm": profile_cfg.DEFAULT_MULTILINGUAL_LLM,
+                }
+            ],
+        )
+        self.assertEqual(reset_calls, ["engine"])
+
     def test_stage_priority_is_validated_and_stored(self):
         from scripts.launchers.asr.shared import stages as speech_stages
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle

@@ -23,8 +23,9 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   image generation. Changes stop capture and unload the previous owned setup.
   Conversation history stays.
 - Workbench defaults are plain picks: `DEFAULT_ASR`, `DEFAULT_TTS` and `DEFAULT_LLM`.
-  A `language_` combination switches picks to multilingual defaults and applies its
-  stage modes. Reset to default restores the plain picks.
+  A `language_` combination switches picks to multilingual defaults without loading
+  stages. Load combination applies the combination's stage modes and loads its
+  resident stages. Reset to default restores the plain picks.
 - ASR/TTS/LLM selections persist in `runs/state/asr/shared/practice_models.json`.
   Unloaded stages retain their selection. Explicit CLI ASR selection wins.
 - Unchecking unloads that stage's owned model. Unload all releases every owned

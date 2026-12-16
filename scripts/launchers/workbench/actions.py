@@ -166,7 +166,14 @@ def practice_stage_priority(priority: int, stage: str) -> dict[str, Any]:
 
 
 def practice_combination(name: str) -> dict[str, Any]:
-    """Reset picks to the combination defaults, then make its stages the resident set."""
+    """Select the combination's model picks without changing modes or loading stages."""
+    if _practice_runtime is None:
+        raise RuntimeError("speech workspace is still starting")
+    return speech_stages.select_combination(_practice_runtime, name, _practice_sessions)
+
+
+def practice_load_combination(name: str) -> dict[str, Any]:
+    """Select the combination's model picks, apply its stage modes and load its resident stages."""
     if _practice_runtime is None:
         raise RuntimeError("speech workspace is still starting")
     picks = speech_stages.combination_picks(name)

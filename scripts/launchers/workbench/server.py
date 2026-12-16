@@ -254,13 +254,19 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/token/clear":
             self._guarded(self._token_logout)
             return
-        if parsed.path in ("/api/speech-stage", "/api/speech-combination", "/api/speech-default"):
+        if parsed.path in (
+            "/api/speech-stage",
+            "/api/speech-combination",
+            "/api/speech-load-combination",
+            "/api/speech-default",
+        ):
             if not self._authorized():
                 send_json_error(self, 401, "Workbench token required", "unauthorized")
                 return
             handlers = {
                 "/api/speech-stage": self._speech_stage,
                 "/api/speech-combination": self._speech_combination,
+                "/api/speech-load-combination": self._speech_load_combination,
                 "/api/speech-default": self._speech_default,
             }
             self._guarded(handlers[parsed.path])
@@ -460,6 +466,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if not isinstance(name, str):
             raise ValueError("Expected a string combination field")
         payload = actions.practice_combination(name)
+        send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+
+    def _speech_load_combination(self) -> None:
+        name = self._json_body().get("combination")
+        if not isinstance(name, str):
+            raise ValueError("Expected a string combination field")
+        payload = actions.practice_load_combination(name)
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _speech_default(self) -> None:

@@ -78,6 +78,13 @@ def reset_default(runtime, sessions):
     return runtime.controls.catalog()
 
 
+def select_combination(runtime, name, sessions):
+    """Select one combination's model picks without changing modes or loading any stage."""
+    picks = combination_picks(name)
+    runtime.select(picks, lambda: sessions.reset(runtime.controls.engine))
+    return runtime.snapshot()
+
+
 def _available(runtime, stages):
     groups = getattr(runtime.lifecycle, "groups", None)
     if isinstance(groups, dict):

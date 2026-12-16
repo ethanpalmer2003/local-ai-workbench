@@ -6,6 +6,7 @@ let stageSelects = [];
 let stagePrioritySelects = [];
 let stageModelSelects = [];
 let combinationSelect;
+let loadCombinationButton;
 let resetButton;
 let lastLifecycle = null;
 let modelCatalog = null;
@@ -52,6 +53,7 @@ function syncStageModes(lifecycle) {
     combinationSelect.value = selectedCombination;
     combinationSelect.disabled = busy() || !(uiMetadata?.combinations?.length);
   }
+  if (loadCombinationButton) loadCombinationButton.disabled = busy() || !selectedCombination;
   if (resetButton) resetButton.disabled = busy() || !modelCatalog;
   syncImageAvailability(lastLifecycle);
 }
@@ -76,6 +78,7 @@ function syncHeaderModels(catalog) {
 function clearCombination() {
   selectedCombination = '';
   if (combinationSelect) combinationSelect.value = '';
+  if (loadCombinationButton) loadCombinationButton.disabled = true;
 }
 
 function syncCombinations() {
@@ -87,6 +90,7 @@ function syncCombinations() {
   );
   combinationSelect.value = selectedCombination;
   combinationSelect.disabled = busy() || !names.length;
+  if (loadCombinationButton) loadCombinationButton.disabled = busy() || !selectedCombination;
 }
 
 async function refreshHeaderModels() {
@@ -185,6 +189,23 @@ async function changeCombination(select) {
   }
 }
 
+async function loadCombination() {
+  if (busy() || !selectedCombination) return;
+  stageBusy = true;
+  syncStageModes();
+  try {
+    await api.speechLoadCombination(selectedCombination);
+  } catch (error) {
+    if (loadCombinationButton) {
+      loadCombinationButton.title = error instanceof Error ? error.message : String(error);
+    }
+  } finally {
+    stageBusy = false;
+    syncStageModes();
+    await refreshStageModes();
+  }
+}
+
 async function resetModels() {
   if (busy()) return;
   stageBusy = true;
@@ -217,6 +238,7 @@ async function loadHeader() {
       combinationSelect.disabled = true;
       combinationSelect.title = error instanceof Error ? error.message : String(error);
     }
+    if (loadCombinationButton) loadCombinationButton.disabled = true;
     if (resetButton) resetButton.disabled = true;
   }
 }
@@ -226,6 +248,7 @@ function initStageSwitches() {
   stagePrioritySelects = [...document.querySelectorAll('.stage-priority[data-stage]')];
   stageModelSelects = [...document.querySelectorAll('.stage-model[data-stage]')];
   combinationSelect = document.getElementById('combination-select');
+  loadCombinationButton = document.getElementById('load-combination');
   resetButton = document.getElementById('reset-models');
   for (const select of stageSelects) select.addEventListener('change', () => void changeStageMode(select));
   for (const select of stagePrioritySelects) {
@@ -235,6 +258,7 @@ function initStageSwitches() {
     select.addEventListener('change', () => void changeStageModel(select));
   }
   combinationSelect?.addEventListener('change', () => void changeCombination(combinationSelect));
+  loadCombinationButton?.addEventListener('click', () => void loadCombination());
   resetButton?.addEventListener('click', () => void resetModels());
   void loadHeader();
   void refreshStageModes();
