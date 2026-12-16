@@ -5,6 +5,7 @@ let panel, body, backdrop, toggle, opened = false;
 let actionBusy = false;
 let stageBusy = false;
 let stageSelects = [];
+let stagePrioritySelects = [];
 let lastLifecycle = null;
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
@@ -27,6 +28,15 @@ function syncStageModes(lifecycle) {
       continue;
     }
     select.value = info.mode || 'on_demand_load';
+    select.disabled = stageBusy || actionBusy || info.state === 'loading';
+  }
+  for (const select of stagePrioritySelects) {
+    const info = lastLifecycle?.stages?.[select.dataset.stage];
+    if (!info) {
+      select.disabled = true;
+      continue;
+    }
+    select.value = String(info.priority || 3);
     select.disabled = stageBusy || actionBusy || info.state === 'loading';
   }
   syncImageAvailability(lastLifecycle);
@@ -58,9 +68,30 @@ async function changeStageMode(select) {
   }
 }
 
+async function changeStagePriority(select) {
+  if (stageBusy || actionBusy) return;
+  const stage = select.dataset.stage;
+  const priority = Number(select.value);
+  stageBusy = true;
+  syncStageModes();
+  try {
+    await api.speechStagePriority(stage, priority);
+  } catch (error) {
+    select.title = error instanceof Error ? error.message : String(error);
+  } finally {
+    stageBusy = false;
+    await refreshStageModes();
+    if (opened) void load();
+  }
+}
+
 function initStageSwitches() {
   stageSelects = [...document.querySelectorAll('.stage-mode[data-stage]')];
+  stagePrioritySelects = [...document.querySelectorAll('.stage-priority[data-stage]')];
   for (const select of stageSelects) select.addEventListener('change', () => void changeStageMode(select));
+  for (const select of stagePrioritySelects) {
+    select.addEventListener('change', () => void changeStagePriority(select));
+  }
   void refreshStageModes();
   setInterval(() => void refreshStageModes(), 5000);
 }

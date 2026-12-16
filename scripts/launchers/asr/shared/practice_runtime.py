@@ -17,17 +17,28 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.launcher_profiles import default_video_model
+from scripts.config.models import api as model_cfg
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.asr import selector
 from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.asr.shared.practice_selection import Selection
 from scripts.launchers.audiocpp import asr, model_management
 from scripts.launchers.llamacpp import chat_models
+from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+from scripts.launchers.shared.services.vram_estimate import file_estimate_mb, gguf_estimate_mb
 from scripts.shared.execution_context import ExecutionContext
 
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
+
+
+def _adapter_vram() -> tuple[float, float | None] | None:
+    snapshot = get_windows_adapter_snapshot() or get_gpu_memory_snapshot()
+    if snapshot is None:
+        return None
+    return snapshot.used_mb, snapshot.total_mb
 
 
 def _start_tts_proxy() -> subprocess.Popen[Any] | None:
@@ -107,6 +118,35 @@ class PracticeRuntime:
             lambda stage: model_management.post(url, "unload", {"id": specs[stage]["id"]}),
         )
 
+    def static_estimates(self, has_image: bool) -> dict[str, float]:
+        """Initial VRAM requirements from model files and metadata. Replaced by measured deltas."""
+        estimates: dict[str, float] = {}
+
+        def add(stage: str, estimate: Callable[[], float]) -> None:
+            try:
+                value = estimate()
+            except (OSError, KeyError, ValueError):
+                return
+            if value is not None:
+                estimates[stage] = float(value)
+
+        add("llm", lambda: gguf_estimate_mb(self.llm_path(), contexts.PRACTICE, kv_bytes_per_elem=1.0))
+        add("asr", lambda: gguf_estimate_mb(selector.model(self.controls.engine), 0, compute_mib=512.0))
+        add("tts", lambda: gguf_estimate_mb(Path(practice_models.tts_spec()["path"]), 0, compute_mib=512.0))
+        if has_image:
+            add("image", lambda: file_estimate_mb(Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)])))
+        video = next(
+            (
+                row
+                for row in model_cfg.models_for("video")
+                if row.group == "comfyui" and (row.filename or "").startswith("unet/")
+            ),
+            None,
+        )
+        if video is not None:
+            add("video", lambda path=video.path: file_estimate_mb(path))
+        return estimates
+
     def build(self):
         engine = self.controls.engine
         shared = engine in profile_cfg.AUDIOCPP_ASR_ENGINES
@@ -129,7 +169,14 @@ class PracticeRuntime:
             services["video"] = Service(start_comfyui)
             groups["video"] = "video"
             models["video"] = default_video_model()
-        return ServiceLifecycle(services, groups, self.save, models)
+        return ServiceLifecycle(
+            services,
+            groups,
+            self.save,
+            models,
+            vram=_adapter_vram,
+            estimates=self.static_estimates(start_image is not None),
+        )
 
     def stage_for(self, method, path):
         """Backend info reads boot the native UI before any chat POST, so they load the chat stage too."""
@@ -201,6 +248,7 @@ class PracticeRuntime:
                 if self.lifecycle.active:
                     raise RuntimeError("Wait for model requests before switching")
                 modes = dict(self.lifecycle.modes)
+                priorities = dict(getattr(self.lifecycle, "priorities", {}))
                 before_change()
                 self.lifecycle.close()
                 self.controls.engine = profile_cfg.AsrStartupEngine(selected["asr"])
@@ -211,6 +259,9 @@ class PracticeRuntime:
                 for stage, mode in modes.items():
                     if stage in self.lifecycle.modes:
                         self.lifecycle.modes[stage] = "on_demand_load" if mode == "loaded" else mode
+                for stage, priority in priorities.items():
+                    if stage in self.lifecycle.priorities:
+                        self.lifecycle.priorities[stage] = priority
                 self.controls.error = None
                 self.persist()
         finally:

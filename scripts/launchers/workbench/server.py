@@ -434,10 +434,21 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _speech_stage(self) -> None:
         body = self._json_body()
-        stage, mode = body.get("stage"), body.get("mode")
-        if not isinstance(stage, str) or not isinstance(mode, str):
-            raise ValueError("Expected string stage and mode fields")
-        payload = actions.practice_stage(mode, stage)
+        stage = body.get("stage")
+        if not isinstance(stage, str):
+            raise ValueError("Expected a string stage field")
+        if "mode" in body:
+            mode = body.get("mode")
+            if not isinstance(mode, str):
+                raise ValueError("Expected a string mode field")
+            payload = actions.practice_stage(mode, stage)
+        elif "priority" in body:
+            priority = body.get("priority")
+            if isinstance(priority, bool) or not isinstance(priority, int):
+                raise ValueError("Expected an integer priority field")
+            payload = actions.practice_stage_priority(priority, stage)
+        else:
+            raise ValueError("Expected a mode or priority field")
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _speech_combination(self) -> None:

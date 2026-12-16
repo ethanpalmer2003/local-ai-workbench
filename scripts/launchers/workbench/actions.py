@@ -158,6 +158,13 @@ def practice_stage(mode: str, stage: str) -> dict[str, Any]:
     return speech_stages.change(_practice_runtime, {"stage": stage, "mode": mode}, _practice_sessions)
 
 
+def practice_stage_priority(priority: int, stage: str) -> dict[str, Any]:
+    """Set one speech stage eviction priority, then answer its lifecycle snapshot."""
+    if _practice_runtime is None:
+        raise RuntimeError("speech workspace is still starting")
+    return speech_stages.change_priority(_practice_runtime, {"stage": stage, "priority": priority})
+
+
 def practice_combination(name: str) -> dict[str, Any]:
     """Reset picks to the combination defaults, then make its stages the resident set."""
     if _practice_runtime is None:

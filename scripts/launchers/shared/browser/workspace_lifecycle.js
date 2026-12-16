@@ -113,7 +113,8 @@
             } else {
                 if (service.state !== 'loading') loadingContexts.delete(stage);
                 const waiting = service.mode === 'on_demand_load' ? ' · starts on request'
-                    : service.mode === 'on_demand_load_unload' ? ' · loads and unloads per request' : '';
+                    : service.mode === 'on_demand_load_unload' ? ' · loads and unloads per request'
+                    : service.mode === 'on_demand_load_evict' ? ' · starts on request, evicts when needed' : '';
                 node.textContent = `${labels[service.state] || service.state}${service.state === 'unloaded' ? waiting : ''}${service.pid ? ` · PID ${service.pid}` : ''}`;
             }
         }
@@ -124,7 +125,9 @@
             if (seen.has(key)) continue;
             seen.add(key);
             const phase = event.phase === 'startup_ready' && event.includes_model_load ? 'startup + model ready' : event.phase.replaceAll('_', ' ');
-            const result = event.error ? `failed · ${event.error}` : event.outcome || (event.reused ? 'external; load time unknown' : 'server time');
+            const result = event.error ? `failed · ${event.error}`
+                : event.reason === 'evicted' ? `evicted for ${event.evicted_for}`
+                : event.outcome || (event.reused ? 'external; load time unknown' : 'server time');
             globalThis.SpeechWorkspace?.record(`${event.stage.toUpperCase()} ${phase}`, event.duration_ms, result, event.model || 'Not recorded');
         }
         last = value;

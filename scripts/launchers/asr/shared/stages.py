@@ -12,6 +12,7 @@ from scripts.config.launcher_profiles import (
     DEFAULT_MULTILINGUAL_TTS,
     DEFAULT_TTS,
 )
+from scripts.launchers.shared.services.service_lifecycle import MODES, PRIORITY_VALUES
 
 STAGES = ("asr", "tts", "llm", "image", "video")
 
@@ -79,16 +80,13 @@ def _set_mode(runtime, stage, mode):
         modes[stage] = mode
 
 
-MODES = ("loaded", "on_demand_load", "on_demand_load_unload", "unloaded")
-
-
 def change(runtime, body, sessions):
     """Apply one stage mode, then answer the lifecycle snapshot."""
     stage, mode = body.get("stage"), body.get("mode")
     if stage not in (*STAGES, "all") or mode not in MODES:
         raise ValueError(
             "Choose an ASR, TTS, LLM, image or video stage and loaded, on_demand_load, "
-            "on_demand_load_unload or unloaded mode"
+            "on_demand_load_unload, on_demand_load_evict or unloaded mode"
         )
     stages = STAGES if stage == "all" else (stage,)
     stages = _available(runtime, stages)
@@ -104,6 +102,17 @@ def change(runtime, body, sessions):
             state = states.get(selected) if isinstance(states, dict) else None
             if state != "external":
                 runtime.lifecycle.release(selected)
+    return runtime.snapshot()
+
+
+def change_priority(runtime, body):
+    """Set one stage's eviction priority, then answer the lifecycle snapshot."""
+    stage, priority = body.get("stage"), body.get("priority")
+    if stage not in STAGES or not _available(runtime, (stage,)):
+        raise ValueError("Choose an ASR, TTS, LLM, image or video stage")
+    if isinstance(priority, bool) or priority not in PRIORITY_VALUES:
+        raise ValueError("Priority must be from 1 to 5")
+    runtime.lifecycle.set_priority(stage, priority)
     return runtime.snapshot()
 
 

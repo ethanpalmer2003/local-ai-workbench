@@ -118,6 +118,7 @@ export const api = {
   speechSelect: (choices) => postJson('/practice/models', choices),
   speechLifecycle: () => getJson('/api/speech-lifecycle'),
   speechStage: (stage, mode) => postJson('/api/speech-stage', { stage, mode }),
+  speechStagePriority: (stage, priority) => postJson('/api/speech-stage', { stage, priority }),
   speechCombination: (combination) => postJson('/api/speech-combination', { combination }),
   clearToken: async () => {
     try {

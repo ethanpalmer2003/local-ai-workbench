@@ -13,9 +13,9 @@ from scripts.download.models import cli_download
 from scripts.launchers import launch_util, proxy_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.launchers.runtime import gpu_memory, gpu_selection
+from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
 from scripts.review.audit.inventory_code import inspect_source
 from scripts.shared.timing import timed
-from scripts.tests.cases.koboldcpp.kobold_vram_estimate import kv_cache_mib
 from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.process_fixtures import running_process
 from scripts.tools.input import split_from_csv, voice_model, voice_workflow
@@ -174,7 +174,7 @@ class SharedContracts(unittest.TestCase):
             "llama.attention.key_length": 128,
             "llama.attention.value_length": 128,
         }
-        self.assertEqual(kv_cache_mib(metadata, 1024, 2), 4.0)
+        self.assertEqual(_kv_cache_mib(metadata, 1024, 2), 4.0)
 
     def test_proxy_start_forwards_custom_port(self):
         with (

@@ -1,4 +1,4 @@
-"""On-demand service ownership, model residency and phase timing. No framework policy."""
+"""On-demand service ownership, model residency, eviction and phase timing. No framework policy."""
 
 import threading
 import time
@@ -8,6 +8,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from scripts.launchers.shared.services.process import stop_owned
+
+MODES = ("loaded", "on_demand_load", "on_demand_load_unload", "on_demand_load_evict", "unloaded")
+PRIORITY_VALUES = (1, 2, 3, 4, 5)
+DEFAULT_PRIORITIES = {"asr": 3, "tts": 4, "llm": 5, "image": 2, "video": 1}
 
 
 @dataclass
@@ -27,15 +31,26 @@ class ServiceLifecycle:
         groups: dict[str, str],
         sink: Callable[[dict[str, Any]], None] = lambda event: None,
         models: dict[str, str] | None = None,
+        *,
+        vram: Callable[[], tuple[float, float | None] | None] | None = None,
+        estimates: dict[str, float] | None = None,
     ):
         self.services, self.groups, self.sink = services, groups, sink
         self.models = dict(models or {})
+        self.vram = vram
         self.lock = threading.RLock()
         self.events: list[dict[str, Any]] = []
         self.active = 0
         self.active_stages = dict.fromkeys(groups, 0)
         self.states = dict.fromkeys(groups, "unloaded")
         self.modes = {stage: "unloaded" if stage == "video" else "on_demand_load" for stage in groups}
+        self.priorities = {stage: DEFAULT_PRIORITIES.get(stage, 3) for stage in groups}
+        self.requirements: dict[str, float] = {}
+        self.requirement_sources: dict[str, str] = {}
+        for stage, value in (estimates or {}).items():
+            if stage in groups and value is not None:
+                self.requirements[stage] = float(value)
+                self.requirement_sources[stage] = "static"
 
     def event(self, stage: str, phase: str, started: float, **fields):
         service = self.services[self.groups[stage]]
@@ -54,40 +69,126 @@ class ServiceLifecycle:
         self.events.append(event)
         self.sink(event)
 
+    def _used_mb(self) -> float | None:
+        if self.vram is None:
+            return None
+        try:
+            snapshot = self.vram()
+        except Exception:
+            return None
+        return None if snapshot is None else float(snapshot[0])
+
+    def _free_mb(self) -> float | None:
+        if self.vram is None:
+            return None
+        try:
+            snapshot = self.vram()
+        except Exception:
+            return None
+        if snapshot is None or snapshot[1] is None:
+            return None
+        return max(0.0, float(snapshot[1]) - float(snapshot[0]))
+
+    def _refresh_dead(self, stage: str) -> None:
+        service = self.services[self.groups[stage]]
+        if service.process is None or service.process.poll() is None:
+            return
+        service.process = None
+        service.residents.clear()
+        for other, group in self.groups.items():
+            if group == self.groups[stage] and self.states[other] != "loading":
+                self.states[other] = "unloaded"
+
+    def _eviction_candidate(self, requested: str) -> str | None:
+        order = list(self.groups)
+        choices = []
+        for other in order:
+            if other == requested or self.modes.get(other) != "on_demand_load_evict":
+                continue
+            service = self.services[self.groups[other]]
+            if service.external or other not in service.residents:
+                continue
+            if self.active_stages.get(other, 0):
+                continue
+            choices.append(other)
+        if not choices:
+            return None
+        return min(choices, key=lambda stage: (self.priorities.get(stage, 3), order.index(stage)))
+
+    def _evict(self, stage: str, requested: str) -> None:
+        self.release(stage, reason="evicted", evicted_for=requested)
+
+    def _pre_evict(self, stage: str) -> None:
+        required = self.requirements.get(stage)
+        if required is None:
+            return
+        free = self._free_mb()
+        if free is None or free >= required:
+            return
+        while free is not None and free < required:
+            candidate = self._eviction_candidate(stage)
+            if candidate is None:
+                break
+            self._evict(candidate, stage)
+            free = self._free_mb()
+
+    def _load_once(self, stage: str) -> None:
+        self._refresh_dead(stage)
+        service = self.services[self.groups[stage]]
+        if stage in service.residents:
+            return
+        started = time.perf_counter()
+        before = self._used_mb()
+        self.states[stage] = "loading"
+        try:
+            if service.process is None and not service.external:
+                service.process = service.start()
+                service.external = service.process is None
+                self.event(
+                    stage,
+                    "startup_ready",
+                    started,
+                    reused=service.external,
+                    includes_model_load=service.load is None,
+                    model_load_ms=None,
+                )
+            if service.load and not service.external:
+                loading = time.perf_counter()
+                service.load(stage)
+                self.event(stage, "model_load", loading)
+            service.residents.add(stage)
+            self.states[stage] = "external" if service.external else "loaded"
+            after = self._used_mb()
+            if not service.external and before is not None and after is not None:
+                self.requirements[stage] = max(0.0, after - before)
+                self.requirement_sources[stage] = "measured"
+        except Exception as error:
+            self.states[stage] = "failed"
+            self.event(stage, "load_failed", started, error=str(error))
+            raise
+
     def ensure(self, stage: str):
         with self.lock:
             if self.modes.get(stage, "on_demand_load") == "unloaded":
                 raise RuntimeError(f"{stage.upper()} is unloaded")
+            self._refresh_dead(stage)
             service = self.services[self.groups[stage]]
-            if service.process is not None and service.process.poll() is not None:
-                service.process = None
-                service.residents.clear()
             if stage in service.residents:
                 return
-            started = time.perf_counter()
-            self.states[stage] = "loading"
+            self._pre_evict(stage)
             try:
-                if service.process is None and not service.external:
-                    service.process = service.start()
-                    service.external = service.process is None
-                    self.event(
-                        stage,
-                        "startup_ready",
-                        started,
-                        reused=service.external,
-                        includes_model_load=service.load is None,
-                        model_load_ms=None,
-                    )
-                if service.load and not service.external:
-                    loading = time.perf_counter()
-                    service.load(stage)
-                    self.event(stage, "model_load", loading)
-                service.residents.add(stage)
-                self.states[stage] = "external" if service.external else "loaded"
+                self._load_once(stage)
+                return
             except Exception as error:
-                self.states[stage] = "failed"
-                self.event(stage, "load_failed", started, error=str(error))
-                raise
+                last_error = error
+            while (candidate := self._eviction_candidate(stage)) is not None:
+                self._evict(candidate, stage)
+                try:
+                    self._load_once(stage)
+                    return
+                except Exception as error:
+                    last_error = error
+            raise last_error
 
     @contextmanager
     def use(self, stage: str | None, phase: str = "request"):
@@ -114,7 +215,7 @@ class ServiceLifecycle:
                     if not service.external and stage in service.residents:
                         self.release(stage)
 
-    def release(self, stage: str):
+    def release(self, stage: str, *, reason: str | None = None, evicted_for: str | None = None):
         with self.lock:
             if self.active_stages.get(stage, 0):
                 raise RuntimeError("A model request is active; stop capture or wait before unloading")
@@ -132,15 +233,31 @@ class ServiceLifecycle:
                 for other, group in self.groups.items():
                     if group == self.groups[stage]:
                         self.states[other] = "unloaded"
-            self.event(stage, "unload", started)
+            fields = {}
+            if reason is not None:
+                fields["reason"] = reason
+            if evicted_for is not None:
+                fields["evicted_for"] = evicted_for
+            self.event(stage, "unload", started, **fields)
 
-    def snapshot(self):
+    def set_priority(self, stage: str, priority: int) -> None:
+        if stage not in self.groups:
+            raise ValueError(f"Unknown stage: {stage}")
+        if isinstance(priority, bool) or priority not in PRIORITY_VALUES:
+            raise ValueError("Priority must be from 1 to 5")
+        with self.lock:
+            self.priorities[stage] = int(priority)
+
+    def snapshot(self) -> dict[str, Any]:
         with self.lock:
             return {
                 "stages": {
                     stage: {
                         "state": state,
                         "mode": self.modes.get(stage, "on_demand_load"),
+                        "priority": self.priorities.get(stage, 3),
+                        "required_mb": (round(self.requirements[stage], 1) if stage in self.requirements else None),
+                        "requirement_source": self.requirement_sources.get(stage),
                         "group": self.groups[stage],
                         "pid": getattr(self.services[self.groups[stage]].process, "pid", None),
                         "owned": not self.services[self.groups[stage]].external,

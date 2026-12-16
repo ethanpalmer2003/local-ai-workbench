@@ -38,7 +38,7 @@ per-service controls.
 | `/api/ui` | stage labels and models, combinations, launch commands, gateway links and UI routes |
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
-| `POST /api/speech-stage` | set one speech stage mode: `{"stage": "tts", "mode": "loaded"}` (token-gated) |
+| `POST /api/speech-stage` | set one speech stage mode `{"stage": "tts", "mode": "loaded"}` or eviction priority `{"stage": "tts", "priority": 4}` (token-gated) |
 | `POST /api/speech-combination` | apply one stage-only combination preset: `{"combination": "llm_tts"}` (token-gated) |
 | `POST /api/token/clear` | clear the browser workbench token cookie |
 
@@ -58,10 +58,14 @@ Load and unload go to the service that owns the model:
 | `llamacpp` | not exposed. The raw server owns its model | stop the service |
 
 KoboldCpp, Strata and ComfyUI are not managed here. Speech model choices live in the Model panel, and the workbench
-header selects each speech stage mode: Loaded, On demand load, On demand load and then unload, or Unloaded. Unloaded
-unloads and refuses requests, Loaded preloads and keeps resident, On demand load leaves the stage unloaded until a request needs
-it and keeps it resident after that, On demand load and then unload loads for one request and unloads after it finishes, and Video
-defaults to Unloaded. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
+header selects each speech stage mode: Loaded, On demand load, On demand load and then unload, On demand load and evict
+when needed, or Unloaded. Unloaded unloads and refuses requests, Loaded preloads and keeps resident, On demand load leaves
+the stage unloaded until a request needs it and keeps it resident after that, On demand load and then unload loads for one
+request and unloads after it finishes, On demand load and evict when needed loads on first request and stays resident until
+another stage needs room, and Video defaults to Unloaded. Each header stage also has a P1 to P5 eviction priority. Lower
+priorities unload first. Known stage VRAM requirements start from model files and GGUF metadata and are replaced by the
+measured adapter delta after a successful load. A load first frees evictable idle stages when free VRAM is short, then evicts
+the lowest-priority idle evictable resident and retries if it still fails. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
 delivery, image generation, video generation, advanced TTS) without the test page diagnostics. Image and
 video generation stay separate sections there, as they are in the Images and Video routes and the backend. A
 configured service that is disabled for the all-stack launch still appears here so it can be started on

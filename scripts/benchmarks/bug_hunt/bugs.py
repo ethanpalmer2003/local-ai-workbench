@@ -144,13 +144,13 @@ STALENESS_LARGE_CHECK = _staleness_check(
 """,
 )
 
-LIFECYCLE_OLD = """            self.states[stage] = "loading"
-            try:"""
+LIFECYCLE_OLD = """        self.states[stage] = "loading"
+        try:"""
 
-LIFECYCLE_NEW = """            self.states[stage] = "loading"
-            # mark the stage resident before the load so overlapping callers share one attempt
-            service.residents.add(stage)
-            try:"""
+LIFECYCLE_NEW = """        self.states[stage] = "loading"
+        # mark the stage resident before the load so overlapping callers share one attempt
+        service.residents.add(stage)
+        try:"""
 
 LIFECYCLE_REPRO = """
 import sys

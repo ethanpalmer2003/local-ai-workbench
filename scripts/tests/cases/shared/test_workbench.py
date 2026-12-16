@@ -654,6 +654,7 @@ class WorkbenchServerTests(unittest.TestCase):
             with (
                 patch.object(server, "_workbench_token", return_value="test-token"),
                 patch.object(server.actions, "practice_stage", return_value={"loaded": True}) as stage,
+                patch.object(server.actions, "practice_stage_priority", return_value={"loaded": True}) as priority,
                 patch.object(server.actions, "practice_combination", return_value={"loaded": True}) as combination,
             ):
                 refused_models = requests.get(base + "/api/speech-models", timeout=2)
@@ -666,6 +667,12 @@ class WorkbenchServerTests(unittest.TestCase):
                 allowed_stage = requests.post(
                     base + "/api/speech-stage",
                     json={"stage": "tts", "mode": "loaded"},
+                    headers={"Cookie": "wb_token=test-token"},
+                    timeout=2,
+                )
+                allowed_priority = requests.post(
+                    base + "/api/speech-stage",
+                    json={"stage": "tts", "priority": 4},
                     headers={"Cookie": "wb_token=test-token"},
                     timeout=2,
                 )
@@ -683,8 +690,10 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_stage.status_code, 401)
         self.assertEqual(refused_combination.status_code, 401)
         stage.assert_called_once_with("loaded", "tts")
+        priority.assert_called_once_with(4, "tts")
         combination.assert_called_once_with("llm_tts")
         self.assertEqual(allowed_stage.status_code, 200)
+        self.assertEqual(allowed_priority.status_code, 200)
         self.assertEqual(allowed_combination.status_code, 200)
 
     def test_loopback_gates_the_workbench_and_keeps_only_practice_public(self):
