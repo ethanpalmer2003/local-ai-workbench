@@ -211,9 +211,9 @@
       "label": "sdcpp/nova3DCGXL_ilV90_q4_K",
       "filename": "nova3DCGXL_ilV90_q4_K.gguf",
       "url": null,
-      "notes": "Exact original source not recorded; the sha256 pins these bytes, so a copy can be verified.",
+      "notes": "Civitai page hosts fp16 safetensors, not this Q4_K GGUF; exact quantized source unconfirmed.",
       "sha256": "b74e873988f7443faa921e2d95ba6695f3c7bafc591b9c28fc5beedbae7b2937",
-      "source_page": null
+      "source_page": "https://civitai.com/models/715287/nova-3dcg-xl"
     },
     {
       "category": "image",
