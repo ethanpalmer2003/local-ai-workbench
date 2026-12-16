@@ -173,9 +173,10 @@ input[type="search"] {
 .empty, .error { padding: 18px; border: 1px dashed var(--line); border-radius: 9px; color: var(--dim); }
 .error { color: var(--bad); border-color: #7d4343; }
 .split { display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 12px; }
-.log-list { display: flex; flex-direction: column; gap: 6px; max-height: 62vh; overflow: auto; }
-.log-list button { flex: none; text-align: left; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
-.log-output { min-height: 60vh; max-height: 70vh; overflow: auto; margin: 0; padding: 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; white-space: pre-wrap; }
+.logs-view { display: grid; gap: 12px; }
+.link-button { min-height: 0; padding: 0; border: 0; background: transparent; color: var(--focus); text-align: left; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.link-button:hover { border-color: transparent; text-decoration: underline; }
+.log-output { min-height: 40vh; max-height: 70vh; overflow: auto; margin: 0; padding: 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; white-space: pre-wrap; }
 .frame-wrap { position: relative; background: transparent; }
 .frame { display: block; width: 100%; height: 72vh; border: 0; background: transparent; }
 .frame-loading { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: var(--bg); color: var(--dim); }

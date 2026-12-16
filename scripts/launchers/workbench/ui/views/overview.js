@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, card, el, failure, serviceTone, sortCell, stat, table } from '../components.js';
+import { card, el, failure, serviceTable, stat } from '../components.js';
 
 export async function render(container) {
   try {
@@ -23,19 +23,7 @@ export async function render(container) {
         ),
         stat('Workbench', status.workbench.platform, gpu ? `Adapter ${gpu.adapter_id ?? 'unknown'}` : 'no adapter'),
       ),
-      card(
-        'Services',
-        table(
-          ['Service', 'Role', 'Port', 'State', 'PID'],
-          services.map((service) => [
-            service.label,
-            service.role,
-            sortCell(String(service.port), service.port),
-            badge(service.ready ? 'ready' : service.listening ? 'listening' : 'not ready', serviceTone(service)),
-            sortCell(service.pid ? String(service.pid) : '-', service.pid ?? null),
-          ]),
-        ),
-      ),
+      card('Services', serviceTable(services)),
     );
   } catch (error) {
     container.replaceChildren(failure(error));

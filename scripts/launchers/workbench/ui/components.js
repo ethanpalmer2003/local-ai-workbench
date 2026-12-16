@@ -167,6 +167,50 @@ export function table(columns, rows, options = {}) {
   return wrap;
 }
 
+export function flag(value) {
+  return badge(value ? 'true' : 'false', value ? 'success' : 'neutral');
+}
+
+export const SERVICE_COLUMNS = ['id', 'label', 'role', 'port', 'internal_port', 'ready', 'listening', 'pid', 'launch'];
+
+export function serviceCells(service) {
+  return [
+    service.id,
+    service.label,
+    service.role,
+    sortCell(String(service.port), service.port),
+    sortCell(service.internal_port === null ? '-' : String(service.internal_port), service.internal_port),
+    sortCell(flag(service.ready), service.ready),
+    sortCell(flag(service.listening), service.listening),
+    sortCell(service.pid ? String(service.pid) : '-', service.pid ?? null),
+    service.launch || '-',
+  ];
+}
+
+export function serviceTable(services) {
+  return table(SERVICE_COLUMNS, services.map(serviceCells));
+}
+
+export const RUN_COLUMNS = ['area', 'case', 'run_id', 'name', 'status', 'outcome', 'modified', 'report', 'views'];
+
+export function runCells(run) {
+  return [
+    run.area,
+    run.case,
+    sortCell(el('span', { class: 'mono', text: run.run_id }), run.run_id),
+    sortCell(el('span', { class: 'mono', text: run.name }), run.name),
+    badge(run.status, run.status === 'completed' ? 'success' : 'neutral'),
+    run.outcome,
+    sortCell(timeAgo(run.modified), run.modified),
+    run.report ? el('span', { class: 'mono', text: run.report }) : '-',
+    run.views?.length ? run.views.join(', ') : '-',
+  ];
+}
+
+export function runTable(runs) {
+  return table(RUN_COLUMNS, runs.map(runCells));
+}
+
 export function empty(text) {
   return el('div', { class: 'empty', text });
 }

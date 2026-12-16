@@ -1,5 +1,15 @@
 import { api } from '../api.js';
-import { badge, card, commandList, el, failure, serviceTone, sortCell, table } from '../components.js';
+import {
+  SERVICE_COLUMNS,
+  card,
+  commandList,
+  el,
+  failure,
+  flag,
+  serviceCells,
+  sortCell,
+  table,
+} from '../components.js';
 
 function controls(service, state, run) {
   if (!state) return el('span', { class: 'muted', text: 'external launcher' });
@@ -26,12 +36,6 @@ function selectable(service, state) {
   return Boolean(state && state.actions.includes('start') && !service.listening);
 }
 
-function launchHint(service) {
-  return service.launch
-    ? el('code', { class: 'mono command', text: service.launch })
-    : el('span', { class: 'muted', text: 'Start here' });
-}
-
 function gatewayCell(service, links) {
   const link = links[service.id];
   return link ? el('a', { href: link.href, text: link.label }) : el('span', { class: 'muted', text: '-' });
@@ -39,7 +43,6 @@ function gatewayCell(service, links) {
 
 export async function render(container) {
   const host = el('div');
-  const configHost = el('div');
   const selected = new Set();
   const startSelected = el('button', { type: 'button', text: 'Start selected (0)', disabled: '' });
   const status = el('span', { class: 'muted', text: '' });
@@ -119,7 +122,7 @@ export async function render(container) {
     syncStartSelected();
     host.replaceChildren(
       table(
-        ['Select', 'Service', 'State', 'PID', 'Controls'],
+        ['Select', ...SERVICE_COLUMNS, 'title', 'owned', 'actions', 'gateway', 'Controls'],
         services.map((service) => {
           const state = byId.get(service.id);
           const box = selectable(service, state)
@@ -134,30 +137,17 @@ export async function render(container) {
                 },
               })
             : el('span', { class: 'muted', text: '-' });
+          const owned = Boolean(state?.owned);
           return [
             sortCell(box, service.label),
-            service.label,
-            badge(service.ready ? 'ready' : service.listening ? 'listening' : 'not ready', serviceTone(service)),
-            sortCell(service.pid ? String(service.pid) : '-', service.pid ?? null),
+            ...serviceCells(service),
+            state?.title || '-',
+            state ? sortCell(flag(owned), owned) : '-',
+            state?.actions?.length ? state.actions.join(', ') : '-',
+            gatewayCell(service, ui.gateway_links),
             controls(service, state, run),
           ];
         }),
-      ),
-    );
-    configHost.replaceChildren(
-      table(
-        ['Service', 'Role', 'Port', 'Internal port', 'Launch', 'Gateway'],
-        services.map((service) => [
-          service.label,
-          service.role,
-          sortCell(String(service.port), service.port),
-          sortCell(
-            service.internal_port === null ? '-' : String(service.internal_port),
-            service.internal_port,
-          ),
-          launchHint(service),
-          gatewayCell(service, ui.gateway_links),
-        ]),
       ),
     );
     return ui;
@@ -167,13 +157,9 @@ export async function render(container) {
     const ui = await load();
     container.replaceChildren(
       card(
-        'Live state',
+        'Services',
         el('div', { class: 'toolbar' }, startSelected, status),
         host,
-      ),
-      card(
-        'Configuration',
-        configHost,
       ),
       card('Not managed here', el('p', { class: 'muted', text: 'Start these from their own launchers:' }), commandList(ui.commands.services)),
     );

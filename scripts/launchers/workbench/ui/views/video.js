@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { card, commandList, el, failure, modelText, sortCell, table, timeAgo } from '../components.js';
+import { card, commandList, el, failure, modelText, runTable } from '../components.js';
 
 export async function render(container, viewId) {
   try {
@@ -11,14 +11,7 @@ export async function render(container, viewId) {
       card(
         'Recent video evidence',
         videoRuns.length
-          ? table(
-              ['Run', 'Status', 'When'],
-              videoRuns.map((run) => [
-                sortCell(el('span', { class: 'mono', text: run.name }), run.name),
-                run.status,
-                sortCell(timeAgo(run.modified), run.modified),
-              ]),
-            )
+          ? runTable(videoRuns)
           : el('p', { class: 'muted', text: 'No recent video run evidence was found.' }),
       ),
     );

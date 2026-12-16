@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { badge, bytes, card, el, failure, sortCell, table } from '../components.js';
+import { bytes, card, el, failure, flag, sortCell, table } from '../components.js';
 
 export async function render(container) {
   try {
@@ -12,17 +12,21 @@ export async function render(container) {
     const draw = () => {
       const query = search.value.trim().toLowerCase();
       const rows = models
-        .filter((model) => [model.id, model.group, model.category].join(' ').toLowerCase().includes(query))
+        .filter((model) =>
+          [model.id, model.category, model.group, model.filename, model.notes].join(' ').toLowerCase().includes(query),
+        )
         .map((model) => [
           sortCell(el('span', { class: 'mono', text: model.id }), model.id),
           model.category,
           model.group,
-          badge(model.installed ? 'installed' : 'not installed', model.installed ? 'success' : 'neutral'),
+          sortCell(flag(model.installed), model.installed),
           sortCell(bytes(model.size_bytes), model.size_bytes),
+          model.filename || '-',
+          model.notes || '-',
         ]);
       results.replaceChildren(
         rows.length
-          ? table(['Model', 'Category', 'Group', 'Installed', 'Size'], rows, { sort })
+          ? table(['id', 'category', 'group', 'installed', 'size_bytes', 'filename', 'notes'], rows, { sort })
           : el('p', { class: 'muted', text: 'No model matches that filter.' }),
       );
     };

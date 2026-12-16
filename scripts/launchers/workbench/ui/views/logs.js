@@ -1,11 +1,10 @@
 import { api } from '../api.js';
-import { card, el, failure } from '../components.js';
+import { bytes, card, el, failure, sortCell, table, timeAgo } from '../components.js';
 
 export async function render(container) {
   try {
     const logs = await api.logs();
     const output = el('pre', { class: 'log-output', text: 'Select a log file.' });
-    const list = el('div', { class: 'log-list' });
     const open = async (path) => {
       output.textContent = 'Loading...';
       try {
@@ -15,13 +14,25 @@ export async function render(container) {
         output.textContent = error instanceof Error ? error.message : String(error);
       }
     };
-    for (const log of logs) {
-      list.append(el('button', { type: 'button', text: log.path, onclick: () => open(log.path) }));
-    }
+    const rows = logs.map((log) => [
+      sortCell(
+        el('button', {
+          type: 'button',
+          class: 'link-button',
+          text: log.path,
+          onclick: () => void open(log.path),
+        }),
+        log.path,
+      ),
+      sortCell(bytes(log.size_bytes), log.size_bytes),
+      sortCell(timeAgo(log.modified), log.modified),
+    ]);
     container.replaceChildren(
       card(
         'Logs',
-        logs.length ? el('div', { class: 'split' }, list, output) : el('p', { class: 'muted', text: 'No logs found.' }),
+        logs.length
+          ? el('div', { class: 'logs-view' }, table(['path', 'size_bytes', 'modified'], rows), output)
+          : el('p', { class: 'muted', text: 'No logs found.' }),
       ),
     );
   } catch (error) {
