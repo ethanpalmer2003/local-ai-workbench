@@ -191,6 +191,15 @@ export function serviceTable(services) {
   return table(SERVICE_COLUMNS, services.map(serviceCells));
 }
 
+export function commandServiceTable(commands, services) {
+  const rows = commands.map((command) => {
+    const service = services.find((item) => item.launch === command);
+    if (service) return serviceCells(service);
+    return SERVICE_COLUMNS.map((column) => (column === 'launch' ? command : '-'));
+  });
+  return table(SERVICE_COLUMNS, rows);
+}
+
 export const RUN_COLUMNS = ['area', 'case', 'run_id', 'name', 'status', 'outcome', 'modified', 'report', 'views'];
 
 export function runCells(run) {
