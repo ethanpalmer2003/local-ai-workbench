@@ -4,16 +4,14 @@ import * as benchmarks from './views/benchmarks.js';
 import * as images from './views/images.js';
 import * as logs from './views/logs.js';
 import * as models from './views/models.js';
-import * as overview from './views/overview.js';
 import * as services from './views/services.js';
 import * as video from './views/video.js';
 import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 
 /** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement, viewId: string, label: string) => unknown }[]} */
 const VIEWS = [
-  { id: 'overview', label: 'Overview', group: 'main', render: overview.render },
-  { id: 'models', label: 'Models', group: 'main', render: models.render },
   { id: 'services', label: 'Services', group: 'main', render: services.render },
+  { id: 'models', label: 'Models', group: 'main', render: models.render },
   { id: 'images', label: 'Images', group: 'main', render: images.render },
   { id: 'video', label: 'Video', group: 'main', render: video.render },
   { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },
@@ -57,8 +55,8 @@ function buildTabs() {
 const tabs = buildTabs();
 
 function currentView() {
-  const name = location.hash.replace('#', '') || 'overview';
-  return viewsById.has(name) ? name : 'overview';
+  const name = location.hash.replace('#', '') || 'services';
+  return viewsById.has(name) ? name : 'services';
 }
 
 function selectTab(name) {
@@ -69,7 +67,7 @@ let renderSeq = 0;
 
 async function render(name = currentView()) {
   const seq = ++renderSeq;
-  const selected = viewsById.get(name) ?? viewsById.get('overview');
+  const selected = viewsById.get(name) ?? viewsById.get('services');
   selectTab(name);
   loadingbar.hidden = false;
   const loading = document.createElement('p');
@@ -120,7 +118,7 @@ async function initialRender() {
   if (location.hash) return render();
   try {
     await api.status({ silent401: true });
-    return render('overview');
+    return render('services');
   } catch {
     return render('langpractice');
   }

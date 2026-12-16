@@ -8,6 +8,7 @@ import {
   flag,
   serviceCells,
   sortCell,
+  stat,
   table,
 } from '../components.js';
 
@@ -42,6 +43,7 @@ function gatewayCell(service, links) {
 }
 
 export async function render(container) {
+  const stats = el('section', { class: 'grid' });
   const host = el('div');
   const selected = new Set();
   const startSelected = el('button', { type: 'button', text: 'Start selected (0)', disabled: '' });
@@ -113,13 +115,29 @@ export async function render(container) {
   startSelected.addEventListener('click', () => void runStartMany());
 
   const load = async () => {
-    const [services, states, ui] = await Promise.all([api.services(), api.actions(), api.ui()]);
+    const [status, states, ui] = await Promise.all([api.status(), api.actions(), api.ui()]);
+    const services = status.services;
+    const gpu = status.gpu;
+    const up = services.filter((service) => service.ready).length;
+    const installed = status.models.installed;
     const byId = new Map(states.map((state) => [state.id, state]));
     for (const id of [...selected]) {
       const service = services.find((candidate) => candidate.id === id);
       if (!service || !selectable(service, byId.get(id))) selected.delete(id);
     }
     syncStartSelected();
+    stats.replaceChildren(
+      stat('Services ready', `${up} / ${services.length}`, 'configured endpoints'),
+      stat('Models installed', `${installed} / ${status.models.total}`, `${status.models.total - installed} not installed`),
+      stat(
+        'GPU memory',
+        gpu ? `${(gpu.used_mb / 1024).toFixed(1)} GiB` : 'unavailable',
+        gpu?.available_mb === null || gpu?.available_mb === undefined
+          ? 'no adapter total'
+          : `${(gpu.available_mb / 1024).toFixed(1)} GiB available`,
+      ),
+      stat('Workbench', status.workbench.platform, gpu ? `Adapter ${gpu.adapter_id ?? 'unknown'}` : 'no adapter'),
+    );
     host.replaceChildren(
       table(
         ['Select', ...SERVICE_COLUMNS, 'title', 'owned', 'actions', 'gateway', 'Controls'],
@@ -156,6 +174,7 @@ export async function render(container) {
   try {
     const ui = await load();
     container.replaceChildren(
+      stats,
       card(
         'Services',
         el('div', { class: 'toolbar' }, startSelected, status),
