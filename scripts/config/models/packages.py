@@ -8,6 +8,9 @@ class ModelPackage:
     id: str
     category: str
     members: tuple[str, ...]
+    vram_ignore: tuple[str, ...] = ()
+    vram_phases: tuple[tuple[str, ...], ...] = ()
+    notes: str = ""
 
 
 PACKAGES: tuple[ModelPackage, ...] = (
@@ -22,6 +25,17 @@ PACKAGES: tuple[ModelPackage, ...] = (
             "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
             "comfyui/ltx-2.5-upscaler-x2-unsloth",
         ),
+        vram_ignore=("comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",),
+        vram_phases=(
+            ("comfyui/gemma4-12b-with-proj-ltx-2.5-Q4_K_M",),
+            (
+                "comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL",
+                "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
+                "comfyui/ltx-2.5-video-vae-bf16",
+                "comfyui/ltx-2.5-upscaler-x2-unsloth",
+            ),
+        ),
+        notes="Peak estimate: max(text encoder, diffusion/decode); conv VAE alternate not counted.",
     ),
     ModelPackage(
         "sdcpp/nova3d-xl", "image", ("sdcpp/nova3DCGXL_ilV90_q4_K", "sdcpp/clip_g", "sdcpp/clip_l", "sdcpp/xlVAEC_c91")
@@ -32,12 +46,18 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ("llamacpp/gemma-4-E4B-it-IQ4_XS", "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16"),
     ),
     ModelPackage(
-        "strata/Qwen4-35B-A3B", "llm-coding", ("strata/Qwen4-35B-A3B-UD-IQ4_XS", "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE")
+        "strata/Qwen4-35B-A3B",
+        "llm-coding",
+        ("strata/Qwen4-35B-A3B-UD-IQ4_XS", "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE"),
+        vram_ignore=("strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",),
+        notes="PLE shard stays on CPU/SSD, not VRAM.",
     ),
     ModelPackage(
         "strata/Swift-Qwen4-35B-A3B",
         "llm-coding",
         ("strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S", "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE"),
+        vram_ignore=("strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",),
+        notes="PLE shard stays on CPU/SSD, not VRAM.",
     ),
     ModelPackage(
         "asr/llamacpp/qwen3-asr-1.7b",

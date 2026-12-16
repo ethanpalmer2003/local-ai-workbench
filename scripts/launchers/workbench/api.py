@@ -220,7 +220,12 @@ def invalidate_caches() -> None:
 
 def model_rows() -> list[ModelRow]:
     """Every catalog entry with its local install, size and VRAM estimates (cached 5 minutes)."""
-    key = "models:" + repr(tuple((model.label, str(model.path)) for model in model_cfg.MODELS))
+    key = "models:" + repr(
+        (
+            tuple((model.label, str(model.path)) for model in model_cfg.MODELS),
+            tuple((package.id, package.members) for package in PACKAGES),
+        )
+    )
     rows = _cached(key, 300, _model_rows)
     measured = read_measured_vram()
     return [
@@ -248,21 +253,35 @@ def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
         present = [member for member in members if member is not None]
         sizes = [member["size_bytes"] for member in present]
         known_sizes = [size for size in sizes if size is not None]
-        estimates = [member["estimated_vram_mb"] for member in present]
-        known_estimates = [estimate for estimate in estimates if estimate is not None]
+        estimate_for = {member["id"]: member["estimated_vram_mb"] for member in present}
+
+        def total(labels: tuple[str, ...], estimates: dict[str, float | None] = estimate_for) -> float | None:
+            values = [estimates[label] for label in labels]
+            if any(value is None for value in values):
+                return None
+            return round(sum(value for value in values if value is not None), 1)
+
+        if package.vram_phases:
+            phase_totals = [total(phase) for phase in package.vram_phases]
+            estimated = (
+                round(max(value for value in phase_totals if value is not None), 1)
+                if phase_totals and all(value is not None for value in phase_totals)
+                else None
+            )
+        else:
+            labels = tuple(label for label in package.members if label not in package.vram_ignore)
+            estimated = total(labels) if labels else None
         packages.append(
             {
                 "id": package.id,
                 "category": package.category,
                 "installed": all(member["installed"] for member in present),
                 "size_bytes": sum(known_sizes) if len(known_sizes) == len(sizes) else None,
-                "estimated_vram_mb": (
-                    round(sum(known_estimates), 1) if len(known_estimates) == len(estimates) else None
-                ),
+                "estimated_vram_mb": estimated,
                 "real_vram_mb": None,
                 "merged_from": list(package.members),
                 "filename": None,
-                "notes": "",
+                "notes": package.notes,
             }
         )
     return packages
