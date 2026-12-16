@@ -444,10 +444,15 @@ class ComparisonCatalog(TypedDict):
     variants: list[str]
 
 
+def _voice_variants(voice: dict[str, object]) -> list[str]:
+    value = voice.get("variants")
+    return [str(item) for item in value] if isinstance(value, list) else []
+
+
 def comparison_catalog() -> ComparisonCatalog:
     """Voices, clone models and the built reference variants a comparison can choose between."""
     voices = configured_voices()
-    variants = sorted({str(variant) for voice in voices if voice["available"] for variant in voice["variants"]})
+    variants = sorted({variant for voice in voices if voice["available"] for variant in _voice_variants(voice)})
     return {"voices": voices, "models": configured_models(), "variants": variants}
 
 

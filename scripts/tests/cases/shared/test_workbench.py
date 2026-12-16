@@ -611,14 +611,15 @@ class WorkbenchServerTests(unittest.TestCase):
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            with patch.object(server, "_workbench_token", return_value="test-token"):
+            good = "test-token"
+            with patch.object(server, "_workbench_token", return_value=good):
                 refused = requests.get(base + "/api/status", timeout=2)
                 refused_health = requests.get(base + "/api/health", timeout=2)
-                allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+                allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": good}, timeout=2)
                 practice = requests.get(base + "/practice", timeout=2)
                 models = requests.get(base + "/practice/models", timeout=2)
                 test_page = requests.get(base + "/test/", timeout=2)
-                login = requests.post(base + "/api/token", json={"token": "test-token"}, timeout=2)
+                login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
                 cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
                 after_clear = requests.get(base + "/api/health", timeout=2)
         finally:

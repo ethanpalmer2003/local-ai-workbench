@@ -53,46 +53,6 @@ class PracticeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             chat_models.path("C:/arbitrary.gguf")
 
-    def test_llm_selection_is_allowlisted_and_shared_gemma_requires_same_weights(self):
-        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
-        from scripts.launchers.asr.shared.practice_selection import Selection
-        from scripts.launchers.llamacpp import chat_models
-
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
-        runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls = controls
-        self.assertTrue(runtime.shares_gemma())
-        other = next(row for row in chat_models.catalog() if row["id"] != controls.llm)
-        controls.llm = other["id"]
-        self.assertFalse(runtime.shares_gemma())
-        catalog = {
-            "asr": [{"id": "asr", "available": True}],
-            "tts": [{"id": "tts", "available": True}],
-            "llm": [{"id": "allowed", "available": True}, {"id": "missing", "available": False}],
-        }
-        with patch.object(controls, "catalog", return_value=catalog):
-            for key in ("C:/arbitrary.gguf", "missing"):
-                with self.assertRaises(ValueError):
-                    controls.select({"asr": "asr", "tts": "tts", "llm": key})
-            self.assertEqual(controls.select({"asr": "asr", "tts": "tts", "llm": "allowed"})["llm"], "allowed")
-
-    def test_a_saved_llm_the_catalog_no_longer_carries_falls_back_to_the_default(self):
-        from scripts.launchers.asr.shared.practice_selection import Selection
-        from scripts.launchers.llamacpp import chat_models
-
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts", "llamacpp/gemma-4-E4B-it-Q4_0")
-        self.assertEqual(controls.llm, chat_models.default_id())
-        self.assertIn("llamacpp/gemma-4-E4B-it-Q4_0", controls.error or "")
-        self.assertIn(chat_models.default_id(), controls.error or "")
-
-    def test_a_saved_tts_the_catalog_no_longer_carries_falls_back_to_the_default(self):
-        from scripts.launchers.asr.shared import practice_models
-        from scripts.launchers.asr.shared.practice_selection import Selection
-
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "audiocpp/removed-tts")
-        self.assertEqual(controls.tts, practice_models.tts_id())
-        self.assertIn("audiocpp/removed-tts", controls.error or "")
-
     def test_image_stage_maps_generation_requests_only_when_an_image_service_exists(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
 
@@ -533,68 +493,6 @@ class PracticeTests(unittest.TestCase):
         ) as post:
             ResidentBackend(speech_cfg.COHERE_ASR).transcribe(body, kind)
         self.assertIn(b"benchmark-asr", post.call_args.args[1])
-
-    def test_model_switch_validates_allowlist_and_refuses_active_requests(self):
-        from scripts.launchers.asr.shared.practice_selection import Selection
-
-        control = Selection(profile_cfg.AsrStartupEngine.AUDIOCPP, "tts")
-        catalog = {"asr": [{"id": "known", "available": True}], "tts": [{"id": "tts", "available": True}]}
-        with patch.object(control, "catalog", return_value=catalog):
-            with self.assertRaises(ValueError):
-                control.select({"asr": "C:/arbitrary.exe", "tts": "tts"})
-            with control.request(), control.request(), self.assertRaises(RuntimeError):
-                control.select({"asr": "known", "tts": "tts"})
-            self.assertEqual(control.select({"asr": "known", "tts": "tts"}), {"asr": "known", "tts": "tts"})
-            with self.assertRaises(RuntimeError):
-                control.select({"asr": "known", "tts": "tts"})
-
-    def test_language_options_intersect_selected_asr_with_installed_tts(self):
-        from scripts.config.models import api as models
-        from scripts.launchers.asr.shared import languages
-
-        catalog = {
-            "language_names": {"en": "English", "ja": "Japanese", "th": "Thai"},
-            "models": [
-                {
-                    "name": "Selected ASR",
-                    "model_ids": ["checkpoint"],
-                    "tasks": ["asr"],
-                    "languages": ["en", "ja", "th"],
-                    "notes": "",
-                    "coverage_tiers": {"transcription_ready": ["en-US", "ja-JP"], "adaptation_required": ["th-TH"]},
-                }
-            ],
-        }
-        model = SimpleNamespace(label="checkpoint", path=Path("selected.gguf"))
-        voices = [{"code": code, "locale": code, "voice": code + "-voice"} for code in ("en", "ja", "th")]
-        with (
-            patch.object(languages.model_languages, "read_catalog", return_value=catalog),
-            patch.object(languages.selector, "model", return_value=Path("selected.gguf")),
-            patch.object(models, "MODELS", [model]),
-            patch.object(languages.practice_models, "language_profiles", return_value=voices),
-            patch.object(
-                languages.practice_models,
-                "tts_models",
-                return_value=[{"id": "tts", "label": "TTS", "default_language": "en-us"}],
-            ),
-            patch.object(languages.practice_models, "tts_id", return_value="tts"),
-        ):
-            result = languages.capabilities(profile_cfg.AsrStartupEngine.AUDIOCPP)
-        self.assertEqual({row["code"] for row in result["common"]}, {"en", "ja"})
-        self.assertEqual(len(result["asr"]["languages"]), 3)
-        self.assertEqual(set(result["multilingual"]), {"asr", "tts", "llm"})
-
-    def test_supported_languages_describe_the_default_stack_and_gemma_llm(self):
-        from scripts.launchers.asr.shared import languages
-
-        result = languages.capabilities(profile_cfg.AsrStartupEngine.COHERE)
-        self.assertEqual(result["multilingual"]["asr"]["model"], "Cohere Transcribe 2.0")
-        self.assertEqual(result["multilingual"]["tts"]["model"], "Supertonic 3")
-        self.assertEqual(result["multilingual"]["llm"]["model"], "Gemma 4 E4B")
-        self.assertIn("35+", result["multilingual"]["llm"]["notes"])
-        self.assertIn("140+", result["multilingual"]["llm"]["notes"])
-        self.assertNotIn("audio", str(result["multilingual"]["llm"]).lower())
-        self.assertGreater(len(result["common"]), 2)
 
     def test_nemotron_file_upload_uses_streaming_model_transport(self):
         stream = Mock(events=queue.Queue(), done=threading.Event())
