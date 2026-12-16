@@ -134,42 +134,12 @@
       "speech_class": "fast-multilingual"
     },
     {
-      "category": "tts",
-      "group": "audiocpp",
-      "label": "audiocpp/kokoro-voice-af-heart",
-      "filename": "kokoro-voices/af_heart.pt",
-      "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_heart.pt",
-      "notes": "",
-      "sha256": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
-      "source_page": null
-    },
-    {
-      "category": "tts",
-      "group": "audiocpp",
-      "label": "audiocpp/kokoro-voice-ef-dora",
-      "filename": "kokoro-voices/ef_dora.pt",
-      "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/ef_dora.pt",
-      "notes": "",
-      "sha256": "d9d69b0f8a2b87a345f269d89639f89dfbd1a6c9da0c498ae36dd34afcf35530",
-      "source_page": null
-    },
-    {
-      "category": "tts",
-      "group": "audiocpp",
-      "label": "audiocpp/kokoro-voice-ff-siwis",
-      "filename": "kokoro-voices/ff_siwis.pt",
-      "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/ff_siwis.pt",
-      "notes": "",
-      "sha256": "8073bf2d2c4b9543a90f2f0fd2144de4ed157e2d4b79ddeb0d5123066171fbc9",
-      "source_page": null
-    },
-    {
       "category": "tts-multilingual",
       "group": "audiocpp",
       "label": "audiocpp/fish-drama3-q2",
       "filename": "drama-3-backbone-8bit-experts-Q2_K.gguf",
       "url": "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/drama-3-backbone-8bit-experts-Q2_K.gguf",
-      "notes": "Requires an AudioCpp build with fish_drama3 support. For lower VRAM use fish_drama3.cpu_expert_layers to offload experts to host RAM.",
+      "notes": "For lower VRAM use fish_drama3.cpu_expert_layers to offload experts to host RAM.",
       "sha256": "5cb86588eff6404f4482830cfd3d69713f27115c02530a29f772535262fb7826",
       "source_page": null,
       "speech_class": "fast-multilingual"
@@ -321,7 +291,7 @@
       "label": "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
       "filename": "vae/ltx-2.5-audio-vae-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
-      "notes": "Byte-identical to the official file (same Hub oid 08403b5a).",
+      "notes": "",
       "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
       "source_page": null
     },
@@ -331,7 +301,7 @@
       "label": "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
       "filename": "vae/ltx-2.5-video-vae-conv-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
-      "notes": "Byte-identical to the Lightricks conv file (oid 2905ee1b). Kept beside the diffusion VAE after the 2026-12-10 A/B: conv decode measured slower on ROCm Windows.",
+      "notes": "Kept beside the diffusion VAE after the 2026-12-10 A/B: conv decode measured slower on ROCm Windows.",
       "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
       "source_page": null
     },
@@ -341,7 +311,7 @@
       "label": "comfyui/ltx-2.5-upscaler-x2-unsloth",
       "filename": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
-      "notes": "Byte-identical to the official file (same Hub oid cec7bee6).",
+      "notes": "",
       "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
       "source_page": null
     },
