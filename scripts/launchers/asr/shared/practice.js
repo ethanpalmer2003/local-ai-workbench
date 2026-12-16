@@ -27,7 +27,7 @@ function savePreferences() {
         models: {asr: resolvedAsr()?.id, llm: $('llm-model').value, tts: $('tts-model').value, testTts: $('tts-model').value}};
     try { globalThis.localStorage?.setItem(preferencesKey, JSON.stringify(preferences)); } catch (_) {}
 }
-let capabilities, serviceReady = false, llmModel, stageInfo = {}, speakerProfiles = [], defaultSpeakerVoice = '';
+let capabilities, serviceReady = false, llmModel, stageInfo = {}, speakerProfiles = [], defaultSpeaker = '';
 function fixedDisplay(id, text) {
     const element = $(id);
     if (!element) return;
@@ -428,46 +428,46 @@ function refreshTtsVoices() {
             .map(option => ({id: option.value, available: !option.disabled}));
     }
     const available = (voices || []).filter(voice => voice.available);
-    const defaultVoice = choice.default_voice || '';
-    const label = mode === 'clone' ? `Default${defaultVoice ? ` (${defaultVoice})` : ''}`
-        : mode === 'builtin' ? `Model default${defaultVoice ? ` (${defaultVoice})` : ''}` : 'Model default';
-    $('voice').replaceChildren(new Option(label, ''), ...available.map(voice => new Option(voice.id, voice.id)));
-    $('voice').value = '';
+    $('voice').replaceChildren(...available.map(voice => new Option(voice.id, voice.id)));
+    if (!available.some(voice => voice.id === $('voice').value)) $('voice').value = available[0]?.id || '';
     $('voice').disabled = mode === 'none' || !available.length;
-    $('voice').title = mode === 'none' ? 'This model has no selectable voices' : label;
+    $('voice').title = mode === 'none' ? 'This model has no selectable voices' : 'Select a voice';
     applySpeakerVoice();
 }
 function selectedSpeakerProfile() {
     return speakerProfiles.find(row => row.id === selectedSpeaker) || null;
-}
-function defaultSpeakerProfile() {
-    return defaultSpeakerVoice ? speakerProfiles.find(row => row.voice === defaultSpeakerVoice) || null : null;
-}
-function imageSpeakerProfile() {
-    return selectedSpeakerProfile() || defaultSpeakerProfile();
 }
 function applySpeakerVoice() {
     const voice = $('voice');
     if (!voice || !voice.options) return;
     const choices = [...voice.options];
     const speaker = selectedSpeakerProfile();
-    if (!speaker) {
-        if (choices.some(option => option.value === '')) voice.value = '';
-        return;
-    }
-    if (speaker.voice && choices.some(option => option.value === speaker.voice && !option.disabled)) {
+    if (speaker?.voice && choices.some(option => option.value === speaker.voice && !option.disabled)) {
         voice.value = speaker.voice;
+    } else if (choices.length && !choices.some(option => option.value === voice.value)) {
+        voice.value = choices[0].value;
     }
 }
 function renderSpeakerChoices() {
     const select = $('speaker');
     if (!select) return;
-    if (!speakerProfiles.some(row => row.id === selectedSpeaker)) selectedSpeaker = '';
-    select.replaceChildren(new Option('Default', ''), ...speakerProfiles.map(row => new Option(row.label || row.id, row.id)));
+    const picker = $('speaker-picker');
+    if (!speakerProfiles.length) {
+        selectedSpeaker = '';
+        select.replaceChildren();
+        select.value = '';
+        select.disabled = true;
+        if (picker) picker.hidden = true;
+        return;
+    }
+    if (!speakerProfiles.some(row => row.id === selectedSpeaker)) {
+        selectedSpeaker = speakerProfiles.some(row => row.id === defaultSpeaker)
+            ? defaultSpeaker : speakerProfiles[0].id;
+    }
+    select.replaceChildren(...speakerProfiles.map(row => new Option(row.label || row.id, row.id)));
     select.value = selectedSpeaker;
     select.disabled = busy || !speakerProfiles.length;
-    const picker = $('speaker-picker');
-    if (picker) picker.hidden = !speakerProfiles.length;
+    if (picker) picker.hidden = false;
     applySpeakerVoice();
     renderConversation();
 }
@@ -481,7 +481,7 @@ function syncSpeakerFromVoice() {
     savePreferences();
 }
 function imageRequestFor(text) {
-    const speaker = pageView === 'test' ? imageSpeakerProfile() : null;
+    const speaker = pageView === 'test' ? selectedSpeakerProfile() : null;
     const description = speaker?.description ? String(speaker.description).trim() : '';
     const scene = String(text || '').trim();
     return {
@@ -949,7 +949,7 @@ async function refreshPracticeStatus() {
     serviceReady = value.ready; automatic = value.automatic_turns; capabilities = value.languages;
     if (!capabilities) throw new Error('Language capabilities unavailable. Restart the service.');
     speakerProfiles = Array.isArray(value.speakers) ? value.speakers : [];
-    defaultSpeakerVoice = typeof value.default_voice === 'string' ? value.default_voice : '';
+    defaultSpeaker = typeof value.default_speaker === 'string' ? value.default_speaker : '';
     refreshTtsVoices();
     renderSpeakerChoices();
     $('enable-asr').disabled = !serviceReady;

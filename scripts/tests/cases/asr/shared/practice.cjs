@@ -131,7 +131,7 @@ const context = vm.createContext({
         else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
             image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}},
             speakers: [{id: 'alpha', label: 'Alpha', voice: 'alpha', description: 'A calm test speaker in a blue coat.',
-                loras: [{file: 'style.safetensors', weight: 0.6}]}], default_voice: 'alpha', languages: {
+                loras: [{file: 'style.safetensors', weight: 0.6}]}], default_speaker: 'alpha', languages: {
             asr: {model: 'ASR', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
             tts: {model: 'Kokoro', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
             multilingual: {
@@ -249,7 +249,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         console.log('[OK] ASR-only mode recognizes speech without chat/TTS, including languages outside TTS coverage');
         return;
     }
-    const assistantLabel = practiceOnly ? 'Tutor' : 'Speaker';
+    const assistantLabel = practiceOnly ? 'Tutor' : 'Alpha';
     assert.match(elements.history.textContent, /You: Bonjour/);
     assert.match(elements.history.textContent, new RegExp(`${assistantLabel}: Salut`));
     assert.match(elements.history.textContent, new RegExp(`${assistantLabel}: Salut!`));
@@ -376,16 +376,17 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         elements['enable-image'].checked = true;
         vm.runInContext('refreshLanguages()', context);
         assert.equal(elements['speaker-picker'].hidden, false, 'speaker selector shows when profiles exist');
+        assert.deepEqual(elements.speaker.options.map(option => option.value), ['alpha']);
+        assert.equal(elements.speaker.value, 'alpha', 'default speaker is selected');
+        assert.equal(elements.voice.value, 'alpha', 'default speaker selects its voice');
+        assert.ok(!elements.voice.options.some(option => option.value === ''), 'voice selector has no Default option');
         elements.language.value = 'fr-fr'; elements.transcript.value = 'Default picture';
         await elements.send.onclick();
-        assert.equal(generated.length, 1, 'Default uses the default voice speaker visuals');
+        assert.equal(generated.length, 1, 'default speaker supplies the image visuals');
         assert.deepEqual(generated[0], [true, 'A calm test speaker in a blue coat., Salut!', [{file: 'style.safetensors', weight: 0.6}]]);
-        assert.match(elements.history.textContent, /Speaker: Salut!/, 'Default still labels the assistant Speaker');
+        assert.match(elements.history.textContent, /Alpha: Salut!/, 'default speaker labels the assistant');
         await elements.clear.onclick();
         generated.length = 0;
-        assert.deepEqual(elements.speaker.options.map(option => option.value), ['', 'alpha']);
-        elements.speaker.value = 'alpha'; elements.speaker.onchange();
-        assert.equal(elements.voice.value, 'alpha', 'speaker selection applies its clone voice');
         elements.language.value = 'fr-fr'; elements.transcript.value = 'Make a picture';
         const beforeTurn = requests.length;
         await elements.send.onclick();

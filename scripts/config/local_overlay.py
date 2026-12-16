@@ -107,17 +107,28 @@ def superseded_voices() -> dict[str, str]:
     return pairs
 
 
-def default_voice() -> str:
-    """The overlay's `chat.tts.voice`, else the first discovered id, else empty.
+def default_speaker() -> str:
+    """The speaker entry named by `default` in speakers.yaml, else the first entry, else empty."""
+    entries = speakers()
+    if not entries:
+        return ""
+    chosen = _manifest(speakers_path()).get("default")
+    if isinstance(chosen, str) and chosen in entries:
+        return chosen
+    return next(iter(entries))
 
-    One owner: `defaults.yaml` decides which voice the chat and the voice tools start from, so a
-    manifest that lists sources cannot disagree with it.
-    """
+
+def default_voice() -> str:
+    """The default speaker's voice, else the first discovered voice id, else empty."""
     ids = voice_ids()
     fallback = ids[0] if ids else ""
-    chosen = str(setting("chat.tts.voice", fallback))
-    if chosen and (not ids or chosen in ids):
-        return chosen
+    speaker = default_speaker()
+    if speaker:
+        raw = speakers().get(speaker)
+        voice = raw.get("voice") if isinstance(raw, dict) else None
+        chosen = voice if isinstance(voice, str) and voice else speaker
+        if chosen and (not ids or chosen in ids):
+            return chosen
     return fallback
 
 
@@ -175,7 +186,7 @@ def setting(key: str, fallback: dict[str, object]) -> dict[str, object]: ...
 
 
 def setting(key: str, fallback: object) -> object:
-    """Dotted lookup in the overlay's defaults.yaml, e.g. setting("chat.tts.voice", "").
+    """Dotted lookup in the overlay's defaults.yaml, e.g. setting("chat.tts.model", "").
 
     A missing key, a wrong container type or a value of the wrong type keeps the
     repository default, so the overlay can never break a launcher.

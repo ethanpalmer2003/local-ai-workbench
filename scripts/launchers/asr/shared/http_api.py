@@ -79,7 +79,7 @@ def static_get(
                 "video": {"runtime": "ComfyUI", "model": profile_cfg.default_video_model()},
             },
             "speakers": speaker_profiles.profiles(),
-            "default_voice": speaker_profiles.default_voice(),
+            "default_speaker": speaker_profiles.default_speaker(),
             "languages": {},
         }
         if engine is not None:

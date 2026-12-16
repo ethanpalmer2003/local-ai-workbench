@@ -11,16 +11,20 @@ from scripts.tests.shared.paths import CasePaths
 
 
 class LocalOverlayTests(unittest.TestCase):
-    def test_manifest_supplies_voice_ids_and_the_overlay_names_the_default(self):
-        """with no setting the first discovered id answers, so the tools still work."""
+    def test_manifest_supplies_voice_ids_and_the_default_speaker_selects_the_voice(self):
+        """The overlay's default speaker owns the default voice, with the first voice as fallback."""
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "voice_sources.yaml").write_text("voices:\n  second: {}\n  first: {}\n", encoding="utf-8")
             with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(local_overlay.voice_ids(), ("first", "second"))
+                self.assertEqual(local_overlay.default_speaker(), "")
                 self.assertEqual(local_overlay.default_voice(), "first")
-            (root / "defaults.yaml").write_text("chat:\n  tts:\n    voice: second\n", encoding="utf-8")
+            (root / "speakers.yaml").write_text(
+                "default: chosen\nspeakers:\n  chosen:\n    voice: second\n", encoding="utf-8"
+            )
             with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
+                self.assertEqual(local_overlay.default_speaker(), "chosen")
                 self.assertEqual(local_overlay.default_voice(), "second")
 
     def test_without_the_overlay_every_lookup_is_empty_rather_than_an_error(self):
@@ -30,6 +34,7 @@ class LocalOverlayTests(unittest.TestCase):
             patch.dict(local_overlay.os.environ, {"AI_VOICES_DIR": str(Path(folder) / "absent-voices")}),
         ):
             self.assertEqual(local_overlay.voice_ids(), ())
+            self.assertEqual(local_overlay.default_speaker(), "")
             self.assertEqual(local_overlay.default_voice(), "")
             self.assertEqual(local_overlay.chat_cards(), {})
             self.assertEqual(local_overlay.speakers(), {})
@@ -52,18 +57,18 @@ class LocalOverlayTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "defaults.yaml").write_text(
-                'chat:\n  tts:\n    voice: chosen\n    clone_voice: not-a-bool\nimage:\n  loras: "<lora:style:0.6>"\n',
+                'chat:\n  tts:\n    label: chosen\n    clone_voice: not-a-bool\nimage:\n  loras: "<lora:style:0.6>"\n',
                 encoding="utf-8",
             )
             with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
-                self.assertEqual(local_overlay.setting("chat.tts.voice", ""), "chosen")
+                self.assertEqual(local_overlay.setting("chat.tts.label", ""), "chosen")
                 self.assertEqual(local_overlay.setting("image.loras", ""), "<lora:style:0.6>")
                 self.assertEqual(local_overlay.setting("chat.tts.model", "repo-model"), "repo-model")
                 self.assertIs(local_overlay.setting("chat.tts.clone_voice", False), False)
                 self.assertEqual(local_overlay.setting("chat.tts.instruction", "none"), "none")
             (root / "defaults.yaml").write_text("chat: [unclosed\n", encoding="utf-8")
             with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
-                self.assertEqual(local_overlay.setting("chat.tts.voice", "repo-default"), "repo-default")
+                self.assertEqual(local_overlay.setting("chat.tts.label", "repo-default"), "repo-default")
 
     def test_comments_are_allowed_and_strings_keep_their_slashes(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -105,7 +110,6 @@ class LocalOverlayTests(unittest.TestCase):
                 "  nonsense:\n    superseded_by: ''\n",
                 encoding="utf-8",
             )
-            (root / "defaults.yaml").write_text("chat:\n  tts:\n    voice: current\n", encoding="utf-8")
             with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(local_overlay.superseded_voices(), {"old": "current"})
                 self.assertEqual(local_overlay.voice_ids(), ("current", "nonsense", "self", "old"))

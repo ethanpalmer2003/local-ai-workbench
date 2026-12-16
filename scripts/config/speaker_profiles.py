@@ -15,9 +15,13 @@ def installed_loras() -> list[str]:
     return sorted(path.name for path in folder.iterdir() if path.is_file())
 
 
-def default_voice() -> str:
-    """The overlay's default clone voice, whose speaker visuals apply to Default."""
-    return local_overlay.default_voice()
+def default_speaker() -> str:
+    """The default speaker profile id, falling back to the first available profile."""
+    rows = profiles()
+    chosen = local_overlay.default_speaker()
+    if any(row["id"] == chosen for row in rows):
+        return chosen
+    return str(rows[0]["id"]) if rows else ""
 
 
 def lora_rows(raw: object) -> list[dict[str, object]]:

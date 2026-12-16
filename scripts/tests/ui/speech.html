@@ -709,16 +709,14 @@
     const model = (config.models || []).find(item => item.id === selectedModel);
     const mode = config.voice_mode || (model?.clone === false ? 'none'
       : /kokoro/i.test(selectedModel) ? 'builtin' : config.voices?.length ? 'clone' : 'none');
-    const defaultVoice = config.default_voice || config.voice || '';
     const available = (mode === 'clone' || mode === 'both' || (mode === 'builtin' && config.voice_mode))
       ? (config.voices || []).filter(item => item.available) : [];
-    const defaultLabel = mode === 'clone' ? `Default${defaultVoice ? ` (${defaultVoice})` : ''}`
-      : mode === 'builtin' || mode === 'both' ? `Model default${defaultVoice ? ` (${defaultVoice})` : ''}` : 'Model default';
-    select.replaceChildren(new Option(defaultLabel, ''),
-      ...available.map(item => new Option((config.clone_voices || []).includes(item.id) ? `${item.id} (clone)` : item.id, item.id)));
-    select.value = '';
+    select.replaceChildren(...available.map(item =>
+      new Option((config.clone_voices || []).includes(item.id) ? `${item.id} (clone)` : item.id, item.id)));
+    const preferred = config.default_voice || config.voice || '';
+    select.value = available.some(item => item.id === preferred) ? preferred : available[0]?.id || '';
     select.disabled = mode === 'none' || !available.length;
-    select.title = mode === 'none' ? 'This model has no selectable voices' : defaultLabel;
+    select.title = mode === 'none' ? 'This model has no selectable voices' : 'Select a voice';
   }
   async function loadDefaults() {
     const status = document.getElementById("defaults-status");

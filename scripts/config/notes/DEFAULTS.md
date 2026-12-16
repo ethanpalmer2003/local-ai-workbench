@@ -5,7 +5,8 @@ Every default has one owner in the repository. The local overlay overrides only 
 | Default | Repository owner | Overlay override |
 | --- | --- | --- |
 | Ports, modes, enable flags, timeouts | [launcher_base.py](../launcher_base.py) and [launcher_speech.py](../launcher_speech.py) | none |
-| Chat LLM, chat TTS model/voice/instruction | `KOBOLD_CHAT` in [launcher_profiles.py](../launcher_profiles.py) | `chat.llm`, `chat.tts.*` |
+| Chat LLM, chat TTS model/instruction | `KOBOLD_CHAT` in [launcher_profiles.py](../launcher_profiles.py) | `chat.llm`, `chat.tts.model`, `chat.tts.instruction` |
+| Default speaker and default voice | [speaker_profiles.py](../speaker_profiles.py) and [local_overlay.py](../local_overlay.py) | `speakers.yaml` `default` |
 | Image prompt, negative, sampler, size, seed, LoRAs | `SDCPP_PROXY_PROMPT` and `SDCPP_REQUEST_DEFAULTS` in [launcher_speech.py](../launcher_speech.py) | `image.prompt`, `image.prefix`, `image.suffix`, `image.loras` |
 | AudioCpp native models and session options | [audiocpp/server.json](../audiocpp/server.json) | none |
 | Strata profile | [strata/](../strata/README.md) | none |
