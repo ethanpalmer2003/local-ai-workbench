@@ -68,6 +68,17 @@ class WorkbenchApiTests(unittest.TestCase):
         for old in ("on_demand_load", "On demand load", "On demand load and then unload"):
             self.assertNotIn(old, html)
 
+    def test_not_in_use_tab_holds_video_view_and_coding_llm_controls(self):
+        ui_dir = server.UI_DIR
+        app = (ui_dir / "app.js").read_text(encoding="utf-8")
+        view = (ui_dir / "views" / "notinuse.js").read_text(encoding="utf-8")
+        self.assertIn("label: 'Not in use'", app)
+        self.assertNotIn("label: 'Video'", app)
+        self.assertIn("./video.js", view)
+        self.assertIn("ui.coding", view)
+        self.assertIn("Start", view)
+        self.assertIn("Stop", view)
+
     def test_models_sort_by_category_then_framework(self):
         def model(label, group, category):
             return SimpleNamespace(label=label, group=group, category=category, path=Path("x"), filename="x", notes="")

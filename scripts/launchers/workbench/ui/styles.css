@@ -68,6 +68,7 @@ h3 { font-size: 15px; }
 #testtabs { padding-top: 0; }
 #testtabs span { font-size: 13px; }
 #view { width: min(1320px, 100%); margin: auto; padding: 0 24px 28px; }
+.not-in-use { display: grid; gap: 12px; }
 #loadingbar {
   position: fixed;
   top: 0;

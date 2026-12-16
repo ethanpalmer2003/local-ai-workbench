@@ -4,8 +4,8 @@ import * as benchmarks from './views/benchmarks.js';
 import * as images from './views/images.js';
 import * as logs from './views/logs.js';
 import * as models from './views/models.js';
+import * as notInUse from './views/notinuse.js';
 import * as services from './views/services.js';
-import * as video from './views/video.js';
 import { langPractice, llamaUi, speechTest, ttsTest } from './views/tests.js';
 
 /** @type {{ id: string, label: string, group: 'main' | 'tests', render: (container: HTMLElement, viewId: string, label: string) => unknown }[]} */
@@ -13,7 +13,7 @@ const VIEWS = [
   { id: 'services', label: 'Services', group: 'main', render: services.render },
   { id: 'models', label: 'Models', group: 'main', render: models.render },
   { id: 'images', label: 'Images', group: 'main', render: images.render },
-  { id: 'video', label: 'Video', group: 'main', render: video.render },
+  { id: 'notinuse', label: 'Not in use', group: 'main', render: notInUse.render },
   { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },
   { id: 'logs', label: 'Logs', group: 'main', render: logs.render },
   { id: 'langpractice', label: 'Language practice', group: 'tests', render: langPractice.render },

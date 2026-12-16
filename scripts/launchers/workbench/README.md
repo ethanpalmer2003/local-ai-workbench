@@ -66,9 +66,10 @@ needs room, and Video defaults to Unloaded. Each header stage also has a P1 to P
 priorities unload first. Known stage VRAM requirements start from model files and GGUF metadata and are replaced by the
 measured adapter delta after a successful load. A load first frees evictable idle stages when free VRAM is short, then evicts
 the lowest-priority idle evictable resident and retries if it still fails. The header also holds the combination select and
-Reset to default. Coding LLM controls are hidden in the workspace for now. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
+Reset to default. The Not in use tab keeps the Video view and the Coding LLM Start/Stop controls, parked out of the
+active workspace flow. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
 delivery, image generation, video generation, advanced TTS) without the test page diagnostics. Image and
-video generation stay separate sections there, as they are in the Images and Video routes and the backend. A
+video generation stay separate sections there, as they are in the Images route, Not in use tab and the backend. A
 configured service that is disabled for the all-stack launch still appears here so it can be started on
 demand. Single actions and start-many batches run one request at a time, and a second request while one runs
 is refused. A batch starts its services sequentially in request order, and one failure is reported per
