@@ -14,7 +14,8 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
 - Opening the page starts only the gateway. Each stage header select is Disabled,
   Loaded, or On demand, with Video defaulting to Disabled. Disabled unloads and
   refuses requests. Loaded preloads and stays resident. On demand loads on first
-  request. Requests start required services typed messages skip ASR. Load all enabled
+  request and stays resident until unloaded or disabled. Requests start required
+  services typed messages skip ASR. Load all enabled
   preloads enabled stages. Send and Listen apply pending choices for enabled stages
   first. The full stack test's per-message Generate TTS and Generate image icons send
   that message's text to TTS and image generation. Changes stop capture and unload the
