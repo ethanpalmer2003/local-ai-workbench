@@ -173,7 +173,8 @@ input[type="search"] {
 .empty, .error { padding: 18px; border: 1px dashed var(--line); border-radius: 9px; color: var(--dim); }
 .error { color: var(--bad); border-color: #7d4343; }
 .split { display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 12px; }
-.logs-view { display: grid; gap: 12px; }
+.logs-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.logs-view .table-wrap { max-height: 70vh; overflow: auto; }
 .link-button { min-height: 0; padding: 0; border: 0; background: transparent; color: var(--focus); text-align: left; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
 .link-button:hover { border-color: transparent; text-decoration: underline; }
 .log-output { min-height: 40vh; max-height: 70vh; overflow: auto; margin: 0; padding: 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; white-space: pre-wrap; }
@@ -188,7 +189,7 @@ p[data-tone="warning"] { color: var(--warn); }
 p[data-tone="error"] { color: var(--bad); }
 input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--focus); }
 @media (max-width: 760px) {
-  .split { grid-template-columns: 1fr; }
+  .split, .logs-view { grid-template-columns: 1fr; }
   .log-list { max-height: 28vh; }
   #tabs, #testtabs { gap: 4px; }
   button { min-height: 44px; padding: 10px 14px; }

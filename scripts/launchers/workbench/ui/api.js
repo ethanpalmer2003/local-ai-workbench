@@ -108,7 +108,7 @@ export const api = {
   models: () => getJson('/api/models'),
   services: () => getJson('/api/services'),
   actions: () => getJson('/api/actions'),
-  runs: () => getJson('/api/runs'),
+  runs: (view) => getJson(view ? `/api/runs?view=${encodeURIComponent(view)}` : '/api/runs'),
   logs: () => getJson('/api/logs'),
   logTail: (path, lines = 200) =>
     getJson(`/api/log-tail?path=${encodeURIComponent(path)}&lines=${encodeURIComponent(lines)}`),

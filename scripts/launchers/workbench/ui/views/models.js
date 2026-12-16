@@ -5,7 +5,7 @@ export async function render(container) {
   try {
     const models = await api.models();
     const status = el('span', { class: 'muted', text: `${models.length} catalog entries` });
-    const search = el('input', { type: 'search', placeholder: 'Filter models, groups or categories' });
+    const search = el('input', { type: 'search', placeholder: 'Filter models, categories, filenames or notes' });
     const results = el('div');
     /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
     const sort = { column: null, direction: 'asc' };
@@ -13,12 +13,11 @@ export async function render(container) {
       const query = search.value.trim().toLowerCase();
       const rows = models
         .filter((model) =>
-          [model.id, model.category, model.group, model.filename, model.notes].join(' ').toLowerCase().includes(query),
+          [model.id, model.category, model.filename, model.notes].join(' ').toLowerCase().includes(query),
         )
         .map((model) => [
           sortCell(el('span', { class: 'mono', text: model.id }), model.id),
           model.category,
-          model.group,
           sortCell(flag(model.installed), model.installed),
           sortCell(bytes(model.size_bytes), model.size_bytes),
           model.filename || '-',
@@ -26,7 +25,7 @@ export async function render(container) {
         ]);
       results.replaceChildren(
         rows.length
-          ? table(['id', 'category', 'group', 'installed', 'size_bytes', 'filename', 'notes'], rows, { sort })
+          ? table(['id', 'category', 'installed', 'size_bytes', 'filename', 'notes'], rows, { sort })
           : el('p', { class: 'muted', text: 'No model matches that filter.' }),
       );
     };

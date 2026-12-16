@@ -199,19 +199,17 @@ export function commandServiceTable(commands, services) {
   return table(SERVICE_COLUMNS, rows);
 }
 
-export const RUN_COLUMNS = ['area', 'case', 'run_id', 'name', 'status', 'outcome', 'modified', 'report', 'views'];
+export const RUN_COLUMNS = ['area', 'run_id', 'name', 'status', 'outcome', 'modified', 'report'];
 
 export function runCells(run) {
   return [
     run.area,
-    run.case,
     sortCell(el('span', { class: 'mono', text: run.run_id }), run.run_id),
     sortCell(el('span', { class: 'mono', text: run.name }), run.name),
     badge(run.status, run.status === 'completed' ? 'success' : 'neutral'),
     run.outcome,
     sortCell(timeAgo(run.modified), run.modified),
     run.report ? el('span', { class: 'mono', text: run.report }) : '-',
-    run.views?.length ? run.views.join(', ') : '-',
   ];
 }
 

@@ -45,6 +45,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertFalse(rows[0]["installed"])
         self.assertNotIn("roles", rows[0])
         self.assertNotIn("in_use", rows[0])
+        self.assertNotIn("group", rows[0])
 
     def test_models_sort_by_category_then_framework(self):
         def model(label, group, category):
@@ -59,7 +60,7 @@ class WorkbenchApiTests(unittest.TestCase):
             rows = api.model_rows()
         self.assertEqual([row["id"] for row in rows], ["audiocpp/asr-one", "zeta/llm-one", "audiocpp/tts-one"])
 
-    def test_recent_runs_tag_image_and_video_views(self):
+    def test_recent_runs_filter_image_and_video_views(self):
         with TemporaryDirectory() as folder:
             base = Path(folder)
             root = base / "benchmarks"
@@ -76,10 +77,11 @@ class WorkbenchApiTests(unittest.TestCase):
             run("shared/reports", "1795578000000000003", "model-free suite")
             with patch.object(api, "RUN_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
                 rows = api.recent_runs()
-        views = {row["name"]: row["views"] for row in rows}
-        self.assertEqual(views["ComfyUI LTX 2.5 video benchmark"], ["video"])
-        self.assertEqual(views["sd.cpp image screen"], ["images"])
-        self.assertEqual(views["model-free suite"], [])
+                video = api.recent_runs(view="video")
+                images = api.recent_runs(view="images")
+        self.assertEqual({row["name"] for row in video}, {"ComfyUI LTX 2.5 video benchmark"})
+        self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
+        self.assertTrue(all("views" not in row and "case" not in row for row in rows))
 
     def test_comfyui_is_a_configured_service_with_its_launch_path(self):
         endpoint = api.SERVICE_ENDPOINTS["comfyui"]
@@ -173,9 +175,11 @@ class WorkbenchApiTests(unittest.TestCase):
             path.write_text("first\nsecond\nthird\n", encoding="utf-8")
             with patch.object(api, "LOG_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
                 text = api.log_tail("logs/one.log", 2)
+                rows = api._log_rows()
                 with self.assertRaises(ValueError):
                     api.log_tail("../outside.log")
         self.assertEqual(text, "second\nthird")
+        self.assertEqual(set(rows[0]), {"path", "modified"})
 
     def test_status_uses_the_existing_sections(self):
         with (

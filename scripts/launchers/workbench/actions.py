@@ -87,7 +87,7 @@ MODEL_ACTIONS: dict[str, tuple[Callable[[], None], Callable[[], None]]] = {
 
 
 def _state(service_id: str) -> dict[str, Any]:
-    title, _launch = _managed(service_id)
+    _managed(service_id)
     with _state_lock:
         process = _owned.get(service_id)
         if process is not None and process.poll() is not None:
@@ -97,7 +97,7 @@ def _state(service_id: str) -> dict[str, Any]:
     supported = ["start", "stop"]
     if service_id in MODEL_ACTIONS:
         supported += ["load", "unload"]
-    return {"id": service_id, "title": title, "owned": owned, "pid": pid, "actions": supported}
+    return {"id": service_id, "owned": owned, "pid": pid, "actions": supported}
 
 
 def snapshot() -> list[dict[str, Any]]:

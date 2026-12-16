@@ -3,9 +3,8 @@ import { card, commandServiceTable, el, failure, modelText, runTable } from '../
 
 export async function render(container, viewId) {
   try {
-    const [services, runs, ui] = await Promise.all([api.services(), api.runs(), api.ui()]);
+    const [services, imageRuns, ui] = await Promise.all([api.services(), api.runs(viewId), api.ui()]);
     const stage = ui.stages.find((item) => item.view === viewId);
-    const imageRuns = runs.filter((run) => run.views.includes(viewId));
     container.replaceChildren(
       card(
         modelText(stage.model, stage.framework),

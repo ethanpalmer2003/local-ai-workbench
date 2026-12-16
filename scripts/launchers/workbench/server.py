@@ -492,6 +492,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 relative = values.get("path", [""])[0]
                 lines = int(values.get("lines", [str(DEFAULT_TAIL)])[0])
                 payload: object = {"path": relative, "text": api.log_tail(relative, min(max(lines, 1), 2000))}
+            elif path == "/api/runs":
+                view = parse_qs(query).get("view", [None])[0]
+                payload = api.recent_runs(view=view)
             else:
                 handler = API_ROUTES.get(path)
                 if handler is None:

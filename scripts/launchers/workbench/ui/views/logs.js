@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { bytes, card, el, failure, sortCell, table, timeAgo } from '../components.js';
+import { card, el, failure, sortCell, table, timeAgo } from '../components.js';
 
 export async function render(container) {
   try {
@@ -24,14 +24,13 @@ export async function render(container) {
         }),
         log.path,
       ),
-      sortCell(bytes(log.size_bytes), log.size_bytes),
       sortCell(timeAgo(log.modified), log.modified),
     ]);
     container.replaceChildren(
       card(
         'Logs',
         logs.length
-          ? el('div', { class: 'logs-view' }, table(['path', 'size_bytes', 'modified'], rows), output)
+          ? el('div', { class: 'logs-view' }, table(['path', 'modified'], rows), output)
           : el('p', { class: 'muted', text: 'No logs found.' }),
       ),
     );

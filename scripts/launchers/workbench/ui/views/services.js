@@ -140,7 +140,7 @@ export async function render(container) {
     );
     host.replaceChildren(
       table(
-        ['Select', ...SERVICE_COLUMNS, 'title', 'owned', 'actions', 'gateway', 'Controls'],
+        ['Select', ...SERVICE_COLUMNS, 'owned', 'actions', 'gateway', 'Controls'],
         services.map((service) => {
           const state = byId.get(service.id);
           const box = selectable(service, state)
@@ -159,7 +159,6 @@ export async function render(container) {
           return [
             sortCell(box, service.id),
             ...serviceCells(service),
-            state?.title || '-',
             state ? sortCell(flag(owned), owned) : '-',
             state?.actions?.length ? state.actions.join(', ') : '-',
             gatewayCell(service, ui.gateway_links),

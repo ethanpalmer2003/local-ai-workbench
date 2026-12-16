@@ -62,7 +62,6 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
 
 class ModelRow(TypedDict):
     id: str
-    group: str
     category: str
     installed: bool
     size_bytes: int | None
@@ -115,19 +114,16 @@ VIDEO_RUN_NAME = re.compile(r"video|ltx", re.IGNORECASE)
 
 class RunRow(TypedDict):
     area: str
-    case: str
     run_id: str
     name: str
     status: str
     outcome: str
     modified: float
     report: str
-    views: list[str]
 
 
 class LogRow(TypedDict):
     path: str
-    size_bytes: int
     modified: float
 
 
@@ -194,25 +190,25 @@ def model_rows() -> list[ModelRow]:
 
 
 def _model_rows() -> list[ModelRow]:
-    rows: list[ModelRow] = []
+    entries: list[tuple[tuple[str, str, bool, str], ModelRow]] = []
     for model in model_cfg.MODELS:
         installed = model.path.is_file()
         try:
             size = model.path.stat().st_size if installed else None
         except OSError:
             size = None
-        rows.append(
-            {
-                "id": model.label,
-                "group": model.group,
-                "category": model.category,
-                "installed": installed,
-                "size_bytes": size,
-                "filename": model.filename,
-                "notes": model.notes,
-            }
-        )
-    return sorted(rows, key=lambda row: (row["category"], row["group"], not row["installed"], row["id"].casefold()))
+        row: ModelRow = {
+            "id": model.label,
+            "category": model.category,
+            "installed": installed,
+            "size_bytes": size,
+            "filename": model.filename,
+            "notes": model.notes,
+        }
+        key = (model.category, model.group, not installed, model.label.casefold())
+        entries.append((key, row))
+    entries.sort(key=lambda item: item[0])
+    return [row for _key, row in entries]
 
 
 def _ready(item: tuple[str, ServiceEndpoint]) -> bool:
@@ -303,7 +299,7 @@ def _run_views(area: str, name: str) -> list[str]:
     return ["video"] if VIDEO_RUN_NAME.search(text) else ["images"]
 
 
-def _run_row(path: Path, root: Path) -> RunRow | None:
+def _run_row(path: Path, root: Path, view: str | None = None) -> RunRow | None:
     try:
         relative = path.relative_to(root)
         modified = path.stat().st_mtime
@@ -319,23 +315,23 @@ def _run_row(path: Path, root: Path) -> RunRow | None:
             payload = {}
     area = "/".join(relative.parts[:2])
     name = str(payload.get("name") or relative.as_posix())
+    if view is not None and view not in _run_views(area, name):
+        return None
     return {
         "area": area,
-        "case": relative.parts[0] if relative.parts else root.name,
         "run_id": path.name,
         "name": name,
         "status": _report_status(payload, report),
         "outcome": str(payload.get("outcome") or path.parent.name),
         "modified": modified,
         "report": report.relative_to(project_cfg.BASE_DIR).as_posix() if report.is_file() else "",
-        "views": _run_views(area, name),
     }
 
 
-def recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
+def recent_runs(limit: int = MAX_RUNS, view: str | None = None) -> list[RunRow]:
     """The newest run folders under the configured evidence roots (cached 30 seconds)."""
-    key = f"runs:{limit}:{RUN_ROOTS}"
-    return _cached(key, 30, lambda: _recent_runs(limit))
+    key = f"runs:{limit}:{view or ''}:{RUN_ROOTS}"
+    return _cached(key, 30, lambda: _recent_runs(limit, view))
 
 
 RUN_DISCOVERY_DEPTH = 7
@@ -366,7 +362,7 @@ def _run_candidates(current: Path, depth: int, found: list[Path]) -> None:
         _run_candidates(entry, depth - 1, found)
 
 
-def _recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
+def _recent_runs(limit: int = MAX_RUNS, view: str | None = None) -> list[RunRow]:
     """Newest runs first: shortlist by folder time before reading any report, so older runs cost a stat, not a parse."""
     if limit <= 0:
         return []
@@ -390,7 +386,7 @@ def _recent_runs(limit: int = MAX_RUNS) -> list[RunRow]:
     candidates.sort(key=lambda item: item[0], reverse=True)
     rows: list[RunRow] = []
     for _modified, path, root in candidates:
-        row = _run_row(path, root)
+        row = _run_row(path, root, view)
         if row is not None:
             rows.append(row)
             if len(rows) >= limit:
@@ -433,11 +429,7 @@ def _log_rows() -> list[LogRow]:
                     continue
                 seen.add(resolved)
                 rows.append(
-                    {
-                        "path": path.relative_to(project_cfg.BASE_DIR).as_posix(),
-                        "size_bytes": path.stat().st_size,
-                        "modified": path.stat().st_mtime,
-                    }
+                    {"path": path.relative_to(project_cfg.BASE_DIR).as_posix(), "modified": path.stat().st_mtime}
                 )
             except OSError:
                 continue
