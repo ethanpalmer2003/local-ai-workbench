@@ -249,6 +249,11 @@ test('a code question arms the gate and an index lookup disarms it', () => {
   const gate = new RetrievalGate();
   gate.arm('where is the caller of launch_module');
   assert.equal(gate.blocked('read', {}), true);
+  assert.equal(gate.blocked('glob', {}), true);
+  assert.equal(gate.blocked('grep', {}), true);
+  assert.equal(gate.blocked('write', {}), false);
+  assert.equal(gate.blocked('edit', {}), false);
+  assert.equal(gate.blocked('shell', {}), false);
   assert.equal(gate.blocked('cbm_search', {}), false);
   gate.satisfy('cbm_search', {}, { isError: false, content: ['hit'] });
   assert.equal(gate.blocked('read', {}), false);

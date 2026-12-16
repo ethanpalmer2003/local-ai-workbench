@@ -1,4 +1,4 @@
-/** Harness-agnostic policy: a code question must consult the code index before any other tool runs. */
+/** Harness-agnostic policy: a code question must consult the code index before searching or reading. */
 
 // - model-facing names that count as index retrieval (CBM tools, graphify tools, MCP resource reads,
 //   and namespaced MCP equivalents)
@@ -11,6 +11,13 @@ export const DEFAULT_RETRIEVAL = [
   String.raw`^mcp__.*(cbm|codebase|graphify|knowledge).*`,
 ];
 
+// - search and inspection tools wait for the index; writes, edits and shells stay available
+export const DEFAULT_GATED = [
+  String.raw`^read(?:_file|_many_files)?$`,
+  String.raw`^(?:grep|glob|find|find_files|list|list_files)$`,
+  String.raw`search`,
+];
+
 // - arming signals: a code verb is required; a bare file suffix never arms alone,
 //   so mentioning a filename in plain discussion does not trigger retrieval-only mode
 export const VERB =
@@ -19,11 +26,11 @@ export const VERB =
 export const DENY_REASON =
   'Retrieval gate: this looks like a code/architecture question, so consult the code index first ' +
   'with a cbm_* or graphify tool (for example cbm_search, cbm_trace, or query_graph). ' +
-  'All other tools unlock after one successful index lookup.';
+  'Search and file-reading tools unlock after one successful index lookup; writes and edits stay open.';
 
 export const STEER_TEXT =
   'Retrieval gate: answer this code question from the index. Call one cbm_* or graphify tool ' +
-  '(cbm_search, cbm_trace, query_graph, or similar) and ground your answer in its result before using anything else.';
+  '(cbm_search, cbm_trace, query_graph, or similar) and ground your answer in its result before searching further.';
 
 /** Compile one `*`-wildcard pattern, or treat the entry as a RegExp source. */
 export function compilePattern(entry) {
@@ -48,6 +55,7 @@ export class RetrievalGate {
     this.maxSteers = maxSteers;
     this.allowedNames = new Set(allow);
     this.patterns = [...DEFAULT_RETRIEVAL, ...retrieval].map(compilePattern);
+    this.gatedPatterns = DEFAULT_GATED.map(compilePattern);
     this.required = false;
     this.satisfied = false;
     this.steers = 0;
@@ -78,10 +86,16 @@ export class RetrievalGate {
     return this.matches(name);
   }
 
-  /** Whether the gate refuses this call; an allow entry always passes and never satisfies the gate. */
+  /** Whether a tool name is a search or file-reading tool the gate holds back. */
+  gated(name) {
+    return this.gatedPatterns.some((pattern) => pattern.test(name));
+  }
+
+  /** Whether the gate refuses this call; writes and edits always pass. */
   blocked(name, args) {
     if (this.allowedNames.has(name)) return false;
     if (this.required !== true || this.satisfied === true) return false;
+    if (!this.gated(name)) return false;
     return !this.isRetrieval(name, args);
   }
 

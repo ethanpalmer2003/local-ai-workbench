@@ -75,6 +75,7 @@ test('the retrieval adapter denies ordinary tools until a lookup succeeds', asyn
 
   await step('where is the caller of launch_module');
   assert.deepEqual(await call('read'), { kind: 'deny', reason: DENY_REASON });
+  assert.equal(await call('write'), 'next');
 
   await handlers.get('tools/post-execute')(
     { agent, name: 'cbm_search', arguments: {} },
@@ -147,6 +148,7 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
   // - a typed code question arms the gate and an ordinary tool is refused until the index is consulted
   hooks.transformInput({ text: 'where is the caller of launch_module' });
   assert.equal(before('read_file', { file_path: 'README.md' }).additionalContext, DENY_REASON);
+  assert.equal(before('write_file', { file_path: 'README.md', content: 'x' }), undefined);
 
   hooks.afterToolCall({ toolName: 'graphify_query', input: {}, result: [{ type: 'text', text: 'hit' }], isError: false });
   assert.equal(before('read_file', { file_path: 'README.md' }), undefined);
