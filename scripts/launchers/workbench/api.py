@@ -267,7 +267,7 @@ def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
             if model is None:
                 continue
             try:
-                estimate_for[label] = round(gguf_cpu_moe_estimate_mb(model.path, contexts.QUICK, n_cpu_moe), 1)
+                estimate_for[label] = round(gguf_cpu_moe_estimate_mb(model.path, contexts.REPO_WORK, n_cpu_moe), 1)
             except (OSError, ValueError):
                 estimate_for[label] = None
 

@@ -106,6 +106,19 @@ class WorkbenchModelTests(unittest.TestCase):
                 self.assertTrue(set(phase) <= set(package.members), package.id)
             self.assertTrue({label for label, _ in package.vram_cpu_moe} <= set(package.members), package.id)
 
+    def test_qwen4_kv_cache_counts_full_attention_layers_only(self):
+        from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
+
+        metadata = {
+            "general.architecture": "qwen4exp",
+            "qwen4exp.block_count": 8,
+            "qwen4exp.attention.head_count_kv": 2,
+            "qwen4exp.attention.key_length": 256,
+            "qwen4exp.attention.value_length": 256,
+            "qwen4exp.full_attention_interval": 4,
+        }
+        self.assertEqual(_kv_cache_mib(metadata, 1024, 1.0), 2.0)
+
     def test_models_mark_modifiers_separately_from_models(self):
         with TemporaryDirectory() as folder:
             weights = Path(folder) / "lora.bin"

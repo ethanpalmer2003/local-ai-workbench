@@ -55,7 +55,7 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ("strata/Qwen4-35B-A3B-UD-IQ4_XS", "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE"),
         vram_ignore=("strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",),
         vram_cpu_moe=(("strata/Qwen4-35B-A3B-UD-IQ4_XS", 20),),
-        notes="Default qwen4 profile: 32K context, q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
+        notes="Default repo settings: 128K context, int8/q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
     ),
     ModelPackage(
         "strata/Swift-Qwen4-35B-A3B",
@@ -63,7 +63,7 @@ PACKAGES: tuple[ModelPackage, ...] = (
         ("strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S", "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE"),
         vram_ignore=("strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",),
         vram_cpu_moe=(("strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S", 20),),
-        notes="Default qwen4 profile: 32K context, q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
+        notes="Default repo settings: 128K context, int8/q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
     ),
     ModelPackage(
         "asr/llamacpp/qwen3-asr-1.7b",

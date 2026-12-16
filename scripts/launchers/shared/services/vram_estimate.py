@@ -29,6 +29,9 @@ def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> floa
     if not (layers and kv_heads and key_len and value_len):
         return 0.0
 
+    interval = int(meta.get(f"{arch}.full_attention_interval", 0) or 0)
+    if interval > 1:
+        layers = max(1, layers // interval)
     swa = int(meta.get(f"{arch}.attention.sliding_window", 0) or 0)
     if swa and swa < ctx:
         swa_layers = layers * 5 // 6
