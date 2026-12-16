@@ -8,13 +8,12 @@ export async function render(container) {
     const gpu = status.gpu;
     const up = services.filter((service) => service.ready).length;
     const installed = status.models.installed;
-    const active = status.models.active;
     container.replaceChildren(
       el(
         'section',
         { class: 'grid' },
         stat('Services ready', `${up} / ${services.length}`, 'configured endpoints'),
-        stat('Models installed', `${installed} / ${status.models.total}`, `${active} marked active`),
+        stat('Models installed', `${installed} / ${status.models.total}`, `${status.models.total - installed} missing`),
         stat(
           'GPU memory',
           gpu ? `${(gpu.used_mb / 1024).toFixed(1)} GiB` : 'unavailable',

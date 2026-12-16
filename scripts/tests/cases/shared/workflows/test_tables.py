@@ -65,7 +65,7 @@ class ModelListingTests(unittest.TestCase):
             download_catalog._print_models(models)
         return printed.getvalue()
 
-    def model(self, label: str, filename: str, in_use: bool = True) -> ModelDownload:
+    def model(self, label: str, filename: str) -> ModelDownload:
         return ModelDownload(
             category="tts",
             group="audiocpp",
@@ -73,28 +73,24 @@ class ModelListingTests(unittest.TestCase):
             filename=filename,
             url="https://example.test/file",
             destination=f"huggingface/models/audiocpp/{filename}",
-            in_use=in_use,
         )
 
-    def test_one_row_per_model_with_its_state_and_size(self):
+    def test_one_row_per_model_with_its_size(self):
         with CasePaths(__file__).temporary_directory() as folder:
             data = Path(folder)
             (data / "huggingface/models/audiocpp").mkdir(parents=True)
             (data / "huggingface/models/audiocpp/present.gguf").write_bytes(b"x" * (2 * 2**20))
             with patch.object(project_cfg, "DATA_DIR", data):
                 text = self.listing(
-                    [
-                        self.model("audiocpp/present", "present.gguf"),
-                        self.model("audiocpp/absent", "absent.gguf", in_use=False),
-                    ]
+                    [self.model("audiocpp/present", "present.gguf"), self.model("audiocpp/absent", "absent.gguf")]
                 )
-        self.assertIn("| state", text)
-        self.assertIn("in use", text)
+        self.assertIn("| model", text)
         self.assertIn("audiocpp/present", text)
         self.assertIn("yes, 2 MiB", text)
-        self.assertIn("inactive", text)
         self.assertIn("audiocpp/absent", text)
         self.assertIn("| no ", text)
+        self.assertNotIn("in use", text)
+        self.assertNotIn("inactive", text)
         self.assertIn("model_admin where LABEL", text)
 
     def test_a_tiny_voice_tensor_is_reported_in_kibibytes(self):

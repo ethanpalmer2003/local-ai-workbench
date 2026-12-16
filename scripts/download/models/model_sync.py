@@ -116,7 +116,7 @@ def runtime_references() -> list[ModelReference]:
 
 
 def catalog_references() -> list[ModelReference]:
-    return [ModelReference(model.path, f"download catalog:{model.label}", model.in_use) for model in download.MODELS]
+    return [ModelReference(model.path, f"download catalog:{model.label}", False) for model in download.MODELS]
 
 
 def strata_references() -> list[ModelReference]:

@@ -166,10 +166,18 @@ def _print(rows: list[Row]) -> None:
     print(f"\n[INFO] checked={len(rows)} missing={len(missing)} changed={len(changed)} newer={len(hints)}")
 
 
+def sourced_models(only: list[str] | None = None, models: Iterable[ModelDownload] | None = None) -> list[ModelDownload]:
+    """Catalog entries with a download source, optionally narrowed to the named labels."""
+    selected = [model for model in (MODELS if models is None else models) if model.url]
+    if only:
+        keep = set(only)
+        selected = [model for model in selected if model.label in keep]
+    return selected
+
+
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", nargs="+", help="check only these catalog labels")
-    parser.add_argument("--all", action="store_true", help="include inactive entries")
     parser.add_argument("--verify", action="store_true", help="hash installed files and compare with the Hub")
     return parser.parse_args(argv)
 
@@ -178,9 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
 
     api = huggingface_hub.HfApi(token=project_cfg.HF_TOKEN)
-    models = [model for model in MODELS if model.url and (args.all or model.in_use)]
-    if args.only:
-        models = [model for model in models if model.label in set(args.only)]
+    models = sourced_models(args.only)
     rows = [check(model, api, args.verify) for model in models]
     _print(rows)
     return 1 if any(row.source in {"missing", "unreachable"} for row in rows) else 0

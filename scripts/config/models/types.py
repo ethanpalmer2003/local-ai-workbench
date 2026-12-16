@@ -23,7 +23,6 @@ class ModelDownload:
     label: str
     url: str | None
     destination: str
-    in_use: bool = False
     notes: str = ""
     sha256: str | None = None
     source_page: str | None = None

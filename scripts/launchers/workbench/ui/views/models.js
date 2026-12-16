@@ -18,12 +18,11 @@ export async function render(container) {
           model.category,
           model.group,
           badge(model.installed ? 'installed' : 'missing', model.installed ? 'success' : 'neutral'),
-          model.in_use ? badge('active', 'info') : badge('inactive'),
           sortCell(bytes(model.size_bytes), model.size_bytes),
         ]);
       results.replaceChildren(
         rows.length
-          ? table(['Model', 'Category', 'Framework', 'Install', 'Catalog', 'Size'], rows, { sort })
+          ? table(['Model', 'Category', 'Framework', 'Install', 'Size'], rows, { sort })
           : el('p', { class: 'muted', text: 'No model matches that filter.' }),
       );
     };

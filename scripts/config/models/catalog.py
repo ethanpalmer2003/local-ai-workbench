@@ -79,23 +79,19 @@ def _destination(group: str, label: str, raw: dict[str, Any], destinations: set[
 
 
 class DownloadFields(NamedTuple):
-    """The source fields one catalog entry declares: url, whether it is in use and hash."""
+    """The source fields one catalog entry declares: url and hash."""
 
     url: str | None
-    in_use: bool
     sha256: str | None
 
 
 def _download_fields(raw: dict[str, Any], label: str) -> DownloadFields:
     """A pinned sha256 stands in for a URL: manual downloads (unrecorded source) verify by hash."""
     url = raw.get("url")
-    in_use = bool(raw.get("in_use", False))
     sha256 = raw.get("sha256")
-    if in_use and not url and not sha256:
-        raise ValueError(f"Active model has neither download URL nor SHA256: {label}")
     if sha256 is not None and not SHA256.match(str(sha256)):
         raise ValueError(f"Invalid SHA256 for {label}")
-    return DownloadFields((str(url) if url else None), in_use, (str(sha256) if sha256 else None))
+    return DownloadFields((str(url) if url else None), (str(sha256) if sha256 else None))
 
 
 def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> ModelDownload:
@@ -112,7 +108,7 @@ def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> Mod
     if label in labels:
         raise ValueError(f"Duplicate model label: {label}")
     filename, destination = _destination(group, label, raw, destinations)
-    url, in_use, sha256 = _download_fields(raw, label)
+    url, sha256 = _download_fields(raw, label)
     speech_class = raw.get("speech_class")
     if speech_class is not None and (speech_class not in SPEECH_CLASSES or not category.startswith("tts")):
         raise ValueError(f"Invalid speech class for {label}: {speech_class}")
@@ -123,7 +119,6 @@ def _entry(raw: dict[str, Any], labels: set[str], destinations: set[str]) -> Mod
         label,
         url,
         destination,
-        in_use,
         str(raw.get("notes") or ""),
         sha256,
         str(raw["source_page"]) if raw.get("source_page") else None,
@@ -225,7 +220,6 @@ def entry_dict(model: ModelDownload) -> dict[str, Any]:
         "label": model.label,
         "filename": model.filename,
         "url": model.url,
-        "in_use": model.in_use,
         "notes": model.notes,
         "sha256": model.sha256,
         "source_page": model.source_page,

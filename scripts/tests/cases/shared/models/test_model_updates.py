@@ -48,9 +48,7 @@ def _model(
 ) -> ModelDownload:
     return cast(
         ModelDownload,
-        cast(
-            object, SimpleNamespace(label=label, url=url, path=path or Path("missing.gguf"), in_use=True, sha256=sha256)
-        ),
+        cast(object, SimpleNamespace(label=label, url=url, path=path or Path("missing.gguf"), sha256=sha256)),
     )
 
 
@@ -140,7 +138,6 @@ class UpdateModelsTests(unittest.TestCase):
                     filename="Family-v1.1-IQ3_XXS.gguf",
                     destination="huggingface/models/llm/chat_models/Family-v1.1-IQ3_XXS.gguf",
                     url="https://huggingface.co/a/Family-v1.1-GGUF/blob/main/Family-v1.1-IQ3_XXS.gguf",
-                    in_use=True,
                     notes="",
                     sha256=None,
                     runtimes=("llamacpp",),
@@ -163,7 +160,6 @@ class UpdateModelsTests(unittest.TestCase):
                     category="llm-chat",
                     filename="Family-v1.1-IQ3_XXS.gguf",
                     url="https://huggingface.co/a/Family-v1.1-GGUF/blob/main/Family-v1.1-IQ3_XXS.gguf",
-                    in_use=True,
                     notes="",
                     sha256=None,
                     runtimes=(),
@@ -189,6 +185,7 @@ class UpdateModelsTests(unittest.TestCase):
         self.assertEqual(entry["filename"], "Family-v1.2-IQ3_XXS.gguf")
         self.assertEqual(entry["group"], "koboldcpp")
         self.assertEqual(entry["url"], "https://huggingface.co/a/Family-v1.2-GGUF/blob/main/Family-v1.2-IQ3_XXS.gguf")
+        self.assertNotIn("in_use", entry)
 
     def test_plan_upgrades_a_newer_versioned_release(self) -> None:
         hub = FakeHub(
@@ -340,10 +337,10 @@ class TransferTests(unittest.TestCase):
 
 
 class DownloadModelsTests(unittest.TestCase):
-    def test_no_arguments_fetch_only_the_missing_active_files(self) -> None:
+    def test_no_arguments_fetch_missing_catalog_files(self) -> None:
         with patch.object(download_models.download_catalog, "main") as main:
             self.assertEqual(download_models.main(["--yes"]), 0)
-        main.assert_called_once_with(["--yes", "--active", "--download"])
+        main.assert_called_once_with(["--yes", "--download"])
 
     def test_repo_flags_go_to_the_arbitrary_downloader(self) -> None:
         with patch.object(download_models.cli_download, "main") as main:
@@ -367,7 +364,6 @@ class CatalogOverlayTests(unittest.TestCase):
             "label": label,
             "filename": f"folder/{label.split('/', 1)[1]}.gguf",
             "url": None,
-            "in_use": False,
             "notes": "",
             "sha256": None,
             "source_page": None,

@@ -20,43 +20,35 @@ from scripts.launchers.workbench import actions, api, server
 
 
 class WorkbenchApiTests(unittest.TestCase):
-    def test_models_report_install_and_active_order(self):
+    def test_models_report_install_and_category_order(self):
         with TemporaryDirectory() as folder:
             installed = Path(folder) / "active.gguf"
             installed.write_bytes(b"x" * 16)
             models = [
                 SimpleNamespace(
-                    label="z/active",
-                    group="z",
-                    category="llm-chat",
-                    path=installed,
-                    in_use=True,
-                    filename="active.gguf",
-                    notes="",
+                    label="z/active", group="z", category="llm-chat", path=installed, filename="active.gguf", notes=""
                 ),
                 SimpleNamespace(
                     label="a/missing",
                     group="a",
                     category="asr",
                     path=Path(folder) / "missing.gguf",
-                    in_use=False,
                     filename="missing.gguf",
                     notes="",
                 ),
             ]
             with patch.object(api.model_cfg, "MODELS", models):
                 rows = api.model_rows()
-        self.assertEqual([row["id"] for row in rows], ["z/active", "a/missing"])
-        self.assertTrue(rows[0]["installed"])
-        self.assertEqual(rows[0]["size_bytes"], 16)
-        self.assertFalse(rows[1]["installed"])
+        self.assertEqual([row["id"] for row in rows], ["a/missing", "z/active"])
+        self.assertTrue(rows[1]["installed"])
+        self.assertEqual(rows[1]["size_bytes"], 16)
+        self.assertFalse(rows[0]["installed"])
         self.assertNotIn("roles", rows[0])
+        self.assertNotIn("in_use", rows[0])
 
-    def test_models_sort_by_active_then_category_then_framework(self):
+    def test_models_sort_by_category_then_framework(self):
         def model(label, group, category):
-            return SimpleNamespace(
-                label=label, group=group, category=category, path=Path("x"), in_use=True, filename="x", notes=""
-            )
+            return SimpleNamespace(label=label, group=group, category=category, path=Path("x"), filename="x", notes="")
 
         models = [
             model("audiocpp/tts-one", "audiocpp", "tts-multilingual"),
@@ -172,12 +164,12 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_status_uses_the_existing_sections(self):
         with (
             patch.object(api, "service_rows", return_value=[]),
-            patch.object(api, "model_rows", return_value=[{"id": "a", "installed": True, "in_use": True}]),
+            patch.object(api, "model_rows", return_value=[{"id": "a", "installed": True}]),
             patch.object(api, "recent_runs", return_value=[]),
             patch.object(api, "_gpu_row", return_value=None),
         ):
             payload = api.status()
-        self.assertEqual(payload["models"], {"total": 1, "installed": 1, "active": 1})
+        self.assertEqual(payload["models"], {"total": 1, "installed": 1})
         self.assertEqual(payload["services"], [])
         self.assertIn("workbench", payload)
 

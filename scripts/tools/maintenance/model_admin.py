@@ -14,8 +14,8 @@
   the installed file hashes to it. A mismatch is reported and nothing is written.
 - Evidence separation: an applied `remove` also moves evidence runs that name only the removed
   model under each evidence root's `removed/` segment, mirroring the run's original path. Runs
-  that also name an in-use model stay put: comparative evidence for a live model is active
-  evidence. `evidence LABEL [--apply]` performs the same sweep for a model that is already gone.
+  that also name another catalog model stay put: comparative evidence for a catalog model stays.
+  `evidence LABEL [--apply]` performs the same sweep for a model that is already gone.
 """
 
 import argparse
@@ -43,11 +43,11 @@ from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_grouped_table, render_table
 from scripts.tools.maintenance.model_evidence import (
     REMOVED_SEGMENT,
-    active_needles,
     command_evidence,
     find_evidence_runs,
     model_needles,
     move_evidence_runs,
+    other_catalog_needles,
     print_evidence,
 )
 from scripts.tools.maintenance.profile_retirement import (
@@ -237,7 +237,6 @@ def print_model(model: model_cfg.ModelDownload) -> None:
     print(f"[INFO] Group    : {model.group}")
     print(f"[INFO] Path     : {model.path} ({'installed' if model.path.is_file() else 'missing'})")
     print(f"[INFO] Category : {model.category}")
-    print(f"[INFO] Catalog  : {'required' if model.in_use else 'inactive'}")
     print("\n[INFO] References:")
     if refs:
         print(
@@ -423,7 +422,7 @@ def _plan_retirement(model: model_cfg.ModelDownload, retire_profiles: bool) -> P
 
 def _planned_evidence(model: model_cfg.ModelDownload) -> list[Path]:
     """Evidence runs the removal will move, previewed in the plan."""
-    runs = find_evidence_runs(model_needles(model), active_needles(model.label))
+    runs = find_evidence_runs(model_needles(model), other_catalog_needles(model.label))
     print_evidence(runs)
     return runs
 
@@ -612,7 +611,6 @@ def command_add(args: argparse.Namespace) -> int:
         "label": args.label,
         "filename": args.filename,
         "url": args.url,
-        "in_use": args.in_use,
         "notes": args.notes,
         "sha256": args.sha256,
         "source_page": args.source_page,
@@ -736,7 +734,6 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--label", required=True)
     add.add_argument("--filename", required=True)
     add.add_argument("--url")
-    add.add_argument("--in-use", action="store_true")
     add.add_argument("--notes", default="")
     add.add_argument("--sha256")
     add.add_argument("--source-page")

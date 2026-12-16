@@ -1,8 +1,8 @@
 """Evidence-run separation for retired models: runs naming only a removed model move under removed/.
 
 Owner of the sweep `model_admin` runs on removal and exposes as its `evidence` subcommand. A run
-moves only when it names the retired model and no in-use model: comparative evidence for a live
-model is active evidence and stays.
+moves only when it names the retired model and no other catalog model: comparative evidence for a
+catalog model stays.
 """
 
 import shutil
@@ -27,18 +27,18 @@ def model_needles(model: model_cfg.ModelDownload) -> set[str]:
     return {needle for needle in needles if needle}
 
 
-def active_needles(exclude_label: str) -> set[str]:
-    """Labels and file names of in-use models other than the one being retired."""
+def other_catalog_needles(exclude_label: str) -> set[str]:
+    """Labels and file names of catalog models other than the one being retired."""
     needles: set[str] = set()
     for model in catalog.load_catalog():
-        if model.in_use and model.label != exclude_label:
+        if model.label != exclude_label:
             needles.add(model.label)
             needles.add(model.path.name)
     return needles
 
 
 def find_evidence_runs(needles: set[str], active: set[str]) -> list[Path]:
-    """Evidence run folders naming a removed model and no active one, in either evidence root."""
+    """Evidence run folders naming a removed model and no other catalog model, in either evidence root."""
     found: list[Path] = []
     for root in EVIDENCE_ROOTS:
         if not root.is_dir():
@@ -95,7 +95,7 @@ def command_evidence(label: str, apply: bool, extra_names: tuple[str, ...] = ())
     known = next((model for model in catalog.load_catalog() if model.label == label), None)
     if known is not None:
         needles |= model_needles(known)
-    runs = find_evidence_runs(needles, active_needles(label))
+    runs = find_evidence_runs(needles, other_catalog_needles(label))
     print(f"[INFO] Evidence for {label}: {len(runs)} exclusive run(s)")
     print_evidence(runs)
     if not runs:

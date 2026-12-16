@@ -1,6 +1,6 @@
 """Bring catalog models up to date: newer releases are swapped in, drifted files are refreshed.
 
-`download_models` only fills gaps. This checks every active source, upgrades versioned families whose
+`download_models` only fills gaps. This checks every catalog source, upgrades versioned families whose
 newer file can be named unambiguously, and refreshes files whose size no longer matches the Hub. A
 refresh is still a model download: the version and file name did not change, so the pinned file is
 fetched again. Both paths use `scripts.download.models.transfer`, so an interrupted transfer resumes.
@@ -70,7 +70,6 @@ def _entry(old: ModelDownload, filename: str, repo: str) -> dict[str, Any]:
         "label": f"{old.group}/{Path(base).stem}",
         "filename": base,
         "url": f"https://huggingface.co/{repo}/blob/main/{filename}",
-        "in_use": True,
         "notes": old.notes,
         "sha256": None,
         "source_page": old.source_page,
@@ -163,10 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     api = huggingface_hub.HfApi(token=project_cfg.HF_TOKEN)
-    models = [model for model in MODELS if model.in_use and model.url]
-    if args.only:
-        models = [model for model in models if model.label in set(args.only)]
-    actions = _plan(api, models)
+    actions = _plan(api, updates.sourced_models(args.only, MODELS))
     if not actions:
         print("[OK] Nothing to update: no newer releases and no size drift.")
         return 0

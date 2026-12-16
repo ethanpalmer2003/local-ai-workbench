@@ -7,11 +7,11 @@
 
 ```powershell
 bat/update_frameworks.bat --check-only
-bat/models/download_models.bat --active --list
+bat/models/download_models.bat --list
 bat/models/check_installed_models.bat
 ```
 
-- Review the plan before updates/downloads. `in_use` controls restore coverage, not launcher model choice. Disabled/manual entries remain separate.
+- Review the plan before updates/downloads. Catalog entries list sources. Defaults live in the launcher profiles.
 - Framework updater covers its catalog only. Native desktop apps, optional services, custom ComfyUI nodes and personal settings may require manual installation.
 - ASR: current Whisper Vulkan needs Visual Studio C++ Build Tools/CMake/Ninja/Vulkan SDK for explicit rebuild. Parakeet has CPU/Vulkan prebuilts.
 - External AudioCpp speech needs the separate eSpeak DLL/data under `audiocpp/additions/espeak-ng`. Native model formats differ between AudioCpp and Kobold.

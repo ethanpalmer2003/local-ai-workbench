@@ -24,7 +24,7 @@ Existing output files are refused.
 utterance recognition differs from Nemotron's stateful streaming. Sherpa's ASR profile was retired on
 2026-11-08 with its framework and weights.
 
-Model restore: `download_models.bat --active --group asr --download`. AudioCpp reads its speech model from
+Model restore: `download_models.bat --group asr --download`. AudioCpp reads its speech model from
 the catalog. Native auto-fetch caches stay inside canonical model roots.
 [Downloads/evidence](../../../notes/asr/ASR-DOWNLOADS.md), [comparison](../../tests/cases/asr/COMPARISON.md).
 

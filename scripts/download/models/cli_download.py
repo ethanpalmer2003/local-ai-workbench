@@ -63,7 +63,7 @@ def download_file(
 def main(argv: list[str] | None = None):
     """Default: download full snapshot."""
     given, arguments = consent.take(sys.argv[1:] if argv is None else argv)
-    if any(arg in arguments for arg in ("--list", "--model", "--active", "--inactive", "--group", "--download")):
+    if any(arg in arguments for arg in ("--list", "--model", "--group", "--download")):
         download.main(consent.forward(given, arguments))
         return
     parser = argparse.ArgumentParser(description="Download models/files from HuggingFace.")

@@ -10,8 +10,7 @@
 <repo>/bat/models/check_installed_models.bat --group asr
 ```
 
-- Default lists only. Download requires explicit `--model` or `--active` `--inactive` exposes optional/unknown-source entries.
-- `in_use` selects restore downloads, not launcher defaults. Resolve missing provenance before downloading unknown entries.
+- Default lists only. `--model` and `--group` narrow the listing or download. Without a filter, download covers every catalog entry. Resolve missing provenance before downloading unknown entries.
 - Group prefixes include all children: `asr`, or `asr/whispercpp`, `asr/llamacpp`, `asr/parakeetcpp` individually.
 - Existing complete targets are skipped. HF transfers use the project token/cache. Preserve credentials in `data/.env`.
 - Curated non-Hub HTTPS assets require a pinned SHA256, and a Hub transfer is hashed against the catalog's recorded digest before it replaces anything. A mismatch keeps the staged file and nothing moves. Failed partials are retained.
@@ -20,10 +19,10 @@
 - LLM weights share `models/llm/{coding_models,multilingual_models,chat_models}`. Runtime/model IDs stay stable. Gemma audio projectors stay beside their main weights.
 - ComfyUI typed weights remain in `data/videogen`. Strata keeps its native pack/model layout. These are declared mappings.
 - Downloaded benchmark tools stay in `frameworks/benchmarks`. Owned runners stay in `scripts/benchmarks/`.
-- `bat/models/download_models.bat` with no arguments fetches only the active files that are missing. It never looks for newer versions. Transfers use the Hub client, staged per model so a crashed run cannot leave a lock that blocks the next one.
+- `bat/models/download_models.bat` with no arguments fetches missing catalog files. It never looks for newer versions. Transfers use the Hub client, staged per model so a crashed run cannot leave a lock that blocks the next one.
 - `bat/models/update_models.bat` upgrades: it finds a higher version in a versioned family, downloads that file, rewrites references and moves the old weights to trash. It also refreshes files whose size no longer matches the Hub: same label and file name, re-fetched (`--dry-run` previews the plan).
 - `python -m scripts.download.models.download_catalog --verify` hashes every installed entry that records a digest and reports one that no longer matches it. Nothing is downloaded or moved. A bulk transfer is already checked when it lands, so this is the question a file installed earlier cannot answer. `--group`/`--model` narrow the sweep.
-- `python -m scripts.download.models.updates` checks each in-use source against the Hub: a missing or unreachable pinned file fails, a size drift is reported, and a higher version token in the same family is a hint. Swapping to a newer release by hand is `model_admin remove OLD --to NEW --apply --download` after the new label exists in the catalog.
+- `python -m scripts.download.models.updates` checks each catalog source against the Hub: a missing or unreachable pinned file fails, a size drift is reported, and a higher version token in the same family is a hint. Swapping to a newer release by hand is `model_admin remove OLD --to NEW --apply --download` after the new label exists in the catalog.
 - Benchmark corpora: the tracked manifest in `config/benchmarks/language_corpus.json` pins the corpus revision and each clip's reference text `python -m scripts.download.benchmarks --download` fetches those clips into `data/benchmarks/corpora`. A changed manifest hash means new numbers are a new baseline.
 
 Speech checkpoint language counts/lists: [offline catalog](../config/notes/MODEL-LANGUAGES.md).

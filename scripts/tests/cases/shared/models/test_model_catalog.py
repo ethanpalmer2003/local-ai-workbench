@@ -164,17 +164,20 @@ class ModelCatalogTests(unittest.TestCase):
 
     def test_verify_and_download_cannot_be_combined(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
-            download.main(["--verify", "--download", "--active"])
+            download.main(["--verify", "--download"])
 
-    def test_listing_does_not_download_and_active_skips_candidates(self):
+    def test_listing_does_not_download_and_group_selects_catalog_entries(self):
         with patch.object(download, "download_model") as fetch, patch("builtins.print"):
             download.main(["--list"])
             fetch.assert_not_called()
-            download.main(["--active", "--group", "llamacpp", "--download", "--yes"])
+            download.main(["--group", "llamacpp", "--download", "--yes"])
             self.assertTrue(fetch.called)
-            self.assertTrue(
-                all(call.args[0].in_use and call.args[0].group == "llamacpp" for call in fetch.call_args_list)
-            )
+            self.assertTrue(all(call.args[0].group == "llamacpp" for call in fetch.call_args_list))
+
+    def test_download_without_a_filter_covers_sourced_catalog_entries(self):
+        with patch.object(download, "download_model") as fetch, patch("builtins.print"):
+            download.main(["--download", "--yes"])
+        self.assertEqual(fetch.call_count, sum(1 for model in download.MODELS if model.url))
 
     def test_catalog_labels_and_destinations_are_unique_and_relative(self):
         self.assertEqual(len(download.MODELS), len({model.label for model in download.MODELS}))
@@ -191,24 +194,6 @@ class ModelCatalogTests(unittest.TestCase):
                 self.assertRegex(model.sha256 or "", r"^[a-f0-9]{64}$")
             self.assertFalse(Path(model.destination).is_absolute())
             self.assertNotIn("..", Path(model.destination).parts)
-            if model.in_use and model.url is None:
-                self.assertRegex(model.sha256 or "", r"^[a-f0-9]{64}$")
-
-    def test_inactive_listing_excludes_active_models(self):
-        from dataclasses import replace
-
-        active = next(model for model in download.MODELS if model.group == "llamacpp")
-        sample = (active, replace(active, label="llamacpp/fixture-inactive", in_use=False))
-        with (
-            patch.object(download, "MODELS", sample),
-            patch("builtins.print") as output,
-            patch.object(download, "download_model") as fetch,
-        ):
-            download.main(["--inactive", "--group", "llamacpp"])
-        text = "\n".join(str(call.args[0]) for call in output.call_args_list)
-        for model in sample:
-            self.assertEqual(model.label in text, not model.in_use)
-        fetch.assert_not_called()
 
     def test_ids_render_from_the_tracked_catalog_only(self):
         """a caller that passes models must not smuggle an overlay label into the tracked file."""

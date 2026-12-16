@@ -1,4 +1,4 @@
-"""Labeled model sources and exact destinations. Inactive candidates remain discoverable."""
+"""Labeled model sources and exact destinations."""
 
 import argparse
 from pathlib import Path
@@ -64,10 +64,7 @@ def _verify(models: list[ModelDownload]) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="List model sources or explicitly download selected catalog entries.")
     parser.add_argument("--list", action="store_true", help="List only (also the default)")
-    selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--model", nargs="+", choices=[model.label for model in MODELS])
-    selection.add_argument("--active", action="store_true", help="Select entries marked in_use")
-    selection.add_argument("--inactive", action="store_true", help="List old, optional, or unresolved entries")
+    parser.add_argument("--model", nargs="+", choices=[model.label for model in MODELS])
     groups = {part for model in MODELS for part in (model.group, model.group.split("/")[0])}
     parser.add_argument("--group", choices=sorted(groups))
     parser.add_argument("--download", action="store_true", help="Download selected entries; otherwise only list")
@@ -89,11 +86,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _matches(model: ModelDownload, args: argparse.Namespace) -> bool:
-    return (
-        (not args.model or model.label in args.model)
-        and (not args.active or model.in_use)
-        and (not args.inactive or not model.in_use)
-        and (not args.group or model.group == args.group or model.group.startswith(args.group + "/"))
+    return (not args.model or model.label in args.model) and (
+        not args.group or model.group == args.group or model.group.startswith(args.group + "/")
     )
 
 
@@ -104,17 +98,11 @@ def _installed_text(path: Path) -> str:
 
 
 def _print_models(models: list[ModelDownload]) -> None:
-    """One table per listing: the state, the label, whether its file is installed, and its group."""
+    """One table per listing: the label, whether its file is installed, and its group."""
     rows = [
-        (
-            "in use" if model.in_use else "inactive",
-            model.label,
-            _installed_text(model.path) if model.path.is_file() else "no",
-            model.group,
-        )
-        for model in models
+        (model.label, _installed_text(model.path) if model.path.is_file() else "no", model.group) for model in models
     ]
-    print(render_table(rows, ("state", "model", "installed", "group")))
+    print(render_table(rows, ("model", "installed", "group")))
     print(f"[INFO] {len(rows)} model(s); a single entry's URL, target and note: `model_admin where LABEL`")
 
 
@@ -133,8 +121,6 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--list and --download cannot be combined")
     if args.verify and args.download:
         parser.error("--verify and --download cannot be combined")
-    if args.download and not (args.model or args.active):
-        parser.error("Downloads require --model or --active; use --list to inspect first")
     models = [model for model in MODELS if _matches(model, args)]
     if not models:
         parser.error("No catalog entries match the selection")
@@ -145,9 +131,11 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.resume_file and (not args.range_download or len(models) != 1):
         parser.error("--resume-file requires --range-download and exactly one model")
-    missing = [model.label for model in models if model.url is None]
-    if missing:
-        parser.error(f"Missing source URLs: {', '.join(missing)}")
+    if args.model:
+        missing = [model.label for model in models if model.url is None]
+        if missing:
+            parser.error(f"Missing source URLs: {', '.join(missing)}")
+    models = [model for model in models if model.url is not None]
     if not consent.ask("Model download", DOWNLOAD_SECONDS, args.yes):
         raise SystemExit(1)
     _start_downloads(models, args)

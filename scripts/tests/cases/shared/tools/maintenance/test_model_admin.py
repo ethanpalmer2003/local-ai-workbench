@@ -34,6 +34,7 @@ class ModelAdminTests(unittest.TestCase):
         self.assertEqual(model.category, "llm-coding")
         self.assertEqual(model_admin.catalog.CATALOG_PATH.name, "catalog.json")
         self.assertIn(self.inkling, model_admin.entry_json(model))
+        self.assertNotIn("in_use", model_admin.entry_json(model))
         self.assertTrue(model_admin.catalog.ids_match())
         public = model_admin.catalog.load_catalog(overlay=False)
         self.assertEqual({str(item) for item in model_cfg.ModelId}, {item.label for item in public})

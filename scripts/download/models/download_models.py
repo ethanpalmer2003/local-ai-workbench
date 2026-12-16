@@ -1,4 +1,4 @@
-"""Download catalog models. With no arguments, fetch only the active files that are missing.
+"""Download catalog models. With no arguments, fetch missing catalog files.
 
 This never looks for newer versions. `update_models` is the one that replaces an older release.
 """
@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     if args and ARBITRARY & set(args):
         cli_download.main(consent.forward(given, args))
         return 0
-    download_catalog.main(consent.forward(given, args or ["--active", "--download"]))
+    download_catalog.main(consent.forward(given, args or ["--download"]))
     return 0
 
 

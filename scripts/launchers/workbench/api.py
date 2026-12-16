@@ -71,7 +71,6 @@ class ModelRow(TypedDict):
     category: str
     installed: bool
     size_bytes: int | None
-    in_use: bool
     filename: str | None
     notes: str
 
@@ -197,7 +196,7 @@ def invalidate_caches() -> None:
 
 
 def model_rows() -> list[ModelRow]:
-    """Every catalog entry with its local install and size, active entries first (cached 5 minutes)."""
+    """Every catalog entry with its local install and size (cached 5 minutes)."""
     key = "models:" + repr(tuple((model.label, str(model.path)) for model in model_cfg.MODELS))
     return _cached(key, 300, _model_rows)
 
@@ -217,15 +216,11 @@ def _model_rows() -> list[ModelRow]:
                 "category": model.category,
                 "installed": installed,
                 "size_bytes": size,
-                "in_use": model.in_use,
                 "filename": model.filename,
                 "notes": model.notes,
             }
         )
-    return sorted(
-        rows,
-        key=lambda row: (not row["in_use"], row["category"], row["group"], not row["installed"], row["id"].casefold()),
-    )
+    return sorted(rows, key=lambda row: (row["category"], row["group"], not row["installed"], row["id"].casefold()))
 
 
 def _ready(item: tuple[str, ServiceEndpoint]) -> bool:
@@ -534,9 +529,5 @@ def _status() -> dict[str, object]:
         },
         "gpu": gpu,
         "services": services,
-        "models": {
-            "total": len(models),
-            "installed": sum(1 for row in models if row["installed"]),
-            "active": sum(1 for row in models if row["in_use"]),
-        },
+        "models": {"total": len(models), "installed": sum(1 for row in models if row["installed"])},
     }
