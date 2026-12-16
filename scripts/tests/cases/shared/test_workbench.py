@@ -91,13 +91,27 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(api.SERVICE_BATS["comfyui"], "bat/browser/comfyui/launch_comfyui.bat")
 
     def test_service_rows_use_their_ids_without_a_separate_label(self):
+        from scripts.config.models.catalog import CATEGORIES
+
         with (
             patch.object(api.launch_util, "listening_pids_by_port", return_value={}),
             patch.object(api, "_ready", return_value=False),
         ):
             rows = api._service_rows()
         self.assertEqual([row["id"] for row in rows], list(api.SERVICE_ENDPOINTS))
-        self.assertTrue(all("label" not in row for row in rows))
+        self.assertTrue(all("label" not in row and "role" not in row for row in rows))
+        categories = {row["id"]: row["category"] for row in rows}
+        self.assertEqual(categories["audiocpp"], ["asr", "tts"])
+        self.assertEqual(categories["sdcpp"], ["image", "video"])
+        self.assertEqual(categories["comfyui"], ["image", "video"])
+        self.assertTrue(all(set(row["category"]) <= set(CATEGORIES) for row in rows))
+
+    def test_service_categories_reject_names_outside_the_model_catalog_vocabulary(self):
+        from scripts.config.models.catalog import CATEGORIES
+
+        self.assertTrue({"asr", "tts", "image", "video"} <= set(CATEGORIES))
+        with self.assertRaisesRegex(ValueError, "Unknown model catalog categories"):
+            api.ServiceEndpoint(("speech",), 1234)
 
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
@@ -112,6 +126,10 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(rows["video"]["view"], "video")
         self.assertIn("bat/browser/comfyui/launch_comfyui.bat", ui["commands"]["video"])
         self.assertEqual(ui["gateway_links"]["sdcpp"]["href"], "/gateway/sdcpp/v1/models")
+        self.assertEqual(ui["gateway_links"]["audiocpp"]["href"], "/gateway/audiocpp/v1/models")
+        self.assertEqual(ui["gateway_links"]["comfyui"]["href"], "/gateway/comfyui/")
+        self.assertEqual(ui["gateway_links"]["comfyui"]["label"], "comfyui")
+        self.assertNotIn("strata", ui["gateway_links"])
         self.assertEqual(ui["routes"]["practice"], "/practice?embed=workbench")
         self.assertEqual(ui["routes"]["tts_comparison"], "/test/?embed=comparison")
 

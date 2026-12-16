@@ -21,6 +21,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
+from scripts.config.models.catalog import CATEGORIES as MODEL_CATEGORIES
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import stages
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
@@ -37,26 +38,59 @@ MAX_LOG_DEPTH = 4
 
 @dataclass(frozen=True)
 class ServiceEndpoint:
-    """One configured service endpoint. The single place its port and role live."""
+    """One configured service endpoint. The single place its categories, port, launcher and gateway live."""
 
-    role: str
+    category: tuple[str, ...]
     port: int
     backend: str | None = None
     internal_port: int | None = None
+    launch: str = ""
+    gateway: str | None = None
+
+    def __post_init__(self) -> None:
+        unknown = sorted(set(self.category) - set(MODEL_CATEGORIES))
+        if unknown:
+            raise ValueError(f"Unknown model catalog categories for service: {', '.join(unknown)}")
 
 
 COMFYUI_BAT = "bat/browser/comfyui/launch_comfyui.bat"
 SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
-    "llamacpp": ServiceEndpoint("chat/coding", base_cfg.LLAMACPP_SERVICE.port, "llamacpp"),
+    "llamacpp": ServiceEndpoint(
+        ("llm-chat", "llm-coding"),
+        base_cfg.LLAMACPP_SERVICE.port,
+        "llamacpp",
+        launch="bat/launch_llamacpp_pi_agent.bat",
+        gateway="/gateway/llamacpp/v1/models",
+    ),
     "audiocpp": ServiceEndpoint(
-        "speech", speech_cfg.AUDIOCPP_SERVICE.port, "audiocpp", speech_cfg.AUDIOCPP_SERVICE.internal_port
+        ("asr", "tts"),
+        speech_cfg.AUDIOCPP_SERVICE.port,
+        "audiocpp",
+        speech_cfg.AUDIOCPP_SERVICE.internal_port,
+        gateway="/gateway/audiocpp/v1/models",
     ),
-    "sdcpp": ServiceEndpoint("images", base_cfg.SDCPP_SERVICE.port, "sdcpp", base_cfg.SDCPP_SERVICE.internal_port),
-    "comfyui": ServiceEndpoint("images/video", base_cfg.COMFYUI_PORT),
+    "sdcpp": ServiceEndpoint(
+        ("image", "video"),
+        base_cfg.SDCPP_SERVICE.port,
+        "sdcpp",
+        base_cfg.SDCPP_SERVICE.internal_port,
+        launch="bat/browser/launch_sdcpp.bat",
+        gateway="/gateway/sdcpp/v1/models",
+    ),
+    "comfyui": ServiceEndpoint(
+        ("image", "video"), base_cfg.COMFYUI_PORT, launch=COMFYUI_BAT, gateway="/gateway/comfyui/"
+    ),
     "koboldcpp": ServiceEndpoint(
-        "chat/speech", speech_cfg.KOBOLDCPP_PORT, "koboldcpp", speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port
+        ("asr", "llm-chat", "tts"),
+        speech_cfg.KOBOLDCPP_PORT,
+        "koboldcpp",
+        speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+        launch="bat/browser/launch_kobold.bat",
+        gateway="/gateway/koboldcpp/",
     ),
-    "strata": ServiceEndpoint("coding", coding_clients.STRATA_SERVICE.port, "strata"),
+    "strata": ServiceEndpoint(
+        ("llm-coding",), coding_clients.STRATA_SERVICE.port, "strata", launch="bat/launch_strata_pi_agent.bat"
+    ),
 }
 
 
@@ -71,7 +105,7 @@ class ModelRow(TypedDict):
 
 class ServiceRow(TypedDict):
     id: str
-    role: str
+    category: list[str]
     port: int
     internal_port: int | None
     ready: bool
@@ -81,25 +115,21 @@ class ServiceRow(TypedDict):
 
 
 SERVICE_BATS: dict[str, str] = {
-    "llamacpp": "bat/launch_llamacpp_pi_agent.bat",
-    "sdcpp": "bat/browser/launch_sdcpp.bat",
-    "comfyui": COMFYUI_BAT,
-    "koboldcpp": "bat/browser/launch_kobold.bat",
-    "strata": "bat/launch_strata_pi_agent.bat",
+    service_id: endpoint.launch for service_id, endpoint in SERVICE_ENDPOINTS.items() if endpoint.launch
 }
 BENCHMARK_BATS = ("bat/benchmarks/benchmark_framework_compare.bat", "bat/benchmarks/benchmark_coding_agent.bat")
 VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
     "services": (SERVICE_BATS["koboldcpp"], SERVICE_BATS["sdcpp"]),
-    "images": (SERVICE_BATS["sdcpp"], COMFYUI_BAT),
-    "video": (COMFYUI_BAT, SERVICE_BATS["sdcpp"]),
+    "images": (SERVICE_BATS["sdcpp"], SERVICE_BATS["comfyui"]),
+    "video": (SERVICE_BATS["comfyui"], SERVICE_BATS["sdcpp"]),
     "benchmarks": BENCHMARK_BATS,
 }
 STAGE_TITLES = {"asr": "ASR", "tts": "TTS", "llm": "LLM", "image": "Image", "video": "Video"}
 SELECT_STAGES = frozenset({"asr", "tts", "llm"})
 GATEWAY_LINKS: dict[str, dict[str, str]] = {
-    "koboldcpp": {"label": "Kobold Lite", "href": "/gateway/koboldcpp/"},
-    "sdcpp": {"label": "sd.cpp API", "href": "/gateway/sdcpp/v1/models"},
-    "llamacpp": {"label": "llama.cpp models", "href": "/gateway/llamacpp/v1/models"},
+    service_id: {"label": service_id, "href": endpoint.gateway}
+    for service_id, endpoint in SERVICE_ENDPOINTS.items()
+    if endpoint.gateway
 }
 UI_ROUTES: dict[str, str] = {
     "practice": "/practice?embed=workbench",
@@ -242,7 +272,7 @@ def _service_rows() -> list[ServiceRow]:
     return [
         {
             "id": service_id,
-            "role": endpoint.role,
+            "category": list(endpoint.category),
             "port": endpoint.port,
             "internal_port": endpoint.internal_port,
             "ready": ready[service_id],
