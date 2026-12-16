@@ -32,6 +32,7 @@ from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 from scripts.shared import consent
+from scripts.shared.io import atomic
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import rewrite_imports
 
@@ -349,7 +350,7 @@ def rewrite_forms(
         print(f"[UPDATE] {path.relative_to(root).as_posix()} ({changes} reference(s))")
         changed.append(path)
         if not dry_run:
-            path.write_text(updated, encoding="utf-8", newline="\n")
+            atomic.write_text(path, updated)
     return changed
 
 

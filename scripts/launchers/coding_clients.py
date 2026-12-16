@@ -9,6 +9,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.shared import contexts
 from scripts.launchers.llamacpp import llamacpp
+from scripts.shared.io import atomic
 
 type LaunchResult = tuple[list[str], dict[str, str]]
 type ClientChoice = coding_clients.SharedStartupRequestCodingClientSettings | None
@@ -60,7 +61,7 @@ def prepare_ohmypi(
     models_path = client.agent_dir / "models.yml"
     models = yaml.safe_load(models_path.read_text(encoding="utf-8")) if models_path.exists() else {}
     models.setdefault("providers", {})[provider_name] = provider
-    models_path.write_text(yaml.safe_dump(models, sort_keys=False), encoding="utf-8")
+    atomic.write_text(models_path, yaml.safe_dump(models, sort_keys=False))
     env["PI_CODING_AGENT_DIR"] = str(client.agent_dir)
     env["PI_CONFIG_DIR"] = os.path.relpath(client.agent_dir.parent, Path.home())
     env["OMP_PROFILE"] = ""

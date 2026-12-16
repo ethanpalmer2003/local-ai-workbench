@@ -13,6 +13,7 @@ from scripts.config.audiocpp import server
 from scripts.config.coding_agent.pi import packages
 from scripts.config.comfyui import video_overlay, workflow_overrides
 from scripts.config.trash import archive_path, trash_root
+from scripts.shared.io import atomic
 from scripts.shared.progress import progress
 from scripts.shared.tables import render_table
 
@@ -120,10 +121,7 @@ def _write_manifest(record: Path, files: dict[Path, bytes]) -> None:
     )
     if record.is_file() and record.read_text(encoding="utf-8") == content:
         return
-    record.parent.mkdir(parents=True, exist_ok=True)
-    temporary = record.with_suffix(".tmp")
-    temporary.write_text(content, encoding="utf-8")
-    temporary.replace(record)
+    atomic.write_text(record, content)
 
 
 def sync_comfyui(apply: bool = False) -> list[Path]:

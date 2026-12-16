@@ -18,6 +18,7 @@ from scripts.config import speaker_profiles
 from scripts.config.comfyui import video_overlay
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
 from scripts.shared.image_formats import webp_bytes
+from scripts.shared.io import atomic
 
 DEFAULT_WORKFLOW = project_cfg.SCRIPTS_DIR / "config/comfyui/video_ltx2_5_i2v_default.json"
 SUBMIT_TIMEOUT = 30
@@ -179,5 +180,5 @@ def generate(base: str, request: dict[str, Any], output_dir: Path) -> dict[str, 
     else:
         suffix, mime = Path(str(item["filename"])).suffix or ".mp4", "video/mp4"
     saved = folder / f"comfyui_{stamp}{suffix}"
-    saved.write_bytes(raw)
+    atomic.write_bytes(saved, raw)
     return {key: {"filename": saved.name, "b64": base64.b64encode(raw).decode(), "mime": mime}, "saved": saved.name}

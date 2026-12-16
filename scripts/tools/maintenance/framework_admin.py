@@ -18,6 +18,7 @@ from scripts.config.models import catalog
 from scripts.config.trash import archive_path
 from scripts.download.frameworks import framework_catalog
 from scripts.shared import file_sets
+from scripts.shared.io import atomic
 from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
 from scripts.tools.maintenance import model_admin
@@ -368,7 +369,7 @@ def _regenerate() -> int:
 
 def _apply(framework: _Framework, edits: dict[Path, str], archives: list[tuple[Path, Path]], keep_models: bool) -> int:
     for path, updated in edits.items():
-        path.write_text(updated, encoding="utf-8")
+        atomic.write_text(path, updated)
         print(f"[OK] edited {display_path(path)}")
     for path, root in archives:
         destination = archive_path(path, root, f"removed framework component: {framework.key}")

@@ -8,6 +8,7 @@ from typing import Any
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime import gpu_selection
+from scripts.shared.io import atomic
 
 
 def audio_command(
@@ -30,8 +31,7 @@ def audio_command(
     }
     if backend != "cpu":
         config["device"] = gpu_selection.device_for_binary(project_cfg.AUDIOCPP_SERVER_EXE).index
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(path, json.dumps(config, indent=2) + "\n")
     return [str(project_cfg.AUDIOCPP_SERVER_EXE), "--config", str(path), "--model-id", str(spec["id"])]
 
 

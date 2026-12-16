@@ -7,6 +7,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers.runtime import gpu_selection
+from scripts.shared.io import atomic
 
 VAE_ARGS = ("--vae-tiling", "--vae-tile-size", "512x512")
 AUDIO_SESSION_OPTIONS = {"fish_drama3": {"fish_drama3.cpu_expert_layers": 40}}
@@ -41,6 +42,5 @@ def audio_config(source: Path, port: int) -> Path:
         if not path.is_absolute():
             model["path"] = str((source.parent / path).resolve())
     target = project_cfg.component("audiocpp").generated_dir / f"shared-{port}.json"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(target, json.dumps(config, indent=2) + "\n")
     return target

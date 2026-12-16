@@ -671,6 +671,27 @@ class GateScopeTests(unittest.TestCase):
             self.assertEqual(format_py.python_targets(False), ["."])
         self.assertEqual(format_py.python_targets(True), ["."])
 
+    def test_staged_formatter_fixes_restages_and_regenerates_pages(self):
+        from scripts.review.registries import navigation
+        from scripts.review.tools import format_staged
+
+        with (
+            patch.object(format_staged, "_staged", side_effect=[["a.py"], ["a.py", "notes.md"]]),
+            patch.object(format_staged, "_codespell", return_value="codespell"),
+            patch.object(format_staged.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run,
+            patch.object(format_staged, "write_pages") as write_pages,
+            patch.object(format_staged, "BAT_PAGE", navigation.BAT_PAGE),
+            patch.object(format_staged, "TEST_PAGE", navigation.TEST_PAGE),
+            patch.object(format_staged, "CHECK_PAGE", navigation.CHECK_PAGE),
+        ):
+            self.assertEqual(format_staged.main(), 0)
+        write_pages.assert_called_once_with()
+        self.assertTrue(any("ruff" in call.args[0] for call in run.call_args_list))
+        restage = run.call_args_list[-1].args[0]
+        self.assertEqual(restage[:3], ["git", "add", "--"])
+        self.assertIn("a.py", restage)
+        self.assertIn("notes.md", restage)
+
 
 if __name__ == "__main__":
     unittest.main()

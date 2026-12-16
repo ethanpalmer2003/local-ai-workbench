@@ -17,6 +17,7 @@ import requests
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
+from scripts.shared.io import atomic
 from scripts.shared.wait import http_ready, wait_ready
 
 HEALTH_ROUTE = "/api/v0/health"
@@ -53,11 +54,11 @@ def run_config(models_dir: Path, port: int | None = None) -> Iterator[None]:
             "websocket_port": "auto",
         }
     )
-    path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(path, json.dumps(settings, indent=2) + "\n")
     try:
         yield
     finally:
-        path.write_text(original, encoding="utf-8")
+        atomic.write_text(path, original)
 
 
 def _answers(port: int) -> bool:

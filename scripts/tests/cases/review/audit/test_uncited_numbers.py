@@ -1,6 +1,8 @@
 """A measured tuning bullet without a run citation is reported. A cited one is not."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from scripts.review.audit import uncited_numbers
 
@@ -23,6 +25,13 @@ class UncitedNumbersTests(unittest.TestCase):
     def test_settings_without_measurements_are_not_reported(self):
         text = "- Coding default: 32K context, Q8 KV, one slot.\n"
         self.assertEqual(uncited_numbers._uncited_bullets(text), [])
+
+    def test_scan_paths_reports_relative_component_guide_paths(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "TUNING.md"
+            path.write_text("- Decode measured 45.7 tok/s.\n", encoding="utf-8")
+            found = uncited_numbers._scan_paths([path])
+        self.assertEqual(found, [f"{path.as_posix()}: - Decode measured 45.7 tok/s."])
 
 
 if __name__ == "__main__":

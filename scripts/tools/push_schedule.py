@@ -13,6 +13,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
+from scripts.shared.io import atomic
 
 FULL_RUN_PUSHES = 20
 FULL_RUN_SECONDS = 24 * 60 * 60
@@ -58,8 +59,7 @@ def _saved_count(value: object) -> int:
 
 
 def _write(path: Path, state: dict[str, object]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
+    atomic.write_text(path, json.dumps(state, indent=1) + "\n")
 
 
 def begin_push(now: float | None = None) -> PushSchedule:

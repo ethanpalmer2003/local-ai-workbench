@@ -4,7 +4,6 @@ The declared values a catalog entry may carry. The profile check compares agains
 """
 
 import json
-import os
 import re
 from enum import Enum
 from functools import lru_cache
@@ -15,6 +14,7 @@ import yaml
 
 from scripts.config import local_overlay
 from scripts.config import project_config as project_cfg
+from scripts.shared.io import atomic
 
 from .types import ModelDownload
 
@@ -289,13 +289,11 @@ def save_catalog(entries: list[dict[str, Any]], path: Path | None = None) -> Non
     target = path or CATALOG_PATH
     payload = {"version": CATALOG_VERSION, "models": entries}
     _build(payload)
-    temporary = target.with_name(target.name + ".tmp")
     if target.suffix in (".yaml", ".yml"):
         text = yaml.safe_dump(payload, sort_keys=False, default_flow_style=False, width=120, allow_unicode=True)
     else:
         text = json.dumps(payload, indent=2) + "\n"
-    temporary.write_text(text, encoding="utf-8")
-    os.replace(temporary, target)
+    atomic.write_text(target, text)
     clear_cache()
 
 
@@ -352,9 +350,7 @@ def write_ids(models: tuple[ModelDownload, ...] | None = None, path: Path | None
     assert_tracked_only(models)
 
     target = path or IDS_PATH
-    temporary = target.with_name(target.name + ".tmp")
-    temporary.write_text(render_ids(models), encoding="utf-8")
-    os.replace(temporary, target)
+    atomic.write_text(target, render_ids(models))
 
 
 def ids_match(models: tuple[ModelDownload, ...] | None = None, path: Path | None = None) -> bool:

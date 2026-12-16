@@ -37,6 +37,7 @@ from scripts.config.trash import trash_dir
 from scripts.download.models import download_catalog, model_sync, transfer, updates
 from scripts.download.models import download_catalog as download
 from scripts.shared.cli import add_subcommands
+from scripts.shared.io import atomic
 from scripts.shared.io.lines import count_matching, remove_matching_lines
 from scripts.shared.io.paths import display_path
 from scripts.shared.section_output import emit_findings
@@ -390,12 +391,12 @@ def _apply_removal(
 ) -> None:
     for file, updated in changed:
         backup_file(file, stamp)
-        file.write_text(updated, encoding="utf-8")
+        atomic.write_text(file, updated)
         print(f"[OK] {display_path(file)}")
     if retirement is not None and retirement.names:
         backup_file(RETIRED_PROFILES_PATH, stamp)
         existing = RETIRED_PROFILES_PATH.read_text(encoding="utf-8")
-        RETIRED_PROFILES_PATH.write_text(existing + retired_append(model, retirement), encoding="utf-8")
+        atomic.write_text(RETIRED_PROFILES_PATH, existing + retired_append(model, retirement))
         print(f"[OK] {display_path(RETIRED_PROFILES_PATH)}")
         move_retired_inis(retirement)
     home = catalog.entry_home(model.label)
@@ -569,7 +570,7 @@ def _apply_replacement(
     backup_file(catalog.entry_home(old.label), stamp)
     for file, updated in changed:
         backup_file(file, stamp)
-        file.write_text(updated, encoding="utf-8")
+        atomic.write_text(file, updated)
         print(f"[OK] {display_path(file)}")
     catalog.remove_entry(old.label)
     catalog.write_ids()

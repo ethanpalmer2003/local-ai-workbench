@@ -9,6 +9,7 @@ from typing import Any
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as agent_clients
+from scripts.shared.io import atomic
 
 LOCAL_API_KEY = "notanapikey"
 
@@ -44,10 +45,9 @@ def _config_entries(file: Path, data: dict[str, Any]) -> list[tuple[Path, dict[s
         merged.update(entry)
         merged.setdefault("api_key", LOCAL_API_KEY)
         generated = project_cfg.component("strata").generated_dir / "profiles" / f"{model_key}.json"
-        generated.parent.mkdir(parents=True, exist_ok=True)
         text = json.dumps(merged, indent=1) + "\n"
         if not generated.is_file() or generated.read_text(encoding="utf-8") != text:
-            generated.write_text(text, encoding="utf-8")
+            atomic.write_text(generated, text)
         entries.append((generated, merged))
     return entries
 
@@ -125,7 +125,6 @@ def with_context(connection: StrataConnection, context: int, folder: Path | None
         path = Path(log)
         config["log"] = str(path.with_name(f"{path.stem}-{context}{path.suffix}"))
     target_dir = folder or project_cfg.component("strata").generated_dir / "configs"
-    target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / f"{connection.config_path.stem}-{context}.json"
-    target.write_text(json.dumps(config, indent=1) + "\n", encoding="utf-8")
+    atomic.write_text(target, json.dumps(config, indent=1) + "\n")
     return StrataConnection(target, config, connection.port, connection.api_key)

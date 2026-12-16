@@ -12,6 +12,7 @@ from scripts.config.coding_agent import clients as agent_settings
 from scripts.config.coding_agent.pi import packages as pi_packages
 from scripts.launchers import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
+from scripts.shared.io import atomic
 
 
 def _previous_agent_dir(
@@ -64,7 +65,7 @@ def _merge_settings(agent_dir: Path, client: agent_settings.SharedStartupRequest
     ):
         entries = settings.setdefault(key, [])
         entries.extend(value for value in values if value not in entries)
-    settings_path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(settings_path, json.dumps(settings, indent=2) + "\n")
 
 
 def _probe_writes(agent_dir: Path, sessions_dir: Path) -> None:
@@ -138,7 +139,7 @@ def pi_command(
     if not isinstance(models, dict):
         raise ValueError("Expected a JSON object")
     models.setdefault("providers", {})["llamacpp"] = coding_clients.model_provider(conf)
-    models_path.write_text(json.dumps(models, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(models_path, json.dumps(models, indent=2) + "\n")
     return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", "llamacpp", "--model", conf.alias]
 
 

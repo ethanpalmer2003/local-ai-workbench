@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.io import atomic
 
 MODES = ("streaming", "chunked", "whole")
 ASR_STREAMING = ("audiocpp-nemotron", "audiocpp-qwen3", "nemo-speechcpp", "parakeetcpp-nemotron-streaming")
@@ -51,10 +52,7 @@ def save(stage, model, mode):
         else:
             values[key] = mode
         path = state_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(".tmp")
-        temporary.write_text(json.dumps({"version": 1, "overrides": values}, indent=2), encoding="utf-8")
-        temporary.replace(path)
+        atomic.write_text(path, json.dumps({"version": 1, "overrides": values}, indent=2))
 
 
 def resolve(stage: str, model: str, supported: Sequence[str], values: dict[str, str] | None = None) -> dict[str, Any]:

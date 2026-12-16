@@ -11,6 +11,7 @@ import time
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.shared import staleness
+from scripts.shared.io import atomic
 
 INPUT_ROOTS = ("scripts/launchers", "scripts/config", "scripts/tests/cases", "scripts/benchmarks", "bat")
 SUFFIXES = frozenset({".py", ".cjs", ".mjs", ".js", ".html", ".json", ".yaml", ".bat"})
@@ -62,8 +63,7 @@ def _stamps() -> dict[str, dict[str, str]]:
 
 def _save(stamps: dict[str, dict[str, str]]) -> None:
     path = project_cfg.SHARED_STATE_DIR / "live-stamps.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(stamps, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(path, json.dumps(stamps, indent=2) + "\n")
 
 
 def forced() -> bool:

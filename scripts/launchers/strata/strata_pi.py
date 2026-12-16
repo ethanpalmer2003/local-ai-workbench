@@ -18,6 +18,7 @@ from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp_coding import prepare_pi_env
 from scripts.launchers.runtime import gpu_selection
 from scripts.shared.execution_context import execution_context
+from scripts.shared.io import atomic
 from scripts.shared.processes import ready_url
 
 LOG_DIR = project_cfg.component("strata").logs_dir
@@ -96,11 +97,8 @@ def start_backend(
     if str(connection.config.get("backend", "")).lower() == "hip":
         engine_env.setdefault("HIP_VISIBLE_DEVICES", str(gpu_selection.rocm_peer_index()))
     target_dir = project_cfg.component("strata").generated_dir / "configs"
-    target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / f"{connection.config.get('model_name') or connection.config_path.stem}.json"
-    target.write_text(
-        json.dumps({**connection.config, "api_key": connection.api_key}, indent=1) + "\n", encoding="utf-8"
-    )
+    atomic.write_text(target, json.dumps({**connection.config, "api_key": connection.api_key}, indent=1) + "\n")
     return launch_util.launch_process(
         [
             str(python),
@@ -163,7 +161,7 @@ def pi_command(connection: strata_connections.StrataConnection, model: dict[str,
             }
         ],
     }
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(path, json.dumps(data, indent=2) + "\n")
     return [
         agent_clients.PI_CLIENT.runtime_cmd,
         str(agent_clients.PI_CLIENT.entry),

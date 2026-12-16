@@ -1,6 +1,8 @@
 """A Guarded row in the failure register links the file that holds its guard."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from scripts.review.checks import docs
 
@@ -13,6 +15,24 @@ class GuardLinkTests(unittest.TestCase):
 
     def test_every_guarded_row_links_an_existing_file(self):
         self.assertEqual(docs.guard_reference_issues(), [])
+
+    def test_a_guarded_row_without_a_test_reference_is_refused(self):
+        original = docs.FAILURE_REGISTER
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "FAILURES.md"
+            guard = Path(folder) / f"{Path(folder).name}_guard.py"
+            guard.write_text("VALUE = 1\n", encoding="utf-8")
+            path.write_text(
+                "# Failure modes\n\n## Guarded\n\n| Symptom | Root cause | Guard |\n| --- | --- | --- |\n"
+                f"| a row | a cause | [guard]({guard.name}) |\n",
+                encoding="utf-8",
+            )
+            try:
+                docs.FAILURE_REGISTER = str(path)
+                issues = docs.guard_reference_issues()
+            finally:
+                docs.FAILURE_REGISTER = original
+        self.assertIn("has no test reference", issues[0])
 
     def test_a_guarded_row_without_a_link_is_refused(self):
         original = docs.FAILURE_REGISTER

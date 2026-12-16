@@ -31,6 +31,7 @@ from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 from scripts.launchers.shared.services.vram_estimate import file_estimate_mb, gguf_estimate_mb, record_measured_vram
 from scripts.shared.execution_context import ExecutionContext
+from scripts.shared.io import atomic
 
 PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_proxy"]
 
@@ -305,10 +306,8 @@ class PracticeRuntime:
 
     def persist(self):
         state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
-        state.parent.mkdir(parents=True, exist_ok=True)
-        state.write_text(
-            json.dumps({"asr": self.controls.engine.value, "tts": self.controls.tts, "llm": self.controls.llm}),
-            encoding="utf-8",
+        atomic.write_text(
+            state, json.dumps({"asr": self.controls.engine.value, "tts": self.controls.tts, "llm": self.controls.llm})
         )
 
     def close(self):

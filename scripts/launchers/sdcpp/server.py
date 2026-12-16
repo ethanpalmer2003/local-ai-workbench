@@ -19,6 +19,7 @@ from scripts.launchers.launch_util import (
 from scripts.launchers.proxy_util import run_json_proxy
 from scripts.launchers.runtime import shared_gpu
 from scripts.shared.image_formats import webp_bytes
+from scripts.shared.io import atomic
 
 
 def build_dir(build: str | None = None) -> Path:
@@ -97,7 +98,7 @@ def save_generated_images(response: dict[str, object], request: dict[str, object
             continue
         raw = base64.b64decode(b64)
         path = out_dir / f"sdcpp_{stamp}_{i}.webp"
-        path.write_bytes(webp_bytes(raw))
+        atomic.write_bytes(path, webp_bytes(raw))
         print(f"[sdcpp] saved {path.name}")
 
 

@@ -72,9 +72,11 @@ Data is local only, so its audits report and prune instead of blocking.
   scripts. `audit/visibility_audit.py` checks module functions whose public or private visibility
   disagrees with cross-module production callers. `tools/engineering_balance.py` reports over- and
   under-engineering candidates in the change set (`--all` for the tree) with a possible pro and con.
-  The reader makes the call.
+  `tools/atomic_writes.py`, `tools/payload_boundaries.py`, `tools/test_coupling.py` and
+  `tools/wrapper_audit.py` report persistence, boundary, test-coupling and wrapper prompts against
+  their reviewed baselines. The reader makes the call.
 - **Documentation**: the docs sections (roles, budgets, links, spelling, typography, unslop, technical writing) plus
-  `uncited_numbers.py`, which requires measured tuning bullets to cite their run.
+  `uncited_numbers.py`, which requires measured component guide bullets to cite their run.
 - **Data**: `generated_files.py` counts by owner, cleanup and state_cleanup retention (write-time
   replacement, push-time pruning, trash expiry), and `duplicate_tests.py` queues test dedup. The
   decisions these facts support stay human prose. Their evidence goes stale visibly through the

@@ -9,6 +9,7 @@ import argparse
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.io import atomic
 
 
 def page_arguments(description: str | None, argv: list[str] | None = None) -> argparse.Namespace:
@@ -30,7 +31,6 @@ def publish(page: Path, text: str, check: bool, command: str) -> int:
             return 1
         print(f"[OK] {page.name} matches its source")
         return 0
-    page.parent.mkdir(parents=True, exist_ok=True)
-    page.write_text(text, encoding="utf-8")
+    atomic.write_text(page, text)
     print(f"[OK] {page.relative_to(project_cfg.BASE_DIR)}")
     return 0

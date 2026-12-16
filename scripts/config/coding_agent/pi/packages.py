@@ -10,6 +10,7 @@ from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent.pi import inventory
+from scripts.shared.io import atomic
 
 MANIFEST = Path(inventory.__file__)
 INSTALL_NAME = "coding_agent/pi"
@@ -131,8 +132,7 @@ def sync_settings(path: Path, selected: tuple[Path, ...]) -> None:
         raise ValueError("Expected a JSON object")
     data["packages"] = [value for value in data.get("packages", []) if not managed_package_reference(value)]
     data["packages"].extend(package.as_posix() for package in selected)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(path, json.dumps(data, indent=2) + "\n")
 
 
 if __name__ == "__main__":

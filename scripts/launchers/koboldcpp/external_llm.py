@@ -9,6 +9,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
+from scripts.shared.io import atomic
 
 ALIAS = "chat-external"
 
@@ -20,9 +21,8 @@ def no_model_config() -> Path:
         raise ValueError("Expected a JSON object")
     data.update({"nomodel": True, "model": [], "model_param": ""})
     folder = project_cfg.component("shared").cache_dir / "koboldcpp"
-    folder.mkdir(parents=True, exist_ok=True)
     target = folder / "no-model.kcpps"
-    target.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    atomic.write_text(target, json.dumps(data, indent=2) + "\n")
     return target
 
 

@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.io import atomic
 
 PLACEHOLDER = "{AI_ROOT}"
 
@@ -45,5 +46,5 @@ def materialize(source: Path, folder: str = "configs") -> Path:
     except OSError:
         current = None
     if current != text:
-        target.write_text(text, encoding="utf-8")
+        atomic.write_text(target, text)
     return target

@@ -519,11 +519,24 @@ FAILURE_REGISTER = ".agents/FAILURES.md"
 INTERNAL_LINK = re.compile(r"\]\(([^)#]+)\)")
 
 
+@cache
+def _guard_test_text() -> str:
+    """Test source text that must refer to a guarded Python or JavaScript file by stem."""
+    roots = (project_cfg.TESTS_DIR, project_cfg.HARNESS_DIR / "policies")
+    texts = []
+    for root in roots:
+        for path in sorted(root.rglob("*")):
+            if path.suffix in {".py", ".cjs", ".js", ".mjs"} and path.is_file():
+                texts.append(path.read_text(encoding="utf-8", errors="replace"))
+    return "\n".join(texts)
+
+
 def guard_reference_issues() -> list[str]:
-    """Every `Guarded` row must link the file holding its guard, and that file must exist.
+    """Every `Guarded` row must link an existing guard that has a test reference.
 
     The section exists so the unguarded rows can be worked down. A row that moves up names a guard a
-    reader can open, so an internal link is required and is checked here rather than trusted.
+    reader can open, so an internal link is required and is checked here rather than trusted. A code
+    guard also needs its stem in a test so a stale table row cannot claim an untested guard.
     """
     path = project_cfg.BASE_DIR / FAILURE_REGISTER
     if not path.is_file():
@@ -541,8 +554,12 @@ def guard_reference_issues() -> list[str]:
         target = INTERNAL_LINK.search(line)
         if target is None:
             issues.append(f"{FAILURE_REGISTER}: a guarded row links no guard file: {line[2:60].strip()}")
-        elif not (path.parent / target.group(1)).resolve().is_file():
+            continue
+        guard = (path.parent / target.group(1)).resolve()
+        if not guard.is_file():
             issues.append(f"{FAILURE_REGISTER}: links {target.group(1)}, which does not exist")
+        elif guard.suffix in {".py", ".js"} and guard.stem not in _guard_test_text():
+            issues.append(f"{FAILURE_REGISTER}: links {target.group(1)}, which has no test reference")
     return issues
 
 

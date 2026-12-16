@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.io import atomic
 
 ORIGIN_DIR = ".origins"
 
@@ -59,8 +60,7 @@ def _write_origin(archived: Path, source: Path, root: Path, kind: str, reason: s
     }
     target = origin_path(archived)
     try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        atomic.write_text(target, json.dumps(record, indent=2) + "\n")
     except OSError as error:
         print(f"[WARN] archived {source.name} without an origin record: {error}")
 
