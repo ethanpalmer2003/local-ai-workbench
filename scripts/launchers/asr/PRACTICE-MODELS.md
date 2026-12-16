@@ -19,13 +19,16 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   another load needs VRAM, then unloads itself. Unloaded refuses requests. Requests start
   required services typed messages skip ASR. Load all enabled stages preloads them.
   Send and Listen apply pending choices for enabled stages first. The full stack test
-  header toggles TTS, LLM and Image for normal requests. Each message keeps Generate TTS
-  and Generate image icons available independently of the active toggles. Normal image
-  generation uses the full LLM reply as what is happening, plus the selected speaker's
-  visual description and installed LoRA files with weights. The speaker selector links
-  each clone voice to its private overlay description and LoRAs. The default speaker selects
-  the default voice and its optional description and LoRAs. There is no separate default
-  voice option. Message image actions use that message's text with the same speaker visuals.
+  header toggles TTS and LLM for normal requests and has one Image button cycling Off,
+  User and LLM (default LLM). Each message keeps Generate TTS and Generate image icons
+  available independently of the active toggles. Normal User image generation uses the
+  user message text. LLM image generation uses the full LLM reply and is skipped while
+  LLM is off. Either source adds the selected speaker's visual description first and
+  passes installed LoRA files with weights, whose tags the proxy prepends to the prompt.
+  The speaker selector links each clone voice to its private overlay description and
+  LoRAs. The default speaker selects the default voice and its optional description and
+  LoRAs. There is no separate default voice option. Message image actions use that
+  message's text with the same speaker visuals.
   The full stack test labels the assistant with the selected speaker name, or Speaker when
   none is available. Changes stop capture and unload the previous owned setup. Conversation
   history stays.

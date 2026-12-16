@@ -462,6 +462,8 @@ class PracticeTests(unittest.TestCase):
             self.assertIn(f'id="{name}"', header)
         for name in ("enable-tts", "enable-llm", "enable-image", "speaker-picker", "speaker"):
             self.assertIn(f'id="{name}"', header)
+        self.assertIn('id="enable-image" aria-pressed="true" aria-label="Image source: LLM response"', header)
+        self.assertIn(">Image: LLM</button>", header)
         self.assertNotIn('id="enable-asr"', header)
         self.assertIn('id="enable-asr" aria-pressed="true" hidden', html)
         self.assertGreater(html.index('id="language-settings"'), html.index("</aside>"))

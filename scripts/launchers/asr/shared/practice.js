@@ -8,7 +8,7 @@ const llmOnly = !practiceView && testMode === 'llm';
 const noStages = !practiceView && testMode === 'off';
 const {checked, wav} = SpeechTools;
 const speechClient = new SpeechClient();
-for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'enable-image', 'auto-send', 'assistant-practice-toggle']) SpeechTools.toggle($(id));
+for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'auto-send', 'assistant-practice-toggle']) SpeechTools.toggle($(id));
 const preferencesKey = 'speech-workspace.preferences.v1';
 const hostedView = document.documentElement?.dataset?.hosted === 'true';
 const standalonePractice = practiceView && !hostedView;
@@ -70,10 +70,30 @@ function renderStageInfo() {
     }
 }
 let pendingTtsDefault = null;
+let imageMode = 'off';
+const IMAGE_MODE_LABELS = {off: 'Off', user: 'User', llm: 'LLM'};
+function setImageMode(mode) {
+    imageMode = Object.hasOwn(IMAGE_MODE_LABELS, mode) ? mode : 'off';
+    const button = $('enable-image');
+    if (!button) return;
+    const label = `Image: ${IMAGE_MODE_LABELS[imageMode]}`;
+    button.textContent = label;
+    button.dataset.imageMode = imageMode;
+    button.setAttribute?.('aria-label', `Image source: ${IMAGE_MODE_LABELS[imageMode]}`);
+    button.title = `Image source: ${IMAGE_MODE_LABELS[imageMode]}`;
+    button.ariaPressed = String(imageMode !== 'off');
+}
+function cycleImageMode() {
+    const button = $('enable-image');
+    if (button.disabled) return;
+    const next = imageMode === 'off' ? 'user' : imageMode === 'user' ? 'llm' : 'off';
+    setImageMode(next);
+    return stagesChanged('enable-image');
+}
 $('enable-asr').checked = !llmOnly && !noStages;
 $('enable-llm').checked = !asrOnly && !noStages;
 $('enable-tts').checked = !asrOnly && !llmOnly && !noStages;
-$('enable-image').checked = !asrOnly && !noStages;
+setImageMode(!asrOnly && !noStages ? 'llm' : 'off');
 $('auto-send').checked = preferences.autoSend ?? true;
 const savedCorrection = preferences.corrections === true ? 'brief' : preferences.corrections === false ? 'none' : preferences.corrections;
 $('correction-mode').value = ['brief', 'full', 'none'].includes(savedCorrection) ? savedCorrection : 'brief';
@@ -221,11 +241,11 @@ function messageImageEnabled() {
     if (typeof globalThis.SpeechMedia?.imageEnabled === 'function') return globalThis.SpeechMedia.imageEnabled();
     return typeof globalThis.SpeechMedia?.generateImage === 'function';
 }
-function imageSelected() { return pageView === 'test' && Boolean($('enable-image')?.checked); }
-function wantsOutput() { return $('enable-llm').checked || $('enable-tts').checked || imageSelected(); }
+function wantsOutput() { return $('enable-llm').checked || $('enable-tts').checked || imageRequestEnabled(); }
 function imageRequestEnabled() {
-    return pageView === 'test' && imageSelected() && messageImageEnabled()
-        && typeof globalThis.SpeechMedia?.generateImage === 'function';
+    if (pageView !== 'test' || imageMode === 'off' || !messageImageEnabled()
+        || typeof globalThis.SpeechMedia?.generateImage !== 'function') return false;
+    return imageMode === 'user' || $('enable-llm').checked;
 }
 function syncMessageActions() {
     const history = $('history');
@@ -823,7 +843,8 @@ async function sendMessage() {
     if (pendingModels() && !await applyModels()) return;
     if (busy) return;
     const text = $('box').value.trim(); if (!text) return;
-    const withImage = imageRequestEnabled();
+    const imageSource = imageRequestEnabled() ? imageMode : 'off';
+    const withImage = imageSource !== 'off';
     setBusy(true); turnController = new AbortController();
     if ($('enable-llm').checked) globalThis.SpeechLifecycle?.loading('llm');
     if ($('enable-tts').checked) globalThis.SpeechLifecycle?.loading('tts');
@@ -856,16 +877,21 @@ async function sendMessage() {
         });
         if (withImage) {
             status('Generating image...');
-            const image = imageRequestFor(output);
+            const image = imageRequestFor(imageSource === 'user' ? text : output);
             await measured('Image request', () => globalThis.SpeechMedia.generateImage({
                 signal: turnController.signal, prompt: image.prompt, loras: image.loras,
                 onImage: src => {
-                    if ($('enable-llm').checked) {
-                        const reply = messages.at(-1);
-                        if (reply) { reply.image = src; renderConversation(); }
+                    if (imageSource === 'user') {
+                        if ($('enable-llm').checked) {
+                            const user = messages.at(-2);
+                            if (user?.role === 'user') { user.image = src; renderConversation(); }
+                        } else {
+                            messages = [...messages, {role: 'user', content: text, image: src}];
+                            renderConversation();
+                        }
                     } else {
-                        messages = [...messages, {role: 'user', content: text, image: src}];
-                        renderConversation();
+                        const reply = messages.at(-1);
+                        if (reply?.role === 'assistant') { reply.image = src; renderConversation(); }
                     }
                 }
             }));
@@ -921,7 +947,7 @@ function refreshLanguages() {
     refreshCaptureButton();
     $('upload').disabled = !$('enable-asr').checked || !serviceReady;
     $('upload-turns').disabled = !automatic || !$('enable-asr').checked || !serviceReady;
-    buttonLabel($('speak'), $('enable-llm').checked || imageSelected()
+    buttonLabel($('speak'), $('enable-llm').checked || imageRequestEnabled()
         ? 'Send' : $('enable-tts').checked ? 'Speak text' : 'Keep transcript');
     syncMessageActions();
 }
@@ -929,10 +955,11 @@ async function stagesChanged(id) {
     if (!$('enable-asr').checked && recording) await stopListening();
     refreshLanguages();
 }
-for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'enable-image']) $(id).onchange = () => stagesChanged(id);
+for (const id of ['enable-asr', 'enable-llm', 'enable-tts']) $(id).onchange = () => stagesChanged(id);
+$('enable-image').onclick = cycleImageMode;
 function enabledStages() {
     return [['asr', 'enable-asr'], ['llm', 'enable-llm'], ['tts', 'enable-tts'], ['image', 'enable-image']]
-        .filter(([, toggle]) => $(toggle).checked).map(([stage]) => stage);
+        .filter(([stage, toggle]) => stage === 'image' ? imageMode !== 'off' : $(toggle).checked).map(([stage]) => stage);
 }
 $('load-enabled-models').onclick = async () => {
     if (busy) { status('Wait for request to finish.'); return; }
@@ -957,7 +984,8 @@ $('unload-all').onclick = async () => {
     try {
         await stopListening();
         await globalThis.SpeechLifecycle?.setMode('all', 'unloaded');
-        for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'enable-image']) $(id).checked = false;
+        for (const id of ['enable-asr', 'enable-llm', 'enable-tts']) $(id).checked = false;
+        setImageMode('off');
         refreshLanguages(); status('All models unloaded.');
     } catch (error) { status(error.message); }
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
