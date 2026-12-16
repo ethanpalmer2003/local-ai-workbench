@@ -1,10 +1,17 @@
 /* Service controls for the shared workspace. No request is required to open this page. */
 (() => {
     let available = false, managed = false, seen = new Set(), refreshing = false, refreshAgain = false;
-    let statusRevision = 0;
+    let statusRevision = 0, last = null;
     const loadingContexts = new Map();
     const states = new Map();
+    const listeners = new Set();
     let timer;
+    function notify() {
+        for (const listener of listeners) {
+            try { listener(last); } catch (_) {}
+        }
+        globalThis.SpeechWorkspace?.lifecycle?.(last);
+    }
     const $ = id => document.getElementById(id);
     const loaded = state => ['loaded', 'external', 'shared resident'].includes(state);
     function bind(stage) {
@@ -63,6 +70,8 @@
                 }
                 $('lifecycle-note').textContent = '';
                 managed = false;
+                last = null;
+                notify();
                 return;
             }
             $('lifecycle-note').textContent = 'Lifecycle controls unavailable.';
@@ -116,6 +125,8 @@
             const result = event.error ? `failed · ${event.error}` : event.outcome || (event.reused ? 'reused; load time unknown' : 'server time');
             globalThis.SpeechWorkspace?.record(`${event.stage.toUpperCase()} ${phase}`, event.duration_ms, result, event.model || 'Not recorded');
         }
+        last = value;
+        notify();
         } finally {
             refreshing = false;
             if (refreshAgain) {
@@ -150,7 +161,15 @@
         else loadingContexts.delete(stage);
         refresh().catch(() => {});
     }
-    globalThis.SpeechLifecycle = {refresh, action, loading, release, available: () => available};
+    globalThis.SpeechLifecycle = {refresh, action, loading, release, available: () => available,
+        snapshot: () => last,
+        onChange(listener) {
+            listeners.add(listener);
+            if (last) {
+                try { listener(last); } catch (_) {}
+            }
+            return () => listeners.delete(listener);
+        }};
     async function initialize() {
         const response = await fetch('/proxy/config', {cache: 'no-store'});
         if (!response.ok) throw new Error(`Proxy configuration returned HTTP ${response.status}`);

@@ -19,7 +19,7 @@ const VIEWS = [
   { id: 'benchmarks', label: 'Benchmarks', group: 'main', render: benchmarks.render },
   { id: 'logs', label: 'Logs', group: 'main', render: logs.render },
   { id: 'langpractice', label: 'Language practice', group: 'tests', render: langPractice.render },
-  { id: 'speechtest', label: 'Speech test', group: 'tests', render: speechTest.render },
+  { id: 'speechtest', label: 'Full stack test', group: 'tests', render: speechTest.render },
   { id: 'ttstest', label: 'Compare voices and models', group: 'tests', render: ttsTest.render },
   { id: 'llamaui', label: 'Llama UI', group: 'tests', render: llamaUi.render },
 ];

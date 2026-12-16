@@ -38,7 +38,7 @@ per-service controls.
 | `/api/ui` | stage labels and models, combinations, launch commands, gateway links and UI routes |
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
-| `POST /api/speech-stage` | load or unload one speech stage: `{"stage": "tts", "action": "load"}` (token-gated) |
+| `POST /api/speech-stage` | set one speech stage mode or load/unload it: `{"stage": "tts", "action": "loaded"}` (token-gated) |
 | `POST /api/speech-combination` | apply one stage-only combination preset: `{"combination": "llm_tts"}` (token-gated) |
 | `POST /api/token/clear` | clear the browser workbench token cookie |
 
@@ -59,14 +59,14 @@ Load and unload go to the service that owns the model:
 
 KoboldCpp and Strata are not managed here. Speech model choices live in the Model panel, and the workbench
 header selects each speech stage mode: Disabled, Loaded, or On demand. Disabled unloads and refuses requests,
-Loaded preloads and keeps resident, and On demand leaves the stage unloaded until a request needs it.
-Model settings embeds the speech settings controls alone (stage runtime and model, voice, delivery, image
-generation, video generation, advanced TTS) without the test page diagnostics. Image and video generation
-stay separate sections there, as they are in the Images and Video routes and the backend. A configured
-service that is disabled for the all-stack launch still appears here so it can be started on demand. Single
-actions and start-many batches run one request at a time, and a second request while one runs is refused. A
-batch starts its services sequentially in request order, and one failure is reported per service without
-stopping the rest.
+Loaded preloads and keeps resident, On demand leaves the stage unloaded until a request needs it, and Video
+defaults to Disabled. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
+delivery, image generation, video generation, advanced TTS) without the test page diagnostics. Image and
+video generation stay separate sections there, as they are in the Images and Video routes and the backend. A
+configured service that is disabled for the all-stack launch still appears here so it can be started on
+demand. Single actions and start-many batches run one request at a time, and a second request while one runs
+is refused. A batch starts its services sequentially in request order, and one failure is reported per
+service without stopping the rest.
 
 ## Boundaries
 
@@ -77,7 +77,7 @@ stopping the rest.
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
-- `/test/` stays the owner of speech measurements and per-turn controls. The Speech test tab embeds it,
-  and the Compare voices and models tab embeds `/test/?embed=comparison`. Model choices and stage
-  load/unload live in the Model panel instead. Model settings embeds only the speech settings control panel.
+- `/test/` stays the owner of full stack requests and measurements. The Full stack test tab embeds it, and the
+  Compare voices and models tab embeds `/test/?embed=comparison`. Model choices and stage load/unload live in
+  the Model panel instead. Model settings embeds only the speech settings control panel.
 - The front end is static ES modules with no build or package manager. Root `tsconfig.json` checks it through `checkJs`.

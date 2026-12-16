@@ -15,7 +15,7 @@ weights, configuration, launching and evidence beside its own guide.
 
 - Shows services, catalog models, GPU state, recent runs and logs.
 - Actions: start, stop, load and unload for the services it owns.
-- Speech tab embeds the speech test page.
+- Tests row includes the Full stack test page.
 
 ## Map
 

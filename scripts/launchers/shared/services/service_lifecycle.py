@@ -34,7 +34,7 @@ class ServiceLifecycle:
         self.events: list[dict[str, Any]] = []
         self.active = 0
         self.states = dict.fromkeys(groups, "unloaded")
-        self.modes = dict.fromkeys(groups, "on_demand")
+        self.modes = {stage: "disabled" if stage == "video" else "on_demand" for stage in groups}
 
     def event(self, stage: str, phase: str, started: float, **fields):
         service = self.services[self.groups[stage]]

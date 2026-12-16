@@ -13,7 +13,7 @@ nothing selects them.
 
 Nemotron and the practice TTS model share one server.
 
-- Speech test: the workbench Tests row (Speech test tab). ASR, LLM and TTS are optional. The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
+- Full stack test: the workbench Tests row (Full stack test tab). ASR, TTS, LLM, image and video are optional. Video defaults to Disabled. The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
 - ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare`. [test status](../../tests/notes/STATUS-INDEX.md).
 - Both release executables live directly in `frameworks/audiocpp/{vulkan,rocm}/`. Updater flattens vendor build folders. Older ROCm variants stay under `additions/rocm/`.
 - Brief tests: `python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case breeze2` `--case supertonic` and `--case ming3-audio` cover the remaining families. [Audio model setup](../../config/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
@@ -21,7 +21,7 @@ Nemotron and the practice TTS model share one server.
 - The server links eSpeak NG and MeCab for its own frontends `AUDIOCPP_SPEECH` owns both paths and `AUDIOCPP_ESPEAK_LIBRARY`/`AUDIOCPP_ESPEAK_DATA`/`AUDIOCPP_MECAB_LIBRARY` carry them. Provision the pinned portable DLL/licenses with `python -m scripts.download.frameworks.audiocpp.setup_mecab`. It installs no Python package.
 - Standalone reads native JSON. Shared GPU and CPU speech configs derive in `runs/state/generated/audiocpp/`. [Ownership](../../config/notes/DERIVED-OUTPUTS.md).
 
-## Speech test page
+## Full stack test page
 
 - [Diagnostic page](../../tests/ui/speech.html) and Kobold Lite share [pcm_audio.js](../shared/browser/pcm_audio.js), with independent overrides.
 - Page initialization reads `/proxy/config`. Generation remains disabled if this fails. After Python edits, restart the proxy and refresh defaults.

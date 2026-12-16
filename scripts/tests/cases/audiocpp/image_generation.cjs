@@ -14,11 +14,22 @@ function element() {
 const elements = new Map();
 const document = {getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
   createElement: element, querySelectorAll() { return []; }, documentElement: {dataset: {}}};
-const requests = [];
+const requests = [], records = [], lifecycleListeners = [];
+const modes = {image: 'on_demand', video: 'on_demand'};
+let pageBusy = false;
 const context = vm.createContext({document, console, URL, SpeechTools: undefined,
+  SpeechLifecycle: {
+    snapshot: () => ({stages: {image: {mode: modes.image}, video: {mode: modes.video}}}),
+    onChange: listener => lifecycleListeners.push(listener)
+  },
+  SpeechWorkspace: {
+    busy: () => pageBusy,
+    setBusy: value => { pageBusy = value; },
+    record: (...args) => records.push(args)
+  },
   async fetch(url, options) {
     const payload = JSON.parse(options.body);
-    requests.push({url: String(url), payload});
+    requests.push({url: String(url), payload, signal: options.signal});
     if (payload.backend === 'comfyui-video')
       return {ok: true, status: 200, async json() { return {video: {b64: 'QUJD', filename: 'clip.mp4'}}; },
         async text() { return ''; }};
@@ -64,4 +75,20 @@ for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.
   assert.equal(document.getElementById('video-result-figure').hidden, false);
   assert.match(document.getElementById('video-result-status').textContent, /Generated/);
   assert.equal(document.getElementById('video-generate').disabled, false);
+  assert.ok(records.some(row => row[0] === 'Image request' && row[2] === 'complete'));
+  assert.ok(records.some(row => row[0] === 'Video request' && row[2] === 'complete'));
+  const signal = {aborted: false};
+  await context.SpeechMedia.generateImage({signal});
+  assert.equal(requests.at(-1).signal, signal);
+  modes.image = 'disabled'; lifecycleListeners.forEach(listener => listener());
+  assert.equal(document.getElementById('image-generate').disabled, true);
+  const beforeDisabledImage = requests.length;
+  await document.getElementById('image-generate').onclick();
+  assert.equal(requests.length, beforeDisabledImage);
+  modes.image = 'on_demand'; modes.video = 'disabled'; lifecycleListeners.forEach(listener => listener());
+  assert.equal(document.getElementById('image-generate').disabled, false);
+  assert.equal(document.getElementById('video-generate').disabled, true);
+  const beforeDisabledVideo = requests.length;
+  await document.getElementById('video-generate').onclick();
+  assert.equal(requests.length, beforeDisabledVideo);
 })();

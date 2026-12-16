@@ -35,7 +35,7 @@ for (const id of ['tts-choice', 'conversation-actions', 'conversation-history', 
 for (const id of ['enable-asr', 'enable-llm', 'measurements', 'measurement-rows', 'clear-metrics', 'workspace-title', 'conversation-title', 'llm-runtime']) elements[id] = {children: [], append(...rows) {this.children.push(...rows);}, prepend(...rows) {this.children.unshift(...rows);}, replaceChildren(...rows) {this.children = rows;}};
 Object.assign(elements, {'enable-tts': elements.speak, 'speak': elements.send, 'capture-stop': elements.stop, 'practice-audio': elements.audio, 'box': elements.transcript});
 for (const id of ['load-active-models', 'unload-all']) elements[id] = {};
-for (const id of ['learning-level', 'auto-send', 'assistant-practice-toggle', 'assistant-mode-help', 'interim-transcript', 'save-conversation', 'lifecycle-note', 'lifecycle-log', 'residency-asr', 'residency-llm', 'residency-tts', 'correction-mode', 'practice-prompt']) elements[id] = {value: '', textContent: '', hidden: false, dataset: {}};
+for (const id of ['learning-level', 'auto-send', 'assistant-practice-toggle', 'assistant-mode-help', 'interim-transcript', 'save-conversation', 'lifecycle-note', 'lifecycle-log', 'residency-asr', 'residency-llm', 'residency-tts', 'residency-image', 'residency-video', 'correction-mode', 'practice-prompt', 'run-all-stages', 'run-all-status']) elements[id] = {value: '', textContent: '', hidden: false, disabled: false, dataset: {}, onclick: null};
 for (const id of ['asr-runtime', 'asr-model-display', 'llm-runtime', 'llm-model-display', 'tts-runtime', 'tts-model-display', 'image-runtime', 'image-model-display', 'video-runtime', 'video-model-display']) elements[id] = {value: '', textContent: '', title: '', hidden: false, dataset: {}};
 elements['asr-silence'] = {value: '700', textContent: '', hidden: false, dataset: {}};
 elements['asr-silence-value'] = {value: '', textContent: '700 ms', hidden: false, dataset: {}};
@@ -72,7 +72,9 @@ const context = vm.createContext({
             tts: [{id: 'kokoro', label: 'Kokoro', available: true}, {id: 'compact', label: 'Compact', available: true}], selected: selectedModels, test_tts: 'compact'};
         }
         else if (url === '/workspace/lifecycle') value = {log: 'fixture.jsonl', stages: {
-            asr: {state: 'unloaded'}, llm: {state: 'unloaded'}, tts: {state: 'unloaded'}}, events: []};
+            asr: {state: 'unloaded', mode: 'on_demand'}, llm: {state: 'unloaded', mode: 'on_demand'},
+            tts: {state: 'unloaded', mode: 'on_demand'}, image: {state: 'unloaded', mode: 'on_demand'},
+            video: {state: 'unloaded', mode: 'disabled'}}, events: []};
         else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
             image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}}, languages: {
             asr: {model: 'ASR', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
@@ -104,7 +106,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     vm.runInContext(presentation, context);
     assert.equal(documentElement.dataset.view, practiceOnly ? 'practice' : 'test');
     vm.runInContext(fs.readFileSync(path.join(root, 'practice.js'), 'utf8'), context);
-    assert.equal(context.document.title, practiceOnly ? 'Language practice' : 'Speech workspace');
+    assert.equal(context.document.title, practiceOnly ? 'Language practice' : 'Full stack test');
     if (offStages) {
         assert.equal(elements['enable-asr'].checked, false);
         assert.equal(elements['enable-llm'].checked, false);
@@ -296,5 +298,37 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.ok(cancelledTrack, 'A microphone granted after cancellation must be released');
     assert.equal(requests.filter(([url]) => url === '/asr/live/start').length, beforeCapture);
     context.navigator.mediaDevices.getUserMedia = getMedia;
+    if (!practiceOnly) {
+        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand'},tts:{mode:'on_demand'},llm:{mode:'on_demand'},image:{mode:'on_demand'},video:{mode:'disabled'}}})", context);
+        elements['enable-asr'].checked = true; elements['enable-llm'].checked = true; elements['enable-tts'].checked = true;
+        vm.runInContext('refreshLanguages()', context);
+        elements.language.value = 'fr-fr'; elements.transcript.value = 'Hello from the full stack test';
+        let generated = [];
+        context.SpeechMedia = {
+            async generateImage({signal}) { generated.push(['image', Boolean(signal)]); },
+            async generateVideo() { generated.push(['video']); }
+        };
+        const beforeRun = requests.length;
+        await vm.runInContext('SpeechWorkspace.runAll()', context);
+        const runRequests = requests.slice(beforeRun).map(([url]) => url);
+        assert.ok(runRequests.includes('/v1/audio/speech'));
+        assert.ok(runRequests.includes('/v1/audio/transcriptions'));
+        assert.ok(runRequests.includes('/v1/chat/completions'));
+        assert.deepEqual(generated.map(row => row[0]), ['image']);
+        const runLabels = elements['measurement-rows'].children.map(row => row.children[0].textContent);
+        for (const label of ['TTS request', 'ASR request', 'LLM request', 'Image request'])
+            assert.ok(runLabels.includes(label), label);
+        assert.ok(!runLabels.includes('Video request'));
+        assert.match(elements['run-all-status'].textContent, /Image ok/);
+        generated = [];
+        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'disabled'},tts:{mode:'on_demand'},llm:{mode:'disabled'},image:{mode:'on_demand'},video:{mode:'disabled'}}})", context);
+        const beforeDisabled = requests.length;
+        await vm.runInContext('SpeechWorkspace.runAll()', context);
+        const disabledRequests = requests.slice(beforeDisabled).map(([url]) => url);
+        assert.ok(disabledRequests.includes('/v1/audio/speech'));
+        assert.ok(!disabledRequests.includes('/v1/audio/transcriptions'));
+        assert.ok(!disabledRequests.includes('/v1/chat/completions'));
+        assert.deepEqual(generated.map(row => row[0]), ['image']);
+    }
     console.log('[OK] Tutor settings, transcript review, request cancellation and pending-capture cleanup');
 })().catch(error => { console.error(error); process.exitCode = 1; });

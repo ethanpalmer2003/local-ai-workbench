@@ -57,8 +57,8 @@ function renderStageInfo() {
     }
 }
 let pendingTtsDefault = null;
-$('enable-asr').checked = !llmOnly && !noStages && (practiceView || asrOnly);
-$('enable-llm').checked = !asrOnly && !noStages && (practiceView || llmOnly);
+$('enable-asr').checked = !llmOnly && !noStages;
+$('enable-llm').checked = !asrOnly && !noStages;
 $('enable-tts').checked = !asrOnly && !llmOnly && !noStages;
 $('auto-send').checked = preferences.autoSend ?? true;
 const savedCorrection = preferences.corrections === true ? 'brief' : preferences.corrections === false ? 'none' : preferences.corrections;
@@ -74,8 +74,23 @@ function updateAssistantMode() {
     renderPracticePrompt();
 }
 updateAssistantMode();
-document.title = practiceView ? 'Language practice' : 'Speech workspace';
-$('workspace-title').textContent = practiceView ? 'Language practice' : 'Speech workspace';
+const pageView = document.documentElement?.dataset?.view;
+document.title = practiceView ? 'Language practice'
+    : pageView === 'settings' ? 'Model settings'
+    : pageView === 'comparison' ? 'Compare voices and models' : 'Full stack test';
+$('workspace-title').textContent = practiceView ? 'Language practice' : 'Full stack test';
+let lifecycleStages = null;
+function lifecycleChanged(snapshot) {
+    lifecycleStages = snapshot?.stages || null;
+    if (document.documentElement?.dataset?.hosted !== 'true' || !lifecycleStages) return;
+    for (const [stage, id] of [['asr', 'enable-asr'], ['llm', 'enable-llm'], ['tts', 'enable-tts']]) {
+        const info = lifecycleStages[stage];
+        if (!info || !$(id)) continue;
+        $(id).checked = (info.mode || 'on_demand') !== 'disabled';
+    }
+    if (capabilities) refreshLanguages();
+    if (typeof refreshCaptureButton === 'function') refreshCaptureButton();
+}
 let measurementHistory = [];
 const seconds = milliseconds => `${(milliseconds / 1000).toFixed(3)} s`;
 function compactMeasurements() {
@@ -144,6 +159,8 @@ function modelFor(stage) {
     if (role === 'llm') return llmModel || 'Not recorded';
     if (role === 'tts') return modelCatalog?.selected.tts || capabilities?.tts.model || 'Not recorded';
     if (role === 'asr') return modelCatalog?.asr.find(row => row.id === modelCatalog.selected.asr)?.model_id || capabilities?.asr.model || 'Not recorded';
+    if (role === 'image') return stageInfo.image?.model || 'Not recorded';
+    if (role === 'video') return stageInfo.video?.model || 'Not recorded';
     return ['llm', 'tts'].filter(key => $(key === 'llm' ? 'enable-llm' : 'enable-tts').checked).map(modelFor).join(' → ') || 'No model';
 }
 function cleanAssistantText(text) {
@@ -444,6 +461,7 @@ function status(text) {
 function setBusy(value) {
     busy = value; $('enable-tts').disabled = value;
     for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'upload', 'upload-turns', 'assistant-practice-toggle']) $(id).disabled = value;
+    if ($('run-all-stages')) $('run-all-stages').disabled = value;
     $('load-active-models').disabled = value || !globalThis.SpeechLifecycle?.available();
     $('unload-all').disabled = value || !globalThis.SpeechLifecycle?.available();
     $('learning-level').disabled = value || !$('assistant-practice-toggle').checked;
@@ -453,6 +471,7 @@ function setBusy(value) {
         refreshLanguages();
     }
     refreshCaptureButton();
+    globalThis.SpeechMedia?.sync?.();
 }
 function cancelTurn() {
     turnController?.abort(); speechClient.stop();
@@ -608,8 +627,81 @@ async function sendMessage() {
     } catch (error) { turnController?.abort(); speechClient.stop(); status(error.name === 'AbortError' ? 'Response canceled.' : error.message); }
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
 }
+function enabledFullStackStages() {
+    const order = ['tts', 'asr', 'llm', 'image'];
+    const toggles = {asr: 'enable-asr', tts: 'enable-tts', llm: 'enable-llm'};
+    return order.filter(stage => {
+        if (lifecycleStages) {
+            const info = lifecycleStages[stage];
+            if (!info || (info.mode || 'on_demand') === 'disabled') return false;
+        } else if (stage === 'image') {
+            return false;
+        }
+        if (toggles[stage] && !$(toggles[stage]).checked) return false;
+        return stage !== 'image' || typeof globalThis.SpeechMedia?.generateImage === 'function';
+    });
+}
+async function runAllStages() {
+    if (busy) { status('Wait for the current request to finish.'); return; }
+    const stages = enabledFullStackStages();
+    const report = text => { if ($('run-all-status')) $('run-all-status').textContent = text; };
+    if (!stages.length) { report('No enabled stages.'); status('No enabled stages.'); return; }
+    const text = $('box').value.trim() || 'Hello from the full stack test.';
+    let profile;
+    try { profile = selectedLanguage(); } catch (error) { status(error.message); return; }
+    setBusy(true);
+    const controller = new AbortController();
+    turnController = controller;
+    const results = [];
+    let audioBlob;
+    report(`Running ${stages.map(stage => stage.toUpperCase()).join(', ')}...`);
+    try {
+        const titles = {asr: 'ASR', tts: 'TTS', llm: 'LLM', image: 'Image', video: 'Video'};
+        for (const stage of stages) {
+            if (controller.signal.aborted) break;
+            const title = titles[stage] || stage.toUpperCase();
+            status(`Running ${title} request...`);
+            const label = `${title} request`;
+            const model = modelFor(label);
+            const now = () => globalThis.performance?.now?.() ?? Date.now();
+            const started = now();
+            let result = 'complete';
+            try {
+                if (stage === 'tts') {
+                    audioBlob = await speechClient.synthesize(text, profile, controller.signal);
+                    if (!audioBlob || audioBlob.size === 0) throw new Error('TTS returned no audio');
+                } else if (stage === 'asr') {
+                    await speechClient.transcribe(audioBlob || wav(new Float32Array(8000), 16000), profile.asr_language || 'auto', controller.signal);
+                } else if (stage === 'llm') {
+                    const reply = await speechClient.chat({messages: [{role: 'user', content: text}], max_tokens: 96,
+                        temperature: 0.5, stream: true, reasoning_effort: 'none', chat_template_kwargs: {enable_thinking: false}}, controller.signal);
+                    if (!reply || !reply.trim()) throw new Error('LLM returned no text');
+                } else if (stage === 'image') {
+                    await globalThis.SpeechMedia.generateImage({signal: controller.signal});
+                }
+                results.push(`${title} ok`);
+            } catch (error) {
+                const canceled = error?.name === 'AbortError' || controller.signal.aborted;
+                result = canceled ? 'canceled' : `failed · ${error?.message || String(error)}`;
+                results.push(`${title} ${canceled ? 'canceled' : 'failed'}`);
+                record(label, now() - started, result, model);
+                if (canceled) break;
+                continue;
+            }
+            record(label, now() - started, result, model);
+        }
+        status(controller.signal.aborted ? 'Run all canceled.' : 'Full stack run finished.');
+        report(results.join(' · '));
+    } finally {
+        if (turnController === controller) turnController = null;
+        setBusy(false);
+        globalThis.SpeechLifecycle?.refresh?.().catch(() => {});
+    }
+}
 // The diagnostic form and keyboard use this controller; fixtures can invoke the same action directly.
-globalThis.SpeechWorkspace = {run: sendMessage, record, cancel: cancelTurn, busy: () => busy, modelFor};
+globalThis.SpeechWorkspace = {run: sendMessage, record, cancel: cancelTurn, busy: () => busy, modelFor,
+    lifecycle: lifecycleChanged, setBusy: value => setBusy(Boolean(value)), runAll: runAllStages};
+if ($('run-all-stages')) $('run-all-stages').onclick = () => runAllStages();
 if (!globalThis.SpeechDiagnostics) $('speak').onclick = sendMessage;
 $('clear').onclick = async () => {
     cancelTurn(); await stopListening(); messages = [];

@@ -245,6 +245,17 @@ class PracticeTests(unittest.TestCase):
             self.assertEqual(manager.states["llm"], "loaded")
             manager.close()
 
+    def test_video_stage_defaults_to_disabled(self):
+        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+
+        manager = ServiceLifecycle({"video": Service(Mock())}, {"video": "video"})
+        try:
+            self.assertEqual(manager.modes["video"], "disabled")
+            with self.assertRaisesRegex(RuntimeError, "VIDEO is disabled"):
+                manager.ensure("video")
+        finally:
+            manager.close()
+
     def test_http_entry_runs_lifecycle_before_forwarding_a_cold_request(self):
         from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
@@ -453,6 +464,15 @@ class PracticeTests(unittest.TestCase):
         self.assertGreater(html.index('id="comparison"'), html.index("</aside>"))
         self.assertIn("video-choice", ids)
         self.assertIn("video-prompt", ids)
+        self.assertIn("media-test", ids)
+        self.assertIn("run-all-stages", ids)
+        self.assertIn("run-all-status", ids)
+        self.assertGreater(html.index('id="image-choice"'), html.index("</aside>"))
+        self.assertGreater(html.index('id="video-choice"'), html.index("</aside>"))
+        self.assertGreater(html.index('id="run-all-stages"'), html.index("</aside>"))
+        self.assertIn("html[data-view=settings] #media-test", html)
+        self.assertIn("html[data-view=settings] #image-choice { order:4; }", html)
+        self.assertIn("html[data-view=settings] #video-choice { order:5; }", html)
         image_backend = html.split('id="image-backend"', 1)[1].split("</select>", 1)[0]
         self.assertNotIn("comfyui-video", image_backend)
 

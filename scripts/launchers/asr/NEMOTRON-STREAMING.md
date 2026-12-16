@@ -13,7 +13,7 @@ by assumption. No streaming option silently falls back to offline decoding.
 | `parakeetcpp-nemotron-streaming` | `PARAKEETCPP_STREAM_ASR`, port 8900 | CPU C API behind owned chunked PCM/SSE server. Separate TTS |
 
 Start Speech practice from the workbench Services tab, select the engine on the
-Speech test tab (`nemo-speechcpp` or `parakeetcpp-nemotron-streaming`), then press **Start listening**.
+Full stack test tab (`nemo-speechcpp` or `parakeetcpp-nemotron-streaming`), then press **Start listening**.
 
 NeMo uses an owned Node helper with built-in WebSocket support. No npm packages.
 The helper starts with microphone setup, before turn timing. Native endpointing
