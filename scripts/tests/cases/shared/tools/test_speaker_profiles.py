@@ -56,6 +56,10 @@ class SpeakerProfileTests(unittest.TestCase):
         self.assertEqual(rows[1]["loras"], [])
         self.assertEqual(rows[2], {"id": "gamma", "label": "gamma", "voice": "gamma", "description": "", "loras": []})
 
+    def test_the_overlay_default_voice_is_exposed_for_default_visuals(self):
+        with patch.object(local_overlay, "default_voice", return_value="alpha"):
+            self.assertEqual(speaker_profiles.default_voice(), "alpha")
+
     def test_every_clone_voice_appears_without_a_speaker_file(self):
         with (
             patch.object(local_overlay, "voice_ids", return_value=("alpha", "beta")),

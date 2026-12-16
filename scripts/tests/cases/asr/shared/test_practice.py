@@ -132,11 +132,13 @@ class PracticeTests(unittest.TestCase):
         handler = type("Handler", (), {"path": "/asr/status", "headers": {}})()
         with (
             patch.object(speaker_profiles, "profiles", return_value=rows),
+            patch.object(speaker_profiles, "default_voice", return_value="alpha"),
             patch.object(http_api, "send_bytes") as send,
         ):
             self.assertTrue(http_api.static_get(handler, "/asr/status", profile_cfg.AsrStartupEngine.AUDIOCPP, "test"))
         payload = json.loads(send.call_args.args[2])
         self.assertEqual(payload["speakers"], rows)
+        self.assertEqual(payload["default_voice"], "alpha")
 
     def test_installed_speaker_loras_reach_sdcpp_and_comfyui_image_requests(self):
         from scripts.config import speaker_profiles

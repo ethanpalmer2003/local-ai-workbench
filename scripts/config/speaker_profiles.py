@@ -15,6 +15,11 @@ def installed_loras() -> list[str]:
     return sorted(path.name for path in folder.iterdir() if path.is_file())
 
 
+def default_voice() -> str:
+    """The overlay's default clone voice, whose speaker visuals apply to Default."""
+    return local_overlay.default_voice()
+
+
 def lora_rows(raw: object) -> list[dict[str, object]]:
     """Validated installed LoRA rows from a request or overlay value."""
     entries = raw if isinstance(raw, list) else [raw] if isinstance(raw, dict) else []
