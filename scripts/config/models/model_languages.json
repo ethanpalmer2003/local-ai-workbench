@@ -786,7 +786,7 @@
     {
       "distribution": "supertonic-3",
       "name": "Supertonic 3",
-      "practice_default_language": "en",
+      "practice_default_language": "fr",
       "tasks": [
         "tts"
       ],

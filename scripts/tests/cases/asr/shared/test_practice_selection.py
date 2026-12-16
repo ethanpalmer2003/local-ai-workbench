@@ -122,6 +122,7 @@ class PracticeSelectionTests(unittest.TestCase):
         self.assertIn("35+", result["multilingual"]["llm"]["notes"])
         self.assertIn("140+", result["multilingual"]["llm"]["notes"])
         self.assertNotIn("audio", str(result["multilingual"]["llm"]).lower())
+        self.assertEqual(result["tts"]["default_language"], "fr")
         self.assertEqual(
             {row["code"] for row in result["common"]},
             {"en", "es", "fr", "ja", "de", "ar", "el", "it", "ko", "nl", "pl", "pt", "vi"},

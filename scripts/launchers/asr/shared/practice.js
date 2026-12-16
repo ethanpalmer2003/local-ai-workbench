@@ -989,7 +989,7 @@ $('asr-framework').onchange = () => {
 $('asr-model').onchange = () => { fillAsrRuntimes(); showPendingModels(); savePreferences(); };
 for (const id of ['llm-model', 'tts-model']) $(id).onchange = () => { showPendingModels(); savePreferences(); };
 $('tts-model').onchange = () => {
-    pendingTtsDefault = modelCatalog?.tts.find(row => row.id === $('tts-model').value)?.default_language || 'en';
+    pendingTtsDefault = modelCatalog?.tts.find(row => row.id === $('tts-model').value)?.default_language || 'fr';
     showPendingModels(); savePreferences();
     if (document.documentElement.dataset.gateway === 'practice') { refreshTtsVoices(); refreshLanguages(); }
     else globalThis.loadModelDefaults?.();

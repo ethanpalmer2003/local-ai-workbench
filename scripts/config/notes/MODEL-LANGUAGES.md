@@ -8,7 +8,7 @@ Owner: [model_languages.json](../models/model_languages.json). It covers registe
 checkpoints, grouping shared conversions. Counts describe listed support, not
 tested pronunciation/accuracy. VAD, projectors and voice files are not additional
 linguistic models. `auto` is never counted as a language. The practice UI defaults
-to English. Optional `practice_default_language` values override this without
+to French. Optional `practice_default_language` values override this without
 changing reported coverage.
 
 Query, inspection and native discovery commands: [language inventory](MODEL-LANGUAGES-INVENTORY.md).
