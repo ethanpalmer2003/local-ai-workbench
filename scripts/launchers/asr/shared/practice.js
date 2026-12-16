@@ -818,7 +818,7 @@ async function stagesChanged(id) {
     } else if (!$(id).checked) {
         const stage = {'enable-asr': 'asr', 'enable-llm': 'llm', 'enable-tts': 'tts'}[id];
         try {
-            await globalThis.SpeechLifecycle?.action(stage, 'unload');
+            await globalThis.SpeechLifecycle?.setMode(stage, 'unloaded');
             status(`${stage.toUpperCase()} unloaded.`);
         }
         catch (error) { $(id).checked = true; refreshLanguages(); status(error.message); }
@@ -841,7 +841,7 @@ $('load-enabled-models').onclick = async () => {
     setBusy(true);
     try {
         await stopListening();
-        for (const stage of stages) await globalThis.SpeechLifecycle.action(stage, 'load', 'preload');
+        for (const stage of stages) await globalThis.SpeechLifecycle.setMode(stage, 'loaded', 'preload');
         status('Enabled models loaded.');
     } catch (error) { status(error.message); }
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
@@ -851,7 +851,7 @@ $('unload-all').onclick = async () => {
     setBusy(true);
     try {
         await stopListening();
-        await globalThis.SpeechLifecycle?.action('all', 'unload');
+        await globalThis.SpeechLifecycle?.setMode('all', 'unloaded');
         for (const id of ['enable-asr', 'enable-llm', 'enable-tts']) $(id).checked = false;
         refreshLanguages(); status('All models unloaded.');
     } catch (error) { status(error.message); }

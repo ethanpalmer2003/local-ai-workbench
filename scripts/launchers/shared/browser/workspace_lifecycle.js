@@ -19,7 +19,7 @@
         if (!control) return;
         control.onclick = async () => {
             control.disabled = true;
-            try { await action(stage, loaded(states.get(stage)) ? 'unload' : 'load', 'preload'); }
+            try { await setMode(stage, loaded(states.get(stage)) ? 'unloaded' : 'loaded', 'preload'); }
             catch (error) { $('status').textContent = error.message; }
             finally { control.disabled = false; }
         };
@@ -31,7 +31,7 @@
         states.set(stage, state);
         control.hidden = false;
         control.disabled = busy || state === 'loading';
-        control.textContent = state === 'loading' ? 'Loading' : loaded(state) ? 'Unload' : 'Load';
+        control.textContent = state === 'loading' ? 'Loading' : loaded(state) ? 'Unloaded' : 'Loaded';
     }
     function loading(stage, context = 'request', queued = false) {
         if (!managed) return;
@@ -137,22 +137,22 @@
             }
         }
     }
-    async function action(stage, operation, context = 'request') {
+    async function setMode(stage, mode, context = 'request') {
         if (!available) throw new Error('Service lifecycle is not ready.');
-        if (operation === 'load') loading(stage, context);
+        if (mode === 'loaded') loading(stage, context);
         else {
             statusRevision++;
             if (stage === 'all') loadingContexts.clear();
             else loadingContexts.delete(stage);
         }
-        $('status').textContent = operation === 'load'
+        $('status').textContent = mode === 'loaded'
             ? `${context === 'preload' ? 'Preloading' : 'Loading'} ${stage.toUpperCase()}${context === 'preload' ? '' : ' for request'}...`
-            : `Unloading ${stage.toUpperCase()}...`;
+            : `${stage.toUpperCase()} ${mode.replaceAll('_', ' ')}.`;
         try {
-            await SpeechTools.checked(await fetch('/workspace/lifecycle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({stage, action: operation})}));
+            await SpeechTools.checked(await fetch('/workspace/lifecycle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({stage, mode})}));
             await refresh();
         } catch (error) {
-            if (operation === 'load') loadingContexts.delete(stage);
+            if (mode === 'loaded') loadingContexts.delete(stage);
             await refresh(); throw error;
         }
     }
@@ -163,7 +163,7 @@
         else loadingContexts.delete(stage);
         refresh().catch(() => {});
     }
-    globalThis.SpeechLifecycle = {refresh, action, loading, release, available: () => available,
+    globalThis.SpeechLifecycle = {refresh, setMode, loading, release, available: () => available,
         snapshot: () => last,
         onChange(listener) {
             listeners.add(listener);

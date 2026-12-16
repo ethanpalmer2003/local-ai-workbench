@@ -151,11 +151,11 @@ def practice_catalog() -> dict[str, Any]:
     return _practice_runtime.controls.catalog() if _practice_runtime is not None else {}
 
 
-def practice_stage(action: str, stage: str) -> dict[str, Any]:
-    """Load or unload one speech stage in the hosted workspace, then answer its lifecycle snapshot."""
+def practice_stage(mode: str, stage: str) -> dict[str, Any]:
+    """Set one speech stage mode in the hosted workspace, then answer its lifecycle snapshot."""
     if _practice_runtime is None:
         raise RuntimeError("speech workspace is still starting")
-    return speech_stages.change(_practice_runtime, {"stage": stage, "action": action}, _practice_sessions)
+    return speech_stages.change(_practice_runtime, {"stage": stage, "mode": mode}, _practice_sessions)
 
 
 def practice_combination(name: str) -> dict[str, Any]:

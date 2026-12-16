@@ -211,21 +211,21 @@ class PracticeTests(unittest.TestCase):
         )
         sessions = Mock()
         with patch.object(owner, "stop_owned"):
-            speech_stages.change(runtime, {"stage": "llm", "action": "unloaded"}, sessions)
+            speech_stages.change(runtime, {"stage": "llm", "mode": "unloaded"}, sessions)
             self.assertEqual(manager.modes["llm"], "unloaded")
             with self.assertRaisesRegex(RuntimeError, "LLM is unloaded"):
                 manager.ensure("llm")
-            speech_stages.change(runtime, {"stage": "llm", "action": "loaded"}, sessions)
+            speech_stages.change(runtime, {"stage": "llm", "mode": "loaded"}, sessions)
             self.assertEqual(manager.modes["llm"], "loaded")
             self.assertEqual(manager.states["llm"], "loaded")
-            speech_stages.change(runtime, {"stage": "llm", "action": "on_demand_load"}, sessions)
+            speech_stages.change(runtime, {"stage": "llm", "mode": "on_demand_load"}, sessions)
             self.assertEqual(manager.modes["llm"], "on_demand_load")
             self.assertEqual(manager.states["llm"], "unloaded")
             with manager.use("llm"):
                 pass
             self.assertEqual(manager.modes["llm"], "on_demand_load")
             self.assertEqual(manager.states["llm"], "loaded")
-            speech_stages.change(runtime, {"stage": "llm", "action": "on_demand_load_unload"}, sessions)
+            speech_stages.change(runtime, {"stage": "llm", "mode": "on_demand_load_unload"}, sessions)
             self.assertEqual(manager.modes["llm"], "on_demand_load_unload")
             self.assertEqual(manager.states["llm"], "unloaded")
             with manager.use("llm"):
@@ -374,7 +374,7 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.lifecycle_http import _change
 
         runtime, sessions = Mock(), Mock()
-        _change("/workspace/lifecycle", {"stage": "tts", "action": "unload"}, runtime, sessions)
+        _change("/workspace/lifecycle", {"stage": "tts", "mode": "unloaded"}, runtime, sessions)
         sessions.reset.assert_not_called()
         runtime.lifecycle.release.assert_called_once_with("tts")
 
@@ -419,7 +419,7 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.lifecycle_http import _change
 
         runtime, sessions = Mock(), Mock()
-        _change("/workspace/lifecycle", {"stage": "video", "action": "load"}, runtime, sessions)
+        _change("/workspace/lifecycle", {"stage": "video", "mode": "loaded"}, runtime, sessions)
         runtime.load.assert_called_once_with("video")
 
     def test_practice_and_tests_have_one_html_without_duplicate_controls(self):

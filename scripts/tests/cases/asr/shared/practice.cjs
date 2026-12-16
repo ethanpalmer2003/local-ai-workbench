@@ -168,12 +168,12 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     }
     vm.runInContext(fs.readFileSync(path.join(shared, 'workspace_lifecycle.js'), 'utf8'), context);
     await tick(); await tick();
-    assert.equal(elements['load-tts'].hidden, false, 'each stage offers its own load control');
-    assert.equal(elements['load-tts'].textContent, 'Load');
+    assert.equal(elements['load-tts'].hidden, false, 'each stage offers its own mode control');
+    assert.equal(elements['load-tts'].textContent, 'Loaded');
     await elements['load-tts'].onclick();
     assert.ok(requests.some(([url, options]) => url === '/workspace/lifecycle' && options.method === 'POST' &&
-        JSON.parse(options.body).stage === 'tts' && JSON.parse(options.body).action === 'load'),
-        'the stage control loads that stage');
+        JSON.parse(options.body).stage === 'tts' && JSON.parse(options.body).mode === 'loaded'),
+        'the stage control sets the loaded mode');
     if (cached) {
         await tick(); await tick();
         assert.equal(elements.language.value, 'ja');

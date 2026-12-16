@@ -79,24 +79,25 @@ def _set_mode(runtime, stage, mode):
         modes[stage] = mode
 
 
+MODES = ("loaded", "on_demand_load", "on_demand_load_unload", "unloaded")
+
+
 def change(runtime, body, sessions):
-    """Apply one stage mode or load/unload action, then answer the lifecycle snapshot."""
-    stage, action = body.get("stage"), body.get("action")
-    modes = ("loaded", "on_demand_load", "on_demand_load_unload", "unloaded")
-    if stage not in (*STAGES, "all") or action not in (*modes, "load", "unload"):
+    """Apply one stage mode, then answer the lifecycle snapshot."""
+    stage, mode = body.get("stage"), body.get("mode")
+    if stage not in (*STAGES, "all") or mode not in MODES:
         raise ValueError(
             "Choose an ASR, TTS, LLM, image or video stage and loaded, on_demand_load, "
             "on_demand_load_unload or unloaded mode"
         )
     stages = STAGES if stage == "all" else (stage,)
     stages = _available(runtime, stages)
-    mode = {"load": "loaded", "unload": "unloaded", **{item: item for item in modes}}[action]
-    releasing = mode in ("on_demand_load", "on_demand_load_unload", "unloaded")
+    releasing = mode != "loaded"
     if releasing and stage in ("asr", "all"):
         sessions.reset(runtime.controls.engine)
     for selected in stages:
         _set_mode(runtime, selected, mode)
-        if action in ("load", "loaded"):
+        if mode == "loaded":
             runtime.load(selected)
         else:
             states = getattr(getattr(runtime, "lifecycle", None), "states", None)

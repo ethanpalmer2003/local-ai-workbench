@@ -38,7 +38,7 @@ per-service controls.
 | `/api/ui` | stage labels and models, combinations, launch commands, gateway links and UI routes |
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
-| `POST /api/speech-stage` | set one speech stage mode or load/unload it: `{"stage": "tts", "action": "loaded"}` (token-gated) |
+| `POST /api/speech-stage` | set one speech stage mode: `{"stage": "tts", "mode": "loaded"}` (token-gated) |
 | `POST /api/speech-combination` | apply one stage-only combination preset: `{"combination": "llm_tts"}` (token-gated) |
 | `POST /api/token/clear` | clear the browser workbench token cookie |
 

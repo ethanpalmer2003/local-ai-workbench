@@ -658,14 +658,14 @@ class WorkbenchServerTests(unittest.TestCase):
             ):
                 refused_models = requests.get(base + "/api/speech-models", timeout=2)
                 refused_stage = requests.post(
-                    base + "/api/speech-stage", json={"stage": "tts", "action": "load"}, timeout=2
+                    base + "/api/speech-stage", json={"stage": "tts", "mode": "loaded"}, timeout=2
                 )
                 refused_combination = requests.post(
                     base + "/api/speech-combination", json={"combination": "llm_tts"}, timeout=2
                 )
                 allowed_stage = requests.post(
                     base + "/api/speech-stage",
-                    json={"stage": "tts", "action": "load"},
+                    json={"stage": "tts", "mode": "loaded"},
                     headers={"Cookie": "wb_token=test-token"},
                     timeout=2,
                 )
@@ -682,7 +682,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_models.status_code, 401)
         self.assertEqual(refused_stage.status_code, 401)
         self.assertEqual(refused_combination.status_code, 401)
-        stage.assert_called_once_with("load", "tts")
+        stage.assert_called_once_with("loaded", "tts")
         combination.assert_called_once_with("llm_tts")
         self.assertEqual(allowed_stage.status_code, 200)
         self.assertEqual(allowed_combination.status_code, 200)
