@@ -33,7 +33,8 @@ def transform(payload: dict[str, object]) -> dict[str, object]:
     prompt = payload.get("prompt")
     if prompt is not None and not isinstance(prompt, str):
         raise ValueError("prompt must be a string")
-    payload["prompt"] = speech_cfg.SDCPP_PROXY_PROMPT.build(prompt)
+    loras = payload.pop("loras", None)
+    payload["prompt"] = speech_cfg.SDCPP_PROXY_PROMPT.build(prompt, loras)
     print(f"[sdcpp-proxy] wrapped prompt: {payload['prompt'][:100]}...")
 
     for key, value in speech_cfg.SDCPP_REQUEST_DEFAULTS.items():

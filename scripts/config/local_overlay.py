@@ -32,6 +32,21 @@ def voice_sources_path() -> Path:
     return overlay_dir() / "voice_sources.yaml"
 
 
+def speakers_path() -> Path:
+    """Private speaker profiles linking clone voices, visual descriptions and image LoRAs."""
+    return overlay_dir() / "speakers.yaml"
+
+
+def speakers() -> dict[str, object]:
+    """Speaker entries from the overlay manifest. Malformed or absent entries are empty."""
+    path = speakers_path()
+    if not path.is_file():
+        return {}
+    payload = _manifest(path)
+    entries = payload.get("speakers")
+    return entries if isinstance(entries, dict) else {}
+
+
 def model_overlay_path() -> Path:
     """Extra model catalog entries: chat LoRAs and other personal weights."""
     return overlay_dir() / "models.overlay.yaml"

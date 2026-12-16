@@ -92,7 +92,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
-from scripts.config import local_overlay
+from scripts.config import local_overlay, speaker_profiles
 from scripts.config import project_config as project_cfg
 from scripts.config.launcher_base import LLAMACPP_BUILDS, SDCPP_MODELS, GenericStartupServiceSettings, ServiceMode
 from scripts.config.launcher_profiles import (
@@ -555,9 +555,17 @@ class SdcppProxyRequestPromptSettings:
 
     lora_selections: str = local_overlay.setting("image.loras", "")
 
-    def build(self, inner_prompt: str | None = None) -> str:
+    @staticmethod
+    def _lora_tags(loras: object) -> str:
+        return ", ".join(
+            f"<lora:{Path(str(row['file'])).stem}:{float(row['weight']):g}>"
+            for row in speaker_profiles.lora_rows(loras)
+        )
+
+    def build(self, inner_prompt: str | None = None, loras: object = None) -> str:
         inner = inner_prompt or self.default_inner_prompt
-        return ", ".join(part for part in (self.lora_selections, self.prefix, inner, self.suffix) if part)
+        tags = self._lora_tags(loras)
+        return ", ".join(part for part in (tags, self.lora_selections, self.prefix, inner, self.suffix) if part)
 
 
 SDCPP_PROXY_PROMPT = SdcppProxyRequestPromptSettings()

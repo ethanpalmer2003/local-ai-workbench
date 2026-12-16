@@ -124,6 +124,43 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(graph["10"]["inputs"]["steps"], 12)
         self.assertEqual(graph["9"]["inputs"]["width"], 512)
 
+    def test_workspace_status_exposes_private_speaker_profiles(self):
+        from scripts.config import speaker_profiles
+        from scripts.launchers.asr.shared import http_api
+
+        rows = [{"id": "alpha", "label": "Alpha", "voice": "alpha", "description": "Visible", "loras": []}]
+        handler = type("Handler", (), {"path": "/asr/status", "headers": {}})()
+        with (
+            patch.object(speaker_profiles, "profiles", return_value=rows),
+            patch.object(http_api, "send_bytes") as send,
+        ):
+            self.assertTrue(http_api.static_get(handler, "/asr/status", profile_cfg.AsrStartupEngine.AUDIOCPP, "test"))
+        payload = json.loads(send.call_args.args[2])
+        self.assertEqual(payload["speakers"], rows)
+
+    def test_installed_speaker_loras_reach_sdcpp_and_comfyui_image_requests(self):
+        from scripts.config import speaker_profiles
+        from scripts.launchers.asr.shared import comfyui_generation
+        from scripts.launchers.sdcpp import proxy
+
+        loras = [{"file": "style.safetensors", "weight": 0.6}, {"file": "unknown.safetensors", "weight": 1}]
+        with patch.object(speaker_profiles, "installed_loras", return_value=["style.safetensors"]):
+            graph = comfyui_generation.image_graph({"prompt": "a cube", "loras": loras})
+            forwarded = proxy.transform({"prompt": "a cube", "loras": loras})
+            built = speech_cfg.SDCPP_PROXY_PROMPT.build("a cube", loras)
+        self.assertEqual(graph["100"]["class_type"], "LoraLoader")
+        self.assertEqual(graph["100"]["inputs"]["lora_name"], "style.safetensors")
+        self.assertEqual(graph["100"]["inputs"]["strength_model"], 0.6)
+        self.assertEqual(graph["100"]["inputs"]["model"], ["1", 0])
+        self.assertEqual(graph["6"]["inputs"]["clip"], ["100", 0])
+        self.assertEqual(graph["10"]["inputs"]["model"], ["100", 0])
+        self.assertNotIn("101", graph)
+        self.assertNotIn("loras", forwarded)
+        self.assertTrue(forwarded["prompt"].startswith("<lora:style:0.6>, "))
+        self.assertIn("a cube", forwarded["prompt"])
+        self.assertNotIn("unknown", built)
+        self.assertTrue(built.startswith("<lora:style:0.6>, "))
+
     def test_a_dead_comfyui_fails_the_poll_loudly(self):
         from scripts.launchers.asr.shared import comfyui_generation
 
@@ -498,7 +535,7 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('class="language-pickers"', header)
         for name in ("assistant-practice-toggle", "language", "learning-level", "correction-mode"):
             self.assertIn(f'id="{name}"', header)
-        for name in ("enable-tts", "enable-llm", "enable-image"):
+        for name in ("enable-tts", "enable-llm", "enable-image", "speaker-picker", "speaker"):
             self.assertIn(f'id="{name}"', header)
         self.assertNotIn('id="enable-asr"', header)
         self.assertIn('id="enable-asr" aria-pressed="true" hidden', html)

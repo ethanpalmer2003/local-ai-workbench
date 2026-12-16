@@ -14,6 +14,7 @@ from typing import Any
 import requests
 
 from scripts.config import project_config as project_cfg
+from scripts.config import speaker_profiles
 from scripts.config.comfyui import video_overlay
 from scripts.config.comfyui.workflow_overrides import LTXWorkflowOverrides, patch_image, workflow
 from scripts.shared.image_formats import webp_bytes
@@ -40,15 +41,13 @@ def _video_graph(request: dict[str, Any]) -> dict[str, Any]:
 
 def image_graph(request: dict[str, Any]) -> dict[str, Any]:
     """The Nova3D SDXL graph: GGUF unet with separately loaded clip and VAE safetensors."""
-    return {
+    graph: dict[str, Any] = {
         "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": NOVA_UNET}},
         "2": {
             "class_type": "DualCLIPLoaderGGUF",
             "inputs": {"clip_name1": SDXL_CLIP_L, "clip_name2": SDXL_CLIP_G, "type": "sdxl"},
         },
         "3": {"class_type": "VAELoader", "inputs": {"vae_name": SDXL_VAE}},
-        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": request.get("prompt") or "", "clip": ["2", 0]}},
-        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": request.get("negative") or "", "clip": ["2", 0]}},
         "9": {
             "class_type": "EmptyLatentImage",
             "inputs": {
@@ -57,24 +56,42 @@ def image_graph(request: dict[str, Any]) -> dict[str, Any]:
                 "batch_size": 1,
             },
         },
-        "10": {
-            "class_type": "KSampler",
-            "inputs": {
-                "model": ["1", 0],
-                "positive": ["6", 0],
-                "negative": ["7", 0],
-                "latent_image": ["9", 0],
-                "seed": int(request.get("seed") or 42),
-                "steps": int(request.get("steps") or 20),
-                "cfg": float(request.get("cfg_scale") or request.get("cfg") or 7.0),
-                "sampler_name": request.get("sampler_name") or "euler",
-                "scheduler": "normal",
-                "denoise": 1.0,
-            },
-        },
         "11": {"class_type": "VAEDecode", "inputs": {"samples": ["10", 0], "vae": ["3", 0]}},
         "12": {"class_type": "SaveImage", "inputs": {"images": ["11", 0], "filename_prefix": "nova3d"}},
     }
+    model_ref = ["1", 0]
+    clip_ref = ["2", 0]
+    for index, row in enumerate(speaker_profiles.lora_rows(request.get("loras")), start=100):
+        node_id = str(index)
+        graph[node_id] = {
+            "class_type": "LoraLoader",
+            "inputs": {
+                "lora_name": row["file"],
+                "strength_model": float(row["weight"]),
+                "strength_clip": float(row["weight"]),
+                "model": model_ref,
+                "clip": clip_ref,
+            },
+        }
+        model_ref, clip_ref = [node_id, 0], [node_id, 0]
+    graph["6"] = {"class_type": "CLIPTextEncode", "inputs": {"text": request.get("prompt") or "", "clip": clip_ref}}
+    graph["7"] = {"class_type": "CLIPTextEncode", "inputs": {"text": request.get("negative") or "", "clip": clip_ref}}
+    graph["10"] = {
+        "class_type": "KSampler",
+        "inputs": {
+            "model": model_ref,
+            "positive": ["6", 0],
+            "negative": ["7", 0],
+            "latent_image": ["9", 0],
+            "seed": int(request.get("seed") or 42),
+            "steps": int(request.get("steps") or 20),
+            "cfg": float(request.get("cfg_scale") or request.get("cfg") or 7.0),
+            "sampler_name": request.get("sampler_name") or "euler",
+            "scheduler": "normal",
+            "denoise": 1.0,
+        },
+    }
+    return graph
 
 
 def submit(base: str, graph: dict[str, Any]) -> str:

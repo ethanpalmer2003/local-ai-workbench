@@ -2,8 +2,6 @@
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(globalThis.location?.search || '');
 const practiceView = document.documentElement?.dataset.view === 'practice';
-// Workbench-served pages leave model choices and load/unload to the workbench Model panel.
-const lifecycleManaged = document.documentElement?.dataset.hosted === 'true' || document.documentElement?.dataset.embedded === 'true';
 const testMode = query.get('mode');
 const asrOnly = !practiceView && testMode === 'asr';
 const llmOnly = !practiceView && testMode === 'llm';
@@ -19,16 +17,17 @@ function readPreferences() {
     } catch (_) { return {}; }
 }
 let preferences = readPreferences();
+let selectedSpeaker = typeof preferences.speaker === 'string' ? preferences.speaker : '';
 function savePreferences() {
     preferences = {...preferences, language: $('language').value || preferences.language,
         assistantMode: $('assistant-practice-toggle').checked ? 'practice' : 'default',
-        speechStart: $('speech-start').value,
+        speechStart: $('speech-start').value, speaker: selectedSpeaker,
         level: $('learning-level').value, corrections: $('correction-mode').value,
         autoSend: $('auto-send').checked,
         models: {asr: resolvedAsr()?.id, llm: $('llm-model').value, tts: $('tts-model').value, testTts: $('tts-model').value}};
     try { globalThis.localStorage?.setItem(preferencesKey, JSON.stringify(preferences)); } catch (_) {}
 }
-let capabilities, serviceReady = false, llmModel, stageInfo = {};
+let capabilities, serviceReady = false, llmModel, stageInfo = {}, speakerProfiles = [];
 function fixedDisplay(id, text) {
     const element = $(id);
     if (!element) return;
@@ -198,18 +197,21 @@ function messageIcon(kind) {
     }
     return svg;
 }
-function messageTtsEnabled() { return Boolean($('enable-tts')?.checked); }
-function imageStageEnabled() {
-    const stage = lifecycleStages?.image;
-    if (stage && (stage.mode || 'load_on_first') === 'unloaded') return false;
+function stageAvailable(stage) {
+    const info = lifecycleStages?.[stage];
+    return !info || (info.mode || 'load_on_first') !== 'unloaded';
+}
+function messageTtsEnabled() { return stageAvailable('tts'); }
+function messageImageEnabled() {
+    if (!stageAvailable('image')) return false;
     if (typeof globalThis.SpeechMedia?.imageEnabled === 'function') return globalThis.SpeechMedia.imageEnabled();
     return typeof globalThis.SpeechMedia?.generateImage === 'function';
 }
-function messageImageEnabled() { return Boolean($('enable-image')?.checked) && imageStageEnabled(); }
 function imageSelected() { return pageView === 'test' && Boolean($('enable-image')?.checked); }
 function wantsOutput() { return $('enable-llm').checked || $('enable-tts').checked || imageSelected(); }
 function imageRequestEnabled() {
-    return pageView === 'test' && messageImageEnabled() && typeof globalThis.SpeechMedia?.generateImage === 'function';
+    return pageView === 'test' && imageSelected() && messageImageEnabled()
+        && typeof globalThis.SpeechMedia?.generateImage === 'function';
 }
 function syncMessageActions() {
     const history = $('history');
@@ -300,9 +302,10 @@ async function generateMessageImage(message) {
     setBusy(true);
     globalThis.SpeechLifecycle?.loading?.('image');
     status('Generating image...');
+    const image = imageRequestFor(message.content);
     try {
         await measured('Image request', () => globalThis.SpeechMedia.generateImage({
-            signal: controller.signal, prompt: message.content,
+            signal: controller.signal, prompt: image.prompt, loras: image.loras,
             onImage: src => { message.image = src; }
         }));
         renderConversation();
@@ -431,6 +434,51 @@ function refreshTtsVoices() {
     $('voice').value = '';
     $('voice').disabled = mode === 'none' || !available.length;
     $('voice').title = mode === 'none' ? 'This model has no selectable voices' : label;
+    applySpeakerVoice();
+}
+function currentSpeaker() {
+    return speakerProfiles.find(row => row.id === selectedSpeaker) || null;
+}
+function applySpeakerVoice() {
+    const voice = $('voice');
+    if (!voice || !voice.options) return;
+    const choices = [...voice.options];
+    const speaker = currentSpeaker();
+    if (!speaker) {
+        if (choices.some(option => option.value === '')) voice.value = '';
+        return;
+    }
+    if (speaker.voice && choices.some(option => option.value === speaker.voice && !option.disabled)) {
+        voice.value = speaker.voice;
+    }
+}
+function renderSpeakerChoices() {
+    const select = $('speaker');
+    if (!select) return;
+    if (!speakerProfiles.some(row => row.id === selectedSpeaker)) selectedSpeaker = '';
+    select.replaceChildren(new Option('Default', ''), ...speakerProfiles.map(row => new Option(row.label || row.id, row.id)));
+    select.value = selectedSpeaker;
+    select.disabled = busy || !speakerProfiles.length;
+    const picker = $('speaker-picker');
+    if (picker) picker.hidden = !speakerProfiles.length;
+    applySpeakerVoice();
+}
+function syncSpeakerFromVoice() {
+    const voice = $('voice')?.value || '';
+    const match = speakerProfiles.find(row => row.voice === voice);
+    selectedSpeaker = match ? match.id : '';
+    const select = $('speaker');
+    if (select) select.value = selectedSpeaker;
+    savePreferences();
+}
+function imageRequestFor(text) {
+    const speaker = pageView === 'test' ? currentSpeaker() : null;
+    const description = speaker?.description ? String(speaker.description).trim() : '';
+    const scene = String(text || '').trim();
+    return {
+        prompt: [description, scene].filter(Boolean).join(', '),
+        loras: Array.isArray(speaker?.loras) ? speaker.loras : [],
+    };
 }
 async function applyModels() {
     if (busy) { status('Wait for the reply to finish.'); return; }
@@ -744,20 +792,8 @@ async function sendMessage() {
     if ($('enable-tts').checked) globalThis.SpeechLifecycle?.loading('tts');
     if (withImage) globalThis.SpeechLifecycle?.loading('image');
     pendingFrames = pendingFrames.map(() => new Float32Array(512));
-    const userMessage = withImage ? {role: 'user', content: text} : null;
     try {
-        if (withImage) {
-            status('Generating image...');
-            await measured('Image request', () => globalThis.SpeechMedia.generateImage({
-                signal: turnController.signal, prompt: text,
-                onImage: src => { userMessage.image = src; }
-            }));
-            turnController.signal.throwIfAborted();
-            renderConversation([...messages, userMessage]);
-            if (!$('enable-llm').checked) {
-                messages = [...messages, userMessage];
-            }
-        }
+        let output = text;
         if ($('enable-tts').checked && speechClient.policy?.tts?.mode === 'streaming') await speechClient.prepare();
         await measured('Turn including playback', async () => {
             if (document.documentElement.dataset.gateway === 'practice') {
@@ -773,7 +809,7 @@ async function sendMessage() {
                 ? speechClient.utterance(selectedLanguage(), turnController.signal,
                     {...speechOptions(), textMode: $('speech-start').value}) : null;
             const speechStarted = globalThis.performance?.now() ?? Date.now();
-            const output = $('enable-llm').checked ? await replyTo(text, delta => spoken?.feed(delta), userMessage) : text;
+            output = $('enable-llm').checked ? await replyTo(text, delta => spoken?.feed(delta)) : text;
             turnController.signal.throwIfAborted();
             if (spoken) {
                 await spoken.finish();
@@ -781,6 +817,23 @@ async function sendMessage() {
             } else if ($('enable-tts').checked) await speakText(output);
             turnController.signal.throwIfAborted();
         });
+        if (withImage) {
+            status('Generating image...');
+            const image = imageRequestFor(output);
+            await measured('Image request', () => globalThis.SpeechMedia.generateImage({
+                signal: turnController.signal, prompt: image.prompt, loras: image.loras,
+                onImage: src => {
+                    if ($('enable-llm').checked) {
+                        const reply = messages.at(-1);
+                        if (reply) { reply.image = src; renderConversation(); }
+                    } else {
+                        messages = [...messages, {role: 'user', content: text, image: src}];
+                        renderConversation();
+                    }
+                }
+            }));
+            turnController.signal.throwIfAborted();
+        }
         status(recording ? 'Listening. Pause to finish your next turn.' : 'Ready.');
     } catch (error) { turnController?.abort(); speechClient.stop(); status(error.name === 'AbortError' ? 'Response canceled.' : error.message); }
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
@@ -836,20 +889,10 @@ function refreshLanguages() {
     syncMessageActions();
 }
 const STAGE_LABELS = {'enable-asr': 'ASR', 'enable-llm': 'LLM', 'enable-tts': 'TTS', 'enable-image': 'Image'};
-const STAGE_CONTROLS = {'enable-asr': 'asr', 'enable-llm': 'llm', 'enable-tts': 'tts', 'enable-image': 'image'};
 async function stagesChanged(id) {
     if (!$('enable-asr').checked && recording) await stopListening();
     refreshLanguages();
-    if (!$(id).checked && lifecycleManaged) {
-        status(`${STAGE_LABELS[id]} disabled for this page.`);
-    } else if (!$(id).checked) {
-        const stage = STAGE_CONTROLS[id];
-        try {
-            await globalThis.SpeechLifecycle?.setMode(stage, 'unloaded');
-            status(`${STAGE_LABELS[id]} unloaded.`);
-        }
-        catch (error) { $(id).checked = true; refreshLanguages(); status(error.message); }
-    } else status(`${STAGE_LABELS[id]} enabled; loads on request.`);
+    status(`${STAGE_LABELS[id]} ${$(id).checked ? 'enabled' : 'disabled'} for normal requests.`);
 }
 for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'enable-image']) $(id).onchange = () => stagesChanged(id);
 function enabledStages() {
@@ -896,7 +939,9 @@ async function refreshPracticeStatus() {
     if (!chatAvailable) $('enable-llm').checked = false;
     serviceReady = value.ready; automatic = value.automatic_turns; capabilities = value.languages;
     if (!capabilities) throw new Error('Language capabilities unavailable. Restart the service.');
+    speakerProfiles = Array.isArray(value.speakers) ? value.speakers : [];
     refreshTtsVoices();
+    renderSpeakerChoices();
     $('enable-asr').disabled = !serviceReady;
     refreshLanguages();
     if (capabilities.multilingual) {
@@ -939,6 +984,14 @@ $('tts-model').onchange = () => {
     if (document.documentElement.dataset.gateway === 'practice') { refreshTtsVoices(); refreshLanguages(); }
     else globalThis.loadModelDefaults?.();
 };
+if ($('voice')) $('voice').onchange = syncSpeakerFromVoice;
+if ($('speaker')) {
+    $('speaker').onchange = () => {
+        selectedSpeaker = $('speaker').value;
+        applySpeakerVoice();
+        savePreferences();
+    };
+}
 for (const id of ['language', 'learning-level', 'correction-mode', 'auto-send', 'speech-start']) $(id).onchange = () => { savePreferences(); renderPracticePrompt(); };
 $('assistant-practice-toggle').onchange = () => { updateAssistantMode(); savePreferences(); };
 function renderDelivery(plan) {

@@ -11,7 +11,7 @@
             return true;
         }
     };
-    async function generateImage({signal, prompt: promptOverride, onImage} = {}) {
+    async function generateImage({signal, prompt: promptOverride, loras = [], onImage} = {}) {
         const backend = $('image-backend')?.value || 'sdcpp';
         const numbers = {};
         for (const [id, key] of [['image-width', 'width'], ['image-height', 'height'], ['image-steps', 'steps'],
@@ -21,9 +21,11 @@
             if (value !== '') numbers[key] = Number(value);
         }
         const prompt = promptOverride !== undefined ? String(promptOverride) : String($('box')?.value || '').trim();
+        const selectedLoras = Array.isArray(loras) ? loras.filter(row => row && typeof row === 'object') : [];
         let result, src;
         if (backend === 'sdcpp') {
             const payload = {prompt, response_format: 'b64_json', ...numbers};
+            if (selectedLoras.length) payload.loras = selectedLoras;
             const response = await SpeechTools.checked(await fetch('/v1/images/generations', {
                 method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload), signal,
             }));
@@ -33,6 +35,7 @@
         } else {
             const payload = {backend: 'comfyui-image', prompt, width: numbers.width, height: numbers.height,
                 steps: numbers.steps, cfg_scale: numbers.cfg_scale, seed: numbers.seed};
+            if (selectedLoras.length) payload.loras = selectedLoras;
             Object.keys(payload).forEach(key => { if (payload[key] === undefined) delete payload[key]; });
             const response = await SpeechTools.checked(await fetch('/workspace/generate', {
                 method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload), signal,

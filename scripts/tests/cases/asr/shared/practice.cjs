@@ -68,6 +68,8 @@ elements.history = makeNode('div');
 elements.history.value = '';
 for (const id of ['speech-start']) elements[id] = {value: 'full_reply', textContent: '', disabled: false};
 elements.voice = {value: '', disabled: false, title: '', options: [], replaceChildren(...options) { this.options = options; }};
+elements.speaker = {value: '', disabled: false, title: '', options: [], replaceChildren(...options) { this.options = options; }};
+elements['speaker-picker'] = {hidden: true};
 elements.language.replaceChildren = (...options) => { elements.language.options = options; };
 elements.language.value = 'fr'; elements.language.selectedOptions = [{textContent: 'French'}]; elements.speak.checked = true;
 Object.assign(elements.audio, {
@@ -117,14 +119,19 @@ const context = vm.createContext({
                 {id: 'nemo-speechcpp', framework: 'NeMo-Speech.cpp', label: 'Nemotron', available: true},
                 {id: 'parakeetcpp-nemotron-streaming', framework: 'parakeet.cpp CPU', label: 'Nemotron', available: false}],
             llm: [{id: 'llamacpp/gemma', label: 'Gemma', available: true}, {id: 'llamacpp/alternate', label: 'Alternate', available: true}],
-            tts: [{id: 'kokoro', label: 'Kokoro', available: true}, {id: 'compact', label: 'Compact', available: true}], selected: selectedModels, test_tts: 'compact'};
+            tts: [{id: 'kokoro', label: 'Kokoro', available: true},
+                {id: 'compact', label: 'Compact', available: true, voice_mode: 'clone',
+                    voices: [{id: 'alpha', available: true}, {id: 'beta', available: true}]}],
+            selected: selectedModels, test_tts: 'compact'};
         }
         else if (url === '/workspace/lifecycle') value = {log: 'fixture.jsonl', stages: {
             asr: {state: 'unloaded', mode: 'load_on_first'}, llm: {state: 'unloaded', mode: 'load_on_first'},
             tts: {state: 'unloaded', mode: 'load_on_first'}, image: {state: 'unloaded', mode: lifecycleModes.image},
             video: {state: 'unloaded', mode: lifecycleModes.video}}, events: []};
         else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
-            image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}}, languages: {
+            image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}},
+            speakers: [{id: 'alpha', label: 'Alpha', voice: 'alpha', description: 'A calm test speaker in a blue coat.',
+                loras: [{file: 'style.safetensors', weight: 0.6}]}], languages: {
             asr: {model: 'ASR', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
             tts: {model: 'Kokoro', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
             multilingual: {
@@ -355,8 +362,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         const generated = [];
         context.SpeechMedia = {
             imageEnabled: () => true,
-            async generateImage({signal, prompt, onImage}) {
-                generated.push([Boolean(signal), prompt]);
+            async generateImage({signal, prompt, loras = [], onImage}) {
+                generated.push([Boolean(signal), prompt, loras]);
                 onImage?.('data:image/png;base64,QUJD');
                 return {b64: 'QUJD'};
             },
@@ -367,29 +374,38 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         elements['enable-asr'].checked = true; elements['enable-llm'].checked = true; elements['enable-tts'].checked = true;
         elements['enable-image'].checked = true;
         vm.runInContext('refreshLanguages()', context);
+        assert.equal(elements['speaker-picker'].hidden, false, 'speaker selector shows when profiles exist');
+        assert.deepEqual(elements.speaker.options.map(option => option.value), ['', 'alpha']);
+        elements.speaker.value = 'alpha'; elements.speaker.onchange();
+        assert.equal(elements.voice.value, 'alpha', 'speaker selection applies its clone voice');
         elements.language.value = 'fr-fr'; elements.transcript.value = 'Make a picture';
         const beforeTurn = requests.length;
         await elements.send.onclick();
         assert.ok(requests.slice(beforeTurn).some(([url]) => url === '/v1/chat/completions'));
         assert.equal(generated.length, 1, 'active Image toggle generates an image for a normal request');
-        assert.deepEqual(generated[0], [true, 'Make a picture']);
+        assert.deepEqual(generated[0], [true, 'A calm test speaker in a blue coat., Salut!', [{file: 'style.safetensors', weight: 0.6}]]);
         assert.ok(elements['measurement-rows'].children.some(row => row.children[0].textContent === 'Image request'));
-        assert.ok(elements.history.children[0].children.some(child =>
-            child.tagName === 'IMG' && child.src === 'data:image/png;base64,QUJD'));
+        assert.ok(elements.history.children[1].children.some(child =>
+            child.tagName === 'IMG' && child.src === 'data:image/png;base64,QUJD'), 'image attaches to the LLM reply');
         let buttons = elements.history.querySelectorAll('.message-actions button');
         assert.equal(buttons.length, 4, 'each user and tutor message has TTS and image icons');
         assert.deepEqual(buttons.map(button => button.attributes['aria-label']),
             ['Generate TTS', 'Generate image', 'Generate TTS', 'Generate image']);
         await buttons[1].onclick();
         assert.equal(generated.length, 2);
-        assert.deepEqual(generated[1], [true, 'Make a picture']);
+        assert.deepEqual(generated[1], [true, 'A calm test speaker in a blue coat., Make a picture', [{file: 'style.safetensors', weight: 0.6}]]);
+        elements['enable-tts'].checked = false;
+        await elements['enable-tts'].onchange();
         buttons = elements.history.querySelectorAll('.message-actions button');
+        assert.equal(buttons[0].disabled, false, 'TTS icon stays clickable when normal requests skip TTS');
         const beforeSpeech = requests.filter(([url]) => url === '/v1/audio/speech').length;
         await buttons[0].onclick();
         const speechRequests = requests.filter(([url]) => url === '/v1/audio/speech');
         assert.equal(speechRequests.length, beforeSpeech + 1);
         assert.equal(JSON.parse(speechRequests.at(-1)[1].body).input, 'Make a picture');
         assert.ok(elements['measurement-rows'].children.some(row => row.children[0].textContent === 'TTS response'));
+        elements['enable-tts'].checked = true;
+        await elements['enable-tts'].onchange();
         await elements.clear.onclick();
         elements['enable-image'].checked = false;
         await elements['enable-image'].onchange();
@@ -401,6 +417,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         assert.equal(chatCount(), chatBeforeOff + 1, 'inactive Image toggle keeps normal LLM requests');
         assert.equal(generated.length, imageCountBeforeOff, 'inactive Image toggle skips image generation');
         assert.ok(!elements.history.children.some(message => message.children.some(child => child.tagName === 'IMG')));
+        buttons = elements.history.querySelectorAll('.message-actions button');
+        assert.equal(buttons[1].disabled, false, 'image icon stays clickable when normal requests skip image');
         elements['enable-image'].checked = true;
         await elements['enable-image'].onchange();
         await tick(); await tick();

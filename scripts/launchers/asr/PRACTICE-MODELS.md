@@ -20,8 +20,12 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   required services typed messages skip ASR. Load all enabled stages preloads them.
   Send and Listen apply pending choices for enabled stages first. The full stack test
   header toggles TTS, LLM and Image for normal requests. Each message keeps Generate TTS
-  and Generate image icons that send that message's text to TTS and image generation.
-  Changes stop capture and unload the previous owned setup. Conversation history stays.
+  and Generate image icons available independently of the active toggles. Normal image
+  generation uses the full LLM reply as what is happening, plus the selected speaker's
+  visual description and installed LoRA files with weights. The speaker selector links
+  each clone voice to its private overlay description and LoRAs. Message image actions
+  use that message's text with the same speaker visuals. Changes stop capture and unload
+  the previous owned setup. Conversation history stays.
 - Workbench defaults are plain picks: `DEFAULT_ASR`, `DEFAULT_TTS` and `DEFAULT_LLM`.
   A `language_` combination switches picks to multilingual defaults without loading
   stages. Combination names list Load on first stages unmarked and Evictable stages after
@@ -30,7 +34,7 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   preloads its labeled stages. Reset to default restores the plain picks.
 - ASR/TTS/LLM selections persist in `runs/state/asr/shared/practice_models.json`.
   Unloaded stages retain their selection. Explicit CLI ASR selection wins.
-- Unchecking unloads that stage's owned model. Unload all releases every owned
+- Active header toggles only choose what normal requests run. Unload all releases every owned
   stage and clears the stage toggles.
   AudioCpp ASR/TTS share one lazy server with per-model residency. Its last unload
   stops the process. Shared Gemma audio/chat uses one process only when both select

@@ -12,3 +12,4 @@ sdxl:
     diffusion_models: .
     clip: nova3d
     vae: nova3d
+    loras: lora

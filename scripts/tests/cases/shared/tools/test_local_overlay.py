@@ -32,6 +32,7 @@ class LocalOverlayTests(unittest.TestCase):
             self.assertEqual(local_overlay.voice_ids(), ())
             self.assertEqual(local_overlay.default_voice(), "")
             self.assertEqual(local_overlay.chat_cards(), {})
+            self.assertEqual(local_overlay.speakers(), {})
             self.assertIsNone(local_overlay.tone_prompt())
 
     def test_chat_cards_and_tone_prompt_come_from_the_overlay(self):

@@ -123,6 +123,8 @@
   .controls>label { flex:0 1 auto; min-width:0; }
   .stage-toggles { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .stage-toggles .toggle { min-height:32px; padding:4px 10px; font-size:13px; }
+  .speaker-picker { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--dim); }
+  .speaker-picker select { width:auto; min-width:7rem; max-width:12rem; min-height:32px; padding:4px 8px; font-size:13px; }
   .language-pickers { display:flex; align-items:flex-end; justify-content:flex-end; flex-wrap:wrap; gap:8px 10px; }
   .language-pickers label { font-size:12px; gap:4px; min-width:0; }
   .language-pickers select { width:auto; min-width:0; min-height:32px; padding:4px 8px; font-size:13px; }
@@ -242,6 +244,7 @@
       <button type="button" class="toggle" id="enable-llm" aria-pressed="true">LLM</button>
       <button type="button" class="toggle" id="enable-image" aria-pressed="true">Image</button>
     </div>
+    <label id="speaker-picker" class="speaker-picker test-only" hidden>Speaker<select id="speaker" aria-label="Speaker" disabled></select></label>
     <div class="language-pickers">
       <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true">Language practice prompt</button>
       <label>Speech language<select id="language" disabled></select></label>

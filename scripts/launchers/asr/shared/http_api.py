@@ -12,6 +12,7 @@ import requests
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.config import speaker_profiles
 from scripts.launchers.asr import selector
 from scripts.launchers.asr.shared import languages, practice_models
 from scripts.launchers.asr.shared.delivery import tts_plan
@@ -77,6 +78,7 @@ def static_get(
                 "image": {"runtime": "sd.cpp", "model": base_cfg.SDCPP_SERVICE.model},
                 "video": {"runtime": "ComfyUI", "model": profile_cfg.default_video_model()},
             },
+            "speakers": speaker_profiles.profiles(),
             "languages": {},
         }
         if engine is not None:

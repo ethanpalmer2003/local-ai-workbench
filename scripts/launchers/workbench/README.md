@@ -88,7 +88,8 @@ service without stopping the rest.
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
 - `/test/` stays the owner of full stack requests and measurements. The Full stack test tab embeds it. Header toggles
-  control active TTS, LLM and Image for normal requests, and Media settings stay in Model settings. The Compare voices
-  and models tab embeds `/test/?embed=comparison`. Model picks, combinations, reset, stage modes and load/unload live
+  control active TTS, LLM and Image for normal requests, and Media settings stay in Model settings. A speaker selector
+  links clone voices to private overlay descriptions and installed image LoRAs. The Compare voices and models tab embeds
+  `/test/?embed=comparison`. Model picks, combinations, reset, stage modes and load/unload live
   in the header instead. Model settings embeds only the speech settings control panel.
 - The front end is static ES modules with no build or package manager. Root `tsconfig.json` checks it through `checkJs`.
