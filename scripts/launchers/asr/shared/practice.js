@@ -205,6 +205,11 @@ function messageImageEnabled() {
     return typeof globalThis.SpeechMedia?.generateImage === 'function';
 }
 function syncMessageActions() {
+    const imageEnabled = !busy && messageImageEnabled();
+    for (const id of ['image-generate', 'image-generate-send']) {
+        const button = $(id);
+        if (button) button.disabled = !imageEnabled;
+    }
     const history = $('history');
     if (!history || typeof history.querySelectorAll !== 'function') return;
     for (const button of history.querySelectorAll('.message-actions button')) {
@@ -299,6 +304,31 @@ async function generateMessageImage(message) {
             onImage: src => { message.image = src; }
         }));
         renderConversation();
+        status('Ready.');
+    } catch (error) {
+        status(error.name === 'AbortError' ? 'Response canceled.' : error.message);
+    } finally {
+        if (turnController === controller) turnController = null;
+        setBusy(false);
+        globalThis.SpeechLifecycle?.refresh?.().catch(() => {});
+    }
+}
+async function generateComposerImage() {
+    if (busy || !messageImageEnabled() || typeof globalThis.SpeechMedia?.generateImage !== 'function') return;
+    const text = $('box').value.trim(); if (!text) return;
+    const controller = new AbortController();
+    turnController = controller;
+    setBusy(true);
+    globalThis.SpeechLifecycle?.loading?.('image');
+    status('Generating image...');
+    const message = {role: 'user', content: text};
+    messages = [...messages, message];
+    renderConversation();
+    try {
+        await measured('Image request', () => globalThis.SpeechMedia.generateImage({
+            signal: controller.signal, prompt: text,
+            onImage: src => { message.image = src; renderConversation(); }
+        }));
         status('Ready.');
     } catch (error) {
         status(error.name === 'AbortError' ? 'Response canceled.' : error.message);
@@ -687,9 +717,9 @@ function renderPracticePrompt() {
     }
     $('practice-prompt').value = shown;
 }
-async function replyTo(text, onText) {
+async function replyTo(text, onText, userMessage = null) {
     const language = selectedLanguage().label;
-    const next = [...messages, {role: 'user', content: text}];
+    const next = [...messages, userMessage || {role: 'user', content: text}];
     let partial = '', pendingSpeechWhitespace = '';
     const prompt = $('assistant-practice-toggle').checked
         ? [{role: 'system', content: practicePrompt()}]
@@ -724,16 +754,31 @@ function speechOptions() {
 async function speakText(text) {
     await measured('TTS response', () => speechClient.say(text, selectedLanguage(), turnController.signal, speechOptions()));
 }
-async function sendMessage() {
+async function sendMessage({withImage = false} = {}) {
     if (busy) return;
+    if (withImage && !messageImageEnabled()) return;
     if (pendingModels() && !await applyModels()) return;
     if (busy) return;
     const text = $('box').value.trim(); if (!text) return;
     setBusy(true); turnController = new AbortController();
     if ($('enable-llm').checked) globalThis.SpeechLifecycle?.loading('llm');
     if ($('enable-tts').checked) globalThis.SpeechLifecycle?.loading('tts');
+    if (withImage) globalThis.SpeechLifecycle?.loading('image');
     pendingFrames = pendingFrames.map(() => new Float32Array(512));
+    const userMessage = withImage ? {role: 'user', content: text} : null;
     try {
+        if (withImage) {
+            status('Generating image...');
+            await measured('Image request', () => globalThis.SpeechMedia.generateImage({
+                signal: turnController.signal, prompt: text,
+                onImage: src => { userMessage.image = src; }
+            }));
+            turnController.signal.throwIfAborted();
+            renderConversation([...messages, userMessage]);
+            if (!$('enable-llm').checked) {
+                messages = [...messages, userMessage];
+            }
+        }
         if ($('enable-tts').checked && speechClient.policy?.tts?.mode === 'streaming') await speechClient.prepare();
         await measured('Turn including playback', async () => {
             if (document.documentElement.dataset.gateway === 'practice') {
@@ -749,7 +794,7 @@ async function sendMessage() {
                 ? speechClient.utterance(selectedLanguage(), turnController.signal,
                     {...speechOptions(), textMode: $('speech-start').value}) : null;
             const speechStarted = globalThis.performance?.now() ?? Date.now();
-            const output = $('enable-llm').checked ? await replyTo(text, delta => spoken?.feed(delta)) : text;
+            const output = $('enable-llm').checked ? await replyTo(text, delta => spoken?.feed(delta), userMessage) : text;
             turnController.signal.throwIfAborted();
             if (spoken) {
                 await spoken.finish();
@@ -765,6 +810,10 @@ async function sendMessage() {
 globalThis.SpeechWorkspace = {run: sendMessage, record, cancel: cancelTurn, busy: () => busy, modelFor,
     lifecycle: lifecycleChanged, setBusy: value => setBusy(Boolean(value))};
 if (!globalThis.SpeechDiagnostics) $('speak').onclick = sendMessage;
+for (const [id, withImage] of [['image-generate', false], ['image-generate-send', true]]) {
+    const button = $(id);
+    if (button) button.onclick = () => withImage ? sendMessage({withImage: true}) : generateComposerImage();
+}
 $('clear').onclick = async () => {
     cancelTurn(); await stopListening(); messages = [];
     renderConversation();

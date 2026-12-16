@@ -20,7 +20,7 @@ The pinned, SHA-256-verified Silero VAD asset is the AudioCpp VAD entry in the c
 Start Speech practice from the workbench Services tab, then open the Full stack test tab.
 
 In the page, enable **Recognize speech**, then either use the microphone or
-choose **Replay WAV (turns)** to stream a saved file through the same live
+choose **Replay WAV** to stream a saved file through the same live
 session. The replay runs at speaking speed, adds two seconds of silence after
 EOF so the VAD closes the turn, and writes the result into the transcript.
 **Upload WAV** remains the one-shot transcription path. The gateway reuses a

@@ -82,8 +82,8 @@ service without stopping the rest.
 - No arbitrary path or command is accepted. Log reads resolve under the allowlisted roots. The action
   route names a configured service and a fixed verb.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
-- `/test/` stays the owner of full stack requests and measurements. The Full stack test tab embeds it and shows
-  only the Image prompt and Generate image action. Media settings stay in Model settings. The Compare voices and
+- `/test/` stays the owner of full stack requests and measurements. The Full stack test tab embeds it. Generate image
+  and Generate image + send live on the message box. Media settings stay in Model settings. The Compare voices and
   models tab embeds `/test/?embed=comparison`. Model choices and stage load/unload live in the Model panel instead.
   Model settings embeds only the speech settings control panel.
 - The front end is static ES modules with no build or package manager. Root `tsconfig.json` checks it through `checkJs`.

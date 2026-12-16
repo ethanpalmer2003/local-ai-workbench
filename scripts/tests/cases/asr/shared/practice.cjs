@@ -77,11 +77,12 @@ Object.assign(elements.audio, {
 });
 let node, stopped = false, finalSent = false;
 let selectedModels = {asr: 'audiocpp-nemotron', tts: 'kokoro', llm: 'llamacpp/gemma'};
+const lifecycleModes = {image: 'on_demand_load', video: 'unloaded'};
 for (const id of ['tts-choice', 'conversation-actions', 'conversation-history', 'test-link', 'chat-link']) elements[id] = {};
 for (const id of ['enable-asr', 'enable-llm', 'measurements', 'measurement-rows', 'clear-metrics', 'workspace-title', 'conversation-title', 'llm-runtime']) elements[id] = {children: [], append(...rows) {this.children.push(...rows);}, prepend(...rows) {this.children.unshift(...rows);}, replaceChildren(...rows) {this.children = rows;}};
 Object.assign(elements, {'enable-tts': elements.speak, 'speak': elements.send, 'capture-stop': elements.stop, 'practice-audio': elements.audio, 'box': elements.transcript});
 for (const id of ['load-enabled-models', 'unload-all']) elements[id] = {};
-for (const id of ['learning-level', 'auto-send', 'assistant-practice-toggle', 'assistant-mode-help', 'interim-transcript', 'save-conversation', 'lifecycle-note', 'lifecycle-log', 'residency-asr', 'residency-llm', 'residency-tts', 'residency-image', 'residency-video', 'correction-mode', 'practice-prompt']) elements[id] = {value: '', textContent: '', hidden: false, disabled: false, dataset: {}, onclick: null};
+for (const id of ['learning-level', 'auto-send', 'assistant-practice-toggle', 'assistant-mode-help', 'interim-transcript', 'save-conversation', 'image-generate', 'image-generate-send', 'lifecycle-note', 'lifecycle-log', 'residency-asr', 'residency-llm', 'residency-tts', 'residency-image', 'residency-video', 'correction-mode', 'practice-prompt']) elements[id] = {value: '', textContent: '', hidden: false, disabled: false, dataset: {}, onclick: null};
 for (const id of ['asr-runtime', 'asr-model-display', 'llm-runtime', 'llm-model-display', 'tts-runtime', 'tts-model-display', 'image-runtime', 'image-model-display', 'video-runtime', 'video-model-display']) elements[id] = {value: '', textContent: '', title: '', hidden: false, dataset: {}};
 elements['asr-silence'] = {value: '700', textContent: '', hidden: false, dataset: {}};
 elements['asr-silence-value'] = {value: '', textContent: '700 ms', hidden: false, dataset: {}};
@@ -120,8 +121,8 @@ const context = vm.createContext({
         }
         else if (url === '/workspace/lifecycle') value = {log: 'fixture.jsonl', stages: {
             asr: {state: 'unloaded', mode: 'on_demand_load'}, llm: {state: 'unloaded', mode: 'on_demand_load'},
-            tts: {state: 'unloaded', mode: 'on_demand_load'}, image: {state: 'unloaded', mode: 'on_demand_load'},
-            video: {state: 'unloaded', mode: 'unloaded'}}, events: []};
+            tts: {state: 'unloaded', mode: 'on_demand_load'}, image: {state: 'unloaded', mode: lifecycleModes.image},
+            video: {state: 'unloaded', mode: lifecycleModes.video}}, events: []};
         else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
             image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}}, languages: {
             asr: {model: 'ASR', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
@@ -360,6 +361,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
             },
             async generateVideo() {}
         };
+        lifecycleModes.image = 'on_demand_load'; lifecycleModes.video = 'unloaded';
         vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand_load'},tts:{mode:'on_demand_load'},llm:{mode:'on_demand_load'},image:{mode:'on_demand_load'},video:{mode:'unloaded'}}})", context);
         elements['enable-asr'].checked = true; elements['enable-llm'].checked = true; elements['enable-tts'].checked = true;
         vm.runInContext('refreshLanguages()', context);
@@ -388,11 +390,34 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         assert.equal(speechRequests.length, beforeSpeech + 1);
         assert.equal(JSON.parse(speechRequests.at(-1)[1].body).input, 'Make a picture');
         assert.ok(elements['measurement-rows'].children.some(row => row.children[0].textContent === 'TTS response'));
+        await elements.clear.onclick();
+        const chatCount = () => requests.filter(([url]) => url === '/v1/chat/completions').length;
+        const imageOnlyChat = chatCount();
+        elements.transcript.value = 'A red cube';
+        await elements['image-generate'].onclick();
+        assert.equal(generated.at(-1)[1], 'A red cube');
+        assert.equal(chatCount(), imageOnlyChat, 'image-only action does not call the LLM');
+        assert.ok(elements.history.children[0].children.some(child =>
+            child.tagName === 'IMG' && child.src === 'data:image/png;base64,QUJD'), 'image-only action adds the message image');
+        elements.transcript.value = 'A blue cube';
+        const combinedChat = chatCount();
+        await elements['image-generate-send'].onclick();
+        assert.equal(generated.at(-1)[1], 'A blue cube');
+        assert.equal(chatCount(), combinedChat + 1, 'image and send still runs the normal pipeline');
+        assert.ok(elements.history.children.some(message => message.children.some(child =>
+            child.tagName === 'IMG' && child.src === 'data:image/png;base64,QUJD')), 'combined action stores the image in the conversation');
+        await tick(); await tick();
+        lifecycleModes.image = 'unloaded'; lifecycleModes.video = 'unloaded';
         vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand_load'},tts:{mode:'on_demand_load'},llm:{mode:'on_demand_load'},image:{mode:'unloaded'},video:{mode:'unloaded'}}})", context);
         buttons = elements.history.querySelectorAll('.message-actions button');
         assert.equal(buttons[1].disabled, true);
         await buttons[1].onclick();
-        assert.equal(generated.length, 1, 'disabled image stage blocks the message image action');
+        const generatedBeforeDisabled = generated.length;
+        assert.equal(elements['image-generate'].disabled, true);
+        assert.equal(elements['image-generate-send'].disabled, true);
+        await elements['image-generate'].onclick();
+        await elements['image-generate-send'].onclick();
+        assert.equal(generated.length, generatedBeforeDisabled, 'disabled image stage blocks the message image actions');
     }
     console.log('[OK] Tutor settings, transcript review, request cancellation and pending-capture cleanup');
 })().catch(error => { console.error(error); process.exitCode = 1; });

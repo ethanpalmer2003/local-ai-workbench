@@ -1,6 +1,6 @@
 # Speech workspace
 
-`/practice` shows an inline Language and prompt section, Supported languages for the three multilingual picks (Cohere Transcribe 2.0, Supertonic 3 and Gemma 4 E4B), then conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` is the Full stack test page with conversation, Image prompt and Generate image button, and Measurements. Image settings and Video live only in Model settings. Each conversation message has Generate TTS and Generate image icons. Each request is recorded in Measurements. `/test/?embed=comparison` is the Compare voices and models view with only the comparison tool. Model settings embeds the same page in settings-only mode with stage runtime and model plus voice, delivery, image, video and advanced TTS controls, without conversation or diagnostics. Language and prompt stays inside the language practice view, not in workbench menus or this test page. The views share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
+`/practice` shows an inline Language and prompt section, Supported languages for the three multilingual picks (Cohere Transcribe 2.0, Supertonic 3 and Gemma 4 E4B), then conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` is the Full stack test page with conversation, composer image actions on the message box, and Measurements. Image settings and Video live only in Model settings. Each conversation message has Generate TTS and Generate image icons. Each request is recorded in Measurements. `/test/?embed=comparison` is the Compare voices and models view with only the comparison tool. Model settings embeds the same page in settings-only mode with stage runtime and model plus voice, delivery, image, video and advanced TTS controls, without conversation or diagnostics. Language and prompt stays inside the language practice view, not in workbench menus or this test page. The views share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
 
 Model choices live in the Model panel. Each header stage selects one of the five modes and an eviction priority P1 to P5. Lower priorities unload first, defaulting to LLM, TTS, ASR, Image, Video. Video defaults to Unloaded. On demand load and evict when needed stays resident until another load needs VRAM, then unloads. Known VRAM requirements start from model files and GGUF metadata and become measured adapter deltas after a successful load. [Workbench README](../workbench/README.md) owns mode, eviction and retry rules. On workbench-served pages residency spans and the lifecycle note are hidden, and stage toggles follow header modes. Model settings hides those toggles. Image mode gates Generate image. Generate video needs Video not Unloaded.
 
@@ -10,11 +10,12 @@ Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MOD
 
 ## Conversation
 
-- The text box sits left of the conversation. Images in the conversation and media preview stay compact.
+- The text box sits left of the conversation. Images in the conversation stay compact.
 - Choose language, CEFR level and brief corrections. Type or toggle the microphone
   beside Send/Cancel. Disable auto-send to review recognized text first.
-- Cancel aborts browser requests/playback. Clear also stops capture. Enabled models
-  stay loaded until unchecked or unloaded together. Save downloads conversation JSON.
+- Cancel aborts browser requests/playback. Clear and Save sit beside Conversation.
+  Clear stops capture. Save downloads conversation JSON. Enabled models stay loaded
+  until unchecked or unloaded together.
 - Languages follow enabled stages: ASR/TTS intersection when both run, ASR coverage
   alone for recognition, installed voices for TTS alone. Unknown coverage is explicit.
 - Native llama-ui can use the same speech gateway through the [speech adapter](../llamacpp/SPEECH-UI.md).

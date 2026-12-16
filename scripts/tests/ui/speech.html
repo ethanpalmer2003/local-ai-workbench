@@ -89,8 +89,12 @@
   form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; width:100%; margin:14px 0; }
   #form { flex-direction:column; align-items:stretch; gap:10px; margin:14px 0; }
   .composer-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .conversation-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .conversation-head h2 { margin:0; }
   .conversation-actions { gap:8px; }
   .conversation-actions button { height:38px; min-height:38px; padding:7px 10px; }
+  .composer-media-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .composer-media-actions button { height:38px; min-height:38px; padding:7px 10px; }
   .composer-actions { margin-left:auto; }
   .composer-shell { display:flex; flex-direction:column; gap:8px; padding:10px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
   .composer-shell:has(textarea:focus) { border-color:var(--focus); }
@@ -108,7 +112,6 @@
   .chat-composer #form { margin:0; }
   #practice-audio { margin:12px 0 0; }
   #conversation-history { min-width:0; }
-  #conversation-history h2 { margin:0 0 10px; }
   .chat-layout #history { margin:0; }
 
   textarea { flex:0 1 auto; align-self:flex-start; width:fit-content; max-width:100%; min-width:0; min-height:96px; max-height:40vh; resize:vertical; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
@@ -210,11 +213,9 @@
   html:not([data-view=practice]) :is(#language-settings,.language-pickers) { display:none!important; }
   html[data-view=practice] .page-head { align-items:center; justify-content:space-between; }
   html[data-view=practice] .page-head .rail { display:none; }
-  /* Full stack test keeps conversation, the image prompt and measurements; Compare voices and models has its own view. */
+  /* Full stack test keeps conversation, composer image actions and measurements; Compare voices and models has its own view. */
   html[data-view=test] #comparison { display:none!important; }
-  html[data-view=test] #media-test .media-setting,
-  html[data-view=test] #media-test .residency,
-  html[data-view=test] #video-choice { display:none!important; }
+  html[data-view=test] #media-test { display:none!important; }
   html[data-view=settings] #media-test .media-action { display:none!important; }
   html[data-view=comparison] .page-head,
   html[data-view=comparison] #settings-toggle,
@@ -346,14 +347,17 @@
   <div class="chat-composer">
   <form id="form">
     <div class="composer-shell">
-      <textarea id="box" rows="2" aria-label="Message or text to speak" placeholder="Message or text to speak"></textarea>
+      <textarea id="box" rows="2" aria-label="Message, text to speak or image prompt" placeholder="Message, text to speak or image prompt"></textarea>
       <div class="composer-footer">
-    <div class="toolbar conversation-actions"><button id="clear" type="button">Clear</button><button id="save-conversation" type="button">Save</button></div>
+      <div class="toolbar composer-media-actions test-only">
+        <button type="button" id="image-generate">Generate image</button>
+        <button type="button" id="image-generate-send">Generate image + send</button>
+      </div>
       <div class="composer-actions" role="group" aria-label="Message actions">
         <input type="file" id="upload" class="upload-input test-only" accept="audio/wav,.wav" aria-labelledby="upload-label">
         <label id="upload-label" class="upload-button test-only" for="upload">Upload WAV</label>
         <input type="file" id="upload-turns" class="upload-input test-only" accept="audio/wav,.wav" aria-labelledby="upload-turns-label">
-        <label id="upload-turns-label" class="upload-button test-only" for="upload-turns" title="Replay the WAV through live automatic turns">Replay WAV (turns)</label>
+        <label id="upload-turns-label" class="upload-button test-only" for="upload-turns" title="Replay the WAV through live automatic turns">Replay WAV</label>
         <button type="button" id="stop" class="icon-button" aria-label="Cancel" title="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
         <button id="record" class="icon-button" type="button" aria-label="Start listening" title="Start listening" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
         <button id="speak" class="icon-button" type="submit" aria-label="Send" title="Send" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 10 7-7 7 7M12 3v18"/></svg></button>
@@ -363,24 +367,21 @@
   </form>
   <audio id="practice-audio" controls hidden></audio>
   </div>
-  <section id="conversation-history" aria-label="Conversation"><h2 id="conversation-title">Conversation</h2><div id="history" role="log" aria-live="polite"></div></section>
+  <section id="conversation-history" aria-label="Conversation"><div class="conversation-head"><h2 id="conversation-title">Conversation</h2><div class="toolbar conversation-actions"><button id="clear" type="button">Clear</button><button id="save-conversation" type="button">Save conversation</button></div></div><div id="history" role="log" aria-live="polite"></div></section>
   </div>
   </main>
-  <section id="media-test" class="test-only" aria-label="Image request and media settings">
+  <section id="media-test" class="test-only" aria-label="Media settings">
     <fieldset id="image-choice"><legend>Image <button type="button" class="lifecycle-toggle" id="load-image" hidden>Load</button><span id="residency-image" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading image...</span></legend>
-      <div class="fixed-fields media-setting">
+      <div class="fixed-fields">
         <label>Runtime<div id="image-runtime" class="framework-display" aria-disabled="true">sd.cpp</div></label>
         <label>Model<div id="image-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
       </div>
-      <label class="media-setting">Backend<select id="image-backend"><option value="sdcpp">sd.cpp image</option><option value="comfyui-image">ComfyUI image (Nova3D)</option></select></label>
-      <label class="media-action">Prompt<textarea id="image-prompt" rows="3" placeholder="Describe the image"></textarea></label>
-      <label class="media-setting">Width<input id="image-width" type="number" min="64" step="64" placeholder="Server default"></label>
-      <label class="media-setting">Height<input id="image-height" type="number" min="64" step="64" placeholder="Server default"></label>
-      <label class="media-setting">Steps<input id="image-steps" type="number" min="1" placeholder="Server default"></label>
-      <label class="media-setting">Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Server default"></label>
-      <label class="media-setting">Seed<input id="image-seed" type="number" min="0" placeholder="Server default"></label>
-      <button type="button" id="image-generate" class="media-action">Generate image</button>
-      <figure id="image-result-figure" hidden><img id="image-result" alt="Generated image"><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
+      <label>Backend<select id="image-backend"><option value="sdcpp">sd.cpp image</option><option value="comfyui-image">ComfyUI image (Nova3D)</option></select></label>
+      <label>Width<input id="image-width" type="number" min="64" step="64" placeholder="Server default"></label>
+      <label>Height<input id="image-height" type="number" min="64" step="64" placeholder="Server default"></label>
+      <label>Steps<input id="image-steps" type="number" min="1" placeholder="Server default"></label>
+      <label>Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Server default"></label>
+      <label>Seed<input id="image-seed" type="number" min="0" placeholder="Server default"></label>
     </fieldset>
     <fieldset id="video-choice"><legend>Video <button type="button" class="lifecycle-toggle" id="load-video" hidden>Load</button><span id="residency-video" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading video...</span></legend>
       <div class="fixed-fields">
