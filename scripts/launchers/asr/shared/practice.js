@@ -897,11 +897,9 @@ function refreshLanguages() {
         ? 'Send' : $('enable-tts').checked ? 'Speak text' : 'Keep transcript');
     syncMessageActions();
 }
-const STAGE_LABELS = {'enable-asr': 'ASR', 'enable-llm': 'LLM', 'enable-tts': 'TTS', 'enable-image': 'Image'};
 async function stagesChanged(id) {
     if (!$('enable-asr').checked && recording) await stopListening();
     refreshLanguages();
-    status(`${STAGE_LABELS[id]} ${$(id).checked ? 'enabled' : 'disabled'} for normal requests.`);
 }
 for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'enable-image']) $(id).onchange = () => stagesChanged(id);
 function enabledStages() {
