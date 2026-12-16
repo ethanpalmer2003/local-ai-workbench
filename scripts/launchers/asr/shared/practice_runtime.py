@@ -289,6 +289,7 @@ class PracticeRuntime:
                 self.controls.tts = selected["tts"]
                 self.controls.llm = selected.get("llm", self.controls.llm)
                 practice_models.active_tts_id = self.controls.tts
+                practice_models.active_llm_id = self.controls.llm
                 self.lifecycle = self.build()
                 for stage, mode in modes.items():
                     if stage in self.lifecycle.modes:

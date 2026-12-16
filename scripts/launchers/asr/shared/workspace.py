@@ -33,4 +33,5 @@ def saved_controls(requested: str | None = None) -> Selection:
     if engine_error:
         controls.error = f"{controls.error}; {engine_error}" if controls.error else engine_error
     practice_models.active_tts_id = controls.tts
+    practice_models.active_llm_id = controls.llm
     return controls

@@ -15,6 +15,7 @@ from scripts.launchers.audiocpp.audiocpp_proxy import transform
 from scripts.launchers.shared.media.text_processing import clean_speech_payload
 
 active_tts_id: str | None = None
+active_llm_id: str | None = None
 DEFAULT_PRACTICE_LANGUAGE = "en"
 
 

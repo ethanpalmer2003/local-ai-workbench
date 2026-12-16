@@ -1,4 +1,4 @@
-"""Practice language intersection: exact selected ASR checkpoint and installed speech spec."""
+"""Practice language intersection across the selected ASR, TTS and LLM models."""
 
 from typing import Any
 
@@ -9,16 +9,19 @@ from scripts.launchers.asr import selector
 from scripts.launchers.asr.shared import practice_models
 
 _LLM_LANGUAGE_SUMMARY = {
-    "llamacpp/gemma-4-E4B-it-IQ4_XS": (
-        "Gemma 4 E4B",
-        "35+ languages supported out of the box, pre-trained on 140+ languages.",
-    )
+    "llamacpp/gemma-4-E4B-it-IQ4_XS": {
+        "model": "Gemma 4 E4B",
+        "languages": None,
+        "notes": "35+ languages supported out of the box, pre-trained on 140+ languages.",
+    }
 }
 
 
 def _llm_entry(model_id: str) -> dict[str, Any]:
-    name, notes = _LLM_LANGUAGE_SUMMARY.get(model_id, (model_id, "LLM language coverage not listed."))
-    return {"model": name, "languages": None, "notes": notes}
+    row = _LLM_LANGUAGE_SUMMARY.get(model_id)
+    if row is None:
+        return {"model": model_id, "languages": None, "notes": "LLM language coverage not listed."}
+    return {"model": row["model"], "languages": row["languages"], "notes": row["notes"]}
 
 
 def capabilities(engine) -> dict[str, Any]:
@@ -42,9 +45,12 @@ def capabilities(engine) -> dict[str, Any]:
             ready.add("no")
     profiles = practice_models.language_profiles()
     selected_tts = next(row for row in practice_models.tts_models() if row["id"] == practice_models.tts_id())
+    llm_id = practice_models.active_llm_id or profile_cfg.LANGUAGE_PRACTICE.llm_model
+    llm = _llm_entry(llm_id)
+    llm_codes = set(llm.get("languages") or [])
     common = []
     for profile in profiles:
-        if profile["code"] in ready or supported is None:
+        if (profile["code"] in ready or supported is None) and (not llm_codes or profile["code"] in llm_codes):
             label = names.get(profile["code"], profile["code"]).title()
             if profile["locale"] in ("en-us", "en-gb"):
                 label += " (UK)" if profile["locale"] == "en-gb" else " (US)"
@@ -64,29 +70,23 @@ def capabilities(engine) -> dict[str, Any]:
             "notes": str(entry.get("notes") or "") if entry else "",
         }
 
-    default_asr = profile_cfg.LANGUAGE_PRACTICE.asr_engine or profile_cfg.DEFAULT_ASR
-    try:
-        default_asr_path = selector.model(default_asr).resolve()
-        default_asr_label = next(
-            (model.label for model in models.MODELS if model.path.resolve() == default_asr_path), ""
-        )
-    except KeyError:
-        default_asr_label = ""
-    multilingual = {
-        "asr": default_entry(default_asr_label, default_asr.value),
-        "tts": default_entry(profile_cfg.LANGUAGE_PRACTICE.tts_model, profile_cfg.LANGUAGE_PRACTICE.tts_model),
-        "llm": _llm_entry(profile_cfg.LANGUAGE_PRACTICE.llm_model),
+    asr_languages = practice_models.ordered_languages(sorted(supported)) if supported else supported
+    asr = {
+        "model": entry["name"] if entry else path.name if path else engine.value,
+        "languages": describe(asr_languages),
+        "coverage_known": supported is not None,
+        "ready_languages": practice_models.ordered_languages(sorted(ready)),
+        "coverage_tiers": tiers,
+        "notes": entry["notes"] if entry else "Complete coverage not verified.",
+    }
+    selected = {
+        "asr": {"model": asr["model"], "languages": asr["languages"], "notes": asr["notes"]},
+        "tts": default_entry(str(selected_tts.get("catalog_id") or practice_models.tts_id()), selected_tts["label"]),
+        "llm": llm,
     }
 
     return {
-        "asr": {
-            "model": entry["name"] if entry else path.name if path else engine.value,
-            "languages": describe(practice_models.ordered_languages(sorted(supported)) if supported else supported),
-            "coverage_known": supported is not None,
-            "ready_languages": practice_models.ordered_languages(sorted(ready)),
-            "coverage_tiers": tiers,
-            "notes": entry["notes"] if entry else "Complete coverage not verified.",
-        },
+        "asr": asr,
         "tts": {
             "model": selected_tts["label"],
             "languages": describe(list(dict.fromkeys(row["code"] for row in profiles))),
@@ -95,6 +95,6 @@ def capabilities(engine) -> dict[str, Any]:
             "notes": "Voices/languages declared by installed model. Pronunciation quality is not validated by this "
             "list.",
         },
-        "multilingual": multilingual,
+        "multilingual": selected,
         "common": common,
     }

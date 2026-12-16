@@ -95,6 +95,7 @@ class PracticeSelectionTests(unittest.TestCase):
             patch.object(languages.selector, "model", return_value=Path("selected.gguf")),
             patch.object(models, "MODELS", [model]),
             patch.object(languages.practice_models, "language_profiles", return_value=voices),
+            patch.object(languages.practice_models, "active_llm_id", None),
             patch.object(
                 languages.practice_models,
                 "tts_models",
@@ -107,17 +108,37 @@ class PracticeSelectionTests(unittest.TestCase):
         self.assertEqual(len(result["asr"]["languages"]), 3)
         self.assertEqual(set(result["multilingual"]), {"asr", "tts", "llm"})
 
-    def test_supported_languages_describe_the_default_stack_and_gemma_llm(self):
+    def test_supported_languages_intersect_the_selected_asr_tts_and_llm(self):
         from scripts.launchers.asr.shared import languages
 
-        result = languages.capabilities(profile_cfg.AsrStartupEngine.COHERE)
+        with (
+            patch.object(languages.practice_models, "active_tts_id", profile_cfg.DEFAULT_MULTILINGUAL_TTS),
+            patch.object(languages.practice_models, "active_llm_id", profile_cfg.DEFAULT_MULTILINGUAL_LLM),
+        ):
+            result = languages.capabilities(profile_cfg.AsrStartupEngine.COHERE)
         self.assertEqual(result["multilingual"]["asr"]["model"], "Cohere Transcribe 2.0")
         self.assertEqual(result["multilingual"]["tts"]["model"], "Supertonic 3")
         self.assertEqual(result["multilingual"]["llm"]["model"], "Gemma 4 E4B")
         self.assertIn("35+", result["multilingual"]["llm"]["notes"])
         self.assertIn("140+", result["multilingual"]["llm"]["notes"])
         self.assertNotIn("audio", str(result["multilingual"]["llm"]).lower())
-        self.assertGreater(len(result["common"]), 2)
+        self.assertEqual(
+            {row["code"] for row in result["common"]},
+            {"en", "es", "fr", "ja", "de", "ar", "el", "it", "ko", "nl", "pl", "pt", "vi"},
+        )
+
+    def test_a_selected_llm_language_list_narrows_the_intersection(self):
+        from scripts.launchers.asr.shared import languages
+
+        summary = {"test/llm": {"model": "Test LLM", "languages": ["en", "ja"], "notes": ""}}
+        with (
+            patch.object(languages.practice_models, "active_tts_id", profile_cfg.DEFAULT_MULTILINGUAL_TTS),
+            patch.object(languages.practice_models, "active_llm_id", "test/llm"),
+            patch.dict(languages._LLM_LANGUAGE_SUMMARY, summary, clear=True),
+        ):
+            result = languages.capabilities(profile_cfg.AsrStartupEngine.COHERE)
+        self.assertEqual({row["code"] for row in result["common"]}, {"en", "ja"})
+        self.assertEqual(result["multilingual"]["llm"]["model"], "Test LLM")
 
 
 if __name__ == "__main__":
