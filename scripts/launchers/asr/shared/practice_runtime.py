@@ -292,7 +292,7 @@ class PracticeRuntime:
                 self.lifecycle = self.build()
                 for stage, mode in modes.items():
                     if stage in self.lifecycle.modes:
-                        self.lifecycle.modes[stage] = "on_demand_load" if mode == "loaded" else mode
+                        self.lifecycle.modes[stage] = "on_demand" if mode == "loaded" else mode
                 for stage, priority in priorities.items():
                     if stage in self.lifecycle.priorities:
                         self.lifecycle.priorities[stage] = priority

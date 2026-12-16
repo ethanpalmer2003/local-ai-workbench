@@ -9,7 +9,7 @@ from typing import Any
 
 from scripts.launchers.shared.services.process import stop_owned
 
-MODES = ("loaded", "on_demand_load", "on_demand_load_unload", "on_demand_load_evict", "unloaded")
+MODES = ("loaded", "on_demand", "per_request", "evictable", "unloaded")
 PRIORITY_VALUES = (1, 2, 3, 4, 5)
 DEFAULT_PRIORITIES = {"asr": 3, "tts": 4, "llm": 5, "image": 2, "video": 1}
 
@@ -45,7 +45,7 @@ class ServiceLifecycle:
         self.active = 0
         self.active_stages = dict.fromkeys(groups, 0)
         self.states = dict.fromkeys(groups, "unloaded")
-        self.modes = {stage: "unloaded" if stage == "video" else "on_demand_load" for stage in groups}
+        self.modes = {stage: "unloaded" if stage == "video" else "on_demand" for stage in groups}
         self.priorities = {stage: DEFAULT_PRIORITIES.get(stage, 3) for stage in groups}
         self.requirements: dict[str, float] = {}
         self.requirement_sources: dict[str, str] = {}
@@ -105,7 +105,7 @@ class ServiceLifecycle:
         order = list(self.groups)
         choices = []
         for other in order:
-            if other == requested or self.modes.get(other) != "on_demand_load_evict":
+            if other == requested or self.modes.get(other) != "evictable":
                 continue
             service = self.services[self.groups[other]]
             if service.external or other not in service.residents:
@@ -174,7 +174,7 @@ class ServiceLifecycle:
 
     def ensure(self, stage: str):
         with self.lock:
-            if self.modes.get(stage, "on_demand_load") == "unloaded":
+            if self.modes.get(stage, "on_demand") == "unloaded":
                 raise RuntimeError(f"{stage.upper()} is unloaded")
             self._refresh_dead(stage)
             service = self.services[self.groups[stage]]
@@ -215,7 +215,7 @@ class ServiceLifecycle:
                 remaining = max(0, self.active_stages.get(stage, 0) - 1)
                 self.active_stages[stage] = remaining
                 self.event(stage, phase, started, outcome=outcome, excludes_startup=True)
-                if remaining == 0 and phase != "session_open" and self.modes.get(stage) == "on_demand_load_unload":
+                if remaining == 0 and phase != "session_open" and self.modes.get(stage) == "per_request":
                     service = self.services[self.groups[stage]]
                     if not service.external and stage in service.residents:
                         self.release(stage)
@@ -259,7 +259,7 @@ class ServiceLifecycle:
                 "stages": {
                     stage: {
                         "state": state,
-                        "mode": self.modes.get(stage, "on_demand_load"),
+                        "mode": self.modes.get(stage, "on_demand"),
                         "priority": self.priorities.get(stage, 3),
                         "required_mb": (round(self.requirements[stage], 1) if stage in self.requirements else None),
                         "requirement_source": self.requirement_sources.get(stage),

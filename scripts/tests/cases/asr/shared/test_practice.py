@@ -196,7 +196,7 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
         self.assertIsNotNone(runtime.image_url())
 
-    def test_stage_modes_cover_loaded_on_demand_load_unload_and_unloaded(self):
+    def test_stage_modes_cover_loaded_on_demand_per_request_evictable_and_unloaded(self):
         from scripts.launchers.asr.shared import stages as speech_stages
         from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
@@ -218,37 +218,37 @@ class PracticeTests(unittest.TestCase):
             speech_stages.change(runtime, {"stage": "llm", "mode": "loaded"}, sessions)
             self.assertEqual(manager.modes["llm"], "loaded")
             self.assertEqual(manager.states["llm"], "loaded")
-            speech_stages.change(runtime, {"stage": "llm", "mode": "on_demand_load"}, sessions)
-            self.assertEqual(manager.modes["llm"], "on_demand_load")
+            speech_stages.change(runtime, {"stage": "llm", "mode": "on_demand"}, sessions)
+            self.assertEqual(manager.modes["llm"], "on_demand")
             self.assertEqual(manager.states["llm"], "unloaded")
             with manager.use("llm"):
                 pass
-            self.assertEqual(manager.modes["llm"], "on_demand_load")
+            self.assertEqual(manager.modes["llm"], "on_demand")
             self.assertEqual(manager.states["llm"], "loaded")
-            speech_stages.change(runtime, {"stage": "llm", "mode": "on_demand_load_unload"}, sessions)
-            self.assertEqual(manager.modes["llm"], "on_demand_load_unload")
+            speech_stages.change(runtime, {"stage": "llm", "mode": "per_request"}, sessions)
+            self.assertEqual(manager.modes["llm"], "per_request")
             self.assertEqual(manager.states["llm"], "unloaded")
             with manager.use("llm"):
                 pass
-            self.assertEqual(manager.modes["llm"], "on_demand_load_unload")
+            self.assertEqual(manager.modes["llm"], "per_request")
             self.assertEqual(manager.states["llm"], "unloaded")
             self.assertEqual(manager.active_stages["llm"], 0)
-            speech_stages.change(runtime, {"stage": "llm", "mode": "on_demand_load_evict"}, sessions)
-            self.assertEqual(manager.modes["llm"], "on_demand_load_evict")
+            speech_stages.change(runtime, {"stage": "llm", "mode": "evictable"}, sessions)
+            self.assertEqual(manager.modes["llm"], "evictable")
             self.assertEqual(manager.states["llm"], "unloaded")
             with manager.use("llm"):
                 pass
-            self.assertEqual(manager.modes["llm"], "on_demand_load_evict")
+            self.assertEqual(manager.modes["llm"], "evictable")
             self.assertEqual(manager.states["llm"], "loaded")
             manager.close()
 
-    def test_on_demand_load_unload_defers_a_session_until_its_next_request(self):
+    def test_per_request_defers_a_session_until_its_next_request(self):
         from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
         process = running_process(pid=321)
         manager = ServiceLifecycle({"audio": Service(Mock(return_value=process))}, {"asr": "audio"})
-        manager.modes["asr"] = "on_demand_load_unload"
+        manager.modes["asr"] = "per_request"
         try:
             with patch.object(owner, "stop_owned"):
                 with manager.use("asr", "session_open"):

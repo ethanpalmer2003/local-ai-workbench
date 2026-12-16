@@ -38,8 +38,8 @@ class PracticeLifecycleTests(unittest.TestCase):
         with patch.object(owner, "stop_owned", side_effect=stop):
             manager.ensure("tts")
             manager.ensure("asr")
-            manager.modes["tts"] = manager.modes["asr"] = "on_demand_load_evict"
-            manager.modes["llm"] = "on_demand_load_evict"
+            manager.modes["tts"] = manager.modes["asr"] = "evictable"
+            manager.modes["llm"] = "evictable"
             manager.ensure("llm")
             self.assertIn("tts", services["tts"].residents)
             self.assertNotIn("asr", services["asr"].residents)
@@ -68,7 +68,7 @@ class PracticeLifecycleTests(unittest.TestCase):
         manager = ServiceLifecycle(services, {stage: stage for stage in services})
         with patch.object(owner, "stop_owned") as stop:
             for stage in services:
-                manager.modes[stage] = "on_demand_load_evict"
+                manager.modes[stage] = "evictable"
             manager.ensure("tts")
             manager.ensure("asr")
             manager.ensure("image")

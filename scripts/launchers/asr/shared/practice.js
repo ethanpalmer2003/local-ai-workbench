@@ -89,7 +89,7 @@ function lifecycleChanged(snapshot) {
     for (const [stage, id] of [['asr', 'enable-asr'], ['llm', 'enable-llm'], ['tts', 'enable-tts']]) {
         const info = lifecycleStages[stage];
         if (!info || !$(id)) continue;
-        $(id).checked = (info.mode || 'on_demand_load') !== 'unloaded';
+        $(id).checked = (info.mode || 'on_demand') !== 'unloaded';
     }
     if (capabilities) refreshLanguages();
     if (typeof refreshCaptureButton === 'function') refreshCaptureButton();
@@ -200,7 +200,7 @@ function messageIcon(kind) {
 function messageTtsEnabled() { return Boolean($('enable-tts')?.checked); }
 function messageImageEnabled() {
     const stage = lifecycleStages?.image;
-    if (stage && (stage.mode || 'on_demand_load') === 'unloaded') return false;
+    if (stage && (stage.mode || 'on_demand') === 'unloaded') return false;
     if (typeof globalThis.SpeechMedia?.imageEnabled === 'function') return globalThis.SpeechMedia.imageEnabled();
     return typeof globalThis.SpeechMedia?.generateImage === 'function';
 }

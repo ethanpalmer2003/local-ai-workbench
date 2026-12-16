@@ -12,7 +12,7 @@ const elements = new Map();
 const document = {getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
   createElement: element, querySelectorAll() { return []; }, documentElement: {dataset: {}}};
 const requests = [];
-const modes = {image: 'on_demand_load', video: 'on_demand_load'};
+const modes = {image: 'on_demand', video: 'on_demand'};
 let pageBusy = false;
 const lifecycleListeners = [];
 const context = vm.createContext({document, console, URL, SpeechTools: undefined,
@@ -78,7 +78,7 @@ for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.
   context.SpeechMedia.sync();
   assert.equal(document.getElementById('image-generate').disabled, true);
   assert.equal(document.getElementById('image-generate-send').disabled, true);
-  modes.image = 'on_demand_load'; modes.video = 'unloaded'; lifecycleListeners.forEach(listener => listener());
+  modes.image = 'on_demand'; modes.video = 'unloaded'; lifecycleListeners.forEach(listener => listener());
   context.SpeechMedia.sync();
   assert.equal(document.getElementById('image-generate').disabled, false);
   assert.equal(document.getElementById('image-generate-send').disabled, false);

@@ -55,6 +55,15 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertNotIn("in_use", rows[0])
         self.assertNotIn("group", rows[0])
 
+    def test_workbench_header_has_short_modes_and_stage_model_picks(self):
+        html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
+        for stage in ("asr", "tts", "llm"):
+            self.assertIn(f'class="stage-model" data-stage="{stage}"', html)
+        for label in ("Loaded", "On demand", "Per request", "Evictable", "Unloaded"):
+            self.assertIn(f">{label}</option>", html)
+        for old in ("on_demand_load", "On demand load", "On demand load and then unload"):
+            self.assertNotIn(old, html)
+
     def test_models_sort_by_category_then_framework(self):
         def model(label, group, category):
             return SimpleNamespace(label=label, group=group, category=category, path=Path("x"), filename="x", notes="")

@@ -6,12 +6,14 @@ let actionBusy = false;
 let stageBusy = false;
 let stageSelects = [];
 let stagePrioritySelects = [];
+let stageModelSelects = [];
+let modelCatalog = null;
 let lastLifecycle = null;
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
 
 function syncImageAvailability(lifecycle) {
-  const value = (lifecycle?.stages?.image?.mode || 'on_demand_load') === 'unloaded' ? '0' : '1';
+  const value = (lifecycle?.stages?.image?.mode || 'on_demand') === 'unloaded' ? '0' : '1';
   try {
     if (localStorage.getItem(IMAGE_KEY) !== value) localStorage.setItem(IMAGE_KEY, value);
   } catch {
@@ -27,7 +29,7 @@ function syncStageModes(lifecycle) {
       select.disabled = true;
       continue;
     }
-    select.value = info.mode || 'on_demand_load';
+    select.value = info.mode || 'on_demand';
     select.disabled = stageBusy || actionBusy || info.state === 'loading';
   }
   for (const select of stagePrioritySelects) {
@@ -39,7 +41,47 @@ function syncStageModes(lifecycle) {
     select.value = String(info.priority || 3);
     select.disabled = stageBusy || actionBusy || info.state === 'loading';
   }
+  for (const select of stageModelSelects) {
+    select.disabled = stageBusy || actionBusy || !select.options.length;
+  }
   syncImageAvailability(lastLifecycle);
+}
+
+function syncHeaderModels(catalog) {
+  if (catalog) modelCatalog = catalog;
+  const selected = modelCatalog?.selected || {};
+  for (const select of stageModelSelects) {
+    const rows = modelCatalog?.[select.dataset.stage] || [];
+    select.replaceChildren(...rows.map((row) => option(row, selected[select.dataset.stage] || select.value)));
+    select.disabled = stageBusy || actionBusy || !rows.length;
+  }
+}
+
+async function refreshHeaderModels() {
+  try {
+    syncHeaderModels(await api.speechModels());
+  } catch {
+    for (const select of stageModelSelects) select.disabled = true;
+  }
+}
+
+async function changeStageModel(select) {
+  if (stageBusy || actionBusy) return;
+  const choices = Object.fromEntries(stageModelSelects.map((item) => [item.dataset.stage, item.value]));
+  stageBusy = true;
+  syncStageModes();
+  try {
+    const catalog = await api.speechSelect(choices);
+    syncHeaderModels(catalog);
+  } catch (error) {
+    select.title = error instanceof Error ? error.message : String(error);
+    await refreshHeaderModels();
+  } finally {
+    stageBusy = false;
+    syncStageModes();
+    await refreshStageModes();
+    if (opened) void load();
+  }
 }
 
 async function refreshStageModes() {
@@ -88,10 +130,15 @@ async function changeStagePriority(select) {
 function initStageSwitches() {
   stageSelects = [...document.querySelectorAll('.stage-mode[data-stage]')];
   stagePrioritySelects = [...document.querySelectorAll('.stage-priority[data-stage]')];
+  stageModelSelects = [...document.querySelectorAll('.stage-model[data-stage]')];
   for (const select of stageSelects) select.addEventListener('change', () => void changeStageMode(select));
   for (const select of stagePrioritySelects) {
     select.addEventListener('change', () => void changeStagePriority(select));
   }
+  for (const select of stageModelSelects) {
+    select.addEventListener('change', () => void changeStageModel(select));
+  }
+  void refreshHeaderModels();
   void refreshStageModes();
   setInterval(() => void refreshStageModes(), 5000);
 }
@@ -182,22 +229,12 @@ function option(row, selectedId) {
   return choice;
 }
 
-function formValue(id) {
-  const element = document.getElementById(id);
-  return element instanceof HTMLInputElement || element instanceof HTMLSelectElement ? element.value : undefined;
-}
-
 async function load() {
   body.replaceChildren(el('p', { class: 'muted', text: 'Loading...' }));
   try {
-    const [catalog, lifecycle, services, ui] = await Promise.all([
-      api.speechModels(),
-      api.speechLifecycle(),
-      api.services(),
-      api.ui(),
-    ]);
+    const [lifecycle, services, ui] = await Promise.all([api.speechLifecycle(), api.services(), api.ui()]);
     syncStageModes(lifecycle);
-    renderSettings(catalog, services, ui);
+    renderSettings(services, ui);
   } catch (error) {
     showError(error);
   }
@@ -227,41 +264,7 @@ function stageSection({ title, state = '', control, buttons = [] }) {
   );
 }
 
-function renderSettings(catalog, services, ui) {
-  const selected = catalog.selected || {};
-  const sections = [];
-  const selectStages = [];
-
-  for (const stage of ui.stages) {
-    if (stage.control === 'select') {
-      const rows = catalog[stage.id];
-      if (!rows?.length) continue;
-      const select = el('select', { id: `wb-${stage.id}-model` });
-      for (const row of rows) select.append(option(row, selected[stage.id]));
-      sections.push(stageSection({ title: stage.title, control: el('label', { text: 'Model' }, select) }));
-      selectStages.push(stage.id);
-    } else {
-      sections.push(
-        stageSection({
-          title: stage.title,
-          control: el('p', { class: 'muted', text: modelText(stage.model, stage.framework) }),
-        }),
-      );
-    }
-  }
-
-  const apply = el('button', {
-    type: 'button',
-    text: 'Apply model choices',
-    class: 'apply-models',
-    onclick: () => {
-      const choices = Object.fromEntries(
-        selectStages.map((stageId) => [stageId, formValue(`wb-${stageId}-model`)]),
-      );
-      void runAction(() => api.speechSelect(choices));
-    },
-  });
-
+function renderSettings(services, ui) {
   const coding = stageSection({
     title: ui.coding.title,
     state: serviceState(services, ui.coding.service_id),
@@ -293,11 +296,7 @@ function renderSettings(catalog, services, ui) {
     buttons: [],
   });
 
-  body.replaceChildren(
-    combination,
-    el('div', { class: 'settings-group' }, ...sections, el('p', { class: 'actions' }, apply)),
-    coding,
-  );
+  body.replaceChildren(combination, coding);
   if (actionBusy) for (const button of body.querySelectorAll('button')) button.disabled = true;
 }
 

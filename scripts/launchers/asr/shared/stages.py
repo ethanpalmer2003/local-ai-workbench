@@ -85,8 +85,8 @@ def change(runtime, body, sessions):
     stage, mode = body.get("stage"), body.get("mode")
     if stage not in (*STAGES, "all") or mode not in MODES:
         raise ValueError(
-            "Choose an ASR, TTS, LLM, image or video stage and loaded, on_demand_load, "
-            "on_demand_load_unload, on_demand_load_evict or unloaded mode"
+            "Choose an ASR, TTS, LLM, image or video stage and loaded, on_demand, "
+            "per_request, evictable or unloaded mode"
         )
     stages = STAGES if stage == "all" else (stage,)
     stages = _available(runtime, stages)
@@ -128,7 +128,7 @@ def apply_combination(runtime, name, sessions):
     for stage in STAGES:
         if stage not in available:
             continue
-        selected_mode = "loaded" if stage in desired else "on_demand_load" if stage in demand else "unloaded"
+        selected_mode = "loaded" if stage in desired else "on_demand" if stage in demand else "unloaded"
         _set_mode(runtime, stage, selected_mode)
     for stage in unload:
         runtime.lifecycle.release(stage)

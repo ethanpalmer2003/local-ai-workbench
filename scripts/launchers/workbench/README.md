@@ -57,15 +57,14 @@ Load and unload go to the service that owns the model:
 | `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
 | `llamacpp` | not exposed. The raw server owns its model | stop the service |
 
-KoboldCpp, Strata and ComfyUI are not managed here. Speech model choices live in the Model panel, and the workbench
-header selects each speech stage mode: Loaded, On demand load, On demand load and then unload, On demand load and evict
-when needed, or Unloaded. Unloaded unloads and refuses requests, Loaded preloads and keeps resident, On demand load leaves
-the stage unloaded until a request needs it and keeps it resident after that, On demand load and then unload loads for one
-request and unloads after it finishes, On demand load and evict when needed loads on first request and stays resident until
-another stage needs room, and Video defaults to Unloaded. Each header stage also has a P1 to P5 eviction priority. Lower
+KoboldCpp, Strata and ComfyUI are not managed here. ASR, TTS and LLM model picks live in the header beside each stage
+mode: Loaded, On demand, Per request, Evictable, or Unloaded. Unloaded unloads and refuses requests, Loaded preloads and
+keeps resident, On demand leaves the stage unloaded until a request needs it and keeps it resident after that, Per request
+loads for one request and unloads after it finishes, Evictable loads on first request and stays resident until another stage
+needs room, and Video defaults to Unloaded. Each header stage also has a P1 to P5 eviction priority. Lower
 priorities unload first. Known stage VRAM requirements start from model files and GGUF metadata and are replaced by the
 measured adapter delta after a successful load. A load first frees evictable idle stages when free VRAM is short, then evicts
-the lowest-priority idle evictable resident and retries if it still fails. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
+the lowest-priority idle evictable resident and retries if it still fails. The Model panel keeps combinations and coding service controls. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
 delivery, image generation, video generation, advanced TTS) without the test page diagnostics. Image and
 video generation stay separate sections there, as they are in the Images and Video routes and the backend. A
 configured service that is disabled for the all-stack launch still appears here so it can be started on
@@ -84,6 +83,6 @@ service without stopping the rest.
 - `POST /api/action` requires `application/json`, stays under 4096 bytes and refuses a foreign `Origin`.
 - `/test/` stays the owner of full stack requests and measurements. The Full stack test tab embeds it. Generate image
   and Generate image + send live on the message box. Media settings stay in Model settings. The Compare voices and
-  models tab embeds `/test/?embed=comparison`. Model choices and stage load/unload live in the Model panel instead.
+  models tab embeds `/test/?embed=comparison`. Model picks, stage modes and load/unload live in the header instead.
   Model settings embeds only the speech settings control panel.
 - The front end is static ES modules with no build or package manager. Root `tsconfig.json` checks it through `checkJs`.

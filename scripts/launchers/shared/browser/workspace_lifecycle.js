@@ -112,9 +112,9 @@
                     : `Loading ${name} for request...`;
             } else {
                 if (service.state !== 'loading') loadingContexts.delete(stage);
-                const waiting = service.mode === 'on_demand_load' ? ' · starts on request'
-                    : service.mode === 'on_demand_load_unload' ? ' · loads and unloads per request'
-                    : service.mode === 'on_demand_load_evict' ? ' · starts on request, evicts when needed' : '';
+                const waiting = service.mode === 'on_demand' ? ' · starts on request'
+                    : service.mode === 'per_request' ? ' · loads and unloads per request'
+                    : service.mode === 'evictable' ? ' · starts on request, evicts when needed' : '';
                 node.textContent = `${labels[service.state] || service.state}${service.state === 'unloaded' ? waiting : ''}${service.pid ? ` · PID ${service.pid}` : ''}`;
             }
         }
