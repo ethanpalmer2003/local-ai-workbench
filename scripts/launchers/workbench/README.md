@@ -59,7 +59,8 @@ Load and unload go to the service that owns the model:
 | `sdcpp` | proxy warmup request for the configured checkpoint | `POST /sdcpp/v1/models/unload` |
 | `llamacpp` | not exposed. The raw server owns its model | stop the service |
 
-KoboldCpp, Strata and ComfyUI are not managed here. ASR, TTS and LLM model picks live in the header beside each stage
+Strata and ComfyUI are not managed here. KoboldCpp, sdcpp and disabled services can be started from Services. ASR, TTS
+and LLM model picks live in the header beside each stage
 mode: Preload, Load on first, Per request, Evictable, or Unloaded. Unloaded unloads and refuses requests, Preload loads
 now and stays resident, Load on first leaves the stage unloaded until a request needs it and keeps it resident after that,
 Per request loads for one request and unloads after it finishes, Evictable loads on first request and stays resident until

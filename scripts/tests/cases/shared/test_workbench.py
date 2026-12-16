@@ -161,6 +161,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(ui["gateway_links"]["comfyui"]["href"], "/gateway/comfyui/")
         self.assertEqual(ui["gateway_links"]["comfyui"]["label"], "comfyui")
         self.assertNotIn("strata", ui["gateway_links"])
+        self.assertNotIn("services", ui["commands"])
         self.assertEqual(ui["routes"]["practice"], "/practice?embed=workbench")
         self.assertEqual(ui["routes"]["tts_comparison"], "/test/?embed=comparison")
 
@@ -251,6 +252,18 @@ class WorkbenchActionTests(unittest.TestCase):
 
     def tearDown(self):
         actions._owned.clear()
+
+    def test_koboldcpp_is_a_workbench_managed_service(self):
+        from scripts.launchers import launch_all
+
+        launches = launch_all.service_launches(include_disabled=True, include_kobold=True)
+        self.assertIn("koboldcpp", launches)
+        self.assertNotIn("koboldcpp", launch_all.service_launches(include_disabled=True))
+        with patch.object(actions.launch_all, "service_launches", return_value=launches):
+            rows = actions.snapshot()
+        row = next(item for item in rows if item["id"] == "koboldcpp")
+        self.assertEqual(row["actions"], ["start", "stop"])
+        self.assertFalse(row["owned"])
 
     def test_start_owns_the_process_it_launches(self):
         process = SimpleNamespace(pid=4321, poll=lambda: None)

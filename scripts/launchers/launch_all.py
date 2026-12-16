@@ -15,11 +15,14 @@ from scripts.launchers.launch_util import launch_module
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 
 
-def service_launches(*, include_disabled: bool = False) -> dict[str, tuple[str, Callable[[], Any]]]:
+def service_launches(
+    *, include_disabled: bool = False, include_kobold: bool = False
+) -> dict[str, tuple[str, Callable[[], Any]]]:
     """service id -> (title, launch) for the current config. The one owner of module choice.
 
     - Services with enabled=False stay out of the all-stack launch unless include_disabled names them
       for an on-demand action
+    - include_kobold adds the supervised KoboldCpp profile for the workbench's on-demand start
     - In PROXY mode the proxy module owns the raw server (it spawns it
       internally). SERVER mode launches the raw binary directly.
 
@@ -51,6 +54,9 @@ def service_launches(*, include_disabled: bool = False) -> dict[str, tuple[str, 
             )
         elif base_cfg.SDCPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
             services["sdcpp"] = ("SdCpp Proxy", lambda: launch_module("scripts.launchers.sdcpp.proxy", "SdCpp Proxy"))
+
+    if include_kobold:
+        services["koboldcpp"] = ("KoboldCpp", lambda: launch_module("scripts.launchers.koboldcpp.kobold", "KoboldCpp"))
 
     return services
 

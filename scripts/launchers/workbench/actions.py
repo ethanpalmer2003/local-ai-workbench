@@ -38,7 +38,7 @@ SERVICE_ACTIONS = ("start", "stop", "load", "unload")
 
 
 def _managed(service_id: str) -> tuple[str, Callable[[], Any]]:
-    launches = launch_all.service_launches(include_disabled=True)
+    launches = launch_all.service_launches(include_disabled=True, include_kobold=True)
     if service_id not in launches:
         raise ValueError(f"{service_id} is not started by the stack launcher")
     return launches[service_id]
@@ -101,7 +101,9 @@ def _state(service_id: str) -> dict[str, Any]:
 
 
 def snapshot() -> list[dict[str, Any]]:
-    return [_state(service_id) for service_id in launch_all.service_launches(include_disabled=True)]
+    return [
+        _state(service_id) for service_id in launch_all.service_launches(include_disabled=True, include_kobold=True)
+    ]
 
 
 def _teardown_practice() -> None:

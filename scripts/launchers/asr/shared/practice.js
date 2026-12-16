@@ -231,7 +231,8 @@ function renderConversation(entries = messages) {
         row.className = 'msg-row';
         const role = document.createElement('span');
         role.className = 'msg-role';
-        role.textContent = `${message.role === 'user' ? 'You' : 'Tutor'}: `;
+        const assistant = pageView === 'test' ? currentSpeaker()?.label || 'Speaker' : 'Tutor';
+        role.textContent = `${message.role === 'user' ? 'You' : assistant}: `;
         const text = document.createElement('div');
         text.className = 'text';
         text.textContent = message.content;
@@ -462,6 +463,7 @@ function renderSpeakerChoices() {
     const picker = $('speaker-picker');
     if (picker) picker.hidden = !speakerProfiles.length;
     applySpeakerVoice();
+    renderConversation();
 }
 function syncSpeakerFromVoice() {
     const voice = $('voice')?.value || '';
@@ -469,6 +471,7 @@ function syncSpeakerFromVoice() {
     selectedSpeaker = match ? match.id : '';
     const select = $('speaker');
     if (select) select.value = selectedSpeaker;
+    renderConversation();
     savePreferences();
 }
 function imageRequestFor(text) {
@@ -989,6 +992,7 @@ if ($('speaker')) {
     $('speaker').onchange = () => {
         selectedSpeaker = $('speaker').value;
         applySpeakerVoice();
+        renderConversation();
         savePreferences();
     };
 }

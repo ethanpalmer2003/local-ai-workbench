@@ -130,7 +130,6 @@ SERVICE_BATS: dict[str, str] = {
 }
 BENCHMARK_BATS = ("bat/benchmarks/benchmark_framework_compare.bat", "bat/benchmarks/benchmark_coding_agent.bat")
 VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
-    "services": (SERVICE_BATS["koboldcpp"], SERVICE_BATS["sdcpp"]),
     "images": (SERVICE_BATS["sdcpp"], SERVICE_BATS["comfyui"]),
     "video": (SERVICE_BATS["comfyui"], SERVICE_BATS["sdcpp"]),
     "benchmarks": BENCHMARK_BATS,

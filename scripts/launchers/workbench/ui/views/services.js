@@ -2,7 +2,6 @@ import { api } from '../api.js';
 import {
   SERVICE_COLUMNS,
   card,
-  commandList,
   el,
   failure,
   flag,
@@ -179,7 +178,6 @@ export async function render(container) {
         el('div', { class: 'toolbar' }, startSelected, status),
         host,
       ),
-      card('Not managed here', el('p', { class: 'muted', text: 'Start these from their own launchers:' }), commandList(ui.commands.services)),
     );
   } catch (error) {
     container.replaceChildren(failure(error));

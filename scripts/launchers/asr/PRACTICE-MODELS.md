@@ -24,8 +24,9 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   generation uses the full LLM reply as what is happening, plus the selected speaker's
   visual description and installed LoRA files with weights. The speaker selector links
   each clone voice to its private overlay description and LoRAs. Message image actions
-  use that message's text with the same speaker visuals. Changes stop capture and unload
-  the previous owned setup. Conversation history stays.
+  use that message's text with the same speaker visuals. The full stack test labels the
+  assistant with the selected speaker name, or Speaker when none is selected. Changes stop
+  capture and unload the previous owned setup. Conversation history stays.
 - Workbench defaults are plain picks: `DEFAULT_ASR`, `DEFAULT_TTS` and `DEFAULT_LLM`.
   A `language_` combination switches picks to multilingual defaults without loading
   stages. Combination names list Load on first stages unmarked and Evictable stages after
