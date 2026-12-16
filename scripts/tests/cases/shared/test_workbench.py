@@ -63,10 +63,11 @@ class WorkbenchApiTests(unittest.TestCase):
             self.assertIn(f'id="{name}"', html)
         for name in ("settings-panel", "coding-controls", "coding-start", "coding-stop"):
             self.assertNotIn(f'id="{name}"', html)
-        for label in ("Loaded", "On demand", "Per request", "Evictable", "Unloaded"):
+        for label in ("Preload", "Load on first", "Per request", "Evictable", "Unloaded"):
             self.assertIn(f">{label}</option>", html)
-        for old in ("on_demand_load", "On demand load", "On demand load and then unload"):
+        for old in ("on_demand_load", "On demand load", "On demand load and then unload", 'value="loaded"'):
             self.assertNotIn(old, html)
+        self.assertNotIn('value="on_demand"', html)
 
     def test_not_in_use_tab_holds_video_view_and_coding_llm_controls(self):
         ui_dir = server.UI_DIR
@@ -693,7 +694,7 @@ class WorkbenchServerTests(unittest.TestCase):
             ):
                 refused_models = requests.get(base + "/api/speech-models", timeout=2)
                 refused_stage = requests.post(
-                    base + "/api/speech-stage", json={"stage": "tts", "mode": "loaded"}, timeout=2
+                    base + "/api/speech-stage", json={"stage": "tts", "mode": "preload"}, timeout=2
                 )
                 refused_combination = requests.post(
                     base + "/api/speech-combination", json={"combination": "llm_tts"}, timeout=2
@@ -704,7 +705,7 @@ class WorkbenchServerTests(unittest.TestCase):
                 refused_default = requests.post(base + "/api/speech-default", json={}, timeout=2)
                 allowed_stage = requests.post(
                     base + "/api/speech-stage",
-                    json={"stage": "tts", "mode": "loaded"},
+                    json={"stage": "tts", "mode": "preload"},
                     headers={"Cookie": "wb_token=test-token"},
                     timeout=2,
                 )
@@ -738,7 +739,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_combination.status_code, 401)
         self.assertEqual(refused_load_combination.status_code, 401)
         self.assertEqual(refused_default.status_code, 401)
-        stage.assert_called_once_with("loaded", "tts")
+        stage.assert_called_once_with("preload", "tts")
         priority.assert_called_once_with(4, "tts")
         combination.assert_called_once_with("llm_tts")
         load_combination.assert_called_once_with("llm_tts")

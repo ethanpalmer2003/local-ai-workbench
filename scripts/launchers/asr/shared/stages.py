@@ -1,8 +1,9 @@
 """Shared stage load/unload rules for the speech workspace. No HTTP or server imports.
 
-Combination names encode residency per stage. Stages listed before the on_demand marker load
-  now. Stages listed after it stay unloaded until first use. Unlisted stages unload. A leading
-  language_ picks the multilingual defaults. Every other combination uses the plain defaults.
+Combination names list Load on first stages unmarked, then Evictable or Preload stages after
+  the matching evictable or preload label. Unlisted stages are Unloaded. No combination uses
+  Preload unless it says preload. A leading language_ picks the multilingual defaults. Every
+  other combination uses the plain defaults.
 """
 
 from scripts.config.launcher_profiles import (
@@ -22,9 +23,9 @@ COMBINATIONS = (
     "llm_tts",
     "llm_tts_image",
     "llm_image",
-    "llm_tts_on_demand_image",
-    "llm_on_demand_tts",
-    "llm_on_demand_image",
+    "llm_tts_evictable_image",
+    "llm_evictable_tts",
+    "llm_evictable_image",
     "video",
 )
 
@@ -34,37 +35,40 @@ _MULTILINGUAL_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_MULTILINGUAL_TTS
 _PLAIN_PICKS = {"asr": DEFAULT_ASR.value, "tts": DEFAULT_TTS, "llm": DEFAULT_LLM}
 
 
-def _stage_tokens(part):
-    if not part:
-        return ()
-    tokens = part.split("_")
-    if any(token not in _TOKENS for token in tokens):
-        raise ValueError(f"Unknown combination stage in {part}")
-    return tuple(_TOKENS[token] for token in tokens)
-
-
 def _parse_combination(name):
-    """(loaded-now stages, on-demand stages, default picks) for one combination name."""
+    """(stage modes, default picks) for one combination name."""
     multilingual = name.startswith("language_")
     rest = name.removeprefix("language_")
-    on_part, marker, demand_part = rest.partition("_on_demand_")
-    if marker and not demand_part:
+    if not rest or rest.startswith("_") or rest.endswith("_") or "__" in rest:
         raise ValueError(f"Unknown combination {name}")
-    if name.startswith("on_demand_"):
-        on_part, demand_part = "", rest.removeprefix("on_demand_")
-    on = _stage_tokens(on_part)
-    demand = _stage_tokens(demand_part)
-    if not on and not demand:
+    mode = "load_on_first"
+    seen_labels = set()
+    marker_pending = False
+    residency = {}
+    for token in rest.split("_"):
+        if token in ("evictable", "preload"):
+            if token in seen_labels or marker_pending:
+                raise ValueError(f"Unknown combination {name}")
+            seen_labels.add(token)
+            mode = token
+            marker_pending = True
+        elif token in _TOKENS:
+            stage = _TOKENS[token]
+            if stage in residency:
+                raise ValueError(f"Combination {name} lists a stage twice")
+            residency[stage] = mode
+            marker_pending = False
+        else:
+            raise ValueError(f"Unknown combination stage in {token}")
+    if not residency or marker_pending:
         raise ValueError(f"Unknown combination {name}")
-    if set(on) & set(demand):
-        raise ValueError(f"Combination {name} lists a stage twice")
     picks = _MULTILINGUAL_PICKS if multilingual else _PLAIN_PICKS
-    return on, demand, dict(picks)
+    return residency, dict(picks)
 
 
 def combination_picks(name):
     """Default model picks for one combination, as a selection value."""
-    return _parse_combination(name)[2]
+    return _parse_combination(name)[1]
 
 
 def _default_picks():
@@ -103,17 +107,17 @@ def change(runtime, body, sessions):
     stage, mode = body.get("stage"), body.get("mode")
     if stage not in (*STAGES, "all") or mode not in MODES:
         raise ValueError(
-            "Choose an ASR, TTS, LLM, image or video stage and loaded, on_demand, "
+            "Choose an ASR, TTS, LLM, image or video stage and preload, load_on_first, "
             "per_request, evictable or unloaded mode"
         )
     stages = STAGES if stage == "all" else (stage,)
     stages = _available(runtime, stages)
-    releasing = mode != "loaded"
+    releasing = mode != "preload"
     if releasing and stage in ("asr", "all"):
         sessions.reset(runtime.controls.engine)
     for selected in stages:
         _set_mode(runtime, selected, mode)
-        if mode == "loaded":
+        if mode == "preload":
             runtime.load(selected)
         else:
             states = getattr(getattr(runtime, "lifecycle", None), "states", None)
@@ -135,22 +139,19 @@ def change_priority(runtime, body):
 
 
 def apply_combination(runtime, name, sessions):
-    """Load the combination's listed stages now, leave its on-demand stages for first use."""
-    desired, demand, _picks = _parse_combination(name)
-    desired = set(desired)
-    demand = set(demand)
+    """Apply the combination's stage modes, preload its labeled stages and release the rest."""
+    residency, _picks = _parse_combination(name)
     available = set(_available(runtime, STAGES))
-    unload = [stage for stage in STAGES if stage in available and stage not in desired]
+    preload = [stage for stage in STAGES if stage in available and residency.get(stage) == "preload"]
+    unload = [stage for stage in STAGES if stage in available and stage not in preload]
     if "asr" in unload:
         sessions.reset(runtime.controls.engine)
     for stage in STAGES:
         if stage not in available:
             continue
-        selected_mode = "loaded" if stage in desired else "on_demand" if stage in demand else "unloaded"
-        _set_mode(runtime, stage, selected_mode)
+        _set_mode(runtime, stage, residency.get(stage, "unloaded"))
     for stage in unload:
         runtime.lifecycle.release(stage)
-    for stage in STAGES:
-        if stage in desired and stage in available:
-            runtime.load(stage)
+    for stage in preload:
+        runtime.load(stage)
     return runtime.snapshot()

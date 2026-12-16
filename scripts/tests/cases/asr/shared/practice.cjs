@@ -77,7 +77,7 @@ Object.assign(elements.audio, {
 });
 let node, stopped = false, finalSent = false;
 let selectedModels = {asr: 'audiocpp-nemotron', tts: 'kokoro', llm: 'llamacpp/gemma'};
-const lifecycleModes = {image: 'on_demand', video: 'unloaded'};
+const lifecycleModes = {image: 'load_on_first', video: 'unloaded'};
 for (const id of ['tts-choice', 'conversation-actions', 'conversation-history', 'test-link', 'chat-link']) elements[id] = {};
 for (const id of ['enable-asr', 'enable-llm', 'measurements', 'measurement-rows', 'clear-metrics', 'workspace-title', 'conversation-title', 'llm-runtime']) elements[id] = {children: [], append(...rows) {this.children.push(...rows);}, prepend(...rows) {this.children.unshift(...rows);}, replaceChildren(...rows) {this.children = rows;}};
 Object.assign(elements, {'enable-tts': elements.speak, 'speak': elements.send, 'capture-stop': elements.stop, 'practice-audio': elements.audio, 'box': elements.transcript});
@@ -120,8 +120,8 @@ const context = vm.createContext({
             tts: [{id: 'kokoro', label: 'Kokoro', available: true}, {id: 'compact', label: 'Compact', available: true}], selected: selectedModels, test_tts: 'compact'};
         }
         else if (url === '/workspace/lifecycle') value = {log: 'fixture.jsonl', stages: {
-            asr: {state: 'unloaded', mode: 'on_demand'}, llm: {state: 'unloaded', mode: 'on_demand'},
-            tts: {state: 'unloaded', mode: 'on_demand'}, image: {state: 'unloaded', mode: lifecycleModes.image},
+            asr: {state: 'unloaded', mode: 'load_on_first'}, llm: {state: 'unloaded', mode: 'load_on_first'},
+            tts: {state: 'unloaded', mode: 'load_on_first'}, image: {state: 'unloaded', mode: lifecycleModes.image},
             video: {state: 'unloaded', mode: lifecycleModes.video}}, events: []};
         else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
             image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}}, languages: {
@@ -173,8 +173,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(elements['load-tts'].textContent, 'Loaded');
     await elements['load-tts'].onclick();
     assert.ok(requests.some(([url, options]) => url === '/workspace/lifecycle' && options.method === 'POST' &&
-        JSON.parse(options.body).stage === 'tts' && JSON.parse(options.body).mode === 'loaded'),
-        'the stage control sets the loaded mode');
+        JSON.parse(options.body).stage === 'tts' && JSON.parse(options.body).mode === 'preload'),
+        'the stage control sets the preload mode');
     if (cached) {
         await tick(); await tick();
         assert.equal(elements.language.value, 'ja');
@@ -361,8 +361,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
             },
             async generateVideo() {}
         };
-        lifecycleModes.image = 'on_demand'; lifecycleModes.video = 'unloaded';
-        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand'},tts:{mode:'on_demand'},llm:{mode:'on_demand'},image:{mode:'on_demand'},video:{mode:'unloaded'}}})", context);
+        lifecycleModes.image = 'load_on_first'; lifecycleModes.video = 'unloaded';
+        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'load_on_first'},tts:{mode:'load_on_first'},llm:{mode:'load_on_first'},image:{mode:'load_on_first'},video:{mode:'unloaded'}}})", context);
         elements['enable-asr'].checked = true; elements['enable-llm'].checked = true; elements['enable-tts'].checked = true;
         vm.runInContext('refreshLanguages()', context);
         elements.language.value = 'fr-fr'; elements.transcript.value = 'Make a picture';
@@ -408,7 +408,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
             child.tagName === 'IMG' && child.src === 'data:image/png;base64,QUJD')), 'combined action stores the image in the conversation');
         await tick(); await tick();
         lifecycleModes.image = 'unloaded'; lifecycleModes.video = 'unloaded';
-        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand'},tts:{mode:'on_demand'},llm:{mode:'on_demand'},image:{mode:'unloaded'},video:{mode:'unloaded'}}})", context);
+        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'load_on_first'},tts:{mode:'load_on_first'},llm:{mode:'load_on_first'},image:{mode:'unloaded'},video:{mode:'unloaded'}}})", context);
         buttons = elements.history.querySelectorAll('.message-actions button');
         assert.equal(buttons[1].disabled, true);
         await buttons[1].onclick();

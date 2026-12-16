@@ -196,13 +196,14 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
         self.assertIsNotNone(runtime.image_url())
 
-    def test_stage_modes_cover_loaded_on_demand_per_request_evictable_and_unloaded(self):
+    def test_stage_modes_cover_preload_load_on_first_per_request_evictable_and_unloaded(self):
         from scripts.launchers.asr.shared import stages as speech_stages
         from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
         process = running_process(pid=321)
         manager = ServiceLifecycle({"chat": Service(Mock(return_value=process))}, {"llm": "chat"})
+        self.assertEqual(manager.modes["llm"], "load_on_first")
         runtime = SimpleNamespace(
             lifecycle=manager,
             controls=SimpleNamespace(engine="engine"),
@@ -215,15 +216,15 @@ class PracticeTests(unittest.TestCase):
             self.assertEqual(manager.modes["llm"], "unloaded")
             with self.assertRaisesRegex(RuntimeError, "LLM is unloaded"):
                 manager.ensure("llm")
-            speech_stages.change(runtime, {"stage": "llm", "mode": "loaded"}, sessions)
-            self.assertEqual(manager.modes["llm"], "loaded")
+            speech_stages.change(runtime, {"stage": "llm", "mode": "preload"}, sessions)
+            self.assertEqual(manager.modes["llm"], "preload")
             self.assertEqual(manager.states["llm"], "loaded")
-            speech_stages.change(runtime, {"stage": "llm", "mode": "on_demand"}, sessions)
-            self.assertEqual(manager.modes["llm"], "on_demand")
+            speech_stages.change(runtime, {"stage": "llm", "mode": "load_on_first"}, sessions)
+            self.assertEqual(manager.modes["llm"], "load_on_first")
             self.assertEqual(manager.states["llm"], "unloaded")
             with manager.use("llm"):
                 pass
-            self.assertEqual(manager.modes["llm"], "on_demand")
+            self.assertEqual(manager.modes["llm"], "load_on_first")
             self.assertEqual(manager.states["llm"], "loaded")
             speech_stages.change(runtime, {"stage": "llm", "mode": "per_request"}, sessions)
             self.assertEqual(manager.modes["llm"], "per_request")
@@ -385,13 +386,27 @@ class PracticeTests(unittest.TestCase):
         sessions.reset.assert_not_called()
         runtime.lifecycle.release.assert_called_once_with("tts")
 
-    def test_combination_makes_exactly_its_stages_resident(self):
+    def test_combination_applies_modes_and_preloads_only_labeled_stages(self):
         from scripts.launchers.asr.shared import stages as speech_stages
 
+        self.assertTrue(all("preload" not in name for name in speech_stages.COMBINATIONS))
         runtime, sessions = Mock(), Mock()
-        speech_stages.apply_combination(runtime, "llm_image", sessions)
-        self.assertEqual([call.args[0] for call in runtime.lifecycle.release.call_args_list], ["asr", "tts", "video"])
-        self.assertEqual([call.args[0] for call in runtime.load.call_args_list], ["llm", "image"])
+        runtime.lifecycle.modes = {}
+        speech_stages.apply_combination(runtime, "llm_tts_evictable_image", sessions)
+        self.assertEqual(
+            runtime.lifecycle.modes,
+            {
+                "asr": "unloaded",
+                "tts": "load_on_first",
+                "llm": "load_on_first",
+                "image": "evictable",
+                "video": "unloaded",
+            },
+        )
+        self.assertEqual(
+            [call.args[0] for call in runtime.lifecycle.release.call_args_list], ["asr", "tts", "llm", "image", "video"]
+        )
+        runtime.load.assert_not_called()
         sessions.reset.assert_called_once_with(runtime.controls.engine)
         self.assertEqual(
             speech_stages.combination_picks("language_llm_tts_asr"),
@@ -405,20 +420,14 @@ class PracticeTests(unittest.TestCase):
             speech_stages.combination_picks("llm_tts_asr"),
             {"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM},
         )
+        preload_runtime, preload_sessions = Mock(), Mock()
+        preload_runtime.lifecycle.modes = {}
+        speech_stages.apply_combination(preload_runtime, "llm_tts_preload_image", preload_sessions)
+        self.assertEqual(preload_runtime.lifecycle.modes["image"], "preload")
         self.assertEqual(
-            speech_stages.combination_picks("llm_image"),
-            {"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM},
+            [call.args[0] for call in preload_runtime.lifecycle.release.call_args_list], ["asr", "tts", "llm", "video"]
         )
-        self.assertEqual(
-            speech_stages.combination_picks("video"),
-            {"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM},
-        )
-        demand_runtime, demand_sessions = Mock(), Mock()
-        speech_stages.apply_combination(demand_runtime, "llm_tts_on_demand_image", demand_sessions)
-        self.assertEqual(
-            [call.args[0] for call in demand_runtime.lifecycle.release.call_args_list], ["asr", "image", "video"]
-        )
-        self.assertEqual([call.args[0] for call in demand_runtime.load.call_args_list], ["tts", "llm"])
+        self.assertEqual([call.args[0] for call in preload_runtime.load.call_args_list], ["image"])
         with self.assertRaisesRegex(ValueError, "Unknown combination"):
             speech_stages.apply_combination(runtime, "llm_tts_bogus", sessions)
 
@@ -426,7 +435,7 @@ class PracticeTests(unittest.TestCase):
         from scripts.launchers.asr.shared.lifecycle_http import _change
 
         runtime, sessions = Mock(), Mock()
-        _change("/workspace/lifecycle", {"stage": "video", "mode": "loaded"}, runtime, sessions)
+        _change("/workspace/lifecycle", {"stage": "video", "mode": "preload"}, runtime, sessions)
         runtime.load.assert_called_once_with("video")
 
     def test_practice_and_tests_have_one_html_without_duplicate_controls(self):

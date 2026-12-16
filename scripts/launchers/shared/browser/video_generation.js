@@ -6,7 +6,7 @@
     let busy = false;
     const videoEnabled = () => {
         const stages = globalThis.SpeechLifecycle?.snapshot?.()?.stages;
-        if (stages) return Boolean(stages.video && (stages.video.mode || 'on_demand') !== 'unloaded');
+        if (stages) return Boolean(stages.video && (stages.video.mode || 'load_on_first') !== 'unloaded');
         return true;
     };
     const locked = () => busy || Boolean(globalThis.SpeechWorkspace?.busy?.());

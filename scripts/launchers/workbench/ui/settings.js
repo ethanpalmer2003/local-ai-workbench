@@ -18,7 +18,7 @@ const embeds = [];
 const busy = () => stageBusy;
 
 function syncImageAvailability(lifecycle) {
-  const value = (lifecycle?.stages?.image?.mode || 'on_demand') === 'unloaded' ? '0' : '1';
+  const value = (lifecycle?.stages?.image?.mode || 'load_on_first') === 'unloaded' ? '0' : '1';
   try {
     if (localStorage.getItem(IMAGE_KEY) !== value) localStorage.setItem(IMAGE_KEY, value);
   } catch {
@@ -34,7 +34,7 @@ function syncStageModes(lifecycle) {
       select.disabled = true;
       continue;
     }
-    select.value = info.mode || 'on_demand';
+    select.value = info.mode || 'load_on_first';
     select.disabled = busy() || info.state === 'loading';
   }
   for (const select of stagePrioritySelects) {

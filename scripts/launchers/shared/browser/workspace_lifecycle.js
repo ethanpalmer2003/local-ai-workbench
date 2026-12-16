@@ -19,7 +19,7 @@
         if (!control) return;
         control.onclick = async () => {
             control.disabled = true;
-            try { await setMode(stage, loaded(states.get(stage)) ? 'unloaded' : 'loaded', 'preload'); }
+            try { await setMode(stage, loaded(states.get(stage)) ? 'unloaded' : 'preload', 'preload'); }
             catch (error) { $('status').textContent = error.message; }
             finally { control.disabled = false; }
         };
@@ -112,7 +112,7 @@
                     : `Loading ${name} for request...`;
             } else {
                 if (service.state !== 'loading') loadingContexts.delete(stage);
-                const waiting = service.mode === 'on_demand' ? ' · starts on request'
+                const waiting = service.mode === 'load_on_first' ? ' · starts on request'
                     : service.mode === 'per_request' ? ' · loads and unloads per request'
                     : service.mode === 'evictable' ? ' · starts on request, evicts when needed' : '';
                 node.textContent = `${labels[service.state] || service.state}${service.state === 'unloaded' ? waiting : ''}${service.pid ? ` · PID ${service.pid}` : ''}`;
@@ -142,20 +142,20 @@
     }
     async function setMode(stage, mode, context = 'request') {
         if (!available) throw new Error('Service lifecycle is not ready.');
-        if (mode === 'loaded') loading(stage, context);
+        if (mode === 'preload') loading(stage, context);
         else {
             statusRevision++;
             if (stage === 'all') loadingContexts.clear();
             else loadingContexts.delete(stage);
         }
-        $('status').textContent = mode === 'loaded'
+        $('status').textContent = mode === 'preload'
             ? `${context === 'preload' ? 'Preloading' : 'Loading'} ${stage.toUpperCase()}${context === 'preload' ? '' : ' for request'}...`
             : `${stage.toUpperCase()} ${mode.replaceAll('_', ' ')}.`;
         try {
             await SpeechTools.checked(await fetch('/workspace/lifecycle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({stage, mode})}));
             await refresh();
         } catch (error) {
-            if (mode === 'loaded') loadingContexts.delete(stage);
+            if (mode === 'preload') loadingContexts.delete(stage);
             await refresh(); throw error;
         }
     }

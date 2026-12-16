@@ -11,21 +11,23 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   the registered weights. Conversions remain separate files.
 - LLM and TTS choices retain their registered model identities.
 - Breeze TTS 2 has two selectable rows over the same weights: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction.
-- Opening the page starts only the gateway. Each stage header select is Loaded, On demand,
-  Per request, Evictable, or Unloaded, with Video defaulting to Unloaded.
-  Loaded preloads and stays resident. On demand loads on first request and stays
+- Opening the page starts only the gateway. Each stage header select is Preload,
+  Load on first, Per request, Evictable, or Unloaded, with Video defaulting to Unloaded.
+  Preload loads now and stays resident. Load on first loads on first request and stays
   resident until unloaded or set to Unloaded. Per request loads for one request and
   unloads after it finishes. Evictable loads on first request and stays resident until
   another load needs VRAM, then unloads itself. Unloaded refuses requests. Requests start
-  required services typed messages skip ASR. Load all enabled preloads enabled stages.
+  required services typed messages skip ASR. Load all enabled stages preloads them.
   Send and Listen apply pending choices for enabled stages first. The full stack test's
   per-message Generate TTS and Generate image icons send that message's text to TTS and
   image generation. Changes stop capture and unload the previous owned setup.
   Conversation history stays.
 - Workbench defaults are plain picks: `DEFAULT_ASR`, `DEFAULT_TTS` and `DEFAULT_LLM`.
   A `language_` combination switches picks to multilingual defaults without loading
-  stages. Load combination applies the combination's stage modes and loads its
-  resident stages. Reset to default restores the plain picks.
+  stages. Combination names list Load on first stages unmarked and Evictable stages after
+  the `evictable` label. A `preload` label marks stages that Load combination preloads,
+  and none currently use it. Load combination applies the combination's stage modes and
+  preloads its labeled stages. Reset to default restores the plain picks.
 - ASR/TTS/LLM selections persist in `runs/state/asr/shared/practice_models.json`.
   Unloaded stages retain their selection. Explicit CLI ASR selection wins.
 - Unchecking unloads that stage's owned model. Unload all releases every owned

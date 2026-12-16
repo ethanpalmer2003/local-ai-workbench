@@ -2,7 +2,7 @@
 
 `/practice` shows an inline Language and prompt section, Supported languages for the three multilingual picks (Cohere Transcribe 2.0, Supertonic 3 and Gemma 4 E4B), then conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` is the Full stack test page with conversation, composer image actions on the message box, and Measurements. Image settings and Video live only in Model settings. Each conversation message has Generate TTS and Generate image icons. Each request is recorded in Measurements. `/test/?embed=comparison` is the Compare voices and models view with only the comparison tool. Model settings embeds the same page in settings-only mode with stage runtime and model plus voice, delivery, image, video and advanced TTS controls, without conversation or diagnostics. Language and prompt stays inside the language practice view, not in workbench menus or this test page. The views share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
 
-Each header stage selects its model where selectable, mode and priority P1 to P5. Header controls also select a combination, Load combination and Reset to default. Selecting a combination loads nothing. Load combination applies its modes and loads its resident stages. Lower priorities unload first, defaulting to LLM, TTS, ASR, Image, Video. Video defaults to Unloaded. Evictable stays resident until another load needs VRAM, then unloads. Known VRAM requirements come from model files and GGUF metadata, then measured adapter deltas. [Workbench README](../workbench/README.md) owns mode, eviction and retry rules. Workbench-served pages hide residency spans and the lifecycle note, and stage toggles follow header modes. Model settings hides those toggles. Image mode gates Generate image. Generate video needs Video not Unloaded.
+Each header stage selects its model where selectable, mode and priority P1 to P5. Header controls also select a combination, Load combination and Reset to default. Selecting a combination loads nothing. Load combination applies its modes and preloads stages labeled preload. Lower priorities unload first, defaulting to LLM, TTS, ASR, Image, Video. Video defaults to Unloaded. Evictable stays resident until another load needs VRAM, then unloads. Known VRAM requirements come from model files and GGUF metadata, then measured adapter deltas. [Workbench README](../workbench/README.md) owns mode, eviction and retry rules. Workbench-served pages hide residency spans and the lifecycle note, and stage toggles follow header modes. Model settings hides those toggles. Image mode gates Generate image. Generate video needs Video not Unloaded.
 
 The workbench Tests row (Full stack test tab) opens `/test/`, served only by this workspace. The AudioCpp proxy is its TTS service. Practice and settings-only mode hide diagnostics.
 
@@ -44,9 +44,9 @@ about 1.95 GiB of 16.1 GiB with every stage unloaded.
 | LLM (Gemma 4 E4B IQ4_XS, practice backend) | 5.4 s | +3.1 GiB | 0.4 s |
 | Image (Nova3D Q4, sd.cpp) | 3.2 s | +0.7 GiB | 0.1 s |
 
-- On demand TTS pays the 3.2 s load on first press, then generation time only. Always-loaded TTS
+- Load-on-first TTS pays the 3.2 s load on first press, then generation time only. Always-loaded TTS
   pays 0 s and no measurable VRAM.
-- On demand image pays the 3.2 s load on first request. Always-loaded image pays 0 s and about
+- Load-on-first image pays the 3.2 s load on first request. Always-loaded image pays 0 s and about
   0.7 GiB. Per request reloads every request. Stage modes and manual load/unload
   decide residency. Nothing preloads image or ComfyUI at workspace start or on selection rebuilds.
 - LLM plus image resident together measured 5.7 GiB adapter total, baseline included. That leaves

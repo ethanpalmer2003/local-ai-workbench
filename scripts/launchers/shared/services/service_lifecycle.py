@@ -9,7 +9,7 @@ from typing import Any
 
 from scripts.launchers.shared.services.process import stop_owned
 
-MODES = ("loaded", "on_demand", "per_request", "evictable", "unloaded")
+MODES = ("preload", "load_on_first", "per_request", "evictable", "unloaded")
 PRIORITY_VALUES = (1, 2, 3, 4, 5)
 DEFAULT_PRIORITIES = {"asr": 3, "tts": 4, "llm": 5, "image": 2, "video": 1}
 
@@ -45,7 +45,7 @@ class ServiceLifecycle:
         self.active = 0
         self.active_stages = dict.fromkeys(groups, 0)
         self.states = dict.fromkeys(groups, "unloaded")
-        self.modes = {stage: "unloaded" if stage == "video" else "on_demand" for stage in groups}
+        self.modes = {stage: "unloaded" if stage == "video" else "load_on_first" for stage in groups}
         self.priorities = {stage: DEFAULT_PRIORITIES.get(stage, 3) for stage in groups}
         self.requirements: dict[str, float] = {}
         self.requirement_sources: dict[str, str] = {}
@@ -174,7 +174,7 @@ class ServiceLifecycle:
 
     def ensure(self, stage: str):
         with self.lock:
-            if self.modes.get(stage, "on_demand") == "unloaded":
+            if self.modes.get(stage, "load_on_first") == "unloaded":
                 raise RuntimeError(f"{stage.upper()} is unloaded")
             self._refresh_dead(stage)
             service = self.services[self.groups[stage]]
@@ -259,7 +259,7 @@ class ServiceLifecycle:
                 "stages": {
                     stage: {
                         "state": state,
-                        "mode": self.modes.get(stage, "on_demand"),
+                        "mode": self.modes.get(stage, "load_on_first"),
                         "priority": self.priorities.get(stage, 3),
                         "required_mb": (round(self.requirements[stage], 1) if stage in self.requirements else None),
                         "requirement_source": self.requirement_sources.get(stage),

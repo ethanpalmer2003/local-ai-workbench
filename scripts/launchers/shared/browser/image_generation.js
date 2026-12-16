@@ -5,7 +5,7 @@
     const IMAGE_KEY = 'workbench-image-on-demand';
     const imageEnabled = () => {
         const stages = globalThis.SpeechLifecycle?.snapshot?.()?.stages;
-        if (stages) return Boolean(stages.image && (stages.image.mode || 'on_demand') !== 'unloaded');
+        if (stages) return Boolean(stages.image && (stages.image.mode || 'load_on_first') !== 'unloaded');
         try {
             return globalThis.localStorage?.getItem(IMAGE_KEY) !== '0';
         } catch {

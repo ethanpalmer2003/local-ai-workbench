@@ -89,7 +89,7 @@ function lifecycleChanged(snapshot) {
     for (const [stage, id] of [['asr', 'enable-asr'], ['llm', 'enable-llm'], ['tts', 'enable-tts']]) {
         const info = lifecycleStages[stage];
         if (!info || !$(id)) continue;
-        $(id).checked = (info.mode || 'on_demand') !== 'unloaded';
+        $(id).checked = (info.mode || 'load_on_first') !== 'unloaded';
     }
     if (capabilities) refreshLanguages();
     if (typeof refreshCaptureButton === 'function') refreshCaptureButton();
@@ -200,7 +200,7 @@ function messageIcon(kind) {
 function messageTtsEnabled() { return Boolean($('enable-tts')?.checked); }
 function messageImageEnabled() {
     const stage = lifecycleStages?.image;
-    if (stage && (stage.mode || 'on_demand') === 'unloaded') return false;
+    if (stage && (stage.mode || 'load_on_first') === 'unloaded') return false;
     if (typeof globalThis.SpeechMedia?.imageEnabled === 'function') return globalThis.SpeechMedia.imageEnabled();
     return typeof globalThis.SpeechMedia?.generateImage === 'function';
 }
@@ -890,7 +890,7 @@ $('load-enabled-models').onclick = async () => {
     setBusy(true);
     try {
         await stopListening();
-        for (const stage of stages) await globalThis.SpeechLifecycle.setMode(stage, 'loaded', 'preload');
+        for (const stage of stages) await globalThis.SpeechLifecycle.setMode(stage, 'preload', 'preload');
         status('Enabled models loaded.');
     } catch (error) { status(error.message); }
     finally { setBusy(false); globalThis.SpeechLifecycle?.refresh().catch(() => {}); }
