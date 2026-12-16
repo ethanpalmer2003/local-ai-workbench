@@ -22,11 +22,16 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import CATEGORIES as MODEL_CATEGORIES
-from scripts.config.models.packages import PACKAGES
+from scripts.config.models.packages import CPU_ONLY_MODELS, PACKAGES
+from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import stages
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
-from scripts.launchers.shared.services.vram_estimate import model_vram_estimate_mb, read_measured_vram
+from scripts.launchers.shared.services.vram_estimate import (
+    gguf_cpu_moe_estimate_mb,
+    model_vram_estimate_mb,
+    read_measured_vram,
+)
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready
 
@@ -246,6 +251,7 @@ def model_rows() -> list[ModelRow]:
 
 def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
     packages: list[ModelRow] = []
+    models = {model.label: model for model in model_cfg.MODELS}
     for package in PACKAGES:
         members = [by_id.get(label) for label in package.members]
         if not all(member is not None for member in members):
@@ -254,6 +260,14 @@ def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
         sizes = [member["size_bytes"] for member in present]
         known_sizes = [size for size in sizes if size is not None]
         estimate_for = {member["id"]: member["estimated_vram_mb"] for member in present}
+        for label, n_cpu_moe in package.vram_cpu_moe:
+            model = models.get(label)
+            if model is None:
+                continue
+            try:
+                estimate_for[label] = round(gguf_cpu_moe_estimate_mb(model.path, contexts.QUICK, n_cpu_moe), 1)
+            except (OSError, ValueError):
+                estimate_for[label] = None
 
         def total(labels: tuple[str, ...], estimates: dict[str, float | None] = estimate_for) -> float | None:
             values = [estimates[label] for label in labels]
@@ -300,7 +314,13 @@ def _model_rows() -> list[ModelRow]:
             "category": model.category,
             "installed": installed,
             "size_bytes": size,
-            "estimated_vram_mb": model_vram_estimate_mb(model.category, model.path) if installed else None,
+            "estimated_vram_mb": (
+                0.0
+                if installed and model.label in CPU_ONLY_MODELS
+                else model_vram_estimate_mb(model.category, model.path)
+                if installed
+                else None
+            ),
             "real_vram_mb": None,
             "merged_from": None,
             "filename": model.filename,

@@ -1,11 +1,12 @@
 """Static VRAM estimates from model files and GGUF metadata. Never loads weights."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
-from scripts.config.models.gguf_metadata import read_metadata
+from scripts.config.models.gguf_metadata import inspect_metadata, read_metadata
 from scripts.config.shared import contexts
 
 MIB = 1024 * 1024
@@ -59,6 +60,28 @@ def gguf_estimate_mb(
         meta = {}
     kv = _kv_cache_mib(meta, ctx, kv_bytes_per_elem) if ctx else 0.0
     return file_estimate_mb(path, compute_mib=compute_mib) + kv
+
+
+def gguf_cpu_moe_estimate_mb(
+    path: Path, ctx: int, n_cpu_moe: int, *, kv_bytes_per_elem: float = 1.0, compute_mib: float = COMPUTE_ALLOWANCE_MIB
+) -> float:
+    """GGUF weights minus the first n_cpu_moe expert layers on CPU, plus KV and compute."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    inspection = inspect_metadata(path, tensor_index=True)
+    total = path.stat().st_size
+    items = sorted(
+        ((int(item["offset"]), str(item["name"])) for item in inspection["tensor_index"] or []),
+        key=lambda item: item[0],
+    )
+    cpu_bytes = 0
+    for index, (offset, name) in enumerate(items):
+        end = items[index + 1][0] if index + 1 < len(items) else total
+        match = re.match(r"blk\.(\d+)\.", name)
+        if match and "_exps." in name and int(match.group(1)) < n_cpu_moe:
+            cpu_bytes += max(0, end - offset)
+    kv = _kv_cache_mib(inspection["metadata"], ctx, kv_bytes_per_elem) if ctx else 0.0
+    return (total - cpu_bytes) / MIB + kv + compute_mib
 
 
 def model_vram_estimate_mb(category: str, path: Path) -> float | None:

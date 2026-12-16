@@ -97,7 +97,7 @@
       "label": "audiocpp/silero-vad",
       "filename": "silero-vad/silero_vad_16k.safetensors",
       "url": "https://raw.githubusercontent.com/0xShug0/audio.cpp/0125a9911441bd70987d0394dca10f0d8dfbb1d6/assets/framework/models/silero_vad/silero_vad_16k.safetensors",
-      "notes": "16 kHz Silero weights; not interchangeable with other engines' GGUF packages.",
+      "notes": "16 kHz Silero streaming VAD helper on CPU; uses no VRAM. Not interchangeable with other engines' GGUF packages.",
       "sha256": "c59271c284ae9c8335d795d60e0bfdb71aaaceec578d9bd9ffc1b8153c319ea1",
       "source_page": null
     },

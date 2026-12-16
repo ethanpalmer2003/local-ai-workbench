@@ -89,9 +89,10 @@ class WorkbenchModelTests(unittest.TestCase):
     def test_catalog_packages_reference_catalog_labels_and_categories(self):
         from scripts.config.models import api as model_cfg
         from scripts.config.models.catalog import CATEGORIES
-        from scripts.config.models.packages import PACKAGES
+        from scripts.config.models.packages import CPU_ONLY_MODELS, PACKAGES
 
         labels = {model.label for model in model_cfg.MODELS}
+        self.assertTrue(labels >= CPU_ONLY_MODELS)
         self.assertEqual(len({package.id for package in PACKAGES}), len(PACKAGES))
         for package in PACKAGES:
             self.assertIn(package.category, CATEGORIES)
@@ -101,6 +102,7 @@ class WorkbenchModelTests(unittest.TestCase):
             self.assertTrue(set(package.vram_ignore) <= set(package.members), package.id)
             for phase in package.vram_phases:
                 self.assertTrue(set(phase) <= set(package.members), package.id)
+            self.assertTrue({label for label, _ in package.vram_cpu_moe} <= set(package.members), package.id)
 
 
 if __name__ == "__main__":

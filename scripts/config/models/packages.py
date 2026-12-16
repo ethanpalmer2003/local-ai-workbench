@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+CPU_ONLY_MODELS = frozenset({"audiocpp/silero-vad", "asr/speechcpp/silero-vad", "asr/parakeetcpp/silero-vad-f16"})
+
 
 @dataclass(frozen=True)
 class ModelPackage:
@@ -10,6 +12,7 @@ class ModelPackage:
     members: tuple[str, ...]
     vram_ignore: tuple[str, ...] = ()
     vram_phases: tuple[tuple[str, ...], ...] = ()
+    vram_cpu_moe: tuple[tuple[str, int], ...] = ()
     notes: str = ""
 
 
@@ -50,14 +53,16 @@ PACKAGES: tuple[ModelPackage, ...] = (
         "llm-coding",
         ("strata/Qwen4-35B-A3B-UD-IQ4_XS", "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE"),
         vram_ignore=("strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",),
-        notes="PLE shard stays on CPU/SSD, not VRAM.",
+        vram_cpu_moe=(("strata/Qwen4-35B-A3B-UD-IQ4_XS", 20),),
+        notes="Default qwen4 profile: 32K context, q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
     ),
     ModelPackage(
         "strata/Swift-Qwen4-35B-A3B",
         "llm-coding",
         ("strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S", "strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE"),
         vram_ignore=("strata/Qwen4-35B-A3B-UD-Q8_K_XL-PLE",),
-        notes="PLE shard stays on CPU/SSD, not VRAM.",
+        vram_cpu_moe=(("strata/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S", 20),),
+        notes="Default qwen4 profile: 32K context, q8_0 KV, n-cpu-moe 20. PLE stays on CPU/SSD.",
     ),
     ModelPackage(
         "asr/llamacpp/qwen3-asr-1.7b",
