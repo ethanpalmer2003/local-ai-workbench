@@ -2,7 +2,23 @@
 
 import os
 import threading
+import time
 from pathlib import Path
+
+REPLACE_ATTEMPTS = 4
+REPLACE_BACKOFF_S = 0.05
+
+
+def _replace(temporary: Path, target: Path) -> None:
+    """Replace the target, retrying a transient Windows sharing violation."""
+    for attempt in range(REPLACE_ATTEMPTS):
+        try:
+            os.replace(temporary, target)
+            return
+        except PermissionError:
+            if attempt + 1 == REPLACE_ATTEMPTS:
+                raise
+            time.sleep(REPLACE_BACKOFF_S * (attempt + 1))
 
 
 def write_bytes(path: Path, data: bytes) -> None:
@@ -12,7 +28,7 @@ def write_bytes(path: Path, data: bytes) -> None:
     temporary = target.with_name(f".{target.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     try:
         temporary.write_bytes(data)
-        os.replace(temporary, target)
+        _replace(temporary, target)
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
