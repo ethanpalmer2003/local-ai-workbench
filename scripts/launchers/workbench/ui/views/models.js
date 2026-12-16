@@ -7,15 +7,22 @@ export async function render(container) {
   try {
     const models = await api.models();
     const merged = models.filter((model) => Array.isArray(model.merged_from));
-    const unmerged = models.filter((model) => !Array.isArray(model.merged_from));
-    const status = el('span', { class: 'muted', text: `${merged.length} merged, ${unmerged.length} unmerged` });
+    const modifiers = models.filter((model) => !Array.isArray(model.merged_from) && model.modifier);
+    const unmerged = models.filter((model) => !Array.isArray(model.merged_from) && !model.modifier);
+    const status = el('span', {
+      class: 'muted',
+      text: `${merged.length} merged, ${unmerged.length} unmerged, ${modifiers.length} modifiers`,
+    });
     const search = el('input', { type: 'search', placeholder: 'Filter models, categories, files or notes' });
     const mergedResults = el('div');
     const unmergedResults = el('div');
+    const modifierResults = el('div');
     /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
     const mergedSort = { column: null, direction: 'asc' };
     /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
     const unmergedSort = { column: null, direction: 'asc' };
+    /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
+    const modifierSort = { column: null, direction: 'asc' };
     const baseCells = (model) => [
       sortCell(el('span', { class: 'mono', text: model.id }), model.id),
       model.category,
@@ -41,6 +48,11 @@ export async function render(container) {
         model.filename || '-',
         model.notes || '-',
       ]);
+      const modifierRows = modifiers.filter((model) => matches(model, query)).map((model) => [
+        ...baseCells(model),
+        model.filename || '-',
+        model.notes || '-',
+      ]);
       mergedResults.replaceChildren(
         mergedRows.length
           ? table(
@@ -59,12 +71,22 @@ export async function render(container) {
             )
           : el('p', { class: 'muted', text: 'No unmerged model matches that filter.' }),
       );
+      modifierResults.replaceChildren(
+        modifierRows.length
+          ? table(
+              ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'filename', 'notes'],
+              modifierRows,
+              { sort: modifierSort },
+            )
+          : el('p', { class: 'muted', text: 'No modifier matches that filter.' }),
+      );
     };
     search.addEventListener('input', draw);
     container.replaceChildren(
       card('Catalog models', el('div', { class: 'toolbar' }, search, status)),
       card('Merged models', mergedResults),
       card('Unmerged models', unmergedResults),
+      card('Modifiers and helpers', modifierResults),
     );
     draw();
   } catch (error) {

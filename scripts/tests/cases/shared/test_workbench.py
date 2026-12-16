@@ -48,6 +48,8 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertIsNone(rows[0]["real_vram_mb"])
         self.assertIsNotNone(rows[1]["estimated_vram_mb"])
         self.assertIsNone(rows[1]["real_vram_mb"])
+        self.assertFalse(rows[0]["modifier"])
+        self.assertFalse(rows[1]["modifier"])
         self.assertFalse(rows[0]["installed"])
         self.assertNotIn("roles", rows[0])
         self.assertNotIn("in_use", rows[0])

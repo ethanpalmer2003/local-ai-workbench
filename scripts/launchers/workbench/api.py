@@ -22,7 +22,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import CATEGORIES as MODEL_CATEGORIES
-from scripts.config.models.packages import CPU_ONLY_MODELS, PACKAGES
+from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, PACKAGES
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import stages
@@ -108,6 +108,7 @@ class ModelRow(TypedDict):
     size_bytes: int | None
     estimated_vram_mb: float | None
     real_vram_mb: float | None
+    modifier: bool
     merged_from: list[str] | None
     filename: str | None
     notes: str
@@ -241,6 +242,7 @@ def model_rows() -> list[ModelRow]:
             "size_bytes": row["size_bytes"],
             "estimated_vram_mb": row["estimated_vram_mb"],
             "real_vram_mb": measured.get(row["id"]),
+            "modifier": row["modifier"],
             "merged_from": row["merged_from"],
             "filename": row["filename"],
             "notes": row["notes"],
@@ -293,6 +295,7 @@ def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
                 "size_bytes": sum(known_sizes) if len(known_sizes) == len(sizes) else None,
                 "estimated_vram_mb": estimated,
                 "real_vram_mb": None,
+                "modifier": False,
                 "merged_from": list(package.members),
                 "filename": None,
                 "notes": package.notes,
@@ -322,6 +325,7 @@ def _model_rows() -> list[ModelRow]:
                 else None
             ),
             "real_vram_mb": None,
+            "modifier": model.label in CPU_ONLY_MODELS or str(model.filename or "").startswith(MODIFIER_PREFIXES),
             "merged_from": None,
             "filename": model.filename,
             "notes": model.notes,

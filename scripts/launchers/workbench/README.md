@@ -26,7 +26,7 @@ per-service controls.
 | Route | Answer |
 | --- | --- |
 | `/api/status` | GPU snapshot, service rows, model counts and five recent runs |
-| `/api/models` | merged package rows and unmerged catalog entries with install state, size, estimated and measured load VRAM, category, files and notes |
+| `/api/models` | merged package rows, unmerged catalog entries and modifiers with install state, size, estimated and measured load VRAM, category, files and notes |
 | `/api/services` | configured endpoints with model-catalog categories, readiness, listener and PID |
 | `/api/actions` | owned processes, PIDs and the actions each service supports |
 | `POST /api/action` | one action: `{"service": "...", "action": "start"}` |

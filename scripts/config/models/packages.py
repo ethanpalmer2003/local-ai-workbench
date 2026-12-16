@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 CPU_ONLY_MODELS = frozenset({"audiocpp/silero-vad", "asr/speechcpp/silero-vad", "asr/parakeetcpp/silero-vad-f16"})
+MODIFIER_PREFIXES = ("lora/",)
 
 
 @dataclass(frozen=True)

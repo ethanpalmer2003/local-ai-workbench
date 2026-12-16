@@ -93,6 +93,8 @@ class WorkbenchModelTests(unittest.TestCase):
 
         labels = {model.label for model in model_cfg.MODELS}
         self.assertTrue(labels >= CPU_ONLY_MODELS)
+        for package in PACKAGES:
+            self.assertTrue(all(model_cfg.get(label).filename for label in package.members), package.id)
         self.assertEqual(len({package.id for package in PACKAGES}), len(PACKAGES))
         for package in PACKAGES:
             self.assertIn(package.category, CATEGORIES)
@@ -103,6 +105,22 @@ class WorkbenchModelTests(unittest.TestCase):
             for phase in package.vram_phases:
                 self.assertTrue(set(phase) <= set(package.members), package.id)
             self.assertTrue({label for label, _ in package.vram_cpu_moe} <= set(package.members), package.id)
+
+    def test_models_mark_modifiers_separately_from_models(self):
+        with TemporaryDirectory() as folder:
+            weights = Path(folder) / "lora.bin"
+            weights.write_bytes(b"x" * 16)
+            model = SimpleNamespace(
+                label="z/lora", group="z", category="image", path=weights, filename="lora/lora.bin", notes=""
+            )
+            with (
+                patch.object(api.model_cfg, "MODELS", [model]),
+                patch.object(api, "PACKAGES", ()),
+                patch.object(api, "read_measured_vram", return_value={}),
+            ):
+                rows = api.model_rows()
+        self.assertTrue(rows[0]["modifier"])
+        self.assertIsNone(rows[0]["merged_from"])
 
 
 if __name__ == "__main__":
