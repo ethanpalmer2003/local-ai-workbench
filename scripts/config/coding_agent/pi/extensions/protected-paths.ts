@@ -15,11 +15,11 @@ import { resolve } from "node:path";
 function canonicalize(input: string, cwd: string): string {
 	let p = input.trim();
 	if (p === "~" || p.startsWith("~/") || p.startsWith("~\\")) {
-		const home = process.env.USERPROFILE ?? homedir();
+		const home = homedir();
 		p = home + p.slice(1);
 	}
 	const abs = resolve(cwd, p);
-	// Windows paths are case-insensitive; normalize for comparison
+	// Normalize separators and case for path comparison
 	return abs.toLowerCase().replaceAll("\\", "/");
 }
 
@@ -48,3 +48,4 @@ export default function (pi: ExtensionAPI) {
 		return undefined;
 	});
 }
+

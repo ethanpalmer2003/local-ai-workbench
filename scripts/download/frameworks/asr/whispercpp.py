@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -12,11 +11,13 @@ from pathlib import Path
 
 from scripts.benchmarks.shared.paths import dated_run
 from scripts.config import project_config as project_cfg
-from scripts.download.frameworks import github, native_build
-from scripts.download.frameworks.native_build import run as run
+from scripts.download.frameworks import github
 from scripts.download.frameworks.update_shared import UpdateError, replace_installation, staging_scope
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
+from scripts.download.frameworks.windows import native_build
+from scripts.download.frameworks.windows.native_build import run as run
 from scripts.shared.execution_context import require_native_execution
+from scripts.shared.platform import api as platform_api
 
 
 def visual_studio_environment() -> dict[str, str]:
@@ -47,28 +48,9 @@ def _install_is_current(marker: Path, commit: str, destination: Path, force: boo
 
 
 def _toolchain() -> tuple[dict[str, str], str, str, Path]:
-    """Linux takes the Vulkan SDK and compiler chain from the environment as-is."""
-    if not project_cfg.IS_WINDOWS:
-        env = dict(os.environ)
-        sdk = Path(env.get("VULKAN_SDK") or "/usr")
-        if not (sdk / "bin" / project_cfg.exe_name("glslc")).is_file() or not (sdk / "lib" / "libvulkan.so").is_file():
-            raise UpdateError("Set VULKAN_SDK to an installed Vulkan SDK with bin/glslc and lib/libvulkan.so")
-        cmake = shutil.which("cmake", path=env.get("PATH"))
-        ninja = shutil.which("ninja", path=env.get("PATH"))
-        if not cmake or not ninja:
-            raise UpdateError("CMake and Ninja are required on PATH")
-        return env, cmake, ninja, sdk
-    env = visual_studio_environment()
-    sdk = Path(env.get("VULKAN_SDK", ""))
-    if not (sdk / "Bin/glslc.exe").is_file():
-        sdk = project_cfg.VULKAN_SDK_DIR
-    if not (sdk / "Bin/glslc.exe").is_file() or not (sdk / "Lib/vulkan-1.lib").is_file():
-        raise UpdateError("Set VULKAN_SDK to an installed Windows Vulkan SDK")
-    cmake = shutil.which("cmake", path=env.get("PATH"))
-    ninja = shutil.which("ninja", path=env.get("PATH"))
-    if not cmake or not ninja:
-        raise UpdateError("CMake and Ninja are required in the Visual Studio build environment")
-    return env, cmake, ninja, sdk
+    """Resolve the target's Vulkan SDK, compiler environment, CMake and Ninja."""
+    module = platform_api.target_module("scripts.download.frameworks.asr", "toolchain")
+    return module.toolchain()
 
 
 def _checked_out_source(tool: ToolSpec, tag: str, commit: str, logs: Path) -> Path:

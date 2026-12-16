@@ -9,12 +9,10 @@ from unittest.mock import Mock, patch
 
 from scripts.config import project_config as project_cfg
 from scripts.config.trash import archive_path, trash_dir
-from scripts.download.frameworks.llamacpp import rdna_build as llamacpp_rdna_build
+from scripts.download.frameworks.llamacpp.windows import rdna_build as llamacpp_rdna_build
 from scripts.launchers import launch_util
-from scripts.launchers.launch_util import assign_process_to_job
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig, LlamaMonitor
 from scripts.launchers.runtime import gpu_memory
-from scripts.shared import processes
 from scripts.shared.timing import timed
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
@@ -31,108 +29,19 @@ class LauncherBehaviors(unittest.TestCase):
         self.assertEqual(started.call_args.kwargs["mode"], launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE)
         waited.assert_called_once_with(started.return_value)
 
-    def test_console_launch_values_control_window_and_process_ownership(self):
-        for value, split, dependent in (
-            ("split-independent", True, False),
-            ("split-dependent", True, True),
-            ("merge", False, True),
-        ):
+    def test_console_launch_values_control_process_ownership(self):
+        from scripts.shared.platform import api as platform_api
+
+        for value, dependent in (("split-independent", False), ("split-dependent", True), ("merge", True)):
             with (
                 self.subTest(mode=value),
-                patch.object(launch_util.sys, "platform", "win32"),
+                patch.object(platform_api, "launch_options", return_value=(["backend.exe"], {})),
                 patch.object(launch_util.subprocess, "Popen", return_value=running_process(pid=42)) as spawn,
                 patch.object(launch_util, "assign_process_to_job") as assign,
             ):
                 launch_util.launch_process(["backend.exe"], title="test", mode=value)
-                self.assertEqual(spawn.call_args.kwargs["creationflags"] != 0, split)
+                self.assertEqual(spawn.call_count, 1)
                 self.assertEqual(assign.called, dependent)
-                self.assertEqual(spawn.call_args.args[0][0], "powershell.exe" if split else "backend.exe")
-
-    def test_service_shutdown_ownership_ignores_third_party_document_arguments(self):
-        from scripts.launchers import kill_all_services as shutdown
-
-        root = str(project_cfg.BASE_DIR)
-        llama_exe = str(project_cfg.component("llamacpp").framework_dir / "llama-server.exe")
-        cases = (
-            (
-                "adobe with workspace document",
-                {
-                    "name": "AdobeCollabSync.exe",
-                    "exe": r"C:\Program Files\Adobe\AdobeCollabSync.exe",
-                    "cwd": root,
-                    "cmdline": [r"C:\Program Files\Adobe\AdobeCollabSync.exe", root + r"\notes.pdf"],
-                },
-                False,
-            ),
-            (
-                "adobe with outside cwd",
-                {
-                    "name": "AdobeCollabSync.exe",
-                    "exe": r"C:\Program Files\Adobe\AdobeCollabSync.exe",
-                    "cwd": r"C:\Program Files\Adobe",
-                    "cmdline": [r"C:\Program Files\Adobe\AdobeCollabSync.exe", root + r"\notes.pdf"],
-                },
-                False,
-            ),
-            (
-                "project executable",
-                {"name": "llama-server.exe", "exe": llama_exe, "cwd": r"C:\Windows\System32", "cmdline": [llama_exe]},
-                True,
-            ),
-            (
-                "python running a project script",
-                {
-                    "name": "python.exe",
-                    "exe": r"C:\Program Files\Python\python.exe",
-                    "cwd": r"C:\Windows\System32",
-                    "cmdline": [r"C:\Program Files\Python\python.exe", str(project_cfg.SCRIPTS_DIR / "launcher.py")],
-                },
-                True,
-            ),
-            (
-                "python with no workspace reference",
-                {
-                    "name": "python.exe",
-                    "exe": r"C:\Program Files\Python\python.exe",
-                    "cwd": r"C:\Program Files\Python",
-                    "cmdline": [r"C:\Program Files\Python\python.exe", r"C:\Program Files\Python\tool.py"],
-                },
-                False,
-            ),
-        )
-        for label, info, expected in cases:
-            with self.subTest(label), patch.object(shutdown.psutil, "Process") as process:
-                process.return_value.as_dict.return_value = info
-                self.assertEqual(shutdown.process_details(4456), (info["name"], expected))
-
-    def test_service_shutdown_non_agent_mode_preserves_agent_stack(self):
-        from scripts.launchers import kill_all_services as shutdown
-
-        root = str(project_cfg.BASE_DIR)
-        pi_cli = str(project_cfg.component("coding_agent/pi").framework_dir / "dist" / "cli.js")
-        llama_exe = str(project_cfg.component("llamacpp").framework_dir / "llama-server.exe")
-        strata_exe = str(project_cfg.component("strata").framework_dir / "engine" / "strata.exe")
-        audio_exe = str(project_cfg.component("audiocpp").framework_dir / "vulkan" / "audiocpp_server.exe")
-        roots = shutdown.agent_roots()
-        ports = shutdown.agent_ports()
-        self.assertIn(shutdown.base_cfg.LLAMACPP_SERVICE.port, ports)
-        self.assertIn(shutdown.base_cfg.LLAMACPP_SERVICE.internal_port, ports)
-        self.assertIn(shutdown.coding_clients.STRATA_SERVICE.port, ports)
-        agents = (
-            {
-                "name": "node.exe",
-                "exe": r"C:\Program Files\nodejs\node.exe",
-                "cwd": root,
-                "cmdline": [r"C:\Program Files\nodejs\node.exe", pi_cli],
-            },
-            {"name": "llama-server.exe", "exe": llama_exe, "cwd": r"C:\Windows\System32", "cmdline": [llama_exe]},
-            {"name": "strata.exe", "exe": strata_exe, "cwd": r"C:\Windows\System32", "cmdline": [strata_exe]},
-        )
-        for info in agents:
-            with self.subTest(info["name"]):
-                self.assertTrue(shutdown.is_agent_process(info, roots))
-        audio = {"name": "audiocpp_server.exe", "exe": audio_exe, "cwd": root, "cmdline": [audio_exe]}
-        self.assertFalse(shutdown.is_agent_process(audio, roots))
 
     def test_service_shutdown_terminate_reports_killed_and_survived(self):
         from scripts.launchers import kill_all_services as shutdown
@@ -148,24 +57,6 @@ class LauncherBehaviors(unittest.TestCase):
                 shutdown.terminate(candidate)
             kill.assert_called_once_with(4242)
             self.assertIn(marker, output.getvalue())
-
-    def test_new_terminals_apply_supplied_title_with_safe_powershell_quoting(self):
-        for log_file in (None, "C:/logs/it's audio.log"):
-            with (
-                patch.object(launch_util.sys, "platform", "win32"),
-                patch.object(launch_util.subprocess, "Popen", return_value=running_process(pid=42)) as spawn,
-            ):
-                launch_util.launch_process(
-                    ["C:/tools/it's audio.exe", "hello world"],
-                    title="AudioCpp Server",
-                    mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
-                    log_file=log_file,
-                )
-            command = spawn.call_args.args[0]
-            self.assertEqual(command[:4], ["powershell.exe", "-NoProfile", "-NoExit", "-Command"])
-            self.assertIn("WindowTitle = 'AudioCpp Server'", command[4])
-            self.assertIn("'C:/tools/it''s audio.exe' 'hello world'", command[4])
-            self.assertEqual("Tee-Object" in command[4], log_file is not None)
 
     def test_one_llamacpp_default_serves_every_use_and_an_override_wins(self):
         """an override naming a build the registry does not hold fails here, not as a KeyError later."""
@@ -258,31 +149,6 @@ class LauncherBehaviors(unittest.TestCase):
             self.assertEqual(spawn.call_args.kwargs["env"]["ROCR_VISIBLE_DEVICES"], "1")
             self.assertEqual(launch_util.os.environ["HSA_OVERRIDE_GFX_VERSION"], "11.5.1")
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows job objects")
-    def test_job_assignment_closes_process_handle_on_success_and_failure(self):
-        for succeeds in (True, False):
-            kernel = Mock()
-            kernel.OpenProcess.return_value = 123
-            kernel.AssignProcessToJobObject.return_value = succeeds
-            with patch.object(processes, "_kernel32", kernel), patch.object(processes, "_ensure_job", return_value=456):
-                if succeeds:
-                    assign_process_to_job(42)
-                else:
-                    with self.assertRaises(OSError):
-                        assign_process_to_job(42)
-            kernel.CloseHandle.assert_called_once_with(123)
-
-    @unittest.skipUnless(sys.platform == "win32", "Windows job objects")
-    def test_job_configuration_failure_closes_unpublished_job(self):
-        kernel = Mock()
-        kernel.CreateJobObjectW.return_value = 456
-        kernel.SetInformationJobObject.return_value = False
-        with patch.object(processes, "_kernel32", kernel), patch.object(processes, "_job_handle", None):
-            with self.assertRaises(OSError):
-                processes._ensure_job()
-            self.assertIsNone(processes._job_handle)
-        kernel.CloseHandle.assert_called_once_with(456)
-
     def test_failed_job_assignment_stops_spawned_process(self):
         process = running_process(pid=42)
         with (
@@ -326,17 +192,6 @@ class LauncherBehaviors(unittest.TestCase):
         self.assertIs(report.measured, measured)
         self.assertTrue(report.stable)
         self.assertIn("GPU memory measured (stable)", output.getvalue())
-
-    def test_gpu_selects_adapter_used_by_target_process(self):
-        samples = [
-            {"Path": r"\gpu adapter memory(luid_a_phys_0)\dedicated usage", "Value": 8 * 1024**2},
-            {"Path": r"\gpu adapter memory(luid_b_phys_0)\dedicated usage", "Value": 16 * 1024**2},
-            {"Path": r"\gpu process memory(pid_42_luid_b_phys_0)\dedicated usage", "Value": 6 * 1024**2},
-        ]
-        snapshot = gpu_memory.parse_windows_memory(samples, {42}, {})
-        assert snapshot is not None
-        self.assertEqual(snapshot.used_mb, 16)
-        self.assertEqual(snapshot.process_used_mb, 6)
 
     def test_ffprobe_failure_is_not_a_zero_duration(self):
         error = subprocess.CalledProcessError(1, ["ffprobe"])

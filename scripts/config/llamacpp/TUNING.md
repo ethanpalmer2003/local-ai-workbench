@@ -21,4 +21,4 @@
 - Legacy ngram 32/4/8 is a named profile. Do not merge unrelated screens into a stronger claim.
 - Rewrite correctness remeasured 2026-12-10 at 32768 depth (run `1796965613593464400`): all three correct. Rewrite decode current 39.7 tok/s (0.70 acceptance), legacy 52.7 (0.76), mtp-only 59.1 (0.90). The earlier all-fail grading was continuation into the next reference file, fixed by a Rewritten function header, a stop at the next file header, and repetition-tolerant grading. A 130k rerun needs `--timeout 1200` and a slice of at most 130600 tokens.
 - Screens recorded 2026-10-04: MTP evidence (../../runs/tests/llamacpp/benchmark_speedbench/verified/1791093433528713400/artifacts/comparison.md), copy evidence (../../runs/tests/llamacpp/benchmark_ngram/no-gain/1791087672992167800/artifacts/comparison.md).
-- [HRX limits](HRX.md), [model benchmarks](../../benchmarks/MODEL-COMPARISONS.md), [pending grids](../../../notes/TODO.md).
+- [HRX limits](windows/HRX.md), [model benchmarks](../../benchmarks/MODEL-COMPARISONS.md), [pending grids](../../../notes/TODO.md).

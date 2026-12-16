@@ -6,7 +6,6 @@ runs this process created are still being written by their owners, so replacemen
 
 import contextlib
 import json
-import platform
 import re
 import shutil
 import time
@@ -20,6 +19,7 @@ from typing import Any
 from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot
 from scripts.shared.file_sets import tracked_files
+from scripts.shared.platform import api as platform_api
 from scripts.shared.retention import KEEP_BENCHMARK_RUNS
 
 MEDIA_INPUT_AREAS = frozenset({"sdcpp", "comfyui"})
@@ -33,7 +33,7 @@ def platform_segment() -> str:
     """
     snapshot = get_gpu_memory_snapshot()
     size = "nogpu" if snapshot is None or snapshot.total_mb is None else f"{round(snapshot.total_mb / 1024)}gb"
-    return f"{platform.system().lower()}-{size}"
+    return f"{platform_api.TARGET}-{size}"
 
 
 @lru_cache(maxsize=1)

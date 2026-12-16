@@ -16,7 +16,7 @@
 - Shared edits: apply when each backend next starts. An already-loaded model keeps its current settings.
 - Backend-only Pi launch: rejects nonempty inherited MCP servers.
 - Vision stays off in these profiles. The installed 0.1.60 control starts an image-encoder child from the
-  profile's `vision.exe`, which is empty here, and dies with `[WinError 5]` before serving. Every profile here
+  profile's `vision.exe`, which is empty here, and dies with a permission error before serving. Every profile here
   is a coding one and sends no images, so the flag and block are gone. Add a `strata-vision` component and the
   flag back when a vision run exists.
 
@@ -29,9 +29,9 @@ The app's profile tree is relocated into this workspace with NTFS directory junc
 | `%LOCALAPPDATA%/Strata` | `desktop/` (components, runtime, logs, tuning, install) |
 | `%LOCALAPPDATA%/ai.strata.desktop` | `webview/` (WebView2 profile) |
 
-- Agent settings stay in `%USERPROFILE%/.strata`. Sessions and host preferences in `home/`. Terminal profiles in `terminal/`.
+- Agent settings stay in the user profile's `.strata`. Sessions and host preferences in `home/`. Terminal profiles in `terminal/`.
 - Record: `relocation.json` in this folder, written when the junctions were recreated after the 0.2.13 reinstall replaced the originals.
-- Keep the junctions and their targets. An installer may replace a junction, so recheck after a major update and repeat the move plus `mklink /J` if the app wrote a real folder again.
+- Keep the junctions and their targets. An installer may replace a junction, so recheck after a major update and repeat the directory move if the app wrote a real folder again.
 - Model weights stay under `<repo>/data/`. Binaries under `<repo>/frameworks/`. The app updates its engine components inside the relocated `desktop/`.
 - A shape can pin its own portable engine: `components/engine/` holds the generic `strata-engine`, while `components/shapes/inkling2/engine/` holds the `strata-inkling` subset. Both are app-managed and are not duplicate installs.
 - An older workspace copy made before the reinstall is retired to trash. The table above is the only live mapping.

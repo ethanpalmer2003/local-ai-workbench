@@ -18,7 +18,10 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
+from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_fields
+
+_SPEC = platform_api.target_module("scripts.download.frameworks", "download_specs").AUDIOCPP
 
 TOOLS = [
     ToolSpec(
@@ -26,37 +29,35 @@ TOOLS = [
         project_cfg.exe_name("audiocpp_server"),
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
-        asset_pattern=r"audio-.*-bin-windows-x64-vulkan\.zip$",
-        in_use=project_cfg.IS_WINDOWS,
-        deferred_reason=None if project_cfg.IS_WINDOWS else "upstream publishes Windows release assets only",
+        asset_pattern=_SPEC["vulkan_asset"],
+        in_use=_SPEC["in_use"],
+        deferred_reason=_SPEC["deferred_release"],
     ),
     ToolSpec(
         "audiocpp/rocm",
         project_cfg.exe_name("audiocpp_server"),
         ReleaseType.DATE,
         repo="0xShug0/audio.cpp",
-        asset_pattern=r"^audio-.*-bin-windows-x64-rocm[\d.]+-rocblas-test\.zip$",
-        in_use=project_cfg.IS_WINDOWS,
-        deferred_reason=None if project_cfg.IS_WINDOWS else "upstream publishes Windows release assets only",
+        asset_pattern=_SPEC["rocm_asset"],
+        in_use=_SPEC["in_use"],
+        deferred_reason=_SPEC["deferred_release"],
     ),
     ToolSpec(
         "audiocpp/additions/espeak-ng",
-        "eSpeak NG/libespeak-ng.dll",
+        _SPEC["espeak_exe"],
         ReleaseType.DATE,
         repo="espeak-ng/espeak-ng",
-        asset_pattern=r"^espeak-ng\.msi$",
-        in_use=project_cfg.IS_WINDOWS,
-        deferred_reason=None
-        if project_cfg.IS_WINDOWS
-        else "the MSI unpack is Windows-only. Linux uses the system eSpeak NG package",
+        asset_pattern=_SPEC["espeak_asset"],
+        in_use=_SPEC["in_use"],
+        deferred_reason=_SPEC["deferred_espeak"],
     ),
     ToolSpec(
         "audiocpp/additions/mecab",
-        "libmecab.dll",
+        _SPEC["mecab_exe"],
         ReleaseType.PYPI,
         package="mecab-python3",
-        in_use=project_cfg.IS_WINDOWS,
-        deferred_reason=None if project_cfg.IS_WINDOWS else "portable provisioning reads the Windows wheel only",
+        in_use=_SPEC["in_use"],
+        deferred_reason=_SPEC["deferred_mecab"],
     ),
 ]
 

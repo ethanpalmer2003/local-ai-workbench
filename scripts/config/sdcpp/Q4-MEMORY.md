@@ -2,7 +2,7 @@
 
 - Vulkan / RX 7800 XT. 1024x1024, 25 Euler A steps, CFG 4, CLIP skip 2, seed 42, CPU RNG, 8 threads.
 - One fresh server, full warmup and two measured images per case. Matched prompts, direct convolution fixed on.
-- Outside AppContainer, nonadministrator. 100 ms whole-adapter VRAM sampling, 0.5 s CPU/RAM/I/O sampling.
+- Outside the sandbox, nonadministrator. 100 ms whole-adapter VRAM sampling, 0.5 s CPU/RAM/I/O sampling.
 - Times exclude startup/warmup. Both retained in raw results. Single ordered screen. Background GPU/disk/CPU activity not isolated.
 
 | Setting | s/image | Time change | Median / peak VRAM GiB | Peak server RAM GiB |

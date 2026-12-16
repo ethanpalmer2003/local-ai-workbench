@@ -1,6 +1,6 @@
 # Framework updates
 
-```powershell
+```text
 <repo>/bat/windows/update_frameworks.bat --check-only
 <repo>/bat/windows/update_frameworks.bat --category speech --check-only
 <repo>/bat/windows/update_frameworks.bat --only asr
@@ -28,7 +28,7 @@ Per-component specifics are in [UPDATES-COMPONENTS.md](UPDATES-COMPONENTS.md), i
 
 `bat/windows/build_frameworks.bat` is the build owner `--build` runs and times the selected targets.
 
-```powershell
+```text
 bat/windows/build_frameworks.bat
 bat/windows/build_frameworks.bat --build --only hrx
 python -m scripts.download.frameworks.build_frameworks --check
@@ -42,7 +42,7 @@ python -m scripts.download.frameworks.build_frameworks --check
 
 The three HRX repositories update like any source row: a clean checkout fast-forwards, reports `BUILD REQUIRED`, and never applies the local fix registry. The registry is separate and deferred `hrx/build.py` builds upstream alone unless `--with-fixes` is passed.
 
-```powershell
+```text
 python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install
 python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install --with-fixes
 ```
@@ -50,7 +50,7 @@ python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install --wit
 - Source update: clean checkouts fast-forward. Dirty/local commits require review/merge. Preserve patches under `runs/state/llamacpp/hrx/source-patches/`.
 - ROCr blit bitcode needs the registry's `rocm-device-lib-path` fix. Therock clang misses gfx1170-class libraries by automatic search.
 - Build: merge/build/validate/install with rollback. Omit `--install` for a staged candidate. `--validate-only` reuses build output. `--with-fixes` applies the registry. Default tests upstream alone. Runtime checks are live work.
-- Restore checkpoints with `scripts.download.frameworks.llamacpp.hrx.prepare`. [evidence/limits](../../config/llamacpp/HRX.md).
+- Restore checkpoints with `scripts.download.frameworks.llamacpp.hrx.prepare`. [evidence/limits](../../config/llamacpp/windows/HRX.md).
 - AMD ROCm nightly index: https://nightly.repo.amd.com/rocm/core/tarball/ . No automatic SDK install.
 
 ASR-only catalog: [asr/updates.py](asr/updates.py), selected with `--category asr` or `--only asr`. NeMo-Speech.cpp, speech.cpp, CrispASR and FunASR use official stable Windows Vulkan releases under `frameworks/asr/<runtime>/vulkan/`. [Installed versions and limits](../../../notes/asr/ASR-DOWNLOADS.md).

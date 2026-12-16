@@ -18,7 +18,7 @@ wherever it appears. One hand-written list remains for that reason, and nothing 
 
 ## What is denied
 
-- A `pwsh` or `bash` call with a recursive flag (`-Recurse`, `-rec`, `--recursive`, `find ... -name`, `du -a`)
+- A shell call with a recursive flag (`-Recurse`, `-rec`, `--recursive`, `find ... -name`, `du -a`)
   that names one of those trees.
 - A recursive call rooted above them: the workspace root, `scripts`, `scripts/tests`, `scripts/benchmarks`
   and the absolute forms of those, because a scan of the whole source tree is unbounded work.

@@ -8,31 +8,17 @@
 """
 
 import contextlib
-import ctypes
 import json
 import re
 import statistics
-import subprocess
-import sys
 import threading
 import time
-import uuid
-from _ctypes import CFuncPtr
-from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass, replace
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, NamedTuple, TypedDict
+from typing import Any, NamedTuple, Protocol, TypedDict
 
-import psutil
-
-from scripts.config import project_config as project_cfg
-
-
-class WindowsProcess(NamedTuple):
-    """The name and command line one Windows process reports for itself."""
-
-    name: str
-    command_line: str
+from scripts.shared.platform import api as platform_api
 
 
 class ProcessSplit(NamedTuple):
@@ -90,6 +76,22 @@ class MonitorSummary(TypedDict):
 
 
 @dataclass(frozen=True)
+class GpuAdapterCounter(Protocol):
+    """Context-managed adapter counter exposing raw counter samples."""
+
+    def __enter__(self) -> "GpuAdapterCounter":
+        """Enter the counter context."""
+        ...
+
+    def __exit__(self, *args: object) -> None:
+        """Close the counter context."""
+        ...
+
+    def samples(self) -> object:
+        """Return the latest raw adapter counter samples."""
+        ...
+
+
 class GpuReportingSettings:
     query_timeout_s: float = 5
     poll_interval_s: float = 2
@@ -128,13 +130,13 @@ class GpuMemoryReport:
 class GpuMemoryMonitor:
     """Sample shared OS GPU counters without blocking the generation event loop."""
 
-    def __init__(self, pid: int | None, log_path: Path, *, enabled: bool = True, fast_windows: bool = False) -> None:
-        if fast_windows and pid is not None:
-            raise ValueError("Persistent PDH fast sampling is adapter-only; process sampling remains separate")
+    def __init__(self, pid: int | None, log_path: Path, *, enabled: bool = True, fast_adapter: bool = False) -> None:
+        if fast_adapter and pid is not None:
+            raise ValueError("Persistent fast adapter sampling is adapter-only; process sampling remains separate")
         self.pid = pid
         self.log_path = log_path
         self.enabled = enabled
-        self.fast_windows = fast_windows
+        self.fast_adapter = fast_adapter
         self.stage = "submission"
         self.samples: list[dict[str, Any]] = []
         self.started = time.monotonic()
@@ -171,14 +173,12 @@ class GpuMemoryMonitor:
     def _run(self) -> None:
         with self.log_path.open("w", encoding="utf-8") as stream, contextlib.ExitStack() as stack:
             reader = None
-            if self.fast_windows:
+            if self.fast_adapter:
                 try:
-                    from scripts.launchers.runtime.windows_gpu_counter import WindowsAdapterCounter
-
-                    counter = stack.enter_context(WindowsAdapterCounter())
+                    counter = stack.enter_context(platform_api.adapter_counter())
 
                     def read_counter() -> GpuMemorySnapshot | None:
-                        return parse_windows_memory(counter.samples(), set(), {})
+                        return platform_api.parse_adapter_counter(counter)
 
                     reader = read_counter
                 except Exception as error:
@@ -194,7 +194,7 @@ class GpuMemoryMonitor:
                 self.samples.append(sample)
                 stream.write(json.dumps(sample) + "\n")
                 stream.flush()
-                self._stop.wait(0.1 if self.fast_windows else GPU_SETTINGS.poll_interval_s)
+                self._stop.wait(0.1 if self.fast_adapter else GPU_SETTINGS.poll_interval_s)
 
     def summary(self) -> MonitorSummary:
         valid = [sample for sample in self.samples if sample["memory"] is not None]
@@ -209,8 +209,8 @@ class GpuMemoryMonitor:
         return {
             "status": "disabled" if not self.enabled else "sampled" if valid else "unavailable",
             "units": "MiB (existing *_mb field names)",
-            "poll_pause_s": 0.1 if self.fast_windows else GPU_SETTINGS.poll_interval_s,
-            "source": "persistent Windows PDH adapter counter" if self.fast_windows else "platform snapshot",
+            "poll_pause_s": 0.1 if self.fast_adapter else GPU_SETTINGS.poll_interval_s,
+            "source": platform_api.adapter_counter_source() if self.fast_adapter else "platform snapshot",
             "max_query_s": max((sample.get("query_seconds", 0.0) for sample in self.samples), default=0.0),
             "peak_kind": "sampled lower bound; query time is additional to the poll pause",
             "samples": len(self.samples),
@@ -289,262 +289,7 @@ def parse_koboldcpp_buffer_report(log_path: str) -> dict[str, float]:
     return totals
 
 
-def _memory_value(data: Mapping[str, object], *names: str) -> float | None:
-    for name in names:
-        value = data.get(name)
-        if isinstance(value, (int, float, str)):
-            try:
-                return float(value) / (1024 * 1024)
-            except ValueError:
-                pass
-    return None
-
-
-def _get_windows_processes(pid: int) -> tuple[set[int], dict[int, WindowsProcess]]:
-    """The target's process tree with each process's name and command line, from psutil.
-
-    A PowerShell WMI query per poll costs hundreds of milliseconds and adds a process to the machine being
-    measured. Psutil reads the same table in-process. An unreadable process is left out rather than guessed.
-    """
-    details: dict[int, WindowsProcess] = {}
-    try:
-        root = psutil.Process(pid)
-        processes = [root, *root.children(recursive=True)]
-    except (psutil.Error, OSError):
-        return {pid}, {}
-    for process in processes:
-        try:
-            details[process.pid] = WindowsProcess(process.name(), " ".join(process.cmdline()))
-        except (psutil.Error, OSError):
-            continue
-    return set(details) | {pid}, details
-
-
-_AI_PROCESS_NAMES = {
-    project_cfg.exe_name(name)
-    for name in ("koboldcpp", "koboldcpp-nocuda", "koboldcpp-launcher", "audiocpp_server", "llama-server", "sd-server")
-}
-
-
-def _is_ai_process(details: WindowsProcess) -> bool:
-    name, command_line = details
-    name = name.lower()
-    command_line = command_line.lower()
-    python_names = {project_cfg.exe_name("python"), project_cfg.exe_name("pythonw")}
-    return name in _AI_PROCESS_NAMES or (name in python_names and "scripts" in command_line)
-
-
-def _adapter_key(path: str) -> str | None:
-    match = re.search(r"(luid_[^\\]+)", path)
-    return match.group(1) if match else None
-
-
-def _get_windows_memory(pid: int | None) -> GpuMemorySnapshot | None:
-    if sys.platform != "win32":
-        return None
-
-    target_pids, process_names = _get_windows_processes(pid) if pid is not None else (set(), {})
-    script = (
-        "$c = Get-Counter -Counter "
-        "'\\GPU Adapter Memory(*)\\Dedicated Usage','\\GPU Process Memory(*)\\Dedicated Usage'; "
-        "$c.CounterSamples | ForEach-Object { [PSCustomObject]@{Path=$_.Path;Value=$_.CookedValue} } | "
-        "ConvertTo-Json -Compress"
-    )
-    try:
-        result = subprocess.run(
-            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
-            capture_output=True,
-            text=True,
-            timeout=GPU_SETTINGS.query_timeout_s,
-            check=False,
-        )
-        samples = json.loads(result.stdout)
-    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
-        return None
-
-    return parse_windows_memory(samples, target_pids, process_names)
-
-
-class SampleBatch(NamedTuple):
-    """Adapter totals in MB and per-process usage rows from one Get-Counter sample."""
-
-    adapter_mb: dict[str, float]
-    process_samples: list[tuple[str, int, float]]
-
-
-def _collect_samples(samples: object) -> SampleBatch:
-    """Split Get-Counter JSON into adapter totals (MB) and per-process usage (MB)."""
-    entries = [samples] if isinstance(samples, dict) else samples
-    adapter_mb: dict[str, float] = {}
-    process_samples: list[tuple[str, int, float]] = []
-    if not isinstance(entries, list):
-        return SampleBatch(adapter_mb, process_samples)
-    for sample in entries:
-        if not isinstance(sample, dict):
-            continue
-        path = str(sample.get("Path", "")).lower()
-        value = sample.get("Value")
-        if not isinstance(value, (int, float)):
-            continue
-        adapter = _adapter_key(path)
-        if adapter is None:
-            continue
-        value_mb = float(value) / (1024 * 1024)
-        if "gpu adapter memory" in path:
-            adapter_mb[adapter] = adapter_mb.get(adapter, 0.0) + value_mb
-        elif "gpu process memory" in path:
-            match = re.search(r"pid_(\d+)", path)
-            if match:
-                process_samples.append((adapter, int(match.group(1)), value_mb))
-    return SampleBatch(adapter_mb, process_samples)
-
-
-def _attribute_usage(
-    adapter_mb: dict[str, float], process_samples: list[tuple[str, int, float]], target_pids: set[int]
-) -> dict[str, float]:
-    return {
-        adapter: sum(
-            value for key, process_id, value in process_samples if key == adapter and process_id in target_pids
-        )
-        for adapter in adapter_mb
-    }
-
-
-def _selected_adapter(adapter_mb: dict[str, float], target_usage: dict[str, float]) -> str:
-    """Prefer the adapter our own pids touch. Fall back to the busiest one."""
-    selection = target_usage if max(target_usage.values(), default=0.0) else adapter_mb
-    return max(selection, key=lambda adapter: selection[adapter])
-
-
-def _split_process_memory(
-    process_samples: list[tuple[str, int, float]],
-    selected_adapter: str,
-    target_pids: set[int],
-    process_names: Mapping[int, WindowsProcess],
-) -> ProcessSplit:
-    process_mb: float | None = None
-    other_ai_mb: float | None = None
-    other_non_ai_mb: float | None = None
-    for adapter, process_id, value_mb in process_samples:
-        if adapter != selected_adapter:
-            continue
-        if process_id in target_pids:
-            process_mb = (process_mb or 0.0) + value_mb
-        elif _is_ai_process(process_names.get(process_id, WindowsProcess("", ""))):
-            other_ai_mb = (other_ai_mb or 0.0) + value_mb
-        else:
-            other_non_ai_mb = (other_non_ai_mb or 0.0) + value_mb
-    return ProcessSplit(process_mb, other_ai_mb, other_non_ai_mb)
-
-
-def parse_windows_memory(
-    samples: object, target_pids: set[int], process_names: Mapping[int, WindowsProcess]
-) -> GpuMemorySnapshot | None:
-    """use the adapter-wide counter for the total: the sum of per-process.
-
-    counters can exceed physical dedicated-memory usage because Windows
-    reports some allocations in more than one process/category.
-    """
-    adapter_mb, process_samples = _collect_samples(samples)
-    if not adapter_mb:
-        return None
-    selected = _selected_adapter(adapter_mb, _attribute_usage(adapter_mb, process_samples, target_pids))
-    process_mb, other_ai_mb, other_non_ai_mb = _split_process_memory(
-        process_samples, selected, target_pids, process_names
-    )
-
-    return GpuMemorySnapshot(adapter_mb[selected], None, process_mb, other_ai_mb, other_non_ai_mb, selected)
-
-
-class _AdapterDesc(ctypes.Structure):
-    _fields_ = [
-        ("description", ctypes.c_wchar * 128),
-        ("vendor_id", ctypes.c_uint),
-        ("device_id", ctypes.c_uint),
-        ("subsys_id", ctypes.c_uint),
-        ("revision", ctypes.c_uint),
-        ("dedicated_video", ctypes.c_size_t),
-        ("dedicated_system", ctypes.c_size_t),
-        ("shared_system", ctypes.c_size_t),
-        ("flags", ctypes.c_uint),
-    ]
-
-
-_DXGI_TOTAL_MB: dict[str, float | None] = {}
-
-
-def _com_method(obj: ctypes.c_void_p, index: int, prototype: type[CFuncPtr]) -> Callable[..., int]:
-    vtable = ctypes.cast(obj, ctypes.POINTER(ctypes.c_void_p)).contents
-    table = ctypes.cast(vtable, ctypes.POINTER(ctypes.c_void_p))
-    return prototype(table[index])
-
-
-def _dxgi_total_mb() -> float | None:
-    """Dedicated total of the largest DXGI adapter. The Windows counters report usage only."""
-    if "value" in _DXGI_TOTAL_MB:
-        return _DXGI_TOTAL_MB["value"]
-    total: float | None = None
-    try:
-        dxgi = ctypes.WinDLL("dxgi.dll")
-        factory = ctypes.c_void_p()
-        iid = ctypes.create_string_buffer(uuid.UUID("7b7166ec-21c7-44ae-b21a-c9ae321ae369").bytes_le)
-        if dxgi.CreateDXGIFactory(ctypes.byref(iid), ctypes.byref(factory)) == 0 and factory:
-            enum_adapters = _com_method(
-                factory,
-                7,
-                ctypes.CFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)),
-            )
-            index = 0
-            while True:
-                adapter = ctypes.c_void_p()
-                if enum_adapters(factory, index, ctypes.byref(adapter)) != 0 or not adapter:
-                    break
-                desc = _AdapterDesc()
-                get_desc = _com_method(
-                    adapter, 8, ctypes.CFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_AdapterDesc))
-                )
-                if get_desc(adapter, ctypes.byref(desc)) == 0 and desc.dedicated_video:
-                    mb = desc.dedicated_video / 2**20
-                    total = mb if total is None else max(total, mb)
-                _com_method(adapter, 2, ctypes.CFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p))(adapter)
-                index += 1
-            _com_method(factory, 2, ctypes.CFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p))(factory)
-    except (AttributeError, OSError, ValueError):
-        total = None
-    _DXGI_TOTAL_MB["value"] = total
-    return total
-
-
-def _get_rocm_memory() -> tuple[float, float | None] | None:
-    try:
-        result = subprocess.run(
-            ["rocm-smi", "--showmeminfo", "vram", "--json"],
-            capture_output=True,
-            text=True,
-            timeout=GPU_SETTINGS.query_timeout_s,
-            check=False,
-        )
-        data = json.loads(result.stdout)
-        if not isinstance(data, dict):
-            raise ValueError("Expected a JSON object")
-        used_mb = total_mb = 0.0
-        found_total = False
-        for gpu in data.values():
-            if not isinstance(gpu, dict):
-                continue
-            used = _memory_value(gpu, "VRAM Total Used Memory (B)")
-            total = _memory_value(gpu, "VRAM Total Memory (B)", "VRAM Total Memory")
-            if used is not None:
-                used_mb += used
-            if total is not None:
-                total_mb += total
-                found_total = True
-        return used_mb, total_mb if found_total else None
-    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
-        return None
-
-
-def _parse_memory_mb(value: object) -> float | None:
+def parse_memory_mb(value: object) -> float | None:
     if isinstance(value, (int, float)):
         return float(value) / (1024 * 1024)
     if not isinstance(value, str):
@@ -561,80 +306,14 @@ def _parse_memory_mb(value: object) -> float | None:
     return amount * multiplier if multiplier is not None else None
 
 
-def _find_vram(value: object) -> float | None:
-    """Depth-first search for the first VRAM figure in amd-smi JSON."""
-    if isinstance(value, dict):
-        normalized = {str(key).lower(): child for key, child in value.items()}
-        memory = normalized.get("memory_usage", normalized)
-        if isinstance(memory, dict):
-            memory = {str(key).lower(): child for key, child in memory.items()}
-            memory = memory.get("vram_mem", memory.get("vram", memory.get("vram_memory")))
-        if (parsed := _parse_memory_mb(memory)) is not None:
-            return parsed
-        for child in value.values():
-            if (parsed := _find_vram(child)) is not None:
-                return parsed
-    elif isinstance(value, list):
-        for child in value:
-            if (parsed := _find_vram(child)) is not None:
-                return parsed
-    return None
-
-
-def _get_process_vram(pid: int) -> float | None:
-    try:
-        result = subprocess.run(
-            ["amd-smi", "process", "--pid", str(pid), "--general", "--json"],
-            capture_output=True,
-            text=True,
-            timeout=GPU_SETTINGS.query_timeout_s,
-            check=False,
-        )
-        data = json.loads(result.stdout)
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
-    return _find_vram(data)
-
-
 def get_gpu_memory_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
-    if snapshot := _get_windows_memory(pid):
-        if snapshot.total_mb is None and (total := _dxgi_total_mb()) is not None:
-            snapshot = replace(snapshot, total_mb=total)
-        return snapshot
-
-    memory = _get_rocm_memory()
-    if memory is None:
-        return None
-    used_mb, total_mb = memory
-    return GpuMemorySnapshot(used_mb, total_mb, _get_process_vram(pid) if pid is not None else None)
+    """The target snapshot of adapter and optional process GPU memory."""
+    return platform_api.gpu_memory_snapshot(pid)
 
 
-_persistent_counter: Any = None
-_persistent_counter_lock = threading.Lock()
-
-
-def get_windows_adapter_snapshot() -> GpuMemorySnapshot | None:
-    """Adapter-only snapshot from one persistent PDH counter, created on first use.
-
-    The one-shot Windows path spawns PowerShell per sample. A caller polling every few seconds keeps
-    the counter instead: creation pays the query setup once, later samples collect in-process.
-    """
-    global _persistent_counter
-    if sys.platform != "win32":
-        return None
-    with _persistent_counter_lock:
-        try:
-            if _persistent_counter is None:
-                from scripts.launchers.runtime.windows_gpu_counter import WindowsAdapterCounter
-
-                _persistent_counter = WindowsAdapterCounter()
-            snapshot = parse_windows_memory(_persistent_counter.samples(), set(), {})
-        except Exception:
-            _persistent_counter = None
-            return None
-    if snapshot is not None and snapshot.total_mb is None:
-        snapshot = replace(snapshot, total_mb=_dxgi_total_mb())
-    return snapshot
+def get_adapter_snapshot() -> GpuMemorySnapshot | None:
+    """Adapter-only snapshot from the target persistent counter when it provides one."""
+    return platform_api.adapter_gpu_memory_snapshot()
 
 
 def _poll_vram_until_stable(before: GpuMemorySnapshot, pid: int) -> tuple[GpuMemorySnapshot, bool] | None:

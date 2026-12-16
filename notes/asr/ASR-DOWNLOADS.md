@@ -9,9 +9,9 @@
 
 NeMo retains its vendor bin/lib layout. Other archives retain their runtime files beside the executable. No source build was needed. AudioCpp remains under its existing root because it also provides TTS.
 
-All advertised archive SHA256 hashes verified. Executable paths and updater markers checked. CLI help/model-catalog inspection subsequently passed outside the sandbox: AppContainer=false, administrator=false. No inference or service was started. Each installation has `INSTALL.json`. Installation evidence in `runs/state/logs/asr/shared/framework-downloads-1793159220414877900.json`.
+All advertised archive SHA256 hashes verified. Executable paths and updater markers checked. CLI help/model-catalog inspection subsequently passed outside the sandbox: sandbox token false, administrator=false. No inference or service was started. Each installation has `INSTALL.json`. Installation evidence in `runs/state/logs/asr/shared/framework-downloads-1793159220414877900.json`.
 
-```powershell
+```text
 <repo>/bat/windows/update_frameworks.bat --category asr --check-only
 <repo>/bat/windows/update_frameworks.bat --only asr/nemo-speechcpp
 ```

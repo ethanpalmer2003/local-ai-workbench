@@ -14,7 +14,7 @@ The [resident runner](../../../benchmarks/asr/asr_resident_compare.py) uses the 
 warmup and cleanup are separate from measured requests. Unknown phase splits stay
 unknown. No estimated loading cost is subtracted.
 
-```powershell
+```text
 <repo>/bat/windows/benchmarks/benchmark_asr_compare.bat
 <repo>/bat/windows/benchmarks/benchmark_asr_compare.bat --run --repeats 2 --clips 2
 python -m scripts.benchmarks.asr.coverage

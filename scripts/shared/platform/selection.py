@@ -4,6 +4,8 @@ import sys
 from typing import Final
 
 SUPPORTED_TARGETS: Final[dict[str, str]] = {"windows": "Windows 11", "linux": "Linux Ubuntu/Mint"}
+WINDOWS_PLATFORM = "win32"
+LINUX_PLATFORM = "linux"
 
 
 class UnsupportedPlatformError(RuntimeError):
@@ -18,9 +20,9 @@ def python_platform() -> str:
 def current_target(platform_value: str | None = None) -> str:
     """Return `windows` or `linux`, refusing every other operating system."""
     value = python_platform() if platform_value is None else platform_value
-    if value == "win32":
+    if value == WINDOWS_PLATFORM:
         return "windows"
-    if value.startswith("linux"):
+    if value.startswith(LINUX_PLATFORM):
         return "linux"
     supported = ", ".join(SUPPORTED_TARGETS.values())
     raise UnsupportedPlatformError(f"Unsupported host platform {value!r}; supported targets are {supported}")

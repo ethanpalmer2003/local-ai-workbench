@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { DENY_REASON } from '../policies/retrieval_gate.js';
+import { POWERSHELL_COMMAND_TOOL, POWERSHELL_TOOL } from '../windows/tool_names.js';
 import * as autoRag from '../auto-rag/index.js';
 import commandcodeGuards from '../commandcode/guards/index.js';
 import opencodeGuards from '../opencode/guards/index.js';
@@ -39,14 +40,14 @@ function fakeContext() {
 test('the deep-scan adapter refuses a recursive scan of an ignored tree', () => {
   const { ctx, guard } = fakeContext();
   deepScan.apply(ctx);
-  assert.match(guard({ name: 'pwsh', arguments: { command: 'Get-ChildItem data -Recurse' } }), /Scan of a local ignored tree/);
-  assert.equal(guard({ name: 'pwsh', arguments: { command: 'Get-ChildItem scripts -Filter *.py' } }), undefined);
+  assert.match(guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem data -Recurse' } }), /Scan of a local ignored tree/);
+  assert.equal(guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem scripts -Filter *.py' } }), undefined);
   assert.match(guard({ name: 'grep', arguments: { pattern: 'x', path: join(WORKSPACE, 'data') } }), /Scan of a local ignored tree/);
   assert.match(
-    guard({ name: 'pwsh', arguments: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` } }),
+    guard({ name: POWERSHELL_TOOL, arguments: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` } }),
     /Progress-hiding pipe/,
   );
-  assert.equal(guard({ name: 'pwsh', arguments: { command: 'git log --oneline -3 | Select-Object -Last 2' } }), undefined);
+  assert.equal(guard({ name: POWERSHELL_TOOL, arguments: { command: 'git log --oneline -3 | Select-Object -Last 2' } }), undefined);
 });
 
 test('the launcher adapter refuses an ad-hoc stack script', () => {
@@ -121,10 +122,10 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
   const before = (toolName, input) => hooks.beforeToolCall({ toolName, input });
 
   assert.match(
-    before('powershell', { command: 'Get-ChildItem data -Recurse' }).additionalContext,
+    before(POWERSHELL_COMMAND_TOOL, { command: 'Get-ChildItem data -Recurse' }).additionalContext,
     /Scan of a local ignored tree/,
   );
-  assert.equal(before('powershell', { command: 'Get-ChildItem scripts -Filter *.py' }), undefined);
+  assert.equal(before(POWERSHELL_COMMAND_TOOL, { command: 'Get-ChildItem scripts -Filter *.py' }), undefined);
   assert.match(before('grep', { pattern: 'x', path: join(WORKSPACE, 'data') }).additionalContext, /Scan of a local ignored tree/);
   // - a shell call keeps its flags in `args`, so a recursive flag there is read like one in the command
   assert.match(

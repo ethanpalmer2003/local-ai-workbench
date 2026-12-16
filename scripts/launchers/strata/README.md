@@ -1,6 +1,6 @@
 # Strata with Pi
 
-```powershell
+```text
 <repo>/bat/windows/launch_strata_pi_agent.bat
 <repo>/bat/windows/launch_strata_pi_agent.bat --no-start
 <repo>/bat/windows/launch_strata_pi_agent.bat --config C:/path/to/native-config.json

@@ -1,23 +1,19 @@
 """Audit authored text for operating-system specifics outside the platform packages.
 
 Windows 11 and Linux Ubuntu/Mint are the supported targets. OS-specific helpers belong under
-`scripts/shared/platform/windows/` or `scripts/shared/platform/linux/`, while every remaining file
-with OS-specific text is explicitly categorized in `registries/platform-boundaries.json`. Run
-without flags to audit uncategorized or grown files, or `--update-baseline` to rewrite the reviewed
-entries.
+`scripts/shared/platform/windows/` or `scripts/shared/platform/linux/`, and OS-specific domain
+areas live under path segments named `windows` or `linux`. Every other tracked authored text file
+must carry no OS-specific markers. Run without flags to audit the tree.
 """
 
 import argparse
-import json
-import re
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
-from scripts.shared.io import atomic
+from scripts.shared.platform import audit_markers
 from scripts.shared.tables import render_table
 
-BASELINE = project_cfg.REGISTRIES_DIR / "platform-boundaries.json"
 PLATFORM_ROOT = "scripts/shared/platform/"
 OS_DIRS = frozenset({"windows", "linux"})
 SKIP_NAMES = frozenset({"uv.lock"})
@@ -36,45 +32,16 @@ CATEGORIES: dict[str, str] = {
     "repository-tools": "repository maintenance and reporting tools",
     "other": "authored text outside a named role",
 }
-MARKERS = (
-    (
-        "platform-branch",
-        re.compile(
-            r"\bsys\.platform\b|\bos\.name\b|\bplatform\.system\s*\(|\bIS_WINDOWS\b|"
-            r"\bEXE_SUFFIX\b|\bVENV_BIN_NAME\b|\bHSA_RUNTIME_NAME\b|\bprocess\.platform\b"
-        ),
-    ),
-    (
-        "windows-specific",
-        re.compile(
-            r"\bwin32\b|\bWinDLL\b|\bwintypes\b|\bkernel32\b|\badvapi32\b|\bWinError\b|"
-            r"\bstartfile\b|\bCREATE_NEW_CONSOLE\b|\bCREATE_NO_WINDOW\b|\btaskkill\b|"
-            r"\bwhere\.exe\b|\bvswhere(?:\.exe)?\b|\bcmd\.exe\b|\bpowershell(?:\.exe)?\b|"
-            r"\bpwsh\b|\bAppContainer\b|\bMSVC(?:_ROOT|_VERSION)?\b|\bWINDOWS_KITS_ROOT\b|"
-            r"\bWINDOWS_SDK_VERSION\b|\bVSWHERE_EXE\b|\bRC_EXE\b|\bvcvarsall\b|"
-            r"\bWindows Kits\b|\bLow integrity\b|\blow-integrity\b|\bmklink\b|"
-            r"\bProgram Files\b|\bWINDOWS_DATA_DIR\b|\bSystemRoot\b|\bUSERPROFILE\b"
-        ),
-    ),
-    (
-        "linux-specific",
-        re.compile(
-            r"/opt/rocm|libc\.so\.6|\bLD_LIBRARY_PATH\b|hsa-runtime64\.so|libparakeet\.so|"
-            r"\bmanylinux\b|\blinux-x64\b|\blinux_amd64\b|/dev/kfd|/usr/lib"
-        ),
-    ),
-)
+MARKERS = audit_markers.MARKERS
 
 
 def _selected_files() -> list[Path]:
-    """Tracked authored text outside generated pages and the OS-specific platform packages."""
+    """Tracked authored text outside generated pages and the OS-specific areas."""
     selected: list[Path] = []
     for path in file_sets.tracked_files():
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         parts = set(Path(relative).parts)
         if relative.startswith(PLATFORM_ROOT) or parts & OS_DIRS or path.name in SKIP_NAMES:
-            continue
-        if relative == "scripts/review/registries/platform-boundaries.json":
             continue
         if path.name.startswith("GENERATED-"):
             continue
@@ -100,7 +67,7 @@ CATEGORY_RULES = (
 
 
 def _category(relative: str) -> str:
-    """The reviewed category a path belongs to when it still carries OS-specific text."""
+    """The owning category a path belongs to when carrying OS-specific text."""
     if relative.startswith("bat/") or relative.endswith((".bat", ".sh", ".ps1")):
         return "os-entrypoints"
     for prefix, category in CATEGORY_RULES:
@@ -151,85 +118,25 @@ def current() -> dict[str, int]:
     return _scan(_selected_files())
 
 
-def _baseline_payload(current: dict[str, int]) -> dict[str, object]:
-    return {
-        "categories": CATEGORIES,
-        "files": {
-            relative: {"category": _category(relative), "count": count} for relative, count in sorted(current.items())
-        },
-    }
-
-
-def load_baseline(path: Path | None = None) -> dict[str, dict[str, object]]:
-    """Read and validate the reviewed categorizations, or return an empty map when absent."""
-    source = BASELINE if path is None else path
-    if not source.is_file():
-        return {}
-    payload = json.loads(source.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict) or not isinstance(payload.get("files"), dict):
-        raise ValueError("Expected a JSON object with a files mapping")
-    entries: dict[str, dict[str, object]] = {}
-    for relative, entry in payload["files"].items():
-        if not isinstance(entry, dict):
-            raise ValueError(f"Expected an object for {relative}")
-        category = entry.get("category")
-        count = entry.get("count")
-        if not isinstance(category, str) or category not in CATEGORIES:
-            raise ValueError(f"Unknown category for {relative}: {category!r}")
-        if not isinstance(count, int) or isinstance(count, bool) or count < 1:
-            raise ValueError(f"Invalid match count for {relative}: {count!r}")
-        entries[str(relative)] = {"category": category, "count": count}
-    return entries
-
-
-def findings(current: dict[str, int], baseline: dict[str, dict[str, object]]) -> list[str]:
-    """Files with uncategorized OS-specific text or a count above their reviewed baseline."""
-    found: list[str] = []
-    for relative, count in sorted(current.items()):
-        entry = baseline.get(relative)
-        if entry is None:
-            found.append(f"{relative}: uncategorized OS-specific text ({count} match(es))")
-        elif count > int(entry["count"]):
-            found.append(f"{relative}: OS-specific markers grew from {entry['count']} to {count}")
-    return found
-
-
-def _summary_rows(current: dict[str, int], baseline: dict[str, dict[str, object]]) -> list[list[str]]:
-    """One row per reviewed category with its file and match totals."""
-    rows: list[list[str]] = []
-    for category in CATEGORIES:
-        paths = [relative for relative, entry in baseline.items() if entry["category"] == category]
-        if not paths:
-            continue
-        matches = sum(current.get(relative, 0) for relative in paths)
-        rows.append([category, str(len(paths)), str(matches), CATEGORIES[category]])
-    return rows
+def findings(current: dict[str, int]) -> list[str]:
+    """Files carrying OS-specific text outside an explicit Windows or Linux area."""
+    return [
+        f"{relative}: OS-specific text ({count} match(es)); move it under windows/ or linux/"
+        for relative, count in sorted(current.items())
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the categorized platform audit and fail on uncategorized or grown files."""
+    """Print every file carrying OS-specific text outside the platform areas."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--update-baseline", action="store_true", help="write current files as the reviewed baseline")
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
     scanned = current()
-    if args.update_baseline:
-        atomic.write_text(BASELINE, json.dumps(_baseline_payload(scanned), indent=2) + "\n")
-        print(f"[OK] platform audit baseline: {len(scanned)} file(s)")
-        return 0
-    try:
-        baseline = load_baseline()
-    except (OSError, ValueError, TypeError) as error:
-        print(f"[FAIL] Platform audit baseline unreadable: {error}")
-        return 1
-    rows = _summary_rows(scanned, baseline)
-    if rows:
-        print(render_table(rows, ("category", "files", "matches", "scope")))
-    problems = findings(scanned, baseline)
+    problems = findings(scanned)
     if problems:
         print(render_table([[item] for item in problems], ("finding",)))
-        print(f"[FAIL] Platform audit: {len(problems)} uncategorized or grown file(s)")
+        print(f"[FAIL] Platform audit: findings={len(problems)}")
         return 1
-    print(f"[OK] Platform audit: {len(scanned)} categorized OS-specific file(s), none uncategorized")
+    print(f"[OK] Platform audit: findings=0 scanned={len(scanned)}")
     return 0
 
 

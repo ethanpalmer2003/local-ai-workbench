@@ -15,6 +15,7 @@ from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.audiocpp import model_management
 from scripts.launchers.llamacpp import chat_models
 from scripts.launchers.shared.services import native
+from scripts.shared.platform import api as platform_api
 from scripts.shared.wait import http_ready
 
 
@@ -71,13 +72,13 @@ def start_comfyui():
     candidates = (
         comfy / "python_env" / project_cfg.exe_name("python"),
         comfy / "python_env" / "bin" / project_cfg.exe_name("python"),
-        comfy / "venv" / ("Scripts" if project_cfg.IS_WINDOWS else "bin") / project_cfg.exe_name("python"),
+        comfy / "venv" / platform_api.VENV_DIRECTORY_NAME / project_cfg.exe_name("python"),
     )
     python = next((candidate for candidate in candidates if candidate.is_file()), None)
     if python is None:
         raise FileNotFoundError(f"ComfyUI python missing under {comfy}")
     env = dict(os.environ)
-    venv_bin = python.parent / ("Scripts" if project_cfg.IS_WINDOWS else "bin")
+    venv_bin = python.parent / platform_api.VENV_DIRECTORY_NAME
     env["PATH"] = str(python.parent) + os.pathsep + str(venv_bin) + os.pathsep + env.get("PATH", "")
     env["PYTORCH_TUNABLEOP_CACHE_DIR"] = str(comfy / "tunableop-cache")
     env["TRITON_CACHE_DIR"] = str(comfy / "triton-cache")

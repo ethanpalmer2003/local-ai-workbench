@@ -10,10 +10,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe as probe_module
+from scripts.benchmarks.llamacpp.hrx.windows import hrx_tensor_probe as probe_module
 from scripts.download.frameworks.llamacpp.hrx import build as build_hrx
 from scripts.download.frameworks.llamacpp.hrx import fixes as hrx_fixes
 from scripts.download.frameworks.llamacpp.hrx import validation as hrx_update_validation
+from scripts.shared.platform import api as platform_api
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths, RunPaths
 from scripts.tests.shared.process_fixtures import exited_process
@@ -74,7 +75,7 @@ class HrxBuildTests(unittest.TestCase):
             root = Path(folder)
             archive = root / "prebuilt.tar.gz"
             with tarfile.open(archive, "w:gz") as tar:
-                for name, payload in (("llama-server", b"server"), ("libhsa-runtime64.so.1", b"lib")):
+                for name, payload in (("llama-server", b"server"), ("libruntime.so.1", b"lib")):
                     info = tarfile.TarInfo(name)
                     info.size = len(payload)
                     info.mode = 0o755
@@ -85,7 +86,7 @@ class HrxBuildTests(unittest.TestCase):
             with (
                 patch.object(build_hrx, "latest_prebuilt_asset", return_value=("nightly-1", asset)),
                 patch.object(build_hrx, "download_asset", return_value=archive),
-                patch.object(build_hrx.project_cfg, "EXE_SUFFIX", ""),
+                patch.object(platform_api, "EXECUTABLE_SUFFIX", ""),
             ):
                 candidate, hashes = build_hrx.fetch_prebuilt(paths)
             self.assertTrue((candidate / "llama-server").is_file())
@@ -120,8 +121,9 @@ class HrxBuildTests(unittest.TestCase):
         env = build_hrx.base_cfg.LLAMACPP_BUILDS["hrx"].env
         libhsa_path = env["IREE_HAL_AMDGPU_LIBHSA_PATH"] or ""
         self.assertTrue(libhsa_path.endswith(build_hrx.project_cfg.LIBHSA_NAME))
-        if not build_hrx.project_cfg.IS_WINDOWS:
-            self.assertIn("LD_LIBRARY_PATH", env)
+        runtime_env = platform_api.hrx_runtime_environment(build_hrx.base_cfg.LLAMACPP_BUILDS["hrx"].bin_dir)
+        for key in runtime_env:
+            self.assertIn(key, env)
 
     def test_failed_installed_validation_restores_previous_runtime(self):
         with CasePaths(__file__).temporary_directory() as folder:

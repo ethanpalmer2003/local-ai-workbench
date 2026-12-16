@@ -13,7 +13,7 @@
 
 ## Launch
 
-```powershell
+```text
 <repo>/bat/windows/browser/launch_language_kobold.bat
 ```
 

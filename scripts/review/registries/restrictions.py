@@ -2,7 +2,7 @@
 
 `python -m scripts.review.registries.restrictions` numbers every row of the enforced-limit table in
 [.agents/RESTRICTIONS.md]. `--all` adds the process-failure rows from [.agents/FAILURES.md] and the
-harness rules from [.agents/HARNESS.md], [.agents/DEEPSEEK-HARNESS.md] and [.agents/CODEX-HARNESS.md].
+harness rules from [.agents/HARNESS.md], [.agents/windows/DEEPSEEK-HARNESS.md] and [.agents/windows/CODEX-HARNESS.md].
 The prose stays in those files. This command only renders it, so it reads and never judges, and always
 exits 0.
 """
@@ -18,7 +18,11 @@ from scripts.shared.tables import render_table
 
 RESTRICTIONS = Path(".agents/RESTRICTIONS.md")
 FAILURES = Path(".agents/FAILURES.md")
-HARNESS_PAGES = (Path(".agents/HARNESS.md"), Path(".agents/DEEPSEEK-HARNESS.md"), Path(".agents/CODEX-HARNESS.md"))
+HARNESS_PAGES = (
+    Path(".agents/HARNESS.md"),
+    Path(".agents/windows/DEEPSEEK-HARNESS.md"),
+    Path(".agents/windows/CODEX-HARNESS.md"),
+)
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 DASHES = re.compile(r":?-+:?")
 

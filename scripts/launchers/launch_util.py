@@ -10,11 +10,9 @@ Windows status codes a server actually returns. Anything else prints as its hex 
 """
 
 import contextlib
-import ctypes
 import json
 import os
 import shutil
-import signal
 import socket
 import subprocess
 import sys
@@ -29,6 +27,7 @@ import requests
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
+from scripts.shared.platform import api as platform_api
 from scripts.shared.processes import assign_current_process_to_job as assign_current_process_to_job
 from scripts.shared.processes import assign_process_to_job as assign_process_to_job
 from scripts.shared.processes import backend_for_port as backend_for_port
@@ -46,25 +45,10 @@ from scripts.shared.processes import ready_url as ready_url
 from scripts.shared.processes import sweep_escaped_children as sweep_escaped_children
 from scripts.shared.wait import backend_unavailable, http_ready, wait_ready
 
-_libc = ctypes.CDLL("libc.so.6", use_errno=True) if sys.platform != "win32" else None
-
-
-def _set_parent_death_signal() -> None:
-    """Run in the forked child before exec. Syscall only, because other threads may hold locks.
-
-    PR_SET_PDEATHSIG
-    """
-    if _libc is None:
-        return
-    _libc.prctl(1, signal.SIGKILL)
-    if os.getppid() == 1:
-        os._exit(1)
-
 
 def set_console_title(title: str) -> None:
     """Keep a shared-console title stable when child servers change it."""
-    if sys.platform == "win32":
-        ctypes.windll.kernel32.SetConsoleTitleW(title)
+    platform_api.set_console_title(title)
 
 
 def port_listening(port: int) -> bool:
@@ -196,7 +180,7 @@ def build_cli_args(options: Mapping[str, object]) -> list[str]:
 def prune_stale_temp(max_age_hours: float = 24) -> int:
     """Remove PyInstaller extractions a killed child left behind in the shared temp dir.
 
-    One-file executables extract to `_MEI*` under TEMP and only remove it on a clean exit, so a taskkill
+    One-file executables extract to `_MEI*` under TEMP and only remove it on a clean exit, so a forced stop
     leaves the whole tree behind. This is the launch-time safety gate, and its age floor is what keeps a
     running child safe. Keeping the newest few by count is
     [state_cleanup.prune_extractions](../tools/state_cleanup.py), which the gate runs.
@@ -240,16 +224,6 @@ def _child_environment(env: Mapping[str, str | None] | None) -> dict[str, str]:
     for name in ("TEMP", "TMP", "TMPDIR"):
         child_env[name] = str(base_cfg.LAUNCH.temp_dir)
     return child_env
-
-
-def _powershell_launch_cmd(cmd: list[str], title: str, log_file: str | None) -> list[str]:
-    quoted = " ".join("'" + part.replace("'", "''") + "'" for part in cmd)
-    title_literal = "'" + title.replace("'", "''") + "'"
-    ps_command = f"$Host.UI.RawUI.WindowTitle = {title_literal}; Write-Host {title_literal}; & {quoted}"
-    if log_file:
-        log_literal = "'" + log_file.replace("'", "''") + "'"
-        ps_command += f" 2>&1 | Tee-Object -FilePath {log_literal}"
-    return ["powershell.exe", "-NoProfile", "-NoExit", "-Command", ps_command]
 
 
 def _merge_streams(
@@ -296,8 +270,8 @@ def launch_process(
 
     - kill_ports: service ports are prepared according to the configured
       existing-service policy before the new process starts
-    - log_file: capture stdout+stderr directly in MERGE mode. Other Windows
-      modes mirror them through PowerShell Tee-Object in their own window
+    - log_file: capture stdout+stderr directly in MERGE mode. Other target
+      terminal modes route their log through the target shell wrapper
     - the child's TEMP/TMP/TMPDIR point inside the project, so a sandboxed
       shell that denies the system temp directory cannot abort the child
     - bind_job: an owned launch is bound to the launcher even in
@@ -315,28 +289,20 @@ def launch_process(
     _clear_requested_ports(kill_ports, title)
 
     vram_before = get_gpu_memory_snapshot() if report_vram else None
-    new_console = sys.platform == "win32" and resolved != base_cfg.ConsoleTerminalLaunchMode.MERGE
-    separate_session = sys.platform != "win32" and resolved != base_cfg.ConsoleTerminalLaunchMode.MERGE
 
     base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
     prune_stale_temp()
 
-    launch_cmd = _powershell_launch_cmd(full_cmd, title, log_file) if new_console else full_cmd
     child_env = _child_environment(env)
+    bound = resolved != base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT or bind_job
+    merge = resolved == base_cfg.ConsoleTerminalLaunchMode.MERGE
+    launch_cmd, session_kwargs = platform_api.launch_options(full_cmd, title, log_file, merge=merge, bound=bound)
 
     with contextlib.ExitStack() as stack:
         capture = None
-        if resolved == base_cfg.ConsoleTerminalLaunchMode.MERGE and log_file:
+        if merge and log_file:
             capture = stack.enter_context(open(log_file, "w", encoding="utf-8"))
         output, error_output = _merge_streams(resolved, capture)
-        bound = resolved != base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT or bind_job
-        session_kwargs: dict[str, Any] = {}
-        if separate_session:
-            session_kwargs["start_new_session"] = True
-        elif sys.platform == "win32":
-            session_kwargs["creationflags"] = subprocess.CREATE_NEW_CONSOLE if new_console else 0
-        if sys.platform != "win32" and bound:
-            session_kwargs["preexec_fn"] = _set_parent_death_signal
         proc = subprocess.Popen(
             launch_cmd, cwd=cwd, env=child_env, stdout=output, stderr=error_output, **session_kwargs
         )

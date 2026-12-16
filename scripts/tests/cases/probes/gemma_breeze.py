@@ -19,6 +19,7 @@ from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import chat_models, language_practice
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.execution_context import require_native_execution
+from scripts.shared.platform import api as platform_api
 from scripts.tests.cases.probes.koboldcpp.kobold_audiocpp_modes import (
     MODES,
     simulated_underruns,
@@ -188,7 +189,7 @@ def run(timeout: float, max_tokens: int) -> Path:
         report["total_seconds"] = time.perf_counter() - started
         (paths.artifacts / "summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if report["status"] == "completed":
-            token = context["windows_token"]
+            description, _blocked = platform_api.execution_token_summary(context["host_token"])
             lines = [
                 "# Gemma E4B delivery modes on Breeze 2 Q4_0",
                 "",
@@ -208,7 +209,7 @@ def run(timeout: float, max_tokens: int) -> Path:
                 "",
                 f"Generated reply: {report['generated_text']}",
                 "",
-                f"Execution context: AppContainer={token['app_container'] if token else 'unknown'}, administrator elevated={token['administrator_elevated'] if token else 'unknown'}.",
+                f"Execution context: {description}.",
             ]
             (paths.artifacts / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         paths.write_report(

@@ -35,6 +35,7 @@ from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared import consent, wait
+from scripts.shared.platform import api as platform_api
 from scripts.shared.timing import timed
 from scripts.shared.wait import http_ready
 from scripts.tests.cases.suites import live_frameworks, quick_validation
@@ -357,8 +358,7 @@ class LaunchCommands(unittest.TestCase):
                 extra_args=["--threads", "2"],
             )
         cmd = spawn.call_args.args[0]
-        if sys.platform == "win32":
-            self.assertEqual(cmd[:4], ["powershell.exe", "-NoProfile", "-NoExit", "-Command"])
+        if platform_api.TARGET == "windows":
             self.assertTrue(cmd[-1].endswith("'--threads' '2'"))
         else:
             self.assertEqual(cmd[-2:], ["--threads", "2"])
@@ -402,7 +402,7 @@ class LaunchCommands(unittest.TestCase):
             self.assertEqual(spawn.call_args.kwargs["stdout"].name, str(path))
             self.assertIs(spawn.call_args.kwargs["stdout"], spawn.call_args.kwargs["stderr"])
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows job-object lifecycle")
+    @unittest.skipUnless(platform_api.TARGET == "windows", "job-object lifecycle")
     @fixture_processes()
     def test_kill_on_close_job_stops_descendants(self):
         """harmless fixture processes only. No production ports are touched."""

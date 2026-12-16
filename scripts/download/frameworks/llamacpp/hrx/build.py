@@ -17,18 +17,20 @@ import time
 import urllib.request
 from pathlib import Path
 
-from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe
+from scripts.benchmarks.llamacpp.hrx.windows import hrx_tensor_probe
 from scripts.benchmarks.shared import provenance
 from scripts.benchmarks.shared.paths import RunPaths, dated_run
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
-from scripts.download.frameworks import github, native_build
+from scripts.download.frameworks import github
 from scripts.download.frameworks.framework_catalog import hrx_tools
 from scripts.download.frameworks.llamacpp.hrx import fixes
 from scripts.download.frameworks.llamacpp.hrx import prepare as prepare_hrx
 from scripts.download.frameworks.llamacpp.hrx import validation as hrx_update_validation
 from scripts.download.frameworks.update_shared import Asset, download_asset
+from scripts.download.frameworks.windows import native_build
 from scripts.shared import processes
+from scripts.shared.platform import api as platform_api
 
 HRX_ROOT = project_cfg.component("llamacpp").framework_dir / "additions/hrx"
 PREBUILT_REPO = "AMD-Ecosystem/llama.cpp"
@@ -212,7 +214,7 @@ def fetch_prebuilt(paths: RunPaths) -> tuple[Path, dict[str, str]]:
 
 def verify_prebuilt_discovery(paths: RunPaths, candidate: Path) -> None:
     env = os.environ.copy()
-    env["LD_LIBRARY_PATH"] = str(candidate) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+    env.update(platform_api.hrx_runtime_environment(candidate, env))
     env["ROCR_VISIBLE_DEVICES"] = "1"
     run_step("discovery", [str(candidate / project_cfg.exe_name("llama-server")), "--list-devices"], paths, env)
     log = (paths.logs / "discovery.log").read_text(encoding="utf-8", errors="replace")
@@ -444,7 +446,7 @@ def main() -> None:
     )
     paths = RunPaths(run_dir)
     paths.create()
-    if not project_cfg.IS_WINDOWS:
+    if platform_api.target_module("scripts.download.frameworks", "download_specs").HRX_PREBUILT:
         _prebuilt_main(paths, args)
         return
     if args.merge:

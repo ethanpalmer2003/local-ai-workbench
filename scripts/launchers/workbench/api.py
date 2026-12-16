@@ -26,7 +26,7 @@ from scripts.config.models.packages import CPU_ONLY_MODELS, MODIFIER_PREFIXES, P
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import stages
-from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
+from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from scripts.launchers.shared.services.vram_estimate import (
     gguf_cpu_moe_estimate_mb,
     model_vram_estimate_mb,
@@ -187,7 +187,7 @@ def _gpu_row() -> GpuRow | None:
     now = time.monotonic()
     if now - _gpu_cache[0] < 15:
         return _gpu_cache[1]
-    snapshot = get_windows_adapter_snapshot() or get_gpu_memory_snapshot()
+    snapshot = get_adapter_snapshot() or get_gpu_memory_snapshot()
     row: GpuRow | None = None
     if snapshot is not None:
         row = {

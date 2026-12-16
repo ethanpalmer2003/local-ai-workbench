@@ -18,6 +18,7 @@ from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.shared import consent
 from scripts.shared.json_values import object_value
+from scripts.shared.platform import api as platform_api
 
 
 def _compare_runs(previous: Path, current: Path) -> dict[str, Any]:
@@ -102,9 +103,7 @@ def _configure(conf: LlamaConfig, args: argparse.Namespace, paths: RunPaths) -> 
         conf.build_dir = args.runtime.resolve()
         conf.exe = conf.build_dir / project_cfg.exe_name("llama-server")
         conf.build_env["IREE_HAL_AMDGPU_LIBHSA_PATH"] = str(conf.build_dir / project_cfg.LIBHSA_NAME)
-        if not project_cfg.IS_WINDOWS:
-            existing = conf.build_env.get("LD_LIBRARY_PATH") or os.environ.get("LD_LIBRARY_PATH", "")
-            conf.build_env["LD_LIBRARY_PATH"] = str(conf.build_dir) + (os.pathsep + existing if existing else "")
+        conf.build_env.update(platform_api.hrx_runtime_environment(conf.build_dir, {**os.environ, **conf.build_env}))
     if args.device_profile:
         conf.build_env["HRX_PROFILE_FILE"] = str(paths.artifacts / "device.hrxprofile")
         conf.build_env["HRX_PROFILE_MODE"] = "dispatch"

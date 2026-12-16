@@ -126,7 +126,7 @@ def _bare_batch_issue(path: Path, text: str) -> list[str]:
 def batch_issues(path: Path, text: str) -> list[str]:
     issues = []
     if text.startswith("\ufeff"):
-        issues.append(f"{path.name}: UTF-8 BOM; cmd.exe cannot parse a BOM-prefixed batch file")
+        issues.append(f"{path.name}: UTF-8 BOM; batch files cannot be parsed with a BOM prefix")
     for match in re.finditer(r"-m (scripts\.[A-Za-z_0-9.]+)", text):
         target = project_cfg.BASE_DIR / match.group(1).replace(".", "/")
         if not target.is_dir() and not target.with_suffix(".py").is_file():
@@ -180,11 +180,17 @@ def _root_batch_issues(path: Path) -> list[str] | None:
     return None
 
 
+OS_AREA_SEGMENTS = frozenset({"windows", "linux"})
+
+
 def _exempt_area(path: Path) -> bool:
     """the cross-component registry is a config API, and root config notes are shared policy.
 
     the review tree groups its checks by scope. The module is the owner, not a component
+    OS-specific areas are explicit target areas, not component folders
     """
+    if set(path.relative_to(project_cfg.BASE_DIR).parts) & OS_AREA_SEGMENTS:
+        return True
     if path.is_relative_to(project_cfg.CONFIG_DIR / "models"):
         return True
     if path.is_relative_to(project_cfg.CONFIG_DIR / "notes"):

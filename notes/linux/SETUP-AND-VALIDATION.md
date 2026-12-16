@@ -2,7 +2,7 @@
 
 Setup and live validation for the Linux branches, in one place. As of 2026-12-10 nothing here has
 run on Linux. The conversion is code-complete and tested on Windows with the platform patched. The
-[platform matrix](../scripts/download/frameworks/PLATFORMS.md) owns per-family platform claims, and
+[platform matrix](../../scripts/download/frameworks/PLATFORMS.md) owns per-family platform claims, and
 each catalog entry owns its asset pattern and deferral.
 
 ## Setup
@@ -53,11 +53,11 @@ folder, not under `/mnt/`.
 
 1. After a clone, one `.sh` entry runs end to end with its exit code propagated, and the pre-commit
    hooks run (they need `uv` on PATH).
-2. The scoped review gate and the model-free suite pass, per [checks](../.agents/CHECKS.md).
+2. The scoped review gate and the model-free suite pass, per [checks](../../.agents/CHECKS.md).
 3. One download per family picks the Linux asset and passes its version probe: llama.cpp, Lemonade,
    sd.cpp, KoboldCpp, Parakeet, speech.cpp, NeMo, FunASR, GAIA, jscpd, CodeCharta, omp, sccache.
 4. HRX prebuilt: the Ubuntu ROCm tarball downloads and unpacks, `llama-server --list-devices` lists
-   HRX, the performance probe runs, and the runtime installs. See [HRX limits](../scripts/config/llamacpp/HRX.md).
+   HRX, the performance probe runs, and the runtime installs. See [HRX limits](../../scripts/config/llamacpp/windows/HRX.md).
 5. ComfyUI launches through `launch_comfyui.sh` on ROCm, with GPU detection and package sync.
 6. One small native build against the system ROCm (`/opt/rocm`, or `AMD_ROCM_ROOT`): a Whisper
    Vulkan toolchain or an `rdna_build` configure.

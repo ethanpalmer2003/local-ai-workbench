@@ -5,7 +5,7 @@ catalog in [MODEL-LANGUAGES](MODEL-LANGUAGES.md).
 
 ## Offline query
 
-```powershell
+```text
 <repo>/bat/windows/models/report_model_languages.bat
 <repo>/bat/windows/models/report_model_languages.bat --task tts --details
 <repo>/bat/windows/models/report_model_languages.bat --task asr --language French

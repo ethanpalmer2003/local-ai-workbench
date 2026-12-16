@@ -1,9 +1,10 @@
-"""Windows process-token facts reported beside execution context."""
+"""Windows process-token facts and sandbox policy reported beside execution context."""
 
 import ctypes
+from collections.abc import Mapping
 from ctypes import wintypes
 
-__all__ = ["execution_token"]
+__all__ = ["execution_token", "execution_token_summary", "sandbox_refusal"]
 
 
 def execution_token() -> dict[str, bool] | None:
@@ -36,3 +37,22 @@ def execution_token() -> dict[str, bool] | None:
         return flags
     finally:
         kernel.CloseHandle(token)
+
+
+def execution_token_summary(token: Mapping[str, bool] | None) -> tuple[str, bool]:
+    """A readable note of the Windows token flags and whether they mean a blocking sandbox."""
+    if token is None:
+        return "AppContainer=unknown; administrator elevated=unknown", False
+    app_container = token.get("app_container", False)
+    elevated = token.get("administrator_elevated", False)
+    return f"AppContainer={app_container}; administrator elevated={elevated}", bool(app_container)
+
+
+def sandbox_refusal(application: str, token: Mapping[str, bool] | None) -> str:
+    """The refusal when the Windows token says the host runs in an AppContainer sandbox."""
+    if token and token.get("app_container"):
+        return (
+            f"{application} startup is unsupported in the Windows AppContainer sandbox for this workflow. "
+            "Run in a normal terminal or through approved execution outside the sandbox."
+        )
+    return ""

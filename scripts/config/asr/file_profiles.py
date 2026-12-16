@@ -11,6 +11,7 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
+from scripts.shared.platform import api as platform_api
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,8 @@ def _weight(label: str) -> str:
 
 def _binary(component: str, relative: str) -> Path:
     """call sites spell the Windows name. The suffix follows this OS."""
-    name = relative.removesuffix(".exe") + project_cfg.EXE_SUFFIX
+    stem = relative[:-4] if relative.lower().endswith(".exe") else relative
+    name = stem + platform_api.EXECUTABLE_SUFFIX
     return project_cfg.component(component).framework_dir / name
 
 

@@ -5,7 +5,7 @@ profile, its model weights, modes and streaming kind. The catalog owns weight id
 live in [file_profiles.py](../../config/asr/file_profiles.py). No servers start automatically. The
 configured engine is read from `ASR_SERVICE`.
 
-```powershell
+```text
 python -m scripts.launchers.asr.shared.file_cli --list
 python -m scripts.launchers.asr.shared.file_cli --engine nemo-speechcpp --input <path-to-speech.wav> --mode streaming
 python -m scripts.launchers.asr.shared.file_cli --engine speechcpp --input <path-to-speech.wav>

@@ -13,24 +13,10 @@ from typing import NamedTuple
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.platform import api as platform_api
 from scripts.shared.section_output import emit_findings
 
-SYSTEM_ENV = frozenset(
-    {
-        "APPDATA",
-        "COMSPEC",
-        "HOME",
-        "LD_LIBRARY_PATH",
-        "LOCALAPPDATA",
-        "PATH",
-        "PYTHONPATH",
-        "SYSTEMROOT",
-        "TEMP",
-        "TMP",
-        "TMPDIR",
-        "USERPROFILE",
-    }
-)
+SYSTEM_ENV = platform_api.SYSTEM_ENV_KEYS
 CONFIG_ROOT = "scripts/config/"
 
 

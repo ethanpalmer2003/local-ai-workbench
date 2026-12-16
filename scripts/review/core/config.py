@@ -6,12 +6,12 @@ and passes it on. Component-specific checks keep their own profile until the opt
 """
 
 import os
-import sys
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.platform import api as platform_api
 
 DEFAULT_SUITE_RUNNERS = frozenset(
     {
@@ -112,7 +112,7 @@ class ReviewConfig:
         root = root.resolve()
         state = (state_root or _layout(root, project_cfg.STATE_DIR)).resolve()
         logs = (logs_root or state / "logs").resolve()
-        suffix = ".exe" if sys.platform == "win32" else ""
+        suffix = platform_api.EXECUTABLE_SUFFIX
         return cls(
             root=root,
             source_root=_layout(root, project_cfg.SCRIPTS_DIR),

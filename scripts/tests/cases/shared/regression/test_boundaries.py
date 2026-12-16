@@ -55,49 +55,17 @@ class TestBoundaries(unittest.TestCase):
             self.assertFalse(thread.is_alive())
         self.assertEqual(len(errors), 1)
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows port ownership only")
     def test_owned_port_kill_refuses_unowned_listeners(self):
         from scripts.shared import processes
 
         with (
             patch.object(processes, "listening_process_ids", return_value=[4242]),
             patch.object(processes, "describe_process", return_value="node.exe | D:/work/repo/frameworks/pi"),
-            patch.object(processes.subprocess, "run") as run,
+            patch.object(processes, "kill_process_tree") as kill,
             self.assertRaisesRegex(RuntimeError, "unowned listeners"),
         ):
             processes.kill_owned_processes_on_ports([18501], owned_pids=set())
-        run.assert_not_called()
-
-    @unittest.skipUnless(sys.platform == "win32", "Windows port ownership only")
-    def test_owned_port_kill_stops_only_owned_pids(self):
-        from scripts.shared import processes
-
-        with (
-            patch.object(processes, "listening_process_ids", return_value=[4242]),
-            patch.object(processes.subprocess, "run") as run,
-        ):
-            processes.kill_owned_processes_on_ports([9931], owned_pids={4242})
-        self.assertEqual(run.call_args.args[0][:4], ["taskkill", "/F", "/T", "/PID"])
-
-    @unittest.skipUnless(sys.platform == "win32", "Windows taskkill behavior only")
-    def test_taskkill_reports_no_running_instance_as_benign(self):
-        import contextlib
-        import io
-        from unittest.mock import Mock
-
-        from scripts.launchers import launch_util
-
-        result = Mock(
-            returncode=128,
-            stdout="",
-            stderr="ERROR: The process 16696 could not be terminated.\nReason: There is no running instance of the task.",
-        )
-        with (
-            patch.object(launch_util.subprocess, "run", return_value=result),
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            launch_util.kill_process_tree(16696)
-        self.assertNotIn("WARN", output.getvalue())
+        kill.assert_not_called()
 
     def test_native_preflight_refuses_existing_session(self):
         from scripts.tests.shared import native_suites

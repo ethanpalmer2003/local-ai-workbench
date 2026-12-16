@@ -70,7 +70,7 @@ def _archive_rows() -> ArchiveRows:
             if line.startswith("Subject:")
         ]
         rows.append(ArchivePatch(patch.name, len(subjects), f"{len(subjects)} commit(s)"))
-    manifest = ARCHIVE / "manifest.json"
+    manifest = ARCHIVE / "local-work-manifest.json"
     recorded = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else []
     return ArchiveRows(rows, recorded if isinstance(recorded, list) else [])
 

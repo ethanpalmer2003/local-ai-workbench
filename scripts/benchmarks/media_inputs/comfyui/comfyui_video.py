@@ -35,6 +35,7 @@ from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime import gpu_memory
 from scripts.shared import consent
+from scripts.shared.platform import api as platform_api
 from scripts.shared.wait import wait_ready
 
 
@@ -100,7 +101,7 @@ def _tile_cases(group: str) -> tuple[tuple[str, LTXWorkflowOverrides], ...]:
     return tuple(cases)
 
 
-WRAPPER = project_cfg.BAT_DIR / "browser/comfyui/launch_comfyui.bat"
+WRAPPER = project_cfg.BAT_DIR / "windows/browser/comfyui/launch_comfyui.bat"
 
 
 def _launch_options() -> tuple[list[str], dict[str, str]]:
@@ -520,7 +521,7 @@ def _server_env(python: Path, comfy: Path, overrides: dict[str, str]) -> dict[st
         "PYTORCH_TUNABLEOP_CACHE_DIR": str(comfy / "tunableop-cache"),
         "TRITON_CACHE_DIR": str(comfy / "triton-cache"),
     }
-    venv_bin = python.parent / ("Scripts" if project_cfg.IS_WINDOWS else "bin")
+    venv_bin = python.parent / platform_api.VENV_DIRECTORY_NAME
     env["PATH"] = str(python.parent) + os.pathsep + str(venv_bin) + os.pathsep + env["PATH"]
     return env
 

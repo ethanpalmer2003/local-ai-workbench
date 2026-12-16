@@ -35,7 +35,10 @@ from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks import update_types as cfg
 from scripts.download.frameworks.js_installs import install_exact
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
+from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_fields, render_table
+
+_SPEC = platform_api.target_module("scripts.download.frameworks", "download_specs").OTHER
 
 
 def pi_tools() -> tuple[ToolSpec, ...]:
@@ -88,9 +91,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             project_cfg.exe_name("jscpd"),
             ReleaseType.RELEASE,
             repo="kucherenko/jscpd",
-            asset_pattern=(
-                r"^jscpd-windows-x64-msvc\.tar\.gz$" if project_cfg.IS_WINDOWS else r"^jscpd-linux-x64-gnu\.tar\.gz$"
-            ),
+            asset_pattern=_SPEC["jscpd"],
             group="review",
         ),
         ToolSpec(
@@ -98,11 +99,7 @@ def benchmark_tools() -> tuple[ToolSpec, ...]:
             project_cfg.exe_name("codecharta-visualization"),
             ReleaseType.RELEASE,
             repo="MaibornWolff/codecharta",
-            asset_pattern=(
-                r"^codecharta-visualization-win32-x64\.zip$"
-                if project_cfg.IS_WINDOWS
-                else r"^codecharta-visualization-linux-x64\.zip$"
-            ),
+            asset_pattern=_SPEC["codecharta"],
             marker_version=True,
             group="review",
         ),
@@ -126,10 +123,10 @@ TOOLS = [
     ToolSpec("coding_agent/nanocoder", "", ReleaseType.NPM, package="@nanocollective/nanocoder", in_use=False),
     ToolSpec(
         "coding_agent/ohmypi",
-        "omp-windows-x64.exe" if project_cfg.IS_WINDOWS else "omp-linux-x64",
+        _SPEC["omp_exe"],
         ReleaseType.RELEASE,
         repo="can1357/oh-my-pi",
-        asset_pattern=(r"^omp-windows-x64\.exe$" if project_cfg.IS_WINDOWS else r"^omp-linux-x64$"),
+        asset_pattern=_SPEC["omp_asset"],
         version_regex=r"(\d+\.\d+\.\d+)",
         version_prefix="v",
         in_use=False,
@@ -138,45 +135,37 @@ TOOLS = [
         "coding_agent/deepseek",
         "DeepSeek Harness.exe",
         ReleaseType.DESKTOP,
-        feed="https://download.deepseek.com/dsh-desk/feeds/win-x64",
+        feed=_SPEC["deepseek_feed"],
         channel="nightly",
         in_use=False,
-        deferred_reason=None if project_cfg.IS_WINDOWS else "the desktop feed is Windows x64 only",
+        deferred_reason=_SPEC["deepseek_deferred"],
     ),
     ToolSpec(
         name="coding_agent/gaiacpp",
         exe=project_cfg.exe_name("gaiacpp"),
         release_type=ReleaseType.DATE,
         repo="amd/gaia",
-        asset_pattern=(r"^gaiacpp-windows-x64\.zip$" if project_cfg.IS_WINDOWS else r"^gaiacpp-linux-x64\.tar\.gz$"),
+        asset_pattern=_SPEC["gaiacpp"],
     ),
     ToolSpec(
         name=project_cfg.SDCPP_ROCM_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
         exe=project_cfg.exe_name("sd-cli"),
-        asset_pattern=(
-            r"sd-master-.*-bin-win-rocm-\d+\.\d+(?:\.\d+)?-x64\.zip"
-            if project_cfg.IS_WINDOWS
-            else r"sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-rocm-[\d.]+\.zip$"
-        ),
+        asset_pattern=_SPEC["sd_rocm"],
         release_type=ReleaseType.DATE,
     ),
     ToolSpec(
         name=project_cfg.SDCPP_VULKAN_DIR.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix(),
         repo="leejet/stable-diffusion.cpp",
         exe=project_cfg.exe_name("sd-cli"),
-        asset_pattern=(
-            r"^sd-master-.*-bin-win-vulkan-x64\.zip$"
-            if project_cfg.IS_WINDOWS
-            else r"^sd-master-.*-bin-Linux-Ubuntu-[\d.]+-x86_64-vulkan\.zip$"
-        ),
+        asset_pattern=_SPEC["sd_vulkan"],
         release_type=ReleaseType.DATE,
     ),
     ToolSpec(
         name="koboldcpp",
         repo="LostRuins/koboldcpp",
         exe=project_cfg.KOBOLDCPP_EXE.name,
-        asset_pattern=(r"koboldcpp-nocuda\.exe" if project_cfg.IS_WINDOWS else r"^koboldcpp-linux-x64-nocuda$"),
+        asset_pattern=_SPEC["kobold"],
         release_type=ReleaseType.RELEASE,
         version_regex=r"(\d+\.\d+(?:\.\d+)*)",
         version_prefix="v",
@@ -188,8 +177,8 @@ TOOLS = [
         repo="patientx-cfz/comfyui-rocm",
         branch="master",
         tracked_checkouts="custom_nodes",
-        in_use=project_cfg.IS_WINDOWS,
-        deferred_reason=None if project_cfg.IS_WINDOWS else "the vendor updater is a Windows batch script",
+        in_use=_SPEC["comfyui_in_use"],
+        deferred_reason=_SPEC["comfyui_deferred"],
     ),
 ]
 
@@ -203,8 +192,7 @@ def install_koboldcpp(asset: shared.Asset, destination: Path, temporary: Path, e
     destination = destination.resolve()
     destination.relative_to(project_cfg.FRAMEWORKS_DIR.resolve())
     release = shared.download_asset(asset, temporary)
-    if not project_cfg.IS_WINDOWS:
-        release.chmod(release.stat().st_mode | 0o111)
+    platform_api.make_executable(release)
     staged = shared.staging_directory(temporary, prefix=destination.name + "-")
     env = os.environ.copy()
     env["TEMP"] = env["TMP"] = env["TMPDIR"] = str(temporary)
@@ -221,8 +209,7 @@ def install_koboldcpp(asset: shared.Asset, destination: Path, temporary: Path, e
     if result.returncode or not (staged / exe_name).is_file() or not (staged / "koboldcpp.py").is_file():
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-1:]
         raise shared.UpdateError(f"KoboldCpp unpack failed (exit {result.returncode}): {' '.join(tail) or staged}")
-    if not project_cfg.IS_WINDOWS:
-        (staged / exe_name).chmod(0o755)
+    platform_api.make_executable(staged / exe_name, 0o755)
     shared.replace_installation(staged, destination)
 
 
@@ -353,7 +340,7 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
     print("[INFO] Status: UPDATING IN THIS RUN; vendor output goes to the log")
     try:
         completed = subprocess.run(
-            ["cmd.exe", "/c", str(guard)],
+            [*platform_api.batch_shell_prefix(), str(guard)],
             cwd=dest_dir,
             env=environment,
             stdin=subprocess.DEVNULL,
@@ -361,7 +348,7 @@ def _run_updater(exe: Path, dest_dir: Path) -> int:
             text=True,
             errors="replace",
             check=False,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            **platform_api.hidden_process_options(),
         )
         if completed.returncode:
             output = f"{completed.stdout or ''}{completed.stderr or ''}"
@@ -445,13 +432,10 @@ def installed_desktop_version(tool: ToolSpec, dest_dir: Path) -> str | None:
     exe = dest_dir / tool.exe
     if not exe.is_file():
         return None
-    quoted = exe.as_posix().replace("'", "''")
-    result = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", f"(Get-Item -LiteralPath '{quoted}').VersionInfo.FileVersion"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    command = platform_api.executable_version_command(exe)
+    if command is None:
+        return None
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
     return result.stdout.strip() or None
 
 

@@ -32,8 +32,6 @@
 ## Execution
 
 - Run modules as `scripts.*` from `<repo>`. Wrappers set the working directory.
-- PowerShell uses absolute forward-slash paths and a working directory.
-- Run Git from PowerShell. Git Bash is `C:/Program Files/Git/bin/bash.exe`, since plain `bash` hits WindowsApps.
 
 ## Checks
 

@@ -1,4 +1,4 @@
-"""Refuse uncategorized operating-system specifics outside the platform packages."""
+"""Refuse operating-system specifics outside the explicit Windows and Linux areas."""
 
 import argparse
 
@@ -8,24 +8,17 @@ from scripts.shared.section_output import emit_findings
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Check every tracked authored text file against the reviewed platform categorization."""
+    """Check every tracked authored text file for OS-specific markers outside OS areas."""
     argparse.ArgumentParser(description=__doc__).parse_args(argv)
     scanned = platform_audit.current()
-    try:
-        baseline = platform_audit.load_baseline()
-    except (OSError, ValueError, TypeError) as error:
-        print(f"[FAIL] Platform boundaries: baseline unreadable: {error}")
-        return 1
-    problems = platform_audit.findings(scanned, baseline)
+    problems = platform_audit.findings(scanned)
     if problems:
         emit_findings(problems[:MAX_REPORTED])
         if len(problems) > MAX_REPORTED:
-            print(f"[WARN] {len(problems) - MAX_REPORTED} further finding(s); run platform_audit to inspect")
-        print(f"[FAIL] Platform boundaries: {len(problems)} uncategorized or grown OS-specific file(s)")
+            print(f"[WARN] Platform boundaries: pending={len(problems) - MAX_REPORTED}")
+        print(f"[FAIL] Platform boundaries: findings={len(problems)} files={len(scanned)}")
         return 1
-    print(
-        f"[OK] Platform boundaries: {len(scanned)} categorized OS-specific file(s); platform packages own OS bindings"
-    )
+    print("[OK] Platform boundaries: findings=0 os_areas=windows,linux")
     return 0
 
 

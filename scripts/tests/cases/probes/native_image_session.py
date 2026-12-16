@@ -36,7 +36,7 @@ class NativeSessionProbe:
         speech_cfg.AUDIOCPP_SERVICE.warmup = False
         base_cfg.SDCPP_SERVICE.warmup = False
         self.pipeline = demand.ImageSessionPipeline(lambda: kobold.start_kobold("standalone")[0], self.paths.logs)
-        self.memory = GpuMemoryMonitor(None, self.paths.logs / "vram.jsonl", fast_windows=True)
+        self.memory = GpuMemoryMonitor(None, self.paths.logs / "vram.jsonl", fast_adapter=True)
         self.started, self.stop = time.monotonic(), Event()
         self.samples: dict[str, list[dict[str, Any]]] = {}
         self.watchers: list[Thread] = []

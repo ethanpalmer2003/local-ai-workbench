@@ -15,7 +15,7 @@ defaults and limitations.
 
 From `<repo>`, regenerate the minimal patch:
 
-```powershell
+```text
 python -m scripts.launchers.koboldcpp.kobold_lite --variant pr --export-diff <repo>/scripts/launchers/koboldcpp/patches/lite-oai-audio-streaming.diff
 ```
 

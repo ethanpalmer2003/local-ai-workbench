@@ -27,6 +27,7 @@ LOADERS = frozenset(
 )
 ALLOWED = {
     "scripts/review/ai_workspace.py": "the optional profile loads component modules only when a section runs",
+    "scripts/shared/platform/api.py": "the neutral facade selects the target implementation under the platform package",
     "scripts/review/audit/kind_audit.py": "the capability matrix is optional in a generic repository",
     "scripts/benchmarks/llamacpp/benchmark_speedbench.py": "an external speed-bench script, loaded by path",
     "scripts/config/comfyui/verify_node.py": "the installed node is loaded by path, the way ComfyUI loads it",

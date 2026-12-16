@@ -122,7 +122,7 @@ def hub_tree(repo: str, revision: str) -> dict[str, str]:
 
 def mtp_source_shards(work: Path) -> tuple[str, ...]:
     """The source shards the recorded MTP download names."""
-    manifest = work / "mtp-manifest.json"
+    manifest = work / "mtp-local-work-manifest.json"
     if not manifest.is_file():
         return ()
     try:

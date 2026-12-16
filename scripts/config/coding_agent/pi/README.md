@@ -6,7 +6,7 @@
 - Enabled extensions/default tools/CLI flags/environment come from one inventory. Do not maintain another package list in a launcher.
 - Lens native settings: [lens.json](lens.json). Extension code: [extensions/](extensions/). Generated native copies belong in the selected agent home.
 
-```powershell
+```text
 <repo>/bat/windows/update_frameworks.bat --only coding_agent/pi --check-only
 <repo>/bat/windows/update_frameworks.bat --only coding_agent/pi
 ```

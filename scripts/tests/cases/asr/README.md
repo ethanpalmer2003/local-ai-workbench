@@ -9,7 +9,7 @@
 - `shared/`: corpus preparation, metrics, multipart fixtures and cross-runtime/integration probes.
 - Global updater/catalog contracts stay under `cases/shared/`.
 
-```powershell
+```text
 <repo>/bat/windows/checks/test_model_free.bat
 <repo>/bat/windows/checks/test_live_backends.bat --only parakeet practice-whisper practice-qwen gemma
 ```

@@ -27,7 +27,7 @@ class SimilarityUnitTests(unittest.TestCase):
         self.assertEqual(self._units(text), [])
 
     def test_procedural_boilerplate_is_dropped(self):
-        text = "# T\n\n- Approved execution: AppContainer false, administrator false.\n"
+        text = "# T\n\n- Approved execution: appcontainer false, administrator false.\n"
         self.assertEqual(self._units(text), [])
 
     def test_short_lines_are_dropped(self):

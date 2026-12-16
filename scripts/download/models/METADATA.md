@@ -10,7 +10,7 @@ must use a new dated destination, preserving the old evidence.
 Catalog identity: [models/catalog.json](../../config/models/catalog.json). Owner: [analyze_model.py](analyze_model.py). Inventory:
 `<repo>/runs/state/shared/model_metadata.json`.
 
-```powershell
+```text
 <repo>/bat/windows/models/analyze_model_metadata.bat
 <repo>/bat/windows/models/analyze_model_metadata.bat --hub --native
 <repo>/bat/windows/models/analyze_model_metadata.bat --group asr audiocpp tts llamacpp

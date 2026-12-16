@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { heavyLists } from '../../policies/deep_scan.js';
+import { COMMAND_CODE_WINDOWS_TOOLS } from '../../windows/tool_names.js';
 import { firstRefusal } from '../../policies/refusal_chain.js';
 import { DENY_REASON, RetrievalGates } from '../../policies/retrieval_gate.js';
 
@@ -15,7 +16,7 @@ const HEAVY = heavyLists(WORKSPACE);
 const TOOL_NAMES = {
   shell_command: { tool: 'shell', command: true },
   monitor_command: { tool: 'shell', command: true },
-  powershell: { tool: 'powershell', command: true },
+  ...COMMAND_CODE_WINDOWS_TOOLS,
   write_file: { tool: 'write' },
   edit_file: { tool: 'write' },
   glob: { tool: 'glob' },
@@ -110,3 +111,4 @@ export default function (cmd) {
     },
   });
 }
+

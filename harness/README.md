@@ -32,7 +32,7 @@ dsh is deferred, so these bundles and the [overlay](overlay) copy are kept as th
    back to the index at most twice.
 3. [guard-launcher-scripts](guard-launcher-scripts/index.js) refuses an ad-hoc script that starts or stops a stack.
 
-The profile links each bundle by path, so this folder is a live dependency: `%USERPROFILE%/.dsh/profiles/desktop/package.json`
+The profile links each bundle by path, so this folder is a live dependency: the user home's `.dsh/profiles/desktop/package.json`
 carries `"@local/guard-deep-scan": "link:<repo>/harness/guard-deep-scan"`, with `<repo>` the checkpoint's own
 absolute path, and the same form for the other two. `pnpm install` in that profile recreates the links. A harness
 start imports it. An edit reaches the next start, not the running one.
@@ -79,8 +79,8 @@ Web search comes from the Exa MCP server at `https://mcp.exa.ai/mcp`, which need
 
 [commandcode/guards](commandcode/guards/index.js) is a mod for the Command Code desktop app and CLI. It registers the
 same policies through `transformInput`, `beforeToolCall`, `afterToolCall`, `onSessionStart` and `onStop`, and
-renames Command Code's tools (`powershell`, `shell_command`, `write_file`, `edit_file`, `glob`, `grep`) into the
-vocabulary the policies read. The registry only loads it when a settings file names it, so the machine's local
+renames Command Code's shell and file tools into the
+vocabulary the policies read. The Windows tool-name bindings live in [windows/tool_names.js](windows/tool_names.js). The registry only loads it when a settings file names it, so the machine's local
 `.commandcode/settings.local.json` carries the path:
 
 ```jsonc
@@ -99,3 +99,4 @@ adapter checks. It starts no harness, model or service.
 Machine-specific routes, ports and account settings stay in the profile's own `cordis.patch.yml`, not here. That
 profile is versioned separately in `overlay/`, a private repository this one ignores. Its README carries the two
 copy commands that apply a change and capture a live one.
+

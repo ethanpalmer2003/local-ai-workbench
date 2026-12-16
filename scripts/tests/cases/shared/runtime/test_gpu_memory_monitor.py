@@ -12,17 +12,18 @@ from scripts.tests.shared.paths import CasePaths
 
 class MemoryMonitorTests(unittest.TestCase):
     def test_fast_adapter_counter_is_reused_and_closed(self):
+        from scripts.shared.platform import api as platform_api
+
         with CasePaths(__file__).temporary_directory() as folder:
             counter = MagicMock()
-            counter.samples.return_value = [
-                {"Path": r"\GPU Adapter Memory(luid_1_phys_0)\Dedicated Usage", "Value": 1024**3}
-            ]
             manager = MagicMock()
             manager.__enter__.return_value = counter
-            with patch(
-                "scripts.launchers.runtime.windows_gpu_counter.WindowsAdapterCounter", return_value=manager
-            ) as create:
-                monitor = gpu_memory.GpuMemoryMonitor(None, Path(folder) / "fast.jsonl", fast_windows=True)
+            snapshot = gpu_memory.GpuMemorySnapshot(1024, None, None, adapter_id="luid_1_phys_0)")
+            with (
+                patch.object(platform_api, "adapter_counter", return_value=manager) as create,
+                patch.object(platform_api, "parse_adapter_counter", return_value=snapshot),
+            ):
+                monitor = gpu_memory.GpuMemoryMonitor(None, Path(folder) / "fast.jsonl", fast_adapter=True)
                 with monitor:
                     deadline = time.monotonic() + 2
                     while not monitor.samples and time.monotonic() < deadline:
@@ -32,22 +33,22 @@ class MemoryMonitorTests(unittest.TestCase):
             self.assertEqual(monitor.summary()["poll_pause_s"], 0.1)
             self.assertEqual(monitor.summary()["peak_total_used_mb"], 1024)
             with self.assertRaises(ValueError):
-                gpu_memory.GpuMemoryMonitor(123, Path(folder) / "bad", fast_windows=True)
+                gpu_memory.GpuMemoryMonitor(123, Path(folder) / "bad", fast_adapter=True)
 
     def test_persistent_adapter_snapshot_reuses_one_counter(self):
+        from scripts.launchers.runtime.windows import gpu_memory as windows_gpu_memory
+
         counter = MagicMock()
         counter.samples.return_value = [
             {"Path": r"\GPU Adapter Memory(luid_1_phys_0)\Dedicated Usage", "Value": 1024**3}
         ]
         with (
-            patch.object(gpu_memory.sys, "platform", "win32"),
-            patch.object(gpu_memory, "_persistent_counter", None),
-            patch(
-                "scripts.launchers.runtime.windows_gpu_counter.WindowsAdapterCounter", return_value=counter
-            ) as create,
+            patch.object(windows_gpu_memory, "_persistent_counter", None),
+            patch.object(windows_gpu_memory, "_dxgi_total_mb", return_value=None),
+            patch.object(windows_gpu_memory, "adapter_counter", return_value=counter) as create,
         ):
-            first = gpu_memory.get_windows_adapter_snapshot()
-            second = gpu_memory.get_windows_adapter_snapshot()
+            first = windows_gpu_memory.adapter_gpu_memory_snapshot()
+            second = windows_gpu_memory.adapter_gpu_memory_snapshot()
         create.assert_called_once()
         self.assertEqual(counter.samples.call_count, 2)
         self.assertIsNotNone(first)

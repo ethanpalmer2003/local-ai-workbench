@@ -4,7 +4,7 @@ Local dashboard for the configured workspace: services, catalog models, GPU stat
 bounded log tails and explicit service/model actions. Every table sorts from its column headers and has a
 `Reset sorting` control for the default order.
 
-```powershell
+```text
 python -m scripts.launchers.workbench
 python -m scripts.launchers.workbench --no-browser
 bat/windows/browser/launch_workbench.bat

@@ -9,7 +9,7 @@ Companion to the [test suite index](README.md). It holds the execution rules, ev
 - Benchmark ranking rules live with the [benchmark lifecycle](../benchmarks/README.md). Only completed resident requests qualify for standardized rankings. Cold probes are diagnostics.
 
 - Respect explicit deferrals. A guide or saved result never authorizes inference, package changes, persistent services or a long run.
-- Use approved normal-token execution for native benchmarks. Record AppContainer/admin flags separately. Reuse matching healthy services. Never stop unrelated sessions.
+- Use approved normal-token execution for native benchmarks. Record sandbox and admin flags separately. Reuse matching healthy services. Never stop unrelated sessions.
 - Record warmup/startup separately, identical inputs/settings, order, sample count, reasoning, seeds, model hashes, execution context, failures and cleanup.
 - Shared GPU monitor saves baseline/process/stage samples when available. Sampled peaks are lower bounds, missing counters are null/unavailable.
 - Benchmark default reasoning: low. Normal launch/live smoke: medium. Older xhigh/mixed runs do not establish a medium ranking.

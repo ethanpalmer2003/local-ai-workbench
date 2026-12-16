@@ -13,7 +13,7 @@ class ExecutionContext(TypedDict):
 
     platform: str
     process_id: int
-    windows_token: dict[str, bool] | None
+    host_token: dict[str, bool] | None
     policy_note: str
 
 
@@ -22,19 +22,18 @@ def execution_context() -> ExecutionContext:
     return {
         "platform": platform_api.python_platform(),
         "process_id": os.getpid(),
-        "windows_token": platform_api.execution_token(),
+        "host_token": platform_api.execution_token(),
         "policy_note": "Token flags do not describe all filesystem or network restrictions; consult the active tool "
         "policy.",
     }
 
 
 def require_native_execution(application: str) -> ExecutionContext:
-    """Refuse a native launch when the host token reports an AppContainer sandbox."""
+    """Refuse a native launch when the host token reports a blocking sandbox."""
     context = execution_context()
-    token = context["windows_token"]
-    if token and token["app_container"]:
-        message = f"{application} startup is unsupported in the Windows AppContainer sandbox for this workflow. "
-        raise RuntimeError(message + "Run in a normal terminal or through approved execution outside the sandbox.")
+    refusal = platform_api.sandbox_refusal(application, context["host_token"])
+    if refusal:
+        raise RuntimeError(refusal)
     return context
 
 

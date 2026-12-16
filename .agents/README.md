@@ -20,11 +20,12 @@ the private audit rules, the publish order and the local inputs. The gate still 
 | Reading an agent's hard limits | [RESTRICTIONS.md](RESTRICTIONS.md) |
 | A step failed and would repeat | [FAILURES.md](FAILURES.md) |
 | A harness tool call was denied, or the sandbox behaved oddly | [HARNESS.md](HARNESS.md) |
-| Running under DeepSeek dsh | [DEEPSEEK-HARNESS.md](DEEPSEEK-HARNESS.md) |
+| Windows host harness notes | [windows harness](windows/README.md) |
+| Running under DeepSeek dsh | [windows/DEEPSEEK-HARNESS.md](windows/DEEPSEEK-HARNESS.md) |
 | A scan was refused before it ran | [DEEP-SCAN-GUARD.md](DEEP-SCAN-GUARD.md) |
 | Forcing index-first retrieval | [AUTO-RAG.md](AUTO-RAG.md) |
-| Running under Codex | [CODEX-HARNESS.md](CODEX-HARNESS.md) |
-| Electron renders blank under Low integrity | [ELECTRON-LOW-INTEGRITY-CRASH.md](ELECTRON-LOW-INTEGRITY-CRASH.md) |
+| Running under Codex | [windows/CODEX-HARNESS.md](windows/CODEX-HARNESS.md) |
+| Electron renders blank under a low integrity label | [windows/ELECTRON-LOW-INTEGRITY-CRASH.md](windows/ELECTRON-LOW-INTEGRITY-CRASH.md) |
 
 - A refused call names its guide instead of leaving a dead end: the deep-scan guard prints this index and
   [code search](CODE-SEARCH.md), so a scan into `data/`, `frameworks/`, `trash/` or `state/` reaches the

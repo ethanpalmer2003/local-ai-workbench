@@ -9,7 +9,7 @@ What it refuses, per tool call:
 - Writing or editing a `.py` file outside the maintained `scripts/` tree whose text mentions `launch_util`,
   `launch_module`, `scripts.launchers` or `resolve_env`. Scratch files under `runs/` are refused like files
   outside the repository.
-- Running such a file through `pwsh`/`bash` when it already exists outside `scripts/`.
+- Running such a file through a shell when it already exists outside `scripts/`.
 
 What it allows: Python under `scripts/`, where launcher modules, probes and their tests belong.
 
@@ -22,3 +22,4 @@ Limits: the guard reads the content being written, not intent. A script created 
 installer, a copied file) is caught only when run through a shell call this guard sees, and shell
 obfuscation such as a base64 payload is out of scope. The rule it enforces is stated in
 [the failure modes](../../../.agents/FAILURES.md) and [the launcher page](../../../scripts/launchers/PROXIES.md).
+

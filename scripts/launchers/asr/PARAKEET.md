@@ -5,7 +5,7 @@
 - Models: the Parakeet and Silero VAD entries in the catalog, under `models/asr/parakeetcpp/`. [Source](https://huggingface.co/mudler/parakeet-cpp-gguf).
 - Profiles: default `v3` is multilingual 0.6B Q8 and `nemotron` is Nemotron 3.5 Q8. All weights are downloaded. CPU/Vulkan share model files. Offline Silero segmentation is enabled.
 
-```powershell
+```text
 <repo>/bat/windows/update_frameworks.bat --only asr/parakeetcpp
 <repo>/bat/windows/models/download_models.bat --group asr --download
 python -m scripts.launchers.asr.parakeetcpp.transcribe --input <path-to-speech.wav>

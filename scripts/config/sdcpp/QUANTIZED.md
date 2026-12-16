@@ -24,7 +24,7 @@
 - Native weights: 2678.64 MB on GPU (encoders 585.42, diffusion 1933.54, VAE 159.68).
 - Not a fresh paired FP16 quality/speed comparison. Quantization changes generated details. LoRA, img2img and other resolutions remain untested.
 - GPU capture: 100 ms. CPU/RAM/process-I/O/system-disk traces retained. Whole-adapter VRAM includes other allocations.
-- Execution: outside AppContainer, nonadministrator token. RAM/deadline guards and owned-server cleanup used.
+- Execution: outside the sandbox, nonadministrator token. RAM/deadline guards and owned-server cleanup used.
 - Evidence: full-size run (../../runs/tests/probes/sdcpp_backend_compare/unreviewed/1792992877252850000), smoke run (../../runs/tests/probes/sdcpp_backend_compare/unreviewed/1792992784486540700).
 
 ## Offload / tiling

@@ -162,7 +162,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 self.assertFalse(any("pull" in call.args[0] for call in run.call_args_list))
                 snapshot = next((root / "state/llamacpp/hrx/source-patches").rglob("local.patch"))
                 self.assertEqual(snapshot.read_bytes(), b"binary patch\n")
-                manifest = json.loads(snapshot.with_name("manifest.json").read_text(encoding="utf-8"))
+                manifest = json.loads(snapshot.with_name("local-work-manifest.json").read_text(encoding="utf-8"))
                 self.assertEqual((manifest["base"], manifest["upstream"]), ("base", "upstream"))
 
     def test_dirty_hrx_check_only_does_not_snapshot_or_pull(self):
@@ -414,7 +414,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "assets": [],
             }
             asset: updater.Asset = {
-                "name": "codecharta-visualization-win32-x64.zip",
+                "name": "codecharta-visualization-asset.zip",
                 "browser_download_url": "https://example.test/codecharta.zip",
             }
             with patch.object(updater.subprocess, "run") as run:

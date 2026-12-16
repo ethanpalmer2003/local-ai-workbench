@@ -79,6 +79,7 @@ from scripts.config.audiocpp import server as audio_server_cfg
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import path as model_path
 from scripts.config.models.ids import ModelId
+from scripts.shared.platform import api as platform_api
 
 
 class ServiceMode(str, Enum):
@@ -165,7 +166,7 @@ LLAMACPP_BUILDS: dict[str, LlamacppStartupBuild] = {
             "ROCR_USE_PM4": "1",
             "HSA_OVERRIDE_GFX_VERSION": None,
             "IREE_HAL_AMDGPU_LIBHSA_PATH": str(_HRX_RUNTIME_DIR / project_cfg.LIBHSA_NAME),
-            **({} if project_cfg.IS_WINDOWS else {"LD_LIBRARY_PATH": str(_HRX_RUNTIME_DIR)}),
+            **platform_api.hrx_runtime_environment(_HRX_RUNTIME_DIR),
         },
         default_profile="inkling",
         unsupported_server_args=("reasoning-effort",),

@@ -103,12 +103,9 @@ FRAMEWORKS_DIR = BASE_DIR / "frameworks"
 BENCHMARK_TOOLS_DIR = FRAMEWORKS_DIR / "benchmarks"
 SCRIPTS_DIR = BASE_DIR / "scripts"
 VENV_DIR = BASE_DIR / ".venv"
-IS_WINDOWS = platform_api.IS_WINDOWS
-EXE_SUFFIX = platform_api.EXE_SUFFIX
-VENV_BIN_DIR = VENV_DIR / platform_api.VENV_BIN_NAME
-VENV_PYTHON = VENV_BIN_DIR / f"python{EXE_SUFFIX}"
-LIBHSA_NAME = platform_api.HSA_RUNTIME_NAME
-WINDOWS_DATA_DIR = DATA_DIR / "windows"
+VENV_BIN_DIR = VENV_DIR / platform_api.VENV_DIRECTORY_NAME
+VENV_PYTHON = VENV_BIN_DIR / f"python{platform_api.EXECUTABLE_SUFFIX}"
+LIBHSA_NAME = platform_api.HSA_LIBRARY_NAME
 BAT_DIR = BASE_DIR / "bat"
 ENV_FILE = DATA_DIR / ".env"
 COMMIT_EDITMSG_PATH = BASE_DIR / ".git" / "COMMIT_EDITMSG"
@@ -299,8 +296,8 @@ def model_destination(key: str, filename: str) -> str:
 
 
 def exe_name(stem: str) -> str:
-    """Executable file name for this OS: ``llama-server.exe`` on Windows, ``llama-server`` elsewhere."""
-    return f"{stem}{EXE_SUFFIX}"
+    """Executable file name for this OS, including its suffix."""
+    return f"{stem}{platform_api.EXECUTABLE_SUFFIX}"
 
 
 COMFYUI_FRAMEWORK_DIR = component("comfyui").framework_dir
@@ -340,20 +337,7 @@ SDCPP_FRAMEWORK_DIR = component("sdcpp").framework_dir
 SDCPP_MODELS_DIR = component("sdcpp").models_dir
 SDCPP_ROCM_DIR = SDCPP_FRAMEWORK_DIR / "rocm"
 SDCPP_VULKAN_DIR = SDCPP_FRAMEWORK_DIR / "vulkan"
-_AMD_ROCM_ROOT = os.environ.get("AMD_ROCM_ROOT")
-ROCM_DIST_DIR = platform_api.rocm_dist_dir(WINDOWS_DATA_DIR)
+ROCM_DIST_DIR = platform_api.rocm_dist_dir(DATA_DIR)
 ROCM_SDK_BIN_DIR = ROCM_DIST_DIR / "bin"
-VULKAN_SDK_DIR = platform_api.vulkan_sdk_dir(WINDOWS_DATA_DIR)
-
+VULKAN_SDK_DIR = platform_api.vulkan_sdk_dir(DATA_DIR)
 AMD_ROCM_PROGRAM_ROOT = platform_api.rocm_program_root()
-VSWHERE_EXE = Path(
-    os.environ.get("VSWHERE_PATH") or "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
-)
-WINDOWS_KITS_ROOT = Path(os.environ.get("WINDOWS_KITS_ROOT") or "C:/Program Files (x86)/Windows Kits/10")
-WINDOWS_SDK_VERSION = os.environ.get("WINDOWS_SDK_VERSION") or "10.0.26100.0"
-VS_BUILDTOOLS_ROOT = Path(
-    os.environ.get("VS_BUILDTOOLS_ROOT") or "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools"
-)
-MSVC_VERSION = os.environ.get("MSVC_VERSION") or "14.44.35207"
-MSVC_ROOT = Path(os.environ.get("MSVC_ROOT") or VS_BUILDTOOLS_ROOT / "VC" / "Tools" / "MSVC" / MSVC_VERSION)
-RC_EXE = Path(os.environ.get("RC_PATH") or WINDOWS_KITS_ROOT / "bin" / WINDOWS_SDK_VERSION / "x64" / "rc.exe")

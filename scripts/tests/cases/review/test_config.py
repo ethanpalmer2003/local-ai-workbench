@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from scripts.review.core.config import REVIEW, ReviewConfig
+from scripts.shared.platform import api as platform_api
 from scripts.tests.shared.model_free import fixture_processes
 
 
@@ -22,7 +23,7 @@ class ReviewConfigTests(unittest.TestCase):
         self.assertEqual(config.generated_checks_page, config.registries_root / "GENERATED-CHECKS.md")
         self.assertEqual(config.test_prefix, "scripts/tests/")
         self.assertEqual(config.typescript_config, root / "tsconfig.json")
-        suffix = ".exe" if sys.platform == "win32" else ""
+        suffix = platform_api.EXECUTABLE_SUFFIX
         self.assertEqual(config.jscpd_tool, root / "frameworks" / "benchmarks" / "jscpd" / f"jscpd{suffix}")
         self.assertEqual(
             config.typescript_tool,

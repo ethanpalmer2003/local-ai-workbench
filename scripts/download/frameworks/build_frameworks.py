@@ -20,6 +20,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks.asr import whispercpp
 from scripts.shared import consent
+from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_table
 
 BUILD_SECONDS = 900
@@ -89,7 +90,7 @@ TARGETS = (
         "RDNA-boosts",
         (RDNA_SOURCE,),
         RDNA_SOURCE / "build" / "bin" / project_cfg.exe_name("llama-server"),
-        (sys.executable, "-m", "scripts.download.frameworks.llamacpp.rdna_build", "--build-llamacpp-rdna"),
+        (sys.executable, "-m", "scripts.download.frameworks.llamacpp.windows.rdna_build", "--build-llamacpp-rdna"),
         project_cfg.BASE_DIR,
         clones_source=True,
     ),
@@ -195,20 +196,15 @@ def _record(target: BuildTarget, commit: str, seconds: float) -> None:
 
 
 def _launch_detached(target: BuildTarget, command: str) -> None:
-    if project_cfg.IS_WINDOWS:
-        titled = (
-            f"title {project_cfg.BASE_DIR.as_posix()} build: {target.name} && echo [BUILD] {target.name} && {command}"
-        )
-        subprocess.Popen(["cmd.exe", "/k", titled], cwd=target.cwd, creationflags=subprocess.CREATE_NEW_CONSOLE)
-    else:
-        subprocess.Popen(list(target.command), cwd=target.cwd, start_new_session=True)
+    platform_api.launch_detached_build(target.name, command, list(target.command), target.cwd, project_cfg.BASE_DIR)
 
 
 def _build_env() -> dict[str, str]:
-    """lld-link finds mt.exe on PATH when it embeds a server manifest (the Avalon final link)."""
+    """Prepend the target build-tool directory to PATH when it carries one."""
     env = os.environ.copy()
-    if project_cfg.IS_WINDOWS:
-        env["PATH"] = str(project_cfg.RC_EXE.parent) + os.pathsep + env.get("PATH", "")
+    bin_dir = platform_api.build_tool_bin_dir()
+    if bin_dir:
+        env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
     return env
 
 

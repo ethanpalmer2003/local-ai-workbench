@@ -34,7 +34,7 @@ class SwapProbe:
         self.active: dict[str, subprocess.Popen[Any]] = {}
         self.watchers: list[Thread] = []
         self.samples: dict[str, list[dict[str, Any]]] = {}
-        self.memory = GpuMemoryMonitor(None, paths.logs / "vram.jsonl", fast_windows=True)
+        self.memory = GpuMemoryMonitor(None, paths.logs / "vram.jsonl", fast_adapter=True)
         self.report: dict[str, Any] = {
             "name": "Kobold resident / Breeze-Nova swap",
             "category": "probes",

@@ -52,6 +52,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.launch_util import describe_exit
 from scripts.shared import file_sets
 from scripts.shared.io import changes
+from scripts.shared.platform import api as platform_api
 
 ROLE_NAMES: dict[str, str] = {
     "bat": "Batch entry",
@@ -331,24 +332,14 @@ def start_background(name: str, flags: Sequence[str], root: Path, lock: Path) ->
     with log.open("ab") as sink:
         sink.write(f"[START] {name} {root.as_posix()} {time.strftime('%Y-%m-%d %H:%M:%S')}\n".encode())
         sink.flush()
-        if os.name == "nt":
-            subprocess.Popen(
-                command,
-                cwd=root.as_posix(),
-                stdin=subprocess.DEVNULL,
-                stdout=sink,
-                stderr=subprocess.STDOUT,
-                creationflags=subprocess.CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
-            )
-        else:
-            subprocess.Popen(
-                command,
-                cwd=root.as_posix(),
-                stdin=subprocess.DEVNULL,
-                stdout=sink,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-            )
+        subprocess.Popen(
+            command,
+            cwd=root.as_posix(),
+            stdin=subprocess.DEVNULL,
+            stdout=sink,
+            stderr=subprocess.STDOUT,
+            **platform_api.background_process_options(),
+        )
     return str(log)
 
 

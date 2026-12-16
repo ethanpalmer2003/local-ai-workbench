@@ -1,7 +1,7 @@
 """Build ggml-org/llama.cpp layered with the stew675 RDNA-boosts patch stack.
 
 Can be run standalone:
-    python -m scripts.download.frameworks.llamacpp.rdna_build
+    python -m scripts.download.frameworks.llamacpp.windows.rdna_build
 
 or imported by another CLI.
 """
@@ -18,6 +18,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config.trash import archive_path
 from scripts.download.frameworks.llamacpp import rdna_release
+from scripts.shared.platform.windows import paths as windows_paths
 from scripts.shared.progress import progress
 from scripts.shared.tables import render_table
 
@@ -38,7 +39,7 @@ class RdnaSourceConfig:
 class BuildDefaults:
     gpu_target: str = "gfx1101"
     rocm_path: str = str(project_cfg.ROCM_DIST_DIR)
-    rc_compiler: str = str(project_cfg.RC_EXE)
+    rc_compiler: str = str(windows_paths.tool_paths().rc_exe)
     jobs: int = 12
     skip_patch_setup: bool = False
 
@@ -261,8 +262,7 @@ def _build_rdna(
         f"-DCMAKE_C_COMPILER={llvm_path / 'bin' / project_cfg.exe_name('amdclang')}",
         f"-DCMAKE_CXX_COMPILER={llvm_path / 'bin' / project_cfg.exe_name('amdclang++')}",
     ]
-    if project_cfg.IS_WINDOWS:
-        configure_cmd.extend([f"-DCMAKE_RC_COMPILER={defaults.rc_compiler}", f"-DCMAKE_MT={sdk_bin / 'mt.exe'}"])
+    configure_cmd.extend([f"-DCMAKE_RC_COMPILER={defaults.rc_compiler}", f"-DCMAKE_MT={sdk_bin / 'mt.exe'}"])
     configure_cmd.append("-DCMAKE_BUILD_TYPE=Release")
 
     configure_cmd.extend(extra_cmake_args)

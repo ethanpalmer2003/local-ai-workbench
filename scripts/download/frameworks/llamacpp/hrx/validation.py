@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.llamacpp.hrx import hrx_tensor_probe as probe
+from scripts.benchmarks.llamacpp.hrx.windows import hrx_tensor_probe as probe
 from scripts.benchmarks.shared.paths import RunPaths
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
@@ -26,7 +26,7 @@ PERFORMANCE_REFERENCE = (
 
 
 def build_operator_probe(paths: RunPaths) -> Path:
-    """the generated MSVC project is local build output: read the three setting fields as text.
+    """the generated project is local build output: read the three setting fields as text.
 
     instead of parsing XML, the same posture as the junit counter in the exercise runner.
     """
@@ -44,13 +44,13 @@ def build_operator_probe(paths: RunPaths) -> Path:
         re.DOTALL,
     )
     if group_match is None:
-        raise RuntimeError("Missing generated MSVC setting: ItemDefinitionGroup Release|x64")
+        raise RuntimeError("Missing generated build setting: ItemDefinitionGroup Release|x64")
     group = group_match.group(1)
 
     def fields(tag: str) -> list[str]:
         match = re.search(rf"<{tag}[^>]*>(.*?)</{tag}>", group, re.DOTALL)
         if match is None:
-            raise RuntimeError(f"Missing generated MSVC setting: {tag}")
+            raise RuntimeError(f"Missing generated build setting: {tag}")
         text = html.unescape(match.group(1))
         return [value for value in text.split(";") if not value.startswith("%")]
 

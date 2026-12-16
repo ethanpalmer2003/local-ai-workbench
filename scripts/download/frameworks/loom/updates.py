@@ -16,19 +16,14 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
+from scripts.shared.platform import api as platform_api
+
+_SPEC = platform_api.target_module("scripts.download.frameworks", "download_specs").LOOM
 
 REPO = "ROCm/hrx-system"
-SDK_ASSET = (
-    r"^hrx_loom-\d[^-+]*-py3-none-win_amd64\.whl$"
-    if project_cfg.IS_WINDOWS
-    else r"^hrx_loom-\d[^-+]*-py3-none-manylinux_2_39_x86_64\.whl$"
-)
-SERVE_ASSET = (
-    r"^loom-serve-.*-win_amd64\.zip$" if project_cfg.IS_WINDOWS else r"^loom-serve-.*-manylinux_2_39_x86_64\.zip$"
-)
-INFO_ASSET = (
-    r"^amdf-info-.*-win_amd64\.zip$" if project_cfg.IS_WINDOWS else r"^amdf-info-.*-manylinux_2_39_x86_64\.zip$"
-)
+SDK_ASSET = _SPEC["sdk"]
+SERVE_ASSET = _SPEC["serve"]
+INFO_ASSET = _SPEC["info"]
 
 TOOLS = [
     ToolSpec("loom/sdk", "loom/__init__.py", ReleaseType.SDK, repo=REPO, asset_pattern=SDK_ASSET),

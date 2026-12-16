@@ -23,6 +23,7 @@ from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_util
 from scripts.shared import consent
 from scripts.shared.execution_context import execution_context
+from scripts.shared.platform import api as platform_api
 
 ROOT = project_cfg.BASE_DIR.resolve()
 EXTRA_SERVICE_PORTS = {5551, 8080, 8188}
@@ -216,14 +217,10 @@ def parse_args() -> argparse.Namespace:
 def report_context() -> int | None:
     """Print the execution token and refuse an environment that hides listeners."""
     context = execution_context()
-    token = context["windows_token"]
-    app_container = token["app_container"] if token else "unknown"
-    elevated = token["administrator_elevated"] if token else "unknown"
-    print(f"[INFO] Execution context: AppContainer={app_container}; administrator elevated={elevated}")
-    if app_container is True:
-        print(
-            "[FAIL] Run from a normal Windows terminal; AppContainer can hide listeners and deny process termination."
-        )
+    description, blocked = platform_api.execution_token_summary(context["host_token"])
+    print(f"[INFO] Execution context: {description}")
+    if blocked:
+        print("[FAIL] Run from a normal terminal; the active sandbox can hide listeners and deny process termination.")
         return 2
     return None
 

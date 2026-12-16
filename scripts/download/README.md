@@ -3,7 +3,7 @@
 - Models: [catalog](../config/models/__init__.py), [metadata analyzer](models/METADATA.md). Frameworks: [catalog](frameworks/framework_catalog.py), [update guide](frameworks/UPDATES.md).
 - Canonical component/path owner: `project_config.COMPONENTS`. Model destinations derive through `model_destination()`.
 
-```powershell
+```text
 <repo>/bat/windows/models/download_models.bat --list
 <repo>/bat/windows/models/download_models.bat --group asr --list
 <repo>/bat/windows/models/download_models.bat --group asr --download

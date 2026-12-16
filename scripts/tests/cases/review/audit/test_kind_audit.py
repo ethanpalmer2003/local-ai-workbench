@@ -65,7 +65,7 @@ class KindAuditTests(unittest.TestCase):
 
     def test_unit_test_files_are_never_flagged(self):
         text = "run = CasePaths(__file__).new_run()\nBenchmarkPaths(s)\nrequire_native_execution('x')"
-        self.assertEqual(kind_audit._findings_for(Path("tests/cases/shared/test_paths.py"), text), [])
+        self.assertEqual(kind_audit._findings_for(Path("tests/cases/shared/test_windows_paths.py"), text), [])
 
 
 if __name__ == "__main__":

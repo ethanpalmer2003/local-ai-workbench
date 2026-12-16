@@ -26,7 +26,7 @@ from scripts.launchers.asr.shared import practice_models
 from scripts.launchers.asr.shared.practice_selection import Selection
 from scripts.launchers.audiocpp import asr, model_management
 from scripts.launchers.llamacpp import chat_models
-from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
+from scripts.launchers.runtime.gpu_memory import get_adapter_snapshot, get_gpu_memory_snapshot
 from scripts.launchers.shared.services import native
 from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 from scripts.launchers.shared.services.vram_estimate import file_estimate_mb, gguf_estimate_mb, record_measured_vram
@@ -37,7 +37,7 @@ PROXY_COMMAND = [sys.executable, "-m", "scripts.launchers.audiocpp.audiocpp_prox
 
 
 def _adapter_vram() -> tuple[float, float | None] | None:
-    snapshot = get_windows_adapter_snapshot() or get_gpu_memory_snapshot()
+    snapshot = get_adapter_snapshot() or get_gpu_memory_snapshot()
     if snapshot is None:
         return None
     return snapshot.used_mb, snapshot.total_mb

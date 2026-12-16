@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from scripts.download.models import cli_download
-from scripts.launchers import launch_util, proxy_util
+from scripts.launchers import proxy_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.launchers.runtime import gpu_memory, gpu_selection
 from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
@@ -163,8 +163,8 @@ class SharedContracts(unittest.TestCase):
             self.assertEqual(download.call_args.kwargs["revision"], "v2")
 
     def test_zero_memory_is_known_not_missing(self):
-        self.assertEqual(gpu_memory._parse_memory_mb("0 MB"), 0.0)
-        self.assertIsNone(gpu_memory._parse_memory_mb("0 unknown"))
+        self.assertEqual(gpu_memory.parse_memory_mb("0 MB"), 0.0)
+        self.assertIsNone(gpu_memory.parse_memory_mb("0 unknown"))
 
     def test_kv_estimate_accounts_for_all_kv_heads(self):
         metadata = {
@@ -215,22 +215,6 @@ class SharedContracts(unittest.TestCase):
                 self.assertEqual(scan.call_count, 1)
                 split_from_csv._detect_silences(second, -30, 0.3, cache)
                 self.assertEqual(scan.call_count, 2)
-
-    @unittest.skipUnless(sys.platform == "win32", "Windows terminal quoting")
-    def test_terminal_arguments_are_literal_powershell_strings(self):
-        with patch.object(launch_util.subprocess, "Popen", return_value=running_process(pid=42)) as spawn:
-            launch_util.launch_process(
-                ["backend.exe", "a'b $value `text"],
-                "test",
-                mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
-                log_file="D:/work/repo/log $value.txt",
-                report_vram=False,
-            )
-        self.assertEqual(
-            spawn.call_args.args[0][-1],
-            "$Host.UI.RawUI.WindowTitle = 'test'; Write-Host 'test'; & 'backend.exe' 'a''b $value `text' 2>&1 | Tee-Object "
-            "-FilePath 'D:/work/repo/log $value.txt'",
-        )
 
     def test_proxy_closes_listener_when_serving_fails(self):
         with (

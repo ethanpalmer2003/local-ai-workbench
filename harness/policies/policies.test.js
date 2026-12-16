@@ -16,6 +16,7 @@ import { firstRefusal } from './refusal_chain.js';
 import { LONG_MS, outsideScript, probeRefusal } from './probe_scripts.js';
 import { DENY_REASON, RetrievalGate, RetrievalGates, STEER_TEXT } from './retrieval_gate.js';
 import { thirdPartyWriteRefusal } from './third_party_write.js';
+import { POWERSHELL_TOOL } from '../windows/tool_names.js';
 
 // - a workspace spelled the way a checkout is portable: the policy reads its root from the caller, so a
 //   fixture must not depend on this machine's own path
@@ -24,7 +25,7 @@ const HEAVY = { roots: ['data', 'frameworks', 'trash'], trees: [] };
 
 test('a recursive shell scan of an ignored tree is refused', () => {
   assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\data -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local ignored tree');
-  assert.equal(scanRefusal({ tool: 'pwsh', input: { command: 'Get-ChildItem data -Recurse' } }, WORKSPACE, HEAVY).startsWith('Scan of a local ignored tree'), true);
+  assert.equal(scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem data -Recurse' } }, WORKSPACE, HEAVY).startsWith('Scan of a local ignored tree'), true);
 });
 
 test('a recursive scan rooted above the ignored trees is refused', () => {
@@ -72,7 +73,7 @@ test('running such a file outside scripts/ is refused', () => {
 });
 
 test('full gate and suite commands are refused, section runs too', () => {
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review --all')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.run --all')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.validate')), '');
@@ -107,7 +108,7 @@ test('a temp script importing a hook-only check is refused at write and at run',
     input: { path: 'runs/state/temp/verify_x.py', content: 'from scripts.review import commit_privacy\n' },
   };
   assert.notEqual(fullRunRefusal(write), '');
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   const read = () => 'from scripts.review import commit_privacy\n';
   assert.notEqual(fullRunRefusal(shell('python runs/state/temp/verify_x.py'), 'C:/AI', read), '');
   const repoWrite = {
@@ -120,7 +121,7 @@ test('a temp script importing a hook-only check is refused at write and at run',
 // - entry_points.ALL is the one census of runnable modules and its test keeps it complete
 //   against source, so this ties the refusal pattern to it instead of restating its names
 test('every census check module is refused and every other kind is allowed', () => {
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   const census = readFileSync(new URL('../../scripts/review/registries/entry_points.py', import.meta.url), 'utf8');
   const entries = [...census.matchAll(/"(scripts\.review[^"]*)": "(\w+)"/g)];
   assert.notEqual(entries.length, 0);
@@ -132,7 +133,7 @@ test('every census check module is refused and every other kind is allowed', () 
 });
 
 test('the shared chain returns the first refusal a call earns', () => {
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.match(firstRefusal(shell('git commit -m x; git push'), WORKSPACE, HEAVY), /commit chained/);
   assert.equal(firstRefusal(shell('git status'), WORKSPACE, HEAVY), '');
   assert.match(
@@ -172,7 +173,7 @@ test('writes to ignored third-party trees are refused except owned local scratch
 });
 
 test('inline Python carrying a newline is refused, a short one-liner is not', () => {
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.notEqual(inlinePythonRefusal(shell('python -c "\nimport ast\nprint(1)\n"')), '');
   assert.notEqual(inlinePythonRefusal(shell("python -c 'for row in rows:\n    print(row)'")), '');
   assert.equal(inlinePythonRefusal(shell('python -c "print(1)"')), '');
@@ -181,7 +182,7 @@ test('inline Python carrying a newline is refused, a short one-liner is not', ()
 });
 
 test('a self-written search over the parsed tree is refused', () => {
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   // - the exact shape that cost a long run: ast.parse, ast.walk, and itertools.combinations over the results
   const search =
     'python -c "import ast, itertools; tree = ast.parse(text); ' +
@@ -192,7 +193,7 @@ test('a self-written search over the parsed tree is refused', () => {
 });
 
 test('a destructive git command is refused, and a read-only one is not', () => {
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.notEqual(destructiveGitRefusal(shell('git checkout -- notes/TODO.md')), '');
   assert.notEqual(destructiveGitRefusal(shell('git restore src/a.py')), '');
   assert.notEqual(destructiveGitRefusal(shell('git reset --hard HEAD~1')), '');
@@ -204,7 +205,7 @@ test('a destructive git command is refused, and a read-only one is not', () => {
 });
 
 test('a commit runs alone: work chained around it is refused', () => {
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.notEqual(commitChainRefusal(shell('git commit -m msg; git log -1')), '');
   assert.notEqual(commitChainRefusal(shell('git commit -m msg | Tee-Object log')), '');
   assert.notEqual(commitChainRefusal(shell('git commit -m msg || true')), '');
@@ -218,7 +219,7 @@ test('a commit runs alone: work chained around it is refused', () => {
 });
 
 test('a blocking job wait is refused, reading a finished job is not', () => {
-  const shell = (command) => ({ tool: 'pwsh', input: { command } });
+  const shell = (command) => ({ tool: POWERSHELL_TOOL, input: { command } });
   assert.notEqual(jobWaitRefusal(shell('Wait-Job -Id $job')), '');
   assert.notEqual(jobWaitRefusal(shell('Receive-Job -Id $job -Wait -AutoRemoveJob')), '');
   assert.equal(jobWaitRefusal(shell('Receive-Job -Id $job')), '');
@@ -296,12 +297,12 @@ test('an invalid steer cap is rejected', () => {
 });
 
 test('a long run piped into a tail is refused, a short one is fine', () => {
-  const hidden = { tool: 'pwsh', input: { command: 'graphify label D:/work/repo | Select-Object -Last 20' } };
+  const hidden = { tool: POWERSHELL_TOOL, input: { command: 'graphify label D:/work/repo | Select-Object -Last 20' } };
   assert.match(outputPipeRefusal(hidden), /Progress-hiding pipe/);
   const benchmark = { tool: 'bash', input: { command: 'python -m scripts.benchmarks.llamacpp.x --dry-run | Select-Object -Last 5' } };
   assert.match(outputPipeRefusal(benchmark), /Progress-hiding pipe/);
-  const shortRun = { tool: 'pwsh', input: { command: 'git log --oneline -3 | Select-Object -Last 2' } };
+  const shortRun = { tool: POWERSHELL_TOOL, input: { command: 'git log --oneline -3 | Select-Object -Last 2' } };
   assert.equal(outputPipeRefusal(shortRun), '');
-  const logged = { tool: 'pwsh', input: { command: 'graphify label D:/work/repo *> runs/state/temp/label.log' } };
+  const logged = { tool: POWERSHELL_TOOL, input: { command: 'graphify label D:/work/repo *> runs/state/temp/label.log' } };
   assert.equal(outputPipeRefusal(logged), '');
 });

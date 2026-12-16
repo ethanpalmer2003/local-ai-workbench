@@ -7,7 +7,7 @@ Per-component install and update specifics. Commands, categories and the HRX not
 | Parakeet CPU/Vulkan | Official Windows releases `--only asr/parakeetcpp`. The streaming library is the release's `lib-win-cpu` asset installed into `cpu-stream/`, so no local build is pinned. [models/commands](../../launchers/asr/PARAKEET.md) |
 | Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`. Source build with the normal check/apply plan, and `bat/windows/build_frameworks.bat --only whisper` recompiles the newest checkout without checking upstream |
 | llama.cpp Vulkan | Official assets. ASR and coding share one install. Build ids `vulkan`, `rocm-lemonade` and `rocm-rdna` update from their releases, while `vulkan-1.1.0` is a deliberate pin that no update replaces |
-| rdna-boosts | The patch set comes from `patches.tar.gz` on the newest release of `stew675/llama-cpp-rdna-boosts`, tag recorded in its `release.json`, so [the build](../../download/frameworks/llamacpp/rdna_build.py) applies a named patch set instead of whatever `origin/main` held. It checks out that release's `base` commit first, so a new patch release names its own llama.cpp commit |
+| rdna-boosts | The patch set comes from `patches.tar.gz` on the newest release of `stew675/llama-cpp-rdna-boosts`, tag recorded in its `release.json`, so [the build](llamacpp/windows/rdna_build.py) applies a named patch set instead of whatever `origin/main` held. It checks out that release's `base` commit first, so a new patch release names its own llama.cpp commit |
 | Loom | `ROCm/hrx-system` releases: the release-profile `hrx-loom` wheel into `frameworks/llm/loom/sdk` (instrumented `+debug`/`+tracy`/`+asan` wheels are not selected), plus the standalone `loom-serve` and `amdf-info` executables |
 | AudioCpp | Vulkan and the official ROCm release zip active (`--only audiocpp/rocm`). eSpeak/MeCab under `audiocpp/additions/` update from their own sources: the eSpeak NG MSI is unpacked with `msiexec /a` for its DLL and data, and the MeCab DLL comes from the newest `mecab-python3` Windows wheel on PyPI. [Kokoro setup](../../launchers/audiocpp/README.md) |
 | sd.cpp | ROCm/Vulkan updated. The ROCm launch loads its HIP maths libraries and kernels from the shared runtime on PATH. Service selection remains in configuration |
@@ -17,7 +17,7 @@ Per-component install and update specifics. Commands, categories and the HRX not
 | DeepSeek Harness | Electron app tracking its nightly feed (`download.deepseek.com/dsh-desk`). Compared by the executable's own version and installed silently when the app is closed |
 | ComfyUI | Delegated updater, run attached so its exit code becomes this run's result. Owned config sync is separate |
 | Model servers | `frameworks/llm/` groups the language-model engines. KoboldCpp installs from GitHub, unpacking its release once into its install folder so starts run `koboldcpp-launcher` without temp extraction. Lemonade Server uses its own launcher and runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row, so [inference_engines.yaml](../../config/shared/inference_engines.yaml) records why the uninstalled two wait |
-| gaiacpp | Official per-OS release asset (`gaiacpp-windows-x64.zip`, `gaiacpp-linux-x64.tar.gz`) into `frameworks/coding_agent/gaiacpp`. The desktop UI installer is not tracked. The agent calls Lemonade Server for the model. [LLM engines](../../benchmarks/inference_engines/LLM-ENGINES.md) |
+| gaiacpp | Official per-OS release asset into `frameworks/coding_agent/gaiacpp`. The desktop UI installer is not tracked. The agent calls Lemonade Server for the model. [LLM engines](../../benchmarks/inference_engines/LLM-ENGINES.md) |
 
 ## Review tools
 
@@ -26,8 +26,8 @@ Three catalog rows are review utilities rather than engines. They install under
 
 | Entry | Asset | Run it with |
 | --- | --- | --- |
-| `benchmarks/jscpd` | `jscpd-windows-x64-msvc.tar.gz` or `jscpd-linux-x64-gnu.tar.gz` | `bat/windows/checks/review_jscpd.bat` (`.sh` mirror on Linux) |
-| `benchmarks/codecharta` | `codecharta-visualization-win32-x64.zip` or `codecharta-visualization-linux-x64.zip` | `bat/windows/checks/review_codecharta.bat` (`.sh` mirror on Linux) |
+| `benchmarks/jscpd` | Target-specific release archive | `bat/windows/checks/review_jscpd.bat` (`.sh` mirror on Linux) |
+| `benchmarks/codecharta` | Target-specific release archive | `bat/windows/checks/review_codecharta.bat` (`.sh` mirror on Linux) |
 | `benchmarks/typescript` | npm package `typescript` | `python -m scripts.review.checks.typescript` |
 
 - `jscpd_report` owns the ignore list, the 80-token floor and the report path. It turns jscpd's

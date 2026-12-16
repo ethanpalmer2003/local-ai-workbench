@@ -1,0 +1,123 @@
+"""Linux GPU memory snapshots from ROCm command-line tools."""
+
+import json
+import subprocess
+from collections.abc import Mapping
+
+from scripts.launchers.runtime import gpu_memory as common
+
+__all__ = [
+    "adapter_counter",
+    "adapter_gpu_memory_snapshot",
+    "gpu_memory_snapshot",
+    "parse_adapter_counter",
+    "rocm_snapshot",
+]
+
+
+def _memory_value(data: Mapping[str, object], *names: str) -> float | None:
+    for name in names:
+        value = data.get(name)
+        if isinstance(value, (int, float, str)):
+            try:
+                return float(value) / (1024 * 1024)
+            except ValueError:
+                pass
+    return None
+
+
+def _find_vram(value: object) -> float | None:
+    """Depth-first search for the first VRAM figure in amd-smi JSON."""
+    if isinstance(value, dict):
+        normalized = {str(key).lower(): child for key, child in value.items()}
+        memory = normalized.get("memory_usage", normalized)
+        if isinstance(memory, dict):
+            memory = {str(key).lower(): child for key, child in memory.items()}
+            memory = memory.get("vram_mem", memory.get("vram", memory.get("vram_memory")))
+        if (parsed := common.parse_memory_mb(memory)) is not None:
+            return parsed
+        for child in value.values():
+            if (parsed := _find_vram(child)) is not None:
+                return parsed
+    elif isinstance(value, list):
+        for child in value:
+            if (parsed := _find_vram(child)) is not None:
+                return parsed
+    return None
+
+
+def _get_rocm_memory() -> tuple[float, float | None] | None:
+    try:
+        result = subprocess.run(
+            ["rocm-smi", "--showmeminfo", "vram", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=common.GPU_SETTINGS.query_timeout_s,
+            check=False,
+        )
+        data = json.loads(result.stdout)
+        if not isinstance(data, dict):
+            raise ValueError("Expected a JSON object")
+        used_mb = total_mb = 0.0
+        found_total = False
+        for gpu in data.values():
+            if not isinstance(gpu, dict):
+                continue
+            used = _memory_value(gpu, "VRAM Total Used Memory (B)")
+            total = _memory_value(gpu, "VRAM Total Memory (B)", "VRAM Total Memory")
+            if used is not None:
+                used_mb += used
+            if total is not None:
+                total_mb += total
+                found_total = True
+        return used_mb, total_mb if found_total else None
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+        return None
+
+
+def _get_process_vram(pid: int) -> float | None:
+    try:
+        result = subprocess.run(
+            ["amd-smi", "process", "--pid", str(pid), "--general", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=common.GPU_SETTINGS.query_timeout_s,
+            check=False,
+        )
+        data = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    return _find_vram(data)
+
+
+def rocm_snapshot(pid: int | None = None) -> common.GpuMemorySnapshot | None:
+    """Read system ROCm VRAM usage and optional per-process usage."""
+    memory = _get_rocm_memory()
+    if memory is None:
+        return None
+    used_mb, total_mb = memory
+    return common.GpuMemorySnapshot(used_mb, total_mb, _get_process_vram(pid) if pid is not None else None)
+
+
+def gpu_memory_snapshot(pid: int | None = None) -> common.GpuMemorySnapshot | None:
+    """Linux snapshot path."""
+    return rocm_snapshot(pid)
+
+
+def adapter_counter() -> common.GpuAdapterCounter:
+    """Linux has no persistent performance-counter adapter sampler."""
+    raise RuntimeError("Persistent adapter counter sampling is unavailable on this target")
+
+
+def parse_adapter_counter(counter: common.GpuAdapterCounter) -> common.GpuMemorySnapshot | None:
+    """Linux has no persistent adapter counter to parse."""
+    del counter
+    return None
+
+
+def adapter_gpu_memory_snapshot() -> common.GpuMemorySnapshot | None:
+    """Linux has no adapter-only persistent counter snapshot."""
+    return None
+
+
+ADAPTER_COUNTER_SOURCE = "persistent adapter counter"

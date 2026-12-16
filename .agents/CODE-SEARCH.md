@@ -41,7 +41,7 @@ post-commit` writes the hook into a fresh clone.
    pass matters as much as the embed. Costs scale with the change: a docs-only commit is seconds.
 4. Upgrades are separate from refreshes: `codebase-memory-mcp update -y` replaces the versioned binary the
    `~/.local/bin` shim points at, `graphify` updates as a uv tool, and the two DSH bundles through
-   [plugin_manager](../.agents/DEEPSEEK-HARNESS.md).
+   [plugin_manager](windows/DEEPSEEK-HARNESS.md).
 
 The dsh Graphify bundle needs the plugin cloned (`QuantumKuba/dsh-graphify-plugin`) and then
 `npm install --omit=dev`: a tarball or link install cannot import `@deepseek-ai/schemastery`. Its graph sits in

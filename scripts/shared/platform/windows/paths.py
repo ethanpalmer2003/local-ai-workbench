@@ -1,6 +1,7 @@
 """Windows 11 path, executable and host-tool bindings."""
 
 import os
+import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,8 @@ __all__ = [
     "WINDOWS_KITS_PATH",
     "WINDOWS_SDK_VERSION",
     "WindowsToolPaths",
+    "ensure_directory_link",
+    "hrx_runtime_environment",
     "rocm_program_root",
     "rocm_root",
     "tool_paths",
@@ -50,9 +53,10 @@ class WindowsToolPaths:
     rc_exe: Path
 
 
-def rocm_root(windows_data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
-    """The bundled Windows TheRock ROCm runtime root."""
-    return windows_data_dir / "ROCm" / ROCM_DIST_NAME
+def rocm_root(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
+    """The bundled Windows TheRock ROCm runtime root under the data directory."""
+    del env
+    return data_dir / "windows" / "ROCm" / ROCM_DIST_NAME
 
 
 def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
@@ -61,9 +65,23 @@ def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
     return Path(values.get("AMD_ROCM_ROOT") or ROCM_PROGRAM_ROOT)
 
 
-def vulkan_sdk_dir(windows_data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
-    """The bundled Windows Vulkan SDK root."""
-    return windows_data_dir / "VulkanSDK" / VULKAN_SDK_VERSION
+def vulkan_sdk_dir(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
+    """The bundled Windows Vulkan SDK root under the data directory."""
+    del env
+    return data_dir / "windows" / "VulkanSDK" / VULKAN_SDK_VERSION
+
+
+def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str] | None = None) -> dict[str, str]:
+    """The Windows HRX runtime needs no extra library-search variable."""
+    del runtime_dir, existing
+    return {}
+
+
+def ensure_directory_link(alias: Path, target: Path) -> None:
+    """Create a Windows directory junction at alias pointing at target."""
+    subprocess.run(
+        ["cmd.exe", "/d", "/c", "mklink", "/J", str(alias), str(target)], check=True, capture_output=True, text=True
+    )
 
 
 def tool_paths(env: Mapping[str, str] | None = None) -> WindowsToolPaths:

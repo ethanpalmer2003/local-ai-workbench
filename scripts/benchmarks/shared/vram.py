@@ -57,7 +57,7 @@ class BenchmarkVram:
     def __init__(self, run: RunPaths, context: dict[str, Any], *, fast_adapter_sampling: bool = False) -> None:
         self.run = run
         self.context = context
-        self.adapter = GpuMemoryMonitor(None, run.logs / "vram-adapter.jsonl", fast_windows=fast_adapter_sampling)
+        self.adapter = GpuMemoryMonitor(None, run.logs / "vram-adapter.jsonl", fast_adapter=fast_adapter_sampling)
         self.adapter.stage = "startup"
         self.processes: dict[str, list[tuple[int, GpuMemoryMonitor, object]]] = {}
         self.baseline: dict[str, Any] | None = None

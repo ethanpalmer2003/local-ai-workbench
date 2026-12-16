@@ -44,6 +44,7 @@ from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared import consent, processes
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.http_server import request
+from scripts.shared.platform import api as platform_api
 from scripts.shared.wait import wait_ready
 from scripts.tests.shared.paths import CasePaths, RunPaths
 from scripts.tests.shared.progress import ProgressBar
@@ -333,7 +334,7 @@ def _await_ready(
 
 
 def _stop_worker(worker: subprocess.Popen[Any], framework: str, ports: list[int], log_path: Path) -> None:
-    """taskkill /T also covers packaged executables that escape job inheritance."""
+    """A forced tree kill also covers packaged executables that escape job inheritance."""
     if worker.poll() is None:
         launch_util.kill_process_tree(worker.pid)
     if worker.stdin is not None:
@@ -356,7 +357,7 @@ def _stop_worker(worker: subprocess.Popen[Any], framework: str, ports: list[int]
 def running_framework(
     framework: str, output: RunPaths | None = None, ini_overrides: dict[str, str] | None = None
 ) -> Generator[Path]:
-    if sys.platform != "win32":
+    if platform_api.TARGET != "windows":
         raise RuntimeError("live start/stop tests require Windows")
     ports = workflow_ports(framework)
     old_pids = _require_free_ports(framework, ports)
@@ -370,7 +371,7 @@ def running_framework(
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=subprocess.STDOUT,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+            **platform_api.hidden_process_options(),
         )
         try:
             launch_util.assign_process_to_job(worker.pid)

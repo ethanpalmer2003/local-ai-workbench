@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from scripts.review.registries.navigation import BAT_PAGE, CHECK_PAGE, TEST_PAGE, write_pages
+from scripts.shared.platform import api as platform_api
 
 
 def _staged(suffixes: tuple[str, ...]) -> list[str]:
@@ -29,7 +30,7 @@ def _codespell() -> str:
     found = shutil.which("codespell")
     if found:
         return found
-    return str(Path(sys.executable).with_name("codespell.exe" if sys.platform == "win32" else "codespell"))
+    return str(Path(sys.executable).with_name("codespell" + platform_api.EXECUTABLE_SUFFIX))
 
 
 def main() -> int:

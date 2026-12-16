@@ -89,7 +89,7 @@ class Backend:
     def _stop(self) -> None:
         """Caller holds the lock.
 
-        taskkill clears the tree, but the harness terminal's sandbox
+        a forced tree kill clears the tree, but the harness terminal's sandbox
           denies it. The direct handle is the fallback that still works
 
         keep an unkillable server registered: dropping it would leak its

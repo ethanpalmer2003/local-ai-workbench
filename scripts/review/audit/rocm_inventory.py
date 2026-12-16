@@ -135,7 +135,7 @@ def _candidate_roots() -> list[Path]:
     candidates: list[Path] = []
     for container in (
         AMD_ROOT,
-        project_cfg.WINDOWS_DATA_DIR / "ROCm",
+        project_cfg.ROCM_DIST_DIR.parent,
         project_cfg.AUDIOCPP_FRAMEWORK_DIR / "additions/rocm",
     ):
         if container.is_dir():

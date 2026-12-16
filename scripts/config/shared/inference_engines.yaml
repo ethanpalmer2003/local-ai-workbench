@@ -60,7 +60,7 @@
     rdna://1 creation returns NOT_FOUND from the IREE HAL amd driver. Nothing installed.
   cause: HRX Windows runtime enumeration is the gap (shared IREE amd HAL/libamdf family with Loom)
   revisit: file the zero-device evidence upstream with the Loom evidence, or park until upstream Windows validation lands
-  source: scripts/config/llamacpp/HRX.md
+  source: scripts/config/llamacpp/windows/HRX.md
 - engine: HRX llama.cpp build
   status: parked
   backends: source build

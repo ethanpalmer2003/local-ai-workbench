@@ -13,6 +13,6 @@ Historical evidence and prior per-area scope. Current status lives in [STATUS](S
 | llama.cpp tuning | Short MTP/ngram/context screens support scoped choices. [Rationale](../../config/llamacpp/TUNING.md) |
 | Audio/sd.cpp | Native Kokoro/images pass. Brief Breeze/Ming on Vulkan/ROCm pass. Ming HTML cloning/streaming/browser smoke passes. [Current evidence](STATUS-INDEX.md) |
 | ComfyUI | Prior smoke/settings/tile screens have partial/scaling/quality limits. [Procedure](../../benchmarks/media_inputs/comfyui/README.md) |
-| HRX | Custom Windows runtime/operator/tensor/token checks passed at recorded versions. Broader native coverage pending. [Evidence](../../config/llamacpp/HRX.md) |
+| HRX | Custom Windows runtime/operator/tensor/token checks passed at recorded versions. Broader native coverage pending. [Evidence](../../config/llamacpp/windows/HRX.md) |
 
 - Selected historical evidence is retained. Superseded probe/model/harness outputs were retired to trash (manifest included). Existing verified labels describe their recorded scope/version only.

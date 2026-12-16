@@ -5,15 +5,17 @@ from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import update_shared as updater
+from scripts.shared.platform import api as platform_api
+from scripts.shared.platform.windows import paths as windows_paths
 
 
 def visual_studio_environment(component_key: str = "shared") -> dict[str, str]:
-    if not project_cfg.IS_WINDOWS:
+    if platform_api.TARGET != "windows":
         raise updater.UpdateError(
             "The Visual Studio build environment is Windows-only. "
             "Linux builds take the compiler and SDK from the environment"
         )
-    vswhere = project_cfg.VSWHERE_EXE
+    vswhere = windows_paths.tool_paths().vswhere_exe
     installation = subprocess.check_output(
         [
             str(vswhere),

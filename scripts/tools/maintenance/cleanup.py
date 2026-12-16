@@ -182,7 +182,7 @@ def _remove_readonly(function, path: str, _error) -> None:
     """Retry a removal a read-only file refused, which a moved git checkout leaves behind.
 
     A `.git/objects` entry is read-only, and a test run's temp tree keeps one, so a plain `rmtree` stops
-    on it with `WinError 5` and leaves the rest of the trash folder in place.
+    on it with a permission error and leaves the rest of the trash folder in place.
     """
     os.chmod(path, stat.S_IWRITE)
     function(path)

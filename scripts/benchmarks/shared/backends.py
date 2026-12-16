@@ -18,6 +18,7 @@ from scripts.launchers.audiocpp import audiocpp_proxy
 from scripts.launchers.koboldcpp import external_llm, kobold
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.shared.execution_context import require_native_execution
+from scripts.shared.platform import api as platform_api
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready
 
@@ -108,7 +109,7 @@ def start(
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=subprocess.STDOUT,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+            **platform_api.background_process_options(),
         )
     owned.append(process)
     launch_util.assign_process_to_job(process.pid)

@@ -19,6 +19,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
 from scripts.shared import consent
+from scripts.shared.platform.windows import paths as windows_paths
 
 HRX_ROOT = project_cfg.FRAMEWORKS_DIR / "llamacpp/additions/hrx"
 LLAMA_SOURCE = HRX_ROOT / "llama.cpp"
@@ -27,9 +28,10 @@ MODEL = model_cfg.path("llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS")
 
 
 def native_build_environment() -> tuple[Path, dict[str, str]]:
-    msvc = project_cfg.MSVC_ROOT
-    sdk = project_cfg.WINDOWS_KITS_ROOT
-    sdk_version = project_cfg.WINDOWS_SDK_VERSION
+    tools = windows_paths.tool_paths()
+    msvc = tools.msvc_root
+    sdk = tools.windows_kits_root
+    sdk_version = tools.windows_sdk_version
     env = os.environ.copy()
     env["INCLUDE"] = ";".join(
         str(p) for p in [msvc / "include", *(sdk / "Include" / sdk_version / d for d in ("ucrt", "shared", "um"))]

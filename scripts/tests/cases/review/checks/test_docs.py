@@ -74,7 +74,7 @@ class RoleTests(unittest.TestCase):
             "scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md": "generated page",
             "scripts/config/comfyui/TUNING.md": "component guide",
             "scripts/config/comfyui/README.md": "hub",
-            "scripts/config/llamacpp/HRX.md": "component guide",
+            "scripts/config/llamacpp/windows/HRX.md": "component guide",
         }
         for relative, role in cases.items():
             with self.subTest(relative=relative):

@@ -13,6 +13,7 @@ from scripts.config.coding_agent.pi import packages as pi_packages
 from scripts.launchers import coding_clients
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 from scripts.shared.io import atomic
+from scripts.shared.platform import api as platform_api
 
 
 def _previous_agent_dir(
@@ -99,9 +100,9 @@ def _export_env(
         env.get("LITTLE_CODER_BASH_ALLOW", ""),
         project_cfg.VENV_PYTHON.as_posix(),
         "uv",
-        "where.exe" if project_cfg.IS_WINDOWS else "which",
+        platform_api.binary_lookup_command(),
         "sleep",
-        "taskkill" if project_cfg.IS_WINDOWS else "kill",
+        platform_api.process_kill_command(),
         "cd",
     ]
     env["LITTLE_CODER_BASH_ALLOW"] = ",".join(prefix for prefix in allowed if prefix)

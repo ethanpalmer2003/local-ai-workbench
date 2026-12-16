@@ -42,7 +42,6 @@ class SweepMessageTests(unittest.TestCase):
             patch.object(processes, "process_start_time", return_value=100.0),
             patch.object(processes, "kill_process_tree"),
             patch("builtins.print") as printed,
-            patch.object(processes.sys, "platform", "win32"),
         ):
             processes.sweep_escaped_children(5002, 99.0, known)
         return printed.call_args.args[0]
@@ -61,14 +60,14 @@ class SweepMessageTests(unittest.TestCase):
         with (
             patch.object(processes, "process_start_time", return_value=100.0),
             patch.object(processes, "descendant_pids", return_value={5}) as sampled,
-            patch.object(processes, "subprocess") as run,
             patch.object(processes, "sweep_escaped_children") as sweep,
-            patch.object(processes, "_pid_alive", return_value=False),
+            patch.object(processes.platform_api, "kill_process_tree") as kill,
         ):
-            run.run.return_value = type("R", (), {"stdout": "", "stderr": "", "returncode": 0})()
             processes.kill_process_tree(4242, ports=5002)
+            kill.call_args.args[2]()
         sampled.assert_called_once_with(4242)
-        self.assertEqual(sweep.call_args.args[2], {5})
+        self.assertEqual(kill.call_args.args[:2], (4242, {5}))
+        self.assertEqual(sweep.call_args.args, (5002, 100.0, {5}))
 
 
 class OwnedLaunchTests(unittest.TestCase):
@@ -97,45 +96,37 @@ class OwnedLaunchTests(unittest.TestCase):
 
 
 class PosixProcessTests(unittest.TestCase):
-    """POSIX branches reached by patching the platform, so they run on any host."""
+    """Linux process-group and launch-option branches tested through the target package."""
 
     def test_posix_tree_kill_uses_the_group_when_pid_leads_it(self):
-        from scripts.shared import processes
+        from scripts.shared.platform.linux import processes as linux_processes
 
+        sweep = Mock()
         with (
-            patch.object(processes.sys, "platform", "linux"),
-            patch.object(processes, "process_start_time", return_value=100.0),
-            patch.object(processes, "descendant_pids", return_value={4300}),
-            patch.object(processes.os, "getpgid", return_value=4242, create=True),
-            patch.object(processes.os, "killpg", create=True) as killpg,
-            patch.object(processes.os, "kill") as kill,
-            patch.object(processes, "_pid_alive", return_value=False),
+            patch.object(linux_processes.os, "getpgid", return_value=4242, create=True),
+            patch.object(linux_processes.os, "killpg", create=True) as killpg,
+            patch.object(linux_processes.os, "kill") as kill,
         ):
-            processes.kill_process_tree(4242)
+            linux_processes.kill_process_tree(4242, {4300}, sweep, lambda _: False)
         killpg.assert_called_once_with(4242, 9)
         kill.assert_not_called()
 
     def test_posix_tree_kill_walks_descendants_without_a_group(self):
-        from scripts.shared import processes
+        from scripts.shared.platform.linux import processes as linux_processes
 
         with (
-            patch.object(processes.sys, "platform", "linux"),
-            patch.object(processes, "process_start_time", return_value=100.0),
-            patch.object(processes, "descendant_pids", return_value={4300, 4301}),
-            patch.object(processes.os, "getpgid", return_value=1, create=True),
-            patch.object(processes.os, "killpg", create=True) as killpg,
-            patch.object(processes.os, "kill") as kill,
-            patch.object(processes, "_pid_alive", return_value=False),
+            patch.object(linux_processes.os, "getpgid", return_value=1, create=True),
+            patch.object(linux_processes.os, "killpg", create=True) as killpg,
+            patch.object(linux_processes.os, "kill") as kill,
         ):
-            processes.kill_process_tree(4242)
+            linux_processes.kill_process_tree(4242, {4300, 4301}, Mock(), lambda _: False)
         killpg.assert_not_called()
         self.assertEqual([call.args for call in kill.call_args_list], [(4301, 9), (4300, 9), (4242, 9)])
 
-    def test_posix_owned_port_kill_refuses_unowned_listeners(self):
+    def test_owned_port_kill_refuses_unowned_listeners(self):
         from scripts.shared import processes
 
         with (
-            patch.object(processes.sys, "platform", "linux"),
             patch.object(processes, "listening_process_ids", return_value=[4242]),
             patch.object(processes, "describe_process", return_value="svc"),
             patch.object(processes, "kill_process_tree") as kill,
@@ -144,70 +135,45 @@ class PosixProcessTests(unittest.TestCase):
             processes.kill_owned_processes_on_ports([18501], owned_pids=set())
         kill.assert_not_called()
 
-    def test_posix_owned_port_kill_stops_only_owned_pids(self):
+    def test_owned_port_kill_stops_only_owned_pids(self):
         from scripts.shared import processes
 
         with (
-            patch.object(processes.sys, "platform", "linux"),
             patch.object(processes, "listening_process_ids", return_value=[4242]),
             patch.object(processes, "kill_process_tree") as kill,
         ):
             processes.kill_owned_processes_on_ports([9931], owned_pids={4242})
         kill.assert_called_once_with(4242, ports=9931)
 
-    def test_posix_split_launch_starts_a_new_session_and_merge_does_not(self):
-        from scripts.launchers import launch_util
+    def test_linux_split_launch_starts_a_new_session_and_merge_does_not(self):
+        from scripts.shared.platform.linux import launch as linux_launch
 
-        for mode, expected in (("split-dependent", True), ("merge", False)):
-            with (
-                self.subTest(mode=mode),
-                patch.object(launch_util.sys, "platform", "linux"),
-                patch.object(launch_util.subprocess, "Popen", return_value=running_process(pid=4242)) as spawn,
-                patch.object(launch_util, "_clear_requested_ports"),
-                patch.object(launch_util, "get_gpu_memory_snapshot"),
-                patch.object(launch_util, "_child_environment", return_value={}),
-                patch.object(launch_util, "assign_process_to_job"),
-                patch.object(launch_util, "prune_stale_temp"),
-            ):
-                launch_util.launch_process(["exe"], "title", mode=mode)
-            self.assertEqual(spawn.call_args.kwargs.get("start_new_session", False), expected)
+        for merge, expected in ((False, True), (True, False)):
+            with self.subTest(merge=merge):
+                command, options = linux_launch.launch_options(["exe"], "title", None, merge=merge, bound=False)
+            self.assertEqual(command, ["exe"])
+            self.assertEqual(options.get("start_new_session", False), expected)
+            self.assertNotIn("preexec_fn", options)
+
+    def test_linux_bound_launches_die_with_the_launcher_and_independent_ones_do_not(self):
+        from scripts.shared.platform.linux import launch as linux_launch
+
+        for merge, bound, expected in ((False, True, True), (True, True, True), (False, False, False)):
+            with self.subTest(merge=merge, bound=bound):
+                _, options = linux_launch.launch_options(["exe"], "title", None, merge=merge, bound=bound)
             if expected:
-                self.assertNotIn("creationflags", spawn.call_args.kwargs)
-
-    def test_posix_bound_launches_die_with_the_launcher_and_independent_ones_do_not(self):
-        from scripts.launchers import launch_util
-
-        cases = (
-            ("split-dependent", False, True),
-            ("merge", False, True),
-            ("split-independent", False, False),
-            ("split-independent", True, True),
-        )
-        for mode, bind_job, expected in cases:
-            with (
-                self.subTest(mode=mode, bind_job=bind_job),
-                patch.object(launch_util.sys, "platform", "linux"),
-                patch.object(launch_util.subprocess, "Popen", return_value=running_process(pid=4242)) as spawn,
-                patch.object(launch_util, "_clear_requested_ports"),
-                patch.object(launch_util, "get_gpu_memory_snapshot"),
-                patch.object(launch_util, "_child_environment", return_value={}),
-                patch.object(launch_util, "assign_process_to_job"),
-                patch.object(launch_util, "prune_stale_temp"),
-            ):
-                launch_util.launch_process(["exe"], "title", mode=mode, bind_job=bind_job)
-            if expected:
-                self.assertIs(spawn.call_args.kwargs.get("preexec_fn"), launch_util._set_parent_death_signal)
+                self.assertIs(options.get("preexec_fn"), linux_launch._set_parent_death_signal)
             else:
-                self.assertNotIn("preexec_fn", spawn.call_args.kwargs)
+                self.assertNotIn("preexec_fn", options)
 
     def test_the_parent_death_signal_is_a_noop_without_libc(self):
-        from scripts.launchers import launch_util
+        from scripts.shared.platform.linux import launch as linux_launch
 
-        with patch.object(launch_util, "_libc", None):
-            launch_util._set_parent_death_signal()
+        with patch.object(linux_launch, "_libc", None):
+            linux_launch._set_parent_death_signal()
 
-    def test_posix_listening_pids_reads_psutil_connections(self):
-        from scripts.shared import processes
+    def test_linux_listening_pids_reads_psutil_connections(self):
+        from scripts.shared.platform.linux import processes as linux_processes
 
         connections = [
             SimpleNamespace(
@@ -221,11 +187,9 @@ class PosixProcessTests(unittest.TestCase):
                 pid=4400, type=socket.SOCK_DGRAM, status=psutil.CONN_NONE, laddr=SimpleNamespace(port=9931)
             ),
         ]
-        with (
-            patch.object(processes.sys, "platform", "linux"),
-            patch.object(processes.psutil, "net_connections", return_value=connections),
-        ):
-            self.assertEqual(processes._listening_pids({"9931"}), [("9931", "4242")])
+        fake_psutil = SimpleNamespace(net_connections=lambda **_kwargs: connections, CONN_LISTEN=psutil.CONN_LISTEN)
+        with patch.object(linux_processes, "psutil", fake_psutil):
+            self.assertEqual(linux_processes.listening_pids({"9931"}), [("9931", "4242")])
 
 
 class ExitReportTests(unittest.TestCase):
@@ -280,7 +244,7 @@ class ExitReportTests(unittest.TestCase):
 
           and a mock tree cannot prove a grandchild actually died.
 
-        the scope covers stop_process too: its tree kill spawns taskkill, a real subprocess
+        the scope covers stop_process too: its tree kill spawns a real subprocess
         """
         from scripts.launchers import launch_util
         from scripts.tests.shared.model_free import fixture_processes

@@ -16,7 +16,7 @@
 - Paths use `project_cfg.component(key)` `_DIR` values are `Path`, converted at CLI/JSON boundaries. Component prefix first. Service/client bindings use `_SERVICE`/`_CLIENT`.
 - Source edits require restarting affected consumers. Preserve existing sessions until authorized to restart.
 
-```powershell
+```text
 python -m scripts.config.sync_configs
 python -m scripts.config.sync_configs --only comfyui --apply
 ```

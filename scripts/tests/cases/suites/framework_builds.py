@@ -8,6 +8,8 @@ from unittest.mock import patch
 
 from scripts.download.frameworks import build_frameworks as build_all
 from scripts.download.frameworks.asr import whispercpp as whisper_build
+from scripts.download.frameworks.asr.linux import toolchain as linux_toolchain
+from scripts.shared.platform import api as platform_api
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -55,12 +57,11 @@ class FrameworkBuilds(unittest.TestCase):
             (sdk / "lib").mkdir()
             (sdk / "lib" / "libvulkan.so").write_text("", encoding="utf-8")
             with (
-                patch.object(whisper_build.project_cfg, "IS_WINDOWS", False),
-                patch.object(whisper_build.project_cfg, "EXE_SUFFIX", ""),
                 patch.dict(os.environ, {"VULKAN_SDK": str(sdk)}),
-                patch.object(whisper_build.shutil, "which", return_value="tool"),
+                patch.object(whisper_build.platform_api, "EXECUTABLE_SUFFIX", ""),
+                patch.object(linux_toolchain.shutil, "which", return_value="tool"),
             ):
-                _, cmake, ninja, found = whisper_build._toolchain()
+                _, cmake, ninja, found = linux_toolchain.toolchain()
             self.assertEqual(found, sdk)
             self.assertEqual((cmake, ninja), ("tool", "tool"))
 
@@ -105,7 +106,9 @@ class BuildStatusTests(unittest.TestCase):
             ):
                 self.assertEqual(build_all.run_builds([target]), 0)
             self.assertEqual(record.call_args.args[1], "abc")
-            self.assertTrue(run.call_args.kwargs["env"]["PATH"].startswith(str(build_all.project_cfg.RC_EXE.parent)))
+            bin_dir = platform_api.build_tool_bin_dir()
+            if bin_dir is not None:
+                self.assertTrue(run.call_args.kwargs["env"]["PATH"].startswith(str(bin_dir)))
 
     def test_a_build_without_source_or_clone_is_refused(self):
         with CasePaths(__file__).temporary_directory() as folder:

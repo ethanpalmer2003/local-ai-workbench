@@ -68,7 +68,7 @@ def _graphify_status(graph: Path = GRAPH_JSON) -> Index:
         return _missing("graphify", f"no readable graph at {graph}")
     nodes = data.get("nodes", [])
     communities = {node.get("community", "?") for node in nodes if isinstance(node, dict)}
-    manifest = graph.parent / "manifest.json"
+    manifest = graph.parent / "local-work-manifest.json"
     try:
         files = len(json.loads(manifest.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError):

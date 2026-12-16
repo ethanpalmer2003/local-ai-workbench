@@ -392,7 +392,7 @@ def run() -> None:
     print(f"[OUTPUT] {paths.root}", flush=True)
     started = time.monotonic()
     owned: list[subprocess.Popen[Any]] = []
-    monitor = GpuMemoryMonitor(None, paths.logs / "vram.jsonl", fast_windows=True)
+    monitor = GpuMemoryMonitor(None, paths.logs / "vram.jsonl", fast_adapter=True)
     stop = Event()
     resource_samples: dict[str, list[dict[str, Any]]] = {}
     watchers: list[Thread] = []

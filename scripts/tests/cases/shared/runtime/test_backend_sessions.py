@@ -69,10 +69,10 @@ class BackendSessions(unittest.TestCase):
 
     def test_native_context_refusal_precedes_startup_and_monitoring(self):
         with (
-            patch.object(backends, "require_native_execution", side_effect=RuntimeError("AppContainer")),
+            patch.object(backends, "require_native_execution", side_effect=RuntimeError("sandbox")),
             patch.object(backends, "BenchmarkVram") as monitor,
             patch.object(backends, "start") as start,
-            self.assertRaisesRegex(RuntimeError, "AppContainer"),
+            self.assertRaisesRegex(RuntimeError, "sandbox"),
             backends.backend_sessions(Mock(), ("audio",)),
         ):
             pass

@@ -1,7 +1,15 @@
 """The OS-neutral facade over the Windows and Linux platform packages."""
 
+import importlib
+from collections.abc import Mapping
 from pathlib import Path
+from types import ModuleType
+from typing import TYPE_CHECKING, Any
 
+if TYPE_CHECKING:
+    from scripts.launchers.runtime.gpu_memory import GpuAdapterCounter, GpuMemorySnapshot
+
+from scripts.shared.platform.environment import SYSTEM_ENV_KEYS
 from scripts.shared.platform.selection import (
     IS_WINDOWS,
     SUPPORTED_TARGETS,
@@ -10,24 +18,49 @@ from scripts.shared.platform.selection import (
     current_target,
     python_platform,
 )
+from scripts.shared.platform.windows import paths as windows_paths
 
 if IS_WINDOWS:
     from scripts.shared.platform.windows import desktop as _desktop
     from scripts.shared.platform.windows import execution as _execution
+    from scripts.shared.platform.windows import launch as _launch
     from scripts.shared.platform.windows import paths as _paths
+    from scripts.shared.platform.windows import processes as _processes
 else:
     from scripts.shared.platform.linux import desktop as _desktop
     from scripts.shared.platform.linux import execution as _execution
+    from scripts.shared.platform.linux import launch as _launch
     from scripts.shared.platform.linux import paths as _paths
+    from scripts.shared.platform.linux import processes as _processes
 
-EXE_SUFFIX = _paths.EXE_SUFFIX
-VENV_BIN_NAME = _paths.VENV_BIN_NAME
-HSA_RUNTIME_NAME = _paths.HSA_RUNTIME_NAME
+EXECUTABLE_SUFFIX = _paths.EXE_SUFFIX
+VENV_DIRECTORY_NAME = _paths.VENV_BIN_NAME
+HSA_LIBRARY_NAME = _paths.HSA_RUNTIME_NAME
 
 
-def rocm_dist_dir(windows_data_dir: Path) -> Path:
+def target_module(prefix: str, name: str) -> ModuleType:
+    """Import `name` from the selected target package under `prefix`."""
+    return importlib.import_module(f"{prefix}.{TARGET}.{name}")
+
+
+def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Extra environment variables the HRX runtime needs on this target."""
+    return _paths.hrx_runtime_environment(runtime_dir, existing)
+
+
+def ensure_directory_link(alias: Path, target: Path) -> None:
+    """Expose one directory through the target's link primitive."""
+    return _paths.ensure_directory_link(alias, target)
+
+
+def windows_tool_paths() -> object:
+    """Return the native build tool bindings for the Windows target."""
+    return windows_paths.tool_paths()
+
+
+def rocm_dist_dir(data_dir: Path) -> Path:
     """The AMD ROCm root this target uses for runtime builds."""
-    return _paths.rocm_root(windows_data_dir)
+    return _paths.rocm_root(data_dir)
 
 
 def rocm_program_root() -> Path:
@@ -35,9 +68,9 @@ def rocm_program_root() -> Path:
     return _paths.rocm_program_root()
 
 
-def vulkan_sdk_dir(windows_data_dir: Path) -> Path:
+def vulkan_sdk_dir(data_dir: Path) -> Path:
     """The Vulkan SDK root this target uses for source builds."""
-    return _paths.vulkan_sdk_dir(windows_data_dir)
+    return _paths.vulkan_sdk_dir(data_dir)
 
 
 def open_url(url: str) -> bool:
@@ -50,19 +83,159 @@ def execution_token() -> dict[str, bool] | None:
     return _execution.execution_token()
 
 
+def execution_token_summary(token: Mapping[str, bool] | None) -> tuple[str, bool]:
+    """Describe the token flags and whether they block local service operations."""
+    return _execution.execution_token_summary(token)
+
+
+def sandbox_refusal(application: str, token: Mapping[str, bool] | None) -> str:
+    """The refusal message when the host token reports a confined sandbox."""
+    return _execution.sandbox_refusal(application, token)
+
+
+def assign_process_to_job(pid: int) -> None:
+    """Attach a launched process to this target's kill-on-close ownership."""
+    return _processes.assign_process_to_job(pid)
+
+
+def assign_current_process_to_job() -> bool:
+    """Best-effort attach of the current process to the target job."""
+    return _processes.assign_current_process_to_job()
+
+
+def pid_alive(pid: int) -> bool:
+    """Whether the pid is currently a live process on this target."""
+    return _processes.pid_alive(pid)
+
+
+def listening_pids(targets: set[str]) -> list[tuple[str, str]]:
+    """(port, pid) pairs for listeners on the requested ports."""
+    return _processes.listening_pids(targets)
+
+
+kill_process_tree = _processes.kill_process_tree
+kill_process_for_port = _processes.kill_process_for_port
+
+
+def set_console_title(title: str) -> None:
+    """Keep a shared console title stable when child servers change it."""
+    return _launch.set_console_title(title)
+
+
+launch_options = _launch.launch_options
+
+
+def batch_shell_prefix() -> list[str]:
+    """The target command prefix that runs a batch or shell script."""
+    return _launch.batch_shell_prefix()
+
+
+def hidden_process_options() -> dict[str, Any]:
+    """Popen options that keep a captured helper hidden on this target."""
+    return _launch.hidden_process_options()
+
+
+def executable_version_command(exe: Path) -> list[str] | None:
+    """The target command that reports an executable version, when supported."""
+    return _launch.executable_version_command(exe)
+
+
+def make_executable(path: Path, mode: int | None = None) -> None:
+    """Mark a downloaded or staged file executable on this target."""
+    return _launch.make_executable(path, mode)
+
+
+def binary_lookup_command() -> str:
+    """The target command that resolves an executable name on PATH."""
+    return _launch.binary_lookup_command()
+
+
+def process_kill_command() -> str:
+    """The target command that force-terminates a process by id."""
+    return _launch.process_kill_command()
+
+
+def background_process_options() -> dict[str, Any]:
+    """Popen options for a detached background process on this target."""
+    return _launch.background_process_options()
+
+
+def build_tool_bin_dir() -> Path | None:
+    """The target build-tool directory to prepend to PATH, if any."""
+    return _launch.build_tool_bin_dir()
+
+
+def launch_detached_build(name: str, command_text: str, argv: list[str], cwd: Path, base_dir: Path) -> None:
+    """Open or start a detached native build terminal on this target."""
+    return _launch.launch_detached_build(name, command_text, argv, cwd, base_dir)
+
+
+def gpu_memory_snapshot(pid: int | None = None) -> "GpuMemorySnapshot | None":
+    """The target snapshot of adapter and optional process GPU memory."""
+    return target_module("scripts.launchers.runtime", "gpu_memory").gpu_memory_snapshot(pid)
+
+
+def adapter_gpu_memory_snapshot() -> "GpuMemorySnapshot | None":
+    """Adapter-only snapshot from the target persistent counter when provided."""
+    return target_module("scripts.launchers.runtime", "gpu_memory").adapter_gpu_memory_snapshot()
+
+
+def adapter_counter() -> "GpuAdapterCounter":
+    """Create the target persistent adapter-only counter."""
+    return target_module("scripts.launchers.runtime", "gpu_memory").adapter_counter()
+
+
+def parse_adapter_counter(counter: "GpuAdapterCounter") -> "GpuMemorySnapshot | None":
+    """Read one persistent-counter sample into the shared snapshot shape."""
+    return target_module("scripts.launchers.runtime", "gpu_memory").parse_adapter_counter(counter)
+
+
+def adapter_counter_source() -> str:
+    """The evidence source label for persistent-counter adapter samples."""
+    return str(target_module("scripts.launchers.runtime", "gpu_memory").ADAPTER_COUNTER_SOURCE)
+
+
 __all__ = [
-    "EXE_SUFFIX",
-    "HSA_RUNTIME_NAME",
-    "IS_WINDOWS",
+    "EXECUTABLE_SUFFIX",
+    "HSA_LIBRARY_NAME",
     "SUPPORTED_TARGETS",
+    "SYSTEM_ENV_KEYS",
     "TARGET",
     "UnsupportedPlatformError",
-    "VENV_BIN_NAME",
+    "VENV_DIRECTORY_NAME",
+    "adapter_counter",
+    "adapter_counter_source",
+    "adapter_gpu_memory_snapshot",
+    "assign_current_process_to_job",
+    "assign_process_to_job",
+    "background_process_options",
+    "batch_shell_prefix",
+    "binary_lookup_command",
+    "build_tool_bin_dir",
     "current_target",
+    "ensure_directory_link",
+    "executable_version_command",
     "execution_token",
+    "execution_token_summary",
+    "gpu_memory_snapshot",
+    "hidden_process_options",
+    "hrx_runtime_environment",
+    "kill_process_for_port",
+    "kill_process_tree",
+    "launch_detached_build",
+    "launch_options",
+    "listening_pids",
+    "make_executable",
     "open_url",
+    "parse_adapter_counter",
+    "process_kill_command",
+    "pid_alive",
     "python_platform",
     "rocm_dist_dir",
     "rocm_program_root",
+    "sandbox_refusal",
+    "set_console_title",
+    "target_module",
     "vulkan_sdk_dir",
+    "windows_tool_paths",
 ]

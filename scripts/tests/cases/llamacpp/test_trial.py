@@ -40,9 +40,9 @@ class TrialConfigTests(unittest.TestCase):
         config = Mock(port=9931, build_dir=Path("build"), build_env={})
         config.build_cmd.return_value = ["llama-server"]
         with (
-            patch.object(trial, "require_native_execution", side_effect=RuntimeError("AppContainer")),
+            patch.object(trial, "require_native_execution", side_effect=RuntimeError("sandbox")),
             patch.object(trial.launch_util, "launch_process") as launch,
-            self.assertRaisesRegex(RuntimeError, "AppContainer"),
+            self.assertRaisesRegex(RuntimeError, "sandbox"),
             trial.running_server(config, Path("unused.log"), title="test"),
         ):
             pass

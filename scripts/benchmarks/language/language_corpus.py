@@ -74,7 +74,7 @@ def prepare(run: RunPaths) -> list[dict[str, Any]]:
         }
         for clip in fleurs.spec()["clips"]
     ]
-    staged = run.temp / "corpus-manifest.json"
+    staged = run.temp / "corpus-local-work-manifest.json"
     staged.parent.mkdir(parents=True, exist_ok=True)
     staged.write_text(json.dumps(rows, indent=2), encoding="utf-8")
     return prepare_corpus(run, staged)

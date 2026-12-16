@@ -102,6 +102,9 @@ ignore = ["UP042", "S603", "S606", "S607", "S310"]
 "scripts/tools/input/voice_workflow.py" = ["PLC0415"]
 # ctypes structures mirror the Win32 job-object names verbatim
 "scripts/shared/processes.py" = ["N801"]
+"scripts/shared/platform/windows/processes.py" = ["N801"]
+# Linux process discovery loads psutil lazily so a Linux-selection probe can run on any host
+"scripts/shared/platform/linux/processes.py" = ["PLC0415"]
 # the Kobold UI binds all interfaces by design; that is the documented default
 "scripts/config/launcher_base.py" = ["S104"]
 "scripts/config/launcher_speech.py" = ["S104"]

@@ -18,7 +18,7 @@ Hardware ceiling: RX 7800 XT 16 GB, 31 GiB RAM. Any claim needs a measured pair,
 
 ## Measure
 
-```powershell
+```text
 # issue #3695 protocol: warm decode runs, cold prompt read, cache reuse
 python -m scripts.benchmarks.inference_engines.benchmark_strata_reference --strata-config <a> --strata-config <b>
 # agent wall time, matched prompts

@@ -5,7 +5,7 @@
 - Secrets: `data/.env`. HF home: `data/huggingface`. Never copy credentials into source/docs.
 - Canonical component/native-layout map: [project_config.py](../scripts/config/project_config.py). [configuration ownership](../scripts/config/README.md).
 
-```powershell
+```text
 bat/windows/update_frameworks.bat --check-only
 bat/windows/models/download_models.bat --list
 bat/windows/models/check_installed_models.bat

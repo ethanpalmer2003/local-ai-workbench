@@ -85,7 +85,7 @@ class StrataMtpTests(unittest.TestCase):
     def _folder(self, root: Path) -> Path:
         folder = root / "models" / "qwen4"
         (folder / "mtp-bf16").mkdir(parents=True)
-        (folder / "mtp-bf16" / "mtp-manifest.json").write_text(
+        (folder / "mtp-bf16" / "mtp-local-work-manifest.json").write_text(
             json.dumps([{"name": "mtp.a", "shard": "model-00001-of-00002.safetensors"}]), encoding="utf-8"
         )
         rt = folder / "mtp-rt"
@@ -120,7 +120,7 @@ class StrataMtpTests(unittest.TestCase):
     def test_check_reads_the_revision_recorded_by_a_refresh(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = self._folder(Path(temp))
-            (folder / "mtp-bf16" / "mtp-manifest.json").unlink()
+            (folder / "mtp-bf16" / "mtp-local-work-manifest.json").unlink()
             (folder / "mtp-rt" / "source.json").write_text(
                 json.dumps({"revision": "b" * 40, "shards": ["x"]}), encoding="utf-8"
             )

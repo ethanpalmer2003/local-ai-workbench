@@ -12,7 +12,7 @@ param(
 )
 # ======================================================================
 # Fixes Electron apps crashing at launch (exit -2147483645 / 0x80000003)
-# caused by a Low mandatory integrity label. See .agents/ELECTRON-LOW-INTEGRITY-CRASH.md
+# caused by a Low mandatory integrity label. See .agents/windows/ELECTRON-LOW-INTEGRITY-CRASH.md
 
 # icacls prints "<path> <first ACE>" for each item, then indented ACE lines.
 # The path may contain spaces, so resolve it by finding the longest existing prefix.
