@@ -16,9 +16,9 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   refuses requests. Loaded preloads and stays resident. On demand loads on first
   request. Requests start required services typed messages skip ASR. Load all enabled
   preloads enabled stages. Send and Listen apply pending choices for enabled stages
-  first. The full stack test's Run all enabled stages sends ASR, TTS, LLM and image
-  requests and excludes video. Changes stop capture and unload the previous owned
-  setup. Conversation history stays.
+  first. The full stack test's per-message Generate TTS and Generate image icons send
+  that message's text to TTS and image generation. Changes stop capture and unload the
+  previous owned setup. Conversation history stays.
 - ASR/TTS/LLM selections persist in `runs/state/asr/shared/practice_models.json`.
   Disabled stages retain their selection. Explicit CLI ASR selection wins.
 - Unchecking unloads that stage's owned model. Unload all releases every owned

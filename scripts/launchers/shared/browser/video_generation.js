@@ -32,7 +32,7 @@
             video.src = `data:video/mp4;base64,${result.b64}`;
             video.hidden = false;
             figure.hidden = false;
-            if (status) status.textContent = 'Generated. The server also saves its own copy.';
+            if (status) status.textContent = '';
             if ($('settings-panel')?.classList.contains('open')) $('settings-close')?.click();
             return result;
         } catch (error) {

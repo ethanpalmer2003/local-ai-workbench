@@ -18,8 +18,54 @@ const processor = new Processor();
 for (let i = 0; i < 4; i++) processor.process([[new Float32Array(128).fill(.2)]]);
 assert.equal(frames.length, 1); assert.equal(frames[0].length, 512);
 const elements = {}, requests = [], listeners = {};
+function makeNode(tag) {
+    const node = {
+        tagName: String(tag || '').toUpperCase(), children: [], attributes: {}, dataset: {}, className: '', title: '', type: '',
+        disabled: false, hidden: false, src: '', alt: '', value: '', _text: null,
+        append(...rows) {
+            for (const row of rows) {
+                if (row === null || row === undefined || row === false) continue;
+                if (typeof row !== 'object') { node.children.push(String(row)); continue; }
+                row.parentElement = node;
+                node.children.push(row);
+            }
+        },
+        replaceChildren(...rows) { node.children = []; node._text = null; node.append(...rows); },
+        setAttribute(name, value) { node.attributes[name] = String(value); },
+        removeAttribute(name) { delete node.attributes[name]; },
+        addEventListener() {},
+        remove() {
+            const siblings = node.parentElement?.children || [];
+            const index = siblings.indexOf(node);
+            if (index >= 0) siblings.splice(index, 1);
+        },
+        querySelectorAll(selector) {
+            const found = [];
+            const walk = item => {
+                for (const child of item.children || []) {
+                    if (typeof child === 'string') continue;
+                    if (selector === '.message-actions button' && child.tagName === 'BUTTON'
+                        && /(^|\s)message-actions(\s|$)/.test(child.parentElement?.className || '')) found.push(child);
+                    walk(child);
+                }
+            };
+            walk(node);
+            return found;
+        }
+    };
+    Object.defineProperty(node, 'textContent', {
+        get() {
+            if (node._text !== null) return node._text;
+            return (node.children || []).map(child => typeof child === 'string' ? child : child.textContent ?? '').join('');
+        },
+        set(value) { node._text = String(value ?? ''); node.children = []; }
+    });
+    return node;
+}
 for (const id of ['model-status', 'asr-framework', 'asr-model', 'llm-model', 'tts-model']) elements[id] = {value: '', textContent: '', disabled: false, replaceChildren(...options) {this.options = options;}};
-for (const id of ['record', 'stop', 'language', 'status', 'transcript', 'send', 'speak', 'history', 'audio', 'upload', 'upload-turns', 'clear', 'runtime', 'instructions', 'asr-languages', 'tts-languages', 'llm-languages', 'language-notes']) elements[id] = {value: '', textContent: '', disabled: false, dataset: {}};
+for (const id of ['record', 'stop', 'language', 'status', 'transcript', 'send', 'speak', 'audio', 'upload', 'upload-turns', 'clear', 'runtime', 'instructions', 'asr-languages', 'tts-languages', 'llm-languages', 'language-notes']) elements[id] = {value: '', textContent: '', disabled: false, dataset: {}};
+elements.history = makeNode('div');
+elements.history.value = '';
 for (const id of ['speech-start']) elements[id] = {value: 'full_reply', textContent: '', disabled: false};
 elements.voice = {value: '', disabled: false, title: '', options: [], replaceChildren(...options) { this.options = options; }};
 elements.language.replaceChildren = (...options) => { elements.language.options = options; };
@@ -35,7 +81,7 @@ for (const id of ['tts-choice', 'conversation-actions', 'conversation-history', 
 for (const id of ['enable-asr', 'enable-llm', 'measurements', 'measurement-rows', 'clear-metrics', 'workspace-title', 'conversation-title', 'llm-runtime']) elements[id] = {children: [], append(...rows) {this.children.push(...rows);}, prepend(...rows) {this.children.unshift(...rows);}, replaceChildren(...rows) {this.children = rows;}};
 Object.assign(elements, {'enable-tts': elements.speak, 'speak': elements.send, 'capture-stop': elements.stop, 'practice-audio': elements.audio, 'box': elements.transcript});
 for (const id of ['load-enabled-models', 'unload-all']) elements[id] = {};
-for (const id of ['learning-level', 'auto-send', 'assistant-practice-toggle', 'assistant-mode-help', 'interim-transcript', 'save-conversation', 'lifecycle-note', 'lifecycle-log', 'residency-asr', 'residency-llm', 'residency-tts', 'residency-image', 'residency-video', 'correction-mode', 'practice-prompt', 'run-all-stages', 'run-all-status']) elements[id] = {value: '', textContent: '', hidden: false, disabled: false, dataset: {}, onclick: null};
+for (const id of ['learning-level', 'auto-send', 'assistant-practice-toggle', 'assistant-mode-help', 'interim-transcript', 'save-conversation', 'lifecycle-note', 'lifecycle-log', 'residency-asr', 'residency-llm', 'residency-tts', 'residency-image', 'residency-video', 'correction-mode', 'practice-prompt']) elements[id] = {value: '', textContent: '', hidden: false, disabled: false, dataset: {}, onclick: null};
 for (const id of ['asr-runtime', 'asr-model-display', 'llm-runtime', 'llm-model-display', 'tts-runtime', 'tts-model-display', 'image-runtime', 'image-model-display', 'video-runtime', 'video-model-display']) elements[id] = {value: '', textContent: '', title: '', hidden: false, dataset: {}};
 elements['asr-silence'] = {value: '700', textContent: '', hidden: false, dataset: {}};
 elements['asr-silence-value'] = {value: '', textContent: '700 ms', hidden: false, dataset: {}};
@@ -46,7 +92,8 @@ const context = vm.createContext({
     localStorage: {getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value)},
     AbortController, URLSearchParams, location: {pathname: practiceOnly ? '/practice' : '/test/', search: asrOnly ? '?mode=asr' : offStages ? '?mode=off' : practiceOnly ? '?mode=asr' : ''},
     Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
-    document: {body, documentElement, getElementById: id => elements[id], querySelector: () => ({}), createElement: () => ({children: [], dataset: {}, append(...rows) {this.children.push(...rows);}})},
+    document: {body, documentElement, getElementById: id => elements[id], querySelector: () => ({}),
+        createElement: tag => makeNode(tag), createElementNS: (_namespace, tag) => makeNode(tag)},
     navigator: {mediaDevices: {getUserMedia: async () => ({getTracks: () => [{stop: () => stopped = true}]})}},
     AudioContext: class {
         constructor() { this.sampleRate = 16000; this.state = 'running'; this.audioWorklet = {addModule: async () => {}}; }
@@ -300,36 +347,52 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(requests.filter(([url]) => url === '/asr/live/start').length, beforeCapture);
     context.navigator.mediaDevices.getUserMedia = getMedia;
     if (!practiceOnly) {
+        assert.equal(vm.runInContext('typeof SpeechWorkspace.runAll', context), 'undefined');
+        await elements.clear.onclick();
+        assert.equal(elements.history.children.length, 0);
+        const generated = [];
+        context.SpeechMedia = {
+            imageEnabled: () => true,
+            async generateImage({signal, prompt, onImage}) {
+                generated.push([Boolean(signal), prompt]);
+                onImage?.('data:image/png;base64,QUJD');
+                return {b64: 'QUJD'};
+            },
+            async generateVideo() {}
+        };
         vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand'},tts:{mode:'on_demand'},llm:{mode:'on_demand'},image:{mode:'on_demand'},video:{mode:'disabled'}}})", context);
         elements['enable-asr'].checked = true; elements['enable-llm'].checked = true; elements['enable-tts'].checked = true;
         vm.runInContext('refreshLanguages()', context);
-        elements.language.value = 'fr-fr'; elements.transcript.value = 'Hello from the full stack test';
-        let generated = [];
-        context.SpeechMedia = {
-            async generateImage({signal}) { generated.push(['image', Boolean(signal)]); },
-            async generateVideo() { generated.push(['video']); }
-        };
-        const beforeRun = requests.length;
-        await vm.runInContext('SpeechWorkspace.runAll()', context);
-        const runRequests = requests.slice(beforeRun).map(([url]) => url);
-        assert.ok(runRequests.includes('/v1/audio/speech'));
-        assert.ok(runRequests.includes('/v1/audio/transcriptions'));
-        assert.ok(runRequests.includes('/v1/chat/completions'));
-        assert.deepEqual(generated.map(row => row[0]), ['image']);
-        const runLabels = elements['measurement-rows'].children.map(row => row.children[0].textContent);
-        for (const label of ['TTS request', 'ASR request', 'LLM request', 'Image request'])
-            assert.ok(runLabels.includes(label), label);
-        assert.ok(!runLabels.includes('Video request'));
-        assert.match(elements['run-all-status'].textContent, /Image ok/);
-        generated = [];
-        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'disabled'},tts:{mode:'on_demand'},llm:{mode:'disabled'},image:{mode:'on_demand'},video:{mode:'disabled'}}})", context);
-        const beforeDisabled = requests.length;
-        await vm.runInContext('SpeechWorkspace.runAll()', context);
-        const disabledRequests = requests.slice(beforeDisabled).map(([url]) => url);
-        assert.ok(disabledRequests.includes('/v1/audio/speech'));
-        assert.ok(!disabledRequests.includes('/v1/audio/transcriptions'));
-        assert.ok(!disabledRequests.includes('/v1/chat/completions'));
-        assert.deepEqual(generated.map(row => row[0]), ['image']);
+        elements.language.value = 'fr-fr'; elements.transcript.value = 'Make a picture';
+        const beforeTurn = requests.length;
+        await elements.send.onclick();
+        assert.ok(requests.slice(beforeTurn).some(([url]) => url === '/v1/chat/completions'));
+        let buttons = elements.history.querySelectorAll('.message-actions button');
+        assert.equal(buttons.length, 4, 'each user and tutor message has TTS and image icons');
+        assert.deepEqual(buttons.map(button => button.attributes['aria-label']),
+            ['Generate TTS', 'Generate image', 'Generate TTS', 'Generate image']);
+        const imageRequests = () => requests.filter(([url]) =>
+            url === '/v1/images/generations' || url === '/workspace/generate').length;
+        const beforeImage = imageRequests();
+        await buttons[1].onclick();
+        assert.equal(generated.length, 1);
+        assert.deepEqual(generated[0], [true, 'Make a picture']);
+        assert.equal(imageRequests(), beforeImage, 'message image action delegates to SpeechMedia');
+        assert.ok(elements['measurement-rows'].children.some(row => row.children[0].textContent === 'Image request'));
+        assert.ok(elements.history.children[0].children.some(child =>
+            child.tagName === 'IMG' && child.src === 'data:image/png;base64,QUJD'));
+        buttons = elements.history.querySelectorAll('.message-actions button');
+        const beforeSpeech = requests.filter(([url]) => url === '/v1/audio/speech').length;
+        await buttons[0].onclick();
+        const speechRequests = requests.filter(([url]) => url === '/v1/audio/speech');
+        assert.equal(speechRequests.length, beforeSpeech + 1);
+        assert.equal(JSON.parse(speechRequests.at(-1)[1].body).input, 'Make a picture');
+        assert.ok(elements['measurement-rows'].children.some(row => row.children[0].textContent === 'TTS response'));
+        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand'},tts:{mode:'on_demand'},llm:{mode:'on_demand'},image:{mode:'disabled'},video:{mode:'disabled'}}})", context);
+        buttons = elements.history.querySelectorAll('.message-actions button');
+        assert.equal(buttons[1].disabled, true);
+        await buttons[1].onclick();
+        assert.equal(generated.length, 1, 'disabled image stage blocks the message image action');
     }
     console.log('[OK] Tutor settings, transcript review, request cancellation and pending-capture cleanup');
 })().catch(error => { console.error(error); process.exitCode = 1; });

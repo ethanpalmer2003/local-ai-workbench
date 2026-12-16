@@ -349,7 +349,6 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         pump.start()
         try:
             client_sock.sendall(raw)
-            client_sock.shutdown(socket.SHUT_WR)
             handler_class(handler_sock, ("127.0.0.1", 0), dispatch_server)
         except (BrokenPipeError, ConnectionResetError, OSError) as error:
             print(f"[workbench] practice dispatch failed: {error}", flush=True)

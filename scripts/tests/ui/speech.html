@@ -36,8 +36,6 @@
   #media-test legend { display:flex; align-items:center; gap:10px; width:100%; padding:0 6px; font-size:15px; font-weight:600; }
   #media-test figure { margin:0; }
   #media-test img, #media-test video { max-width:100%; }
-  .run-all-panel { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 14px; }
-  #run-all-stages { background:#265f9e; border-color:#4383c8; }
   .pipeline fieldset { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:0; padding:12px 14px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
   .pipeline legend { display:flex; align-items:center; gap:10px; width:100%; padding:0 6px; font-size:15px; font-weight:600; }
   .pipeline legend .residency { font-size:13px; font-weight:400; }
@@ -151,6 +149,13 @@
   #comparison-status[data-state=error] { color:#ff8585; }
   .comparison-table .status { margin:0; font-size:12px; }
   #log { width:100%; margin:16px 0; } #empty { color:var(--dim); } .msg { margin-bottom:16px; }
+  .msg-row { display:flex; align-items:flex-start; gap:6px; }
+  .msg-role { flex:none; padding-top:10px; color:var(--dim); }
+  .msg-row .text { flex:0 1 auto; min-width:0; }
+  .message-actions { display:inline-flex; gap:4px; flex:none; padding-top:6px; }
+  .message-actions .icon-button { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; min-height:32px; padding:6px; }
+  .message-actions .icon-button svg { width:18px; height:18px; }
+  .message-image { display:block; max-width:min(100%, 320px); margin:8px 0 0 46px; border:1px solid var(--line); border-radius:8px; }
   .text { display:inline-block; max-width:100%; padding:10px 14px; border-radius:10px; background:var(--bubble); white-space:pre-wrap; overflow-wrap:anywhere; }
   audio { display:block; width:100%; margin-top:10px; } pre { font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
   html[data-embedded=true] .workspace header { display:none; }
@@ -346,10 +351,6 @@
       </div>
     </div>
   </form>
-  <div id="run-all-panel" class="test-only run-all-panel">
-    <button type="button" id="run-all-stages">Run all enabled stages</button>
-    <span id="run-all-status" class="hint" role="status" aria-live="polite"></span>
-  </div>
   </main>
   <section id="media-test" class="test-only" aria-label="Image and video requests">
     <fieldset id="image-choice"><legend>Image <button type="button" class="lifecycle-toggle" id="load-image" hidden>Load</button><span id="residency-image" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading image...</span></legend>

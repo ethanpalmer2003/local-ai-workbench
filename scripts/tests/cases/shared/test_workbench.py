@@ -4,7 +4,9 @@ import json
 import os
 import socket
 import threading
+import time
 import unittest
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -337,6 +339,48 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertIsNotNone(server._asset_path("/"))
         self.assertIsNone(server._asset_path("/../api.py"))
         self.assertIsNone(server._asset_path("/missing.js"))
+
+    def test_hosted_practice_streams_chunked_responses_to_the_workbench_client(self):
+        class StreamingHandler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.end_headers()
+                for payload in (b"data: one\n\n", b"data: two\n\n"):
+                    time.sleep(0.1)
+                    self.wfile.write(b"%X\r\n%s\r\n" % (len(payload), payload))
+                    self.wfile.flush()
+                self.wfile.write(b"0\r\n\r\n")
+                self.wfile.flush()
+
+            def log_message(self, format: str, *args: object) -> None:
+                return None
+
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            with (
+                patch.object(server, "_workbench_token", return_value="test-token"),
+                patch.object(actions, "practice_handler", return_value=(StreamingHandler, SimpleNamespace())),
+            ):
+                response = requests.post(
+                    base + "/gateway/practice/v1/chat/completions",
+                    json={"messages": []},
+                    headers={"X-Workbench-Token": "test-token"},
+                    timeout=5,
+                )
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.text, "data: one\n\ndata: two\n\n")
 
     def test_the_server_serves_the_shell_and_gates_health_with_the_token(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)

@@ -54,7 +54,7 @@ for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.
   assert.deepEqual(requests[0].payload, {prompt: 'a lighthouse at dawn', response_format: 'b64_json', width: 832, steps: 20});
   assert.equal(document.getElementById('image-result').src, 'data:image/png;base64,QUJD');
   assert.equal(document.getElementById('image-result-figure').hidden, false);
-  assert.match(document.getElementById('image-result-status').textContent, /Generated/);
+  assert.equal(document.getElementById('image-result-status').textContent, '');
   assert.equal(panelClosed, true, 'a generated image closes the settings panel so the result is visible');
   assert.equal(document.getElementById('image-generate').disabled, false);
   document.getElementById('image-backend').value = 'comfyui-image';
@@ -73,13 +73,16 @@ for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.
   assert.deepEqual(requests[2].payload, {backend: 'comfyui-video', prompt: 'waves at dawn', resolution: 832, seconds: 5, fps: 24});
   assert.equal(document.getElementById('video-result').src, 'data:video/mp4;base64,QUJD');
   assert.equal(document.getElementById('video-result-figure').hidden, false);
-  assert.match(document.getElementById('video-result-status').textContent, /Generated/);
+  assert.equal(document.getElementById('video-result-status').textContent, '');
   assert.equal(document.getElementById('video-generate').disabled, false);
   assert.ok(records.some(row => row[0] === 'Image request' && row[2] === 'complete'));
   assert.ok(records.some(row => row[0] === 'Video request' && row[2] === 'complete'));
   const signal = {aborted: false};
-  await context.SpeechMedia.generateImage({signal});
+  let inlineImage;
+  await context.SpeechMedia.generateImage({signal, prompt: 'message text', onImage: src => inlineImage = src});
   assert.equal(requests.at(-1).signal, signal);
+  assert.equal(requests.at(-1).payload.prompt, 'message text');
+  assert.equal(inlineImage, 'data:image/png;base64,QUJD');
   modes.image = 'disabled'; lifecycleListeners.forEach(listener => listener());
   assert.equal(document.getElementById('image-generate').disabled, true);
   const beforeDisabledImage = requests.length;

@@ -19,7 +19,7 @@
     globalThis.addEventListener?.('storage', event => { if (event.key === IMAGE_KEY) syncButton(); });
     globalThis.SpeechLifecycle?.onChange?.(() => syncButton());
     syncButton();
-    async function generateImage({signal} = {}) {
+    async function generateImage({signal, prompt: promptOverride, onImage} = {}) {
         const figure = $('image-result-figure'), image = $('image-result'), status = $('image-result-status');
         const backend = $('image-backend')?.value || 'sdcpp';
         const numbers = {};
@@ -28,10 +28,10 @@
             const value = $(id).value.trim();
             if (value !== '') numbers[key] = Number(value);
         }
-        const prompt = $('image-prompt').value.trim();
+        const prompt = promptOverride !== undefined ? String(promptOverride) : $('image-prompt').value.trim();
         if (status) status.textContent = 'Generating...';
         try {
-            let result;
+            let result, src;
             if (backend === 'sdcpp') {
                 const payload = {prompt, response_format: 'b64_json', ...numbers};
                 const response = await SpeechTools.checked(await fetch('/v1/images/generations', {
@@ -39,7 +39,7 @@
                 }));
                 result = (await response.json()).data?.[0];
                 if (!result?.b64_json) throw new Error('The image service returned no image.');
-                image.src = `data:image/png;base64,${result.b64_json}`;
+                src = `data:image/png;base64,${result.b64_json}`;
             } else {
                 const payload = {backend: 'comfyui-image', prompt, width: numbers.width, height: numbers.height,
                     steps: numbers.steps, cfg_scale: numbers.cfg_scale, seed: numbers.seed};
@@ -49,11 +49,13 @@
                 }));
                 result = (await response.json()).image;
                 if (!result?.b64) throw new Error('ComfyUI returned no image.');
-                image.src = `data:image/png;base64,${result.b64}`;
+                src = `data:image/png;base64,${result.b64}`;
             }
+            image.src = src;
             image.hidden = false;
             figure.hidden = false;
-            if (status) status.textContent = 'Generated. The server also saves its own copy.';
+            onImage?.(src);
+            if (status) status.textContent = '';
             if ($('settings-panel')?.classList.contains('open')) $('settings-close')?.click();
             return result;
         } catch (error) {
