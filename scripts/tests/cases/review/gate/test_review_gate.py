@@ -171,6 +171,7 @@ class GateScopeTests(unittest.TestCase):
             {
                 "layout",
                 "docs",
+                "platform boundaries",
                 "single-owner tokens",
                 "private data",
                 "package markers",

@@ -31,6 +31,7 @@
 
 - `frameworks/<component>/`: third-party installations, grouped under `llm/` for language-model engines and `asr/` for speech recognition. `data/huggingface/models/<component>/`: weights.
 - `scripts/{config,launchers}/<component>/`: owned configuration/code. See [folder rules](../.agents/FOLDERS.md) for shared and role-wide placement.
+- Shared OS boundary: [platform packages](shared/platform/README.md).
 - `scripts/shared/`: helpers a launcher, a benchmark and a test all call. A helper one role owns stays with that role.
 - `scripts/tests/{cases,ui}/<component>/`: test sources/assets. New results mirror cases under `runs/tests/`. Historical output stays in place.
 - `scripts/benchmarks/<area>/`: performance runners and shared measurement support. New results go under `data/benchmarks/`. Historical test output stays in place.

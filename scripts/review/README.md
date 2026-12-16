@@ -67,13 +67,13 @@ Three areas, by what is being reviewed. Code and documentation are pushed, so th
 Data is local only, so its audits report and prune instead of blocking.
 
 - **Code**: the gate sections (lint, types and dead code at push, layout, taxonomy, hardcoded
-  paths, option sprawl, visibility, duplicates) plus the kind and minimality audits under `scripts/review/audit/`, which
+  paths, option sprawl, visibility, platform boundaries, duplicates) plus the kind and minimality audits under `scripts/review/audit/`, which
   check tests/benchmarks/probes alignment and runner repetition counts, import-checking probe entry
   scripts. `audit/visibility_audit.py` checks module functions whose public or private visibility
   disagrees with cross-module production callers. `tools/engineering_balance.py` reports over- and
   under-engineering candidates in the change set (`--all` for the tree) with a possible pro and con.
-  `tools/atomic_writes.py`, `tools/payload_boundaries.py`, `tools/test_coupling.py` and
-  `tools/wrapper_audit.py` report persistence, boundary, test-coupling and wrapper prompts against
+  `tools/atomic_writes.py`, `tools/payload_boundaries.py`, `tools/platform_audit.py`, `tools/test_coupling.py` and
+  `tools/wrapper_audit.py` report persistence, boundary, OS ownership, test-coupling and wrapper prompts against
   their reviewed baselines. The reader makes the call.
 - **Documentation**: the docs sections (roles, budgets, links, spelling, typography, unslop, technical writing) plus
   `uncited_numbers.py`, which requires measured component guide bullets to cite their run.

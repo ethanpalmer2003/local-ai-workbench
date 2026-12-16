@@ -1,0 +1,86 @@
+"""Windows 11 path, executable and host-tool bindings."""
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+__all__ = [
+    "EXE_SUFFIX",
+    "HSA_RUNTIME_NAME",
+    "MSVC_VERSION",
+    "ROCM_DIST_NAME",
+    "ROCM_PROGRAM_ROOT",
+    "VENV_BIN_NAME",
+    "VULKAN_SDK_VERSION",
+    "VSWHERE_PATH",
+    "VS_BUILDTOOLS_PATH",
+    "WINDOWS_KITS_PATH",
+    "WINDOWS_SDK_VERSION",
+    "WindowsToolPaths",
+    "rocm_program_root",
+    "rocm_root",
+    "tool_paths",
+    "vulkan_sdk_dir",
+]
+
+EXE_SUFFIX = ".exe"
+VENV_BIN_NAME = "Scripts"
+HSA_RUNTIME_NAME = "hsa-runtime64.dll"
+ROCM_DIST_NAME = "therock-dist-windows-gfx110X-all-10.2.0a20260927"
+VULKAN_SDK_VERSION = "1.4.357.0"
+ROCM_PROGRAM_ROOT = "C:/Program Files/AMD/ROCm"
+VSWHERE_PATH = "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+WINDOWS_KITS_PATH = "C:/Program Files (x86)/Windows Kits/10"
+WINDOWS_SDK_VERSION = "10.0.26100.0"
+VS_BUILDTOOLS_PATH = "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools"
+MSVC_VERSION = "14.44.35207"
+
+
+@dataclass(frozen=True)
+class WindowsToolPaths:
+    """Windows SDK and Visual Studio paths used by native builds."""
+
+    vswhere_exe: Path
+    windows_kits_root: Path
+    windows_sdk_version: str
+    vs_buildtools_root: Path
+    msvc_version: str
+    msvc_root: Path
+    rc_exe: Path
+
+
+def rocm_root(windows_data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
+    """The bundled Windows TheRock ROCm runtime root."""
+    return windows_data_dir / "ROCm" / ROCM_DIST_NAME
+
+
+def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
+    """The system AMD ROCm install root, or its configured override."""
+    values = os.environ if env is None else env
+    return Path(values.get("AMD_ROCM_ROOT") or ROCM_PROGRAM_ROOT)
+
+
+def vulkan_sdk_dir(windows_data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
+    """The bundled Windows Vulkan SDK root."""
+    return windows_data_dir / "VulkanSDK" / VULKAN_SDK_VERSION
+
+
+def tool_paths(env: Mapping[str, str] | None = None) -> WindowsToolPaths:
+    """Resolve the Windows SDK and Visual Studio paths once."""
+    values = os.environ if env is None else env
+    kits = Path(values.get("WINDOWS_KITS_ROOT") or WINDOWS_KITS_PATH)
+    buildtools = Path(values.get("VS_BUILDTOOLS_ROOT") or VS_BUILDTOOLS_PATH)
+    sdk_version = values.get("WINDOWS_SDK_VERSION") or WINDOWS_SDK_VERSION
+    msvc_version = values.get("MSVC_VERSION") or MSVC_VERSION
+    msvc = Path(values.get("MSVC_ROOT") or buildtools / "VC" / "Tools" / "MSVC" / msvc_version)
+    rc = Path(values.get("RC_PATH") or kits / "bin" / sdk_version / "x64" / "rc.exe")
+    return WindowsToolPaths(
+        vswhere_exe=Path(values.get("VSWHERE_PATH") or VSWHERE_PATH),
+        windows_kits_root=kits,
+        windows_sdk_version=sdk_version,
+        vs_buildtools_root=buildtools,
+        msvc_version=msvc_version,
+        msvc_root=msvc,
+        rc_exe=rc,
+    )

@@ -137,14 +137,9 @@ class TestBoundaries(unittest.TestCase):
         from scripts.launchers.runtime import browser
         from scripts.tests.shared import native_suites
 
-        with (
-            patch.object(browser.webbrowser, "open") as web_open,
-            patch.object(browser.os, "startfile", create=True) as start_file,
-            native_suites.native_policy(),
-        ):
+        with patch.object(browser.platform_api, "open_url") as open_url, native_suites.native_policy():
             self.assertFalse(browser.open_browser("http://localhost"))
-        web_open.assert_not_called()
-        start_file.assert_not_called()
+        open_url.assert_not_called()
 
     def test_audiocpp_probe_requests_complete_wav(self):
         from scripts.tests.cases.suites import live_frameworks

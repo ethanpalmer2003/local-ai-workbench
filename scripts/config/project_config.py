@@ -88,11 +88,12 @@ The .env file loads at import, so these can live there alongside HF_TOKEN.
 """
 
 import os
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+from scripts.shared.platform import api as platform_api
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -102,11 +103,12 @@ FRAMEWORKS_DIR = BASE_DIR / "frameworks"
 BENCHMARK_TOOLS_DIR = FRAMEWORKS_DIR / "benchmarks"
 SCRIPTS_DIR = BASE_DIR / "scripts"
 VENV_DIR = BASE_DIR / ".venv"
-IS_WINDOWS = sys.platform == "win32"
-EXE_SUFFIX = ".exe" if IS_WINDOWS else ""
-VENV_BIN_DIR = VENV_DIR / ("Scripts" if IS_WINDOWS else "bin")
+IS_WINDOWS = platform_api.IS_WINDOWS
+EXE_SUFFIX = platform_api.EXE_SUFFIX
+VENV_BIN_DIR = VENV_DIR / platform_api.VENV_BIN_NAME
 VENV_PYTHON = VENV_BIN_DIR / f"python{EXE_SUFFIX}"
-LIBHSA_NAME = "hsa-runtime64.dll" if IS_WINDOWS else "hsa-runtime64.so.1"
+LIBHSA_NAME = platform_api.HSA_RUNTIME_NAME
+WINDOWS_DATA_DIR = DATA_DIR / "windows"
 BAT_DIR = BASE_DIR / "bat"
 ENV_FILE = DATA_DIR / ".env"
 COMMIT_EDITMSG_PATH = BASE_DIR / ".git" / "COMMIT_EDITMSG"
@@ -338,17 +340,12 @@ SDCPP_FRAMEWORK_DIR = component("sdcpp").framework_dir
 SDCPP_MODELS_DIR = component("sdcpp").models_dir
 SDCPP_ROCM_DIR = SDCPP_FRAMEWORK_DIR / "rocm"
 SDCPP_VULKAN_DIR = SDCPP_FRAMEWORK_DIR / "vulkan"
-WINDOWS_DATA_DIR = DATA_DIR / "windows"
 _AMD_ROCM_ROOT = os.environ.get("AMD_ROCM_ROOT")
-ROCM_DIST_DIR = (
-    WINDOWS_DATA_DIR / "ROCm" / "therock-dist-windows-gfx110X-all-10.2.0a20260927"
-    if IS_WINDOWS
-    else Path(_AMD_ROCM_ROOT or "/opt/rocm")
-)
+ROCM_DIST_DIR = platform_api.rocm_dist_dir(WINDOWS_DATA_DIR)
 ROCM_SDK_BIN_DIR = ROCM_DIST_DIR / "bin"
-VULKAN_SDK_DIR = WINDOWS_DATA_DIR / "VulkanSDK" / "1.4.357.0"
+VULKAN_SDK_DIR = platform_api.vulkan_sdk_dir(WINDOWS_DATA_DIR)
 
-AMD_ROCM_PROGRAM_ROOT = Path(_AMD_ROCM_ROOT or ("C:/Program Files/AMD/ROCm" if IS_WINDOWS else "/opt/rocm"))
+AMD_ROCM_PROGRAM_ROOT = platform_api.rocm_program_root()
 VSWHERE_EXE = Path(
     os.environ.get("VSWHERE_PATH") or "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
 )

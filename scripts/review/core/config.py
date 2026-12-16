@@ -26,6 +26,7 @@ AI_SECTIONS = frozenset(
         "layout",
         "local state",
         "docs",
+        "platform boundaries",
         "single-owner tokens",
         "option sprawl",
         "visibility",

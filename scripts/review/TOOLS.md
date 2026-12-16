@@ -27,7 +27,7 @@ Informational audits that never join the commit or push gate. Their findings are
 - `bat/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
 - `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
 - `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
-- `scripts.review.tools`: atomic_writes, payload_boundaries, test_coupling, wrapper_audit.
+- `scripts.review.tools`: atomic_writes, payload_boundaries, platform_audit, test_coupling, wrapper_audit.
 
 Not periodic: jscpd duplicates and dead code stay gated, at commit and push respectively, because both are fast token or reference scans. Handoff bundles and server-args reports are on-demand actions.
 

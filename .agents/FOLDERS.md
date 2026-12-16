@@ -10,7 +10,7 @@
 | Download | `scripts/download/`: installers and their catalogs |
 | Editable config | `scripts/config/`. Model catalogs in `models/`, cross-component settings in `shared/`, shared guides in `notes/` |
 | Launcher | Component launchers live under `scripts/launchers/<component>/`. Shared helpers are grouped by purpose under `shared/`. Cross-backend readiness, diagnostics and GPU policy use `runtime/`. Role-wide plumbing stays at the launcher root. |
-| Cross-role helpers | `scripts/shared/` when a launcher, a benchmark and a test all call the same module. A helper one role owns stays with that role |
+| Cross-role helpers | `scripts/shared/` when a launcher, a benchmark and a test all call the same module. Helpers stay with their sole role. OS bindings live under `scripts/shared/platform/{windows,linux}/` |
 | Repository tools | `scripts/tools/` |
 | Repository review checks | `scripts/review/` |
 | Test source / UI | `scripts/tests/cases/`, `scripts/tests/ui/` |

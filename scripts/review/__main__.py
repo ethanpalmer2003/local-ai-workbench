@@ -367,6 +367,7 @@ def _early_sections(context: _GateContext) -> list[Section]:
         Section("option sprawl", "\n=== OPTION SPRAWL ===", option_sprawl.main),
         Section("visibility", "\n=== VISIBILITY ===", ai_workspace.visibility_main),
         Section("docs", "\n=== DOCUMENTATION ===", ai_workspace.docs_main),
+        Section("platform boundaries", "\n=== PLATFORM BOUNDARIES ===", ai_workspace.platform_boundaries_main),
         Section("model references", "\n=== MODEL REFERENCE DRIFT ===", ai_workspace.model_references_main),
         Section("front-end wiring", "\n=== FRONT-END WIRING ===", ai_workspace.frontend_wiring_main),
         Section("network timeouts", "\n=== NETWORK TIMEOUTS ===", lambda: _network_timeouts_run(context)),

@@ -69,7 +69,7 @@ NEVER_REUSED = frozenset({"local state"}) | PUSH_ONLY_SECTIONS | ENV_SECTIONS
 
 def touched_sections(paths: list[str]) -> set[str]:
     """The sections whose inputs changed: a rename of batch files needs layout and docs only."""
-    sections = {"layout", "docs", "single-owner tokens", "private data", "package markers"}
+    sections = {"layout", "docs", "platform boundaries", "single-owner tokens", "private data", "package markers"}
     suffixes = {Path(path).suffix.lower() for path in paths}
     if ".py" in suffixes:
         sections |= PYTHON_SECTIONS

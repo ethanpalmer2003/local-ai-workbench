@@ -29,6 +29,10 @@ def docs_main() -> int:
     return _load("scripts.review.checks.docs").main([])
 
 
+def platform_boundaries_main() -> int:
+    return _load("scripts.review.checks.platform_boundaries").main([])
+
+
 def model_references_main() -> int:
     return _load("scripts.review.checks.model_references").main()
 
