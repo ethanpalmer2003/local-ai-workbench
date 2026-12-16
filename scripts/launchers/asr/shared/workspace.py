@@ -21,7 +21,7 @@ def _saved_engine(requested: str) -> tuple[profile_cfg.AsrStartupEngine, str | N
 def saved_controls(requested: str | None = None) -> Selection:
     """The persisted selection refreshed against current engines. Shared by the module entry and workbench host.
 
-    Nothing saved means the LANGUAGE_PRACTICE defaults: Selection resolves them itself.
+    Nothing saved means the plain workbench defaults: Selection resolves them itself.
     """
     state = project_cfg.component("asr/shared").state_dir / "practice_models.json"
     saved = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}

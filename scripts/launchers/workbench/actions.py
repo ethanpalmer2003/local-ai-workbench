@@ -174,6 +174,13 @@ def practice_combination(name: str) -> dict[str, Any]:
     return speech_stages.apply_combination(_practice_runtime, name, _practice_sessions)
 
 
+def practice_default() -> dict[str, Any]:
+    """Reset model picks to the plain workbench defaults."""
+    if _practice_runtime is None:
+        raise RuntimeError("speech workspace is still starting")
+    return speech_stages.reset_default(_practice_runtime, _practice_sessions)
+
+
 def practice_lifecycle() -> dict[str, Any]:
     """Lifecycle snapshot of the hosted workspace plus the Strata coding profile model it does not own."""
     payload: dict[str, Any] = _practice_runtime.snapshot() if _practice_runtime is not None else {"loaded": False}

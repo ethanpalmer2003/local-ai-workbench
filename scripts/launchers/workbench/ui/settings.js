@@ -1,16 +1,29 @@
 import { api } from './api.js';
 import { el, modelText } from './components.js';
 
-let panel, body, backdrop, toggle, opened = false;
-let actionBusy = false;
 let stageBusy = false;
+let actionBusy = false;
 let stageSelects = [];
 let stagePrioritySelects = [];
 let stageModelSelects = [];
-let modelCatalog = null;
+let combinationSelect;
+let resetButton;
+let codingControls;
+let codingTitle;
+let codingModel;
+let codingState;
+let codingStart;
+let codingStop;
 let lastLifecycle = null;
+let modelCatalog = null;
+let uiMetadata = null;
+let serviceRows = [];
+let actionRows = [];
+let selectedCombination = '';
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
+
+const busy = () => stageBusy || actionBusy;
 
 function syncImageAvailability(lifecycle) {
   const value = (lifecycle?.stages?.image?.mode || 'on_demand') === 'unloaded' ? '0' : '1';
@@ -19,6 +32,15 @@ function syncImageAvailability(lifecycle) {
   } catch {
     // Storage unavailable: the backend still blocks unloaded image requests.
   }
+}
+
+function syncCodingButtons() {
+  if (!codingStart || !codingStop) return;
+  const coding = uiMetadata?.coding;
+  const state = actionRows.find((row) => row.id === coding?.service_id);
+  const actions = state?.actions || [];
+  codingStart.disabled = busy() || !actions.includes('start');
+  codingStop.disabled = busy() || !actions.includes('stop') || !state?.owned;
 }
 
 function syncStageModes(lifecycle) {
@@ -30,7 +52,7 @@ function syncStageModes(lifecycle) {
       continue;
     }
     select.value = info.mode || 'on_demand';
-    select.disabled = stageBusy || actionBusy || info.state === 'loading';
+    select.disabled = busy() || info.state === 'loading';
   }
   for (const select of stagePrioritySelects) {
     const info = lastLifecycle?.stages?.[select.dataset.stage];
@@ -39,12 +61,25 @@ function syncStageModes(lifecycle) {
       continue;
     }
     select.value = String(info.priority || 3);
-    select.disabled = stageBusy || actionBusy || info.state === 'loading';
+    select.disabled = busy() || info.state === 'loading';
   }
   for (const select of stageModelSelects) {
-    select.disabled = stageBusy || actionBusy || !select.options.length;
+    select.disabled = busy() || !select.options.length;
   }
+  if (combinationSelect) {
+    combinationSelect.value = selectedCombination;
+    combinationSelect.disabled = busy() || !(uiMetadata?.combinations?.length);
+  }
+  if (resetButton) resetButton.disabled = busy() || !modelCatalog;
+  syncCodingButtons();
   syncImageAvailability(lastLifecycle);
+}
+
+function option(row, selectedId) {
+  const choice = el('option', { value: row.id, text: row.label + (row.available ? '' : ' (unavailable)') });
+  if (!row.available) choice.disabled = true;
+  if (row.id === selectedId) choice.selected = true;
+  return choice;
 }
 
 function syncHeaderModels(catalog) {
@@ -53,8 +88,39 @@ function syncHeaderModels(catalog) {
   for (const select of stageModelSelects) {
     const rows = modelCatalog?.[select.dataset.stage] || [];
     select.replaceChildren(...rows.map((row) => option(row, selected[select.dataset.stage] || select.value)));
-    select.disabled = stageBusy || actionBusy || !rows.length;
+    select.disabled = busy() || !rows.length;
   }
+}
+
+function clearCombination() {
+  selectedCombination = '';
+  if (combinationSelect) combinationSelect.value = '';
+}
+
+function syncCombinations() {
+  if (!combinationSelect) return;
+  const names = uiMetadata?.combinations || [];
+  combinationSelect.replaceChildren(
+    new Option('Default', ''),
+    ...names.map((name) => new Option(name, name)),
+  );
+  combinationSelect.value = selectedCombination;
+  combinationSelect.disabled = busy() || !names.length;
+}
+
+function renderCoding() {
+  if (!codingControls) return;
+  const coding = uiMetadata?.coding;
+  if (!coding) {
+    codingControls.hidden = true;
+    return;
+  }
+  codingControls.hidden = false;
+  codingTitle.textContent = coding.title || 'Coding LLM';
+  codingModel.textContent = modelText(coding.model, coding.framework);
+  const row = serviceRows.find((item) => item.id === coding.service_id);
+  codingState.textContent = !row ? 'unknown' : row.ready ? 'ready' : row.listening ? 'listening' : 'not ready';
+  syncCodingButtons();
 }
 
 async function refreshHeaderModels() {
@@ -62,25 +128,6 @@ async function refreshHeaderModels() {
     syncHeaderModels(await api.speechModels());
   } catch {
     for (const select of stageModelSelects) select.disabled = true;
-  }
-}
-
-async function changeStageModel(select) {
-  if (stageBusy || actionBusy) return;
-  const choices = Object.fromEntries(stageModelSelects.map((item) => [item.dataset.stage, item.value]));
-  stageBusy = true;
-  syncStageModes();
-  try {
-    const catalog = await api.speechSelect(choices);
-    syncHeaderModels(catalog);
-  } catch (error) {
-    select.title = error instanceof Error ? error.message : String(error);
-    await refreshHeaderModels();
-  } finally {
-    stageBusy = false;
-    syncStageModes();
-    await refreshStageModes();
-    if (opened) void load();
   }
 }
 
@@ -93,37 +140,154 @@ async function refreshStageModes() {
   }
 }
 
+async function refreshCoding() {
+  try {
+    const [services, states] = await Promise.all([api.services(), api.actions()]);
+    serviceRows = services;
+    actionRows = states;
+    renderCoding();
+  } catch {
+    if (codingState) codingState.textContent = 'unavailable';
+  }
+}
+
 async function changeStageMode(select) {
-  if (stageBusy || actionBusy) return;
+  if (busy()) return;
   const stage = select.dataset.stage;
   const mode = select.value;
   stageBusy = true;
   syncStageModes();
   try {
     await api.speechStage(stage, mode);
+    clearCombination();
   } catch (error) {
     select.title = error instanceof Error ? error.message : String(error);
   } finally {
     stageBusy = false;
+    syncStageModes();
     await refreshStageModes();
-    if (opened) void load();
   }
 }
 
 async function changeStagePriority(select) {
-  if (stageBusy || actionBusy) return;
+  if (busy()) return;
   const stage = select.dataset.stage;
   const priority = Number(select.value);
   stageBusy = true;
   syncStageModes();
   try {
     await api.speechStagePriority(stage, priority);
+    clearCombination();
   } catch (error) {
     select.title = error instanceof Error ? error.message : String(error);
   } finally {
     stageBusy = false;
+    syncStageModes();
     await refreshStageModes();
-    if (opened) void load();
+  }
+}
+
+async function changeStageModel(select) {
+  if (busy()) return;
+  const choices = Object.fromEntries(stageModelSelects.map((item) => [item.dataset.stage, item.value]));
+  stageBusy = true;
+  syncStageModes();
+  try {
+    const catalog = await api.speechSelect(choices);
+    clearCombination();
+    syncHeaderModels(catalog);
+  } catch (error) {
+    select.title = error instanceof Error ? error.message : String(error);
+    await refreshHeaderModels();
+  } finally {
+    stageBusy = false;
+    syncStageModes();
+    await refreshStageModes();
+  }
+}
+
+async function changeCombination(select) {
+  if (busy()) return;
+  if (!select.value) {
+    await resetModels();
+    return;
+  }
+  const name = select.value;
+  stageBusy = true;
+  syncStageModes();
+  try {
+    await api.speechCombination(name);
+    selectedCombination = name;
+    await refreshHeaderModels();
+  } catch (error) {
+    select.title = error instanceof Error ? error.message : String(error);
+    clearCombination();
+    await refreshHeaderModels();
+  } finally {
+    stageBusy = false;
+    syncStageModes();
+    await refreshStageModes();
+  }
+}
+
+async function resetModels() {
+  if (busy()) return;
+  stageBusy = true;
+  syncStageModes();
+  try {
+    const catalog = await api.speechDefault();
+    clearCombination();
+    syncHeaderModels(catalog);
+  } catch (error) {
+    if (resetButton) resetButton.title = error instanceof Error ? error.message : String(error);
+    await refreshHeaderModels();
+  } finally {
+    stageBusy = false;
+    syncStageModes();
+    await refreshStageModes();
+  }
+}
+
+async function runCoding(action) {
+  if (busy() || !uiMetadata?.coding) return;
+  actionBusy = true;
+  syncStageModes();
+  try {
+    await api.action(uiMetadata.coding.service_id, action);
+  } catch (error) {
+    if (codingState) codingState.textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    actionBusy = false;
+    await refreshCoding();
+    syncStageModes();
+  }
+}
+
+async function loadHeader() {
+  try {
+    const [catalog, lifecycle, ui, services, states] = await Promise.all([
+      api.speechModels(),
+      api.speechLifecycle(),
+      api.ui(),
+      api.services(),
+      api.actions(),
+    ]);
+    modelCatalog = catalog;
+    uiMetadata = ui;
+    serviceRows = services;
+    actionRows = states;
+    syncHeaderModels(catalog);
+    syncCombinations();
+    renderCoding();
+    syncStageModes(lifecycle);
+  } catch (error) {
+    for (const select of [...stageSelects, ...stagePrioritySelects, ...stageModelSelects]) select.disabled = true;
+    if (combinationSelect) {
+      combinationSelect.disabled = true;
+      combinationSelect.title = error instanceof Error ? error.message : String(error);
+    }
+    if (resetButton) resetButton.disabled = true;
+    if (codingControls) codingControls.hidden = true;
   }
 }
 
@@ -131,6 +295,14 @@ function initStageSwitches() {
   stageSelects = [...document.querySelectorAll('.stage-mode[data-stage]')];
   stagePrioritySelects = [...document.querySelectorAll('.stage-priority[data-stage]')];
   stageModelSelects = [...document.querySelectorAll('.stage-model[data-stage]')];
+  combinationSelect = document.getElementById('combination-select');
+  resetButton = document.getElementById('reset-models');
+  codingControls = document.getElementById('coding-controls');
+  codingTitle = document.getElementById('coding-title');
+  codingModel = document.getElementById('coding-model');
+  codingState = document.getElementById('coding-state');
+  codingStart = document.getElementById('coding-start');
+  codingStop = document.getElementById('coding-stop');
   for (const select of stageSelects) select.addEventListener('change', () => void changeStageMode(select));
   for (const select of stagePrioritySelects) {
     select.addEventListener('change', () => void changeStagePriority(select));
@@ -138,28 +310,14 @@ function initStageSwitches() {
   for (const select of stageModelSelects) {
     select.addEventListener('change', () => void changeStageModel(select));
   }
-  void refreshHeaderModels();
+  combinationSelect?.addEventListener('change', () => void changeCombination(combinationSelect));
+  resetButton?.addEventListener('click', () => void resetModels());
+  codingStart?.addEventListener('click', () => void runCoding('start'));
+  codingStop?.addEventListener('click', () => void runCoding('stop'));
+  void loadHeader();
   void refreshStageModes();
   setInterval(() => void refreshStageModes(), 5000);
-}
-
-function setActionBusy(busy) {
-  actionBusy = busy;
-  for (const button of body.querySelectorAll('button')) button.disabled = busy;
-  syncStageModes();
-}
-
-async function runAction(action) {
-  if (actionBusy) return;
-  setActionBusy(true);
-  try {
-    await action();
-    await load();
-  } catch (error) {
-    showError(error);
-  } finally {
-    setActionBusy(false);
-  }
+  setInterval(() => void refreshCoding(), 15000);
 }
 
 function setOpen(panelElement, toggleElement, open) {
@@ -167,37 +325,29 @@ function setOpen(panelElement, toggleElement, open) {
   toggleElement.setAttribute('aria-expanded', String(open));
 }
 
-function close() {
-  opened = false;
-  setOpen(panel, toggle, false);
-  backdrop.hidden = true;
-}
-
-function open() {
+function closeAll() {
   for (const embed of embeds) {
     embed.opened = false;
     setOpen(embed.panel, embed.toggle, false);
   }
-  opened = true;
-  setOpen(panel, toggle, true);
-  backdrop.hidden = false;
-  void load();
+  const backdrop = document.getElementById('settings-backdrop');
+  if (backdrop) backdrop.hidden = true;
 }
 
 async function openEmbed(embed) {
-  close();
   for (const other of embeds) {
     other.opened = false;
     setOpen(other.panel, other.toggle, false);
   }
   embed.opened = true;
   setOpen(embed.panel, embed.toggle, true);
-  backdrop.hidden = false;
+  const backdrop = document.getElementById('settings-backdrop');
+  if (backdrop) backdrop.hidden = false;
   if (embed.frame) return;
   const loading = el('p', { class: 'muted', text: 'Loading...' });
   embed.body.replaceChildren(loading);
   try {
-    const ui = await api.ui();
+    const ui = uiMetadata || await api.ui();
     embed.frame = document.createElement('iframe');
     embed.frame.className = 'settings-embed-frame';
     embed.frame.title = ui.routes[embed.routeKey];
@@ -209,102 +359,8 @@ async function openEmbed(embed) {
   }
 }
 
-function closeAll() {
-  close();
-  for (const embed of embeds) {
-    embed.opened = false;
-    setOpen(embed.panel, embed.toggle, false);
-  }
-  backdrop.hidden = true;
-}
-
-function showError(error) {
-  body.replaceChildren(el('p', { class: 'muted', text: String(error.message || error) }));
-}
-
-function option(row, selectedId) {
-  const choice = el('option', { value: row.id, text: row.label + (row.available ? '' : ' (unavailable)') });
-  if (!row.available) choice.disabled = true;
-  if (row.id === selectedId) choice.selected = true;
-  return choice;
-}
-
-async function load() {
-  body.replaceChildren(el('p', { class: 'muted', text: 'Loading...' }));
-  try {
-    const [lifecycle, services, ui] = await Promise.all([api.speechLifecycle(), api.services(), api.ui()]);
-    syncStageModes(lifecycle);
-    renderSettings(services, ui);
-  } catch (error) {
-    showError(error);
-  }
-}
-
-function serviceState(services, serviceId) {
-  const row = (services || []).find((service) => service.id === serviceId);
-  if (!row) return 'unknown';
-  return row.ready ? 'ready' : row.listening ? 'listening' : 'not ready';
-}
-
-function combinationAction(name) {
-  return runAction(() => api.speechCombination(name));
-}
-
-function serviceAction(serviceId, action) {
-  return runAction(() => api.action(serviceId, action));
-}
-
-function stageSection({ title, state = '', control, buttons = [] }) {
-  return el(
-    'section',
-    { class: 'settings-stage' },
-    el('div', { class: 'stage-head' }, el('h3', { text: title }), ...(state ? [el('span', { class: 'muted', text: state })] : [])),
-    control,
-    ...(buttons.length ? [el('div', { class: 'stage-buttons' }, ...buttons)] : []),
-  );
-}
-
-function renderSettings(services, ui) {
-  const coding = stageSection({
-    title: ui.coding.title,
-    state: serviceState(services, ui.coding.service_id),
-    control: el('p', { class: 'muted', text: modelText(ui.coding.model, ui.coding.framework) }),
-    buttons: [
-      el('button', {
-        type: 'button',
-        text: 'Start',
-        onclick: () => void serviceAction(ui.coding.service_id, 'start'),
-      }),
-      el('button', {
-        type: 'button',
-        text: 'Stop',
-        onclick: () => void serviceAction(ui.coding.service_id, 'stop'),
-      }),
-    ],
-  });
-
-  const combination = stageSection({
-    title: 'Combination',
-    state: '',
-    control: el(
-      'div',
-      { class: 'stage-buttons' },
-      ...ui.combinations.map((name) =>
-        el('button', { type: 'button', text: name, onclick: () => void combinationAction(name) }),
-      ),
-    ),
-    buttons: [],
-  });
-
-  body.replaceChildren(combination, coding);
-  if (actionBusy) for (const button of body.querySelectorAll('button')) button.disabled = true;
-}
-
 export function init() {
-  panel = document.getElementById('settings-panel');
-  body = document.getElementById('settings-body');
-  backdrop = document.getElementById('settings-backdrop');
-  toggle = document.getElementById('settings-toggle');
+  const backdrop = document.getElementById('settings-backdrop');
   for (const [id, routeKey] of [['speech-settings', 'speech_settings']]) {
     const embed = {
       panel: document.getElementById(`${id}-panel`),
@@ -321,8 +377,6 @@ export function init() {
     });
     document.getElementById(`${id}-close`).addEventListener('click', closeAll);
   }
-  toggle.addEventListener('click', () => (opened ? closeAll() : open()));
-  document.getElementById('settings-close').addEventListener('click', closeAll);
-  backdrop.addEventListener('click', closeAll);
+  backdrop?.addEventListener('click', closeAll);
   initStageSwitches();
 }

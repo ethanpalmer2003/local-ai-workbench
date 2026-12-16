@@ -53,6 +53,11 @@ h3 { font-size: 15px; }
 .stage-select { display: flex; flex-direction: row; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
 .stage-select select { width: auto; min-height: 30px; padding: 3px 6px; font-size: 12px; }
 .stage-select .stage-model { width: 11.5rem; }
+.header-combination { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
+.header-combination select { width: auto; max-width: 12rem; min-height: 30px; padding: 3px 6px; font-size: 12px; }
+.coding-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
+.coding-controls button { min-height: 30px; padding: 3px 8px; font-size: 12px; }
+.topbar-actions > #reset-models { min-height: 30px; padding: 3px 8px; font-size: 12px; }
 #tabs, #testtabs {
   display: flex;
   align-items: center;

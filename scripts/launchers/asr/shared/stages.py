@@ -67,6 +67,17 @@ def combination_picks(name):
     return _parse_combination(name)[2]
 
 
+def _default_picks():
+    """Plain workbench model pick values."""
+    return dict(_PLAIN_PICKS)
+
+
+def reset_default(runtime, sessions):
+    """Reset picks to plain workbench defaults, then answer the model catalog."""
+    runtime.select(_default_picks(), lambda: sessions.reset(runtime.controls.engine))
+    return runtime.controls.catalog()
+
+
 def _available(runtime, stages):
     groups = getattr(runtime.lifecycle, "groups", None)
     if isinstance(groups, dict):

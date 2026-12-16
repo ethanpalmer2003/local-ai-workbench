@@ -15,30 +15,30 @@ class Selection:
         """llm stays bare because the chat catalog declares an id as `str | bool`, so no single.
 
           annotation fits both that caller and the plain-id callers. A missing pick falls back to
-          the LANGUAGE_PRACTICE default stack, the one practice default source.
+          the plain workbench defaults.
 
         A saved selection can name a model the catalog no longer carries (a renamed quant, say).
           Refresh it from the current catalog defaults, loudly: the correction rides in `error`
           to the page catalog and the launcher logs it, and startup persists the corrected
           values so the stale ids do not survive to the next launch.
         """
-        self.engine = engine or profile_cfg.LANGUAGE_PRACTICE.asr_engine or profile_cfg.AsrStartupEngine.COHERE
-        self.tts = tts or practice_models.tts_id()
-        self.llm = llm or chat_models.default_id()
+        self.engine = engine or profile_cfg.DEFAULT_ASR
+        self.tts = tts or profile_cfg.DEFAULT_TTS
+        self.llm = llm or profile_cfg.DEFAULT_LLM
         self.pending = None
         self.lock = threading.RLock()
         self.active = 0
         self.error: str | None = None
         corrections: list[str] = []
         if not any(row["id"] == self.llm for row in chat_models.catalog()):
+            default_llm = profile_cfg.DEFAULT_LLM
             corrections.append(
-                f"Saved llm selection '{self.llm}' is no longer in the catalog. "
-                f"Using default '{chat_models.default_id()}'."
+                f"Saved llm selection '{self.llm}' is no longer in the catalog. Using default '{default_llm}'."
             )
-            self.llm = chat_models.default_id()
+            self.llm = default_llm
         available_tts = {row["id"] for row in practice_models.tts_models() if row["available"]}
         if self.tts not in available_tts:
-            default_tts = practice_models.tts_id()
+            default_tts = profile_cfg.DEFAULT_TTS
             corrections.append(
                 f"Saved tts selection '{self.tts}' is not an installed catalog model. Using default '{default_tts}'."
             )

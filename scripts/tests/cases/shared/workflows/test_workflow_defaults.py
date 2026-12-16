@@ -37,7 +37,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.framework, "llamacpp")
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.asr_engine, profile_cfg.AsrStartupEngine.COHERE)
         self.assertEqual(speech_cfg.ASR_SERVICE.engine, profile_cfg.AsrStartupEngine.COHERE)
-        self.assertEqual(chat_models.default_id(), profile_cfg.LANGUAGE_PRACTICE.llm_model)
+        self.assertEqual(chat_models._default_id(), profile_cfg.LANGUAGE_PRACTICE.llm_model)
         with patch.object(practice_models, "active_tts_id", None):
             self.assertEqual(practice_models.tts_id(), profile_cfg.LANGUAGE_PRACTICE.tts_model)
         self.assertEqual(speech_cfg.SUPERTONIC_TTS.voice, profile_cfg.LANGUAGE_PRACTICE.tts_voice)
@@ -66,7 +66,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         with patch.object(
             profile_cfg, "LANGUAGE_PRACTICE", replace(profile_cfg.LANGUAGE_PRACTICE, llm_model="elsewhere/chat")
         ):
-            self.assertEqual(chat_models.default_id(), "elsewhere/chat")
+            self.assertEqual(chat_models._default_id(), "elsewhere/chat")
         with (
             patch.object(
                 profile_cfg, "LANGUAGE_PRACTICE", replace(profile_cfg.LANGUAGE_PRACTICE, tts_model="elsewhere/tts")

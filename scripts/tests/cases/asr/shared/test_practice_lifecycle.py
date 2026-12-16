@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from scripts.config import launcher_profiles as profile_cfg
 from scripts.tests.shared.process_fixtures import running_process
 
 
@@ -98,6 +99,26 @@ class PracticeLifecycleTests(unittest.TestCase):
             self.assertIn("tts", tts.residents)
             self.assertEqual(manager.states["llm"], "failed")
             manager.close()
+
+    def test_reset_default_selects_plain_workbench_picks(self):
+        from scripts.launchers.asr.shared import stages as speech_stages
+
+        selected, reset_calls = [], []
+
+        def select(picks, before):
+            before()
+            selected.append(picks)
+
+        runtime = SimpleNamespace(
+            select=select, controls=SimpleNamespace(engine="engine", catalog=lambda: {"selected": "default"})
+        )
+        sessions = SimpleNamespace(reset=lambda engine: reset_calls.append(engine))
+        self.assertEqual(speech_stages.reset_default(runtime, sessions), {"selected": "default"})
+        self.assertEqual(
+            selected,
+            [{"asr": profile_cfg.DEFAULT_ASR.value, "tts": profile_cfg.DEFAULT_TTS, "llm": profile_cfg.DEFAULT_LLM}],
+        )
+        self.assertEqual(reset_calls, ["engine"])
 
     def test_stage_priority_is_validated_and_stored(self):
         from scripts.launchers.asr.shared import stages as speech_stages

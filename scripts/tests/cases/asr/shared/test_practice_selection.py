@@ -14,7 +14,9 @@ class PracticeSelectionTests(unittest.TestCase):
         from scripts.launchers.asr.shared.practice_selection import Selection
         from scripts.launchers.llamacpp import chat_models
 
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+        controls = Selection(
+            profile_cfg.AsrStartupEngine.GEMMA_AUDIO, profile_cfg.DEFAULT_TTS, profile_cfg.DEFAULT_MULTILINGUAL_LLM
+        )
         runtime = PracticeRuntime.__new__(PracticeRuntime)
         runtime.controls = controls
         self.assertTrue(runtime.shares_gemma())
@@ -32,21 +34,27 @@ class PracticeSelectionTests(unittest.TestCase):
                     controls.select({"asr": "asr", "tts": "tts", "llm": key})
             self.assertEqual(controls.select({"asr": "asr", "tts": "tts", "llm": "allowed"})["llm"], "allowed")
 
+    def test_workbench_selection_defaults_are_the_plain_defaults(self):
+        from scripts.launchers.asr.shared.practice_selection import Selection
+
+        controls = Selection()
+        self.assertEqual(controls.engine, profile_cfg.DEFAULT_ASR)
+        self.assertEqual(controls.tts, profile_cfg.DEFAULT_TTS)
+        self.assertEqual(controls.llm, profile_cfg.DEFAULT_LLM)
+
     def test_a_saved_llm_the_catalog_no_longer_carries_falls_back_to_the_default(self):
         from scripts.launchers.asr.shared.practice_selection import Selection
-        from scripts.launchers.llamacpp import chat_models
 
         controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts", "llamacpp/gemma-4-E4B-it-Q4_0")
-        self.assertEqual(controls.llm, chat_models.default_id())
+        self.assertEqual(controls.llm, profile_cfg.DEFAULT_LLM)
         self.assertIn("llamacpp/gemma-4-E4B-it-Q4_0", controls.error or "")
-        self.assertIn(chat_models.default_id(), controls.error or "")
+        self.assertIn(profile_cfg.DEFAULT_LLM, controls.error or "")
 
     def test_a_saved_tts_the_catalog_no_longer_carries_falls_back_to_the_default(self):
-        from scripts.launchers.asr.shared import practice_models
         from scripts.launchers.asr.shared.practice_selection import Selection
 
         controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "audiocpp/removed-tts")
-        self.assertEqual(controls.tts, practice_models.tts_id())
+        self.assertEqual(controls.tts, profile_cfg.DEFAULT_TTS)
         self.assertIn("audiocpp/removed-tts", controls.error or "")
 
     def test_model_switch_validates_allowlist_and_refuses_active_requests(self):

@@ -6,7 +6,7 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config.models import api as models
 
 
-def default_id() -> str:
+def _default_id() -> str:
     return profile_cfg.LANGUAGE_PRACTICE.llm_model
 
 
@@ -24,7 +24,7 @@ def catalog():
 
 
 def path(model_id: str | None = None) -> Path:
-    key = model_id or default_id()
+    key = model_id or _default_id()
     if not any(row["id"] == key for row in catalog()):
         raise ValueError("Unknown chat model; choose a registered llama.cpp GGUF")
     return models.path(key)

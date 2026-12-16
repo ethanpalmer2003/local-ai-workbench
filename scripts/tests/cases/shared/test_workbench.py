@@ -59,6 +59,9 @@ class WorkbenchApiTests(unittest.TestCase):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         for stage in ("asr", "tts", "llm"):
             self.assertIn(f'class="stage-model" data-stage="{stage}"', html)
+        for name in ("combination-select", "reset-models", "coding-controls", "coding-start", "coding-stop"):
+            self.assertIn(f'id="{name}"', html)
+        self.assertNotIn('id="settings-panel"', html)
         for label in ("Loaded", "On demand", "Per request", "Evictable", "Unloaded"):
             self.assertIn(f">{label}</option>", html)
         for old in ("on_demand_load", "On demand load", "On demand load and then unload"):
@@ -671,6 +674,7 @@ class WorkbenchServerTests(unittest.TestCase):
                 patch.object(server.actions, "practice_stage", return_value={"loaded": True}) as stage,
                 patch.object(server.actions, "practice_stage_priority", return_value={"loaded": True}) as priority,
                 patch.object(server.actions, "practice_combination", return_value={"loaded": True}) as combination,
+                patch.object(server.actions, "practice_default", return_value={"loaded": True}) as default,
             ):
                 refused_models = requests.get(base + "/api/speech-models", timeout=2)
                 refused_stage = requests.post(
@@ -679,6 +683,7 @@ class WorkbenchServerTests(unittest.TestCase):
                 refused_combination = requests.post(
                     base + "/api/speech-combination", json={"combination": "llm_tts"}, timeout=2
                 )
+                refused_default = requests.post(base + "/api/speech-default", json={}, timeout=2)
                 allowed_stage = requests.post(
                     base + "/api/speech-stage",
                     json={"stage": "tts", "mode": "loaded"},
@@ -697,6 +702,9 @@ class WorkbenchServerTests(unittest.TestCase):
                     headers={"Cookie": "wb_token=test-token"},
                     timeout=2,
                 )
+                allowed_default = requests.post(
+                    base + "/api/speech-default", json={}, headers={"Cookie": "wb_token=test-token"}, timeout=2
+                )
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -704,12 +712,15 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_models.status_code, 401)
         self.assertEqual(refused_stage.status_code, 401)
         self.assertEqual(refused_combination.status_code, 401)
+        self.assertEqual(refused_default.status_code, 401)
         stage.assert_called_once_with("loaded", "tts")
         priority.assert_called_once_with(4, "tts")
         combination.assert_called_once_with("llm_tts")
+        default.assert_called_once_with()
         self.assertEqual(allowed_stage.status_code, 200)
         self.assertEqual(allowed_priority.status_code, 200)
         self.assertEqual(allowed_combination.status_code, 200)
+        self.assertEqual(allowed_default.status_code, 200)
 
     def test_loopback_gates_the_workbench_and_keeps_only_practice_public(self):
         httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)

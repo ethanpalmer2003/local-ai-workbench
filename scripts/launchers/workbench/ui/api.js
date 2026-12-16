@@ -121,6 +121,7 @@ export const api = {
   speechStage: (stage, mode) => postJson('/api/speech-stage', { stage, mode }),
   speechStagePriority: (stage, priority) => postJson('/api/speech-stage', { stage, priority }),
   speechCombination: (combination) => postJson('/api/speech-combination', { combination }),
+  speechDefault: () => postJson('/api/speech-default', {}),
   clearToken: async () => {
     try {
       localStorage.removeItem('workbench-token');
