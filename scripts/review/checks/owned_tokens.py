@@ -48,6 +48,16 @@ RULES: tuple[Rule, ...] = (
         "the tracked workflow placeholder input name lives in workflow_overrides.PLACEHOLDER_IMAGE, the overlay "
         "check imports it, and the saved workflow JSON is checked against it",
     ),
+    Rule(
+        "speech-workspace.preferences.v1",
+        frozenset({"scripts/launchers/shared/browser/speech_tools.js", "scripts/review/checks/owned_tokens.py"}),
+        "the shared browser storage key for speech workspace preferences is owned by speech_tools.preferencesKey",
+    ),
+    Rule(
+        "speech-workspace.catalog.v1",
+        frozenset({"scripts/launchers/asr/shared/practice.js", "scripts/review/checks/owned_tokens.py"}),
+        "the practice page owns its cached model catalog key in one shared script",
+    ),
 )
 
 
@@ -87,7 +97,7 @@ def _findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) 
     """
     found: list[tuple[str, str, int]] = []
     for path in maintained_files() if paths is None else paths:
-        if path.suffix.lower() not in {".py", ".bat"}:
+        if path.suffix.lower() not in {".py", ".bat", ".js"}:
             continue
         relative = _relative(path)
         if relative.startswith("scripts/tests/cases/"):
@@ -103,7 +113,7 @@ def _findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="print the single-owner table and stop")
-    parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python and batch file)")
+    parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python, batch and JS file)")
     args = parser.parse_args(argv)
     if args.list:
         print(

@@ -30,7 +30,11 @@ class OwnedTokenTests(unittest.TestCase):
         found = self._findings({"owner.bat": "call run.bat\n", "stop.bat": "call run.bat --yes\n"}, {"owner.bat"})
         self.assertEqual([(token, path.rsplit("/", 1)[-1]) for token, path, _ in found], [("--yes", "stop.bat")])
 
-    def test_non_python_and_non_batch_files_are_ignored(self):
+    def test_a_javascript_file_is_scanned_textually(self):
+        found = self._findings({"owner.js": "const a = 'run';\n", "copy.js": "// --yes\n"}, {"owner.js"})
+        self.assertEqual([(token, path.rsplit("/", 1)[-1]) for token, path, _ in found], [("--yes", "copy.js")])
+
+    def test_non_python_non_batch_non_js_files_are_ignored(self):
         found = self._findings({"notes.md": "pass --yes\n"}, set())
         self.assertEqual(found, [])
 

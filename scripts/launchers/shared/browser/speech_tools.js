@@ -38,5 +38,8 @@
             return button.onchange?.();
         };
     }
-    globalThis.SpeechTools = {checked, wav, measure, toggle};
+    globalThis.SpeechTools = {
+        checked, wav, measure, toggle,
+        preferencesKey: 'speech-workspace.preferences.v1'
+    };
 })();

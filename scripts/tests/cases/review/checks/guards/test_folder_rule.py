@@ -20,6 +20,31 @@ def folder(directory: str, files: int, subdirectories: int, *, inits: int = 0) -
     }
 
 
+class SourceInventoryTests(unittest.TestCase):
+    def test_inventory_counts_ui_source_suffixes(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder) / "workspace"
+            scripts = root / "scripts" / "ui"
+            scripts.mkdir(parents=True)
+            (scripts / "app.js").write_text("const a = 1;\n", encoding="utf-8")
+            (scripts / "app.cjs").write_text("module.exports = 1;\n", encoding="utf-8")
+            (scripts / "page.html").write_text("<p>x</p>\n", encoding="utf-8")
+            (scripts / "style.css").write_text("p { color: red; }\n", encoding="utf-8")
+            (scripts / "module.py").write_text("VALUE = 1\n", encoding="utf-8")
+            rows = inventory_code.repository_inventory(root).source_files
+        self.assertEqual({row["type"] for row in rows}, {"js", "cjs", "html", "css", "py"})
+
+    def test_file_length_rule_covers_ui_and_accepts_a_baseline(self):
+        rows = [
+            {"path": "scripts/ui/app.js", "type": "js", "lines": inventory_code.MAX_FILE_LINES + 10},
+            {"path": "scripts/ui/page.html", "type": "html", "lines": inventory_code.WARN_FILE_LINES + 10},
+        ]
+        ends = inventory_code.file_lengths(rows, {"scripts/ui/app.js": inventory_code.MAX_FILE_LINES + 10})
+        self.assertEqual(ends.over, [rows[0]])
+        self.assertEqual(ends.blocked, [])
+        self.assertEqual(ends.long, [rows[1]])
+
+
 class FolderRuleTests(unittest.TestCase):
     def test_a_folder_holding_one_file_and_nothing_else_fails(self):
         ends = inventory_code.folder_validation([folder("scripts/tests/retired", 1, 0)])

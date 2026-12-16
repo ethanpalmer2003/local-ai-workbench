@@ -81,6 +81,7 @@ DEBT_PREAMBLE = (
     "| ---: | --- |",
 )
 EXCLUDED = {".git", "state", "__pycache__", ".pytest_cache", ".ruff_cache"}
+SOURCE_SUFFIXES = frozenset({".py", ".md", ".js", ".cjs", ".mjs", ".ts", ".html", ".css"})
 
 
 def _excluded(name: str) -> bool:
@@ -260,7 +261,7 @@ def repository_inventory(root: Path) -> FolderInventory:
         )
         for name in visible_names:
             path = parent / name
-            if path.suffix.lower() not in {".py", ".md"}:
+            if path.suffix.lower() not in SOURCE_SUFFIXES:
                 continue
             try:
                 line_count = len(path.read_text(encoding="utf-8-sig", errors="replace").splitlines())
@@ -614,7 +615,7 @@ def report(
     lines = [
         "# Repository code review",
         "",
-        f"{len(folders)} folders; {len(source_files)} Python/Markdown files; {files} maintained Python files audited; "
+        f"{len(folders)} folders; {len(source_files)} source files; {files} maintained Python files audited; "
         f"{len(results)} functions.",
         "",
         "Function size is context, not a gate: ruff's McCabe rule fails a function above 10. Code lines exclude",
@@ -650,7 +651,7 @@ def report(
     lines.extend(_dependency_section(dependencies or {}))
     (artifacts / "review.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     (artifacts / "review.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"[INFO] {len(folders)} folders, {len(source_files)} Python/Markdown files; {len(results)} functions")
+    print(f"[INFO] {len(folders)} folders, {len(source_files)} source files; {len(results)} functions")
     if suppressions:
         print(f"[FAIL] {len(suppressions)} inline suppression(s); move them into pyproject.toml")
         emit_findings(suppressions[:10])

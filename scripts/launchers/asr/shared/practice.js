@@ -9,7 +9,7 @@ const noStages = !practiceView && testMode === 'off';
 const {checked, wav} = SpeechTools;
 const speechClient = new SpeechClient();
 for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'auto-send', 'assistant-practice-toggle']) SpeechTools.toggle($(id));
-const preferencesKey = 'speech-workspace.preferences.v1';
+const preferencesKey = SpeechTools.preferencesKey;
 const hostedView = document.documentElement?.dataset?.hosted === 'true';
 const standalonePractice = practiceView && !hostedView;
 const modelScope = standalonePractice ? 'practice' : 'workbench';

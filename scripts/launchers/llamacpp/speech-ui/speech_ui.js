@@ -23,7 +23,7 @@
     const profile = () => profiles[selectedLanguage];
     function speechStartMode() {
         try {
-            return JSON.parse(localStorage.getItem('speech-workspace.preferences.v1') || '{}').speechStart === 'full_reply'
+            return JSON.parse(localStorage.getItem(SpeechTools.preferencesKey) || '{}').speechStart === 'full_reply'
                 ? 'full_reply' : 'sentence';
         } catch (_) { return 'sentence'; }
     }
@@ -129,7 +129,7 @@
             const common = serverStatus.languages.common.filter(row => row.available !== false);
             profiles = Object.fromEntries(common.map(row => [row.locale, row]));
             let saved;
-            try { saved = JSON.parse(localStorage.getItem('speech-workspace.preferences.v1') || '{}').language; } catch (_) {}
+            try { saved = JSON.parse(localStorage.getItem(SpeechTools.preferencesKey) || '{}').language; } catch (_) {}
             selectedLanguage = profiles[saved] ? saved : common.find(row => row.code === 'fr')?.locale || common[0]?.locale || '';
             ready = !!selectedLanguage;
             status(ready ? '' : 'ASR and TTS have no common language. Change models in /test/.');

@@ -14,7 +14,7 @@ Companion to the [test suite index](README.md). It holds the execution rules, ev
 - Shared GPU monitor saves baseline/process/stage samples when available. Sampled peaks are lower bounds, missing counters are null/unavailable.
 - Benchmark default reasoning: low. Normal launch/live smoke: medium. Older xhigh/mixed runs do not establish a medium ranking.
 - Model-performance tasks use English/code. Unicode fixtures remain valid correctness tests. Language-practice ASR has its own explicitly requested multilingual scope.
-- Repository review reports folder item counts and Python/Markdown line counts. Its Python function audit excludes tests and uses limits of depth 4 and 100 code lines/function. A size finding is distinct from a type failure.
+- Repository review reports folder item counts and source line counts for Python, Markdown, browser scripts, styles and markup. Its Python function audit excludes tests and uses limits of depth 4 and 100 code lines/function. A size finding is distinct from a type failure.
 
 ## Reports and context categories
 
