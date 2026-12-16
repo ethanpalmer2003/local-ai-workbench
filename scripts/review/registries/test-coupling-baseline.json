@@ -34,7 +34,7 @@
     "scripts/tests/cases/media_inputs/comfyui/test_verify_node.py": 4,
     "scripts/tests/cases/media_inputs/sdcpp/test_sdcpp_backend_compare.py": 2,
     "scripts/tests/cases/probes/asr/practice_smoke.py": 11,
-    "scripts/tests/cases/review/audit/test_test_coupling.py": 2,
+    "scripts/tests/cases/review/audit/test_coupling_report.py": 2,
     "scripts/tests/cases/review/audit/test_visibility_audit.py": 3,
     "scripts/tests/cases/review/checks/guards/test_large_files.py": 2,
     "scripts/tests/cases/review/checks/guards/test_layout.py": 19,
