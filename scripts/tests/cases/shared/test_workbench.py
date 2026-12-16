@@ -59,9 +59,10 @@ class WorkbenchApiTests(unittest.TestCase):
         html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
         for stage in ("asr", "tts", "llm"):
             self.assertIn(f'class="stage-model" data-stage="{stage}"', html)
-        for name in ("combination-select", "reset-models", "coding-controls", "coding-start", "coding-stop"):
+        for name in ("combination-select", "reset-models"):
             self.assertIn(f'id="{name}"', html)
-        self.assertNotIn('id="settings-panel"', html)
+        for name in ("settings-panel", "coding-controls", "coding-start", "coding-stop"):
+            self.assertNotIn(f'id="{name}"', html)
         for label in ("Loaded", "On demand", "Per request", "Evictable", "Unloaded"):
             self.assertIn(f">{label}</option>", html)
         for old in ("on_demand_load", "On demand load", "On demand load and then unload"):

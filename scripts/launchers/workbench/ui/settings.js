@@ -1,29 +1,20 @@
 import { api } from './api.js';
-import { el, modelText } from './components.js';
+import { el } from './components.js';
 
 let stageBusy = false;
-let actionBusy = false;
 let stageSelects = [];
 let stagePrioritySelects = [];
 let stageModelSelects = [];
 let combinationSelect;
 let resetButton;
-let codingControls;
-let codingTitle;
-let codingModel;
-let codingState;
-let codingStart;
-let codingStop;
 let lastLifecycle = null;
 let modelCatalog = null;
 let uiMetadata = null;
-let serviceRows = [];
-let actionRows = [];
 let selectedCombination = '';
 const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
 
-const busy = () => stageBusy || actionBusy;
+const busy = () => stageBusy;
 
 function syncImageAvailability(lifecycle) {
   const value = (lifecycle?.stages?.image?.mode || 'on_demand') === 'unloaded' ? '0' : '1';
@@ -32,15 +23,6 @@ function syncImageAvailability(lifecycle) {
   } catch {
     // Storage unavailable: the backend still blocks unloaded image requests.
   }
-}
-
-function syncCodingButtons() {
-  if (!codingStart || !codingStop) return;
-  const coding = uiMetadata?.coding;
-  const state = actionRows.find((row) => row.id === coding?.service_id);
-  const actions = state?.actions || [];
-  codingStart.disabled = busy() || !actions.includes('start');
-  codingStop.disabled = busy() || !actions.includes('stop') || !state?.owned;
 }
 
 function syncStageModes(lifecycle) {
@@ -71,7 +53,6 @@ function syncStageModes(lifecycle) {
     combinationSelect.disabled = busy() || !(uiMetadata?.combinations?.length);
   }
   if (resetButton) resetButton.disabled = busy() || !modelCatalog;
-  syncCodingButtons();
   syncImageAvailability(lastLifecycle);
 }
 
@@ -108,21 +89,6 @@ function syncCombinations() {
   combinationSelect.disabled = busy() || !names.length;
 }
 
-function renderCoding() {
-  if (!codingControls) return;
-  const coding = uiMetadata?.coding;
-  if (!coding) {
-    codingControls.hidden = true;
-    return;
-  }
-  codingControls.hidden = false;
-  codingTitle.textContent = coding.title || 'Coding LLM';
-  codingModel.textContent = modelText(coding.model, coding.framework);
-  const row = serviceRows.find((item) => item.id === coding.service_id);
-  codingState.textContent = !row ? 'unknown' : row.ready ? 'ready' : row.listening ? 'listening' : 'not ready';
-  syncCodingButtons();
-}
-
 async function refreshHeaderModels() {
   try {
     syncHeaderModels(await api.speechModels());
@@ -137,17 +103,6 @@ async function refreshStageModes() {
     syncStageModes(await api.speechLifecycle());
   } catch {
     // Leave the last known stage modes when lifecycle status is unavailable.
-  }
-}
-
-async function refreshCoding() {
-  try {
-    const [services, states] = await Promise.all([api.services(), api.actions()]);
-    serviceRows = services;
-    actionRows = states;
-    renderCoding();
-  } catch {
-    if (codingState) codingState.textContent = 'unavailable';
   }
 }
 
@@ -248,37 +203,13 @@ async function resetModels() {
   }
 }
 
-async function runCoding(action) {
-  if (busy() || !uiMetadata?.coding) return;
-  actionBusy = true;
-  syncStageModes();
-  try {
-    await api.action(uiMetadata.coding.service_id, action);
-  } catch (error) {
-    if (codingState) codingState.textContent = error instanceof Error ? error.message : String(error);
-  } finally {
-    actionBusy = false;
-    await refreshCoding();
-    syncStageModes();
-  }
-}
-
 async function loadHeader() {
   try {
-    const [catalog, lifecycle, ui, services, states] = await Promise.all([
-      api.speechModels(),
-      api.speechLifecycle(),
-      api.ui(),
-      api.services(),
-      api.actions(),
-    ]);
+    const [catalog, lifecycle, ui] = await Promise.all([api.speechModels(), api.speechLifecycle(), api.ui()]);
     modelCatalog = catalog;
     uiMetadata = ui;
-    serviceRows = services;
-    actionRows = states;
     syncHeaderModels(catalog);
     syncCombinations();
-    renderCoding();
     syncStageModes(lifecycle);
   } catch (error) {
     for (const select of [...stageSelects, ...stagePrioritySelects, ...stageModelSelects]) select.disabled = true;
@@ -287,7 +218,6 @@ async function loadHeader() {
       combinationSelect.title = error instanceof Error ? error.message : String(error);
     }
     if (resetButton) resetButton.disabled = true;
-    if (codingControls) codingControls.hidden = true;
   }
 }
 
@@ -297,12 +227,6 @@ function initStageSwitches() {
   stageModelSelects = [...document.querySelectorAll('.stage-model[data-stage]')];
   combinationSelect = document.getElementById('combination-select');
   resetButton = document.getElementById('reset-models');
-  codingControls = document.getElementById('coding-controls');
-  codingTitle = document.getElementById('coding-title');
-  codingModel = document.getElementById('coding-model');
-  codingState = document.getElementById('coding-state');
-  codingStart = document.getElementById('coding-start');
-  codingStop = document.getElementById('coding-stop');
   for (const select of stageSelects) select.addEventListener('change', () => void changeStageMode(select));
   for (const select of stagePrioritySelects) {
     select.addEventListener('change', () => void changeStagePriority(select));
@@ -312,12 +236,9 @@ function initStageSwitches() {
   }
   combinationSelect?.addEventListener('change', () => void changeCombination(combinationSelect));
   resetButton?.addEventListener('click', () => void resetModels());
-  codingStart?.addEventListener('click', () => void runCoding('start'));
-  codingStop?.addEventListener('click', () => void runCoding('stop'));
   void loadHeader();
   void refreshStageModes();
   setInterval(() => void refreshStageModes(), 5000);
-  setInterval(() => void refreshCoding(), 15000);
 }
 
 function setOpen(panelElement, toggleElement, open) {
