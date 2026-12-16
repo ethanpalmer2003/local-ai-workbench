@@ -6,7 +6,7 @@ from typing import Any
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.asr.shared import practice_asr, practice_models
+from scripts.launchers.asr.shared import practice_asr, practice_models, stages
 from scripts.launchers.llamacpp import chat_models
 
 
@@ -47,12 +47,13 @@ class Selection:
             self.error = "; ".join(corrections)
 
     def catalog(self) -> dict[str, Any]:
-        """the test view starts on the AudioCpp proxy model. Practice starts on the chosen model."""
+        """Catalog with active picks, plain workbench defaults and independent practice defaults."""
         return {
             "asr": practice_asr.asr_models(),
             "tts": practice_models.tts_models(),
             "llm": chat_models.catalog(),
             "selected": {"asr": self.engine.value, "tts": self.tts, "llm": self.llm},
+            "defaults": {"workbench": stages.plain_picks(), "practice": stages.multilingual_picks()},
             "test_tts": speech_cfg.AUDIOCPP_SERVICE.model,
             "error": self.error,
         }

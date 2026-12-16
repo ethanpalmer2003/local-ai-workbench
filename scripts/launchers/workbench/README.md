@@ -70,7 +70,8 @@ measured adapter delta after a successful load. A load first frees evictable idl
 the lowest-priority idle evictable resident and retries if it still fails. The header also holds the combination select,
 Load combination and Reset to default. Selecting a combination changes model picks only and starts nothing. Combination
 names list Load on first stages unmarked and Evictable stages after the `evictable` label. A `preload` label marks stages
-that Load combination preloads, and none currently use it. The Not in use tab keeps the Video view and the Coding LLM
+that Load combination preloads, and none currently use it. Navigating workbench tabs leaves the combination on Default.
+The Not in use tab keeps the Video view and the Coding LLM
 Start/Stop controls, parked out of the active workspace flow. Model settings embeds the speech settings controls alone (stage runtime and model, voice,
 delivery, image generation, video generation, advanced TTS) without the test page diagnostics. Image and
 video generation stay separate sections there, as they are in the Images route, Not in use tab and the backend. A

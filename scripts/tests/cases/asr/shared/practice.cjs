@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const practiceOnly = process.argv.includes('--practice');
 const cached = process.argv.includes('--cached');
-const stored = new Map(cached ? [['speech-workspace.preferences.v1', JSON.stringify({language:'ja', level:'B2', corrections:false, autoSend:false, models:{llm:'llamacpp/alternate'}})]] : []);
+const stored = new Map(cached ? [['speech-workspace.preferences.v1', JSON.stringify({language:'ja', level:'B2', corrections:false, autoSend:false, models:{practice:{llm:'llamacpp/alternate'}, workbench:{llm:'llamacpp/alternate'}}})]] : []);
 const asrOnly = !practiceOnly && process.argv.includes('--asr');
 const offStages = !practiceOnly && process.argv.includes('--off');
 const root = path.resolve(__dirname, '../../../../launchers/asr/shared');
@@ -78,7 +78,7 @@ Object.assign(elements.audio, {
     play: async () => setImmediate(() => listeners.ended?.()), pause: () => listeners.pause?.()
 });
 let node, stopped = false, finalSent = false;
-let selectedModels = {asr: 'audiocpp-nemotron', tts: 'kokoro', llm: 'llamacpp/gemma'};
+let selectedModels = {asr: 'audiocpp-nemotron', tts: 'compact', llm: 'llamacpp/gemma'};
 const lifecycleModes = {image: 'load_on_first', video: 'unloaded'};
 for (const id of ['tts-choice', 'conversation-actions', 'conversation-history', 'test-link', 'chat-link']) elements[id] = {};
 for (const id of ['enable-asr', 'enable-llm', 'measurements', 'measurement-rows', 'clear-metrics', 'workspace-title', 'conversation-title', 'llm-runtime']) elements[id] = {children: [], append(...rows) {this.children.push(...rows);}, prepend(...rows) {this.children.unshift(...rows);}, replaceChildren(...rows) {this.children = rows;}};
@@ -122,7 +122,10 @@ const context = vm.createContext({
             tts: [{id: 'kokoro', label: 'Kokoro', available: true},
                 {id: 'compact', label: 'Compact', available: true, voice_mode: 'clone',
                     voices: [{id: 'alpha', available: true}, {id: 'beta', available: true}]}],
-            selected: selectedModels, test_tts: 'compact'};
+            selected: selectedModels,
+            defaults: {workbench: {asr: 'audiocpp-nemotron', tts: 'compact', llm: 'llamacpp/gemma'},
+                practice: {asr: 'audiocpp-nemotron', tts: 'kokoro', llm: 'llamacpp/gemma'}},
+            test_tts: 'compact'};
         }
         else if (url === '/workspace/lifecycle') value = {log: 'fixture.jsonl', stages: {
             asr: {state: 'unloaded', mode: 'load_on_first'}, llm: {state: 'unloaded', mode: 'load_on_first'},
@@ -196,6 +199,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     await tick(); await tick();
     const savedCatalog = stored.get('speech-workspace.catalog.v1');
     assert.ok(savedCatalog, 'Verified option lists must be cached');
+    assert.equal(elements['tts-model'].value, practiceOnly ? 'kokoro' : 'compact',
+        'practice starts on multilingual defaults and workbench views on plain defaults');
     elements['llm-model'].value = '';
     vm.runInContext('restoreModelChoices()', context);
     assert.ok(elements['llm-model'].value, 'Cached choices render synchronously');
@@ -220,7 +225,12 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     const correction = elements['correction-mode'];
     assert.equal(correction.value, 'brief');
     correction.value = 'none'; correction.onchange();
-    assert.equal(JSON.parse(stored.get('speech-workspace.preferences.v1')).corrections, 'none');
+    const storedPreferences = JSON.parse(stored.get('speech-workspace.preferences.v1'));
+    assert.equal(storedPreferences.corrections, 'none');
+    const scope = practiceOnly ? 'practice' : 'workbench';
+    const otherScope = practiceOnly ? 'workbench' : 'practice';
+    assert.equal(storedPreferences.models[scope].tts, practiceOnly ? 'kokoro' : 'compact');
+    assert.equal(storedPreferences.models[otherScope], undefined, 'Model choices stay scoped per view');
     assert.match(elements['practice-prompt'].value, /Do not correct my language/);
     correction.value = 'full'; correction.onchange();
     assert.match(elements['practice-prompt'].value, /Correct my language fully/);

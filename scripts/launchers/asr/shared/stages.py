@@ -71,14 +71,19 @@ def combination_picks(name):
     return _parse_combination(name)[1]
 
 
-def _default_picks():
-    """Plain workbench model pick values."""
+def plain_picks():
+    """Plain workbench model picks."""
     return dict(_PLAIN_PICKS)
+
+
+def multilingual_picks():
+    """Language practice model picks."""
+    return dict(_MULTILINGUAL_PICKS)
 
 
 def reset_default(runtime, sessions):
     """Reset picks to plain workbench defaults, then answer the model catalog."""
-    runtime.select(_default_picks(), lambda: sessions.reset(runtime.controls.engine))
+    runtime.select(plain_picks(), lambda: sessions.reset(runtime.controls.engine))
     return runtime.controls.catalog()
 
 

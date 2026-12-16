@@ -30,10 +30,13 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   none is available. Changes stop capture and unload the previous owned setup. Conversation
   history stays.
 - Workbench defaults are plain picks: `DEFAULT_ASR`, `DEFAULT_TTS` and `DEFAULT_LLM`.
-  A `language_` combination switches picks to multilingual defaults without loading
-  stages. Combination names list Load on first stages unmarked and Evictable stages after
-  the `evictable` label. A `preload` label marks stages that Load combination preloads,
-  and none currently use it. Load combination applies the combination's stage modes and
+  The standalone `/practice` page defaults to the multilingual picks
+  (`DEFAULT_ASR`, `DEFAULT_MULTILINGUAL_TTS`, `DEFAULT_MULTILINGUAL_LLM`) independently.
+  Workbench pages follow the active header selection and leave the combination on `Default`
+  unless the user picks one. A `language_` combination switches picks to multilingual defaults
+  without loading stages. Combination names list Load on first stages unmarked and Evictable
+  stages after the `evictable` label. A `preload` label marks stages that Load combination
+  preloads, and none currently use it. Load combination applies the combination's stage modes and
   preloads its labeled stages. Reset to default restores the plain picks.
 - ASR/TTS/LLM selections persist in `runs/state/asr/shared/practice_models.json`.
   Unloaded stages retain their selection. Explicit CLI ASR selection wins.
@@ -48,5 +51,5 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
 
 ## Saved state
 
-- Both routes restore `speech-workspace.preferences.v1` (models, language, level, corrections, auto-send) and the `speech-workspace.catalog.v1` cache. Cached controls stay disabled until re-verified, and restoring never loads a model. Pending choices apply on Send, Listen or Load all enabled. Unavailable choices fall back to the server.
+- Both routes restore `speech-workspace.preferences.v1` (language, level, corrections, auto-send) and per-view model choices (`practice` for standalone `/practice`, `workbench` for workbench pages). Cached controls stay disabled until re-verified, and restoring never loads a model. Pending choices apply on Send, Listen or Load all enabled. Unavailable choices fall back to the server.
 - `/test/` Settings (overrides, transport, mode, buffer, rate, voice) never persist: each load refetches `/proxy/config` and resets them. Comparison selections are unsaved. Kobold Lite keeps its own `kobold-audio-streaming`.

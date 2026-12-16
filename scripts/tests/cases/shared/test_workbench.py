@@ -80,6 +80,11 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertIn("Start", view)
         self.assertIn("Stop", view)
 
+    def test_full_stack_test_tab_id_matches_its_label(self):
+        app = (server.UI_DIR / "app.js").read_text(encoding="utf-8")
+        self.assertIn("{ id: 'fullstacktest', label: 'Full stack test', group: 'tests'", app)
+        self.assertNotIn("speechtest", app)
+
     def test_models_sort_by_category_then_framework(self):
         def model(label, group, category):
             return SimpleNamespace(label=label, group=group, category=category, path=Path("x"), filename="x", notes="")

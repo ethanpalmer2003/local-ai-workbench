@@ -35,12 +35,34 @@ class PracticeSelectionTests(unittest.TestCase):
             self.assertEqual(controls.select({"asr": "asr", "tts": "tts", "llm": "allowed"})["llm"], "allowed")
 
     def test_workbench_selection_defaults_are_the_plain_defaults(self):
+        from scripts.launchers.asr.shared import practice_selection
         from scripts.launchers.asr.shared.practice_selection import Selection
 
         controls = Selection()
         self.assertEqual(controls.engine, profile_cfg.DEFAULT_ASR)
         self.assertEqual(controls.tts, profile_cfg.DEFAULT_TTS)
         self.assertEqual(controls.llm, profile_cfg.DEFAULT_LLM)
+        with (
+            patch.object(practice_selection.practice_asr, "asr_models", return_value=[]),
+            patch.object(practice_selection.practice_models, "tts_models", return_value=[]),
+            patch.object(practice_selection.chat_models, "catalog", return_value=[]),
+        ):
+            catalog = controls.catalog()
+        self.assertEqual(
+            catalog["defaults"],
+            {
+                "workbench": {
+                    "asr": profile_cfg.DEFAULT_ASR.value,
+                    "tts": profile_cfg.DEFAULT_TTS,
+                    "llm": profile_cfg.DEFAULT_LLM,
+                },
+                "practice": {
+                    "asr": profile_cfg.DEFAULT_ASR.value,
+                    "tts": profile_cfg.DEFAULT_MULTILINGUAL_TTS,
+                    "llm": profile_cfg.DEFAULT_MULTILINGUAL_LLM,
+                },
+            },
+        )
 
     def test_a_saved_llm_the_catalog_no_longer_carries_falls_back_to_the_default(self):
         from scripts.launchers.asr.shared.practice_selection import Selection

@@ -10,6 +10,9 @@ const {checked, wav} = SpeechTools;
 const speechClient = new SpeechClient();
 for (const id of ['enable-asr', 'enable-llm', 'enable-tts', 'enable-image', 'auto-send', 'assistant-practice-toggle']) SpeechTools.toggle($(id));
 const preferencesKey = 'speech-workspace.preferences.v1';
+const hostedView = document.documentElement?.dataset?.hosted === 'true';
+const standalonePractice = practiceView && !hostedView;
+const modelScope = standalonePractice ? 'practice' : 'workbench';
 function readPreferences() {
     try {
         const value = JSON.parse(globalThis.localStorage?.getItem(preferencesKey) || '{}');
@@ -18,13 +21,24 @@ function readPreferences() {
 }
 let preferences = readPreferences();
 let selectedSpeaker = typeof preferences.speaker === 'string' ? preferences.speaker : '';
+function savedRouteModels() {
+    const models = preferences.models;
+    if (!models || typeof models !== 'object' || Array.isArray(models)) return {};
+    const scoped = models[modelScope];
+    return scoped && typeof scoped === 'object' && !Array.isArray(scoped) ? scoped : {};
+}
 function savePreferences() {
+    const scopes = {};
+    for (const name of ['practice', 'workbench']) {
+        const scope = preferences.models?.[name];
+        if (scope && typeof scope === 'object' && !Array.isArray(scope)) scopes[name] = scope;
+    }
+    scopes[modelScope] = {asr: resolvedAsr()?.id, llm: $('llm-model').value, tts: $('tts-model').value};
     preferences = {...preferences, language: $('language').value || preferences.language,
         assistantMode: $('assistant-practice-toggle').checked ? 'practice' : 'default',
         speechStart: $('speech-start').value, speaker: selectedSpeaker,
         level: $('learning-level').value, corrections: $('correction-mode').value,
-        autoSend: $('auto-send').checked,
-        models: {asr: resolvedAsr()?.id, llm: $('llm-model').value, tts: $('tts-model').value, testTts: $('tts-model').value}};
+        autoSend: $('auto-send').checked, models: scopes};
     try { globalThis.localStorage?.setItem(preferencesKey, JSON.stringify(preferences)); } catch (_) {}
 }
 let capabilities, serviceReady = false, llmModel, stageInfo = {}, speakerProfiles = [], defaultSpeaker = '';
@@ -36,12 +50,12 @@ function fixedDisplay(id, text) {
 }
 function renderStageInfo() {
     const selected = modelCatalog?.selected || {};
-    const asr = modelCatalog?.asr?.find(row => row.id === selected.asr);
+    const asr = modelCatalog?.asr?.find(row => row.id === (resolvedAsr()?.id || selected.asr));
     if (asr) {
         fixedDisplay('asr-runtime', asr.framework);
         fixedDisplay('asr-model-display', asr.label);
     }
-    const llm = modelCatalog?.llm?.find(row => row.id === selected.llm);
+    const llm = modelCatalog?.llm?.find(row => row.id === ($('llm-model')?.value || selected.llm));
     if (llm) fixedDisplay('llm-model-display', llm.label);
     const ttsId = $('tts-model')?.value || selected.tts;
     const tts = modelCatalog?.tts?.find(row => row.id === ttsId);
@@ -367,21 +381,35 @@ function fillAsrModels(preferred) {
     fillAsrRuntimes();
 }
 const catalogCacheKey = 'speech-workspace.catalog.v1';
+function defaultModelPicks() {
+    const selected = modelCatalog?.selected || {};
+    if (!standalonePractice) return selected;
+    const practice = modelCatalog?.defaults?.practice;
+    return practice && typeof practice === 'object' ? practice : selected;
+}
 function renderModelChoices(catalog, verified = true) {
     modelCatalog = catalog;
-    const saved = preferences.models || {};
+    const saved = savedRouteModels();
+    const defaults = defaultModelPicks();
     const selected = modelCatalog.asr.find(row => row.id === saved.asr && row.available)
+        || modelCatalog.asr.find(row => row.id === defaults.asr && row.available)
         || modelCatalog.asr.find(row => row.id === modelCatalog.selected.asr);
-    fillAsrModels(selected.id);
+    fillAsrModels(selected?.id);
     $('tts-model').replaceChildren(...modelCatalog.tts.map(row => modelOption(row.label, row.id, row.available, row.reason)));
-    // - the test view starts on the AudioCpp proxy's model, practice on the chosen practice model
-    const wantedTts = practiceView ? saved.tts || modelCatalog.selected.tts : saved.testTts || modelCatalog.test_tts || modelCatalog.selected.tts;
-    const fallbackTts = practiceView ? modelCatalog.selected.tts : modelCatalog.test_tts || modelCatalog.selected.tts;
-    $('tts-model').value = modelCatalog.tts.some(row => row.id === wantedTts && row.available) ? wantedTts : fallbackTts;
+    // - standalone practice uses multilingual defaults; workbench views follow the active selection
+    const fallbackTts = [defaults.tts, modelCatalog.selected.tts]
+        .find(id => modelCatalog.tts.some(row => row.id === id && row.available))
+        || modelCatalog.tts.find(row => row.available)?.id || '';
+    const wantedTts = modelCatalog.tts.some(row => row.id === saved.tts && row.available)
+        ? saved.tts : fallbackTts;
+    $('tts-model').value = wantedTts;
     refreshTtsVoices();
     const llms = modelCatalog.llm || [];
     $('llm-model').replaceChildren(...llms.map(row => modelOption(row.label, row.id, row.available, row.reason)));
-    $('llm-model').value = llms.some(row => row.id === saved.llm && row.available) ? saved.llm : modelCatalog.selected.llm || '';
+    const wantedLlm = llms.some(row => row.id === saved.llm && row.available) ? saved.llm
+        : llms.some(row => row.id === defaults.llm && row.available) ? defaults.llm
+        : modelCatalog.selected.llm || '';
+    $('llm-model').value = wantedLlm;
     $('llm-model').disabled = !verified || !llms.length;
     for (const id of ['asr-framework', 'asr-model', 'tts-model']) $(id).disabled = !verified;
     renderStageInfo();
