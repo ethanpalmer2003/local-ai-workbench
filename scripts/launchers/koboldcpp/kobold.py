@@ -156,7 +156,7 @@ def print_summary(log_path: Path, usage_profile: str = "standalone") -> None:
     print(f"[INFO] Sdcpp:     {'on' if base_cfg.SDCPP_SERVICE.enabled else 'off'}")
 
 
-def open_streaming_ui() -> None:
+def open_streaming_ui(process: subprocess.Popen[Any] | None = None) -> None:
     """Keep the original browser-storage origin. Wait for the proxied page.
 
     since the proxy health endpoint can answer before Kobold has loaded.
@@ -169,6 +169,7 @@ def open_streaming_ui() -> None:
             lambda: http_ready(backend_url, strict=True) and http_ready(url, strict=True),
             120,
             label="KoboldCpp Lite Proxy page",
+            process=process,
             interval=1,
         )
     except TimeoutError:

@@ -91,6 +91,7 @@ def _await_lite(lite: str, deadline: float) -> None:
         lambda: http_ready(lite + "/health", strict=True),
         max(0.0, deadline - time.monotonic()),
         label="Lite proxy",
+        process=None,
         interval=0.1,
     )
 

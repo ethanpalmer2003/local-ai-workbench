@@ -6,15 +6,17 @@ port clearing, supervision and teardown. Hand-rolling that is how duplicates hap
 
 What it refuses, per tool call:
 
-- Writing or editing a `.py` file outside the repository whose text mentions `launch_util`,
-  `launch_module` or `scripts.launchers`.
-- Running such a file through `pwsh`/`bash` when it already exists outside the repository.
+- Writing or editing a `.py` file outside the maintained `scripts/` tree whose text mentions `launch_util`,
+  `launch_module`, `scripts.launchers` or `resolve_env`. Scratch files under `runs/` are refused like files
+  outside the repository.
+- Running such a file through `pwsh`/`bash` when it already exists outside `scripts/`.
 
-What it allows: anything inside the repository, where launcher modules and their tests belong.
+What it allows: Python under `scripts/`, where launcher modules, probes and their tests belong.
 
 The refusal names the supported path: start a stack with `python -m scripts.launchers.<stack>`, read
-readiness from its ports, the health endpoint and `/v1/models`, and stop it with
-`python -m scripts.launchers.kill_all_services` or by closing the launcher window.
+readiness from its ports, the health endpoint and `/v1/models`, stop it with
+`python -m scripts.launchers.kill_all_services` or by closing the launcher window, and run one live
+llama.cpp check with `python -m scripts.launchers.llamacpp.llamacpp --probe`.
 
 Limits: the guard reads the content being written, not intent. A script created by other means (an
 installer, a copied file) is caught only when run through a shell call this guard sees, and shell

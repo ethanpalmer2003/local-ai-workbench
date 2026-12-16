@@ -1,5 +1,6 @@
 """A llama.cpp probe starts through the launcher, reports one request, and stops its own server."""
 
+import inspect
 import io
 import subprocess
 import time
@@ -14,6 +15,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp import llamacpp
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
+from scripts.shared import wait
 
 
 class _Response:
@@ -80,6 +82,12 @@ class LlamaProbeTests(unittest.TestCase):
 
 
 class ReadinessTests(unittest.TestCase):
+    def test_the_wait_helpers_require_an_explicit_process(self):
+        for function in (wait.wait_ready, launch_util.wait_for_backend):
+            with self.subTest(function=function.__name__):
+                parameter = inspect.signature(function).parameters["process"]
+                self.assertIs(parameter.default, inspect.Parameter.empty)
+
     def test_a_dead_process_ends_the_wait_at_once(self):
         process = cast("subprocess.Popen[Any]", cast(object, SimpleNamespace(poll=lambda: 1, returncode=1)))
         with patch.object(launch_util, "backend_running", return_value=False):

@@ -315,7 +315,7 @@ class BenchmarkRelay:
             with self.lock:
                 return not any(task is None or label == task for label, _ in self.active.values())
 
-        wait_ready(drained, 3, label="benchmark request cancellation", interval=0.01)
+        wait_ready(drained, 3, label="benchmark request cancellation", process=None, interval=0.01)
 
     def handler(self) -> type[BaseHTTPRequestHandler]:
         return type("Handler", (_BenchmarkRelayHandler,), {"relay": self})

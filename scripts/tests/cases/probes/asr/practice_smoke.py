@@ -123,6 +123,7 @@ def _await_gateway(base, errors):
         lambda: http_ready(base + "/health"),
         10,
         label="practice gateway",
+        process=None,
         interval=0.05,
         fail=lambda: str(errors) if errors else None,
     )

@@ -64,7 +64,7 @@ def main() -> None:
                 mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
                 log_file=str(log_path),
             )
-            if not wait_for_backend(port, 240):
+            if not wait_for_backend(port, 240, process=spawned):
                 kill_process_tree(spawned.pid)
                 spawned.wait(timeout=15)
                 raise TimeoutError(f"Audio server did not become ready; see {log_path}")

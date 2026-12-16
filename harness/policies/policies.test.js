@@ -48,17 +48,25 @@ test('a search tool naming an ignored tree is refused', () => {
   assert.equal(scanRefusal({ tool: 'read', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
 });
 
-test('an ad-hoc stack script outside the workspace is refused, one inside is allowed', () => {
+test('an ad-hoc stack script outside scripts/ is refused, one under scripts/ is allowed', () => {
   const body = 'from scripts.launchers.koboldcpp import launch_module';
+  const scratch = 'from scripts.launchers.runtime import gpu_selection\nsubprocess.Popen(cmd, env=gpu_selection.resolve_env({}))';
   assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.py', body), true);
+  assert.equal(adhocScript(WORKSPACE, 'runs/state/temp/start.py', body), true);
+  assert.equal(adhocScript(WORKSPACE, 'runs/state/temp/probe.py', scratch), true);
   assert.equal(adhocScript(WORKSPACE, 'D:/work/repo/scripts/tests/probe.py', body), false);
   assert.equal(adhocScript(WORKSPACE, 'D:/scratch/start.txt', body), false);
   assert.notEqual(launcherRefusal({ tool: 'write', input: { path: 'D:/scratch/start.py', content: body } }, WORKSPACE), '');
+  assert.notEqual(
+    launcherRefusal({ tool: 'write', input: { path: 'runs/state/temp/probe.py', content: scratch } }, WORKSPACE),
+    '',
+  );
 });
 
-test('running such a file outside the workspace is refused', () => {
-  const readFile = () => 'import launch_module';
+test('running such a file outside scripts/ is refused', () => {
+  const readFile = (path) => (path.endsWith('start.py') || path.endsWith('probe.py') ? 'import gpu_selection.resolve_env' : '');
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/start.py', readFile), 'D:/scratch/start.py');
+  assert.equal(adhocRun(WORKSPACE, 'python runs/state/temp/probe.py', readFile), 'runs/state/temp/probe.py');
   assert.equal(adhocRun(WORKSPACE, 'python scripts/tests/probe.py', readFile), '');
   assert.equal(adhocRun(WORKSPACE, 'python D:/scratch/plain.py', () => 'print(1)'), '');
 });
@@ -285,7 +293,7 @@ test('an invalid steer cap is rejected', () => {
 test('a long run piped into a tail is refused, a short one is fine', () => {
   const hidden = { tool: 'pwsh', input: { command: 'graphify label D:/work/repo | Select-Object -Last 20' } };
   assert.match(outputPipeRefusal(hidden), /Progress-hiding pipe/);
-  const benchmark = { tool: 'bash', input: { command: 'python -m scripts.benchmarks.llamacpp.x --yes | Select-Object -Last 5' } };
+  const benchmark = { tool: 'bash', input: { command: 'python -m scripts.benchmarks.llamacpp.x --dry-run | Select-Object -Last 5' } };
   assert.match(outputPipeRefusal(benchmark), /Progress-hiding pipe/);
   const shortRun = { tool: 'pwsh', input: { command: 'git log --oneline -3 | Select-Object -Last 2' } };
   assert.equal(outputPipeRefusal(shortRun), '');

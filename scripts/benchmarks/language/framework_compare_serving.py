@@ -77,7 +77,7 @@ def _await_exit(pid: int, timeout_s: float = 90) -> None:
             return True
         return not process.is_running() or process.status() == psutil.STATUS_ZOMBIE
 
-    wait_ready(gone, timeout_s, label=f"process {pid} exit", interval=0.25)
+    wait_ready(gone, timeout_s, label=f"process {pid} exit", process=None, interval=0.25)
 
 
 def _chat_command(weights: Path, port: int) -> list[str]:
@@ -112,6 +112,7 @@ def _await_gateway(base: str, errors: list[str]) -> None:
         lambda: http_ready(base + "/health"),
         30,
         label="practice gateway",
+        process=None,
         interval=0.1,
         fail=lambda: errors[0] if errors else None,
     )

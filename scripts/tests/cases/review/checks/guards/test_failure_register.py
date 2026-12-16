@@ -16,6 +16,20 @@ class GuardLinkTests(unittest.TestCase):
     def test_every_guarded_row_links_an_existing_file(self):
         self.assertEqual(docs.guard_reference_issues(), [])
 
+    def test_every_unguarded_row_names_a_known_kind(self):
+        text = (docs.project_cfg.BASE_DIR / docs.FAILURE_REGISTER).read_text(encoding="utf-8")
+        section = text.split("## Unguarded", 1)[1]
+        kinds = {"agent process", "judgment", "conversation", "overlay history", "external artifact"}
+        rows = [
+            line for line in section.splitlines() if line.startswith("|") and not set(line.strip()) <= {"|", "-", " "}
+        ]
+        self.assertGreater(len(rows), 1)
+        for line in rows[1:]:
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            self.assertEqual(len(cells), 4, line)
+            kind = cells[3].split("`")[1]
+            self.assertIn(kind, kinds, line)
+
     def test_a_guarded_row_without_a_test_reference_is_refused(self):
         original = docs.FAILURE_REGISTER
         with tempfile.TemporaryDirectory() as folder:

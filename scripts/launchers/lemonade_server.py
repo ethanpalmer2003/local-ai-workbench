@@ -68,13 +68,19 @@ def _answers(port: int) -> bool:
         return False
 
 
-def ready(port: int | None = None, timeout_s: float | None = None) -> bool:
+def ready(
+    port: int | None = None, timeout_s: float | None = None, *, process: subprocess.Popen[Any] | None = None
+) -> bool:
     """Bool form of wait_ready: an adapter asking whether the service can take work."""
     served = port or speech_cfg.LEMONADE_SERVICE.port
     budget = timeout_s if timeout_s is not None else speech_cfg.LEMONADE_SERVICE.startup_timeout_s
     try:
         wait_ready(
-            lambda: launch_util.port_listening(served) and _answers(served), budget, label="Lemonade", interval=0.5
+            lambda: launch_util.port_listening(served) and _answers(served),
+            budget,
+            label="Lemonade",
+            process=process,
+            interval=0.5,
         )
         return True
     except TimeoutError:
@@ -101,7 +107,7 @@ def start(models_dir: Path, port: int | None = None, owned: bool = False) -> tup
         log_file=str(log_path),
         bind_job=owned,
     )
-    if not ready(port):
+    if not ready(port, process=process):
         launch_util.kill_process_tree(process.pid)
         raise TimeoutError(f"Lemonade Server did not answer {health_url(port)}; see {log_path}")
     return process, log_path

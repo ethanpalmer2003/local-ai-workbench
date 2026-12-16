@@ -54,6 +54,11 @@ test('the launcher adapter refuses an ad-hoc stack script', () => {
   launcher.apply(ctx);
   const adhoc = { name: 'write', arguments: { path: OUTSIDE, content: 'import launch_module' } };
   assert.match(guard(adhoc), /Ad-hoc stack script refused/);
+  const scratch = {
+    name: 'write',
+    arguments: { path: join(WORKSPACE, 'runs', 'state', 'temp', 'probe.py'), content: 'import resolve_env' },
+  };
+  assert.match(guard(scratch), /Ad-hoc stack script refused/);
   const owned = { name: 'write', arguments: { path: join(WORKSPACE, 'scripts', 'tests', 'probe.py'), content: 'import launch_module' } };
   assert.equal(guard(owned), undefined);
 });

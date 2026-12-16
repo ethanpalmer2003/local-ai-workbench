@@ -524,9 +524,9 @@ class StateAndReadiness(unittest.TestCase):
 
     def test_health_polling_waits_for_real_success(self):
         with patch.object(launch_util, "backend_running", side_effect=[False, False, True]) as health:
-            self.assertTrue(launch_util.wait_for_backend(12345, 1, interval_s=0))
+            self.assertTrue(launch_util.wait_for_backend(12345, 1, interval_s=0, process=None))
             self.assertEqual(health.call_count, 3)
-        self.assertFalse(launch_util.wait_for_backend(12345, 0))
+        self.assertFalse(launch_util.wait_for_backend(12345, 0, process=None))
 
 
 class RunTotals(unittest.TestCase):

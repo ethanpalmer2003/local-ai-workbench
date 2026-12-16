@@ -47,7 +47,7 @@ def main() -> None:
                     mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
                     log_file=str(log),
                 )
-                if not wait_for_backend(port, 90):
+                if not wait_for_backend(port, 90, process=process):
                     raise TimeoutError(f"Audio server did not become ready; see {log}")
             before = get_json(base, "/v1/models")
             speech = requests.post(

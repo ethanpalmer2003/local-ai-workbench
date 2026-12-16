@@ -1,8 +1,10 @@
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 from threading import Thread
+from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -80,10 +82,10 @@ def load_model() -> None:
     _trigger_sdcpp_preload(force=True)
 
 
-def _open_test_page() -> None:
+def _open_test_page(process: subprocess.Popen[Any] | None = None) -> None:
     url = f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}/"
     try:
-        wait_ready(lambda: http_ready(url, strict=True), 120, label="sdcpp test page", interval=1)
+        wait_ready(lambda: http_ready(url, strict=True), 120, label="sdcpp test page", process=process, interval=1)
     except TimeoutError:
         print(f"[sdcpp-proxy] test page not ready after 120s; open {url} once startup finishes")
         return
@@ -117,7 +119,7 @@ def launch_proxy(extra_args: list[str] | None = None, open_test: bool = False) -
         },
     )
     if open_test:
-        Thread(target=_open_test_page, daemon=True).start()
+        Thread(target=_open_test_page, args=(process,), daemon=True).start()
     run_json_proxy(
         service,
         upstream,

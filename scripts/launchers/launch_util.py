@@ -87,7 +87,7 @@ def prepare_service_port(port: int, title: str) -> None:
 
 
 def wait_for_backend(
-    port: int, timeout_s: float, interval_s: float = 1.0, process: subprocess.Popen[Any] | None = None
+    port: int, timeout_s: float, interval_s: float = 1.0, *, process: subprocess.Popen[Any] | None
 ) -> bool:
     """Bool form of wait_ready: the yes/no an adapter asks about a backend. A dead process ends the wait at once."""
     try:

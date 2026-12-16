@@ -43,14 +43,14 @@ def wait_ready(
     timeout: float,
     *,
     label: str,
-    process: subprocess.Popen[Any] | None = None,
+    process: subprocess.Popen[Any] | None,
     interval: float = 0.2,
     heartbeat_seconds: float = 10,
     fail: Callable[[], str | None] | None = None,
 ) -> None:
     """Wait until ready. Raise TimeoutError at the budget, RuntimeError when the wait is doomed.
 
-    - process: the owner started by this run. Its exit ends the wait immediately.
+    - process: the owner started by this run, or None for an unowned target. Its exit ends the wait immediately.
     - fail: a caller-side abort such as an error collected on another thread.
     - The heartbeat answers what a person watching a slow load actually asks: still progressing?
     """

@@ -367,12 +367,12 @@ class SharedRuntimeTests(unittest.TestCase):
             contextlib.redirect_stdout(stream := io.StringIO()),
             self.assertRaises(TimeoutError),
         ):
-            wait.wait_ready(lambda: False, 20, label="Strata", interval=1, heartbeat_seconds=10)
+            wait.wait_ready(lambda: False, 20, label="Strata", process=None, interval=1, heartbeat_seconds=10)
         self.assertIn("[WAIT] Strata still starting: 11 s of 20 s", stream.getvalue())
 
     def test_readiness_aborts_with_the_callers_reason(self):
         with self.assertRaisesRegex(RuntimeError, "guard tripped"):
-            wait.wait_ready(lambda: False, 5, label="fixture", fail=lambda: "guard tripped")
+            wait.wait_ready(lambda: False, 5, label="fixture", process=None, fail=lambda: "guard tripped")
 
     def test_owned_graceful_cleanup_escalates_only_after_timeout(self):
         worker = running_process(pid=12345, wait_timeouts=1)

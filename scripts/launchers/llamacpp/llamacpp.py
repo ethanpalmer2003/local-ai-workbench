@@ -273,7 +273,7 @@ class LlamaMonitor:
     def __init__(self, log_file: Path) -> None:
         self.log_file: Path = log_file
 
-    def wait_ready(self, port: int, process: subprocess.Popen[Any] | None = None) -> bool:
+    def wait_ready(self, port: int, process: subprocess.Popen[Any] | None) -> bool:
         """readiness comes from /health, never from the log: "all slots are.
 
           idle" is trace level, so any lowered --verbosity would hide it and
