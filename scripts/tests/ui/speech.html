@@ -93,8 +93,6 @@
   .conversation-head h2 { margin:0; }
   .conversation-actions { gap:8px; }
   .conversation-actions button { height:38px; min-height:38px; padding:7px 10px; }
-  .composer-media-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .composer-media-actions button { height:38px; min-height:38px; padding:7px 10px; }
   .composer-actions { margin-left:auto; }
   .composer-shell { display:flex; flex-direction:column; gap:8px; padding:10px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
   .composer-shell:has(textarea:focus) { border-color:var(--focus); }
@@ -123,6 +121,8 @@
   .settings-groups { display:flex; flex-direction:column; gap:10px; }
   .settings-groups details { margin:0; } .controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
   .controls>label { flex:0 1 auto; min-width:0; }
+  .stage-toggles { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .stage-toggles .toggle { min-height:32px; padding:4px 10px; font-size:13px; }
   .language-pickers { display:flex; align-items:flex-end; justify-content:flex-end; flex-wrap:wrap; gap:8px 10px; }
   .language-pickers label { font-size:12px; gap:4px; min-width:0; }
   .language-pickers select { width:auto; min-width:0; min-height:32px; padding:4px 8px; font-size:13px; }
@@ -209,7 +209,7 @@
   html[data-view=settings] #media-test figure { display:none!important; }
   html[data-view=settings] #settings-panel { width:auto; overflow:visible; visibility:visible; }
   html[data-view=settings] #settings-panel > .panel-head { display:none; }
-  html[data-view=settings] :is(#enable-asr,#enable-tts,#enable-llm) { display:none!important; }
+  html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image) { display:none!important; }
   html:not([data-view=practice]) :is(#language-settings,.language-pickers) { display:none!important; }
   html[data-view=practice] .page-head { align-items:center; justify-content:space-between; }
   html[data-view=practice] .page-head .rail { display:none; }
@@ -237,6 +237,11 @@
       <button type="button" id="settings-toggle" aria-expanded="false" aria-controls="settings-panel">Settings</button>
     </div>
     <div class="page-title"><h1 id="workspace-title">Full stack test</h1><span id="restart-workspace-status" class="hint" role="status" aria-live="polite"></span></div>
+    <div class="stage-toggles test-only" role="group" aria-label="Active stages">
+      <button type="button" class="toggle" id="enable-tts" aria-pressed="true">TTS</button>
+      <button type="button" class="toggle" id="enable-llm" aria-pressed="true">LLM</button>
+      <button type="button" class="toggle" id="enable-image" aria-pressed="true">Image</button>
+    </div>
     <div class="language-pickers">
       <button type="button" class="toggle" id="assistant-practice-toggle" aria-pressed="true">Language practice prompt</button>
       <label>Speech language<select id="language" disabled></select></label>
@@ -249,7 +254,7 @@
     <div class="panel-head"><h2>Settings</h2><button type="button" id="settings-close">Close</button></div>
   <div id="workspace-options">
   <div id="model-settings" class="pipeline">
-    <fieldset id="asr-choice"><legend>ASR <button type="button" class="toggle test-only" id="enable-asr" aria-pressed="true">Recognize speech</button><button type="button" class="lifecycle-toggle" id="load-asr" hidden>Load</button><span id="residency-asr" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading ASR...</span></legend>
+    <fieldset id="asr-choice"><legend>ASR <button type="button" class="toggle test-only" id="enable-asr" aria-pressed="true" hidden>Recognize speech</button><button type="button" class="lifecycle-toggle" id="load-asr" hidden>Load</button><span id="residency-asr" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading ASR...</span></legend>
       <label class="model-option" hidden>Model<select id="asr-model" disabled></select></label>
       <label class="model-option" hidden>Runtime<select id="asr-framework" disabled></select></label>
       <div class="fixed-fields">
@@ -259,7 +264,7 @@
       <label class="model-option test-only">Delivery<select id="delivery-asr" disabled><option value="auto">Auto</option></select></label>
       <button type="button" class="toggle" id="auto-send" aria-pressed="true">Send recognized turns automatically</button>
       <label class="asr-silence">Silence before send <input id="asr-silence" type="range" min="200" max="1500" step="50" value="700"> <output id="asr-silence-value">700 ms</output></label></fieldset>
-    <fieldset id="tts-choice"><legend>TTS <button type="button" class="toggle test-only" id="enable-tts" aria-pressed="true">Speak output</button><button type="button" class="lifecycle-toggle" id="load-tts" hidden>Load</button><span id="residency-tts" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading TTS...</span></legend>
+    <fieldset id="tts-choice"><legend>TTS <button type="button" class="lifecycle-toggle" id="load-tts" hidden>Load</button><span id="residency-tts" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading TTS...</span></legend>
       <label class="model-option" hidden>Model<select id="tts-model" disabled></select></label>
       <div class="fixed-fields">
         <label>Runtime<div id="tts-runtime" class="framework-display" aria-disabled="true">AudioCpp</div></label>
@@ -272,7 +277,7 @@
       <label>Guidance scale<input id="gs" type="number" inputmode="decimal" min="0" step="0.05" placeholder="Proxy default"></label>
       <label class="test-only direct-tts-only">Direct TTS delivery<select id="mode"><option value="" selected>Launcher default</option><option value="stream">Stream while generating</option><option value="buffered">Complete WAV after generation</option></select></label>
       </fieldset>
-    <fieldset id="llm-choice"><legend>LLM <button type="button" class="toggle test-only" id="enable-llm" aria-pressed="true">Generate a reply</button><button type="button" class="lifecycle-toggle" id="load-llm" hidden>Load</button><span id="residency-llm" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading LLM...</span></legend>
+    <fieldset id="llm-choice"><legend>LLM <button type="button" class="lifecycle-toggle" id="load-llm" hidden>Load</button><span id="residency-llm" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading LLM...</span></legend>
       <label class="model-option" hidden>Model<select id="llm-model" disabled></select></label>
       <div class="fixed-fields">
         <label>Runtime<div id="llm-runtime" class="framework-display" aria-disabled="true">llama.cpp</div></label>
@@ -349,10 +354,6 @@
     <div class="composer-shell">
       <textarea id="box" rows="2" aria-label="Message, text to speak or image prompt" placeholder="Message, text to speak or image prompt"></textarea>
       <div class="composer-footer">
-      <div class="toolbar composer-media-actions test-only">
-        <button type="button" id="image-generate">Generate image</button>
-        <button type="button" id="image-generate-send">Generate image + send</button>
-      </div>
       <div class="composer-actions" role="group" aria-label="Message actions">
         <input type="file" id="upload" class="upload-input test-only" accept="audio/wav,.wav" aria-labelledby="upload-label">
         <label id="upload-label" class="upload-button test-only" for="upload">Upload WAV</label>

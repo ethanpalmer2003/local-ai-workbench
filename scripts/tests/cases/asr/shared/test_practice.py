@@ -474,8 +474,8 @@ class PracticeTests(unittest.TestCase):
         conversation = html.split('<section id="conversation-history"', 1)[1].split("</section>", 1)[0]
         self.assertIn('id="record"', composer)
         self.assertIn('id="upload-turns"', composer)
-        self.assertIn('id="image-generate"', composer)
-        self.assertIn('id="image-generate-send"', composer)
+        self.assertNotIn('id="image-generate"', composer)
+        self.assertNotIn('id="image-generate-send"', composer)
         self.assertIn("Replay WAV</label>", composer)
         self.assertNotIn("Replay WAV (turns)", html)
         self.assertIn("Message, text to speak or image prompt", composer)
@@ -486,10 +486,10 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('id="save-conversation"', conversation)
         self.assertIn("Save conversation", conversation)
         self.assertIn('<details id="measurements">', html)
-        for name in ("enable-asr", "enable-llm", "enable-tts", "measurements"):
+        for name in ("enable-asr", "enable-llm", "enable-tts", "enable-image", "measurements"):
             self.assertIn(name, ids)
         self.assertIn("html[data-view=settings] .chat", html)
-        self.assertIn("html[data-view=settings] :is(#enable-asr,#enable-tts,#enable-llm)", html)
+        self.assertIn("html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image)", html)
         self.assertIn("html[data-view=comparison] .chat", html)
         self.assertIn("html:not([data-view=practice]) :is(#language-settings,.language-pickers)", html)
         self.assertIn('<details id="language-settings">', html)
@@ -498,6 +498,10 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('class="language-pickers"', header)
         for name in ("assistant-practice-toggle", "language", "learning-level", "correction-mode"):
             self.assertIn(f'id="{name}"', header)
+        for name in ("enable-tts", "enable-llm", "enable-image"):
+            self.assertIn(f'id="{name}"', header)
+        self.assertNotIn('id="enable-asr"', header)
+        self.assertIn('id="enable-asr" aria-pressed="true" hidden', html)
         self.assertGreater(html.index('id="language-settings"'), html.index("</aside>"))
         self.assertGreater(html.index('id="measurements"'), html.index("</aside>"))
         self.assertGreater(html.index('id="comparison"'), html.index("</aside>"))

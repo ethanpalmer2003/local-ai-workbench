@@ -18,10 +18,10 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   unloads after it finishes. Evictable loads on first request and stays resident until
   another load needs VRAM, then unloads itself. Unloaded refuses requests. Requests start
   required services typed messages skip ASR. Load all enabled stages preloads them.
-  Send and Listen apply pending choices for enabled stages first. The full stack test's
-  per-message Generate TTS and Generate image icons send that message's text to TTS and
-  image generation. Changes stop capture and unload the previous owned setup.
-  Conversation history stays.
+  Send and Listen apply pending choices for enabled stages first. The full stack test
+  header toggles TTS, LLM and Image for normal requests. Each message keeps Generate TTS
+  and Generate image icons that send that message's text to TTS and image generation.
+  Changes stop capture and unload the previous owned setup. Conversation history stays.
 - Workbench defaults are plain picks: `DEFAULT_ASR`, `DEFAULT_TTS` and `DEFAULT_LLM`.
   A `language_` combination switches picks to multilingual defaults without loading
   stages. Combination names list Load on first stages unmarked and Evictable stages after

@@ -1,7 +1,6 @@
 /* Image generation for the shared workspace. Empty fields are omitted, so each backend fills its defaults. */
 (() => {
     const $ = id => document.getElementById(id);
-    const buttons = ['image-generate', 'image-generate-send'].map(id => $(id)).filter(Boolean);
     const IMAGE_KEY = 'workbench-image-on-demand';
     const imageEnabled = () => {
         const stages = globalThis.SpeechLifecycle?.snapshot?.()?.stages;
@@ -12,11 +11,6 @@
             return true;
         }
     };
-    const locked = () => Boolean(globalThis.SpeechWorkspace?.busy?.());
-    const syncButton = () => { for (const button of buttons) button.disabled = locked() || !imageEnabled(); };
-    globalThis.addEventListener?.('storage', event => { if (event.key === IMAGE_KEY) syncButton(); });
-    globalThis.SpeechLifecycle?.onChange?.(() => syncButton());
-    syncButton();
     async function generateImage({signal, prompt: promptOverride, onImage} = {}) {
         const backend = $('image-backend')?.value || 'sdcpp';
         const numbers = {};
@@ -51,9 +45,6 @@
         return result;
     }
     const media = globalThis.SpeechMedia || (globalThis.SpeechMedia = {});
-    const syncers = media.syncers || (media.syncers = []);
-    if (!media.sync) media.sync = () => { for (const sync of syncers) sync(); };
-    syncers.push(syncButton);
     media.generateImage = generateImage;
     media.imageEnabled = imageEnabled;
 })();
