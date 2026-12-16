@@ -2,9 +2,15 @@
 
 import math
 from pathlib import Path
+from typing import TypedDict
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import local_overlay
+
+
+class LoraRow(TypedDict):
+    file: str
+    weight: float
 
 
 def installed_loras() -> list[str]:
@@ -24,11 +30,11 @@ def default_speaker() -> str:
     return str(rows[0]["id"]) if rows else ""
 
 
-def lora_rows(raw: object) -> list[dict[str, object]]:
+def lora_rows(raw: object) -> list[LoraRow]:
     """Validated installed LoRA rows from a request or overlay value."""
     entries = raw if isinstance(raw, list) else [raw] if isinstance(raw, dict) else []
     allowed = set(installed_loras())
-    rows: list[dict[str, object]] = []
+    rows: list[LoraRow] = []
     seen: set[str] = set()
     for item in entries:
         if isinstance(item, str):
