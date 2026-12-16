@@ -592,6 +592,11 @@ class PracticeTests(unittest.TestCase):
         self.assertGreater(html.index('id="image-choice"'), html.index("</aside>"))
         self.assertGreater(html.index('id="video-choice"'), html.index("</aside>"))
         self.assertIn("html[data-view=settings] #media-test", html)
+        self.assertIn("html[data-view=test] #media-test .media-setting", html)
+        self.assertIn("html[data-view=test] #video-choice", html)
+        self.assertIn("html[data-view=settings] #media-test .media-action", html)
+        self.assertIn('<label class="media-action">Prompt<textarea id="image-prompt"', html)
+        self.assertIn('<button type="button" id="image-generate" class="media-action">', html)
         self.assertIn("html[data-view=settings] #image-choice { order:4; }", html)
         self.assertIn("html[data-view=settings] #video-choice { order:5; }", html)
         image_backend = html.split('id="image-backend"', 1)[1].split("</select>", 1)[0]

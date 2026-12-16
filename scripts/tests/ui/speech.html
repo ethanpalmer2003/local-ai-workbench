@@ -30,7 +30,7 @@
   #model-settings { display:flex; flex-direction:column; gap:12px; width:100%; }
   /* Model choices and stage load/unload live in the workbench Settings slider; the controls stay in the DOM because the shared controller reads their values. */
   :is(#model-settings,#media-test) .lifecycle-toggle { display:none!important; }
-  /* The full stack test keeps image and video requests in the page body, outside the Settings drawer. */
+  /* The full stack test keeps the image prompt and action in the page body. */
   #media-test { width:min(760px,100%); margin:18px auto 0; display:flex; flex-direction:column; gap:12px; }
   #media-test fieldset { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:0; padding:12px 14px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
   #media-test legend { display:flex; align-items:center; gap:10px; width:100%; padding:0 6px; font-size:15px; font-weight:600; }
@@ -210,8 +210,12 @@
   html:not([data-view=practice]) :is(#language-settings,.language-pickers) { display:none!important; }
   html[data-view=practice] .page-head { align-items:center; justify-content:space-between; }
   html[data-view=practice] .page-head .rail { display:none; }
-  /* Full stack test keeps conversation, media requests and measurements; Compare voices and models has its own view. */
+  /* Full stack test keeps conversation, the image prompt and measurements; Compare voices and models has its own view. */
   html[data-view=test] #comparison { display:none!important; }
+  html[data-view=test] #media-test .media-setting,
+  html[data-view=test] #media-test .residency,
+  html[data-view=test] #video-choice { display:none!important; }
+  html[data-view=settings] #media-test .media-action { display:none!important; }
   html[data-view=comparison] .page-head,
   html[data-view=comparison] #settings-toggle,
   html[data-view=comparison] #settings-panel,
@@ -362,20 +366,20 @@
   <section id="conversation-history" aria-label="Conversation"><h2 id="conversation-title">Conversation</h2><div id="history" role="log" aria-live="polite"></div></section>
   </div>
   </main>
-  <section id="media-test" class="test-only" aria-label="Image and video requests">
+  <section id="media-test" class="test-only" aria-label="Image request and media settings">
     <fieldset id="image-choice"><legend>Image <button type="button" class="lifecycle-toggle" id="load-image" hidden>Load</button><span id="residency-image" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading image...</span></legend>
-      <div class="fixed-fields">
+      <div class="fixed-fields media-setting">
         <label>Runtime<div id="image-runtime" class="framework-display" aria-disabled="true">sd.cpp</div></label>
         <label>Model<div id="image-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
       </div>
-      <label>Backend<select id="image-backend"><option value="sdcpp">sd.cpp image</option><option value="comfyui-image">ComfyUI image (Nova3D)</option></select></label>
-      <label>Prompt<textarea id="image-prompt" rows="3" placeholder="Describe the image"></textarea></label>
-      <label>Width<input id="image-width" type="number" min="64" step="64" placeholder="Server default"></label>
-      <label>Height<input id="image-height" type="number" min="64" step="64" placeholder="Server default"></label>
-      <label>Steps<input id="image-steps" type="number" min="1" placeholder="Server default"></label>
-      <label>Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Server default"></label>
-      <label>Seed<input id="image-seed" type="number" min="0" placeholder="Server default"></label>
-      <button type="button" id="image-generate">Generate image</button>
+      <label class="media-setting">Backend<select id="image-backend"><option value="sdcpp">sd.cpp image</option><option value="comfyui-image">ComfyUI image (Nova3D)</option></select></label>
+      <label class="media-action">Prompt<textarea id="image-prompt" rows="3" placeholder="Describe the image"></textarea></label>
+      <label class="media-setting">Width<input id="image-width" type="number" min="64" step="64" placeholder="Server default"></label>
+      <label class="media-setting">Height<input id="image-height" type="number" min="64" step="64" placeholder="Server default"></label>
+      <label class="media-setting">Steps<input id="image-steps" type="number" min="1" placeholder="Server default"></label>
+      <label class="media-setting">Guidance<input id="image-cfg" type="number" min="0" step="0.1" placeholder="Server default"></label>
+      <label class="media-setting">Seed<input id="image-seed" type="number" min="0" placeholder="Server default"></label>
+      <button type="button" id="image-generate" class="media-action">Generate image</button>
       <figure id="image-result-figure" hidden><img id="image-result" alt="Generated image"><figcaption id="image-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
     </fieldset>
     <fieldset id="video-choice"><legend>Video <button type="button" class="lifecycle-toggle" id="load-video" hidden>Load</button><span id="residency-video" class="hint residency" data-state="loading" role="status" aria-live="polite">Loading video...</span></legend>
@@ -383,11 +387,11 @@
         <label>Runtime<div id="video-runtime" class="framework-display" aria-disabled="true">ComfyUI</div></label>
         <label>Model<div id="video-model-display" class="framework-display" aria-disabled="true">Not loaded</div></label>
       </div>
-      <label>Prompt<textarea id="video-prompt" rows="3" placeholder="Describe the video"></textarea></label>
+      <label class="media-action">Prompt<textarea id="video-prompt" rows="3" placeholder="Describe the video"></textarea></label>
       <label>Resolution<input id="video-resolution" type="number" min="64" step="64" placeholder="Workflow default"></label>
       <label>Duration (s)<input id="video-seconds" type="number" min="1" step="0.5" placeholder="Workflow default"></label>
       <label>FPS<input id="video-fps" type="number" min="1" placeholder="Workflow default"></label>
-      <button type="button" id="video-generate">Generate video</button>
+      <button type="button" id="video-generate" class="media-action">Generate video</button>
       <figure id="video-result-figure" hidden><video id="video-result" controls></video><figcaption id="video-result-status" class="hint" role="status" aria-live="polite"></figcaption></figure>
     </fieldset>
   </section>

@@ -13,7 +13,7 @@ nothing selects them.
 
 Nemotron and the practice TTS model share one server.
 
-- Full stack test: the workbench Tests row (Full stack test tab). ASR, TTS, LLM, image and video are optional. Video defaults to Disabled. The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
+- Full stack test: the workbench Tests row (Full stack test tab). ASR, TTS, LLM and image are optional. The page shows only the image prompt and Generate image action. Image and video settings live in Model settings. Video defaults to Unloaded. The workspace serves the page. Native Vulkan is default `--build` follows launcher config.
 - ROCm: updater `--only audiocpp/rocm`. Installs under `frameworks/audiocpp/rocm/`. Compare with Vulkan using `python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare`. [test status](../../tests/notes/STATUS-INDEX.md).
 - Both release executables live directly in `frameworks/audiocpp/{vulkan,rocm}/`. Updater flattens vendor build folders. Older ROCm variants stay under `additions/rocm/`.
 - Brief tests: `python -m scripts.tests.cases.probes.audiocpp.audiocpp_backend_compare --case breeze2` `--case supertonic` and `--case ming3-audio` cover the remaining families. [Audio model setup](../../config/audiocpp/MODELS.md). Default is one warmup and one measured short sentence per official backend.
