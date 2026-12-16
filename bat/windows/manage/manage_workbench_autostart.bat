@@ -2,7 +2,7 @@
 rem Register the always-on workbench to launch at logon. It loads no model and starts no
 rem service by itself: starting things stays in the page, per service or start-selected.
 rem Double-click is the confirmation. Remove it with manage_workbench_autostart_off.bat.
-call "%~dp0..\_root.bat" "%~dp0..\.." %~nx0
+call "%~dp0..\_root.bat" "%~dp0..\..\.." %~nx0
 if errorlevel 1 exit /b 2
 schtasks /create /f /tn "AI Workbench" /sc onlogon /tr "\"%~dp0..\browser\launch_workbench.bat\" --no-browser --host 0.0.0.0"
 set "RESULT=%ERRORLEVEL%"

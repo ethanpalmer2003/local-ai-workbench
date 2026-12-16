@@ -2,7 +2,7 @@
 # Register the always-on workbench as a systemd user service at logon.
 # It loads no model and starts no service by itself.
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 unit="$HOME/.config/systemd/user/ai-workbench.service"
 mkdir -p "$(dirname "$unit")"
 cat > "$unit" <<EOF

@@ -60,13 +60,13 @@ class ServiceEndpoint:
             raise ValueError(f"Unknown model catalog categories for service: {', '.join(unknown)}")
 
 
-COMFYUI_BAT = "bat/browser/comfyui/launch_comfyui.bat"
+COMFYUI_BAT = "bat/windows/browser/comfyui/launch_comfyui.bat"
 SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "llamacpp": ServiceEndpoint(
         ("llm-chat", "llm-coding"),
         base_cfg.LLAMACPP_SERVICE.port,
         "llamacpp",
-        launch="bat/launch_llamacpp_pi_agent.bat",
+        launch="bat/windows/launch_llamacpp_pi_agent.bat",
         gateway="/gateway/llamacpp/v1/models",
     ),
     "audiocpp": ServiceEndpoint(
@@ -81,7 +81,7 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         base_cfg.SDCPP_SERVICE.port,
         "sdcpp",
         base_cfg.SDCPP_SERVICE.internal_port,
-        launch="bat/browser/launch_sdcpp.bat",
+        launch="bat/windows/browser/launch_sdcpp.bat",
         gateway="/gateway/sdcpp/v1/models",
     ),
     "comfyui": ServiceEndpoint(
@@ -92,11 +92,11 @@ SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
         speech_cfg.KOBOLDCPP_PORT,
         "koboldcpp",
         speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
-        launch="bat/browser/launch_kobold.bat",
+        launch="bat/windows/browser/launch_kobold.bat",
         gateway="/gateway/koboldcpp/",
     ),
     "strata": ServiceEndpoint(
-        ("llm-coding",), coding_clients.STRATA_SERVICE.port, "strata", launch="bat/launch_strata_pi_agent.bat"
+        ("llm-coding",), coding_clients.STRATA_SERVICE.port, "strata", launch="bat/windows/launch_strata_pi_agent.bat"
     ),
 }
 
@@ -128,7 +128,10 @@ class ServiceRow(TypedDict):
 SERVICE_BATS: dict[str, str] = {
     service_id: endpoint.launch for service_id, endpoint in SERVICE_ENDPOINTS.items() if endpoint.launch
 }
-BENCHMARK_BATS = ("bat/benchmarks/benchmark_framework_compare.bat", "bat/benchmarks/benchmark_coding_agent.bat")
+BENCHMARK_BATS = (
+    "bat/windows/benchmarks/benchmark_framework_compare.bat",
+    "bat/windows/benchmarks/benchmark_coding_agent.bat",
+)
 VIEW_COMMANDS: dict[str, tuple[str, ...]] = {
     "images": (SERVICE_BATS["sdcpp"], SERVICE_BATS["comfyui"]),
     "video": (SERVICE_BATS["comfyui"], SERVICE_BATS["sdcpp"]),

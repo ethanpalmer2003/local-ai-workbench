@@ -6,8 +6,8 @@
 - Profiles: default `v3` is multilingual 0.6B Q8 and `nemotron` is Nemotron 3.5 Q8. All weights are downloaded. CPU/Vulkan share model files. Offline Silero segmentation is enabled.
 
 ```powershell
-<repo>/bat/update_frameworks.bat --only asr/parakeetcpp
-<repo>/bat/models/download_models.bat --group asr --download
+<repo>/bat/windows/update_frameworks.bat --only asr/parakeetcpp
+<repo>/bat/windows/models/download_models.bat --group asr --download
 python -m scripts.launchers.asr.parakeetcpp.transcribe --input <path-to-speech.wav>
 python -m scripts.launchers.asr.parakeetcpp.transcribe --profile v3 --input <path-to-speech.wav>
 python -m scripts.launchers.asr.parakeetcpp.transcribe --profile nemotron --build cpu --stream --language en --input <path-to-speech.wav>

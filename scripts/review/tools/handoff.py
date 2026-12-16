@@ -458,9 +458,9 @@ def _full_run_issues(run: FullRun | None, current: dict[str, str] | None = None)
     for. The gate reads every maintained file, so a documentation change shows up there and only there.
     """
     if run is None:
-        return ["No recorded full validation; run `bat/checks/test_full.bat` before handing off"]
+        return ["No recorded full validation; run `bat/windows/checks/test_full.bat` before handing off"]
     if not run.stages:
-        return ["The last full validation recorded no stage; rerun `bat/checks/test_full.bat`"]
+        return ["The last full validation recorded no stage; rerun `bat/windows/checks/test_full.bat`"]
     failed = [key for key, status, _ in run.stages if status == "failed"]
     if failed:
         return [f"The last full validation failed at {', '.join(failed)}; fix it before handing off"]
@@ -473,7 +473,7 @@ def _full_run_issues(run: FullRun | None, current: dict[str, str] | None = None)
     if stale:
         return [
             f"The inputs of {', '.join(stale)} changed after the last full validation; rerun "
-            "`bat/checks/test_full.bat` (unchanged stages are skipped)"
+            "`bat/windows/checks/test_full.bat` (unchanged stages are skipped)"
         ]
     return []
 
@@ -482,7 +482,7 @@ def _full_run_report(run: FullRun | None) -> list[str]:
     """The block at the top of the brief: when the full test ran and what every stage returned."""
     lines = ["## The full test behind this bundle", ""]
     if run is None:
-        lines.append("No recorded run. `bat/checks/test_full.bat` records one and this bundle needs it.")
+        lines.append("No recorded run. `bat/windows/checks/test_full.bat` records one and this bundle needs it.")
         return lines
     stages = ", ".join(f"{key} {status}" for key, status, _ in run.stages)
     if all(status == "cached" for _, status, _ in run.stages):

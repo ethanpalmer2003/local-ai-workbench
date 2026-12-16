@@ -1,13 +1,13 @@
 # Strata vs Avalon inference benchmark
 
-- Runner: `scripts.benchmarks.inference_engines.benchmark_strata_avalon`. Entry `<repo>/bat/benchmarks/benchmark_strata_avalon.bat`.
+- Runner: `scripts.benchmarks.inference_engines.benchmark_strata_avalon`. Entry `<repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat`.
 - Answers "which engine is faster, and in which phase". The [coding-agent benchmark](../coding_agent/README.md) answers "does the agent finish the task".
 - Generic cross-engine runner: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs one coding corpus (two tasks, one fresh generation and one rewrite of given code) with cold and warm requests against `--engine llamacpp` (a configured profile/build) or `--engine endpoint` (any OpenAI-compatible server, including Strata, Avalon, Lemonade and KoboldCpp). It reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings, which makes it the comparable row across engines.
 
 ```powershell
-<repo>/bat/benchmarks/benchmark_strata_avalon.bat
-<repo>/bat/benchmarks/benchmark_strata_avalon.bat --engines strata --repeats 5
-<repo>/bat/benchmarks/benchmark_strata_avalon.bat --conversation --strata-resident-experts
+<repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat
+<repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat --engines strata --repeats 5
+<repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat --conversation --strata-resident-experts
 python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile inkling
 ```
 

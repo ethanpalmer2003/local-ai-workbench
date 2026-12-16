@@ -15,7 +15,7 @@
 | Repository review checks | `scripts/review/` |
 | Test source / UI | `scripts/tests/cases/`, `scripts/tests/ui/` |
 | Benchmark source / new results | `scripts/benchmarks/`, `data/benchmarks/` |
-| Batch entry | `bat/update_frameworks.bat`. Routines group by role, with root batches and the indexed wrappers excepted |
+| Batch entry | `bat/windows/update_frameworks.bat`. Routines group by role, with root batches and the indexed wrappers excepted |
 | App state | `runs/state/` for app data, with new logs, caches and generated pages under `runs/state/{logs,cache,generated}/` |
 
 ## Local only

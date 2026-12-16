@@ -722,7 +722,7 @@ def _run_regressions(
         return 1
     if native_suite:
         return _run_native_suite(native_suite, live, only)
-    print("[NEXT] run bat/checks/test_live_launchers.bat or test_live_backends.bat")
+    print("[NEXT] run bat/windows/checks/test_live_launchers.bat or test_live_backends.bat")
     return 0
 
 

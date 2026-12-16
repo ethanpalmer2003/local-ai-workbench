@@ -78,7 +78,9 @@ def _batch_groups(root: Path | None = None) -> dict[str, list[Batch]]:
         if not name.endswith(".bat") or Path(name).name.startswith("_"):
             continue
         text = (root / name).read_text(encoding="utf-8", errors="replace")
-        parent = Path(name).parent.relative_to("bat")
+        parts = Path(name).parts
+        base = Path(*parts[:2]) if len(parts) > 2 and parts[1] in {"windows", "linux"} else Path("bat")
+        parent = Path(name).parent.relative_to(base)
         groups["root" if parent == Path(".") else parent.as_posix()].append(_parse_batch(root, name, text))
     return {"root": groups.pop("root", [])} | dict(sorted(groups.items()))
 

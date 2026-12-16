@@ -10,7 +10,7 @@ weights, configuration, launching and evidence beside its own guide.
 
 ## Workbench
 
-[launch_workbench.bat](bat/browser/launch_workbench.bat) opens the local dashboard.
+[launch_workbench.bat](bat/windows/browser/launch_workbench.bat) opens the local dashboard.
 [Guide](scripts/launchers/workbench/README.md).
 
 - Shows services, catalog models, GPU state, recent runs and logs.

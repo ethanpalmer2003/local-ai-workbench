@@ -26,7 +26,7 @@ its historical ranking row stays as dated evidence, but the build is no longer i
 The RDNA-boosts builds are parked: both lost to the plain Vulkan default on the 27B pair (2026-11-20).
 ROCm took 32.6 s and 100.2 s against 21.2 s and 51.0 s. The same patches on Vulkan were mixed, 30.4 s
 against 21.7 s and 50.7 s against 60.1 s. Their checkouts sit in trash (2.1 GiB)
-`bat/build_frameworks.bat --build --only rdna` recreates them, and the ids stay selectable, refusing with a
+`bat/windows/build_frameworks.bat --build --only rdna` recreates them, and the ids stay selectable, refusing with a
 repair hint until then.
 
 Both faults here needed a batched request, so a one-prompt screen says nothing about them. The nearest upstream

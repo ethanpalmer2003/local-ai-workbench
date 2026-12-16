@@ -4,7 +4,7 @@ setlocal enabledelayedexpansion
 :: ============================================================
 :: Install location (script can live anywhere)
 :: ============================================================
-call "%~dp0../../../bat/_root.bat" "%~dp0../../.." %~nx0
+call "%~dp0../../_root.bat" "%~dp0../../../.." %~nx0
 if errorlevel 1 exit /b 2
 for /f "delims=" %%I in ('.venv/Scripts/python.exe -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)"') do set "COMFYUI_ROCM_DIR=%%I"
 for /f "delims=" %%I in ('.venv/Scripts/python.exe -c "from scripts.config import project_config as p; print(p.OUTPUT_DIR)"') do set "COMFYUI_OUTPUT_DIR=%%I"

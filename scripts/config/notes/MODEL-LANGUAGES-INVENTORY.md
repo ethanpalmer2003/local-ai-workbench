@@ -6,11 +6,11 @@ catalog in [MODEL-LANGUAGES](MODEL-LANGUAGES.md).
 ## Offline query
 
 ```powershell
-<repo>/bat/models/report_model_languages.bat
-<repo>/bat/models/report_model_languages.bat --task tts --details
-<repo>/bat/models/report_model_languages.bat --task asr --language French
-<repo>/bat/models/report_model_languages.bat --model nemotron --details
-<repo>/bat/models/report_model_languages.bat --json
+<repo>/bat/windows/models/report_model_languages.bat
+<repo>/bat/windows/models/report_model_languages.bat --task tts --details
+<repo>/bat/windows/models/report_model_languages.bat --task asr --language French
+<repo>/bat/windows/models/report_model_languages.bat --model nemotron --details
+<repo>/bat/windows/models/report_model_languages.bat --json
 ```
 
 `--model` also accepts canonical download IDs. `--details` prints complete names,

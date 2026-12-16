@@ -5,8 +5,8 @@
 - Shared runners compare models on identical English/code tasks, with Pi as the only client: LittleCoder, Oh My Pi and NanoCoder stay wired but are disabled, so `--clients` offers `pi` alone and a benchmark run cannot select them.
 
 ```powershell
-<repo>/bat/benchmarks/benchmark_coding_agent.bat
-<repo>/bat/benchmarks/benchmark_coding_agent.bat --backends llamacpp strata
+<repo>/bat/windows/benchmarks/benchmark_coding_agent.bat
+<repo>/bat/windows/benchmarks/benchmark_coding_agent.bat --backends llamacpp strata
 ```
 
 - Benchmark defaults: low reasoning. Normal launchers use medium. Use the same prompt, model/profile, context, token/turn budget, client extension mode and task checkout.

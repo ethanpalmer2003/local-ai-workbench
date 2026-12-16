@@ -4,7 +4,7 @@
 - Which profile to run, what it was measured at and what stays unmeasured: [TUNING.md](TUNING.md).
 - Switching: `--config <repo>/scripts/config/strata/<model>.json` (generated) on the launch bat, or edit `STRATA.config_path`. A loaded model keeps its settings until restart.
 - Saved connection loading: [connections.py](connections.py). Default location: `STRATA.config_path` in [clients.py](../coding_agent/clients.py).
-- Alternate file: `<repo>/bat/launch_strata_pi_agent.bat --config C:/path/to/config.json`.
+- Alternate file: `<repo>/bat/windows/launch_strata_pi_agent.bat --config C:/path/to/config.json`.
 - Launch host/port/API key: supplied separately by the launcher. API key kept in memory.
 - Model paths/load/memory settings: edit the model's entry in `strata.json` (shared fields once in its shared block). Restart the backend.
 - Engine/console logs: `runs/state/strata/`.
@@ -35,4 +35,4 @@ The app's profile tree is relocated into this workspace with NTFS directory junc
 - Model weights stay under `<repo>/data/`. Binaries under `<repo>/frameworks/`. The app updates its engine components inside the relocated `desktop/`.
 - A shape can pin its own portable engine: `components/engine/` holds the generic `strata-engine`, while `components/shapes/inkling2/engine/` holds the `strata-inkling` subset. Both are app-managed and are not duplicate installs.
 - An older workspace copy made before the reinstall is retired to trash. The table above is the only live mapping.
-- After a full installer: [manage_strata_profile.bat](../../../bat/manage/manage_strata_profile.bat) checks the junctions and `--fix` relocates a profile folder the installer recreated.
+- After a full installer: [manage_strata_profile.bat](../../../bat/windows/manage/manage_strata_profile.bat) checks the junctions and `--fix` relocates a profile folder the installer recreated.

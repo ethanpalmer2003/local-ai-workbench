@@ -94,7 +94,7 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_comfyui_is_a_configured_service_with_its_launch_path(self):
         endpoint = api.SERVICE_ENDPOINTS["comfyui"]
         self.assertEqual(endpoint.port, base_cfg.COMFYUI_PORT)
-        self.assertEqual(api.SERVICE_BATS["comfyui"], "bat/browser/comfyui/launch_comfyui.bat")
+        self.assertEqual(api.SERVICE_BATS["comfyui"], "bat/windows/browser/comfyui/launch_comfyui.bat")
 
     def test_service_rows_use_their_ids_without_a_separate_label(self):
         from scripts.config.models.catalog import CATEGORIES
@@ -130,7 +130,7 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertEqual(ui["coding"]["framework"], "strata")
         self.assertEqual(ui["combinations"], list(speech_stages.COMBINATIONS))
         self.assertEqual(rows["video"]["view"], "video")
-        self.assertIn("bat/browser/comfyui/launch_comfyui.bat", ui["commands"]["video"])
+        self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", ui["commands"]["video"])
         self.assertEqual(ui["gateway_links"]["sdcpp"]["href"], "/gateway/sdcpp/v1/models")
         self.assertEqual(ui["gateway_links"]["audiocpp"]["href"], "/gateway/audiocpp/v1/models")
         self.assertEqual(ui["gateway_links"]["comfyui"]["href"], "/gateway/comfyui/")

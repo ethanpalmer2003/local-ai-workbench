@@ -1,6 +1,6 @@
 # Images on demand
 
-- Launch: `bat/browser/launch_kobold.bat --image-on-demand`.
+- Launch: `bat/windows/browser/launch_kobold.bat --image-on-demand`.
 - Owns its new servers. Refuses occupied ports. Existing standalone launch policies stay unchanged.
 
 | Phase | Kobold | TTS | Image model |

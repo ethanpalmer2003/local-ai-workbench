@@ -33,7 +33,7 @@ class EmittedKeyTests(unittest.TestCase):
         owners = frontend_wiring._backend_owned_literals()
         self.assertIn(profile_cfg.default_video_model(), owners)
         self.assertIn("llm_tts_image", owners)
-        self.assertIn("bat/browser/comfyui/launch_comfyui.bat", owners)
+        self.assertIn("bat/windows/browser/comfyui/launch_comfyui.bat", owners)
         self.assertIn("/gateway/sdcpp/v1/models", owners)
         self.assertIn("/practice?embed=workbench", owners)
 

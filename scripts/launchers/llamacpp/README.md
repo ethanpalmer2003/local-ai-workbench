@@ -1,7 +1,7 @@
 # llama.cpp launchers
 
 ```powershell
-<repo>/bat/launch_llamacpp_pi_agent.bat
+<repo>/bat/windows/launch_llamacpp_pi_agent.bat
 ```
 
 - Client variants: Pi (the local pick), LittleCoder, Oh My Pi and NanoCoder. The others are deferred, not updated ([deferred](../../config/shared/deferred.yaml)). `--client none` starts without a coding client.

@@ -14,7 +14,7 @@
 ## Launch
 
 ```powershell
-<repo>/bat/browser/launch_language_kobold.bat
+<repo>/bat/windows/browser/launch_language_kobold.bat
 ```
 
 Speech practice starts from the workbench Services tab (hosted in the workbench process). Its test UI is the Tests row, not a standalone launcher.

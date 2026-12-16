@@ -76,7 +76,7 @@ test('full gate and suite commands are refused, section runs too', () => {
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review --all')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.run --all')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.tests.validate')), '');
-  assert.notEqual(fullRunRefusal(shell('scripts/review/check_repo.bat')), '');
+  assert.notEqual(fullRunRefusal(shell('scripts/review/windows/check_repo.bat')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.layout')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.checks.docs notes/TODO.md')), '');
   assert.notEqual(fullRunRefusal(shell('python -m scripts.review.audit.package_markers')), '');
@@ -239,7 +239,7 @@ test('a foreground command asking for more than two minutes needs a repository r
   const shell = (command, timeout) => ({ tool: 'shell', input: { command, timeout } });
   assert.notEqual(probeRefusal(shell('python scripts/probe.py', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('python -m scripts.benchmarks.inference_engines.loom_probe', LONG_MS + 1), WORKSPACE), '');
-  assert.equal(probeRefusal(shell('bat/build_frameworks.bat --build', LONG_MS + 1), WORKSPACE), '');
+  assert.equal(probeRefusal(shell('bat/windows/build_frameworks.bat --build', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('python -m pytest scripts/tests/cases/review', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal(shell('git commit -m message', LONG_MS + 1), WORKSPACE), '');
   assert.equal(probeRefusal({ tool: 'shell', input: { command: 'python scripts/probe.py', timeout: LONG_MS, background: true } }, WORKSPACE), '');

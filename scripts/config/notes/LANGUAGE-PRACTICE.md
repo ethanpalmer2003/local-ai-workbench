@@ -13,7 +13,7 @@
 
 ## Current standalone Whisper experiments
 
-- Build/update explicitly with `bat/update_frameworks.bat --only asr/whispercpp/vulkan-build`. Add `--check-only` to report revisions.
+- Build/update explicitly with `bat/windows/update_frameworks.bat --only asr/whispercpp/vulkan-build`. Add `--check-only` to report revisions.
 - Requires Visual Studio C++ Build Tools, CMake, Ninja and `VULKAN_SDK`. No CPU Whisper package selected.
 - Install: `frameworks/asr/whispercpp/vulkan-build`.
 - Model: the whisper.cpp turbo entry in the catalog. The smaller entries trade accuracy for speed.

@@ -5,7 +5,7 @@ Per-component install and update specifics. Commands, categories and the HRX not
 | Component | Maintenance |
 | --- | --- |
 | Parakeet CPU/Vulkan | Official Windows releases `--only asr/parakeetcpp`. The streaming library is the release's `lib-win-cpu` asset installed into `cpu-stream/`, so no local build is pinned. [models/commands](../../launchers/asr/PARAKEET.md) |
-| Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`. Source build with the normal check/apply plan, and `bat/build_frameworks.bat --only whisper` recompiles the newest checkout without checking upstream |
+| Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`. Source build with the normal check/apply plan, and `bat/windows/build_frameworks.bat --only whisper` recompiles the newest checkout without checking upstream |
 | llama.cpp Vulkan | Official assets. ASR and coding share one install. Build ids `vulkan`, `rocm-lemonade` and `rocm-rdna` update from their releases, while `vulkan-1.1.0` is a deliberate pin that no update replaces |
 | rdna-boosts | The patch set comes from `patches.tar.gz` on the newest release of `stew675/llama-cpp-rdna-boosts`, tag recorded in its `release.json`, so [the build](../../download/frameworks/llamacpp/rdna_build.py) applies a named patch set instead of whatever `origin/main` held. It checks out that release's `base` commit first, so a new patch release names its own llama.cpp commit |
 | Loom | `ROCm/hrx-system` releases: the release-profile `hrx-loom` wheel into `frameworks/llm/loom/sdk` (instrumented `+debug`/`+tracy`/`+asan` wheels are not selected), plus the standalone `loom-serve` and `amdf-info` executables |
@@ -13,7 +13,7 @@ Per-component install and update specifics. Commands, categories and the HRX not
 | sd.cpp | ROCm/Vulkan updated. The ROCm launch loads its HIP maths libraries and kernels from the shared runtime on PATH. Service selection remains in configuration |
 | Pi | Single package manifest. Applying may install/remove enabled packages/extensions |
 | Strata | Not checked here at all: the app updates its own engine, control and desktop bundle. Update it inside Strata |
-| Avalon | Deferred, not merely unused: llama.cpp fork (`freriadoc/Avalon`) cloned and compiled by hand with cmake, and its `deferred_reason` explains why the screen was dropped. Its one local commit duplicated upstream #33 (`close()` on Linux only in `ggml/src/ggml-cuda/moe-cache.cu`) and was dropped on 2026-12-10 when the rebase conflicted. Any future local commit replays on pull. A dirty tree still reports a merge. Configure by hand with cmake against the therock dist `rdna_build` uses (amdclang compilers, `GGML_HIP=ON`, `GGML_HIP_NO_VMM=ON`, `GPU_TARGETS=gfx1101`, Release). A pulled commit is reported as still needing a build, which `bat/build_frameworks.bat --build --only avalon --yes` runs |
+| Avalon | Deferred, not merely unused: llama.cpp fork (`freriadoc/Avalon`) cloned and compiled by hand with cmake, and its `deferred_reason` explains why the screen was dropped. Its one local commit duplicated upstream #33 (`close()` on Linux only in `ggml/src/ggml-cuda/moe-cache.cu`) and was dropped on 2026-12-10 when the rebase conflicted. Any future local commit replays on pull. A dirty tree still reports a merge. Configure by hand with cmake against the therock dist `rdna_build` uses (amdclang compilers, `GGML_HIP=ON`, `GGML_HIP_NO_VMM=ON`, `GPU_TARGETS=gfx1101`, Release). A pulled commit is reported as still needing a build, which `bat/windows/build_frameworks.bat --build --only avalon --yes` runs |
 | DeepSeek Harness | Electron app tracking its nightly feed (`download.deepseek.com/dsh-desk`). Compared by the executable's own version and installed silently when the app is closed |
 | ComfyUI | Delegated updater, run attached so its exit code becomes this run's result. Owned config sync is separate |
 | Model servers | `frameworks/llm/` groups the language-model engines. KoboldCpp installs from GitHub, unpacking its release once into its install folder so starts run `koboldcpp-launcher` without temp extraction. Lemonade Server uses its own launcher and runner, while LocalAI and Text generation WebUI are not installed. None has a catalog row, so [inference_engines.yaml](../../config/shared/inference_engines.yaml) records why the uninstalled two wait |
@@ -26,8 +26,8 @@ Three catalog rows are review utilities rather than engines. They install under
 
 | Entry | Asset | Run it with |
 | --- | --- | --- |
-| `benchmarks/jscpd` | `jscpd-windows-x64-msvc.tar.gz` or `jscpd-linux-x64-gnu.tar.gz` | `bat/checks/review_jscpd.bat` (`.sh` mirror on Linux) |
-| `benchmarks/codecharta` | `codecharta-visualization-win32-x64.zip` or `codecharta-visualization-linux-x64.zip` | `bat/checks/review_codecharta.bat` (`.sh` mirror on Linux) |
+| `benchmarks/jscpd` | `jscpd-windows-x64-msvc.tar.gz` or `jscpd-linux-x64-gnu.tar.gz` | `bat/windows/checks/review_jscpd.bat` (`.sh` mirror on Linux) |
+| `benchmarks/codecharta` | `codecharta-visualization-win32-x64.zip` or `codecharta-visualization-linux-x64.zip` | `bat/windows/checks/review_codecharta.bat` (`.sh` mirror on Linux) |
 | `benchmarks/typescript` | npm package `typescript` | `python -m scripts.review.checks.typescript` |
 
 - `jscpd_report` owns the ignore list, the 80-token floor and the report path. It turns jscpd's

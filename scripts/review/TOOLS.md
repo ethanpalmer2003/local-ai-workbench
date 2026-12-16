@@ -14,17 +14,17 @@ Measured on this machine. The periodic, live and measure levels can open a model
 | gate | `python -m scripts.review --commit` or `--push` `--yes` is denied by `consent.YES_BLOCKED`, and sections log to `runs/state/logs/shared/review/` | see `gate_times` |
 | suite | `python -m scripts.tests.run --commit` or `--push`, model-free | about 50 s total |
 | periodic | slow audits run by hand on a cadence, never in the commit or push hooks (see Periodic audits) | minutes, sometimes a model |
-| live | `bat/checks/test_live_launchers.bat`, `test_live_backends.bat` | minutes |
+| live | `bat/windows/checks/test_live_launchers.bat`, `test_live_backends.bat` | minutes |
 | measure | a benchmark runner | minutes to hours |
 
 ## Periodic audits
 
 Informational audits that never join the commit or push gate. Their findings are a review list, not a verdict, so they run by hand when a redundancy or staleness pass is wanted.
 
-- `bat/checks/review_code_similarity.bat`: semantic duplicate pairs across Python sources. Needs the embedding model.
-- `bat/checks/review_document_similarity.bat`: semantic duplicate pairs across Markdown.
-- `bat/checks/review_codecharta.bat`: regenerates the CodeCharta architecture map.
-- `bat/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
+- `bat/windows/checks/review_code_similarity.bat`: semantic duplicate pairs across Python sources. Needs the embedding model.
+- `bat/windows/checks/review_document_similarity.bat`: semantic duplicate pairs across Markdown.
+- `bat/windows/checks/review_codecharta.bat`: regenerates the CodeCharta architecture map.
+- `bat/windows/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
 - `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
 - `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
 - `scripts.review.tools`: atomic_writes, payload_boundaries, platform_audit, test_coupling, wrapper_audit.
@@ -38,8 +38,8 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 | `python -m scripts.review --commit` | hook stage: layout, docs, model references, front-end wiring, private data, lint, formatting, spelling, deptry, lock and leftovers. `types`, `inventory`, `dead code` and `advisories` are deferred to the periodic full push and named in the output |
 | ... `--push` | hook stage: skip unless the periodic full run is due (every 20 pushes or 24h since the last complete full run), when every section runs on the whole tree |
 | `... --prune` | installed packages nothing imports or declares, with the uninstall command |
-| `scripts/review/check_repo.bat` | the full push-stage gate from a normal terminal |
-| `scripts/review/format_py.bat` | applies `ruff format` |
+| `scripts/review/windows/check_repo.bat` | the full push-stage gate from a normal terminal |
+| `scripts/review/windows/format_py.bat` | applies `ruff format` |
 | `python -m scripts.tests.run --commit` / `--push` | regression suite through pytest, timings and reports. Scoped at commit, every class on the due pre-push run |
 | `python -m scripts.tests.validate` | frameworks, gate, suite and live suites in one bar `--models` adds the source check |
 | `python -m scripts.tools.stage_runner MODULE [ARGS...]` | wraps one long command in the same bar `--stage-known KEY` takes the range from `stage_times` |

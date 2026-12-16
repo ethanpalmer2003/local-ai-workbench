@@ -210,7 +210,7 @@ def build_checkout(tool: ToolSpec, destination: Path, temporary: Path) -> None:
     if source is None:
         raise UpdateError(
             f"No Whisper source checkout under {project_cfg.framework_install_dir(tool.source_checkout or '')}; "
-            "run bat/update_frameworks.bat --only asr/whispercpp/vulkan-build first"
+            "run bat/windows/update_frameworks.bat --only asr/whispercpp/vulkan-build first"
         )
     dirty = subprocess.check_output(
         ["git", "-c", f"safe.directory={source.as_posix()}", "-C", str(source), "diff", "--name-only"],

@@ -7,7 +7,7 @@ bounded log tails and explicit service/model actions. Every table sorts from its
 ```powershell
 python -m scripts.launchers.workbench
 python -m scripts.launchers.workbench --no-browser
-bat/browser/launch_workbench.bat
+bat/windows/browser/launch_workbench.bat
 ```
 
 The page is served on `WORKBENCH` in [launcher_base.py](../../config/launcher_base.py). Startup loads no model
@@ -16,7 +16,7 @@ page, asset and data route requires the token on loopback and LAN. Only public l
 routes are exempt. Without the token the root shows a blank page and prompts for the token once, then
 remembers it in a cookie and localStorage. `WORKBENCH_TOKEN` env wins, otherwise a token is generated into
 `data/.env`. `Remove token` clears the saved browser token and its cookie, then reloads to the gate.
-For an always-on dashboard, register logon autostart once with `bat/manage/manage_workbench_autostart.bat`
+For an always-on dashboard, register logon autostart once with `bat/windows/manage/manage_workbench_autostart.bat`
 (`.sh` on Linux, both LAN-bound) and remove it with the `_off` pair. The Services page shows what is
 active, how to load each thing (its batch file where one exists), checkboxes for multistart, and
 per-service controls.

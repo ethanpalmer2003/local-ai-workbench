@@ -11,9 +11,9 @@ Catalog identity: [models/catalog.json](../../config/models/catalog.json). Owner
 `<repo>/runs/state/shared/model_metadata.json`.
 
 ```powershell
-<repo>/bat/models/analyze_model_metadata.bat
-<repo>/bat/models/analyze_model_metadata.bat --hub --native
-<repo>/bat/models/analyze_model_metadata.bat --group asr audiocpp tts llamacpp
+<repo>/bat/windows/models/analyze_model_metadata.bat
+<repo>/bat/windows/models/analyze_model_metadata.bat --hub --native
+<repo>/bat/windows/models/analyze_model_metadata.bat --group asr audiocpp tts llamacpp
 ```
 
 Offline inspection reads GGUF, safetensors and legacy Whisper headers, ONNX

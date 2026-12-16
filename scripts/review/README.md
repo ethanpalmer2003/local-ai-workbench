@@ -1,6 +1,6 @@
 ﻿# Repository review
 
-Run the review through the git hooks: pre-commit runs the scoped content gate. Normal pushes skip the pre-push gate and suite. Every 20 pushes or 24h since the last complete full run, pre-push runs the full gate and full suite. `<repo>/scripts/review/check_repo.bat` runs the full push-stage gate by hand. Every commit also runs `local state`, and a due push the environment sections (inventory, advisories, lock, deptry). `python -m scripts.review --local` runs both machine groups by hand, and `--all` runs both gates. `python -m scripts.review` ignores `--yes` until its name leaves `consent.YES_BLOCKED`.
+Run the review through the git hooks: pre-commit runs the scoped content gate. Normal pushes skip the pre-push gate and suite. Every 20 pushes or 24h since the last complete full run, pre-push runs the full gate and full suite. `<repo>/scripts/review/windows/check_repo.bat` runs the full push-stage gate by hand. Every commit also runs `local state`, and a due push the environment sections (inventory, advisories, lock, deptry). `python -m scripts.review --local` runs both machine groups by hand, and `--all` runs both gates. `python -m scripts.review` ignores `--yes` until its name leaves `consent.YES_BLOCKED`.
 
 The commit run is scoped to staged changes. The due pre-push run checks every section and class. Explicit `--all --push` runs compose commit-stage records across unpushed commits, reusing every green section and suite class unless a later commit touched what it checks. Long runs ask first, through [consent](../shared/consent.py). `--summary` prints one line per section.
 
@@ -82,4 +82,4 @@ Data is local only, so its audits report and prune instead of blocking.
   decisions these facts support stay human prose. Their evidence goes stale visibly through the
   capability matrix instead of being silently restated.
 
-Format what changed with `scripts/review/format_py.bat` `--all` formats the whole repository. Lint and format share one scope: repository root, Python files only, with `.venv`, `frameworks`, `data`, `trash`, `state`, run outputs and generated `ids.py` excluded. The gate compares formatting too and follows the same scoping `--no-format-check` skips it. Tool inventory: [TOOLS.md](TOOLS.md).
+Format what changed with `scripts/review/windows/format_py.bat` `--all` formats the whole repository. Lint and format share one scope: repository root, Python files only, with `.venv`, `frameworks`, `data`, `trash`, `state`, run outputs and generated `ids.py` excluded. The gate compares formatting too and follows the same scoping `--no-format-check` skips it. Tool inventory: [TOOLS.md](TOOLS.md).

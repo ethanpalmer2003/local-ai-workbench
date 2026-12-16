@@ -9,10 +9,10 @@ from scripts.review.registries import navigation
 class ParseBatchTests(unittest.TestCase):
     def test_title_purpose_and_link_come_from_the_batch(self):
         text = '@echo off\nrem Run the model-free suite.\nset "RUN_TITLE=Model-Free Tests"\nset "RUN_MODULE=scripts.tests.run"\n'
-        batch = navigation._parse_batch(project_cfg.BASE_DIR, "bat/checks/test_model_free.bat", text)
+        batch = navigation._parse_batch(project_cfg.BASE_DIR, "bat/windows/checks/test_model_free.bat", text)
         self.assertEqual(batch.title, "Model-Free Tests")
         self.assertEqual(batch.purpose, "Run the model-free suite.")
-        self.assertEqual(batch.path, "bat/checks/test_model_free.bat")
+        self.assertEqual(batch.path, "bat/windows/checks/test_model_free.bat")
 
     def test_a_batch_without_a_comment_uses_the_module_docstring(self):
         text = '@echo off\nset "RUN_MODULE=scripts.tests.run"\n'

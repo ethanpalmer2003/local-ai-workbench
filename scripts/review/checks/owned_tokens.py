@@ -35,8 +35,8 @@ RULES: tuple[Rule, ...] = (
                 "scripts/review/checks/owned_tokens.py",
                 "scripts/shared/consent.py",
                 "scripts/tests/validate.py",
-                "bat/manage/manage_kill_ai_services.bat",
-                "bat/update_frameworks.bat",
+                "bat/windows/manage/manage_kill_ai_services.bat",
+                "bat/windows/update_frameworks.bat",
             }
         ),
         "the unattended answer lives in consent.flag/take/forward; validate forwards it to staged runs and a "

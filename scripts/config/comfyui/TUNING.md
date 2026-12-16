@@ -5,7 +5,7 @@ Measured settings for this GPU, an RX 7800 XT under ROCm. The runner and its pro
 
 ## Default launch case
 
-`bat/browser/comfyui/launch_comfyui.bat` starts the `smart-memory-off-0111` case: Sage attention,
+`bat/windows/browser/comfyui/launch_comfyui.bat` starts the `smart-memory-off-0111` case: Sage attention,
 cache off, flash-attention Triton autotune on, Triton backend off, dynamic VRAM on, smart memory off.
 
 - Change one flag at a time through `--study` (`smart-on`, `autotune-off`, `triton-on`,

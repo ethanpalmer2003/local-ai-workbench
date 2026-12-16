@@ -10,7 +10,7 @@ needs from here.
   their workers. [quick_validation.py](quick_validation.py) drives the backend probes.
 - [framework_updates.py](framework_updates.py) checks for framework releases and is not run
   automatically. [shared_contracts.py](shared_contracts.py) holds the contracts the suites share.
-- Supporting modules: `launcher_behaviors.py`, `windows_framework_permissions.ps1`. The live
+- Supporting modules: `launcher_behaviors.py`, `framework_permissions.ps1`. The live
   probes (`gemma_runtime_screen.py`, `gpu_memory.py`, `native_image_session.py`) sit in
   [probes](../probes/README.md).
 - Commands and levels: [test guide](../../README.md), [checks policy](../../../../.agents/CHECKS.md).

@@ -21,7 +21,7 @@ class MarkerTests(unittest.TestCase):
         counts = platform_audit._marker_counts(
             "bat/linux-example.sh", "#!/bin/sh\n# Linux Ubuntu/Mint uses /opt/rocm and manylinux assets\n"
         )
-        self.assertEqual(counts["linux-specific"], 5)
+        self.assertEqual(counts["linux-specific"], 2)
         self.assertEqual(counts["linux-entrypoint"], 1)
         self.assertEqual(counts["linux-path"], 1)
 

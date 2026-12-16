@@ -7,12 +7,12 @@ if not defined RUN_MODULE (
   echo [FAIL] _run.bat needs RUN_MODULE
   exit /b 2
 )
-if not defined RUN_TITLE set "RUN_TITLE=%~dp0.."
+if not defined RUN_TITLE set "RUN_TITLE=%~dp0../.."
 rem the shared check owns the root derivation and the message for a copy run outside the checkout
-call "%~dp0_root.bat" "%~dp0.." %~nx0
+call "%~dp0_root.bat" "%~dp0../.." %~nx0
 if errorlevel 1 exit /b 2
 title %RUN_TITLE%
-set "PYTHONPYCACHEPREFIX=%~dp0../runs/state/cache/pycache"
+set "PYTHONPYCACHEPREFIX=%~dp0../../runs/state/cache/pycache"
 ".venv/Scripts/python.exe" -m %RUN_MODULE% %*
 set "RUN_EXIT=%ERRORLEVEL%"
 popd

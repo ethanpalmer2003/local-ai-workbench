@@ -1,7 +1,7 @@
 #!/bin/sh
 # Shell mirror of sync_python_env.bat. Keep the uv arguments in parity with it.
 # shellcheck disable=SC1091
-. "$(dirname "$0")/../../bat/_root.sh" "$(dirname "$0")/../.." "$0"
+. "$(dirname "$0")/../_root.sh" "$(dirname "$0")/../../.." "$0"
 uv sync --frozen --group dev "$@"
 status=$?
 if [ "$status" -ne 0 ]; then

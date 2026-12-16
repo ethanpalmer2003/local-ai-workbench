@@ -48,7 +48,9 @@ class PolicyTests(unittest.TestCase):
         self.assertIsNone(layout._placement_issues(project_cfg.BASE_DIR / "README.md"))
         self.assertIsNone(layout._placement_issues(project_cfg.BASE_DIR / "notes" / "TODO.md"))
         self.assertIsNone(layout._placement_issues(project_cfg.BASE_DIR / "scripts/config/models/catalog.json"))
-        self.assertIsNone(layout._placement_issues(project_cfg.BASE_DIR / "bat/browser/comfyui/launch_comfyui.bat"))
+        self.assertIsNone(
+            layout._placement_issues(project_cfg.BASE_DIR / "bat/windows/browser/comfyui/launch_comfyui.bat")
+        )
 
     def test_placement_reads_tracked_files_only(self):
         stray = project_cfg.BASE_DIR / "stray.txt"
@@ -91,7 +93,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_a_batch_outside_the_entry_point_tree_is_reported(self):
         stray = project_cfg.SCRIPTS_DIR / "tools" / "run_thing.bat"
-        wrapper = project_cfg.BASE_DIR / "scripts" / "review" / "check_repo.bat"
+        wrapper = project_cfg.BASE_DIR / "scripts" / "review" / "windows" / "check_repo.bat"
         with patch.object(layout, "tracked_files", return_value=[stray, wrapper]):
             self.assertEqual(
                 layout.batch_placement_issues(), ["Batch outside the entry-point tree: scripts/tools/run_thing.bat"]
@@ -100,33 +102,37 @@ class PolicyTests(unittest.TestCase):
     def test_a_batch_hands_its_run_to_the_shared_runner(self):
         self.assertEqual(
             layout._batch_runner_issue(
-                "bat/checks/test_full.bat", 'set "RUN_MODULE=scripts.tests.validate"\ncall "%~dp0../_run.bat" %*\n'
+                "bat/windows/checks/test_full.bat",
+                'set "RUN_MODULE=scripts.tests.validate"\ncall "%~dp0../_run.bat" %*\n',
             ),
             [],
         )
         self.assertEqual(
-            layout._batch_runner_issue("bat/checks/test_full.bat", 'set "RUN_MODULE=scripts.tests.validate"\n'),
-            ["Batch hands no run to _run.bat: bat/checks/test_full.bat"],
+            layout._batch_runner_issue("bat/windows/checks/test_full.bat", 'set "RUN_MODULE=scripts.tests.validate"\n'),
+            ["Batch hands no run to _run.bat: bat/windows/checks/test_full.bat"],
         )
         self.assertEqual(
             layout._batch_runner_issue(
-                "bat/checks/test_full.bat",
+                "bat/windows/checks/test_full.bat",
                 'call "%~dp0../_run.bat" %*\n".venv/Scripts/python.exe" -m scripts.tests.validate\n',
             ),
-            ["Batch runs the venv python itself instead of only _run.bat: bat/checks/test_full.bat"],
+            ["Batch runs the venv python itself instead of only _run.bat: bat/windows/checks/test_full.bat"],
         )
 
     def test_a_batch_shell_mirror_must_exist_and_name_the_same_module(self):
         """the ComfyUI pair needs a mirror like every other batch."""
-        relative = "bat/checks/test_full.bat"
+        relative = "bat/windows/checks/test_full.bat"
         text = 'set "RUN_MODULE=scripts.tests.validate"\n'
         with tempfile.TemporaryDirectory() as folder:
-            bat = Path(folder) / "test_full.bat"
+            root = Path(folder)
+            bat = root / "bat" / "windows" / "checks" / "test_full.bat"
+            bat.parent.mkdir(parents=True)
             bat.write_text(text, encoding="utf-8")
             self.assertEqual(
                 layout._shell_mirror_issue(bat, relative, text), [f"Batch has no shell mirror: {relative}"]
             )
-            mirror = bat.with_suffix(".sh")
+            mirror = root / "bat" / "linux" / "checks" / "test_full.sh"
+            mirror.parent.mkdir(parents=True)
             mirror.write_text('RUN_MODULE="scripts.tests.validate"\n', encoding="utf-8")
             self.assertEqual(layout._shell_mirror_issue(bat, relative, text), [])
             mirror.write_text('RUN_MODULE="scripts.other"\n', encoding="utf-8")
@@ -136,14 +142,14 @@ class PolicyTests(unittest.TestCase):
             )
             mirror.unlink()
             self.assertEqual(
-                layout._shell_mirror_issue(bat, "bat/browser/comfyui/launch_comfyui.bat", text),
-                ["Batch has no shell mirror: bat/browser/comfyui/launch_comfyui.bat"],
+                layout._shell_mirror_issue(bat, "bat/windows/browser/comfyui/launch_comfyui.bat", text),
+                ["Batch has no shell mirror: bat/windows/browser/comfyui/launch_comfyui.bat"],
             )
 
     def test_a_comment_mentioning_the_venv_is_not_an_invocation(self):
         self.assertEqual(
             layout._batch_runner_issue(
-                "bat/checks/test_full.bat",
+                "bat/windows/checks/test_full.bat",
                 'rem calls .venv/Scripts/python.exe -m scripts.tests.validate\ncall "%~dp0../_run.bat" %*\n',
             ),
             [],
@@ -154,12 +160,17 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(layout._batch_runner_issue(relative, '".venv/Scripts/python.exe" -m x\n'), [])
 
     def test_a_batch_that_skips_the_runner_must_call_the_root_check(self):
-        self.assertEqual(layout._root_check_issue("bat/models/x.bat", 'call "bat\\_root.bat" "%~dp0.." %~nx0\n'), [])
-        self.assertEqual(layout._root_check_issue("bat/models/x.bat", 'call "%~dp0../_run.bat" %*\n'), [])
-        self.assertEqual(layout._root_check_issue("bat/_root.bat", ""), [])
         self.assertEqual(
-            layout._root_check_issue("bat/models/x.bat", '".venv/Scripts/python.exe" -m x\n'),
-            ["Batch neither calls _run.bat nor bat/_root.bat, so it never checks its root: bat/models/x.bat"],
+            layout._root_check_issue("bat/windows/models/x.bat", 'call "%~dp0../_root.bat" "%~dp0../../.." %~nx0\n'), []
+        )
+        self.assertEqual(layout._root_check_issue("bat/windows/models/x.bat", 'call "%~dp0../_run.bat" %*\n'), [])
+        self.assertEqual(layout._root_check_issue("bat/windows/_root.bat", ""), [])
+        self.assertEqual(
+            layout._root_check_issue("bat/windows/models/x.bat", '".venv/Scripts/python.exe" -m x\n'),
+            [
+                "Batch neither calls _run.bat nor bat/windows/_root.bat, so it never checks its root: "
+                "bat/windows/models/x.bat"
+            ],
         )
 
     def test_a_root_folder_holding_no_tracked_file_is_a_leftover(self):

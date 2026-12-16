@@ -3,16 +3,16 @@
 `python -m scripts.review.checks.similarity` is opt-in and needs a model: it starts the cataloged embedding model,
 embeds every bullet and sentence in the maintained Markdown, and registries section pairs that share at least
 two units (or one of 25+ words). This mode reads Markdown only, which is why its batch is
-[review_document_similarity.bat](../../bat/checks/review_document_similarity.bat). Python sources are the
-`--code` mode below, run by [review_code_similarity.bat](../../bat/checks/review_code_similarity.bat). Findings are pairs to review. The check never edits a document.
+[review_document_similarity.bat](../../bat/windows/checks/review_document_similarity.bat). Python sources are the
+`--code` mode below, run by [review_code_similarity.bat](../../bat/windows/checks/review_code_similarity.bat). Findings are pairs to review. The check never edits a document.
 `--threshold`, `--top` and `--strict` tune it, and `--no-server` reuses a running server.
 Tables, code
 fences and procedural lines are excluded. Each run writes
 `runs/state/generated/shared/similarity/<mode>/<run>/report.json`, which dates it and records a content
 digest per file, so the next run says how many files changed since it. Those folders are prunable. A page that quotes a pair count names the date and build it came from,
 since counts move as the tree changes. Batches:
-[review_document_similarity.bat](../../bat/checks/review_document_similarity.bat),
-[review_code_similarity.bat](../../bat/checks/review_code_similarity.bat).
+[review_document_similarity.bat](../../bat/windows/checks/review_document_similarity.bat),
+[review_code_similarity.bat](../../bat/windows/checks/review_code_similarity.bat).
 
 `--code` switches to functions: one chunk per function or method (AST, bodies of 3+ lines), tests skipped,
 threshold 0.95, every pair reported. Code duplicates are weaker evidence, so read them as a list rather

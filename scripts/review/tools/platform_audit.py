@@ -19,6 +19,7 @@ from scripts.shared.tables import render_table
 
 BASELINE = project_cfg.REGISTRIES_DIR / "platform-boundaries.json"
 PLATFORM_ROOT = "scripts/shared/platform/"
+OS_DIRS = frozenset({"windows", "linux"})
 SKIP_NAMES = frozenset({"uv.lock"})
 CATEGORIES: dict[str, str] = {
     "agent-rules": "agent guides and failure rules",
@@ -40,7 +41,7 @@ MARKERS = (
         "platform-branch",
         re.compile(
             r"\bsys\.platform\b|\bos\.name\b|\bplatform\.system\s*\(|\bIS_WINDOWS\b|"
-            r"\bEXE_SUFFIX\b|\bVENV_BIN_NAME\b|\bHSA_RUNTIME_NAME\b|\bWINDOWS_DATA_DIR\b"
+            r"\bEXE_SUFFIX\b|\bVENV_BIN_NAME\b|\bHSA_RUNTIME_NAME\b|\bprocess\.platform\b"
         ),
     ),
     (
@@ -50,19 +51,16 @@ MARKERS = (
             r"\bstartfile\b|\bCREATE_NEW_CONSOLE\b|\bCREATE_NO_WINDOW\b|\btaskkill\b|"
             r"\bwhere\.exe\b|\bvswhere(?:\.exe)?\b|\bcmd\.exe\b|\bpowershell(?:\.exe)?\b|"
             r"\bpwsh\b|\bAppContainer\b|\bMSVC(?:_ROOT|_VERSION)?\b|\bWINDOWS_KITS_ROOT\b|"
-            r"\bWINDOWS_SDK_VERSION\b|\bVSWHERE_EXE\b|\bRC_EXE\b|\bVisual Studio\b|"
-            r"\bvcvarsall\b|\bWindows Kits\b|\bLow integrity\b|\blow-integrity\b|"
-            r"\bmklink\b|\bProgram Files\b|\bWindows\b|\.bat\b|\.ps1\b",
-            re.IGNORECASE,
+            r"\bWINDOWS_SDK_VERSION\b|\bVSWHERE_EXE\b|\bRC_EXE\b|\bvcvarsall\b|"
+            r"\bWindows Kits\b|\bLow integrity\b|\blow-integrity\b|\bmklink\b|"
+            r"\bProgram Files\b|\bWINDOWS_DATA_DIR\b|\bSystemRoot\b|\bUSERPROFILE\b"
         ),
     ),
     (
         "linux-specific",
         re.compile(
             r"/opt/rocm|libc\.so\.6|\bLD_LIBRARY_PATH\b|hsa-runtime64\.so|libparakeet\.so|"
-            r"\bmanylinux\b|\blinux-x64\b|\blinux_amd64\b|/dev/kfd|/usr/lib|\bUbuntu\b|"
-            r"\bMint\b|\bLinux\b|\.sh\b",
-            re.IGNORECASE,
+            r"\bmanylinux\b|\blinux-x64\b|\blinux_amd64\b|/dev/kfd|/usr/lib"
         ),
     ),
 )
@@ -73,7 +71,8 @@ def _selected_files() -> list[Path]:
     selected: list[Path] = []
     for path in file_sets.tracked_files():
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        if relative.startswith(PLATFORM_ROOT) or path.name in SKIP_NAMES:
+        parts = set(Path(relative).parts)
+        if relative.startswith(PLATFORM_ROOT) or parts & OS_DIRS or path.name in SKIP_NAMES:
             continue
         if relative == "scripts/review/registries/platform-boundaries.json":
             continue
@@ -124,7 +123,7 @@ def _marker_counts(relative: str, text: str) -> dict[str, int]:
         counts["windows-entrypoint"] = 1
     if suffix == ".sh":
         counts["linux-entrypoint"] = 1
-    lowered = relative.lower()
+    lowered = Path(relative).name.lower()
     if "windows" in lowered:
         counts["windows-path"] = counts.get("windows-path", 0) + 1
     if "linux" in lowered:

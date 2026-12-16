@@ -15,17 +15,13 @@
     "other": "authored text outside a named role"
   },
   "files": {
-    ".agents/CHECKS.md": {
-      "category": "agent-rules",
-      "count": 2
-    },
     ".agents/CODE.md": {
       "category": "agent-rules",
-      "count": 3
+      "count": 1
     },
     ".agents/CODEX-HARNESS.md": {
       "category": "agent-rules",
-      "count": 4
+      "count": 2
     },
     ".agents/DEEP-SCAN-GUARD.md": {
       "category": "agent-rules",
@@ -33,423 +29,35 @@
     },
     ".agents/DEEPSEEK-HARNESS.md": {
       "category": "agent-rules",
-      "count": 4
+      "count": 3
     },
     ".agents/ELECTRON-LOW-INTEGRITY-CRASH.md": {
       "category": "agent-rules",
-      "count": 6
-    },
-    ".agents/FAILURES.md": {
-      "category": "agent-rules",
       "count": 2
     },
-    ".agents/FOLDERS.md": {
+    ".agents/FAILURES.md": {
       "category": "agent-rules",
       "count": 3
     },
     ".agents/HARNESS.md": {
       "category": "agent-rules",
-      "count": 10
+      "count": 4
     },
     ".agents/README.md": {
       "category": "agent-rules",
-      "count": 3
+      "count": 1
     },
     ".agents/RESTRICTIONS.md": {
       "category": "agent-rules",
-      "count": 5
-    },
-    ".agents/skills/deepseek-harness/SKILL.md": {
-      "category": "agent-rules",
-      "count": 5
+      "count": 1
     },
     ".agents/skills/strata-tuning/SKILL.md": {
       "category": "agent-rules",
       "count": 1
     },
-    ".pre-commit-config.yaml": {
-      "category": "documentation",
-      "count": 2
-    },
-    "README.md": {
-      "category": "documentation",
-      "count": 2
-    },
-    "bat/README.md": {
-      "category": "os-entrypoints",
-      "count": 14
-    },
-    "bat/_root.bat": {
-      "category": "os-entrypoints",
-      "count": 1
-    },
-    "bat/_root.sh": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/_run.bat": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/_run.sh": {
-      "category": "os-entrypoints",
-      "count": 5
-    },
-    "bat/benchmarks/benchmark_asr_compare.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/benchmarks/benchmark_asr_compare.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/benchmarks/benchmark_coding_agent.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/benchmarks/benchmark_coding_agent.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/benchmarks/benchmark_framework_compare.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/benchmarks/benchmark_framework_compare.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/benchmarks/benchmark_strata_avalon.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/benchmarks/benchmark_strata_avalon.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/benchmarks/retest_broken_llm_engines.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/benchmarks/retest_broken_llm_engines.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/benchmarks/retest_working_llm_engines.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/benchmarks/retest_working_llm_engines.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/comfyui/comfyui_bootstrap.bat": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/comfyui/comfyui_bootstrap.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/comfyui/launch_comfyui.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/browser/comfyui/launch_comfyui.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/launch_kobold.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/browser/launch_kobold.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/launch_kobold_no_model.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/browser/launch_kobold_no_model.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/launch_language_kobold.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/browser/launch_language_kobold.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/launch_language_kobold_no_model.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/browser/launch_language_kobold_no_model.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/launch_sdcpp.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/browser/launch_sdcpp.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/browser/launch_workbench.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/browser/launch_workbench.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/build_frameworks.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/build_frameworks.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/review_code_similarity.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/review_code_similarity.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/review_codecharta.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/review_codecharta.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/review_document_similarity.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/review_document_similarity.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/review_handoff.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/review_handoff.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/review_jscpd.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/review_jscpd.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/review_refresh_capability_matrix.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/review_refresh_capability_matrix.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/review_server_args.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/review_server_args.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/test_full.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/test_full.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/test_live_all.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/test_live_all.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/test_live_backends.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/test_live_backends.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/test_live_launchers.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/test_live_launchers.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/checks/test_model_free.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/checks/test_model_free.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/land.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/land.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/launch_llamacpp_pi_agent.bat": {
-      "category": "os-entrypoints",
-      "count": 6
-    },
-    "bat/launch_llamacpp_pi_agent.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/launch_strata_pi_agent.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/launch_strata_pi_agent.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/manage/manage_cleanup_state.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/manage/manage_cleanup_state.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/manage/manage_kill_ai_services.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/manage/manage_kill_ai_services.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/manage/manage_low_integrity.bat": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/manage/manage_low_integrity.sh": {
-      "category": "os-entrypoints",
-      "count": 4
-    },
-    "bat/manage/manage_rocm_installs.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/manage/manage_rocm_installs.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/manage/manage_strata_profile.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/manage/manage_strata_profile.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/manage/manage_workbench_autostart.bat": {
-      "category": "os-entrypoints",
-      "count": 4
-    },
-    "bat/manage/manage_workbench_autostart.sh": {
-      "category": "os-entrypoints",
-      "count": 1
-    },
-    "bat/manage/manage_workbench_autostart_off.bat": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/manage/manage_workbench_autostart_off.sh": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/models/analyze_model_metadata.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/models/analyze_model_metadata.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/models/check_installed_models.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/models/check_installed_models.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/models/download_models.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/models/download_models.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/models/report_model_languages.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/models/report_model_languages.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/models/sync_python_env.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/models/sync_python_env.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/models/update_models.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/models/update_models.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "bat/update_frameworks.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "bat/update_frameworks.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
     "harness/README.md": {
       "category": "harness-blockers",
-      "count": 1
+      "count": 2
     },
     "harness/commandcode/guards/index.js": {
       "category": "harness-blockers",
@@ -463,21 +71,9 @@
       "category": "harness-blockers",
       "count": 6
     },
-    "harness/policies/deep_scan.js": {
-      "category": "harness-blockers",
-      "count": 1
-    },
-    "harness/policies/full_runs.js": {
-      "category": "harness-blockers",
-      "count": 1
-    },
     "harness/policies/policies.test.js": {
       "category": "harness-blockers",
-      "count": 15
-    },
-    "harness/policies/probe_scripts.js": {
-      "category": "harness-blockers",
-      "count": 2
+      "count": 13
     },
     "harness/policies/shell_command.js": {
       "category": "harness-blockers",
@@ -485,87 +81,27 @@
     },
     "notes/LINUX-SETUP-AND-VALIDATION.md": {
       "category": "documentation",
-      "count": 45
+      "count": 3
     },
     "notes/ONBOARDING.md": {
       "category": "documentation",
-      "count": 7
-    },
-    "notes/OPEN-QUESTIONS-RESOLVED.md": {
-      "category": "documentation",
-      "count": 3
-    },
-    "notes/TODO.md": {
-      "category": "documentation",
-      "count": 6
-    },
-    "notes/UPSTREAM-INDEX.md": {
-      "category": "documentation",
-      "count": 5
+      "count": 1
     },
     "notes/asr/ASR-COMPARISON.md": {
       "category": "documentation",
-      "count": 2
+      "count": 1
     },
     "notes/asr/ASR-DOWNLOADS.md": {
       "category": "documentation",
-      "count": 5
-    },
-    "pyproject.toml": {
-      "category": "documentation",
-      "count": 1
-    },
-    "scripts/README.md": {
-      "category": "other",
-      "count": 1
-    },
-    "scripts/benchmarks/MODEL-COMPARISONS.md": {
-      "category": "benchmarks",
-      "count": 1
-    },
-    "scripts/benchmarks/README.md": {
-      "category": "benchmarks",
-      "count": 3
-    },
-    "scripts/benchmarks/asr/coverage.py": {
-      "category": "benchmarks",
-      "count": 2
-    },
-    "scripts/benchmarks/bug_hunt/README.md": {
-      "category": "benchmarks",
       "count": 2
     },
     "scripts/benchmarks/coding_agent/README.md": {
       "category": "benchmarks",
-      "count": 3
-    },
-    "scripts/benchmarks/inference_engines/LLM-ENGINES.md": {
-      "category": "benchmarks",
-      "count": 2
+      "count": 1
     },
     "scripts/benchmarks/inference_engines/README.md": {
       "category": "benchmarks",
-      "count": 5
-    },
-    "scripts/benchmarks/inference_engines/TRIAL-ENGINES.md": {
-      "category": "benchmarks",
       "count": 1
-    },
-    "scripts/benchmarks/koboldcpp/drama3_kobold_compare.py": {
-      "category": "benchmarks",
-      "count": 1
-    },
-    "scripts/benchmarks/language/README.md": {
-      "category": "benchmarks",
-      "count": 1
-    },
-    "scripts/benchmarks/language/framework_compare_serving.py": {
-      "category": "benchmarks",
-      "count": 1
-    },
-    "scripts/benchmarks/llamacpp/benchmark_context_stream.py": {
-      "category": "benchmarks",
-      "count": 11
     },
     "scripts/benchmarks/llamacpp/hrx/hrx_performance.py": {
       "category": "benchmarks",
@@ -573,11 +109,11 @@
     },
     "scripts/benchmarks/llamacpp/hrx/hrx_tensor_probe.py": {
       "category": "benchmarks",
-      "count": 8
+      "count": 4
     },
     "scripts/benchmarks/media_inputs/comfyui/comfyui_video.py": {
       "category": "benchmarks",
-      "count": 5
+      "count": 1
     },
     "scripts/benchmarks/shared/backends.py": {
       "category": "benchmarks",
@@ -587,81 +123,45 @@
       "category": "benchmarks",
       "count": 1
     },
-    "scripts/benchmarks/shared/vram.py": {
-      "category": "benchmarks",
-      "count": 4
-    },
     "scripts/config/README.md": {
       "category": "config-bindings",
       "count": 1
     },
     "scripts/config/asr/file_profiles.py": {
       "category": "config-bindings",
-      "count": 3
+      "count": 1
     },
     "scripts/config/audiocpp/MODELS.md": {
       "category": "config-bindings",
-      "count": 2
-    },
-    "scripts/config/coding_agent/clients.py": {
-      "category": "config-bindings",
-      "count": 2
+      "count": 1
     },
     "scripts/config/coding_agent/pi/README.md": {
       "category": "config-bindings",
-      "count": 5
+      "count": 1
     },
     "scripts/config/coding_agent/pi/extensions/protected-paths.ts": {
       "category": "config-bindings",
       "count": 1
     },
-    "scripts/config/comfyui/README.md": {
-      "category": "config-bindings",
-      "count": 1
-    },
-    "scripts/config/comfyui/TUNING.md": {
-      "category": "config-bindings",
-      "count": 2
-    },
     "scripts/config/launcher_base.py": {
       "category": "config-bindings",
       "count": 2
     },
-    "scripts/config/llamacpp/BUILDS.md": {
-      "category": "config-bindings",
-      "count": 1
-    },
     "scripts/config/llamacpp/HRX.md": {
       "category": "config-bindings",
-      "count": 14
+      "count": 2
     },
     "scripts/config/models/README.md": {
       "category": "config-bindings",
       "count": 1
     },
-    "scripts/config/models/catalog.json": {
-      "category": "config-bindings",
-      "count": 1
-    },
-    "scripts/config/notes/IMAGE-ON-DEMAND.md": {
-      "category": "config-bindings",
-      "count": 1
-    },
-    "scripts/config/notes/LANGUAGE-PRACTICE.md": {
-      "category": "config-bindings",
-      "count": 2
-    },
     "scripts/config/notes/MODEL-LANGUAGES-INVENTORY.md": {
-      "category": "config-bindings",
-      "count": 6
-    },
-    "scripts/config/notes/SHARED-GPU.md": {
       "category": "config-bindings",
       "count": 1
     },
     "scripts/config/project_config.py": {
       "category": "config-bindings",
-      "count": 41
+      "count": 30
     },
     "scripts/config/sdcpp/Q4-MEMORY.md": {
       "category": "config-bindings",
@@ -669,89 +169,53 @@
     },
     "scripts/config/sdcpp/QUANTIZED.md": {
       "category": "config-bindings",
-      "count": 2
-    },
-    "scripts/config/sdcpp/README.md": {
-      "category": "config-bindings",
-      "count": 3
-    },
-    "scripts/config/sdcpp/TUNING.md": {
-      "category": "config-bindings",
-      "count": 1
-    },
-    "scripts/config/shared/deferred.yaml": {
-      "category": "config-bindings",
-      "count": 1
-    },
-    "scripts/config/shared/inference_engines.yaml": {
-      "category": "config-bindings",
-      "count": 24
-    },
-    "scripts/config/shared/live_stamp.py": {
-      "category": "config-bindings",
       "count": 1
     },
     "scripts/config/strata/README.md": {
       "category": "config-bindings",
-      "count": 5
+      "count": 3
     },
     "scripts/download/README.md": {
       "category": "download-builds",
-      "count": 7
+      "count": 1
     },
     "scripts/download/frameworks/PLATFORMS.md": {
       "category": "download-builds",
-      "count": 39
+      "count": 1
     },
     "scripts/download/frameworks/UPDATES-COMPONENTS.md": {
       "category": "download-builds",
-      "count": 18
+      "count": 4
     },
     "scripts/download/frameworks/UPDATES.md": {
       "category": "download-builds",
-      "count": 12
+      "count": 3
     },
     "scripts/download/frameworks/asr/updates.py": {
       "category": "download-builds",
-      "count": 21
+      "count": 11
     },
     "scripts/download/frameworks/asr/whispercpp.py": {
       "category": "download-builds",
-      "count": 5
-    },
-    "scripts/download/frameworks/audiocpp/setup_mecab.py": {
-      "category": "download-builds",
-      "count": 3
+      "count": 1
     },
     "scripts/download/frameworks/audiocpp/updates.py": {
       "category": "download-builds",
-      "count": 20
+      "count": 8
     },
     "scripts/download/frameworks/build_frameworks.py": {
       "category": "download-builds",
-      "count": 6
-    },
-    "scripts/download/frameworks/framework_catalog.py": {
-      "category": "download-builds",
-      "count": 1
-    },
-    "scripts/download/frameworks/js_installs.py": {
-      "category": "download-builds",
-      "count": 1
+      "count": 5
     },
     "scripts/download/frameworks/llamacpp/hrx/build.py": {
       "category": "download-builds",
-      "count": 15
+      "count": 3
     },
     "scripts/download/frameworks/llamacpp/hrx/fixes/fixes.json": {
       "category": "download-builds",
       "count": 2
     },
     "scripts/download/frameworks/llamacpp/hrx/local-work/manifest.json": {
-      "category": "download-builds",
-      "count": 11
-    },
-    "scripts/download/frameworks/llamacpp/hrx/prepare.py": {
       "category": "download-builds",
       "count": 1
     },
@@ -765,67 +229,51 @@
     },
     "scripts/download/frameworks/llamacpp/updates.py": {
       "category": "download-builds",
-      "count": 9
+      "count": 3
     },
     "scripts/download/frameworks/loom/updates.py": {
       "category": "download-builds",
-      "count": 4
+      "count": 3
     },
     "scripts/download/frameworks/native_build.py": {
       "category": "download-builds",
-      "count": 12
+      "count": 6
     },
     "scripts/download/frameworks/shared/other_updates.py": {
       "category": "download-builds",
-      "count": 39
-    },
-    "scripts/download/frameworks/update_shared.py": {
-      "category": "download-builds",
-      "count": 2
-    },
-    "scripts/download/frameworks/update_types.py": {
-      "category": "download-builds",
-      "count": 1
+      "count": 23
     },
     "scripts/download/models/METADATA.md": {
       "category": "download-builds",
-      "count": 4
+      "count": 1
     },
     "scripts/launchers/asr/FILE-ENGINES.md": {
-      "category": "launchers",
-      "count": 2
-    },
-    "scripts/launchers/asr/MULTIUSE-SCENARIOS.md": {
       "category": "launchers",
       "count": 1
     },
     "scripts/launchers/asr/PARAKEET.md": {
       "category": "launchers",
-      "count": 4
+      "count": 1
     },
     "scripts/launchers/asr/README.md": {
       "category": "launchers",
-      "count": 2
+      "count": 1
     },
     "scripts/launchers/kill_all_services.py": {
       "category": "launchers",
-      "count": 4
+      "count": 2
     },
     "scripts/launchers/koboldcpp/patches/README.md": {
       "category": "launchers",
       "count": 1
     },
-    "scripts/launchers/launch_all.py": {
-      "category": "launchers",
-      "count": 1
-    },
     "scripts/launchers/launch_util.py": {
       "category": "launchers",
-      "count": 23
+      "count": 17
     },
     "scripts/launchers/llamacpp/README.md": {
       "category": "launchers",
-      "count": 3
+      "count": 1
     },
     "scripts/launchers/llamacpp/language_practice.py": {
       "category": "launchers",
@@ -833,23 +281,15 @@
     },
     "scripts/launchers/llamacpp/llamacpp_coding.py": {
       "category": "launchers",
-      "count": 5
+      "count": 4
     },
     "scripts/launchers/llamacpp/llamacpp_proxy.py": {
       "category": "launchers",
       "count": 1
     },
-    "scripts/launchers/proxy_util.py": {
-      "category": "launchers",
-      "count": 1
-    },
-    "scripts/launchers/runtime/browser.py": {
-      "category": "launchers",
-      "count": 1
-    },
     "scripts/launchers/runtime/gpu_memory.py": {
       "category": "launchers",
-      "count": 17
+      "count": 6
     },
     "scripts/launchers/runtime/image_on_demand.py": {
       "category": "launchers",
@@ -857,47 +297,19 @@
     },
     "scripts/launchers/runtime/windows_gpu_counter.py": {
       "category": "launchers",
-      "count": 17
+      "count": 13
     },
     "scripts/launchers/strata/README.md": {
       "category": "launchers",
-      "count": 4
+      "count": 1
     },
     "scripts/launchers/workbench/README.md": {
       "category": "launchers",
-      "count": 5
-    },
-    "scripts/launchers/workbench/api.py": {
-      "category": "launchers",
-      "count": 7
-    },
-    "scripts/review/HANDOFF.md": {
-      "category": "review-tools",
-      "count": 2
-    },
-    "scripts/review/README.md": {
-      "category": "review-tools",
-      "count": 2
-    },
-    "scripts/review/SIMILARITY.md": {
-      "category": "review-tools",
-      "count": 8
-    },
-    "scripts/review/TOOLS.md": {
-      "category": "review-tools",
-      "count": 8
-    },
-    "scripts/review/__main__.py": {
-      "category": "review-tools",
       "count": 1
-    },
-    "scripts/review/audit/inventory_code.py": {
-      "category": "review-tools",
-      "count": 4
     },
     "scripts/review/audit/option_sprawl.py": {
       "category": "review-tools",
-      "count": 1
+      "count": 2
     },
     "scripts/review/audit/rocm_inventory.py": {
       "category": "review-tools",
@@ -911,125 +323,49 @@
       "category": "review-tools",
       "count": 2
     },
-    "scripts/review/check_repo.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "scripts/review/check_repo.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "scripts/review/checks/dead_code.py": {
-      "category": "review-tools",
-      "count": 4
-    },
-    "scripts/review/checks/docs.py": {
-      "category": "review-tools",
-      "count": 4
-    },
     "scripts/review/checks/layout.py": {
       "category": "review-tools",
-      "count": 41
-    },
-    "scripts/review/checks/overlay_access.py": {
-      "category": "review-tools",
-      "count": 2
-    },
-    "scripts/review/checks/owned_tokens.py": {
-      "category": "review-tools",
-      "count": 3
-    },
-    "scripts/review/checks/similarity.py": {
-      "category": "review-tools",
       "count": 1
-    },
-    "scripts/review/checks/style/semicolons.py": {
-      "category": "review-tools",
-      "count": 4
     },
     "scripts/review/core/config.py": {
       "category": "review-tools",
       "count": 2
     },
-    "scripts/review/core/prose.py": {
-      "category": "review-tools",
-      "count": 2
-    },
-    "scripts/review/core/reuse.py": {
-      "category": "review-tools",
-      "count": 4
-    },
-    "scripts/review/format_py.bat": {
-      "category": "os-entrypoints",
-      "count": 2
-    },
-    "scripts/review/format_py.sh": {
-      "category": "os-entrypoints",
-      "count": 3
-    },
-    "scripts/review/registries/codecharta.py": {
-      "category": "review-tools",
-      "count": 1
-    },
-    "scripts/review/registries/hardcoded_paths.py": {
-      "category": "review-tools",
-      "count": 3
-    },
-    "scripts/review/registries/navigation.py": {
-      "category": "review-tools",
-      "count": 1
-    },
     "scripts/review/tools/format_staged.py": {
       "category": "review-tools",
       "count": 2
     },
-    "scripts/review/tools/handoff.py": {
-      "category": "review-tools",
-      "count": 4
-    },
     "scripts/review/tools/platform_audit.py": {
       "category": "review-tools",
-      "count": 29
+      "count": 3
     },
     "scripts/shared/execution_context.py": {
       "category": "shared-helpers",
-      "count": 3
-    },
-    "scripts/shared/file_sets.py": {
-      "category": "shared-helpers",
-      "count": 4
-    },
-    "scripts/shared/io/atomic.py": {
-      "category": "shared-helpers",
-      "count": 1
+      "count": 2
     },
     "scripts/shared/processes.py": {
       "category": "shared-helpers",
-      "count": 50
+      "count": 44
     },
     "scripts/tests/EXECUTION-AND-REPORTING.md": {
       "category": "tests",
-      "count": 5
+      "count": 1
     },
     "scripts/tests/cases/asr/COMPARISON.md": {
       "category": "tests",
-      "count": 3
+      "count": 1
     },
     "scripts/tests/cases/asr/README.md": {
       "category": "tests",
-      "count": 4
+      "count": 1
     },
     "scripts/tests/cases/llamacpp/hrx/test_hrx_build.py": {
       "category": "tests",
-      "count": 7
+      "count": 4
     },
     "scripts/tests/cases/llamacpp/test_trial.py": {
       "category": "tests",
       "count": 2
-    },
-    "scripts/tests/cases/probes/audiocpp/audiocpp_backend_compare.py": {
-      "category": "tests",
-      "count": 1
     },
     "scripts/tests/cases/probes/gemma_breeze.py": {
       "category": "tests",
@@ -1037,87 +373,23 @@
     },
     "scripts/tests/cases/review/audit/test_platform_audit.py": {
       "category": "tests",
-      "count": 15
-    },
-    "scripts/tests/cases/review/checks/guards/test_folder_rule.py": {
-      "category": "tests",
-      "count": 3
-    },
-    "scripts/tests/cases/review/checks/guards/test_layout.py": {
-      "category": "tests",
-      "count": 29
-    },
-    "scripts/tests/cases/review/checks/test_overlay_access.py": {
-      "category": "tests",
-      "count": 1
-    },
-    "scripts/tests/cases/review/checks/test_owned_tokens.py": {
-      "category": "tests",
-      "count": 6
+      "count": 4
     },
     "scripts/tests/cases/review/checks/test_similarity.py": {
       "category": "tests",
       "count": 1
     },
-    "scripts/tests/cases/review/checks/test_technical_writing.py": {
-      "category": "tests",
-      "count": 1
-    },
-    "scripts/tests/cases/review/checks/test_unslop.py": {
-      "category": "tests",
-      "count": 2
-    },
-    "scripts/tests/cases/review/gate/test_review_gate.py": {
-      "category": "tests",
-      "count": 5
-    },
     "scripts/tests/cases/review/test_config.py": {
-      "category": "tests",
-      "count": 2
-    },
-    "scripts/tests/cases/review/test_frontend_wiring.py": {
-      "category": "tests",
-      "count": 1
-    },
-    "scripts/tests/cases/review/test_hardcoded_paths.py": {
-      "category": "tests",
-      "count": 1
-    },
-    "scripts/tests/cases/review/test_navigation.py": {
-      "category": "tests",
-      "count": 4
-    },
-    "scripts/tests/cases/shared/benchmarks/test_context_stream.py": {
-      "category": "tests",
-      "count": 4
-    },
-    "scripts/tests/cases/shared/gate/test_bat_launchers.py": {
-      "category": "tests",
-      "count": 4
-    },
-    "scripts/tests/cases/shared/gate/test_code_changes.py": {
-      "category": "tests",
-      "count": 2
-    },
-    "scripts/tests/cases/shared/gate/test_file_sets.py": {
-      "category": "tests",
-      "count": 2
-    },
-    "scripts/tests/cases/shared/gate/test_inference_engines.py": {
-      "category": "tests",
-      "count": 2
-    },
-    "scripts/tests/cases/shared/gate/test_scoped_selection.py": {
       "category": "tests",
       "count": 2
     },
     "scripts/tests/cases/shared/platform/test_platform.py": {
       "category": "tests",
-      "count": 36
+      "count": 17
     },
     "scripts/tests/cases/shared/regression/test_boundaries.py": {
       "category": "tests",
-      "count": 11
+      "count": 8
     },
     "scripts/tests/cases/shared/runtime/test_backend_sessions.py": {
       "category": "tests",
@@ -1125,23 +397,15 @@
     },
     "scripts/tests/cases/shared/runtime/test_gpu_memory_monitor.py": {
       "category": "tests",
-      "count": 6
+      "count": 1
     },
     "scripts/tests/cases/shared/runtime/test_shared_runtime.py": {
-      "category": "tests",
-      "count": 10
-    },
-    "scripts/tests/cases/shared/test_workbench.py": {
-      "category": "tests",
-      "count": 2
-    },
-    "scripts/tests/cases/shared/tools/maintenance/test_rename_path.py": {
       "category": "tests",
       "count": 2
     },
     "scripts/tests/cases/shared/tools/test_config_paths.py": {
       "category": "tests",
-      "count": 46
+      "count": 33
     },
     "scripts/tests/cases/shared/tools/test_windows_low_integrity.py": {
       "category": "tests",
@@ -1151,89 +415,45 @@
       "category": "tests",
       "count": 1
     },
-    "scripts/tests/cases/suites/README.md": {
-      "category": "tests",
-      "count": 1
-    },
     "scripts/tests/cases/suites/framework_builds.py": {
       "category": "tests",
-      "count": 4
-    },
-    "scripts/tests/cases/suites/framework_updates.py": {
-      "category": "tests",
-      "count": 11
+      "count": 3
     },
     "scripts/tests/cases/suites/framework_updates_sources.py": {
       "category": "tests",
-      "count": 3
+      "count": 1
     },
     "scripts/tests/cases/suites/frameworks_smoke.py": {
       "category": "tests",
-      "count": 8
+      "count": 5
     },
     "scripts/tests/cases/suites/launcher_behaviors.py": {
       "category": "tests",
-      "count": 27
+      "count": 21
     },
     "scripts/tests/cases/suites/live_frameworks.py": {
       "category": "tests",
-      "count": 5
+      "count": 4
     },
     "scripts/tests/cases/suites/shared_contracts.py": {
       "category": "tests",
-      "count": 3
-    },
-    "scripts/tests/cases/suites/windows_framework_permissions.ps1": {
-      "category": "os-entrypoints",
-      "count": 5
-    },
-    "scripts/tests/notes/STATUS-EVIDENCE-INDEX.md": {
-      "category": "tests",
-      "count": 1
+      "count": 2
     },
     "scripts/tests/notes/asr-leaderboards-2026-10-29/local-resident-report.json": {
-      "category": "tests",
-      "count": 16
-    },
-    "scripts/tests/scoped_selection.py": {
-      "category": "tests",
-      "count": 4
-    },
-    "scripts/tests/shared/model_free.py": {
-      "category": "tests",
-      "count": 1
-    },
-    "scripts/tests/shared/paths.py": {
       "category": "tests",
       "count": 1
     },
     "scripts/tools/README.md": {
       "category": "repository-tools",
-      "count": 7
-    },
-    "scripts/tools/input/split_from_csv.py": {
-      "category": "repository-tools",
-      "count": 1
+      "count": 2
     },
     "scripts/tools/maintenance/cleanup.py": {
-      "category": "repository-tools",
-      "count": 1
-    },
-    "scripts/tools/maintenance/rename_path.py": {
-      "category": "repository-tools",
-      "count": 4
-    },
-    "scripts/tools/maintenance/state_cleanup.py": {
       "category": "repository-tools",
       "count": 1
     },
     "scripts/tools/refresh_index.py": {
       "category": "repository-tools",
       "count": 2
-    },
-    "scripts/tools/windows_fix_low_integrity.ps1": {
-      "category": "os-entrypoints",
-      "count": 7
     }
   }
 }

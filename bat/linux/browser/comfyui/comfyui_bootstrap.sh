@@ -1,7 +1,7 @@
 #!/bin/sh
 # Shell mirror of comfyui_bootstrap.bat. Keep the steps and settings in parity with it.
 # shellcheck disable=SC1091
-. "$(dirname "$0")/../../../bat/_root.sh" "$(dirname "$0")/../../.." "$0"
+. "$(dirname "$0")/../../_root.sh" "$(dirname "$0")/../../../.." "$0"
 
 VENV_PYTHON="$REPO_ROOT/.venv/bin/python"
 COMFYUI_ROCM_DIR=$("$VENV_PYTHON" -c "from scripts.config import project_config as p; print(p.COMFYUI_ROCM_DIR)")

@@ -163,17 +163,21 @@ OWNER_ROOTS = (
     project_cfg.TESTS_DIR / "ui",
     project_cfg.SCRIPTS_DIR / "download/frameworks",
     *(
-        project_cfg.BAT_DIR / role
-        for role in ("launchers", "services", "maintenance", "models", "checks", "benchmarks", "browser", "manage")
+        project_cfg.BAT_DIR / target / role
+        for target in ("windows", "linux")
+        for role in ("models", "checks", "benchmarks", "browser", "manage")
     ),
 )
 
 
 def _root_batch_issues(path: Path) -> list[str] | None:
-    """Updater, shutdown and coding-agent entry points may live at the bat root."""
-    if not (path.parent == project_cfg.BAT_DIR and path.suffix == ".bat"):
-        return None
-    return [] if path.name in ROOT_BATCHES else [f"Unexpected root batch: {path.name}"]
+    """Updater, shutdown and coding-agent entry points live at the OS root of the bat tree."""
+    if path.parent == project_cfg.BAT_DIR / "windows" and path.suffix == ".bat":
+        return [] if path.name in ROOT_BATCHES else [f"Unexpected root batch: {path.name}"]
+    if path.parent == project_cfg.BAT_DIR / "linux" and path.suffix == ".sh":
+        names = {name.removesuffix(".bat") + ".sh" for name in ROOT_BATCHES}
+        return [] if path.name in names else [f"Unexpected root batch: {path.name}"]
+    return None
 
 
 def _exempt_area(path: Path) -> bool:
@@ -233,11 +237,9 @@ PLACEMENT_NAMES: dict[Path, frozenset[str]] = {
         }
     ),
     project_cfg.SCRIPTS_DIR: frozenset({"__init__.py", "README.md", "AGENTS.md", ".env", ".gitignore"}),
-    project_cfg.BAT_DIR: frozenset(
-        ROOT_BATCHES
-        | {name.removesuffix(".bat") + ".sh" for name in ROOT_BATCHES}
-        | {"README.md", "GENERATED-BATCHES.md"}
-    ),
+    project_cfg.BAT_DIR: frozenset({"README.md", "GENERATED-BATCHES.md"}),
+    project_cfg.BAT_DIR / "windows": ROOT_BATCHES,
+    project_cfg.BAT_DIR / "linux": frozenset({name.removesuffix(".bat") + ".sh" for name in ROOT_BATCHES}),
 }
 
 PLACEMENT_SUFFIXES: dict[Path, frozenset[str]] = {
@@ -407,14 +409,19 @@ def empty_shell_issues() -> list[str]:
     return issues
 
 
-BATCH_WRAPPERS = ("scripts/review/check_repo.bat", "scripts/review/format_py.bat")
+BATCH_WRAPPERS = (
+    "scripts/review/windows/check_repo.bat",
+    "scripts/review/windows/format_py.bat",
+    "scripts/review/linux/check_repo.sh",
+    "scripts/review/linux/format_py.sh",
+)
 
 
 def batch_placement_issues() -> list[str]:
     """A batch outside the entry-point tree is only one of the wrappers its own guide links."""
     issues = []
     for path in tracked_files():
-        if path.suffix != ".bat" or path.is_relative_to(project_cfg.BAT_DIR):
+        if path.suffix not in {".bat", ".sh"} or path.is_relative_to(project_cfg.BAT_DIR):
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         if relative not in BATCH_WRAPPERS:
@@ -424,19 +431,19 @@ def batch_placement_issues() -> list[str]:
 
 BATCH_RUNS_ALONE = frozenset(
     {
-        "bat/_run.bat",
-        "bat/_root.bat",
-        "bat/models/sync_python_env.bat",
-        "bat/browser/comfyui/comfyui_bootstrap.bat",
-        "bat/browser/comfyui/launch_comfyui.bat",
-        "bat/manage/manage_workbench_autostart.bat",
-        "bat/manage/manage_workbench_autostart_off.bat",
+        "bat/windows/_run.bat",
+        "bat/windows/_root.bat",
+        "bat/windows/models/sync_python_env.bat",
+        "bat/windows/browser/comfyui/comfyui_bootstrap.bat",
+        "bat/windows/browser/comfyui/launch_comfyui.bat",
+        "bat/windows/manage/manage_workbench_autostart.bat",
+        "bat/windows/manage/manage_workbench_autostart_off.bat",
     }
 )
 RUNNER_CALL = re.compile(r'call\s+"%~dp0[^"]*_run\.bat"', re.IGNORECASE)
 VENV_PYTHON = re.compile(r"\.venv[\\/](?:Scripts[\\/]python\.exe|bin[\\/]python)", re.IGNORECASE)
 COMMENT_LINE = re.compile(r"^\s*(?:rem\b|::)", re.IGNORECASE)
-ROOT_CHECK_OWNER = "bat/_root.bat"
+ROOT_CHECK_OWNER = "bat/windows/_root.bat"
 ROOT_CHECK_CALL = re.compile(r"_root\.bat", re.IGNORECASE)
 REACHES_ROOT_CHECK = re.compile(r"_run\.bat|comfyui_bootstrap\.bat", re.IGNORECASE)
 
@@ -474,8 +481,14 @@ RUN_MODULE_VALUE = re.compile(r'RUN_MODULE="?([A-Za-z_][\w.]*(?:[ \t]+[^\s"]+)*)
 
 
 def _shell_mirror_issue(path: Path, relative: str, text: str) -> list[str]:
-    """The shell mirror exists and names the same RUN_MODULE as its batch."""
-    mirror = path.with_suffix(".sh")
+    """The Linux shell mirror exists and names the same RUN_MODULE as its Windows batch."""
+    parts = relative.split("/")
+    if parts[:2] == ["bat", "windows"]:
+        mirror = (
+            path.parents[len(parts) - 1] / "bat" / "linux" / "/".join(parts[2:]).removesuffix(".bat")
+        ).with_suffix(".sh")
+    else:
+        mirror = path.with_suffix(".sh")
     if not mirror.is_file():
         return [f"Batch has no shell mirror: {relative}"]
     expected = RUN_MODULE_VALUE.search(text)
@@ -493,7 +506,7 @@ def _root_check_issue(relative: str, text: str) -> list[str]:
         return []
     if REACHES_ROOT_CHECK.search(_executed_lines(text)):
         return []
-    return [f"Batch neither calls _run.bat nor bat/_root.bat, so it never checks its root: {relative}"]
+    return [f"Batch neither calls _run.bat nor bat/windows/_root.bat, so it never checks its root: {relative}"]
 
 
 def placement_issues() -> list[str]:

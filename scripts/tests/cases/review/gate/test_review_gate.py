@@ -167,7 +167,7 @@ class GateScopeTests(unittest.TestCase):
         from scripts.review.__main__ import touched_sections
 
         self.assertEqual(
-            touched_sections(["bat/checks/test_full.bat"]),
+            touched_sections(["bat/windows/checks/test_full.bat"]),
             {
                 "layout",
                 "docs",
