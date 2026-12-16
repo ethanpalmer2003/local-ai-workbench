@@ -39,32 +39,24 @@ MAX_LOG_DEPTH = 4
 class ServiceEndpoint:
     """One configured service endpoint. The single place its port and role live."""
 
-    label: str
     role: str
     port: int
     backend: str | None = None
     internal_port: int | None = None
 
 
-COMFYUI_LABEL = "ComfyUI"
 COMFYUI_BAT = "bat/browser/comfyui/launch_comfyui.bat"
 SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
-    "llamacpp": ServiceEndpoint("llama.cpp", "chat/coding", base_cfg.LLAMACPP_SERVICE.port, "llamacpp"),
+    "llamacpp": ServiceEndpoint("chat/coding", base_cfg.LLAMACPP_SERVICE.port, "llamacpp"),
     "audiocpp": ServiceEndpoint(
-        "AudioCpp", "speech", speech_cfg.AUDIOCPP_SERVICE.port, "audiocpp", speech_cfg.AUDIOCPP_SERVICE.internal_port
+        "speech", speech_cfg.AUDIOCPP_SERVICE.port, "audiocpp", speech_cfg.AUDIOCPP_SERVICE.internal_port
     ),
-    "sdcpp": ServiceEndpoint(
-        "sd.cpp", "images", base_cfg.SDCPP_SERVICE.port, "sdcpp", base_cfg.SDCPP_SERVICE.internal_port
-    ),
-    "comfyui": ServiceEndpoint(COMFYUI_LABEL, "images/video", base_cfg.COMFYUI_PORT),
+    "sdcpp": ServiceEndpoint("images", base_cfg.SDCPP_SERVICE.port, "sdcpp", base_cfg.SDCPP_SERVICE.internal_port),
+    "comfyui": ServiceEndpoint("images/video", base_cfg.COMFYUI_PORT),
     "koboldcpp": ServiceEndpoint(
-        "KoboldCpp",
-        "chat/speech",
-        speech_cfg.KOBOLDCPP_PORT,
-        "koboldcpp",
-        speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
+        "chat/speech", speech_cfg.KOBOLDCPP_PORT, "koboldcpp", speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port
     ),
-    "strata": ServiceEndpoint("Strata", "coding", coding_clients.STRATA_SERVICE.port, "strata"),
+    "strata": ServiceEndpoint("coding", coding_clients.STRATA_SERVICE.port, "strata"),
 }
 
 
@@ -80,7 +72,6 @@ class ModelRow(TypedDict):
 
 class ServiceRow(TypedDict):
     id: str
-    label: str
     role: str
     port: int
     internal_port: int | None
@@ -255,7 +246,6 @@ def _service_rows() -> list[ServiceRow]:
     return [
         {
             "id": service_id,
-            "label": endpoint.label,
             "role": endpoint.role,
             "port": endpoint.port,
             "internal_port": endpoint.internal_port,
@@ -486,18 +476,16 @@ def ui_metadata() -> dict[str, object]:
             "control": "select" if stage in SELECT_STAGES else "model",
         }
         if stage == "image":
-            endpoint = SERVICE_ENDPOINTS["sdcpp"]
-            row.update(model=base_cfg.SDCPP_SERVICE.model, framework=endpoint.label, service_id="sdcpp", view="images")
+            row.update(model=base_cfg.SDCPP_SERVICE.model, framework="sdcpp", service_id="sdcpp", view="images")
         elif stage == "video":
-            row.update(model=profile_cfg.default_video_model(), framework=COMFYUI_LABEL, view="video")
+            row.update(model=profile_cfg.default_video_model(), framework="comfyui", view="video")
         stage_rows.append(row)
-    strata = SERVICE_ENDPOINTS["strata"]
     return {
         "stages": stage_rows,
         "coding": {
             "title": "Coding LLM",
             "model": coding_clients.DEFAULT_CODING_AGENT_MODEL,
-            "framework": strata.label,
+            "framework": "strata",
             "service_id": "strata",
         },
         "combinations": list(stages.COMBINATIONS),

@@ -171,12 +171,11 @@ export function flag(value) {
   return badge(value ? 'true' : 'false', value ? 'success' : 'neutral');
 }
 
-export const SERVICE_COLUMNS = ['id', 'label', 'role', 'port', 'internal_port', 'ready', 'listening', 'pid', 'launch'];
+export const SERVICE_COLUMNS = ['id', 'role', 'port', 'internal_port', 'ready', 'listening', 'pid', 'launch'];
 
 export function serviceCells(service) {
   return [
     service.id,
-    service.label,
     service.role,
     sortCell(String(service.port), service.port),
     sortCell(service.internal_port === null ? '-' : String(service.internal_port), service.internal_port),

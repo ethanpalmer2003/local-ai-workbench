@@ -83,16 +83,27 @@ class WorkbenchApiTests(unittest.TestCase):
 
     def test_comfyui_is_a_configured_service_with_its_launch_path(self):
         endpoint = api.SERVICE_ENDPOINTS["comfyui"]
-        self.assertEqual((endpoint.label, endpoint.port), ("ComfyUI", base_cfg.COMFYUI_PORT))
+        self.assertEqual(endpoint.port, base_cfg.COMFYUI_PORT)
         self.assertEqual(api.SERVICE_BATS["comfyui"], "bat/browser/comfyui/launch_comfyui.bat")
+
+    def test_service_rows_use_their_ids_without_a_separate_label(self):
+        with (
+            patch.object(api.launch_util, "listening_pids_by_port", return_value={}),
+            patch.object(api, "_ready", return_value=False),
+        ):
+            rows = api._service_rows()
+        self.assertEqual([row["id"] for row in rows], list(api.SERVICE_ENDPOINTS))
+        self.assertTrue(all("label" not in row for row in rows))
 
     def test_ui_metadata_owns_stage_models_combinations_and_commands(self):
         ui = cast(dict[str, Any], api.ui_metadata())
         rows = {row["id"]: row for row in ui["stages"]}
         self.assertEqual(rows["video"]["model"], profile_cfg.default_video_model())
-        self.assertEqual(rows["video"]["framework"], "ComfyUI")
+        self.assertEqual(rows["video"]["framework"], "comfyui")
         self.assertEqual(rows["image"]["model"], base_cfg.SDCPP_SERVICE.model)
+        self.assertEqual(rows["image"]["framework"], "sdcpp")
         self.assertEqual(rows["image"]["service_id"], "sdcpp")
+        self.assertEqual(ui["coding"]["framework"], "strata")
         self.assertEqual(ui["combinations"], list(speech_stages.COMBINATIONS))
         self.assertEqual(rows["video"]["view"], "video")
         self.assertIn("bat/browser/comfyui/launch_comfyui.bat", ui["commands"]["video"])

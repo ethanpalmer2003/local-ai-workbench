@@ -289,8 +289,8 @@ def _backend_owned_literals() -> dict[str, str]:
     for commands in workbench_api.VIEW_COMMANDS.values():
         _add_values(owners, commands, "workbench view commands")
     _add_values(owners, workbench_api.SERVICE_BATS.values(), "workbench service commands")
-    for service_id, endpoint in workbench_api.SERVICE_ENDPOINTS.items():
-        _add_values(owners, (endpoint.label, service_id), f"service endpoint {service_id}")
+    for service_id in workbench_api.SERVICE_ENDPOINTS:
+        _add_values(owners, (service_id,), f"service endpoint {service_id}")
     for link in workbench_api.GATEWAY_LINKS.values():
         _add_values(owners, (link["label"], link["href"]), "workbench gateway links")
     _add_values(owners, (model.label for model in model_cfg.MODELS), "model catalog")

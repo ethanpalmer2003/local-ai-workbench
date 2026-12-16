@@ -128,7 +128,7 @@ export async function render(container) {
           const box = selectable(service, state)
             ? el('input', {
                 type: 'checkbox',
-                'aria-label': `Start ${service.label}`,
+                'aria-label': `Start ${service.id}`,
                 checked: selected.has(service.id) ? '' : null,
                 onchange: (event) => {
                   if (event.currentTarget.checked) selected.add(service.id);
@@ -139,7 +139,7 @@ export async function render(container) {
             : el('span', { class: 'muted', text: '-' });
           const owned = Boolean(state?.owned);
           return [
-            sortCell(box, service.label),
+            sortCell(box, service.id),
             ...serviceCells(service),
             state?.title || '-',
             state ? sortCell(flag(owned), owned) : '-',

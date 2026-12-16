@@ -207,7 +207,7 @@ def start(service_id: str) -> dict[str, Any]:
         busy = next((port for port in ports if launch_util.port_listening(port)), None)
         if busy is not None:
             raise RuntimeError(
-                f"{endpoint.label} is already listening on port {busy}; "
+                f"{service_id} is already listening on port {busy}; "
                 "it was not started by the workbench and is left alone"
             )
         process = launch()
