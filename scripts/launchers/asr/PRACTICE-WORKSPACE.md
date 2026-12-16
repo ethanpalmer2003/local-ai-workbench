@@ -10,6 +10,7 @@ Model selection, residency and saved UI state: [PRACTICE-MODELS.md](PRACTICE-MOD
 
 ## Conversation
 
+- The text box sits left of the conversation. Images in the conversation and media preview stay compact.
 - Choose language, CEFR level and brief corrections. Type or toggle the microphone
   beside Send/Cancel. Disable auto-send to review recognized text first.
 - Cancel aborts browser requests/playback. Clear also stops capture. Enabled models

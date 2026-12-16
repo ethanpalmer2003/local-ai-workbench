@@ -6,7 +6,7 @@
 - Launch: `bat/browser/launch_sdcpp.bat`. It opens sd.cpp's built-in web UI at `/`. Server/proxy code lives in `launchers/sdcpp/`.
 - Readiness owner: [processes.py](../../shared/processes.py). Current native route `/v1/models` rather than `/health`.
 - Native models, LoRAs, generation defaults and proxy behavior remain in [launcher_base.py](../launcher_base.py) and [launcher_speech.py](../launcher_speech.py). Paths are `Path` internally and serialized at native boundaries.
-- Saving -> `SDCPP_SAVE_OUTPUTS` `SDCPP_OUTPUT_DIR` remains a Path.
+- Saving -> `SDCPP_SAVE_OUTPUTS` `SDCPP_OUTPUT_DIR` remains a Path. Saved images are WebP.
 - [Tuning](TUNING.md) owns what is in use and what stays unmeasured. Measured screens: [quantized checkpoint](QUANTIZED.md), [quantized memory](Q4-MEMORY.md), [full-precision memory](MEMORY.md).
 - Shared residency: CPU text encoder/512 VAE tiles through [shared GPU policy](../notes/SHARED-GPU.md). [Image swapping](../notes/IMAGE-ON-DEMAND.md) uses native management without normal server replacement.
 - Comparison modules: `scripts.benchmarks.media_inputs.sdcpp.sdcpp_backend_compare`, `sdcpp_memory_compare`. Opt-in, fresh/warmup/measured phases, identical seeds/prompts, sampled resources.

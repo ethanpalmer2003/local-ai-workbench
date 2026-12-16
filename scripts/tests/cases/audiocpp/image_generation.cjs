@@ -34,7 +34,7 @@ const context = vm.createContext({document, console, URL, SpeechTools: undefined
       return {ok: true, status: 200, async json() { return {video: {b64: 'QUJD', filename: 'clip.mp4'}}; },
         async text() { return ''; }};
     if (payload.backend === 'comfyui-image')
-      return {ok: true, status: 200, async json() { return {image: {b64: 'QUJD', filename: 'pic.png'}}; },
+      return {ok: true, status: 200, async json() { return {image: {b64: 'QUJD', filename: 'pic.webp', mime: 'image/webp'}}; },
         async text() { return ''; }};
     return {ok: true, status: 200, async json() { return {data: [{b64_json: 'QUJD'}]}; },
       async text() { return ''; }};
@@ -62,7 +62,7 @@ for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.
   await document.getElementById('image-generate').onclick();
   assert.equal(requests[1].url, '/workspace/generate');
   assert.deepEqual(requests[1].payload, {backend: 'comfyui-image', prompt: 'a lighthouse at dawn', width: 832, steps: 20, seed: 7});
-  assert.equal(document.getElementById('image-result').src, 'data:image/png;base64,QUJD');
+  assert.equal(document.getElementById('image-result').src, 'data:image/webp;base64,QUJD');
   document.getElementById('video-prompt').value = 'waves at dawn';
   document.getElementById('video-resolution').value = '832';
   document.getElementById('video-seconds').value = '5';
@@ -82,7 +82,7 @@ for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.
   await context.SpeechMedia.generateImage({signal, prompt: 'message text', onImage: src => inlineImage = src});
   assert.equal(requests.at(-1).signal, signal);
   assert.equal(requests.at(-1).payload.prompt, 'message text');
-  assert.equal(inlineImage, 'data:image/png;base64,QUJD');
+  assert.equal(inlineImage, 'data:image/webp;base64,QUJD');
   modes.image = 'disabled'; lifecycleListeners.forEach(listener => listener());
   assert.equal(document.getElementById('image-generate').disabled, true);
   const beforeDisabledImage = requests.length;

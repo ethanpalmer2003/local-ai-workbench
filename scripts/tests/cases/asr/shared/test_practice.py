@@ -8,6 +8,7 @@ import threading
 import unittest
 from email.message import Message
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -138,6 +139,27 @@ class PracticeTests(unittest.TestCase):
 
         entry = {"outputs": {"23": {"images": [{"filename": "clip.mp4", "subfolder": "", "type": "output"}]}}}
         self.assertEqual(comfyui_generation.output_file(entry, "videos")["filename"], "clip.mp4")
+
+    def test_a_comfyui_image_is_saved_as_webp(self):
+        from scripts.launchers.asr.shared import comfyui_generation
+        from scripts.shared.image_formats import webp_bytes
+        from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG
+
+        with TemporaryDirectory() as folder:
+            with (
+                patch.object(comfyui_generation, "submit", return_value="prompt-1"),
+                patch.object(comfyui_generation, "wait", return_value={}),
+                patch.object(comfyui_generation, "output_file", return_value={"filename": "image.png"}),
+                patch.object(comfyui_generation, "fetch", return_value=PLACEHOLDER_PNG),
+            ):
+                result = comfyui_generation.generate(
+                    "http://127.0.0.1:8188", {"backend": "comfyui-image", "prompt": "cube"}, Path(folder)
+                )
+            saved = list((Path(folder) / "image" / "comfyui").glob("*.webp"))
+            self.assertEqual(len(saved), 1)
+            self.assertEqual(saved[0].read_bytes(), webp_bytes(PLACEHOLDER_PNG))
+            self.assertEqual(result["image"]["filename"], saved[0].name)
+            self.assertEqual(result["image"]["mime"], "image/webp")
 
     def test_the_video_service_joins_the_lifecycle_only_when_supplied(self):
         from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
@@ -403,6 +425,9 @@ class PracticeTests(unittest.TestCase):
         self.assertNotIn("show-metrics", ids)
         self.assertIn("document.documentElement.dataset.view", html)
         self.assertNotIn("capture-stop", ids)
+        self.assertIn('class="chat-layout"', html)
+        self.assertLess(html.index('<form id="form">'), html.index('id="conversation-history"'))
+        self.assertIn(".chat-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr)", html)
         composer = html.split('<form id="form">', 1)[1].split("</form>", 1)[0]
         self.assertIn('id="record"', composer)
         self.assertIn('id="upload-turns"', composer)

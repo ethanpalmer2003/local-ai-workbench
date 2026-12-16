@@ -24,6 +24,7 @@ from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, audiocpp_prox
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared.http_server import _server, request
+from scripts.shared.image_formats import webp_bytes
 from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG, wav_fixture
 from scripts.tests.shared.paths import CasePaths
 
@@ -177,9 +178,10 @@ class ProxyHTTP(unittest.TestCase):
         self.assertEqual(native["negative_prompt"], speech_cfg.SDCPP_REQUEST_DEFAULTS["negative_prompt"])
         self.assertIn("a red cube", str(forwarded["prompt"]))
         self.assertEqual(forwarded["negative_prompt"], speech_cfg.SDCPP_REQUEST_DEFAULTS["negative_prompt"])
-        files = list(self.image_dir.glob("*.png"))
+        files = list(self.image_dir.glob("*.webp"))
         self.assertEqual(len(files), 1)
-        self.assertEqual(files[0].read_bytes(), PLACEHOLDER_PNG)
+        self.assertEqual(files[0].read_bytes(), webp_bytes(PLACEHOLDER_PNG))
+        self.assertFalse(list(self.image_dir.glob("*.png")))
 
     def test_image_preload_is_not_saved_or_forwarded(self):
         self.assertEqual(

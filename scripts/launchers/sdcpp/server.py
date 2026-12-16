@@ -18,6 +18,7 @@ from scripts.launchers.launch_util import (
 )
 from scripts.launchers.proxy_util import run_json_proxy
 from scripts.launchers.runtime import shared_gpu
+from scripts.shared.image_formats import webp_bytes
 
 
 def build_dir(build: str | None = None) -> Path:
@@ -75,21 +76,11 @@ def launch(
     return proc
 
 
-def _image_ext(data: bytes) -> str:
-    if data.startswith(b"\x89PNG"):
-        return "png"
-    if data.startswith(b"\xff\xd8"):
-        return "jpg"
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "webp"
-    return "png"
-
-
 def save_generated_images(response: dict[str, object], request: dict[str, object]) -> None:
     """Proxy on_response hook.
 
-    - write returned images to speech_cfg.SDCPP_OUTPUT_DIR when SDCPP_SAVE_OUTPUTS is set. Bytes are saved as-is, so
-    the extension follows the format the server actually returned.
+    - write returned images to speech_cfg.SDCPP_OUTPUT_DIR when SDCPP_SAVE_OUTPUTS is set. Saved files are converted
+    to WebP.
     """
     if not speech_cfg.SDCPP_SAVE_OUTPUTS or request.get("_skip_save"):
         return
@@ -105,8 +96,8 @@ def save_generated_images(response: dict[str, object], request: dict[str, object
         if not isinstance(b64, str):
             continue
         raw = base64.b64decode(b64)
-        path = out_dir / f"sdcpp_{stamp}_{i}.{_image_ext(raw)}"
-        path.write_bytes(raw)
+        path = out_dir / f"sdcpp_{stamp}_{i}.webp"
+        path.write_bytes(webp_bytes(raw))
         print(f"[sdcpp] saved {path.name}")
 
 

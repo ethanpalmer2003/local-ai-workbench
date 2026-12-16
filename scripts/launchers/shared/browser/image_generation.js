@@ -49,7 +49,7 @@
                 }));
                 result = (await response.json()).image;
                 if (!result?.b64) throw new Error('ComfyUI returned no image.');
-                src = `data:image/png;base64,${result.b64}`;
+                src = `data:${result.mime || 'image/png'};base64,${result.b64}`;
             }
             image.src = src;
             image.hidden = false;
