@@ -82,7 +82,7 @@ const context = vm.createContext({
             multilingual: {
                 asr: {model: 'Cohere Transcribe 2.0', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}], notes: ''},
                 tts: {model: 'Supertonic 3', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}], notes: ''},
-                llm: {model: 'Gemma 4 E4B audio', languages: null, notes: 'General 35+ language support is not an ASR-specific list.'}},
+                llm: {model: 'Gemma 4 E4B', languages: null, notes: '35+ languages supported out of the box, pre-trained on 140+ languages.'}},
             common: [{code: 'fr', locale: 'fr-fr', label: 'French', voice: 'ff_siwis', asr_language: 'fr'},
                      {code: 'ja', locale: 'ja', label: 'Japanese', voice: 'jf_alpha', asr_language: 'ja'}]}};
         else if (url.endsWith('/start')) value = {session: 'token'};
@@ -211,6 +211,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.match(elements['tts-languages'].textContent, /Supertonic 3/);
     assert.match(elements['llm-languages'].textContent, /Gemma 4 E4B/);
     assert.match(elements['llm-languages'].textContent, /35\+/);
+    assert.doesNotMatch(elements['llm-languages'].textContent, /audio/i);
     assert.equal(elements['asr-runtime'].textContent, 'AudioCpp');
     assert.equal(elements['asr-model-display'].textContent, 'Nemotron');
     assert.equal(elements['llm-runtime'].textContent, 'test');

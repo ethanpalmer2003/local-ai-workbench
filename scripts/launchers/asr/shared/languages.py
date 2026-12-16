@@ -8,6 +8,18 @@ from scripts.config.models import model_languages
 from scripts.launchers.asr import selector
 from scripts.launchers.asr.shared import practice_models
 
+_LLM_LANGUAGE_SUMMARY = {
+    "llamacpp/gemma-4-E4B-it-IQ4_XS": (
+        "Gemma 4 E4B",
+        "35+ languages supported out of the box, pre-trained on 140+ languages.",
+    )
+}
+
+
+def _llm_entry(model_id: str) -> dict[str, Any]:
+    name, notes = _LLM_LANGUAGE_SUMMARY.get(model_id, (model_id, "LLM language coverage not listed."))
+    return {"model": name, "languages": None, "notes": notes}
+
 
 def capabilities(engine) -> dict[str, Any]:
     catalog = model_languages.read_catalog()
@@ -63,7 +75,7 @@ def capabilities(engine) -> dict[str, Any]:
     multilingual = {
         "asr": default_entry(default_asr_label, default_asr.value),
         "tts": default_entry(profile_cfg.LANGUAGE_PRACTICE.tts_model, profile_cfg.LANGUAGE_PRACTICE.tts_model),
-        "llm": default_entry(profile_cfg.LANGUAGE_PRACTICE.llm_model, profile_cfg.LANGUAGE_PRACTICE.llm_model),
+        "llm": _llm_entry(profile_cfg.LANGUAGE_PRACTICE.llm_model),
     }
 
     return {

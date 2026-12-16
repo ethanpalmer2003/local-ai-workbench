@@ -584,6 +584,18 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(len(result["asr"]["languages"]), 3)
         self.assertEqual(set(result["multilingual"]), {"asr", "tts", "llm"})
 
+    def test_supported_languages_describe_the_default_stack_and_gemma_llm(self):
+        from scripts.launchers.asr.shared import languages
+
+        result = languages.capabilities(profile_cfg.AsrStartupEngine.COHERE)
+        self.assertEqual(result["multilingual"]["asr"]["model"], "Cohere Transcribe 2.0")
+        self.assertEqual(result["multilingual"]["tts"]["model"], "Supertonic 3")
+        self.assertEqual(result["multilingual"]["llm"]["model"], "Gemma 4 E4B")
+        self.assertIn("35+", result["multilingual"]["llm"]["notes"])
+        self.assertIn("140+", result["multilingual"]["llm"]["notes"])
+        self.assertNotIn("audio", str(result["multilingual"]["llm"]).lower())
+        self.assertGreater(len(result["common"]), 2)
+
     def test_nemotron_file_upload_uses_streaming_model_transport(self):
         stream = Mock(events=queue.Queue(), done=threading.Event())
         stream.events.put({"type": "transcript.text.done", "text": "Hello"})
