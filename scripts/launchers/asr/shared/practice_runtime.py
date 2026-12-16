@@ -18,6 +18,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
 from scripts.config.launcher_profiles import default_video_model
 from scripts.config.models import api as model_cfg
+from scripts.config.models.packages import package_for_member
 from scripts.config.shared import contexts
 from scripts.launchers import launch_util
 from scripts.launchers.asr import selector
@@ -156,12 +157,12 @@ class PracticeRuntime:
         ids: dict[str, str] = {}
         labels = {row.label for row in model_cfg.MODELS}
         if self.controls.tts in labels:
-            ids["tts"] = self.controls.tts
+            ids["tts"] = package_for_member(self.controls.tts) or self.controls.tts
 
         def add(stage: str, path: Path) -> None:
             label = model_cfg.label_for_path(path)
             if label is not None:
-                ids[stage] = label
+                ids[stage] = package_for_member(label) or label
 
         add("llm", self.llm_path())
         add("asr", selector.model(self.controls.engine))
@@ -169,7 +170,7 @@ class PracticeRuntime:
             add("image", Path(base_cfg.SDCPP_MODELS[str(base_cfg.SDCPP_SERVICE.model)]))
         video = _comfyui_video_model()
         if video is not None:
-            ids["video"] = video.label
+            ids["video"] = package_for_member(video.label) or video.label
         return ids
 
     def build(self):

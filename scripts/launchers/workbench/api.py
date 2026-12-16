@@ -22,6 +22,7 @@ from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as model_cfg
 from scripts.config.models.catalog import CATEGORIES as MODEL_CATEGORIES
+from scripts.config.models.packages import PACKAGES
 from scripts.launchers import launch_util
 from scripts.launchers.asr.shared import stages
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, get_windows_adapter_snapshot
@@ -102,6 +103,7 @@ class ModelRow(TypedDict):
     size_bytes: int | None
     estimated_vram_mb: float | None
     real_vram_mb: float | None
+    merged_from: list[str] | None
     filename: str | None
     notes: str
 
@@ -229,11 +231,41 @@ def model_rows() -> list[ModelRow]:
             "size_bytes": row["size_bytes"],
             "estimated_vram_mb": row["estimated_vram_mb"],
             "real_vram_mb": measured.get(row["id"]),
+            "merged_from": row["merged_from"],
             "filename": row["filename"],
             "notes": row["notes"],
         }
         for row in rows
     ]
+
+
+def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
+    packages: list[ModelRow] = []
+    for package in PACKAGES:
+        members = [by_id.get(label) for label in package.members]
+        if not all(member is not None for member in members):
+            continue
+        present = [member for member in members if member is not None]
+        sizes = [member["size_bytes"] for member in present]
+        known_sizes = [size for size in sizes if size is not None]
+        estimates = [member["estimated_vram_mb"] for member in present]
+        known_estimates = [estimate for estimate in estimates if estimate is not None]
+        packages.append(
+            {
+                "id": package.id,
+                "category": package.category,
+                "installed": all(member["installed"] for member in present),
+                "size_bytes": sum(known_sizes) if len(known_sizes) == len(sizes) else None,
+                "estimated_vram_mb": (
+                    round(sum(known_estimates), 1) if len(known_estimates) == len(estimates) else None
+                ),
+                "real_vram_mb": None,
+                "merged_from": list(package.members),
+                "filename": None,
+                "notes": "",
+            }
+        )
+    return packages
 
 
 def _model_rows() -> list[ModelRow]:
@@ -251,13 +283,17 @@ def _model_rows() -> list[ModelRow]:
             "size_bytes": size,
             "estimated_vram_mb": model_vram_estimate_mb(model.category, model.path) if installed else None,
             "real_vram_mb": None,
+            "merged_from": None,
             "filename": model.filename,
             "notes": model.notes,
         }
         key = (model.category, model.group, not installed, model.label.casefold())
         entries.append((key, row))
     entries.sort(key=lambda item: item[0])
-    return [row for _key, row in entries]
+    rows = [row for _key, row in entries]
+    packages = _package_rows({row["id"]: row for row in rows})
+    covered = {member for package in packages for member in package["merged_from"] or []}
+    return [*[row for row in rows if row["id"] not in covered], *packages]
 
 
 def _ready(item: tuple[str, ServiceEndpoint]) -> bool:

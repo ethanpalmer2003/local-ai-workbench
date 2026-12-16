@@ -6,39 +6,66 @@ const vram = (mb) => bytes(mb === null || mb === undefined ? null : mb * 1024 * 
 export async function render(container) {
   try {
     const models = await api.models();
-    const status = el('span', { class: 'muted', text: `${models.length} catalog entries` });
-    const search = el('input', { type: 'search', placeholder: 'Filter models, categories, filenames or notes' });
-    const results = el('div');
+    const merged = models.filter((model) => Array.isArray(model.merged_from));
+    const unmerged = models.filter((model) => !Array.isArray(model.merged_from));
+    const status = el('span', { class: 'muted', text: `${merged.length} merged, ${unmerged.length} unmerged` });
+    const search = el('input', { type: 'search', placeholder: 'Filter models, categories, files or notes' });
+    const mergedResults = el('div');
+    const unmergedResults = el('div');
     /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
-    const sort = { column: null, direction: 'asc' };
+    const mergedSort = { column: null, direction: 'asc' };
+    /** @type {{ column: number | null, direction: 'asc' | 'desc' }} */
+    const unmergedSort = { column: null, direction: 'asc' };
+    const baseCells = (model) => [
+      sortCell(el('span', { class: 'mono', text: model.id }), model.id),
+      model.category,
+      sortCell(flag(model.installed), model.installed),
+      sortCell(bytes(model.size_bytes), model.size_bytes),
+      sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),
+      sortCell(vram(model.real_vram_mb), model.real_vram_mb),
+    ];
+    const matches = (model, query) =>
+      [model.id, model.category, model.filename, ...(model.merged_from || []), model.notes]
+        .join(' ')
+        .toLowerCase()
+        .includes(query);
     const draw = () => {
       const query = search.value.trim().toLowerCase();
-      const rows = models
-        .filter((model) =>
-          [model.id, model.category, model.filename, model.notes].join(' ').toLowerCase().includes(query),
-        )
-        .map((model) => [
-          sortCell(el('span', { class: 'mono', text: model.id }), model.id),
-          model.category,
-          sortCell(flag(model.installed), model.installed),
-          sortCell(bytes(model.size_bytes), model.size_bytes),
-          sortCell(vram(model.estimated_vram_mb), model.estimated_vram_mb),
-          sortCell(vram(model.real_vram_mb), model.real_vram_mb),
-          model.filename || '-',
-          model.notes || '-',
-        ]);
-      results.replaceChildren(
-        rows.length
+      const mergedRows = merged.filter((model) => matches(model, query)).map((model) => [
+        ...baseCells(model),
+        sortCell(el('span', { class: 'mono', text: model.merged_from.join(', ') }), model.merged_from.join(', ')),
+        model.notes || '-',
+      ]);
+      const unmergedRows = unmerged.filter((model) => matches(model, query)).map((model) => [
+        ...baseCells(model),
+        model.filename || '-',
+        model.notes || '-',
+      ]);
+      mergedResults.replaceChildren(
+        mergedRows.length
+          ? table(
+              ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'files', 'notes'],
+              mergedRows,
+              { sort: mergedSort },
+            )
+          : el('p', { class: 'muted', text: 'No merged model matches that filter.' }),
+      );
+      unmergedResults.replaceChildren(
+        unmergedRows.length
           ? table(
               ['id', 'category', 'installed', 'size_bytes', 'estimated_vram_mb', 'real_vram_mb', 'filename', 'notes'],
-              rows,
-              { sort },
+              unmergedRows,
+              { sort: unmergedSort },
             )
-          : el('p', { class: 'muted', text: 'No model matches that filter.' }),
+          : el('p', { class: 'muted', text: 'No unmerged model matches that filter.' }),
       );
     };
     search.addEventListener('input', draw);
-    container.replaceChildren(card('Catalog models', el('div', { class: 'toolbar' }, search, status), results));
+    container.replaceChildren(
+      card('Catalog models', el('div', { class: 'toolbar' }, search, status)),
+      card('Merged models', mergedResults),
+      card('Unmerged models', unmergedResults),
+    );
     draw();
   } catch (error) {
     container.replaceChildren(failure(error));

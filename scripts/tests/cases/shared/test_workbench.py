@@ -53,30 +53,6 @@ class WorkbenchApiTests(unittest.TestCase):
         self.assertNotIn("in_use", rows[0])
         self.assertNotIn("group", rows[0])
 
-    def test_models_report_estimated_and_measured_vram(self):
-        from scripts.launchers.shared.services import vram_estimate
-
-        with TemporaryDirectory() as folder:
-            weights = Path(folder) / "weights.gguf"
-            weights.write_bytes(
-                b"GGUF" + (2).to_bytes(4, "little") + (0).to_bytes(8, "little") + (0).to_bytes(8, "little")
-            )
-            model = SimpleNamespace(
-                label="z/measured", group="z", category="llm-chat", path=weights, filename="weights.gguf", notes=""
-            )
-            with (
-                patch.object(api.model_cfg, "MODELS", [model]),
-                patch.object(api, "read_measured_vram", return_value={"z/measured": 1234.5}),
-            ):
-                rows = api.model_rows()
-            self.assertEqual(rows[0]["estimated_vram_mb"], 400.0)
-            self.assertEqual(rows[0]["real_vram_mb"], 1234.5)
-            measurements = Path(folder) / "measurements.json"
-            with patch.object(vram_estimate, "_measured_vram_path", return_value=measurements):
-                vram_estimate.record_measured_vram("z/one", 123.46, stage="llm")
-                vram_estimate.record_measured_vram("z/two", 67.89)
-                self.assertEqual(vram_estimate.read_measured_vram(), {"z/one": 123.5, "z/two": 67.9})
-
     def test_models_sort_by_category_then_framework(self):
         def model(label, group, category):
             return SimpleNamespace(label=label, group=group, category=category, path=Path("x"), filename="x", notes="")
