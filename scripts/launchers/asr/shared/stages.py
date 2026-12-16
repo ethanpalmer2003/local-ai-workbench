@@ -143,6 +143,18 @@ def change_priority(runtime, body):
     return runtime.snapshot()
 
 
+def change_priority_order(runtime, order):
+    """Set eviction order from evicted first to kept longest, then answer the lifecycle snapshot."""
+    if not isinstance(order, list) or any(not isinstance(stage, str) for stage in order):
+        raise ValueError("Order must list speech stages")
+    available = _available(runtime, STAGES)
+    if len(order) != len(available) or set(order) != set(available):
+        raise ValueError("Order must list every available speech stage once")
+    for priority, stage in enumerate(order, start=1):
+        runtime.lifecycle.set_priority(stage, priority)
+    return runtime.snapshot()
+
+
 def apply_combination(runtime, name, sessions):
     """Apply the combination's stage modes, preload its labeled stages and release the rest."""
     residency, _picks = _parse_combination(name)

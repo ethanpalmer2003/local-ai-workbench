@@ -673,7 +673,7 @@ class WorkbenchServerTests(unittest.TestCase):
             with (
                 patch.object(server, "_workbench_token", return_value="test-token"),
                 patch.object(server.actions, "practice_stage", return_value={"loaded": True}) as stage,
-                patch.object(server.actions, "practice_stage_priority", return_value={"loaded": True}) as priority,
+                patch.object(server.actions, "practice_priority_order", return_value={"loaded": True}) as priority,
                 patch.object(server.actions, "practice_combination", return_value={"loaded": True}) as combination,
                 patch.object(
                     server.actions, "practice_load_combination", return_value={"loaded": True}
@@ -699,7 +699,7 @@ class WorkbenchServerTests(unittest.TestCase):
                 )
                 allowed_priority = requests.post(
                     base + "/api/speech-stage",
-                    json={"stage": "tts", "priority": 4},
+                    json={"order": ["video", "image", "asr", "tts", "llm"]},
                     headers={"Cookie": "wb_token=test-token"},
                     timeout=2,
                 )
@@ -728,7 +728,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_load_combination.status_code, 401)
         self.assertEqual(refused_default.status_code, 401)
         stage.assert_called_once_with("preload", "tts")
-        priority.assert_called_once_with(4, "tts")
+        priority.assert_called_once_with(["video", "image", "asr", "tts", "llm"])
         combination.assert_called_once_with("llm_tts")
         load_combination.assert_called_once_with("llm_tts")
         default.assert_called_once_with()

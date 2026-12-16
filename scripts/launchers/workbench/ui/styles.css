@@ -53,6 +53,18 @@ h3 { font-size: 15px; }
 .stage-select { display: flex; flex-direction: row; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
 .stage-select select { width: auto; min-height: 30px; padding: 3px 6px; font-size: 12px; }
 .stage-select .stage-model { width: 11.5rem; }
+.eviction-order { position: relative; font-size: 12px; color: var(--dim); }
+.eviction-order > summary { display: flex; align-items: center; max-width: 24rem; min-height: 30px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; list-style: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eviction-order > summary::-webkit-details-marker { display: none; }
+.eviction-order[open] > summary, .eviction-order > summary:hover { border-color: var(--focus); color: var(--fg); }
+.eviction-order-box { position: absolute; top: calc(100% + 6px); right: 0; z-index: 25; width: min(19rem, 92vw); padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgb(0 0 0 / 35%); color: var(--fg); }
+.eviction-list { display: flex; flex-direction: column; gap: 6px; }
+.eviction-row { display: flex; align-items: center; gap: 8px; }
+.eviction-rank { width: 1.25rem; color: var(--dim); text-align: right; }
+.eviction-stage { flex: 1; }
+.eviction-move { min-height: 28px; padding: 2px 8px; }
+.eviction-move:disabled { opacity: .45; cursor: default; }
+.eviction-hint { margin: 8px 0 0; font-size: 11px; }
 .header-combination { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
 .header-combination select { width: auto; max-width: 12rem; min-height: 30px; padding: 3px 6px; font-size: 12px; }
 .topbar-actions > #load-combination, .topbar-actions > #reset-models { min-height: 30px; padding: 3px 8px; font-size: 12px; }

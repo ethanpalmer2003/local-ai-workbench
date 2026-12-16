@@ -162,6 +162,24 @@ class PracticeLifecycleTests(unittest.TestCase):
             speech_stages.change_priority(runtime, {"stage": "image", "priority": 2})
         manager.close()
 
+    def test_eviction_order_assigns_unique_ranks_from_evicted_first(self):
+        from scripts.launchers.asr.shared import stages as speech_stages
+        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+
+        names = ("asr", "tts", "llm", "image", "video")
+        manager = ServiceLifecycle({name: Service(Mock()) for name in names}, {name: name for name in names})
+        runtime = SimpleNamespace(lifecycle=manager, snapshot=manager.snapshot)
+        order = ["llm", "tts", "asr", "image", "video"]
+        snapshot = speech_stages.change_priority_order(runtime, order)
+        self.assertEqual(
+            {stage: info["priority"] for stage, info in snapshot["stages"].items()},
+            {stage: index for index, stage in enumerate(order, start=1)},
+        )
+        for invalid in (["llm"], ["llm", "llm", "asr", "image", "video"], ["llm", "tts"], "llm"):
+            with self.assertRaisesRegex(ValueError, "Order"):
+                speech_stages.change_priority_order(runtime, invalid)
+        manager.close()
+
 
 if __name__ == "__main__":
     unittest.main()

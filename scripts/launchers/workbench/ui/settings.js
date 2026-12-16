@@ -3,8 +3,9 @@ import { el } from './components.js';
 
 let stageBusy = false;
 let stageSelects = [];
-let stagePrioritySelects = [];
 let stageModelSelects = [];
+let evictionOrderList;
+let evictionOrderSummary;
 let combinationSelect;
 let loadCombinationButton;
 let resetButton;
@@ -26,6 +27,92 @@ function syncImageAvailability(lifecycle) {
   }
 }
 
+function stageTitle(stage) {
+  const row = (uiMetadata?.stages || []).find((item) => item.id === stage);
+  return row?.title || stage.toUpperCase();
+}
+
+function orderedEvictionStages() {
+  const stageOrder = (uiMetadata?.stages || []).map((row) => row.id);
+  return Object.entries(lastLifecycle?.stages || {})
+    .sort(([leftStage, left], [rightStage, right]) => {
+      const priority = (left.priority ?? 3) - (right.priority ?? 3);
+      if (priority) return priority;
+      const leftIndex = stageOrder.indexOf(leftStage);
+      const rightIndex = stageOrder.indexOf(rightStage);
+      return (leftIndex < 0 ? stageOrder.length : leftIndex) - (rightIndex < 0 ? stageOrder.length : rightIndex);
+    })
+    .map(([stage]) => stage);
+}
+
+function syncEvictionOrder() {
+  if (!evictionOrderList) return;
+  const stages = orderedEvictionStages();
+  const locked = busy() || stages.some((stage) => lastLifecycle?.stages?.[stage]?.state === 'loading');
+  const signature = `${stages.join(',')}|${locked}`;
+  if (evictionOrderList.dataset.signature === signature) return;
+  evictionOrderList.dataset.signature = signature;
+  const titles = stages.map(stageTitle);
+  if (evictionOrderSummary) {
+    evictionOrderSummary.textContent = stages.length ? `Eviction: ${titles.join(' > ')}` : 'Eviction order';
+    evictionOrderSummary.title = stages.length
+      ? `Eviction order, evicted first to kept longest: ${titles.join(' > ')}`
+      : 'Eviction order';
+  }
+  evictionOrderList.replaceChildren(
+    ...stages.map((stage, index) => {
+      const title = titles[index];
+      const up = el('button', {
+        type: 'button',
+        class: 'eviction-move',
+        'aria-label': `Move ${title} closer to evicted first`,
+        title: 'Evict sooner',
+        text: 'Up',
+      });
+      const down = el('button', {
+        type: 'button',
+        class: 'eviction-move',
+        'aria-label': `Move ${title} closer to kept longest`,
+        title: 'Stay longer',
+        text: 'Down',
+      });
+      up.disabled = locked || index === 0;
+      down.disabled = locked || index === stages.length - 1;
+      up.addEventListener('click', () => void moveEvictionStage(stage, -1));
+      down.addEventListener('click', () => void moveEvictionStage(stage, 1));
+      return el(
+        'div',
+        { class: 'eviction-row', role: 'listitem', 'data-stage': stage },
+        el('span', { class: 'eviction-rank', text: String(index + 1) }),
+        el('span', { class: 'eviction-stage', text: title }),
+        up,
+        down,
+      );
+    }),
+  );
+}
+
+async function moveEvictionStage(stage, offset) {
+  if (busy()) return;
+  const order = orderedEvictionStages();
+  const position = order.indexOf(stage);
+  const target = position + offset;
+  if (position < 0 || target < 0 || target >= order.length) return;
+  [order[position], order[target]] = [order[target], order[position]];
+  stageBusy = true;
+  syncStageModes();
+  try {
+    syncStageModes(await api.speechPriorityOrder(order));
+    clearCombination();
+  } catch (error) {
+    if (evictionOrderSummary) evictionOrderSummary.title = error instanceof Error ? error.message : String(error);
+  } finally {
+    stageBusy = false;
+    syncStageModes();
+    await refreshStageModes();
+  }
+}
+
 function syncStageModes(lifecycle) {
   if (lifecycle) lastLifecycle = lifecycle;
   for (const select of stageSelects) {
@@ -37,15 +124,6 @@ function syncStageModes(lifecycle) {
     select.value = info.mode || 'load_on_first';
     select.disabled = busy() || info.state === 'loading';
   }
-  for (const select of stagePrioritySelects) {
-    const info = lastLifecycle?.stages?.[select.dataset.stage];
-    if (!info) {
-      select.disabled = true;
-      continue;
-    }
-    select.value = String(info.priority || 3);
-    select.disabled = busy() || info.state === 'loading';
-  }
   for (const select of stageModelSelects) {
     select.disabled = busy() || !select.options.length;
   }
@@ -55,6 +133,7 @@ function syncStageModes(lifecycle) {
   }
   if (loadCombinationButton) loadCombinationButton.disabled = busy() || !selectedCombination;
   if (resetButton) resetButton.disabled = busy() || !modelCatalog;
+  syncEvictionOrder();
   syncImageAvailability(lastLifecycle);
 }
 
@@ -118,24 +197,6 @@ async function changeStageMode(select) {
   syncStageModes();
   try {
     await api.speechStage(stage, mode);
-    clearCombination();
-  } catch (error) {
-    select.title = error instanceof Error ? error.message : String(error);
-  } finally {
-    stageBusy = false;
-    syncStageModes();
-    await refreshStageModes();
-  }
-}
-
-async function changeStagePriority(select) {
-  if (busy()) return;
-  const stage = select.dataset.stage;
-  const priority = Number(select.value);
-  stageBusy = true;
-  syncStageModes();
-  try {
-    await api.speechStagePriority(stage, priority);
     clearCombination();
   } catch (error) {
     select.title = error instanceof Error ? error.message : String(error);
@@ -233,7 +294,7 @@ async function loadHeader() {
     syncCombinations();
     syncStageModes(lifecycle);
   } catch (error) {
-    for (const select of [...stageSelects, ...stagePrioritySelects, ...stageModelSelects]) select.disabled = true;
+    for (const select of [...stageSelects, ...stageModelSelects]) select.disabled = true;
     if (combinationSelect) {
       combinationSelect.disabled = true;
       combinationSelect.title = error instanceof Error ? error.message : String(error);
@@ -245,15 +306,13 @@ async function loadHeader() {
 
 function initStageSwitches() {
   stageSelects = [...document.querySelectorAll('.stage-mode[data-stage]')];
-  stagePrioritySelects = [...document.querySelectorAll('.stage-priority[data-stage]')];
   stageModelSelects = [...document.querySelectorAll('.stage-model[data-stage]')];
+  evictionOrderList = document.getElementById('eviction-order-list');
+  evictionOrderSummary = document.getElementById('eviction-order-summary');
   combinationSelect = document.getElementById('combination-select');
   loadCombinationButton = document.getElementById('load-combination');
   resetButton = document.getElementById('reset-models');
   for (const select of stageSelects) select.addEventListener('change', () => void changeStageMode(select));
-  for (const select of stagePrioritySelects) {
-    select.addEventListener('change', () => void changeStagePriority(select));
-  }
   for (const select of stageModelSelects) {
     select.addEventListener('change', () => void changeStageModel(select));
   }

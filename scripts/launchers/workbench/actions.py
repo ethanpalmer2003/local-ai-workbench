@@ -167,6 +167,13 @@ def practice_stage_priority(priority: int, stage: str) -> dict[str, Any]:
     return speech_stages.change_priority(_practice_runtime, {"stage": stage, "priority": priority})
 
 
+def practice_priority_order(order: list[str]) -> dict[str, Any]:
+    """Set speech stage eviction order from evicted first to kept longest."""
+    if _practice_runtime is None:
+        raise RuntimeError("speech workspace is still starting")
+    return speech_stages.change_priority_order(_practice_runtime, order)
+
+
 def practice_combination(name: str) -> dict[str, Any]:
     """Select the combination's model picks without changing modes or loading stages."""
     if _practice_runtime is None:

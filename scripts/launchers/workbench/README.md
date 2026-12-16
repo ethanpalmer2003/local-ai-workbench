@@ -38,7 +38,7 @@ per-service controls.
 | `/api/ui` | stage labels and models, combinations, launch commands, gateway links and UI routes |
 | `/api/speech-models` | hosted speech workspace model catalog (token-gated) |
 | `/api/speech-lifecycle` | hosted speech workspace stage snapshot (token-gated) |
-| `POST /api/speech-stage` | set one speech stage mode `{"stage": "tts", "mode": "preload"}` or eviction priority `{"stage": "tts", "priority": 4}` (token-gated) |
+| `POST /api/speech-stage` | set one speech stage mode `{"stage": "tts", "mode": "preload"}` or eviction order `{"order": ["video", "image", "asr", "tts", "llm"]}` from evicted first to kept longest (token-gated) |
 | `POST /api/speech-combination` | select one combination's model picks without loading stages: `{"combination": "llm_tts"}` (token-gated) |
 | `POST /api/speech-load-combination` | apply one combination's stage modes and preload its labeled stages: `{"combination": "llm_tts"}` (token-gated) |
 | `POST /api/speech-default` | reset model picks to the plain workbench defaults (token-gated) |
@@ -64,8 +64,7 @@ and LLM model picks live in the header beside each stage
 mode: Preload, Load on first, Per request, Evictable, or Unloaded. Unloaded unloads and refuses requests, Preload loads
 now and stays resident, Load on first leaves the stage unloaded until a request needs it and keeps it resident after that,
 Per request loads for one request and unloads after it finishes, Evictable loads on first request and stays resident until
-another stage needs room, and Video defaults to Unloaded. Each header stage also has a P1 to P5 eviction priority. Lower
-priorities unload first. Known stage VRAM requirements start from model files and GGUF metadata and are replaced by the
+another stage needs room, and Video defaults to Unloaded. A header Eviction order popover lists stages from evicted first to kept longest with Up and Down buttons. Earlier stages unload first. Known stage VRAM requirements start from model files and GGUF metadata and are replaced by the
 measured adapter delta after a successful load. A load first frees evictable idle stages when free VRAM is short, then evicts
 the lowest-priority idle evictable resident and retries if it still fails. The header also holds the combination select,
 Load combination and Reset to default. Selecting a combination changes model picks only and starts nothing. Combination

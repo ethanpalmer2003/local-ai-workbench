@@ -20,6 +20,18 @@ class WorkbenchUiTests(unittest.TestCase):
             self.assertNotIn(old, html)
         self.assertNotIn('value="on_demand"', html)
 
+    def test_eviction_priority_is_one_ordered_list_not_selectboxes(self):
+        html = (server.UI_DIR / "index.html").read_text(encoding="utf-8")
+        script = (server.UI_DIR / "settings.js").read_text(encoding="utf-8")
+        self.assertNotIn("stage-priority", html)
+        self.assertNotIn("stage-priority", script)
+        self.assertNotIn("P1</option>", html)
+        self.assertIn('id="eviction-order"', html)
+        self.assertIn('id="eviction-order-summary"', html)
+        self.assertIn('id="eviction-order-list"', html)
+        self.assertIn("Top evicts first. Bottom stays longest.", html)
+        self.assertIn("speechPriorityOrder", script)
+
     def test_not_in_use_tab_holds_video_view_and_coding_llm_controls(self):
         ui_dir = server.UI_DIR
         app = (ui_dir / "app.js").read_text(encoding="utf-8")

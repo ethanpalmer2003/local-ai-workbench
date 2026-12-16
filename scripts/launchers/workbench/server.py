@@ -444,6 +444,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _speech_stage(self) -> None:
         body = self._json_body()
+        if "order" in body:
+            order = body.get("order")
+            if not isinstance(order, list) or any(not isinstance(stage, str) for stage in order):
+                raise ValueError("Expected an order list of stage strings")
+            payload = actions.practice_priority_order(order)
+            send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
+            return
         stage = body.get("stage")
         if not isinstance(stage, str):
             raise ValueError("Expected a string stage field")
