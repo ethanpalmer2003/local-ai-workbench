@@ -15,7 +15,7 @@ const elements = new Map();
 const document = {getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
   createElement: element, querySelectorAll() { return []; }, documentElement: {dataset: {}}};
 const requests = [], records = [], lifecycleListeners = [];
-const modes = {image: 'on_demand', video: 'on_demand'};
+const modes = {image: 'on_demand_load', video: 'on_demand_load'};
 let pageBusy = false;
 const context = vm.createContext({document, console, URL, SpeechTools: undefined,
   SpeechLifecycle: {
@@ -83,12 +83,12 @@ for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.
   assert.equal(requests.at(-1).signal, signal);
   assert.equal(requests.at(-1).payload.prompt, 'message text');
   assert.equal(inlineImage, 'data:image/webp;base64,QUJD');
-  modes.image = 'disabled'; lifecycleListeners.forEach(listener => listener());
+  modes.image = 'unloaded'; lifecycleListeners.forEach(listener => listener());
   assert.equal(document.getElementById('image-generate').disabled, true);
   const beforeDisabledImage = requests.length;
   await document.getElementById('image-generate').onclick();
   assert.equal(requests.length, beforeDisabledImage);
-  modes.image = 'on_demand'; modes.video = 'disabled'; lifecycleListeners.forEach(listener => listener());
+  modes.image = 'on_demand_load'; modes.video = 'unloaded'; lifecycleListeners.forEach(listener => listener());
   assert.equal(document.getElementById('image-generate').disabled, false);
   assert.equal(document.getElementById('video-generate').disabled, true);
   const beforeDisabledVideo = requests.length;

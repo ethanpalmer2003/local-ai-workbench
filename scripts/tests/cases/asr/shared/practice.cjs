@@ -119,9 +119,9 @@ const context = vm.createContext({
             tts: [{id: 'kokoro', label: 'Kokoro', available: true}, {id: 'compact', label: 'Compact', available: true}], selected: selectedModels, test_tts: 'compact'};
         }
         else if (url === '/workspace/lifecycle') value = {log: 'fixture.jsonl', stages: {
-            asr: {state: 'unloaded', mode: 'on_demand'}, llm: {state: 'unloaded', mode: 'on_demand'},
-            tts: {state: 'unloaded', mode: 'on_demand'}, image: {state: 'unloaded', mode: 'on_demand'},
-            video: {state: 'unloaded', mode: 'disabled'}}, events: []};
+            asr: {state: 'unloaded', mode: 'on_demand_load'}, llm: {state: 'unloaded', mode: 'on_demand_load'},
+            tts: {state: 'unloaded', mode: 'on_demand_load'}, image: {state: 'unloaded', mode: 'on_demand_load'},
+            video: {state: 'unloaded', mode: 'unloaded'}}, events: []};
         else if (url === '/asr/status') value = {ready: true, automatic_turns: true, engine: 'audiocpp-nemotron', chat_runtime: 'test', llm_model: 'gemma-e4b-q4.gguf', stages: {
             image: {runtime: 'sd.cpp', model: 'nova3d-q4'}, video: {runtime: 'ComfyUI', model: 'ltx-2.5'}}, languages: {
             asr: {model: 'ASR', languages: [{code: 'fr', name: 'French'}, {code: 'ja', name: 'Japanese'}, {code: 'th', name: 'Thai'}], notes: ''},
@@ -360,7 +360,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
             },
             async generateVideo() {}
         };
-        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand'},tts:{mode:'on_demand'},llm:{mode:'on_demand'},image:{mode:'on_demand'},video:{mode:'disabled'}}})", context);
+        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand_load'},tts:{mode:'on_demand_load'},llm:{mode:'on_demand_load'},image:{mode:'on_demand_load'},video:{mode:'unloaded'}}})", context);
         elements['enable-asr'].checked = true; elements['enable-llm'].checked = true; elements['enable-tts'].checked = true;
         vm.runInContext('refreshLanguages()', context);
         elements.language.value = 'fr-fr'; elements.transcript.value = 'Make a picture';
@@ -388,7 +388,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         assert.equal(speechRequests.length, beforeSpeech + 1);
         assert.equal(JSON.parse(speechRequests.at(-1)[1].body).input, 'Make a picture');
         assert.ok(elements['measurement-rows'].children.some(row => row.children[0].textContent === 'TTS response'));
-        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand'},tts:{mode:'on_demand'},llm:{mode:'on_demand'},image:{mode:'disabled'},video:{mode:'disabled'}}})", context);
+        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'on_demand_load'},tts:{mode:'on_demand_load'},llm:{mode:'on_demand_load'},image:{mode:'unloaded'},video:{mode:'unloaded'}}})", context);
         buttons = elements.history.querySelectorAll('.message-actions button');
         assert.equal(buttons[1].disabled, true);
         await buttons[1].onclick();

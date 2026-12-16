@@ -82,18 +82,16 @@ def _set_mode(runtime, stage, mode):
 def change(runtime, body, sessions):
     """Apply one stage mode or load/unload action, then answer the lifecycle snapshot."""
     stage, action = body.get("stage"), body.get("action")
-    if stage not in (*STAGES, "all") or action not in ("load", "unload", "disabled", "loaded", "on_demand"):
-        raise ValueError("Choose an ASR, TTS, LLM, image or video stage and disabled, loaded or on demand mode")
+    modes = ("loaded", "on_demand_load", "on_demand_load_unload", "unloaded")
+    if stage not in (*STAGES, "all") or action not in (*modes, "load", "unload"):
+        raise ValueError(
+            "Choose an ASR, TTS, LLM, image or video stage and loaded, on_demand_load, "
+            "on_demand_load_unload or unloaded mode"
+        )
     stages = STAGES if stage == "all" else (stage,)
     stages = _available(runtime, stages)
-    mode = {
-        "load": "loaded",
-        "loaded": "loaded",
-        "on_demand": "on_demand",
-        "disabled": "disabled",
-        "unload": "on_demand",
-    }[action]
-    releasing = action in ("unload", "on_demand", "disabled")
+    mode = {"load": "loaded", "unload": "unloaded", **{item: item for item in modes}}[action]
+    releasing = mode in ("on_demand_load", "on_demand_load_unload", "unloaded")
     if releasing and stage in ("asr", "all"):
         sessions.reset(runtime.controls.engine)
     for selected in stages:
@@ -120,7 +118,7 @@ def apply_combination(runtime, name, sessions):
     for stage in STAGES:
         if stage not in available:
             continue
-        selected_mode = "loaded" if stage in desired else "on_demand" if stage in demand else "disabled"
+        selected_mode = "loaded" if stage in desired else "on_demand_load" if stage in demand else "unloaded"
         _set_mode(runtime, stage, selected_mode)
     for stage in unload:
         runtime.lifecycle.release(stage)

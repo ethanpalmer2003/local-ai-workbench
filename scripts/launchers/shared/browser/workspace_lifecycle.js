@@ -95,7 +95,7 @@
         for (const [stage, service] of Object.entries(value.stages)) {
             const node = $(`residency-${stage}`);
             showControl(stage, service.state, busy);
-            const labels = {unloaded: 'Unloaded · starts on request', loading: 'Loading model...', loaded: 'Loaded', external: 'External service', failed: 'Failed', 'shared resident': 'Shared resident'};
+            const labels = {unloaded: 'Unloaded', loading: 'Loading model...', loaded: 'Loaded', external: 'External service', failed: 'Failed', 'shared resident': 'Shared resident'};
             node.hidden = false;
             node.dataset.state = service.state;
             const pending = loadingContexts.get(stage);
@@ -112,7 +112,9 @@
                     : `Loading ${name} for request...`;
             } else {
                 if (service.state !== 'loading') loadingContexts.delete(stage);
-                node.textContent = `${labels[service.state] || service.state}${service.pid ? ` · PID ${service.pid}` : ''}`;
+                const waiting = service.mode === 'on_demand_load' ? ' · starts on request'
+                    : service.mode === 'on_demand_load_unload' ? ' · loads and unloads per request' : '';
+                node.textContent = `${labels[service.state] || service.state}${service.state === 'unloaded' ? waiting : ''}${service.pid ? ` · PID ${service.pid}` : ''}`;
             }
         }
         $('lifecycle-note').textContent = '';

@@ -137,7 +137,9 @@ class PracticeRuntime:
             return "llm"
         if method != "POST":
             return None
-        if path in ("/v1/audio/transcriptions", "/api/extra/transcribe", "/asr/live/start"):
+        if path in ("/v1/audio/transcriptions", "/api/extra/transcribe", "/asr/live/start") or (
+            path.startswith("/asr/live/") and path.endswith("/stop")
+        ):
             return "asr"
         if path == "/v1/audio/speech":
             if self.no_tts:
@@ -208,7 +210,7 @@ class PracticeRuntime:
                 self.lifecycle = self.build()
                 for stage, mode in modes.items():
                     if stage in self.lifecycle.modes:
-                        self.lifecycle.modes[stage] = "on_demand" if mode == "loaded" else mode
+                        self.lifecycle.modes[stage] = "on_demand_load" if mode == "loaded" else mode
                 self.controls.error = None
                 self.persist()
         finally:

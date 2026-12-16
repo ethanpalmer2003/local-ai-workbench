@@ -10,11 +10,11 @@ const IMAGE_KEY = 'workbench-image-on-demand';
 const embeds = [];
 
 function syncImageAvailability(lifecycle) {
-  const value = (lifecycle?.stages?.image?.mode || 'on_demand') === 'disabled' ? '0' : '1';
+  const value = (lifecycle?.stages?.image?.mode || 'on_demand_load') === 'unloaded' ? '0' : '1';
   try {
     if (localStorage.getItem(IMAGE_KEY) !== value) localStorage.setItem(IMAGE_KEY, value);
   } catch {
-    // Storage unavailable: the backend still blocks disabled image requests.
+    // Storage unavailable: the backend still blocks unloaded image requests.
   }
 }
 
@@ -26,7 +26,7 @@ function syncStageModes(lifecycle) {
       select.disabled = true;
       continue;
     }
-    select.value = info.mode || 'on_demand';
+    select.value = info.mode || 'on_demand_load';
     select.disabled = stageBusy || actionBusy || info.state === 'loading';
   }
   syncImageAvailability(lastLifecycle);

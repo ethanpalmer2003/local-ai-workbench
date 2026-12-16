@@ -7,7 +7,7 @@
     let busy = false;
     const imageEnabled = () => {
         const stages = globalThis.SpeechLifecycle?.snapshot?.()?.stages;
-        if (stages) return Boolean(stages.image && (stages.image.mode || 'on_demand') !== 'disabled');
+        if (stages) return Boolean(stages.image && (stages.image.mode || 'on_demand_load') !== 'unloaded');
         try {
             return globalThis.localStorage?.getItem(IMAGE_KEY) !== '0';
         } catch {

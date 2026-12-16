@@ -2,7 +2,7 @@
 
 `/practice` shows an inline Language and prompt section, Supported languages for the three multilingual picks (Cohere Transcribe 2.0, Supertonic 3 and Gemma 4 E4B), then conversation, microphone and Send/Cancel. Tutor settings use defaults. `/test/` is the Full stack test page with conversation, visible Image and Video request controls, the full settings panel and Measurements. Each conversation message has Generate TTS and Generate image icons. Each request is recorded in Measurements. `/test/?embed=comparison` is the Compare voices and models view with only the comparison tool. Model settings embeds the same page in settings-only mode with stage runtime and model plus voice, delivery, image, video and advanced TTS controls, without conversation or diagnostics. Language and prompt stays inside the language practice view, not in workbench menus or this test page. The views share one [HTML](../../tests/ui/speech.html) document and chat controller. Hiding controls does not change model lifecycle or measurements.
 
-Model choices live in the workbench Model panel, and each stage has a workbench header mode select: Disabled, Loaded, or On demand. Loaded keeps the stage resident, On demand leaves it unloaded until a request needs it and keeps it resident after that, and Disabled unloads it and refuses requests. Video defaults to Disabled. On workbench-served pages the residency spans and lifecycle note are hidden and the stage toggles follow the header modes. Model settings hides those per-page stage toggles. The header Image mode gates the Generate image action, and Generate video stays disabled while Video is Disabled.
+Model choices live in the workbench Model panel. Each header stage select has four modes: Loaded preloads and stays resident. On demand load loads on first request and stays resident. On demand load and then unload loads for one request and unloads after it finishes. Unloaded refuses requests. Video defaults to Unloaded. On workbench-served pages residency spans and the lifecycle note are hidden, and stage toggles follow header modes. Model settings hides those toggles. Image mode gates Generate image. Generate video needs Video not Unloaded.
 
 The workbench Tests row (Full stack test tab) opens `/test/`, served only by this workspace. The AudioCpp proxy is its TTS service. Practice and settings-only mode hide diagnostics.
 
@@ -43,12 +43,11 @@ about 1.95 GiB of 16.1 GiB with every stage unloaded.
 | LLM (Gemma 4 E4B IQ4_XS, practice backend) | 5.4 s | +3.1 GiB | 0.4 s |
 | Image (Nova3D Q4, sd.cpp) | 3.2 s | +0.7 GiB | 0.1 s |
 
-- On-demand TTS costs the 3.2 s load on the first press (the proxy process stops on unload, so reload
-  pays process start plus model load again), then generation time only. Always-loaded TTS pays 0 s and
-  holds no measurable VRAM on this setup.
-- On-demand image costs the 3.2 s load on the first request. Always-loaded image pays 0 s and holds
-  about 0.7 GiB. Residency is decided by combinations and manual load/unload only. Nothing preloads
-  image or ComfyUI at workspace start or on selection rebuilds.
+- On demand load TTS pays the 3.2 s load on first press, then generation time only. Always-loaded TTS
+  pays 0 s and no measurable VRAM.
+- On demand load image pays the 3.2 s load on first request. Always-loaded image pays 0 s and about
+  0.7 GiB. On demand load and then unload reloads every request. Stage modes and manual load/unload
+  decide residency. Nothing preloads image or ComfyUI at workspace start or on selection rebuilds.
 - LLM plus image resident together measured 5.7 GiB adapter total, baseline included. That leaves
   about 10 GiB spare on the 16 GiB card, so an always-loaded LLM-plus-image pairing fits comfortably.
 

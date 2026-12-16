@@ -33,8 +33,9 @@ class ServiceLifecycle:
         self.lock = threading.RLock()
         self.events: list[dict[str, Any]] = []
         self.active = 0
+        self.active_stages = dict.fromkeys(groups, 0)
         self.states = dict.fromkeys(groups, "unloaded")
-        self.modes = {stage: "disabled" if stage == "video" else "on_demand" for stage in groups}
+        self.modes = {stage: "unloaded" if stage == "video" else "on_demand_load" for stage in groups}
 
     def event(self, stage: str, phase: str, started: float, **fields):
         service = self.services[self.groups[stage]]
@@ -55,8 +56,8 @@ class ServiceLifecycle:
 
     def ensure(self, stage: str):
         with self.lock:
-            if self.modes.get(stage, "on_demand") == "disabled":
-                raise RuntimeError(f"{stage.upper()} is disabled")
+            if self.modes.get(stage, "on_demand_load") == "unloaded":
+                raise RuntimeError(f"{stage.upper()} is unloaded")
             service = self.services[self.groups[stage]]
             if service.process is not None and service.process.poll() is not None:
                 service.process = None
@@ -96,6 +97,7 @@ class ServiceLifecycle:
         with self.lock:
             self.ensure(stage)
             self.active += 1
+            self.active_stages[stage] = self.active_stages.get(stage, 0) + 1
         started = time.perf_counter()
         outcome = "failed"
         try:
@@ -104,11 +106,17 @@ class ServiceLifecycle:
         finally:
             with self.lock:
                 self.active -= 1
+                remaining = max(0, self.active_stages.get(stage, 0) - 1)
+                self.active_stages[stage] = remaining
                 self.event(stage, phase, started, outcome=outcome, excludes_startup=True)
+                if remaining == 0 and phase != "session_open" and self.modes.get(stage) == "on_demand_load_unload":
+                    service = self.services[self.groups[stage]]
+                    if not service.external and stage in service.residents:
+                        self.release(stage)
 
     def release(self, stage: str):
         with self.lock:
-            if self.active:
+            if self.active_stages.get(stage, 0):
                 raise RuntimeError("A model request is active; stop capture or wait before unloading")
             service = self.services[self.groups[stage]]
             if service.external:
@@ -132,7 +140,7 @@ class ServiceLifecycle:
                 "stages": {
                     stage: {
                         "state": state,
-                        "mode": self.modes.get(stage, "on_demand"),
+                        "mode": self.modes.get(stage, "on_demand_load"),
                         "group": self.groups[stage],
                         "pid": getattr(self.services[self.groups[stage]].process, "pid", None),
                         "owned": not self.services[self.groups[stage]].external,

@@ -196,7 +196,7 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
         self.assertIsNotNone(runtime.image_url())
 
-    def test_stage_modes_control_demand_loaded_and_disabled(self):
+    def test_stage_modes_cover_loaded_on_demand_load_unload_and_unloaded(self):
         from scripts.launchers.asr.shared import stages as speech_stages
         from scripts.launchers.shared.services import service_lifecycle as owner
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
@@ -211,29 +211,55 @@ class PracticeTests(unittest.TestCase):
         )
         sessions = Mock()
         with patch.object(owner, "stop_owned"):
-            speech_stages.change(runtime, {"stage": "llm", "action": "disabled"}, sessions)
-            self.assertEqual(manager.modes["llm"], "disabled")
-            with self.assertRaisesRegex(RuntimeError, "LLM is disabled"):
+            speech_stages.change(runtime, {"stage": "llm", "action": "unloaded"}, sessions)
+            self.assertEqual(manager.modes["llm"], "unloaded")
+            with self.assertRaisesRegex(RuntimeError, "LLM is unloaded"):
                 manager.ensure("llm")
             speech_stages.change(runtime, {"stage": "llm", "action": "loaded"}, sessions)
             self.assertEqual(manager.modes["llm"], "loaded")
             self.assertEqual(manager.states["llm"], "loaded")
-            speech_stages.change(runtime, {"stage": "llm", "action": "on_demand"}, sessions)
-            self.assertEqual(manager.modes["llm"], "on_demand")
+            speech_stages.change(runtime, {"stage": "llm", "action": "on_demand_load"}, sessions)
+            self.assertEqual(manager.modes["llm"], "on_demand_load")
             self.assertEqual(manager.states["llm"], "unloaded")
             with manager.use("llm"):
                 pass
-            self.assertEqual(manager.modes["llm"], "on_demand")
+            self.assertEqual(manager.modes["llm"], "on_demand_load")
             self.assertEqual(manager.states["llm"], "loaded")
+            speech_stages.change(runtime, {"stage": "llm", "action": "on_demand_load_unload"}, sessions)
+            self.assertEqual(manager.modes["llm"], "on_demand_load_unload")
+            self.assertEqual(manager.states["llm"], "unloaded")
+            with manager.use("llm"):
+                pass
+            self.assertEqual(manager.modes["llm"], "on_demand_load_unload")
+            self.assertEqual(manager.states["llm"], "unloaded")
+            self.assertEqual(manager.active_stages["llm"], 0)
             manager.close()
 
-    def test_video_stage_defaults_to_disabled(self):
+    def test_on_demand_load_unload_defers_a_session_until_its_next_request(self):
+        from scripts.launchers.shared.services import service_lifecycle as owner
+        from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
+
+        process = running_process(pid=321)
+        manager = ServiceLifecycle({"audio": Service(Mock(return_value=process))}, {"asr": "audio"})
+        manager.modes["asr"] = "on_demand_load_unload"
+        try:
+            with patch.object(owner, "stop_owned"):
+                with manager.use("asr", "session_open"):
+                    pass
+                self.assertEqual(manager.states["asr"], "loaded")
+                with manager.use("asr"):
+                    pass
+                self.assertEqual(manager.states["asr"], "unloaded")
+        finally:
+            manager.close()
+
+    def test_video_stage_defaults_to_unloaded(self):
         from scripts.launchers.shared.services.service_lifecycle import Service, ServiceLifecycle
 
         manager = ServiceLifecycle({"video": Service(Mock())}, {"video": "video"})
         try:
-            self.assertEqual(manager.modes["video"], "disabled")
-            with self.assertRaisesRegex(RuntimeError, "VIDEO is disabled"):
+            self.assertEqual(manager.modes["video"], "unloaded")
+            with self.assertRaisesRegex(RuntimeError, "VIDEO is unloaded"):
                 manager.ensure("video")
         finally:
             manager.close()
