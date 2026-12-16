@@ -7,7 +7,7 @@
       "label": "asr/parakeetcpp/parakeet-tdt-0.6b-v3-q8_0",
       "filename": "tdt-0.6b-v3-q8_0.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/tdt-0.6b-v3-q8_0.gguf",
-      "notes": "Pinned Parakeet.cpp conversion; separate from NeMo/AudioCpp GGUF formats.",
+      "notes": "Separate GGUF format from NeMo and AudioCpp.",
       "sha256": "4d69a4a6683f4f2d952bad794c1357ca6eb628027695b4699c5a9ad4cd07d757",
       "source_page": null
     },
@@ -17,7 +17,7 @@
       "label": "asr/parakeetcpp/nemotron-3.5-streaming-q8_0",
       "filename": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/c77726e46ceaab96b5a5a3328915edb44c73209d/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-      "notes": "Pinned Parakeet.cpp conversion; separate from NeMo/AudioCpp GGUF formats.",
+      "notes": "Separate GGUF format from NeMo and AudioCpp.",
       "sha256": "ba2f13eccd4a5245be728f77e6149bd6a4fdcdd133ff2e08ac6005bcef7a99f1",
       "source_page": null
     },
@@ -27,7 +27,7 @@
       "label": "asr/nemo-speechcpp/nemotron-3.5-q8_0",
       "filename": "nemotron-3.5-q8_0.gguf",
       "url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/1c8deaecc64b91f034d73e08dd8b64625eb3395d/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf",
-      "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
+      "notes": "",
       "sha256": "a5c435f294eea8f88ce68dd27b8c3bfea7f777cb2fbba04fcd30eaa555f429ae",
       "source_page": null
     },
@@ -37,7 +37,7 @@
       "label": "asr/speechcpp/qwen3-asr-0.6b-q8_0",
       "filename": "Qwen3-ASR-0.6B-Q8_0.gguf",
       "url": "https://huggingface.co/sakasegawa/Qwen3-ASR-0.6B-GGUF/resolve/ee78f8709547f39bea3b924a16c72403826cac92/Qwen3-ASR-0.6B-Q8_0.gguf",
-      "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
+      "notes": "",
       "sha256": "416e10c15b4a3d9002bd337d18fc450233fdf68502b6e10d1379d2789838afd0",
       "source_page": null
     },
@@ -47,7 +47,7 @@
       "label": "asr/speechcpp/silero-vad",
       "filename": "silero-vad-309K-v6.2-F32.gguf",
       "url": "https://huggingface.co/sakasegawa/silero-vad-GGUF/resolve/7fcb7aa2a70c312f8579fc987b3e1cdecf9321ca/silero-vad-309K-v6.2-F32.gguf",
-      "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
+      "notes": "",
       "sha256": "2fc312514e5fc4fa4ffd02b25c76a4853fa4130e8fb9777d01502183b01238cb",
       "source_page": null
     },
@@ -57,7 +57,7 @@
       "label": "asr/parakeetcpp/silero-vad-f16",
       "filename": "silero-vad-f16.gguf",
       "url": "https://huggingface.co/mudler/parakeet-cpp-gguf/resolve/main/silero-vad-f16.gguf",
-      "notes": "Separate Silero VAD GGUF for Parakeet.cpp speech segmentation; not a Whisper VAD package.",
+      "notes": "Not interchangeable with the Whisper VAD package.",
       "sha256": "8160489282352accc0e95925c2f6bf3d76fb8f7bccdce5c7e46808cb15e8443c",
       "source_page": null
     },
@@ -67,7 +67,7 @@
       "label": "asr/whispercpp/large-v3-turbo-q5_0",
       "filename": "ggml-large-v3-turbo-q5_0.bin",
       "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
-      "notes": "Multilingual Whisper.cpp model; upstream lists it at 547 MiB.",
+      "notes": "",
       "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
       "source_page": null
     },
@@ -77,7 +77,7 @@
       "label": "asr/llamacpp/qwen3-asr-1.7b-q8_0",
       "filename": "qwen3_asr/Qwen3-ASR-1.7B-Q8_0.gguf",
       "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf",
-      "notes": "Optional llama.cpp ASR alternative; requires its matching Q8_0 audio projector.",
+      "notes": "Requires the matching Q8_0 audio projector.",
       "sha256": "cd5f5ce9d7c9c03ff47d54d7f2726e63a39e61e3001640c5d08b6e4d3aed1e6d",
       "source_page": null
     },
@@ -87,7 +87,7 @@
       "label": "asr/llamacpp/qwen3-asr-1.7b-mmproj-q8_0",
       "filename": "qwen3_asr/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
       "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
-      "notes": "Audio encoder/projector for the Qwen3-ASR-1.7B Q8_0 llama.cpp alternative.",
+      "notes": "",
       "sha256": "24eaf9a96fa94fe36ed0c1de68d44cccdb3f2229ee614e5b1b5bab951bc37883",
       "source_page": null
     },
@@ -97,7 +97,7 @@
       "label": "audiocpp/silero-vad",
       "filename": "silero-vad/silero_vad_16k.safetensors",
       "url": "https://raw.githubusercontent.com/0xShug0/audio.cpp/0125a9911441bd70987d0394dca10f0d8dfbb1d6/assets/framework/models/silero_vad/silero_vad_16k.safetensors",
-      "notes": "AudioCpp-native 16 kHz Silero weights; distinct from other engines' GGUF packages.",
+      "notes": "16 kHz Silero weights; not interchangeable with other engines' GGUF packages.",
       "sha256": "c59271c284ae9c8335d795d60e0bfdb71aaaceec578d9bd9ffc1b8153c319ea1",
       "source_page": null
     },
@@ -107,7 +107,7 @@
       "label": "audiocpp/nemotron-3.5-q8_0",
       "filename": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/874fcb41ececda20bcbc0782d6b4ea7f7d069ea8/Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-      "notes": "Pinned runtime-specific ASR asset; shared by this component's launch profiles.",
+      "notes": "",
       "sha256": "c58b62c1bdd6c5d7b14b08126c5bd16c1289fee6e0d6ac0761dbd3aa6d714935",
       "source_page": null
     },
@@ -117,7 +117,7 @@
       "label": "audiocpp/kokoro-audiocpp-multilingual-q8_0",
       "filename": "kokoro-82m-multilingual-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Kokoro-82M-GGUF/kokoro-82m-multilingual-q8_0.gguf",
-      "notes": "Selectable but unprobed: no live probe or benchmark arm runs it, and Supertonic 3 stays the practice voice. The only Kokoro package kept; multilingual with bundled UniDic/eSpeak resources and all voices, and Japanese also requires the MeCab runtime DLL.",
+      "notes": "Selectable but unprobed: no live probe or benchmark arm runs it, and Supertonic 3 stays the practice voice. Multilingual with bundled UniDic/eSpeak resources and all voices; Japanese also requires the MeCab runtime DLL.",
       "sha256": "c6864b5b66e94c83b94c45ad71f6cd1a445f25db19cfc0e59de28c694424ab18",
       "source_page": null,
       "speech_class": "fast-multilingual"
@@ -128,7 +128,7 @@
       "label": "audiocpp/supertonic-3-q8_0",
       "filename": "supertonic-3-q8_0.gguf",
       "url": "https://huggingface.co/koboldcpp/tts/resolve/main/audiocpp/supertonic-3-q8_0.gguf",
-      "notes": "Supertonic 3, one self-contained GGUF with its text config and voice styles embedded: 31 languages and ten preset voices (M1-M5, F1-F5). Shared with KoboldCpp, which serves the same file through its audio.cpp port.",
+      "notes": "One self-contained GGUF with its text config and voice styles embedded: 31 languages and ten preset voices (M1-M5, F1-F5). Shared with KoboldCpp through its AudioCpp port.",
       "sha256": "9edd05cf92feab49c6b29721d14c86566459dca7f4a6eeb99306372cdce03697",
       "source_page": "https://huggingface.co/Supertone/supertonic",
       "speech_class": "fast-multilingual"
@@ -139,7 +139,7 @@
       "label": "audiocpp/kokoro-voice-af-heart",
       "filename": "kokoro-voices/af_heart.pt",
       "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_heart.pt",
-      "notes": "Optional Python Kokoro American English voice style.",
+      "notes": "",
       "sha256": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
       "source_page": null
     },
@@ -149,7 +149,7 @@
       "label": "audiocpp/kokoro-voice-ef-dora",
       "filename": "kokoro-voices/ef_dora.pt",
       "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/ef_dora.pt",
-      "notes": "Optional Python Kokoro Spanish voice style.",
+      "notes": "",
       "sha256": "d9d69b0f8a2b87a345f269d89639f89dfbd1a6c9da0c498ae36dd34afcf35530",
       "source_page": null
     },
@@ -159,7 +159,7 @@
       "label": "audiocpp/kokoro-voice-ff-siwis",
       "filename": "kokoro-voices/ff_siwis.pt",
       "url": "https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/ff_siwis.pt",
-      "notes": "Optional Python Kokoro French voice style.",
+      "notes": "",
       "sha256": "8073bf2d2c4b9543a90f2f0fd2144de4ed157e2d4b79ddeb0d5123066171fbc9",
       "source_page": null
     },
@@ -169,7 +169,7 @@
       "label": "audiocpp/fish-drama3-q2",
       "filename": "drama-3-backbone-8bit-experts-Q2_K.gguf",
       "url": "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/drama-3-backbone-8bit-experts-Q2_K.gguf",
-      "notes": "Optional 15.88 GiB Q2_K experts model; requires an AudioCpp build with fish_drama3 support. For lower VRAM use fish_drama3.cpu_expert_layers to offload experts to host RAM.",
+      "notes": "Requires an AudioCpp build with fish_drama3 support. For lower VRAM use fish_drama3.cpu_expert_layers to offload experts to host RAM.",
       "sha256": "5cb86588eff6404f4482830cfd3d69713f27115c02530a29f772535262fb7826",
       "source_page": null,
       "speech_class": "fast-multilingual"
@@ -241,7 +241,7 @@
       "label": "asr/audiocpp/qwen3-asr-1.7b-q8_0",
       "filename": "qwen3-asr-1.7b-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/73ce4162f6cce370dd533c6782b772135c1b2a8e/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
-      "notes": "AudioCpp conversion of Qwen3-ASR 1.7B: one self-contained GGUF with embedded config, unlike the llama.cpp weights + mmproj pair.",
+      "notes": "One self-contained GGUF with embedded config, unlike the llama.cpp weights plus mmproj pair.",
       "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
       "source_page": null
     },
@@ -281,7 +281,7 @@
       "label": "llamacpp/gemma-4-E4B-it-IQ4_XS",
       "filename": "multilingual_models/gemma-4-E4B-it-IQ4_XS.gguf",
       "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-IQ4_XS.gguf",
-      "notes": "Unsloth IQ4_XS. Measured slower than Q4_0 on llama.cpp Vulkan. Kept as the Gemma chat weights for quality.",
+      "notes": "Measured slower than Q4_0 on llama.cpp Vulkan. Kept as the Gemma chat weights for quality.",
       "sha256": "0847f7300471e9a61abaeb46b45b3d61e393af8fa6d6aa70c563623773670dd9",
       "source_page": null
     },
@@ -291,7 +291,7 @@
       "label": "asr/audiocpp/cohere-transcribe-2.0-q8_0",
       "filename": "cohere-transcribe-2.0-q8_0.gguf",
       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
-      "notes": "Cohere Transcribe 2.0 2B AudioCpp conversion; screened 2026-12-09 at or ahead of Qwen3-ASR 1.7B on first 3 FLEURS clips per language.",
+      "notes": "Screened 2026-12-09 at or ahead of Qwen3-ASR 1.7B on first 3 FLEURS clips per language.",
       "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4",
       "source_page": null
     },
@@ -301,7 +301,7 @@
       "label": "comfyui/ltx-2.5-22b-distilled-UD-Q3_K_XL",
       "filename": "unet/ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/distilled/ltx-2.5-22b-distilled-UD-Q3_K_XL.gguf",
-      "notes": "Unsloth UD-Q3_K_XL distilled LTX-2.5 22B UNET. Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
+      "notes": "Text encoder stays the elix3r GGUF pair; Unsloth ships only the bf16 encoder.",
       "sha256": "252fef358340eba8d8a0427641b56e1d034ad1f4f8c307a507b7b265a0f8ff22",
       "source_page": null
     },
@@ -311,7 +311,7 @@
       "label": "embeddings/embeddinggemma-2-Q8_0-unsloth",
       "filename": "embeddinggemma-2-Q8_0-unsloth.gguf",
       "url": "https://huggingface.co/unsloth/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf",
-      "notes": "Unsloth Q8_0 build of embeddinggemma-2, replacing the ggml-org Q8_0 file at the same quant tier. Text embedding model for the documentation duplicate check; Q8_0, mean pooling, 768 dimensions.",
+      "notes": "Used by the documentation duplicate check; mean pooling, 768 dimensions.",
       "sha256": "6f1bd4ac6c5df7444f9cca7ca36cafe6cfa34cd6f49fefb1e0b4be8143aed8bc",
       "source_page": null
     },
@@ -321,7 +321,7 @@
       "label": "comfyui/ltx-2.5-audio-vae-bf16-unsloth",
       "filename": "vae/ltx-2.5-audio-vae-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors",
-      "notes": "Unsloth repack of the Lightricks audio VAE. Byte-identical to the official file (same Hub oid 08403b5a).",
+      "notes": "Byte-identical to the official file (same Hub oid 08403b5a).",
       "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
       "source_page": null
     },
@@ -331,7 +331,7 @@
       "label": "comfyui/ltx-2.5-video-vae-conv-bf16-unsloth",
       "filename": "vae/ltx-2.5-video-vae-conv-bf16-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/vae/ltx-2.5-video-vae-conv-bf16.safetensors",
-      "notes": "Unsloth conv video VAE, byte-identical to the Lightricks conv file (oid 2905ee1b). Kept beside the diffusion VAE after the 2026-12-10 A/B: conv decode measured slower on ROCm Windows.",
+      "notes": "Byte-identical to the Lightricks conv file (oid 2905ee1b). Kept beside the diffusion VAE after the 2026-12-10 A/B: conv decode measured slower on ROCm Windows.",
       "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
       "source_page": null
     },
@@ -341,7 +341,7 @@
       "label": "comfyui/ltx-2.5-upscaler-x2-unsloth",
       "filename": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0-unsloth.safetensors",
       "url": "https://huggingface.co/unsloth/LTX-2.5-GGUF/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
-      "notes": "Unsloth repack of the Lightricks latent upscaler. Byte-identical to the official file (same Hub oid cec7bee6).",
+      "notes": "Byte-identical to the official file (same Hub oid cec7bee6).",
       "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
       "source_page": null
     },
@@ -351,7 +351,7 @@
       "label": "llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16",
       "filename": "multilingual_models/mmproj-BF16.gguf",
       "url": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/mmproj-BF16.gguf",
-      "notes": "Unsloth BF16 projector for Gemma-4 E4B, replacing the ggml-org Q8_0 projector per user direction to point everything feasible at Unsloth. File differs: BF16 991552320 bytes vs Q8_0 559874848.",
+      "notes": "Replaced the ggml-org Q8_0 projector: 991552320 bytes vs 559874848.",
       "sha256": "ee01cba03fd9c71ea2ea722225d24a84f72e7197714367e550ef705ef8851bc6",
       "source_page": null
     },
@@ -361,7 +361,7 @@
       "label": "comfyui/ltx-2.5-video-vae-bf16",
       "filename": "vae/ltx-2.5-video-vae-bf16.safetensors",
       "url": "https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors",
-      "notes": "Lightricks diffusion video VAE (DiffVAE). Workflow default after the 2026-12-10 A/B: decode 7.07s vs conv 26.32s warm, slightly sharper frames, +1.03 GiB peak VRAM.",
+      "notes": "Workflow default after the 2026-12-10 A/B: decode 7.07s vs conv 26.32s warm, slightly sharper frames, +1.03 GiB peak VRAM.",
       "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
       "source_page": null
     },
@@ -381,7 +381,7 @@
       "label": "audiocpp/ming3-audio-tiny-q4_k",
       "filename": "ming-3.0-audio-tiny-q4_k.gguf",
       "url": "https://huggingface.co/audio-cpp/Ming-3.0-Audio-Tiny-GGUF/resolve/f7ada3dbe5b7808a8a8a31266d26a6743b1d2512/ming-3.0-audio-tiny-q4_k.gguf",
-      "notes": "Heavier Ming 3.0 audio checkpoint: requires ming3_audio support and produces Complete WAV only. Optional session setting ming3_audio.disk_experts stages experts through a GPU cache; not Drama 3 CPU expert-layer execution. See config/audiocpp/MODELS.md.",
+      "notes": "Requires ming3_audio support and produces Complete WAV only. Optional session setting ming3_audio.disk_experts stages experts through a GPU cache; not Drama 3 CPU expert-layer execution. See config/audiocpp/MODELS.md.",
       "sha256": "bcb01252e011736a7167637a9e0fb379bf81145004aa0be0b9a3c3fd402d75bf",
       "source_page": null,
       "speech_class": "fast-multilingual"
