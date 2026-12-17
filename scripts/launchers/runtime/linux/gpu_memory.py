@@ -5,6 +5,7 @@ import subprocess
 from collections.abc import Mapping
 
 from scripts.launchers.runtime import gpu_memory as common
+from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
 
 __all__ = [
     "adapter_counter",
@@ -90,32 +91,32 @@ def _get_process_vram(pid: int) -> float | None:
     return _find_vram(data)
 
 
-def rocm_snapshot(pid: int | None = None) -> common.GpuMemorySnapshot | None:
+def rocm_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
     """Read system ROCm VRAM usage and optional per-process usage."""
     memory = _get_rocm_memory()
     if memory is None:
         return None
     used_mb, total_mb = memory
-    return common.GpuMemorySnapshot(used_mb, total_mb, _get_process_vram(pid) if pid is not None else None)
+    return GpuMemorySnapshot(used_mb, total_mb, _get_process_vram(pid) if pid is not None else None)
 
 
-def gpu_memory_snapshot(pid: int | None = None) -> common.GpuMemorySnapshot | None:
+def gpu_memory_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
     """Linux snapshot path."""
     return rocm_snapshot(pid)
 
 
-def adapter_counter() -> common.GpuAdapterCounter:
+def adapter_counter() -> GpuAdapterCounter:
     """Linux has no persistent performance-counter adapter sampler."""
     raise RuntimeError("Persistent adapter counter sampling is unavailable on this target")
 
 
-def parse_adapter_counter(counter: common.GpuAdapterCounter) -> common.GpuMemorySnapshot | None:
+def parse_adapter_counter(counter: GpuAdapterCounter) -> GpuMemorySnapshot | None:
     """Linux has no persistent adapter counter to parse."""
     del counter
     return None
 
 
-def adapter_gpu_memory_snapshot() -> common.GpuMemorySnapshot | None:
+def adapter_gpu_memory_snapshot() -> GpuMemorySnapshot | None:
     """Linux has no adapter-only persistent counter snapshot."""
     return None
 

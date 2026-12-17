@@ -17,6 +17,7 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime import gpu_memory as common
 from scripts.launchers.runtime.linux import gpu_memory as rocm_memory
 from scripts.launchers.runtime.windows.gpu_counter import WindowsAdapterCounter
+from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
 
 __all__ = [
     "WindowsProcess",
@@ -69,7 +70,7 @@ def _adapter_key(path: str) -> str | None:
     return match.group(1) if match else None
 
 
-def _get_windows_memory(pid: int | None) -> common.GpuMemorySnapshot | None:
+def _get_windows_memory(pid: int | None) -> GpuMemorySnapshot | None:
     target_pids, process_names = _get_windows_processes(pid) if pid is not None else (set(), {})
     script = (
         "$c = Get-Counter -Counter "
@@ -165,7 +166,7 @@ def _split_process_memory(
 
 def parse_windows_memory(
     samples: object, target_pids: set[int], process_names: Mapping[int, WindowsProcess]
-) -> common.GpuMemorySnapshot | None:
+) -> GpuMemorySnapshot | None:
     """Use the adapter-wide counter for the total: the sum of per-process counters can exceed it."""
     adapter_mb, process_samples = _collect_samples(samples)
     if not adapter_mb:
@@ -174,7 +175,7 @@ def parse_windows_memory(
     process_mb, other_ai_mb, other_non_ai_mb = _split_process_memory(
         process_samples, selected, target_pids, process_names
     )
-    return common.GpuMemorySnapshot(adapter_mb[selected], None, process_mb, other_ai_mb, other_non_ai_mb, selected)
+    return GpuMemorySnapshot(adapter_mb[selected], None, process_mb, other_ai_mb, other_non_ai_mb, selected)
 
 
 class _AdapterDesc(ctypes.Structure):
@@ -236,7 +237,7 @@ def _dxgi_total_mb() -> float | None:
     return total
 
 
-def gpu_memory_snapshot(pid: int | None = None) -> common.GpuMemorySnapshot | None:
+def gpu_memory_snapshot(pid: int | None = None) -> GpuMemorySnapshot | None:
     """Windows performance-counter snapshot, falling back to ROCm tools when present."""
     if snapshot := _get_windows_memory(pid):
         if snapshot.total_mb is None and (total := _dxgi_total_mb()) is not None:
@@ -245,21 +246,21 @@ def gpu_memory_snapshot(pid: int | None = None) -> common.GpuMemorySnapshot | No
     return rocm_memory.rocm_snapshot(pid)
 
 
-_persistent_counter: common.GpuAdapterCounter | None = None
+_persistent_counter: GpuAdapterCounter | None = None
 _persistent_counter_lock = threading.Lock()
 
 
-def adapter_counter() -> common.GpuAdapterCounter:
+def adapter_counter() -> GpuAdapterCounter:
     """Create the Windows persistent PDH adapter counter."""
     return WindowsAdapterCounter()
 
 
-def parse_adapter_counter(counter: common.GpuAdapterCounter) -> common.GpuMemorySnapshot | None:
+def parse_adapter_counter(counter: GpuAdapterCounter) -> GpuMemorySnapshot | None:
     """Read one persistent-counter sample into the shared snapshot shape."""
     return parse_windows_memory(counter.samples(), set(), {})
 
 
-def adapter_gpu_memory_snapshot() -> common.GpuMemorySnapshot | None:
+def adapter_gpu_memory_snapshot() -> GpuMemorySnapshot | None:
     """Adapter-only snapshot from one persistent counter, created on first use."""
     global _persistent_counter
     with _persistent_counter_lock:
