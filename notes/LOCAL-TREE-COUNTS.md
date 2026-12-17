@@ -2,7 +2,7 @@
 
 Measured 2026-12-17 after the first-pass framework prune with
 `python -m scripts.review.tools.tree_sizes --measure` plus one tree pass per top-level folder. Counts
-include hidden and ignored files and follow no links. The repository total is **584,374 files** across
+include hidden and ignored files and follow no links. The repository total is **584,406 files** across
 14 top-level trees and the root files. Trash holds the moved first-pass items until cleanup ages
 them out. Rerun the command before relying on a count as current.
 
@@ -10,12 +10,12 @@ them out. Rerun the command before relying on a count as current.
 | --- | ---: | ---: |
 | `frameworks/` | 276,962 | 24.27 |
 | `trash/` | 194,978 | 10.36 |
-| `runs/` | 54,204 | 5.17 |
+| `runs/` | 54,214 | 5.17 |
 | `data/` | 28,286 | 263.82 |
 | `.venv/` | 20,038 | 0.62 |
-| `graphify-out/` | 7,455 | 0.37 |
+| `graphify-out/` | 7,449 | 0.37 |
 | `scripts/` | 2,164 | 0.02 |
-| `.git/` | 65 | 0.02 |
+| `.git/` | 93 | 0.02 |
 | core tracked roots and root files | 218 | 0.04 |
 | `.commandcode/`, `.zed/` | 4 | 0.00 |
 
@@ -33,12 +33,38 @@ subtrees and their measured counts:
 | `data/voices` | 10,016 | 1.04 |
 | `data/output` | 152 | 2.27 |
 | `data/videogen` | 20 | 24.70 |
-| `runs/state/opencode` | 29,806 | 1.38 |
+| `runs/state/opencode` | 29,907 | 1.39 |
 | `runs/state/strata` | 11,285 | 2.76 |
 | `runs/state/coding_agent` | 6,443 | 0.30 |
 | `runs/state/cache` | 2,180 | 0.22 |
-| `graphify-out/cache` | 6,637 | 0.34 |
+| `graphify-out/cache` | 6,645 | 0.34 |
 | `trash` | 194,978 | 10.36 |
+
+## Framework hotspots
+
+| Hotspot | Files | GB | Contents |
+| --- | ---: | ---: | --- |
+| `frameworks/coding_agent` | 89,063 | 2.77 | Deferred clients and active Pi |
+| `frameworks/comfyui/rocm/python_env` | 81,488 | 11.31 | Active ComfyUI ROCm environment |
+| `frameworks/llm/llamacpp` | 55,091 | 3.33 | Active builds and HRX checkouts |
+| `frameworks/llm/strata` | 30,515 | 0.64 | Strata harness and control runtime |
+| `frameworks/llm/llamacpp/additions/hrx` | 48,440 | 1.66 | HRX source checkouts, runtime and install only |
+| `frameworks/coding_agent/nanocoder` | 22,257 | 0.25 | Deferred client install |
+| `frameworks/coding_agent/pi` | 20,195 | 0.42 | Active client install |
+| `frameworks/coding_agent/littlecoder` | 20,177 | 0.15 | Deferred client install |
+| `frameworks/llm/strata/harness/node_modules` | 23,488 | 0.25 | Strata runtime dependencies |
+| `frameworks/coding_agent/commandcode` | 18,545 | 0.56 | Unused client install |
+| `frameworks/coding_agent/deepseek` | 7,883 | 1.13 | Deferred desktop client |
+| `frameworks/llm/strata/control/python` | 5,524 | 0.22 | Strata runtime environment |
+| `frameworks/llm/llamacpp/source` | 5,102 | 0.30 | Manual source workspace |
+| `frameworks/asr/whispercpp` | 4,457 | 0.46 | Current `b5907` source and build |
+| `frameworks/llm/llamacpp/rocm/lemonade` | 1,120 | 1.16 | Active ROCm engine |
+| `frameworks/audiocpp/rocm` | 395 | 1.28 | Active ROCm release |
+| `frameworks/audiocpp/vulkan` | 374 | 0.27 | Active Vulkan release |
+| `frameworks/llm/avalon` | 6,859 | 0.67 | Deferred llama.cpp fork build and source |
+| `frameworks/benchmarks/aider-polyglot` | 2,358 | 0.02 | Benchmark exercises |
+| `frameworks/audiocpp/additions` | 449 | 0.03 | eSpeak NG and MeCab only |
+| `frameworks/sdcpp` | 44 | 1.47 | ROCm and Vulkan engines |
 
 The first pass moved 175,637 regenerable or retired files (~5.1 GB) to trash. It covered the HRX build
 tree, llamacpp UI dependencies and build output, old Whisper versions, old AudioCpp source builds, the
