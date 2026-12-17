@@ -26,7 +26,8 @@ export function thirdPartyWriteRefusal({ tool, input }, workspace, heavy = heavy
   if (!WRITE_TOOLS.has(tool)) return '';
   const args = input ?? {};
   const path = String(args.file_path ?? args.path ?? '');
-  if (!path || !heavyPath(path, workspace, heavy)) return '';
+  const ignored = heavy.ignored ?? heavy;
+  if (!path || !heavyPath(path, workspace, ignored)) return '';
   if (allowedRelative(workspaceRelative(path, workspace))) return '';
   return REASON;
 }

@@ -8,8 +8,8 @@ import { outputPipeRefusal } from '../policies/output_pipes.js';
 
 export const inject = ['tools'];
 
-// - the workspace is two folders above this bundle (harness/guard-deep-scan), so the lists come from the
-//   ignore files that already decide what is local instead of a second copy that can disagree with them
+// - the workspace is two folders above this bundle (harness/guard-deep-scan), so heavyLists reads this
+//   checkout's explicit scan trees and the ignored write trees from its ignore files
 const WORKSPACE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HEAVY = heavyLists(WORKSPACE);
 

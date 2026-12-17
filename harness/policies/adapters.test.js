@@ -40,9 +40,9 @@ function fakeContext() {
 test('the deep-scan adapter refuses a recursive scan of an ignored tree', () => {
   const { ctx, guard } = fakeContext();
   deepScan.apply(ctx);
-  assert.match(guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem data -Recurse' } }), /Scan of a local ignored tree/);
+  assert.match(guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem data -Recurse' } }), /Scan of a local heavy tree/);
   assert.equal(guard({ name: POWERSHELL_TOOL, arguments: { command: 'Get-ChildItem scripts -Filter *.py' } }), undefined);
-  assert.match(guard({ name: 'grep', arguments: { pattern: 'x', path: join(WORKSPACE, 'data') } }), /Scan of a local ignored tree/);
+  assert.match(guard({ name: 'grep', arguments: { pattern: 'x', path: join(WORKSPACE, 'data') } }), /Scan of a local heavy tree/);
   assert.match(
     guard({ name: POWERSHELL_TOOL, arguments: { command: `graphify label ${WORKSPACE} | Select-Object -Last 20` } }),
     /Progress-hiding pipe/,
@@ -123,14 +123,14 @@ test('the Command Code adapter refuses, gates and steers through its mod hooks',
 
   assert.match(
     before(POWERSHELL_COMMAND_TOOL, { command: 'Get-ChildItem data -Recurse' }).additionalContext,
-    /Scan of a local ignored tree/,
+    /Scan of a local heavy tree/,
   );
   assert.equal(before(POWERSHELL_COMMAND_TOOL, { command: 'Get-ChildItem scripts -Filter *.py' }), undefined);
-  assert.match(before('grep', { pattern: 'x', path: join(WORKSPACE, 'data') }).additionalContext, /Scan of a local ignored tree/);
+  assert.match(before('grep', { pattern: 'x', path: join(WORKSPACE, 'data') }).additionalContext, /Scan of a local heavy tree/);
   // - a shell call keeps its flags in `args`, so a recursive flag there is read like one in the command
   assert.match(
     before('shell_command', { command: 'Get-ChildItem', args: ['data', '-Recurse'] }).additionalContext,
-    /Scan of a local ignored tree/,
+    /Scan of a local heavy tree/,
   );
 
   assert.match(
@@ -193,7 +193,7 @@ test('the OpenCode adapter refuses, gates and steers through its V2 hooks', asyn
 
   await assert.rejects(
     async () => before({ tool: 'shell', input: { command: 'Get-ChildItem data -Recurse' }, sessionID }),
-    /Scan of a local ignored tree/,
+    /Scan of a local heavy tree/,
   );
   await assert.rejects(
     async () => before({ tool: 'write', input: { path: OUTSIDE, content: 'import launch_module' }, sessionID }),

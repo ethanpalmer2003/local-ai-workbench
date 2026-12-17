@@ -1,8 +1,8 @@
-"""Say which local trees are expensive and whether git ignores them, since the agent guard reads those files.
+"""Say which local trees are expensive and whether git ignores them.
 
 The default pass is instant: it lists every top-level tree plus the large sub-trees and asks git which ones it
-ignores, which is the same answer the guard derives from `.gitignore` and `scripts/.gitignore`. `--measure`
-adds sizes and file counts from the inventory's one-pass walk, so both tools report the same figures.
+ignores. `--measure` adds sizes and file counts from the inventory's one-pass walk, so the documented heavy
+scan trees and this report stay on the same figures.
 sub-trees a single top-level row would hide
 below this a tree costs a scan nothing, so leaving it uncovered is not a finding
 """

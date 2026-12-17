@@ -6,7 +6,7 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 
 | Restriction | Enforced by | Written in |
 | --- | --- | --- |
-| No recursive scan of the weight, install and runtime roots | the `deep_scan` policy, enforced by the [guard-deep-scan](../harness/guard-deep-scan/index.js) profile plugin, which refuses the command before it runs | [harness](../harness/README.md) and [code search](CODE-SEARCH.md) |
+| No recursive scan of a measured heavy local tree or a folder above one | the `deep_scan` policy, enforced by the [guard-deep-scan](../harness/guard-deep-scan/index.js) profile plugin, which refuses the command before it runs | [harness](../harness/README.md), [deep scan](DEEP-SCAN-GUARD.md) and [code search](CODE-SEARCH.md) |
 | Search reads tracked files: `git grep`, `git ls-files`, or a graph tool, never a filesystem walk from the root | the same plugin plus the measured guidance | [code search](CODE-SEARCH.md) |
 | The code and embedding indexes are snapshots, so a commit refreshes them | `refresh-indexes` post-commit hook | [code search](CODE-SEARCH.md) |
 | Formatting, lint, spelling, punctuation, the gate and the suite before a commit and on the periodic full pre-push run | `.pre-commit-config.yaml` hooks (`gate-scoped`, `suite-scoped`, `gate-full`, `suite-full`) | [checks](CHECKS.md) |

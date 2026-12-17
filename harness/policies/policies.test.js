@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-import { scanRefusal, unboundedScan } from './deep_scan.js';
+import { heavyLists, scanRefusal, unboundedScan } from './deep_scan.js';
 import { commitChainRefusal } from './commit_chain.js';
 import { destructiveGitRefusal } from './destructive_git.js';
 import { fullRunRefusal } from './full_runs.js';
@@ -21,34 +22,71 @@ import { POWERSHELL_TOOL } from '../windows/tool_names.js';
 // - a workspace spelled the way a checkout is portable: the policy reads its root from the caller, so a
 //   fixture must not depend on this machine's own path
 const WORKSPACE = 'D:/work/repo';
-const HEAVY = { roots: ['data', 'frameworks', 'trash'], trees: [] };
+const IGNORED = { roots: ['data', 'frameworks', 'trash', '.commandcode'], trees: ['harness/overlay'] };
+const HEAVY = {
+  scan: [
+    'data/huggingface',
+    'data/windows',
+    'frameworks/llm/llamacpp',
+    'frameworks/comfyui',
+    'graphify-out/cache',
+    'runs/state/opencode',
+    'trash',
+  ],
+  ignored: IGNORED,
+};
 
-test('a recursive shell scan of an ignored tree is refused', () => {
-  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\data -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local ignored tree');
-  const refusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem data -Recurse' } }, WORKSPACE, HEAVY);
-  assert.equal(refusal.startsWith('Scan of a local ignored tree'), true);
+test('a recursive shell scan of a heavy tree is refused', () => {
+  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\frameworks\\llm\\llamacpp -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local heavy tree');
+  const refusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem frameworks/llm/llamacpp -Recurse' } }, WORKSPACE, HEAVY);
+  assert.equal(refusal.startsWith('Scan of a local heavy tree'), true);
   assert.match(refusal, /--max-files 2000 \(or --depth 4\)/);
 });
 
-test('a recursive scan rooted above the ignored trees is refused', () => {
-  assert.equal(unboundedScan('Get-ChildItem scripts -Recurse', WORKSPACE, HEAVY), 'its root contains the ignored trees under scripts');
+test('a recursive scan rooted above the heavy trees is refused', () => {
+  assert.equal(unboundedScan('Get-ChildItem frameworks -Recurse', WORKSPACE, HEAVY), 'its root contains a local heavy tree');
+  assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo -Recurse', WORKSPACE, HEAVY), 'its root contains the local heavy trees');
+  assert.equal(unboundedScan('Get-ChildItem scripts -Recurse', WORKSPACE, HEAVY), '');
 });
 
 test('a recursive flag with no root starts at the workspace root', () => {
   assert.equal(unboundedScan('Get-ChildItem -Recurse', WORKSPACE, HEAVY), 'it names no folder, so it starts at the workspace root');
+  assert.equal(unboundedScan('Get-ChildItem -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names no folder, so it starts at the workspace root');
 });
 
-test('a bounded listing and a quoted flag pass', () => {
+test('bounded sibling folders and source listings pass', () => {
+  assert.equal(unboundedScan('Get-ChildItem frameworks\\llm\\avalon -Recurse', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Get-ChildItem data\\benchmarks -Recurse', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Get-ChildItem runs\\tests -Recurse', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Get-ChildItem graphify-out\\wiki -Recurse', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Get-ChildItem harness\\overlay -Recurse', WORKSPACE, HEAVY), '');
+  assert.equal(unboundedScan('Get-ChildItem .commandcode -Recurse', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('Get-ChildItem data\\models -Filter *.gguf', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('Select-String -Path docs.md -Pattern "-Recurse"', WORKSPACE, HEAVY), '');
   assert.equal(unboundedScan('Get-ChildItem "D:\\work\\repo\\docs" -Recurse', WORKSPACE, HEAVY), '');
 });
 
-test('a search tool naming an ignored tree is refused', () => {
+test('a search tool naming a heavy tree or its ancestor is refused', () => {
   assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
-  assert.notEqual(scanRefusal({ tool: 'grep', input: { path: 'D:/work/repo/frameworks/x' } }, WORKSPACE, HEAVY), '');
+  assert.notEqual(scanRefusal({ tool: 'grep', input: { path: 'D:/work/repo/frameworks/llm/llamacpp' } }, WORKSPACE, HEAVY), '');
+  assert.notEqual(scanRefusal({ tool: 'glob', input: { path: 'frameworks/llm' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'glob', input: { path: 'scripts' } }, WORKSPACE, HEAVY), '');
+  assert.equal(scanRefusal({ tool: 'glob', input: { path: 'data/benchmarks' } }, WORKSPACE, HEAVY), '');
+  assert.equal(scanRefusal({ tool: 'glob', input: { path: 'harness/overlay' } }, WORKSPACE, HEAVY), '');
   assert.equal(scanRefusal({ tool: 'read', input: { path: 'data' } }, WORKSPACE, HEAVY), '');
+});
+
+test('measured heavy scan trees and ignored write trees stay separate', () => {
+  const workspace = fileURLToPath(new URL('../..', import.meta.url));
+  const heavy = heavyLists(workspace);
+  assert.equal(heavy.scan.includes('frameworks/llm/llamacpp'), true);
+  assert.equal(heavy.scan.includes('data/huggingface'), true);
+  assert.equal(heavy.scan.includes('.commandcode'), false);
+  assert.equal(heavy.scan.includes('harness/overlay'), false);
+  assert.equal(heavy.scan.includes('scripts/config/strata/.strata-mcp'), false);
+  assert.equal(heavy.ignored.roots.includes('frameworks'), true);
+  assert.equal(heavy.ignored.roots.includes('.commandcode'), true);
+  assert.equal(heavy.ignored.trees.includes('harness/overlay'), true);
 });
 
 test('an ad-hoc stack script outside scripts/ is refused, one under scripts/ is allowed', () => {

@@ -25,7 +25,13 @@ OWNERS = frozenset(
         "scripts/tests/cases/review/test_hardcoded_paths.py",
     }
 )
-ALLOWED = frozenset({"scripts/config/models/model_languages.json", "scripts/review/registries/jscpd_report.py"})
+ALLOWED = frozenset(
+    {
+        "harness/policies/deep_scan.js",
+        "scripts/config/models/model_languages.json",
+        "scripts/review/registries/jscpd_report.py",
+    }
+)
 TEST_SUBJECTS = frozenset(
     {
         "scripts/tests/cases/coding_agent/pi/background_smoke.mjs",
