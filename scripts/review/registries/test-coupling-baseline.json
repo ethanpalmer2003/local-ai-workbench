@@ -13,7 +13,6 @@
     "scripts/tests/cases/audiocpp/image_generation.cjs": 1,
     "scripts/tests/cases/audiocpp/pcm_audio.cjs": 1,
     "scripts/tests/cases/coding_agent/pi/test_pi_packages.py": 10,
-    "scripts/tests/cases/coding_agent/shared/framework_clients.py": 13,
     "scripts/tests/cases/koboldcpp/kobold_streaming.cjs": 3,
     "scripts/tests/cases/llamacpp/hrx/test_hrx_build.py": 20,
     "scripts/tests/cases/llamacpp/speech_ui.cjs": 4,

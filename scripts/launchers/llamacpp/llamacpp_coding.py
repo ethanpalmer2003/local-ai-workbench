@@ -157,6 +157,7 @@ def main(
     clients: Mapping[str, agent_settings.SharedStartupRequestCodingClientSettings] | None = None,
     launch_fn: Callable[..., Any] | None = None,
     run_cmd: Callable[..., Any] | None = None,
+    service: base_cfg.LlamacppStartupServiceSettings | None = None,
 ):
     """the proxy owns the model, so this only has to make sure it is up.
 
@@ -192,15 +193,16 @@ def main(
         else clients
     )
     client = available_clients.get(args.client, agent_settings.PI_CLIENT)
+    selected = base_cfg.LLAMACPP_SERVICE if service is None else service
     cmd = None
     if args.client == "ohmypi":
-        cmd, env = coding_clients.prepare_ohmypi(conf)
+        cmd, env = coding_clients.prepare_ohmypi(conf, client=client)
     elif args.client == "nanocoder":
-        cmd, env = coding_clients.prepare_nanocoder(conf)
+        cmd, env = coding_clients.prepare_nanocoder(conf, client=client)
     else:
         env = prepare_pi_env(client) if args.client != "none" else None
 
-    if base_cfg.LLAMACPP_SERVICE.mode == base_cfg.ServiceMode.PROXY:
+    if selected.mode == base_cfg.ServiceMode.PROXY:
         if llamacpp_proxy.running():
             print(f"[INFO] {tag} llama.cpp proxy already up")
             if llamacpp.config_given(args):

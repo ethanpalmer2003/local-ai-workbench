@@ -83,7 +83,7 @@ def client_command(
     source = (client_sources() if sources is None else sources)[name]
     if name == "pi" and not pi_extensions and state_dir is None:
         raise ValueError("Extension-free Pi benchmarks require isolated state")
-    client = isolated_client(source, state_dir) if state_dir else source
+    client = _isolated_client(source, state_dir) if state_dir else source
     if name == "pi" and not pi_extensions:
         client = replace(client, packages=(), extensions=(), additional_tools=(), cli_args=("--no-extensions",))
     provider = endpoint.provider() if endpoint else None
@@ -138,7 +138,7 @@ def client_command(
     return [*cmd, "--mode", "json", "-p"], env
 
 
-def isolated_client(
+def _isolated_client(
     source: agent_settings.SharedStartupRequestCodingClientSettings, state_dir: Path
 ) -> agent_settings.SharedStartupRequestCodingClientSettings:
     state_dir.mkdir(parents=True, exist_ok=True)
@@ -152,10 +152,11 @@ def isolated_client(
     return replace(source, agent_dir=state_dir)
 
 
-def grade(task: CodingTask, workspace: Path, output: Path) -> bool:
+def _grade(task: CodingTask, workspace: Path, output: Path, *, runner: Callable[..., Any] | None = None) -> bool:
     """verifier source stays outside the agent's working directory."""
+    execute = subprocess.run if runner is None else runner
     try:
-        result = subprocess.run(
+        result = execute(
             [str(project_cfg.VENV_PYTHON), "-X", "utf8", "-c", task.checks],
             cwd=workspace,
             capture_output=True,
@@ -185,7 +186,7 @@ def _detail_line(usage: dict[str, Any]) -> str:
     return "".join(f"; {part}" for part in parts)
 
 
-def run_task(
+def _run_task(
     client: str,
     task: CodingTask,
     repeat: int,
@@ -195,6 +196,11 @@ def run_task(
     max_turns: int = 12,
     relay: BenchmarkRelay | None = None,
     pi_extensions: bool = False,
+    *,
+    command_builder: Callable[..., Any] | None = None,
+    process_spawner: Callable[..., Any] | None = None,
+    killer: Callable[..., Any] | None = None,
+    grader: Callable[..., Any] | None = None,
 ) -> Result:
     backend = relay.endpoint.backend if relay else "llamacpp"
     folder = output.artifacts / backend / client / task.name / str(repeat)
@@ -213,11 +219,12 @@ def run_task(
     )
     (workspace / "AGENTS.md").write_text(instructions, encoding="utf-8")
     label = f"{backend}/{client}/{task.name}/{repeat}"
+    build_command = client_command if command_builder is None else command_builder
     if relay:
         relay.task = label
-        cmd, env = client_command(client, conf, relay.client_endpoint(), folder / "agent-state", pi_extensions)
+        cmd, env = build_command(client, conf, relay.client_endpoint(), folder / "agent-state", pi_extensions)
     else:
-        cmd, env = client_command(client, conf, state_dir=folder / "agent-state", pi_extensions=pi_extensions)
+        cmd, env = build_command(client, conf, state_dir=folder / "agent-state", pi_extensions=pi_extensions)
     if client == "pi" and not pi_extensions:
         for extension in agent_settings.PI_CLIENT.extensions:
             cmd.extend(["--extension", str(extension)])
@@ -236,24 +243,27 @@ def run_task(
     print(f"[RUN] {client}/{task.name}/{repeat}", flush=True)
     started = time.perf_counter()
     timed_out = False
+    spawn = subprocess.Popen if process_spawner is None else process_spawner
+    kill = launch_util.kill_process_tree if killer is None else killer
     with (logs / "agent.log").open("wb") as log:
-        process = subprocess.Popen(
+        process = spawn(
             [*cmd, prompt], cwd=workspace, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT
         )
         try:
             returncode = process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
-            launch_util.kill_process_tree(process.pid)
+            kill(process.pid)
             returncode = process.wait(timeout=10)
         finally:
             if process.poll() is None:
-                launch_util.kill_process_tree(process.pid)
+                kill(process.pid)
                 process.wait(timeout=10)
     seconds = time.perf_counter() - started
     if relay:
         relay.cancel_task(label)
-    tests_passed = grade(task, workspace, logs / "checks.log")
+    check = _grade if grader is None else grader
+    tests_passed = check(task, workspace, logs / "checks.log")
     passed = tests_passed and returncode == 0 and not timed_out
     records = relay.task_records(label) if relay else []
     (logs / "requests.json").write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
@@ -294,7 +304,7 @@ def _run_round_tasks(
     repeat: int,
     hooks: _MatrixHooks,
 ) -> None:
-    runner = run_task if hooks.task_runner is None else hooks.task_runner
+    runner = _run_task if hooks.task_runner is None else hooks.task_runner
     saver = save_results if hooks.saver is None else hooks.saver
     for task in tasks:
         for client in measured_order(args.clients, repeat - 1):
@@ -367,7 +377,7 @@ def _run_backend_round(
         memory.stage = "shutdown"
 
 
-def run_matrix(
+def _run_matrix(
     args: argparse.Namespace,
     tasks: list[CodingTask],
     conf: llamacpp.LlamaConfig,
@@ -545,7 +555,7 @@ def main() -> int:
             "reasoning_budget": args.reasoning_budget,
         },
     ) as run:
-        results = run_matrix(args, tasks, conf, output, dict(context))
+        results = _run_matrix(args, tasks, conf, output, dict(context))
         failed = any(not result.passed for result in results)
         _print_client_summary(results)
         print(f"[RESULTS] {output.artifacts}")

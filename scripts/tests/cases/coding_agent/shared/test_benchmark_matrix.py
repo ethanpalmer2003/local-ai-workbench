@@ -105,7 +105,7 @@ class BenchmarkMatrixTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))
             output.create()
-            results = benchmark.run_matrix(args, [TASKS[0]], benchmark_llama_config({}), output, {}, hooks=hooks)
+            results = benchmark._run_matrix(args, [TASKS[0]], benchmark_llama_config({}), output, {}, hooks=hooks)
         self.assertEqual(starts, ["llamacpp", "strata", "strata", "llamacpp"])
         self.assertEqual(len(results), 8)
         self.assertEqual(trials[:2], [("llamacpp", "pi", 1), ("llamacpp", "ohmypi", 1)])

@@ -322,7 +322,7 @@ class LlamaMonitor:
             print(render_table([[line] for line in report.buffer_lines], ("native buffer",)))
 
 
-def warmup(conf: LlamaConfig, *, preload: Callable[..., None] | None = None) -> None:
+def _warmup(conf: LlamaConfig, *, preload: Callable[..., None] | None = None) -> None:
     """finish before short-lived launchers exit and discard a daemon thread."""
     if base_cfg.LLAMACPP_SERVICE.warmup:
         print("[llm] warming up with a one-token request...")
@@ -425,7 +425,7 @@ def launch(
                 raise RuntimeError(f"llama-server exited with code {code}; see {monitor.log_file}")
             raise TimeoutError(f"llama-server did not become ready on port {port}; see {monitor.log_file}")
 
-        warmup(conf, preload=preload)
+        _warmup(conf, preload=preload)
         print_ready("llm", port=port, args=cmd, profile=conf.name, model=conf.model.name)
         startup_marker.touch()
     except BaseException:
@@ -449,7 +449,7 @@ def _sample_vram(
                 peak["total"] = snapshot.total_mb
 
 
-def probe(
+def _probe(
     conf: LlamaConfig,
     prompt: str = "Write a short sentence about the sea.",
     max_tokens: int = 48,
@@ -510,8 +510,8 @@ def probe(
         kill(process.pid, ports=conf.port)
 
 
-def probe_main(argv: list[str], *, runner: Callable[[LlamaConfig], int] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="llamacpp --probe", description=probe.__doc__)
+def _probe_main(argv: list[str], *, runner: Callable[[LlamaConfig], int] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="llamacpp --probe", description=_probe.__doc__)
     parser.add_argument("--probe", action="store_true", help="Run the profile once and exit")
     parser.add_argument("--ini-profile", default=None, help="Profile to probe (default: the configured active profile)")
     parser.add_argument("--llama-cpp-build", default=None, help="Named build to probe (default: the coding build)")
@@ -520,13 +520,13 @@ def probe_main(argv: list[str], *, runner: Callable[[LlamaConfig], int] | None =
     args = parser.parse_args(argv)
     overrides = _parse_kv_list(args.ini_set)
     config = LlamaConfig(args.ini_profile, build_name=args.llama_cpp_build, ini_overrides=overrides, port=args.port)
-    run = probe if runner is None else runner
+    run = _probe if runner is None else runner
     return run(config)
 
 
 def main() -> None:
     if "--probe" in sys.argv[1:]:
-        raise SystemExit(probe_main(sys.argv[1:]))
+        raise SystemExit(_probe_main(sys.argv[1:]))
     run_console_launcher(launch)
 
 

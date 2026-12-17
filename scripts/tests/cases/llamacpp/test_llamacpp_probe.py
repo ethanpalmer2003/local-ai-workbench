@@ -40,7 +40,7 @@ class LlamaProbeTests(unittest.TestCase):
             killed.append((pid, ports))
 
         with redirect_stdout(io.StringIO()) as output:
-            code = llamacpp.probe(
+            code = llamacpp._probe(
                 conf,
                 launcher=lambda **_kwargs: SimpleNamespace(pid=11),
                 killer=kill,
@@ -60,7 +60,7 @@ class LlamaProbeTests(unittest.TestCase):
             return 0
 
         self.assertEqual(
-            llamacpp.probe_main(
+            llamacpp._probe_main(
                 [
                     "--probe",
                     "--ini-profile",
@@ -83,7 +83,7 @@ class LlamaProbeTests(unittest.TestCase):
             raise TimeoutError("no ready")
 
         with redirect_stdout(io.StringIO()) as output:
-            self.assertEqual(llamacpp.probe(self._conf(), launcher=failing), 1)
+            self.assertEqual(llamacpp._probe(self._conf(), launcher=failing), 1)
         self.assertIn("[FAIL] qwen4 did not start", output.getvalue())
 
     def test_an_exited_server_names_its_code_not_a_timeout(self):
@@ -91,7 +91,7 @@ class LlamaProbeTests(unittest.TestCase):
             raise RuntimeError("llama-server exited with code 1")
 
         with redirect_stdout(io.StringIO()) as output:
-            self.assertEqual(llamacpp.probe(self._conf(), launcher=failing), 1)
+            self.assertEqual(llamacpp._probe(self._conf(), launcher=failing), 1)
         self.assertIn("exited with code 1", output.getvalue())
 
 
