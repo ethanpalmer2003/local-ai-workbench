@@ -72,12 +72,12 @@ class FreshnessTests(unittest.TestCase):
     def test_a_rebuilt_engine_binary_makes_the_row_stale_and_names_it(self):
         block = provenanced()
         block["frameworks"] = [
-            {"key": "llamacpp", "commit": None, "binaries": {"rocm/lemonade/llama-server.exe": {"bytes": 1}}}
+            {"key": "llamacpp", "commit": None, "binaries": {"rocm-lemonade/llama-server.exe": {"bytes": 1}}}
         ]
-        current = {"key": "llamacpp", "commit": None, "binaries": {"rocm/lemonade/llama-server.exe": {"bytes": 2}}}
+        current = {"key": "llamacpp", "commit": None, "binaries": {"rocm-lemonade/llama-server.exe": {"bytes": 2}}}
         self.assertEqual(
             matrix._freshness({"provenance": block}, framework_state=lambda _key: current),
-            "[WARN] stale: llamacpp rebuilt: rocm/lemonade/llama-server.exe",
+            "[WARN] stale: llamacpp rebuilt: rocm-lemonade/llama-server.exe",
         )
 
     def test_a_changed_producer_makes_the_row_stale_and_names_it(self):

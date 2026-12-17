@@ -58,7 +58,7 @@ subtrees and their measured counts:
 | `frameworks/llm/strata/control/python` | 5,524 | 0.22 | Strata runtime environment |
 | `frameworks/llm/llamacpp/source` | 5,102 | 0.30 | Manual source workspace |
 | `frameworks/asr/whispercpp` | 4,457 | 0.46 | Current `b5907` source and build |
-| `frameworks/llm/llamacpp/rocm/lemonade` | 1,120 | 1.16 | Active ROCm engine |
+| `frameworks/llm/llamacpp/rocm-lemonade` | 1,120 | 1.16 | Active ROCm engine |
 | `frameworks/audiocpp/rocm` | 395 | 1.28 | Active ROCm release |
 | `frameworks/audiocpp/vulkan` | 374 | 0.27 | Active Vulkan release |
 | `frameworks/llm/avalon` | 6,859 | 0.67 | Deferred llama.cpp fork build and source |

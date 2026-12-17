@@ -239,7 +239,7 @@ KOBOLDCPP_FRAMEWORK_DIR = component("koboldcpp").framework_dir
 KOBOLDCPP_EXE = KOBOLDCPP_FRAMEWORK_DIR / exe_name("koboldcpp-launcher")
 
 LLAMACPP_FRAMEWORK_DIR = component("llamacpp").framework_dir
-LLAMACPP_ROCM_LEMONADE_DIR = LLAMACPP_FRAMEWORK_DIR / "rocm/lemonade"
+LLAMACPP_ROCM_LEMONADE_DIR = LLAMACPP_FRAMEWORK_DIR / "rocm-lemonade"
 LLAMACPP_SPEECH_UI_DIR = LLAMACPP_FRAMEWORK_DIR / "additions/speech-ui"
 LLMS_MODELS_DIR = component("llamacpp").models_dir
 LLMS_CODING_MODELS_DIR = LLMS_MODELS_DIR / "coding_models"

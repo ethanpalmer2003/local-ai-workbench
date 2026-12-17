@@ -131,6 +131,23 @@ def _users(root: Path, known: dict[Path, str]) -> str:
     return ", ".join(dict.fromkeys(labels))
 
 
+def _framework_candidates() -> list[Path]:
+    """Referenced ROCm paths plus the framework `rocm` folders the inventory covers."""
+    candidates = [path for path in _references() if path.is_dir()]
+    frameworks = project_cfg.FRAMEWORKS_DIR
+    if not frameworks.is_dir():
+        return candidates
+    for folder in sorted(frameworks.iterdir()):
+        rocm = folder / "rocm"
+        if not rocm.is_dir():
+            continue
+        if _is_rocm(rocm):
+            candidates.append(rocm)
+        else:
+            candidates.extend(sorted(item for item in rocm.iterdir() if item.is_dir() and _is_rocm(item)))
+    return candidates
+
+
 def _candidate_roots() -> list[Path]:
     candidates: list[Path] = []
     for container in (
@@ -140,16 +157,7 @@ def _candidate_roots() -> list[Path]:
     ):
         if container.is_dir():
             candidates.extend(sorted(item for item in container.iterdir() if item.is_dir()))
-    frameworks = project_cfg.FRAMEWORKS_DIR
-    if frameworks.is_dir():
-        for folder in sorted(frameworks.iterdir()):
-            rocm = folder / "rocm"
-            if not rocm.is_dir():
-                continue
-            if _is_rocm(rocm):
-                candidates.append(rocm)
-            else:
-                candidates.extend(sorted(item for item in rocm.iterdir() if item.is_dir() and _is_rocm(item)))
+    candidates.extend(_framework_candidates())
     seen: set[str] = set()
     unique = []
     for root in candidates:

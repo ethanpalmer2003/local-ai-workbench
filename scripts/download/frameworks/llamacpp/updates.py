@@ -166,7 +166,7 @@ TOOLS = [
         install_subdir="bin",
     ),
     ToolSpec(
-        name="llamacpp/rocm/lemonade",
+        name="llamacpp/rocm-lemonade",
         repo="lemonade-sdk/llamacpp-rocm",
         exe=project_cfg.exe_name("llama-cli"),
         asset_pattern=_SPEC["lemonade"],

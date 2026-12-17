@@ -64,7 +64,7 @@ class LinuxDerivationTests(unittest.TestCase):
             "assert matches('llamacpp/vulkan', 'llama-b1-bin-ubuntu-vulkan-x64.tar.gz')\n"
             "assert matches('llamacpp/vulkan-stable', 'llama-b1-bin-ubuntu-vulkan-x64.tar.gz')\n"
             "assert not matches('llamacpp/vulkan', 'llama-b1-bin-win-vulkan-x64.zip')\n"
-            "assert matches('llamacpp/rocm/lemonade', 'llama-b1-ubuntu-rocm-gfx110X-x64.zip')\n"
+            "assert matches('llamacpp/rocm-lemonade', 'llama-b1-ubuntu-rocm-gfx110X-x64.zip')\n"
             "assert matches('llamacpp/additions/sccache', 'sccache-v1-x86_64-unknown-linux-musl.tar.gz')\n"
             "assert matches('loom/serve', 'loom-serve-0.3.0-manylinux_2_39_x86_64.zip')\n"
             "assert matches('loom/sdk', 'hrx_loom-0.3.0-py3-none-manylinux_2_39_x86_64.whl')\n"

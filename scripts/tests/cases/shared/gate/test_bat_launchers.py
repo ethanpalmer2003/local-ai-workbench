@@ -73,7 +73,7 @@ class BatLaunchers(unittest.TestCase):
                     self.assertIn(module_name, SKIP_MODULES, f"{relative}: {module_name} has no main()")
                     continue
                 source = inspect.getsource(module)
-                if "argparse" not in source or "add_help=False" in source:
+                if not any(marker in source for marker in ("argparse", "flag_parser(")) or "add_help=False" in source:
                     self.assertIn(module_name, SKIP_MODULES, f"{relative}: {module_name} cannot accept --help")
                     continue
                 required = [
