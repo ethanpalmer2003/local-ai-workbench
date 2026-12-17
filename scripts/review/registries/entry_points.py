@@ -84,7 +84,7 @@ ALL: dict[str, str] = {
     "scripts.tools.reporting.model_support": "report",
     "scripts.review.audit.windows.low_integrity": "report",
     "scripts.review.audit.general_specific_audit": "check",
-    "scripts.review.audit.duplicate_tests": "report",
+    "scripts.review.audit.duplicate_tests": "check",
     "scripts.review.audit.docstrings": "check",
     "scripts.review.checks.prose.commit_message": "check",
     "scripts.review.checks.prose.prose_economy": "check",

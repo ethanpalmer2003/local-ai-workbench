@@ -8,6 +8,7 @@ from pathlib import Path
 from scripts.shared import code_changes
 from scripts.shared import import_graph as graph_api
 from scripts.tests import scoped_selection
+from scripts.tests.shared.git_fixtures import git_answer
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -16,6 +17,27 @@ def _graph(edges: dict[str, tuple[str, ...]]) -> graph_api.ImportGraph:
     graph.add_nodes_from(edges)
     graph.add_edges_from((name, target) for name, targets in edges.items() for target in targets)
     return graph
+
+
+def _docs_edges() -> graph_api.ImportGraph:
+    return _graph(
+        {
+            "scripts.review.checks.docs": (),
+            "scripts.review.checks.links": ("scripts.review.checks.docs",),
+            "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.links",),
+        }
+    )
+
+
+def _docs_kobold_edges() -> graph_api.ImportGraph:
+    return _graph(
+        {
+            "scripts.review.checks.docs": (),
+            "scripts.launchers.koboldcpp.kobold": (),
+            "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
+            "scripts.tests.cases.koboldcpp.test_kobold_options": ("scripts.launchers.koboldcpp.kobold",),
+        }
+    )
 
 
 def _no_upstream(_root: Path | None) -> list[str]:
@@ -120,15 +142,8 @@ class TestSelection(unittest.TestCase):
     def test_a_two_hop_dependent_is_in_scope_while_the_cap_allows_it(self):
         from scripts.tests.cases.review.checks.test_docs import PointerTests
 
-        edges = _graph(
-            {
-                "scripts.review.checks.docs": (),
-                "scripts.review.checks.links": ("scripts.review.checks.docs",),
-                "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.links",),
-            }
-        )
         chosen = scoped_selection.select_test_classes(
-            (PointerTests,), change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=edges)
+            (PointerTests,), change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=_docs_edges())
         )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertIn("2 hops", chosen.reason)
@@ -150,17 +165,10 @@ class TestSelection(unittest.TestCase):
     def test_a_two_hop_dependent_is_dropped_once_the_cap_is_reached(self):
         from scripts.tests.cases.review.checks.test_docs import PointerTests
 
-        edges = _graph(
-            {
-                "scripts.review.checks.docs": (),
-                "scripts.review.checks.links": ("scripts.review.checks.docs",),
-                "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.links",),
-            }
-        )
         chosen = scoped_selection.select_test_classes(
             (PointerTests,),
             change_set=["scripts/review/checks/docs.py"],
-            seams=self.seams(edges=edges, hop_class_cap=0),
+            seams=self.seams(edges=_docs_edges(), hop_class_cap=0),
         )
         self.assertEqual(chosen.kept, (), "the cap leaves the two-hop dependent to the full run")
 
@@ -168,17 +176,9 @@ class TestSelection(unittest.TestCase):
         from scripts.tests.cases.koboldcpp.test_kobold_options import KoboldOptionTests
         from scripts.tests.cases.review.checks.test_docs import PointerTests
 
-        edges = _graph(
-            {
-                "scripts.review.checks.docs": (),
-                "scripts.launchers.koboldcpp.kobold": (),
-                "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
-                "scripts.tests.cases.koboldcpp.test_kobold_options": ("scripts.launchers.koboldcpp.kobold",),
-            }
-        )
         groups = (PointerTests, KoboldOptionTests)
         chosen = scoped_selection.select_test_classes(
-            groups, change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=edges)
+            groups, change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=_docs_kobold_edges())
         )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(chosen.dropped, (KoboldOptionTests,))
@@ -569,15 +569,7 @@ class AffectedClassTests(unittest.TestCase):
         from scripts.tests.cases.koboldcpp.test_kobold_options import KoboldOptionTests
         from scripts.tests.cases.review.checks.test_docs import PointerTests
 
-        edges = _graph(
-            {
-                "scripts.review.checks.docs": (),
-                "scripts.launchers.koboldcpp.kobold": (),
-                "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
-                "scripts.tests.cases.koboldcpp.test_kobold_options": ("scripts.launchers.koboldcpp.kobold",),
-            }
-        )
-        seams = scoped_selection.SelectionSeams(import_graph=lambda _root: edges)
+        seams = scoped_selection.SelectionSeams(import_graph=lambda _root: _docs_kobold_edges())
         names = scoped_selection.affected_class_names(
             (PointerTests, KoboldOptionTests), ["scripts/review/checks/docs.py"], seams=seams
         )
@@ -597,23 +589,6 @@ class SuiteStampTests(unittest.TestCase):
     @staticmethod
     def _name(test_class: type[unittest.TestCase]) -> str:
         return f"{test_class.__module__}.{test_class.__qualname__}"
-
-    @staticmethod
-    def _git_answer(commits: list[tuple[str, str, list[str]]], head_tree: str = ""):
-        def answer(*args: str, **_: object) -> str:
-            if args[:2] == ("rev-list", "--reverse"):
-                return "\n".join(sha for sha, _tree, _paths in commits)
-            if args[0] == "rev-parse" and args[1] == "HEAD^{tree}":
-                return head_tree or (commits[-1][1] if commits else "")
-            if args[0] == "rev-parse" and args[1].endswith("^{tree}"):
-                return next((tree for sha, tree, _paths in commits if f"{sha}^{{tree}}" == args[1]), "")
-            if args[0] == "rev-parse" and args[1].endswith("^"):
-                return "parent"
-            if args[0] == "diff":
-                return "\n".join(next((paths for sha, _tree, paths in commits if sha == args[-1]), []))
-            return ""
-
-        return answer
 
     def _stamp(self, stamp: Path, tree: str, classes: list[type[unittest.TestCase]], changed: list[str]) -> None:
         from scripts.tests import run
@@ -641,7 +616,7 @@ class SuiteStampTests(unittest.TestCase):
 
         seams = run.StampSeams(
             stamp_path=lambda: stamp,
-            git_text_or_none=self._git_answer(commits, head_tree),
+            git_text_or_none=git_answer(commits, head_tree),
             changed_since_head=lambda: list(uncommitted or []),
             affected_class_names=affected,
         )

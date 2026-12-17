@@ -27,6 +27,7 @@ from scripts.tests.cases.probes.koboldcpp.kobold_audiocpp_modes import (
     split_text,
 )
 from scripts.tests.shared.paths import CasePaths
+from scripts.tests.shared.probe_fixtures import synthesize_chunks
 
 
 def gemma_reply(timeout: float, max_tokens: int) -> dict[str, Any]:
@@ -144,16 +145,9 @@ def run(timeout: float, max_tokens: int) -> Path:
             for mode in MODES:
                 memory.stage = f"breeze_{mode}"
                 chunks = split_text(reply, mode)
-                pcm = bytearray()
-                requests = []
-                underruns = 0
-                tts_started = time.perf_counter()
-                for index, chunk in enumerate(chunks):
-                    measured = speech_request(chunk, timeout)
-                    pcm.extend(measured.pop("pcm"))
-                    underruns += simulated_underruns(measured["chunks"], 2.0)
-                    requests.append({"index": index, "text": chunk, **measured})
-                tts_elapsed = time.perf_counter() - tts_started
+                pcm, requests, underruns, tts_elapsed = synthesize_chunks(
+                    chunks, timeout=timeout, speech_request=speech_request, underruns_for=simulated_underruns
+                )
                 audio_seconds = len(pcm) / 48000
                 wav_name = f"gemma-{mode}.wav"
                 save_wav(paths.artifacts / wav_name, bytes(pcm))

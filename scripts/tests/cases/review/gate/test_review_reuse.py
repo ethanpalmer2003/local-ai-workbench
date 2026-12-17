@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-CommitSpec = tuple[str, str, list[str]]
+from scripts.tests.shared.git_fixtures import CommitSpec, git_answer
 
 
 class CommitReuseTests(unittest.TestCase):
@@ -19,23 +19,6 @@ class CommitReuseTests(unittest.TestCase):
         row.update(fields)
         (folder / name).write_text(json.dumps(row), encoding="utf-8")
 
-    @staticmethod
-    def _git_answer(commits: list[CommitSpec], head_tree: str = ""):
-        def answer(*args: str, **_: object) -> str:
-            if args[:2] == ("rev-list", "--reverse"):
-                return "\n".join(sha for sha, _tree, _paths in commits)
-            if args[0] == "rev-parse" and args[1] == "HEAD^{tree}":
-                return head_tree or (commits[-1][1] if commits else "")
-            if args[0] == "rev-parse" and args[1].endswith("^{tree}"):
-                return next((tree for sha, tree, _paths in commits if f"{sha}^{{tree}}" == args[1]), "")
-            if args[0] == "rev-parse" and args[1].endswith("^"):
-                return "parent"
-            if args[0] == "diff":
-                return "\n".join(next((paths for sha, _tree, paths in commits if sha == args[-1]), []))
-            return ""
-
-        return answer
-
     def _sections(
         self,
         folder: Path,
@@ -47,7 +30,7 @@ class CommitReuseTests(unittest.TestCase):
         from scripts.review.core import reuse
 
         seams = reuse.ReuseSeams(
-            changed_since_head=lambda: list(uncommitted), git_text_or_none=self._git_answer(commits, head_tree)
+            changed_since_head=lambda: list(uncommitted), git_text_or_none=git_answer(commits, head_tree)
         )
         return reuse.committed_sections(changed, folder, seams=seams)
 

@@ -18,11 +18,12 @@ from scripts.launchers.koboldcpp import kobold
 from scripts.launchers.runtime import image_on_demand as demand
 from scripts.launchers.runtime import shared_gpu
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
-from scripts.launchers.runtime.resources import summarize_resources, watch_resources
+from scripts.launchers.runtime.resources import watch_resources
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.http_server import request
 from scripts.tests.cases.probes.koboldcpp.kobold_image_swap import SPEECH
 from scripts.tests.shared.paths import CasePaths
+from scripts.tests.shared.probe_fixtures import write_resource_reports
 
 RUN_SECONDS = 600
 
@@ -150,11 +151,7 @@ class NativeSessionProbe:
             self.pipeline.close()
         except Exception as error:
             self.report.update(status="failed", cleanup_error=str(error))
-        for watcher in self.watchers:
-            watcher.join(timeout=3)
-        self.report["resources"] = {name: summarize_resources(rows) for name, rows in self.samples.items()}
-        (self.paths.logs / "resources.json").write_text(json.dumps(self.samples, indent=2) + "\n")
-        (self.paths.artifacts / "vram.json").write_text(json.dumps(self.memory.summary(), indent=2) + "\n")
+        write_resource_reports(self.report, self.watchers, self.samples, self.memory, self.paths)
         deadline = time.monotonic() + 5
         ports = (
             *backends.ports("kobold"),

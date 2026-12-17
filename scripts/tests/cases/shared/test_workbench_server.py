@@ -1,9 +1,11 @@
 """Workbench server contracts: hosted practice, shell, token gates and routes."""
 
+import contextlib
 import socket
 import threading
 import time
 import unittest
+from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler
 from types import SimpleNamespace
 from typing import Any, cast
@@ -20,6 +22,18 @@ def _handler(seams: server.ServerSeams | None = None) -> type[server.WorkbenchHa
 
 
 class WorkbenchServerTests(unittest.TestCase):
+    @contextlib.contextmanager
+    def _serve(self, seams: server.ServerSeams | None = None, host: str = "127.0.0.1") -> Iterator[str]:
+        httpd = server.ExclusiveThreadingHTTPServer((host, 0), _handler(seams))
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://{host}:{httpd.server_port}"
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
+
     def test_practice_mount_covers_native_ui_assets(self):
         self.assertEqual(server._practice_mount("/manifest.webmanifest"), "/manifest.webmanifest")
         self.assertEqual(server._practice_mount("/?ui=llama"), "/?ui=llama")
@@ -56,40 +70,22 @@ class WorkbenchServerTests(unittest.TestCase):
         seams = server.ServerSeams(
             token=lambda: "test-token", practice_handler=lambda: (StreamingHandler, SimpleNamespace())
         )
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler(seams))
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://127.0.0.1:{httpd.server_port}"
+        with self._serve(seams) as base:
             response = requests.post(
                 base + "/gateway/practice/v1/chat/completions",
                 json={"messages": []},
                 headers={"X-Workbench-Token": "test-token"},
                 timeout=5,
             )
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.text, "data: one\n\ndata: two\n\n")
 
     def test_the_server_serves_the_shell_and_gates_health_with_the_token(self):
-        httpd = server.ExclusiveThreadingHTTPServer(
-            ("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: "test-token"))
-        )
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://127.0.0.1:{httpd.server_port}"
+        with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
             page = requests.get(base + "/", timeout=2)
             allowed = requests.get(base + "/", headers={"X-Workbench-Token": "test-token"}, timeout=2)
             refused = requests.get(base + "/api/health", timeout=2)
             health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(page.status_code, 401)
         self.assertNotIn("AI Workbench", page.text)
         self.assertIn("Workbench token", page.text)
@@ -99,13 +95,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(health.json(), {"ok": True})
 
     def test_conditional_requests_skip_unchanged_api_and_asset_bodies(self):
-        httpd = server.ExclusiveThreadingHTTPServer(
-            ("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: "test-token"))
-        )
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://127.0.0.1:{httpd.server_port}"
+        with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
             token = {"X-Workbench-Token": "test-token"}
             health = requests.get(base + "/api/health", headers=token, timeout=2)
             health_again = requests.get(
@@ -115,10 +105,6 @@ class WorkbenchServerTests(unittest.TestCase):
             asset_again = requests.get(
                 base + "/app.js", headers={**token, "If-None-Match": asset.headers["ETag"]}, timeout=2
             )
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(health.status_code, 200)
         self.assertTrue(health.headers.get("ETag"))
         self.assertEqual(health_again.status_code, 304)
@@ -129,13 +115,7 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(asset_again.content, b"")
 
     def test_the_action_route_refuses_bad_input_and_foreign_origins(self):
-        httpd = server.ExclusiveThreadingHTTPServer(
-            ("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: "test-token"))
-        )
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://127.0.0.1:{httpd.server_port}"
+        with self._serve(server.ServerSeams(token=lambda: "test-token")) as base:
             token = {"X-Workbench-Token": "test-token"}
             unknown = requests.post(
                 base + "/api/action", json={"service": "nope", "action": "start"}, headers=token, timeout=2
@@ -148,10 +128,6 @@ class WorkbenchServerTests(unittest.TestCase):
             )
             wrong_type = requests.post(base + "/api/action", data="service=sdcpp", headers=token, timeout=2)
             listed = requests.get(base + "/api/actions", headers=token, timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(unknown.status_code, 400)
         self.assertEqual(foreign.status_code, 403)
         self.assertEqual(wrong_type.status_code, 400)
@@ -160,13 +136,7 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_a_lan_bind_refuses_requests_without_the_token(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
-        httpd = server.ExclusiveThreadingHTTPServer(
-            (lan_ip, 0), _handler(server.ServerSeams(token=lambda: "test-token"))
-        )
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://{lan_ip}:{httpd.server_port}"
+        with self._serve(server.ServerSeams(token=lambda: "test-token"), lan_ip) as base:
             refused = requests.get(base + "/api/actions", timeout=2)
             refused_ui = requests.get(base + "/api/ui", timeout=2)
             refused_post = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
@@ -174,10 +144,6 @@ class WorkbenchServerTests(unittest.TestCase):
             allowed_ui = requests.get(base + "/api/ui", headers={"X-Workbench-Token": "test-token"}, timeout=2)
             refused_health = requests.get(base + "/api/health", timeout=2)
             health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(refused.status_code, 401)
         self.assertEqual(refused_ui.status_code, 401)
         self.assertEqual(refused_post.status_code, 401)
@@ -201,18 +167,10 @@ class WorkbenchServerTests(unittest.TestCase):
             return fake
 
         seams = server.ServerSeams(token=lambda: "test-token", request=cast(Any, request))
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler(seams))
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://127.0.0.1:{httpd.server_port}"
+        with self._serve(seams) as base:
             token = {"X-Workbench-Token": "test-token"}
             response = requests.get(base + "/gateway/sdcpp/v1/models?x=1", headers=token, timeout=2)
             missing = requests.get(base + "/gateway/nope/x", headers=token, timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.text, "alpha-beta")
         called_url = requests_made[0][1]
@@ -220,16 +178,8 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(missing.status_code, 404)
 
     def test_gateway_down_upstream_reports_the_service_not_running(self):
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler())
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://127.0.0.1:{httpd.server_port}"
+        with self._serve() as base:
             response = requests.get(base + "/gateway/practice/practice", timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(response.status_code, 502)
         self.assertIn("practice is not running", response.text)
         self.assertIn("Services tab", response.text)
@@ -244,11 +194,7 @@ class WorkbenchServerTests(unittest.TestCase):
             raise requests.ConnectionError("down")
 
         seams = server.ServerSeams(token=lambda: good, request=cast(Any, request))
-        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), _handler(seams))
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://{lan_ip}:{httpd.server_port}"
+        with self._serve(seams, lan_ip) as base:
             shell = requests.get(base + "/", timeout=2)
             asset = requests.get(base + "/app.js", timeout=2)
             cookie = {"Cookie": "wb_token=test-token"}
@@ -258,10 +204,6 @@ class WorkbenchServerTests(unittest.TestCase):
             login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
             cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
             gateway = requests.get(base + "/gateway/sdcpp/v1/models", headers=cookie, timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(shell.status_code, 401)
         self.assertNotIn("AI Workbench", shell.text)
         self.assertEqual(asset.status_code, 401)
@@ -299,11 +241,7 @@ class WorkbenchServerTests(unittest.TestCase):
             return fake
 
         seams = server.ServerSeams(token=lambda: "test-token", request=cast(Any, request))
-        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), _handler(seams))
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://{lan_ip}:{httpd.server_port}"
+        with self._serve(seams, lan_ip) as base:
             shell = requests.get(base + "/", timeout=2)
             page = requests.get(base + "/gateway/practice/practice", timeout=2)
             test_page = requests.get(base + "/gateway/practice/test/", timeout=2)
@@ -315,10 +253,6 @@ class WorkbenchServerTests(unittest.TestCase):
                 base + "/gateway/practice/v1/audio/speech", json={"model": practice_models.tts_spec()["id"]}, timeout=2
             )
             other_service = requests.get(base + "/gateway/sdcpp/v1/models", timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(shell.status_code, 401)
         self.assertNotIn("AI Workbench", shell.text)
         self.assertEqual(page.status_code, 502)
@@ -365,11 +299,7 @@ class WorkbenchServerTests(unittest.TestCase):
             practice_load_combination=cast(Any, load_combination),
             practice_default=cast(Any, default),
         )
-        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), _handler(seams))
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://{lan_ip}:{httpd.server_port}"
+        with self._serve(seams, lan_ip) as base:
             refused_models = requests.get(base + "/api/speech-models", timeout=2)
             refused_stage = requests.post(
                 base + "/api/speech-stage", json={"stage": "tts", "mode": "preload"}, timeout=2
@@ -408,10 +338,6 @@ class WorkbenchServerTests(unittest.TestCase):
             allowed_default = requests.post(
                 base + "/api/speech-default", json={}, headers={"Cookie": "wb_token=test-token"}, timeout=2
             )
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(refused_models.status_code, 401)
         self.assertEqual(refused_stage.status_code, 401)
         self.assertEqual(refused_combination.status_code, 401)
@@ -430,11 +356,7 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_loopback_gates_the_workbench_and_keeps_only_practice_public(self):
         good = "test-token"
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: good)))
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://127.0.0.1:{httpd.server_port}"
+        with self._serve(server.ServerSeams(token=lambda: good)) as base:
             refused = requests.get(base + "/api/status", timeout=2)
             refused_health = requests.get(base + "/api/health", timeout=2)
             allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": good}, timeout=2)
@@ -444,10 +366,6 @@ class WorkbenchServerTests(unittest.TestCase):
             login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
             cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
             after_clear = requests.get(base + "/api/health", timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(refused.status_code, 401)
         self.assertEqual(refused_health.status_code, 401)
         self.assertEqual(allowed.status_code, 200)
@@ -466,18 +384,10 @@ class WorkbenchServerTests(unittest.TestCase):
             return {"results": [{"id": "sdcpp"}]}
 
         seams = server.ServerSeams(token=lambda: "test-token", start_many=cast(Any, start_many))
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler(seams))
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
-        try:
-            base = f"http://127.0.0.1:{httpd.server_port}"
+        with self._serve(seams) as base:
             token = {"X-Workbench-Token": "test-token"}
             started = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, headers=token, timeout=2)
             bad = requests.post(base + "/api/start-many", json={"services": "sdcpp"}, headers=token, timeout=2)
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            thread.join(timeout=2)
         self.assertEqual(started.status_code, 200)
         self.assertEqual(calls, [["sdcpp"]])
         self.assertEqual(bad.status_code, 400)

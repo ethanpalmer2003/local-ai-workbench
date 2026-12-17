@@ -15,6 +15,7 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths
+from scripts.tests.shared.probe_fixtures import synthesize_chunks
 
 MODES = ("narration", "sentences", "whole")
 
@@ -50,16 +51,9 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
         for mode in MODES:
             memory.stage = f"breeze-{mode}"
             chunks = split_text(generated["text"], mode)
-            pcm = bytearray()
-            requests = []
-            underruns = 0
-            generation_start = time.perf_counter()
-            for index, chunk in enumerate(chunks):
-                measured = speech_request(chunk, timeout)
-                pcm.extend(measured.pop("pcm"))
-                underruns += simulated_underruns(measured["chunks"], 2.0)
-                requests.append({"index": index, "text": chunk, **measured})
-            mode_elapsed = time.perf_counter() - generation_start
+            pcm, requests, underruns, mode_elapsed = synthesize_chunks(
+                chunks, timeout=timeout, speech_request=speech_request, underruns_for=simulated_underruns
+            )
             audio_seconds = len(pcm) / 48000
             wav_path = paths.artifacts / f"{mode}.wav"
             with wave.open(str(wav_path), "wb") as wav:

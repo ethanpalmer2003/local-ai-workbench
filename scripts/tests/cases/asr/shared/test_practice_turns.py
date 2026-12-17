@@ -21,6 +21,24 @@ from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.tests.shared.model_free import fixture_processes
 
 
+def _combined_services(service: object):
+    launches: list[tuple[object, ...]] = []
+    processes: list[tuple[str, subprocess.Popen[Any]]] = []
+
+    def record_launch(*args: object, **_kwargs: object) -> None:
+        launches.append(args)
+
+    kobold._start_proxy_services(
+        processes,
+        "shared",
+        service=service,
+        audio_service=replace(speech_cfg.AUDIOCPP_SERVICE, enabled=False),
+        image_service=replace(base_cfg.SDCPP_SERVICE, enabled=False),
+        launch_module_fn=record_launch,
+    )
+    return processes, launches
+
+
 class _TurnsStub:
     def __init__(self, *, push_result: list[dict[str, object]] | None = None, push_error: Exception | None = None):
         self.push_result = push_result or [{"type": "speech_start"}]
@@ -165,21 +183,8 @@ class PracticeTurnTests(unittest.TestCase):
             self.assertEqual(len(sessions.closes), 1)
 
     def test_combined_server_skips_separate_kobold_tts(self):
-        launches: list[tuple[object, ...]] = []
         service = replace(speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=profile_cfg.AsrStartupEngine.AUDIOCPP)
-        processes: list[tuple[str, subprocess.Popen[Any]]] = []
-
-        def record_launch(*args: object, **_kwargs: object) -> None:
-            launches.append(args)
-
-        kobold._start_proxy_services(
-            processes,
-            "shared",
-            service=service,
-            audio_service=replace(speech_cfg.AUDIOCPP_SERVICE, enabled=False),
-            image_service=replace(base_cfg.SDCPP_SERVICE, enabled=False),
-            launch_module_fn=record_launch,
-        )
+        processes, launches = _combined_services(service)
         self.assertEqual(processes, [])
         self.assertEqual(launches, [])
         self.assertIs(selector.backend(profile_cfg.AsrStartupEngine.AUDIOCPP), asr)
@@ -194,27 +199,12 @@ class PracticeTurnTests(unittest.TestCase):
     def test_both_audiocpp_recognizers_share_the_server_that_speaks(self):
         for engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
             with self.subTest(engine=engine.value):
-                launches: list[tuple[object, ...]] = []
                 service = replace(
                     speech_cfg.KOBOLDCPP_SERVICE,
                     transcription_engine=engine,
                     speech_engine=profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP,
                 )
-                processes: list[tuple[str, subprocess.Popen[Any]]] = []
-
-                def record_launch(
-                    *args: object, target: list[tuple[object, ...]] = launches, **_kwargs: object
-                ) -> None:
-                    target.append(args)
-
-                kobold._start_proxy_services(
-                    processes,
-                    "shared",
-                    service=service,
-                    audio_service=replace(speech_cfg.AUDIOCPP_SERVICE, enabled=False),
-                    image_service=replace(base_cfg.SDCPP_SERVICE, enabled=False),
-                    launch_module_fn=record_launch,
-                )
+                processes, launches = _combined_services(service)
                 self.assertEqual(processes, [])
                 self.assertEqual(launches, [])
             self.assertEqual(

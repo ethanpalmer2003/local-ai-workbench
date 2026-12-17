@@ -51,6 +51,17 @@ class _Monitor:
 
 
 class BackendSessions(unittest.TestCase):
+    def _seams(self, *, starter=None, kill=None, free=None, is_listening=None, probing=None):
+        return backends.SessionSeams(
+            native_context=lambda _label: {},
+            vram=lambda _run, _context: _Monitor(None, None),
+            probing=probing or (lambda *_args, **_kwargs: False),
+            is_listening=is_listening,
+            starter=starter,
+            kill=kill,
+            free=free,
+        )
+
     def test_live_workflow_refuses_existing_listener_before_spawning(self):
         launches: list[tuple[object, ...]] = []
         kills: list[int] = []
@@ -155,13 +166,7 @@ class BackendSessions(unittest.TestCase):
 
     def test_occupied_unhealthy_service_is_never_replaced(self):
         starts: list[tuple[object, ...]] = []
-        seams = backends.SessionSeams(
-            native_context=lambda _label: {},
-            vram=lambda _run, _context: _Monitor(None, None),
-            probing=lambda *_args, **_kwargs: False,
-            is_listening=lambda _port: True,
-            starter=lambda *args: starts.append(args),
-        )
+        seams = self._seams(is_listening=lambda _port: True, starter=lambda *args: starts.append(args))
         with (
             self.assertRaisesRegex(RuntimeError, "existing services will not be replaced"),
             backends._backend_sessions(RunPaths(Path("run")), ("audio",), seams=seams),
@@ -177,14 +182,7 @@ class BackendSessions(unittest.TestCase):
             owned.append(process)
             raise RuntimeError("startup failed")
 
-        seams = backends.SessionSeams(
-            native_context=lambda _label: {},
-            vram=lambda _run, _context: _Monitor(None, None),
-            probing=lambda *_args, **_kwargs: False,
-            starter=starter,
-            kill=lambda pid: kills.append(pid),
-            free=lambda _backend: None,
-        )
+        seams = self._seams(starter=starter, kill=lambda pid: kills.append(pid), free=lambda _backend: None)
         with (
             self.assertRaisesRegex(RuntimeError, "startup failed"),
             backends._backend_sessions(RunPaths(Path("run")), ("audio",), seams=seams),
@@ -194,12 +192,7 @@ class BackendSessions(unittest.TestCase):
 
     def test_auto_start_can_be_disabled(self):
         starts: list[tuple[object, ...]] = []
-        seams = backends.SessionSeams(
-            native_context=lambda _label: {},
-            vram=lambda _run, _context: _Monitor(None, None),
-            probing=lambda *_args, **_kwargs: False,
-            starter=lambda *args: starts.append(args),
-        )
+        seams = self._seams(starter=lambda *args: starts.append(args))
         with (
             self.assertRaisesRegex(RuntimeError, "automatic startup is disabled"),
             backends._backend_sessions(RunPaths(Path("run")), ("audio",), start_missing=False, seams=seams),

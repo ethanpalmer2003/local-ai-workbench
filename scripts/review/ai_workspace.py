@@ -105,6 +105,10 @@ def specific_regressions_main() -> int:
     return _load("scripts.review.audit.specific_regressions").main([])
 
 
+def test_duplicates_main() -> int:
+    return _load("scripts.review.audit.duplicate_tests").main([])
+
+
 def uncited_numbers_main() -> int:
     return _load("scripts.review.audit.uncited_numbers").main()
 

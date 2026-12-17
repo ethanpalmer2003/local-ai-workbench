@@ -102,6 +102,17 @@ def _bundle(
     return code, output, out
 
 
+def _ast_record(source: str) -> dict[str, Any]:
+    with CasePaths(__file__).temporary_directory() as folder:
+        root = Path(folder)
+        workspace, validation, out = _setup(root, {"scripts/module.py": source})
+        _summary(validation)
+        assert _run(workspace, out, validation)[0] == 0
+        record = json.loads((out / "ast_map.json").read_text())["files"][0]
+    assert isinstance(record, dict)
+    return record
+
+
 class HandlerTests(unittest.TestCase):
     def test_a_handler_that_does_nothing_is_silent(self):
         cases = (
@@ -141,12 +152,7 @@ class HandlerTests(unittest.TestCase):
             "    with contextlib.suppress(Exception):\n"
             "        open('y')\n"
         )
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            workspace, validation, out = _setup(root, {"scripts/module.py": source})
-            _summary(validation)
-            self.assertEqual(_run(workspace, out, validation)[0], 0)
-            record = json.loads((out / "ast_map.json").read_text())["files"][0]
+        record = _ast_record(source)
         self.assertEqual(record["silent_excepts"], [7, 9])
         self.assertEqual(record["broad_excepts"], [9])
 
@@ -160,12 +166,7 @@ class HandlerTests(unittest.TestCase):
             "    with contextlib.suppress():\n"
             "        pass\n"
         )
-        with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            workspace, validation, out = _setup(root, {"scripts/module.py": source})
-            _summary(validation)
-            self.assertEqual(_run(workspace, out, validation)[0], 0)
-            record = json.loads((out / "ast_map.json").read_text())["files"][0]
+        record = _ast_record(source)
         self.assertEqual(record["silent_excepts"], [4])
         self.assertEqual(record["broad_excepts"], [])
 
@@ -478,33 +479,31 @@ class BundleTests(unittest.TestCase):
 
 
 class RetentionTests(unittest.TestCase):
+    def _retention_run(self, root: Path, names: tuple[str, ...]) -> tuple[int, str, list[Path]]:
+        workspace, validation, _ = _setup(root)
+        _summary(validation)
+        bundles = root / "bundles"
+        for name in names:
+            (bundles / name).mkdir(parents=True)
+        moved: list[Path] = []
+        code, output = _run(
+            workspace,
+            bundles / str(len(names) + 1),
+            validation,
+            trash=lambda paths, stamp, dry_run: moved.extend(paths),
+        )
+        return code, output, moved
+
     def test_a_new_bundle_moves_every_bundle_but_the_newest_two_to_trash(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            workspace, validation, _ = _setup(root)
-            _summary(validation)
-            bundles = root / "bundles"
-            for name in ("1", "2", "3"):
-                (bundles / name).mkdir(parents=True)
-            moved: list[Path] = []
-            code, output = _run(
-                workspace, bundles / "4", validation, trash=lambda paths, stamp, dry_run: moved.extend(paths)
-            )
+            code, output, moved = self._retention_run(Path(folder), ("1", "2", "3"))
         self.assertEqual(code, 0)
         self.assertEqual([item.name for item in moved], ["2", "1"])
         self.assertIn("[PRUNE] superseded bundle moved to trash: 2", output)
 
     def test_a_folder_with_two_bundles_moves_nothing(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            root = Path(folder)
-            workspace, validation, _ = _setup(root)
-            _summary(validation)
-            bundles = root / "bundles"
-            (bundles / "1").mkdir(parents=True)
-            moved: list[Path] = []
-            code, _ = _run(
-                workspace, bundles / "2", validation, trash=lambda paths, stamp, dry_run: moved.extend(paths)
-            )
+            code, _output, moved = self._retention_run(Path(folder), ("1",))
         self.assertEqual(code, 0)
         self.assertEqual(moved, [])
 

@@ -23,6 +23,42 @@ def _digraph(edges: dict[str, tuple[str, ...]]) -> networkx.DiGraph[str]:
     return graph
 
 
+def _touched_with_sections(gate, changed, *, pushing: bool = False):
+    printed = StringIO()
+    captured: list[list[object]] = []
+    seams = gate.GateSeams(
+        run_and_report=lambda sections, _summary: captured.append(sections) or {},
+        write_timings=lambda: Path("log"),
+        report_sections=lambda _printed: 0,
+    )
+    with contextlib.redirect_stdout(printed):
+        gate._touched_gate([], changed, pushing=pushing, seams=seams)
+    return printed.getvalue(), captured
+
+
+def _report_with_times(gate, rows, printed=None):
+    saved = list(gate.TIMES)
+    gate.TIMES[:] = rows
+    try:
+        with redirect_stdout(StringIO()) as output:
+            status = gate.report_sections(printed)
+    finally:
+        gate.TIMES[:] = saved
+    return status, output.getvalue()
+
+
+def _entry_recorders():
+    reuse_calls = []
+    touched_calls = []
+    full_calls = []
+
+    def full(*args: object, **kwargs: object) -> int:
+        full_calls.append((args, kwargs))
+        return 0
+
+    return reuse_calls, touched_calls, full_calls, full
+
+
 class GateScopeTests(unittest.TestCase):
     def test_a_batch_rename_needs_only_the_tree_wide_sections(self):
         """a personal name may ride in any file type, so the privacy scan never narrows to Python."""
@@ -48,7 +84,18 @@ class GateScopeTests(unittest.TestCase):
 
         sections = touched_sections(["scripts/tools/example.py"])
         self.assertTrue(
-            {"layout", "docs", "lint", "types", "dead code", "general specific", "test coupling"} <= sections
+            {
+                "layout",
+                "docs",
+                "lint",
+                "types",
+                "dead code",
+                "general specific",
+                "specific regressions",
+                "test coupling",
+                "test duplicates",
+            }
+            <= sections
         )
         self.assertNotIn("spelling", sections)
 
@@ -89,28 +136,13 @@ class GateScopeTests(unittest.TestCase):
     def test_a_commit_defers_the_slow_sections_and_says_so(self):
         from scripts.review import __main__ as gate
 
-        printed = StringIO()
-        seams = gate.GateSeams(
-            run_and_report=lambda _sections, _summary: {},
-            write_timings=lambda: Path("log"),
-            report_sections=lambda _printed: 0,
-        )
-        with contextlib.redirect_stdout(printed):
-            gate._touched_gate([], ["scripts/a.py"], seams=seams)
-        self.assertIn("[DEFER] to push: dead code, types", printed.getvalue())
+        output, _captured = _touched_with_sections(gate, ["scripts/a.py"])
+        self.assertIn("[DEFER] to push: dead code, types", output)
 
     def test_a_dependency_change_keeps_the_environment_sections_for_push(self):
         from scripts.review import __main__ as gate
 
-        printed = StringIO()
-        captured: list[list[gate.Section]] = []
-        seams = gate.GateSeams(
-            run_and_report=lambda sections, _summary: captured.append(sections) or {},
-            write_timings=lambda: Path("log"),
-            report_sections=lambda _printed: 0,
-        )
-        with contextlib.redirect_stdout(printed):
-            gate._touched_gate([], ["uv.lock"], pushing=True, seams=seams)
+        _output, captured = _touched_with_sections(gate, ["uv.lock"], pushing=True)
         names = {section.name for section in captured[0]}
         self.assertTrue(names >= gate.ENV_SECTIONS)
 
@@ -118,16 +150,8 @@ class GateScopeTests(unittest.TestCase):
         """both push-only sections are here, and so is the environment."""
         from scripts.review import __main__ as gate
 
-        printed = StringIO()
-        captured: list[list[gate.Section]] = []
-        seams = gate.GateSeams(
-            run_and_report=lambda sections, _summary: captured.append(sections) or {},
-            write_timings=lambda: Path("log"),
-            report_sections=lambda _printed: 0,
-        )
-        with contextlib.redirect_stdout(printed):
-            gate._touched_gate([], ["scripts/a.py"], pushing=True, seams=seams)
-        self.assertNotIn("[DEFER]", printed.getvalue())
+        output, captured = _touched_with_sections(gate, ["scripts/a.py"], pushing=True)
+        self.assertNotIn("[DEFER]", output)
         names = {section.name for section in captured[0]}
         self.assertEqual(names & gate.PUSH_ONLY_SECTIONS, {"dead code", "types"})
         self.assertTrue(names >= gate.ENV_SECTIONS)
@@ -306,78 +330,58 @@ class GateScopeTests(unittest.TestCase):
     def test_a_failing_run_names_the_sections_that_failed(self):
         from scripts.review import __main__ as gate
 
-        saved = list(gate.TIMES)
-        gate.TIMES[:] = [
-            {"section": "types", "seconds": 11.0, "status": 1},
-            {"section": "formatting", "seconds": 0.4, "status": 2},
-            {"section": "lint", "seconds": 0.3, "status": 0},
-        ]
-        try:
-            with redirect_stdout(StringIO()) as output:
-                self.assertEqual(gate.report_sections(), 1)
-        finally:
-            gate.TIMES[:] = saved
-        self.assertIn("[FAIL] 2 section(s) failed: types, formatting", output.getvalue())
+        status, text = _report_with_times(
+            gate,
+            [
+                {"section": "types", "seconds": 11.0, "status": 1},
+                {"section": "formatting", "seconds": 0.4, "status": 2},
+                {"section": "lint", "seconds": 0.3, "status": 0},
+            ],
+        )
+        self.assertEqual(status, 1)
+        self.assertIn("[FAIL] 2 section(s) failed: types, formatting", text)
 
     def test_a_passing_run_says_so(self):
         from scripts.review import __main__ as gate
 
-        saved = list(gate.TIMES)
-        gate.TIMES[:] = [{"section": "lint", "seconds": 0.3, "status": 0}]
-        try:
-            with redirect_stdout(StringIO()) as output:
-                self.assertEqual(gate.report_sections(), 0)
-        finally:
-            gate.TIMES[:] = saved
-        self.assertIn("[OK] every section passed", output.getvalue())
+        status, text = _report_with_times(gate, [{"section": "lint", "seconds": 0.3, "status": 0}])
+        self.assertEqual(status, 0)
+        self.assertIn("[OK] every section passed", text)
 
     def test_sections_over_the_slow_floor_are_named_slowest_first(self):
         from scripts.review import __main__ as gate
 
-        saved = list(gate.TIMES)
-        gate.TIMES[:] = [
-            {"section": "layout", "seconds": 2.6, "status": 0},
-            {"section": "docs", "seconds": 1.2, "status": 0},
-            {"section": "types", "seconds": 4.1, "status": 0},
-        ]
-        try:
-            with redirect_stdout(StringIO()) as output:
-                self.assertEqual(gate.report_sections(), 0)
-        finally:
-            gate.TIMES[:] = saved
-        text = output.getvalue()
+        status, text = _report_with_times(
+            gate,
+            [
+                {"section": "layout", "seconds": 2.6, "status": 0},
+                {"section": "docs", "seconds": 1.2, "status": 0},
+                {"section": "types", "seconds": 4.1, "status": 0},
+            ],
+        )
+        self.assertEqual(status, 0)
         self.assertIn("slow: types 4.1s, layout 2.6s", text)
         self.assertNotIn("docs 1.2s", text)
 
     def test_a_run_under_the_slow_floor_prints_no_slow_line(self):
         from scripts.review import __main__ as gate
 
-        saved = list(gate.TIMES)
-        gate.TIMES[:] = [{"section": "lint", "seconds": 0.3, "status": 0}]
-        try:
-            with redirect_stdout(StringIO()) as output:
-                self.assertEqual(gate.report_sections(), 0)
-        finally:
-            gate.TIMES[:] = saved
-        self.assertNotIn("slow:", output.getvalue())
+        status, text = _report_with_times(gate, [{"section": "lint", "seconds": 0.3, "status": 0}])
+        self.assertEqual(status, 0)
+        self.assertNotIn("slow:", text)
 
     def test_a_skipped_section_is_passing_but_not_named_clean(self):
         from scripts.review import __main__ as gate
 
-        saved = list(gate.TIMES)
-        gate.TIMES[:] = [
-            {"section": "lint", "seconds": 0.3, "status": 0},
-            {"section": "private data", "seconds": 0.1, "status": 0},
-        ]
-        try:
-            with redirect_stdout(StringIO()) as output:
-                result = gate.report_sections(
-                    {"lint": "", "private data": "[SKIP] no local overlay on this machine, so nothing was screened\n"}
-                )
-        finally:
-            gate.TIMES[:] = saved
-        text = output.getvalue()
-        self.assertEqual(result, 0)
+        status, text = _report_with_times(
+            gate,
+            [
+                {"section": "lint", "seconds": 0.3, "status": 0},
+                {"section": "private data", "seconds": 0.1, "status": 0},
+            ],
+            {"lint": "", "private data": "[SKIP] no local overlay on this machine, so nothing was screened\n"},
+        )
+        self.assertEqual(status, 0)
         self.assertIn("clean: lint", text)
         self.assertNotIn("private data", text)
 
@@ -529,14 +533,7 @@ class GateScopeTests(unittest.TestCase):
         from scripts.review import __main__ as gate
 
         changed_calls: list[bool] = []
-        reuse_calls: list[object] = []
-        touched_calls: list[object] = []
-        full_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
-
-        def full(*args: object, **kwargs: object) -> int:
-            full_calls.append((args, kwargs))
-            return 0
-
+        reuse_calls, touched_calls, full_calls, full = _entry_recorders()
         seams = gate.EntrySeams(
             hook_due=lambda _label: True,
             changed=lambda: changed_calls.append(True) or [],
@@ -553,13 +550,7 @@ class GateScopeTests(unittest.TestCase):
     def test_a_full_push_keeps_the_composed_reuse_when_explicitly_asked(self):
         from scripts.review import __main__ as gate
 
-        reuse_calls: list[list[str]] = []
-        touched_calls: list[object] = []
-        full_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
-
-        def full(*args: object, **kwargs: object) -> int:
-            full_calls.append((args, kwargs))
-            return 0
+        reuse_calls, touched_calls, full_calls, full = _entry_recorders()
 
         def committed(changed: list[str]) -> set[str]:
             reuse_calls.append(changed)

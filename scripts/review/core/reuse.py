@@ -43,6 +43,7 @@ PYTHON_SECTIONS = frozenset(
         "general specific",
         "specific regressions",
         "test coupling",
+        "test duplicates",
     }
 )
 MARKDOWN_SECTIONS = frozenset(

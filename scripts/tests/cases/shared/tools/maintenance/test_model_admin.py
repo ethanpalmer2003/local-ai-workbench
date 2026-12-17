@@ -307,22 +307,28 @@ class DigestRecordingTests(unittest.TestCase):
             self.assertEqual(written, [True])
             self.assertEqual(backups, [catalog_file])
 
+    def _digest_seams(self, root: Path, model: ModelDownload, digest: str, *, write: bool = False):
+        saved: list[list[dict[str, Any]]] = []
+        written: list[bool] = []
+
+        def save(entries: list[dict[str, Any]], _path: Path | None) -> None:
+            saved.append(entries)
+
+        seams = model_admin.AdminSeams(
+            models=(model,),
+            data_dir=root,
+            hub_factory=_offline_hub,
+            hub_digest=lambda _model, _api: digest,
+            save_catalog=save,
+            write_ids=(lambda: written.append(True)) if write else None,
+        )
+        return seams, saved, written
+
     def test_a_file_that_does_not_match_is_reported_and_not_recorded(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             model = self._model(root, "a/drifted", b"other")
-            saved: list[list[dict[str, Any]]] = []
-
-            def save(entries: list[dict[str, Any]], _path: Path | None) -> None:
-                saved.append(entries)
-
-            seams = model_admin.AdminSeams(
-                models=(model,),
-                data_dir=root,
-                hub_factory=_offline_hub,
-                hub_digest=lambda _model, _api: "0" * 64,
-                save_catalog=save,
-            )
+            seams, saved, _written = self._digest_seams(root, model, "0" * 64)
             with contextlib.redirect_stdout(output := io.StringIO()):
                 self.assertEqual(model_admin._command_digests(apply=True, seams=seams), 1)
         self.assertEqual(saved, [])
@@ -333,20 +339,7 @@ class DigestRecordingTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             model = self._model(root, "a/good", b"weights")
-            saved: list[list[dict[str, Any]]] = []
-            written: list[bool] = []
-
-            def save(entries: list[dict[str, Any]], _path: Path | None) -> None:
-                saved.append(entries)
-
-            seams = model_admin.AdminSeams(
-                models=(model,),
-                data_dir=root,
-                hub_factory=_offline_hub,
-                hub_digest=lambda _model, _api: digest,
-                save_catalog=save,
-                write_ids=lambda: written.append(True),
-            )
+            seams, saved, written = self._digest_seams(root, model, digest, write=True)
             with contextlib.redirect_stdout(output := io.StringIO()):
                 self.assertEqual(model_admin._command_digests(apply=False, seams=seams), 0)
             self.assertEqual(saved, [])

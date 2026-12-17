@@ -25,6 +25,9 @@ Extend these helpers before adding another copy. Production helpers belong in
 - `workbook_fixtures.py`: in-memory worksheets and a loading recorder for transcript
   imports, including failure during iteration and close tracking without openpyxl.
 - `paths.py`: use `CasePaths.temporary_directory()` for owned test workspaces.
+- `git_fixtures.py`: fake git text answers for commit-stamp and gate-reuse tests.
+- `framework_update_fixtures.py`: fake process results and JSON responses shared by updater suites.
+- `probe_fixtures.py`: shared live-probe chunk synthesis and resource report writers.
 
 Fixture behavior is covered by `test_regression_fixtures.py`. Shared startup
 contracts and fixture checks are registered in the default model-free suite.

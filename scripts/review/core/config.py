@@ -43,6 +43,7 @@ AI_SECTIONS = frozenset(
         "general specific",
         "specific regressions",
         "test coupling",
+        "test duplicates",
         "uncited numbers",
     }
 )

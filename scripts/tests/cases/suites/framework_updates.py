@@ -12,35 +12,8 @@ from scripts.download.frameworks.asr import whispercpp
 from scripts.download.frameworks.llamacpp import updates as llamacpp_updates
 from scripts.download.frameworks.shared import other_updates
 from scripts.shared.timing import timed
+from scripts.tests.shared.framework_update_fixtures import FakeJson, FakeResult, FakeRun
 from scripts.tests.shared.paths import CasePaths
-
-
-class FakeResult:
-    def __init__(self, stdout: str = "", returncode: int = 0, stderr: str = ""):
-        self.args: list[str] = []
-        self.stdout = stdout
-        self.stderr = stderr
-        self.returncode = returncode
-
-
-class FakeRun:
-    def __init__(self, results):
-        self.results = list(results) if isinstance(results, list) else [results]
-        self.calls: list[tuple[list[str], dict[str, object]]] = []
-
-    def __call__(self, command, **kwargs):
-        self.calls.append((command, kwargs))
-        return self.results.pop(0) if self.results else FakeResult()
-
-
-class FakeJson:
-    def __init__(self, payload):
-        self.payload = payload
-        self.calls: list[object] = []
-
-    def __call__(self, url, *args, **kwargs):
-        self.calls.append(url)
-        return self.payload
 
 
 class FakeHttpResponse:
@@ -239,6 +212,17 @@ class FrameworkUpdates(unittest.TestCase):
     def _comfyui_tool(self):
         return next(tool for tool in cfg.TOOLS if tool.name == "comfyui/rocm")
 
+    def _run_comfyui_update(self, results, sha: str = "remote"):
+        tool = self._comfyui_tool()
+        run = FakeRun(results)
+        hooks = updater.UpdateHooks(run=run, get_json=FakeJson({"sha": sha}))
+        with CasePaths(__file__).temporary_directory() as folder:
+            summary = updater.UpdateSummary()
+            updater_exe = Path(folder) / tool.exe
+            updater_exe.write_text("@echo off\n")
+            other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
+        return tool, run, summary
+
     def test_comfyui_commit_match_skips_the_external_updater(self):
         """one call: the commit comparison. The updater never runs when the commits match."""
         tool = self._comfyui_tool()
@@ -252,28 +236,14 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertEqual(len(run.calls), 1)
 
     def test_comfyui_newer_commit_runs_the_external_updater_and_records_success(self):
-        tool = self._comfyui_tool()
-        run = FakeRun([FakeResult(stdout="local\n"), FakeResult(returncode=0)])
-        hooks = updater.UpdateHooks(run=run, get_json=FakeJson({"sha": "remote"}))
-        with CasePaths(__file__).temporary_directory() as folder:
-            summary = updater.UpdateSummary()
-            updater_exe = Path(folder) / tool.exe
-            updater_exe.write_text("@echo off\n")
-            other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
+        tool, run, summary = self._run_comfyui_update([FakeResult(stdout="local\n"), FakeResult(returncode=0)])
         self.assertEqual(len(run.calls), 2)
         self.assertTrue(summary.current[0].startswith(tool.name))
         self.assertEqual(summary.failures, [])
 
     def test_a_failed_external_updater_is_a_failure_not_an_available_update(self):
         """a fetch that dies mid-transfer must not read as a finished update."""
-        tool = self._comfyui_tool()
-        run = FakeRun([FakeResult(stdout="local\n"), FakeResult(returncode=1)])
-        hooks = updater.UpdateHooks(run=run, get_json=FakeJson({"sha": "remote"}))
-        with CasePaths(__file__).temporary_directory() as folder:
-            summary = updater.UpdateSummary()
-            updater_exe = Path(folder) / tool.exe
-            updater_exe.write_text("@echo off\n")
-            other_updates.process_bat(tool, Path(folder), updater_exe, False, summary, hooks=hooks)
+        tool, _run, summary = self._run_comfyui_update([FakeResult(stdout="local\n"), FakeResult(returncode=1)])
         self.assertTrue(summary.failures[0].startswith(tool.name))
         self.assertIn("exit", summary.failures[0])
         self.assertEqual(summary.available, [])

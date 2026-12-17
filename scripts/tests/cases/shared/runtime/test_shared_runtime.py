@@ -97,6 +97,19 @@ class OwnedLaunchTests(unittest.TestCase):
         self.assertEqual(self._launch(False), [])
 
 
+def _posix_ops(getpgid: int):
+    from scripts.shared.platform.linux import processes as linux_processes
+
+    group_kills: list[tuple[int, int]] = []
+    pid_kills: list[tuple[int, int]] = []
+    ops = linux_processes.PosixOps(
+        getpgid=lambda _pid: getpgid,
+        killpg=lambda pid, sig: group_kills.append((pid, sig)),
+        kill=lambda pid, sig: pid_kills.append((pid, sig)),
+    )
+    return ops, group_kills, pid_kills
+
+
 class PosixProcessTests(unittest.TestCase):
     """Linux process-group and launch-option branches tested through the target package."""
 
@@ -104,13 +117,7 @@ class PosixProcessTests(unittest.TestCase):
         from scripts.shared.platform.linux import processes as linux_processes
 
         sigkill = getattr(signal, "SIGKILL", 9)
-        group_kills: list[tuple[int, int]] = []
-        pid_kills: list[tuple[int, int]] = []
-        ops = linux_processes.PosixOps(
-            getpgid=lambda _pid: 4242,
-            killpg=lambda pid, sig: group_kills.append((pid, sig)),
-            kill=lambda pid, sig: pid_kills.append((pid, sig)),
-        )
+        ops, group_kills, pid_kills = _posix_ops(4242)
         linux_processes.kill_process_tree(4242, {4300}, lambda: None, lambda _: False, ops=ops)
         self.assertEqual(group_kills, [(4242, sigkill)])
         self.assertEqual(pid_kills, [])
@@ -119,13 +126,7 @@ class PosixProcessTests(unittest.TestCase):
         from scripts.shared.platform.linux import processes as linux_processes
 
         sigkill = getattr(signal, "SIGKILL", 9)
-        group_kills: list[tuple[int, int]] = []
-        pid_kills: list[tuple[int, int]] = []
-        ops = linux_processes.PosixOps(
-            getpgid=lambda _pid: 1,
-            killpg=lambda pid, sig: group_kills.append((pid, sig)),
-            kill=lambda pid, sig: pid_kills.append((pid, sig)),
-        )
+        ops, group_kills, pid_kills = _posix_ops(1)
         linux_processes.kill_process_tree(4242, {4300, 4301}, lambda: None, lambda _: False, ops=ops)
         self.assertEqual(group_kills, [])
         self.assertEqual(pid_kills, [(4301, sigkill), (4300, sigkill), (4242, sigkill)])

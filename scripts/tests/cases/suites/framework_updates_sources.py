@@ -20,38 +20,11 @@ from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks.llamacpp import rdna_release
 from scripts.download.frameworks.loom import updates as loom_updates
 from scripts.download.frameworks.shared import other_updates
+from scripts.tests.shared.framework_update_fixtures import FakeJson, FakeResult, FakeRun
 from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
 
 SELF_UPDATING_ROOTS = frozenset({"Strata", "coding_agents"})
-
-
-class FakeResult:
-    def __init__(self, stdout: Any = "", returncode: int = 0, stderr: Any = ""):
-        self.args: list[str] = []
-        self.stdout = stdout
-        self.stderr = stderr
-        self.returncode = returncode
-
-
-class FakeRun:
-    def __init__(self, results):
-        self.results = list(results) if isinstance(results, list) else [results]
-        self.calls: list[tuple[list[str], dict[str, object]]] = []
-
-    def __call__(self, command, **kwargs):
-        self.calls.append((command, kwargs))
-        return self.results.pop(0) if self.results else FakeResult()
-
-
-class FakeJson:
-    def __init__(self, payload):
-        self.payload = payload
-        self.calls: list[object] = []
-
-    def __call__(self, url, *args, **kwargs):
-        self.calls.append(url)
-        return self.payload
 
 
 class FakeTextResponse:
@@ -705,6 +678,15 @@ class FrameworkUpdateSources(unittest.TestCase):
             self.assertEqual(command[-1], "some-package@1.0.0")
             self.assertIn("Falling back to npm", output.getvalue())
 
+    def _update_runtime(self, folder: str, process) -> entry.UpdateRuntime:
+        return entry.UpdateRuntime(
+            process_tool=process,
+            toolchain_check=lambda: [],
+            toolchain_apply=lambda _rows: False,
+            cache_dir=Path(folder),
+            logs_dir=Path(folder),
+        )
+
     def test_main_check_only_does_not_install(self):
         calls: list[tuple[str, bool]] = []
 
@@ -712,16 +694,8 @@ class FrameworkUpdateSources(unittest.TestCase):
             calls.append((tool.name, check_only))
             return True
 
-        with CasePaths(__file__).temporary_directory() as folder:
-            runtime = entry.UpdateRuntime(
-                process_tool=process,
-                toolchain_check=lambda: [],
-                toolchain_apply=lambda _rows: False,
-                cache_dir=Path(folder),
-                logs_dir=Path(folder),
-            )
-            with contextlib.redirect_stdout(io.StringIO()):
-                entry.main(["--check-only", "--skip-comfyui"], runtime=runtime)
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            entry.main(["--check-only", "--skip-comfyui"], runtime=self._update_runtime(folder, process))
         self.assertEqual(len(calls), sum(tool.in_use for tool in cfg.TOOLS) - 1)
         self.assertTrue(all(check_only for _name, check_only in calls))
 
@@ -733,16 +707,8 @@ class FrameworkUpdateSources(unittest.TestCase):
             calls.append(tool.name)
             return len(calls) != 1
 
-        with CasePaths(__file__).temporary_directory() as folder:
-            runtime = entry.UpdateRuntime(
-                process_tool=process,
-                toolchain_check=lambda: [],
-                toolchain_apply=lambda _rows: False,
-                cache_dir=Path(folder),
-                logs_dir=Path(folder),
-            )
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(entry.main(["--check-only"], runtime=runtime), 1)
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(entry.main(["--check-only"], runtime=self._update_runtime(folder, process)), 1)
         self.assertEqual(len(calls), total)
 
     def test_binary_update_preserves_old_installation_in_trash(self):

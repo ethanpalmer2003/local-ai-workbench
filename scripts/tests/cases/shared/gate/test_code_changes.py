@@ -44,16 +44,19 @@ class CodeChangeStageTests(unittest.TestCase):
                 ["scripts/removed.py"],
             )
 
+    def _no_upstream_sources(self, folder: str):
+        root = self._tree(folder, "VALUE = 1\n")
+        calls: list[tuple[list[str], Path | None]] = []
+
+        def upstream(paths: list[str], path_root: Path | None) -> dict[str, str]:
+            calls.append((paths, path_root))
+            return {}
+
+        return root, TextSources(upstream=upstream), calls
+
     def test_a_document_or_batch_only_set_judges_nothing_and_reads_no_upstream_copy(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            root = self._tree(folder, "VALUE = 1\n")
-            calls: list[tuple[list[str], Path | None]] = []
-
-            def upstream(paths: list[str], path_root: Path | None) -> dict[str, str]:
-                calls.append((paths, path_root))
-                return {}
-
-            sources = TextSources(upstream=upstream)
+            root, sources, calls = self._no_upstream_sources(folder)
             self.assertEqual(
                 code_changes._paths_with_code_changes(["notes/TODO.md", "bat/checks/a.bat"], root, sources=sources), []
             )
@@ -61,14 +64,7 @@ class CodeChangeStageTests(unittest.TestCase):
 
     def test_a_document_or_a_batch_file_does_not_count_for_the_push(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            root = self._tree(folder, "VALUE = 1\n")
-            calls: list[tuple[list[str], Path | None]] = []
-
-            def upstream(paths: list[str], path_root: Path | None) -> dict[str, str]:
-                calls.append((paths, path_root))
-                return {}
-
-            sources = TextSources(upstream=upstream)
+            root, sources, calls = self._no_upstream_sources(folder)
             self.assertFalse(
                 code_changes._python_code_changed(["notes/TODO.md", "bat/checks/a.bat"], root, sources=sources)
             )

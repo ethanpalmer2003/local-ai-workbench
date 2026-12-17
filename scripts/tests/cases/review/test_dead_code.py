@@ -16,6 +16,19 @@ def helper() -> int:
 """
 
 
+def _run_main(paths: list[str]) -> tuple[int, list[list[str]]]:
+    done = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+    commands: list[list[str]] = []
+
+    def executor(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        return done
+
+    with contextlib.redirect_stdout(io.StringIO()):
+        status = dead_code.main(paths, executor=executor)
+    return status, commands
+
+
 class FindingTests(unittest.TestCase):
     def test_an_unused_function_is_a_finding(self):
         line = "scripts/tools/cleanup.py:249: unused function '_report' (60% confidence)"
@@ -62,33 +75,33 @@ class VerdictTests(unittest.TestCase):
     def test_an_empty_change_set_never_skips_the_scan(self):
         self.assertFalse(dead_code._verdict_cannot_change([]))
 
+    def _source_root(self, folder: str) -> Path:
+        root = Path(folder)
+        (root / "scripts").mkdir()
+        (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
+        return root
+
     def test_a_deleted_module_never_skips_the_scan(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertFalse(dead_code._verdict_cannot_change(["scripts/gone.py"], Path(folder)))
 
     def test_the_same_names_as_upstream_skip_the_scan(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / "scripts").mkdir()
-            (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
+            root = self._source_root(folder)
             self.assertTrue(
                 dead_code._verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: SOURCE)
             )
 
     def test_a_name_that_disappeared_runs_the_scan(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / "scripts").mkdir()
-            (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
+            root = self._source_root(folder)
             self.assertFalse(
                 dead_code._verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: "")
             )
 
     def test_a_new_file_runs_the_scan_because_upstream_has_no_copy(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / "scripts").mkdir()
-            (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
+            root = self._source_root(folder)
             self.assertFalse(
                 dead_code._verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: None)
             )
@@ -97,30 +110,16 @@ class VerdictTests(unittest.TestCase):
 class ChunkTests(unittest.TestCase):
     def test_the_scan_chunks_below_the_windows_command_line_limit(self):
         paths = [f"scripts/chunked/module{index}.py" for index in range(201)]
-        done = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
-        commands: list[list[str]] = []
-
-        def executor(command: list[str], **_kwargs: object):
-            commands.append(command)
-            return done
-
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(dead_code.main(paths, executor=executor), 0)
+        status, commands = _run_main(paths)
+        self.assertEqual(status, 0)
         self.assertEqual(len(commands), 2)
         self.assertEqual(len(commands[0]), 205)
 
 
 class DefaultScanTests(unittest.TestCase):
     def test_the_whole_tree_scan_is_one_directory_argument(self):
-        done = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
-        commands: list[list[str]] = []
-
-        def executor(command: list[str], **_kwargs: object):
-            commands.append(command)
-            return done
-
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(dead_code.main([], executor=executor), 0)
+        status, commands = _run_main([])
+        self.assertEqual(status, 0)
         self.assertEqual(len(commands), 1)
         self.assertEqual(commands[0][3], str(dead_code.project_cfg.SCRIPTS_DIR))
 

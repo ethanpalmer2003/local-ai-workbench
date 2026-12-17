@@ -28,6 +28,27 @@ from scripts.tests.shared.paths import CasePaths
 from scripts.tests.shared.process_fixtures import exited_process, running_process
 
 
+class _ProxyRecorders:
+    def __init__(self) -> None:
+        self.prepared: list[tuple[int, str]] = []
+        self.backends: list[dict[str, object]] = []
+        self.preloads: list[str] = []
+        self.proxies: list[tuple[tuple[object, ...], dict[str, object]]] = []
+
+    def prepare(self, port: int, title: str) -> None:
+        self.prepared.append((port, title))
+
+    def launch_backend(self, **kwargs: object) -> object:
+        self.backends.append(kwargs)
+        return SimpleNamespace(pid=123)
+
+    def preload(self, on_success: object = None) -> None:
+        self.preloads.append("called")
+
+    def run_proxy(self, *args: object, **kwargs: object) -> None:
+        self.proxies.append((args, kwargs))
+
+
 class LaunchCommands(unittest.TestCase):
     def test_llama_warmup_after_readiness(self):
         conf = llamacpp.LlamaConfig()
@@ -142,71 +163,42 @@ class LaunchCommands(unittest.TestCase):
         self.assertFalse(kwargs["report_vram"])
 
     def test_sdcpp_proxy_wiring(self):
-        prepared: list[tuple[int, str]] = []
-        backends: list[dict[str, object]] = []
-        preloads: list[str] = []
-        proxies: list[tuple[tuple[object, ...], dict[str, object]]] = []
-
-        def prepare(port: int, title: str) -> None:
-            prepared.append((port, title))
-
-        def launch_backend(**kwargs: object) -> object:
-            backends.append(kwargs)
-            return SimpleNamespace(pid=123)
-
-        def preload() -> None:
-            preloads.append("called")
-
-        def run_proxy(*args: object, **kwargs: object) -> None:
-            proxies.append((args, kwargs))
-
+        recorders = _ProxyRecorders()
         sdcpp_proxy.launch_proxy(
-            extra_args=[], prepare_port=prepare, launch_backend=launch_backend, preload=preload, run_proxy=run_proxy
+            extra_args=[],
+            prepare_port=recorders.prepare,
+            launch_backend=recorders.launch_backend,
+            preload=recorders.preload,
+            run_proxy=recorders.run_proxy,
         )
-        self.assertEqual(prepared, [(base_cfg.SDCPP_SERVICE.port, "SdCpp Proxy")])
-        self.assertEqual(backends[0]["port"], base_cfg.SDCPP_SERVICE.internal_port)
-        self.assertEqual(preloads, ["called"])
-        proxy_args, proxy_kwargs = proxies[0]
+        self.assertEqual(recorders.prepared, [(base_cfg.SDCPP_SERVICE.port, "SdCpp Proxy")])
+        self.assertEqual(recorders.backends[0]["port"], base_cfg.SDCPP_SERVICE.internal_port)
+        self.assertEqual(recorders.preloads, ["called"])
+        proxy_args, proxy_kwargs = recorders.proxies[0]
         self.assertEqual(proxy_args[1], f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}")
         self.assertIs(proxy_kwargs["on_response"], sdcpp.save_generated_images)
 
     def test_audio_proxy_wiring(self):
-        prepared: list[tuple[int, str]] = []
-        backends: list[dict[str, object]] = []
+        recorders = _ProxyRecorders()
         snapshots: list[str] = []
-        preloads: list[object] = []
-        proxies: list[tuple[tuple[object, ...], dict[str, object]]] = []
-
-        def prepare(port: int, title: str) -> None:
-            prepared.append((port, title))
-
-        def launch_backend(**kwargs: object) -> object:
-            backends.append(kwargs)
-            return SimpleNamespace(pid=123)
 
         def snapshot() -> object:
             snapshots.append("sampled")
             return object()
 
-        def preload(on_success: object = None) -> None:
-            preloads.append(on_success)
-
-        def run_proxy(*args: object, **kwargs: object) -> None:
-            proxies.append((args, kwargs))
-
         audiocpp_proxy._launch_proxy(
             extra_args=[],
-            prepare_port=prepare,
-            launch_backend=launch_backend,
+            prepare_port=recorders.prepare,
+            launch_backend=recorders.launch_backend,
             gpu_snapshot=snapshot,
-            preload=preload,
-            run_proxy=run_proxy,
+            preload=recorders.preload,
+            run_proxy=recorders.run_proxy,
         )
-        self.assertEqual(prepared, [(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")])
-        self.assertEqual(backends[0]["port"], speech_cfg.AUDIOCPP_SERVICE.internal_port)
+        self.assertEqual(recorders.prepared, [(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")])
+        self.assertEqual(recorders.backends[0]["port"], speech_cfg.AUDIOCPP_SERVICE.internal_port)
         self.assertEqual(snapshots, ["sampled"])
-        self.assertEqual(len(preloads), 1)
-        proxy_args, proxy_kwargs = proxies[0]
+        self.assertEqual(len(recorders.preloads), 1)
+        proxy_args, proxy_kwargs = recorders.proxies[0]
         self.assertEqual(proxy_args[1], f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}")
         self.assertIs(proxy_kwargs["transform"], audiocpp_proxy.transform)
 

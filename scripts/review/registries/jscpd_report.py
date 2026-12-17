@@ -48,12 +48,12 @@ def _clone_entries(data: dict[str, Any]) -> list[dict[str, Any]]:
     return [entry for entry in data.get("duplicates", []) if not _import_only(str(entry.get("fragment", "")))]
 
 
-def pairs(data: dict[str, Any]) -> Counter[str]:
+def pairs(data: dict[str, Any], prefix: str = "scripts/") -> Counter[str]:
     """File pairs and how many duplicated logic blocks each shares."""
     counts: Counter[str] = Counter()
     for entry in _clone_entries(data):
-        first = "scripts/" + str(entry["firstFile"]["name"]).replace("\\", "/")
-        second = "scripts/" + str(entry["secondFile"]["name"]).replace("\\", "/")
+        first = prefix + str(entry["firstFile"]["name"]).replace("\\", "/")
+        second = prefix + str(entry["secondFile"]["name"]).replace("\\", "/")
         counts["|".join(sorted({first, second}))] += 1
     return counts
 
@@ -67,7 +67,9 @@ def _findings(counts: Counter[str]) -> list[str]:
     ]
 
 
-def run_jscpd(targets: tuple[str, ...], ignore: str, output_dir: Path) -> dict[str, Any] | None:
+def run_jscpd(
+    targets: tuple[str, ...], ignore: str, output_dir: Path, *, min_tokens: int = MIN_TOKENS, min_lines: int = MIN_LINES
+) -> dict[str, Any] | None:
     """Run jscpd over `targets` into `output_dir` and return its report, or None with the failure printed."""
     if not EXE.is_file():
         print(f"[FAIL] {REVIEW.relative(EXE)} is not installed; run update_frameworks")
@@ -78,9 +80,9 @@ def run_jscpd(targets: tuple[str, ...], ignore: str, output_dir: Path) -> dict[s
         [
             str(EXE),
             "--min-tokens",
-            str(MIN_TOKENS),
+            str(min_tokens),
             "--min-lines",
-            str(MIN_LINES),
+            str(min_lines),
             "--reporters",
             "json,silent",
             "--output",

@@ -20,6 +20,13 @@ def status_handler(path: str) -> BaseHTTPRequestHandler:
     return handler
 
 
+def _status_sender(sent: list[tuple[int, bytes, str]]):
+    def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
+        sent.append((status, body, content_type))
+
+    return send
+
+
 class PracticeWorkspaceMediaTests(unittest.TestCase):
     def test_workspace_status_exposes_private_speaker_profiles(self):
         from scripts.launchers.asr.shared import http_api
@@ -28,10 +35,7 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
             {"id": "alpha", "label": "Alpha", "voice": "alpha", "description": "Visible", "loras": []}
         ]
         sent: list[tuple[int, bytes, str]] = []
-
-        def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
-            sent.append((status, body, content_type))
-
+        send = _status_sender(sent)
         self.assertTrue(
             http_api.static_get(
                 status_handler("/asr/status"),
@@ -58,10 +62,7 @@ class PracticeWorkspaceMediaTests(unittest.TestCase):
             return {}
 
         sent: list[tuple[int, bytes, str]] = []
-
-        def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
-            sent.append((status, body, content_type))
-
+        send = _status_sender(sent)
         self.assertTrue(
             http_api.static_get(
                 status_handler("/asr/status?tts=tts&llm=llm"),

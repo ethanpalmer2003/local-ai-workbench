@@ -18,9 +18,10 @@ from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.runtime import shared_gpu
 from scripts.launchers.runtime.gpu_memory import GpuMemoryMonitor
-from scripts.launchers.runtime.resources import summarize_resources, watch_resources
+from scripts.launchers.runtime.resources import watch_resources
 from scripts.shared.execution_context import require_native_execution
 from scripts.tests.shared.paths import CasePaths, RunPaths
+from scripts.tests.shared.probe_fixtures import write_resource_reports
 
 SPEECH = "The path is quiet. Stay close while I check the entrance."
 RUN_SECONDS = 600
@@ -174,11 +175,7 @@ class SwapProbe:
             if process.poll() is None:
                 self._kill(process.pid)
                 process.wait(timeout=10)
-        for watcher in self.watchers:
-            watcher.join(timeout=3)
-        self.report["resources"] = {name: summarize_resources(rows) for name, rows in self.samples.items()}
-        (self.paths.logs / "resources.json").write_text(json.dumps(self.samples, indent=2) + "\n")
-        (self.paths.artifacts / "vram.json").write_text(json.dumps(self.memory.summary(), indent=2) + "\n")
+        write_resource_reports(self.report, self.watchers, self.samples, self.memory, self.paths)
         deadline = time.monotonic() + 5
         while any(self._listening(port) for name in ("kobold", "audio", "image") for port in backends.ports(name)):
             if time.monotonic() >= deadline:

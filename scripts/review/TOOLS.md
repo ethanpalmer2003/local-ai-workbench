@@ -31,9 +31,9 @@ Informational audits that never join the commit or push gate. Their findings are
 - `python -m scripts.review.audit.windows.external_assets`: external paths.
 - `scripts.review.tools`: atomic_writes, payload_boundaries, wrapper_audit.
 
-Not periodic: jscpd duplicates, test coupling, uncited numbers, the general-specific and specific-regression
-audits and dead code stay gated because each is a fast scan. Handoff bundles and server-args reports are on-demand
-actions.
+Not periodic: jscpd duplicates, test duplicates, test coupling, uncited numbers, the general-specific and
+specific-regression audits and dead code stay gated because each is a fast scan. Handoff bundles and
+server-args reports are on-demand actions.
 
 ## Entry points
 

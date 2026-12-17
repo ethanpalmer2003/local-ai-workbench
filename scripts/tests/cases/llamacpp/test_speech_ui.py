@@ -22,19 +22,22 @@ class _Runtime:
         self.ready.set()
 
 
+def _sender(sent: list[tuple[object, int, bytes, str]]):
+    def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
+        sent.append((_handler, status, body, content_type))
+
+    return send
+
+
 class SpeechUiTests(unittest.TestCase):
     def test_native_ui_injects_shared_client_and_loads_only_chat(self):
         handler = SimpleNamespace(path="/?ui=llama", headers={})
         runtime = _Runtime()
         sent: list[tuple[object, int, bytes, str]] = []
-
-        def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
-            sent.append((_handler, status, body, content_type))
-
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "index.html").write_text("<html><head></head><body>native</body></html>")
-            self.assertTrue(speech_ui.route(handler, "GET", runtime, directory=root, sender=send))
+            self.assertTrue(speech_ui.route(handler, "GET", runtime, directory=root, sender=_sender(sent)))
         self.assertTrue(runtime.ready.wait(2))
         self.assertEqual(runtime.loaded, ["llm"])
         html = sent[0][2].decode()
@@ -50,13 +53,12 @@ class SpeechUiTests(unittest.TestCase):
 
     def test_native_pwa_cannot_take_over_shared_origin(self):
         sent: list[tuple[object, int, bytes, str]] = []
-
-        def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
-            sent.append((_handler, status, body, content_type))
-
         self.assertTrue(
             speech_ui.route(
-                SimpleNamespace(path="/sw.js", headers={"Service-Worker": "script"}), "GET", _Runtime(), sender=send
+                SimpleNamespace(path="/sw.js", headers={"Service-Worker": "script"}),
+                "GET",
+                _Runtime(),
+                sender=_sender(sent),
             )
         )
         self.assertEqual(sent[0][1], 404)
@@ -64,22 +66,19 @@ class SpeechUiTests(unittest.TestCase):
     def test_built_assets_are_served_without_loading_models(self):
         runtime = _Runtime()
         sent: list[tuple[object, int, bytes, str]] = []
-
-        def send(_handler: object, status: int, body: bytes, content_type: str) -> None:
-            sent.append((_handler, status, body, content_type))
-
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             (root / "_app").mkdir()
             (root / "_app/controls.js").write_text("window.nativeControls = true;")
+            sender = _sender(sent)
             self.assertTrue(
                 speech_ui.route(
-                    SimpleNamespace(path="/_app/controls.js", headers={}), "GET", runtime, directory=root, sender=send
+                    SimpleNamespace(path="/_app/controls.js", headers={}), "GET", runtime, directory=root, sender=sender
                 )
             )
             self.assertFalse(
                 speech_ui.route(
-                    SimpleNamespace(path="/../index.html", headers={}), "GET", runtime, directory=root, sender=send
+                    SimpleNamespace(path="/../index.html", headers={}), "GET", runtime, directory=root, sender=sender
                 )
             )
         self.assertIn(b"nativeControls", sent[0][2])

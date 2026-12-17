@@ -68,6 +68,22 @@ class _BackendStub:
         return self.response
 
 
+def _practice_runtime():
+    from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
+    from scripts.launchers.asr.shared.practice_selection import Selection
+
+    controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
+    runtime = PracticeRuntime.__new__(PracticeRuntime)
+    runtime.controls, runtime.start_chat, runtime.no_tts = controls, lambda _model: None, False
+    runtime.start_image = None
+    runtime.start_comfyui = None
+    return runtime
+
+
+def _audio_service(_shared: bool) -> Service:
+    return Service(lambda: None)
+
+
 class PracticeTests(unittest.TestCase):
     def test_chat_model_commands_use_allowlisted_model_and_refuse_browser_paths(self):
         from scripts.launchers.llamacpp import chat_models, language_practice
@@ -100,21 +116,11 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(runtime.image_url(), f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.port}")
 
     def test_the_image_service_joins_the_lifecycle_only_when_supplied(self):
-        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
-        from scripts.launchers.asr.shared.practice_selection import Selection
-
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
-        runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls, runtime.start_chat, runtime.no_tts = controls, lambda _model: None, False
-        runtime.start_image = None
-
-        def audio(_shared: bool) -> Service:
-            return Service(lambda: None)
-
-        plain = runtime.build(audio_service=audio)
+        runtime = _practice_runtime()
+        plain = runtime.build(audio_service=_audio_service)
         self.assertNotIn("image", plain.groups)
         runtime.start_image = lambda: None
-        with_image = runtime.build(audio_service=audio)
+        with_image = runtime.build(audio_service=_audio_service)
         self.assertEqual(with_image.groups["image"], "image")
         self.assertEqual(with_image.models["image"], base_cfg.SDCPP_SERVICE.model)
         with_image.close()
@@ -161,36 +167,20 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(graph["9"]["inputs"]["width"], 512)
 
     def test_the_video_service_joins_the_lifecycle_only_when_supplied(self):
-        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
-        from scripts.launchers.asr.shared.practice_selection import Selection
-
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
-        runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls, runtime.start_chat, runtime.no_tts = controls, lambda _model: None, False
-        runtime.start_image = None
-        runtime.start_comfyui = None
-
-        def audio(_shared: bool) -> Service:
-            return Service(lambda: None)
-
-        plain = runtime.build(audio_service=audio)
+        runtime = _practice_runtime()
+        plain = runtime.build(audio_service=_audio_service)
         self.assertNotIn("video", plain.groups)
         runtime.start_comfyui = lambda: None
-        with_comfyui = runtime.build(audio_service=audio)
+        with_comfyui = runtime.build(audio_service=_audio_service)
         self.assertEqual(with_comfyui.groups["video"], "video")
         self.assertIsNotNone(runtime.video_url())
         runtime.start_comfyui = None
         self.assertIsNone(runtime.video_url())
 
     def test_supplied_image_service_joins_the_lifecycle_unloaded(self):
-        from scripts.launchers.asr.shared.practice_runtime import PracticeRuntime
-        from scripts.launchers.asr.shared.practice_selection import Selection
-
-        controls = Selection(profile_cfg.AsrStartupEngine.GEMMA_AUDIO, "tts")
-        runtime = PracticeRuntime.__new__(PracticeRuntime)
-        runtime.controls, runtime.start_chat, runtime.no_tts = controls, lambda _model: None, False
+        runtime = _practice_runtime()
         runtime.start_image = lambda: None
-        lifecycle = runtime.build(audio_service=lambda _shared: Service(lambda: None))
+        lifecycle = runtime.build(audio_service=_audio_service)
         self.assertIn("image", lifecycle.groups)
         self.assertEqual(lifecycle.states["image"], "unloaded")
         self.assertEqual(runtime.stage_for("POST", "/v1/images/generations"), "image")
