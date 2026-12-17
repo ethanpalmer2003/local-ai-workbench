@@ -46,11 +46,11 @@ class ScratchPath(type(Path())):
         self._gone()
         return super().read_bytes()
 
-    def is_file(self, *, follow_symlinks: bool = True) -> bool:
+    def is_file(self, follow_symlinks: bool = True) -> bool:
         self._gone()
         return super().is_file(follow_symlinks=follow_symlinks)
 
-    def is_dir(self, *, follow_symlinks: bool = True) -> bool:
+    def is_dir(self, follow_symlinks: bool = True) -> bool:
         self._gone()
         return super().is_dir(follow_symlinks=follow_symlinks)
 

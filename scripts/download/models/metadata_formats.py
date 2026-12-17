@@ -148,7 +148,7 @@ def _onnx(path: Path) -> Inspection:
     }
 
 
-def inspect(path: Path, *, full_arrays: bool = False, tensor_index: bool = False) -> Inspection:
+def inspect(path: Path, full_arrays: bool = False, tensor_index: bool = False) -> Inspection:
     with path.open("rb") as source:
         magic = source.read(4)
     if magic == b"GGUF":

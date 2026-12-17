@@ -81,7 +81,7 @@ def speculation_config(conf: LlamaConfig, options: dict[str, str]) -> LlamaConfi
 
 
 def launch_server(
-    conf: LlamaConfig, command: list[str], log: Path, *, title: str, kill_ports: int | list[int] | None = None
+    conf: LlamaConfig, command: list[str], log: Path, title: str, kill_ports: int | list[int] | None = None
 ) -> subprocess.Popen[bytes]:
     """Launch one llama.cpp server process with the benchmark environment and merged log."""
     return launch_util.launch_process(
@@ -99,7 +99,6 @@ def launch_server(
 def running_server(
     trial: LlamaConfig,
     log: Path,
-    *,
     title: str,
     guard: bool = True,
     alias: str | None = None,

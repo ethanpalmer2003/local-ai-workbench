@@ -300,7 +300,7 @@ def _run_stage(stage: Stage, log_path: Path, bar: tqdm[Any], prefix: float, stre
     return Result(stage.key, status, seconds, live.note, log_path)
 
 
-def _describe(result: Result, stage: Stage, *, budget: bool = False) -> str:
+def _describe(result: Result, stage: Stage, budget: bool = False) -> str:
     if result.status == "skipped":
         return f"[SKIP] {stage.key}: {result.seconds:.1f} s, unchanged since the last pass"
     if result.status == "failed":
@@ -409,7 +409,6 @@ def write_summary(log_dir: Path, title: str, results: list[Result], stages: tupl
 
 def run(
     stages: tuple[Stage, ...],
-    *,
     title: str = "stages",
     stream: bool = False,
     fingerprint_after: Callable[[str], str] | None = None,

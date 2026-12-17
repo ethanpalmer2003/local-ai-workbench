@@ -82,7 +82,7 @@ def import_graph(root: Path | None = None) -> ImportGraph:
     return graph
 
 
-def find_affected_modules(edges: ImportGraph, changed: Iterable[str], *, depth: int | None = None) -> set[str]:
+def find_affected_modules(edges: ImportGraph, changed: Iterable[str], depth: int | None = None) -> set[str]:
     """Return the changed modules and every module in `edges` that depends on them, walking up to `depth` hops.
 
     `depth=1` keeps the changed modules and their direct importers, while `None` walks the whole chain.
@@ -167,7 +167,7 @@ def ast_parse_text_or_file(source: str | Path) -> ast.Module | None:
         return None
 
 
-def imported_names(tree: ast.Module, module: str, *, is_package: bool) -> set[str]:
+def imported_names(tree: ast.Module, module: str, is_package: bool) -> set[str]:
     """Return every dotted name a file imports, with relative imports resolved.
 
     `from x import y` yields both `x` and `x.y`, because `y` may be a submodule or just a name in `x`.

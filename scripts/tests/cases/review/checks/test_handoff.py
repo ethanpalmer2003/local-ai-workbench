@@ -73,7 +73,6 @@ def _bundle(
     root: Path,
     files: dict[str, str] | None = None,
     stages: tuple[tuple[str, str, float], ...] = (("gate", "ok", 55.0),),
-    *,
     argv: tuple[str, ...] = (),
     fingerprints: dict[str, str] | None = None,
     created: str = "2026-11-20T13:31:00",

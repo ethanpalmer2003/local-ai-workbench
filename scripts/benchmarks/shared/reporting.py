@@ -75,7 +75,6 @@ class RunReport:
 
     def record_provenance(
         self,
-        *,
         models: list[provenance.ModelIdentity],
         frameworks: list[provenance.FrameworkState],
         corpus: dict[str, Any] | None = None,
@@ -104,7 +103,6 @@ def report_run(
     name: str,
     category: str,
     reasoning: str = "not applicable",
-    *,
     settings: dict[str, Any] | None = None,
 ) -> Iterator[RunReport]:
     report = RunReport(name, category, reasoning=reasoning, settings=settings or {})
@@ -127,7 +125,6 @@ def report_run(
 
 def record_inputs(
     report: RunReport,
-    *,
     frameworks: tuple[str, ...] = (),
     models: dict[str, str | Path] | None = None,
     corpus: dict[str, Any] | None = None,

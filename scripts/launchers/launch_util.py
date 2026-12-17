@@ -71,7 +71,7 @@ def prepare_service_port(port: int, title: str) -> None:
 
 
 def wait_for_backend(
-    port: int, timeout_s: float, interval_s: float = 1.0, *, process: subprocess.Popen[Any] | None
+    port: int, timeout_s: float, process: subprocess.Popen[Any] | None, interval_s: float = 1.0
 ) -> bool:
     """Bool form of wait_ready: the yes/no an adapter asks about a backend. A dead process ends the wait at once."""
     try:
@@ -131,7 +131,7 @@ def report_exit(process: subprocess.Popen[Any], title: str) -> int | None:
 
 
 def stop_process(
-    process: subprocess.Popen[Any], title: str, *, timeout: float = 15, graceful: bool = False, kill_timeout: float = 5
+    process: subprocess.Popen[Any], title: str, timeout: float = 15, graceful: bool = False, kill_timeout: float = 5
 ) -> int | None:
     """Stop an owned process and say how it ended, separating our kill from its own death.
 

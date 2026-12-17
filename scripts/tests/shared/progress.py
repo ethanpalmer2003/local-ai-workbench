@@ -8,7 +8,7 @@ from scripts.tests.shared.timing import TimedTextTestResult
 
 class ProgressBar:
     def __init__(
-        self, total: int, label: str, *, stream: TextIO | None = None, width: int = 20, step: int | None = None
+        self, total: int, label: str, stream: TextIO | None = None, width: int = 20, step: int | None = None
     ) -> None:
         self.total = max(int(total), 1)
         self.label = label

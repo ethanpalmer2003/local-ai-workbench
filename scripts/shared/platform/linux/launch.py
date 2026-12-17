@@ -43,7 +43,7 @@ def set_console_title(title: str) -> None:
 
 
 def launch_options(
-    argv: list[str], window_title: str, log_path: str | None, *, merge: bool, bound: bool
+    argv: list[str], window_title: str, log_path: str | None, merge: bool, bound: bool
 ) -> tuple[list[str], dict[str, Any]]:
     """Return the launch command and Popen options for one Linux session launch."""
     del window_title, log_path

@@ -100,7 +100,6 @@ class ReviewConfig:
     def for_root(
         cls,
         root: Path,
-        *,
         state_root: Path | None = None,
         logs_root: Path | None = None,
         groups: frozenset[str] | None = None,

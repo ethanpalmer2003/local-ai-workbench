@@ -46,7 +46,7 @@ def _filter_scripts(text: str, language: str | None) -> str:
     return regex.sub(r"\X", compatible, text)
 
 
-def clean_text(text: str, *, language: str | None = None) -> str:
+def clean_text(text: str, language: str | None = None) -> str:
     """One generic owner: emoji, configured replacements/strips, then whitespace."""
     text = _strip_emoji(text)
     text = _filter_scripts(text, language)
@@ -60,7 +60,7 @@ def clean_text(text: str, *, language: str | None = None) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def clean_speech_payload(payload: dict[str, object], *, language: str | None = None) -> None:
+def clean_speech_payload(payload: dict[str, object], language: str | None = None) -> None:
     text = payload.get("input")
     if not isinstance(text, str):
         raise ValueError("Speech input must be a string")

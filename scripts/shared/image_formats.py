@@ -7,7 +7,7 @@ from PIL import Image
 WEBP_QUALITY = 85
 
 
-def webp_bytes(data: bytes, *, quality: int = WEBP_QUALITY) -> bytes:
+def webp_bytes(data: bytes, quality: int = WEBP_QUALITY) -> bytes:
     """Convert one encoded image to lossy WebP bytes for workspace output files."""
     with Image.open(BytesIO(data)) as image:
         if image.mode == "P":

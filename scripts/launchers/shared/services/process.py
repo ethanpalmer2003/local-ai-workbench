@@ -38,7 +38,6 @@ def owned_module_worker(process, module: str):
 
 def stop_owned(
     process: subprocess.Popen[Any],
-    *,
     title: str = "service",
     timeout: float = 15,
     graceful: bool = False,

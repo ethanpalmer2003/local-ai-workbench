@@ -205,7 +205,6 @@ def corpus_state(identity: dict[str, Any], root: Path | None) -> dict[str, Any]:
 
 
 def block(
-    *,
     subject: str,
     config: dict[str, Any],
     frameworks: list[FrameworkState],

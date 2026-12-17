@@ -9,7 +9,7 @@ from typing import Any
 
 
 class NativeLibrary:
-    def __init__(self, path: Path, *, search_dirs: tuple[Path, ...] = (), prefix: str = "") -> None:
+    def __init__(self, path: Path, search_dirs: tuple[Path, ...] = (), prefix: str = "") -> None:
         self.resources = ExitStack()
         self.prefix = prefix
         try:

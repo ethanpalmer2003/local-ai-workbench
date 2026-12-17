@@ -32,7 +32,7 @@ def python_code_changed(paths: list[str], root: Path | None = None) -> bool:
     return bool(paths_with_code_changes([path for path in paths if path.endswith(".py")], root))
 
 
-def paths_with_code_changes(paths: list[str], root: Path | None = None, *, staged: bool = False) -> list[str]:
+def paths_with_code_changes(paths: list[str], root: Path | None = None, staged: bool = False) -> list[str]:
     """The changed Python paths that carry a code change. A Python prose-only edit is left out.
 
     Only Python is judged here. A document, config or batch path is never returned, however it changed, so

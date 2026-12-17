@@ -25,7 +25,7 @@ def family() -> str:
     return str(_practice_spec()["family"])
 
 
-def audio_command(port: int, config_path: Path | None = None, *, backend: str = "cpu") -> list[str]:
+def audio_command(port: int, config_path: Path | None = None, backend: str = "cpu") -> list[str]:
     return audio_command_impl(port, _practice_spec(), config_path, backend=backend)
 
 

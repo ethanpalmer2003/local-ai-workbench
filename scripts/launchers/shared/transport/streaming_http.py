@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 
 class StreamingPost:
-    def __init__(self, url: str, *, timeout: float = 15):
+    def __init__(self, url: str, timeout: float = 15):
         address = urlsplit(url)
         if address.scheme != "http" or not address.hostname:
             raise ValueError("StreamingPost requires an HTTP URL")

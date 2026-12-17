@@ -31,7 +31,6 @@ class ServiceLifecycle:
         groups: dict[str, str],
         sink: Callable[[dict[str, Any]], None] = lambda event: None,
         models: dict[str, str] | None = None,
-        *,
         vram: Callable[[], tuple[float, float | None] | None] | None = None,
         estimates: dict[str, float] | None = None,
         on_measured: Callable[[str, float], None] | None = None,
@@ -220,7 +219,7 @@ class ServiceLifecycle:
                     if not service.external and stage in service.residents:
                         self.release(stage)
 
-    def release(self, stage: str, *, reason: str | None = None, evicted_for: str | None = None):
+    def release(self, stage: str, reason: str | None = None, evicted_for: str | None = None):
         with self.lock:
             if self.active_stages.get(stage, 0):
                 raise RuntimeError("A model request is active; stop capture or wait before unloading")

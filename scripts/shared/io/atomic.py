@@ -34,6 +34,6 @@ def write_bytes(path: Path, data: bytes) -> None:
         raise
 
 
-def write_text(path: Path, text: str, *, encoding: str = "utf-8") -> None:
+def write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
     """Write text atomically through the shared byte writer."""
     write_bytes(path, text.encode(encoding))

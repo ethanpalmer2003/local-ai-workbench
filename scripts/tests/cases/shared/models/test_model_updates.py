@@ -30,16 +30,16 @@ class FakeHub:
         self.broken = broken
         self.repo_files = repo_files if repo_files is not None else list(files)
 
-    def model_info(self, repo_id: str, *, revision: str | None = None, files_metadata: bool = False) -> Any:
+    def model_info(self, repo_id: str, revision: str | None = None, files_metadata: bool = False) -> Any:
         if self.broken:
             raise OSError("offline")
         siblings = [SimpleNamespace(rfilename=name, size=size, lfs=None) for name, size in self.files.items()]
         return SimpleNamespace(siblings=siblings)
 
-    def list_models(self, *, search: str, limit: int) -> Any:
+    def list_models(self, search: str, limit: int) -> Any:
         return [SimpleNamespace(id=repo) for repo in self.ids]
 
-    def list_repo_files(self, repo_id: str, *, revision: str | None = None) -> Any:
+    def list_repo_files(self, repo_id: str, revision: str | None = None) -> Any:
         return list(self.repo_files)
 
 

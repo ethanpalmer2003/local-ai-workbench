@@ -94,11 +94,7 @@ def _value(f: BinaryIO, kind: int, array_limit: int | None):
 
 
 def inspect_metadata(
-    path: Path,
-    *,
-    array_limit: int | None = 128,
-    tensor_index: bool = False,
-    full_array_keys: frozenset[str] = frozenset(),
+    path: Path, array_limit: int | None = 128, tensor_index: bool = False, full_array_keys: frozenset[str] = frozenset()
 ) -> GgufInspection:
     """All header keys and tensor statistics. Seek over payloads, never instantiate weights."""
     metadata, tensors, dtypes = {}, [], Counter()

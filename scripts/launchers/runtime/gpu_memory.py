@@ -130,7 +130,7 @@ class GpuMemoryReport:
 class GpuMemoryMonitor:
     """Sample shared OS GPU counters without blocking the generation event loop."""
 
-    def __init__(self, pid: int | None, log_path: Path, *, enabled: bool = True, fast_adapter: bool = False) -> None:
+    def __init__(self, pid: int | None, log_path: Path, enabled: bool = True, fast_adapter: bool = False) -> None:
         if fast_adapter and pid is not None:
             raise ValueError("Persistent fast adapter sampling is adapter-only; process sampling remains separate")
         self.pid = pid

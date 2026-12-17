@@ -267,7 +267,7 @@ def _tts_row(served: Served, run: RunPaths, text: tuple[str, str, str, str]) -> 
     }
 
 
-def _leg_result(rows: list[dict[str, Any]], *, languages: bool = False) -> dict[str, Any]:
+def _leg_result(rows: list[dict[str, Any]], languages: bool = False) -> dict[str, Any]:
     measured = [row for row in rows if row["status"] == "measured"]
     result = {
         "status": "measured" if measured else "unavailable",

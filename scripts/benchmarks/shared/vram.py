@@ -54,7 +54,7 @@ def process_evidence(
 
 
 class BenchmarkVram:
-    def __init__(self, run: RunPaths, context: dict[str, Any], *, fast_adapter_sampling: bool = False) -> None:
+    def __init__(self, run: RunPaths, context: dict[str, Any], fast_adapter_sampling: bool = False) -> None:
         self.run = run
         self.context = context
         self.adapter = GpuMemoryMonitor(None, run.logs / "vram-adapter.jsonl", fast_adapter=fast_adapter_sampling)

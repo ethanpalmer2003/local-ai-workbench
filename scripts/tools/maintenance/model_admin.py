@@ -437,7 +437,6 @@ def _apply_evidence(runs: list[Path]) -> None:
 def command_remove(
     model: model_cfg.ModelDownload,
     apply: bool,
-    *,
     to: str | None = None,
     strip: bool = False,
     include_docs: bool = False,

@@ -18,7 +18,6 @@ class LlamaAudioBackend:
     def __init__(
         self,
         settings: speech_cfg.Qwen3AsrStartupRequestSettings | speech_cfg.GemmaAudioAsrStartupRequestSettings,
-        *,
         alias: str,
         label: str,
     ) -> None:

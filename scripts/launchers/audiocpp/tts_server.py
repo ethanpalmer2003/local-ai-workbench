@@ -11,9 +11,7 @@ from scripts.launchers.runtime import gpu_selection
 from scripts.shared.io import atomic
 
 
-def audio_command(
-    port: int, spec: dict[str, Any], config_path: Path | None = None, *, backend: str = "cpu"
-) -> list[str]:
+def audio_command(port: int, spec: dict[str, Any], config_path: Path | None = None, backend: str = "cpu") -> list[str]:
     """Start AudioCpp for one TTS model. The caller owns which model that is.
 
     the native server takes an ordinal, resolved from the tracked adapter name at launch

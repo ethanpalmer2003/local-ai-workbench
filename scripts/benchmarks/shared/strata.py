@@ -10,7 +10,6 @@ from scripts.config.strata import connections
 def runtime_config(
     source: connections.StrataConnection,
     log_path: Path,
-    *,
     api_key: str | None = None,
     reasoning_off: bool = False,
     strip_vision: bool = False,

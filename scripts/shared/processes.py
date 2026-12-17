@@ -154,7 +154,7 @@ def backend_for_port(port: int) -> str:
     return "llamacpp"
 
 
-def backend_running(port: int, timeout: float = 2.0, *, backend: str | None = None) -> bool:
+def backend_running(port: int, timeout: float = 2.0, backend: str | None = None) -> bool:
     """True if the backend's shared readiness route answers right now.
 
     - Generic check for any backend (llamacpp 9931, audiocpp 8889, sdcpp 1235,

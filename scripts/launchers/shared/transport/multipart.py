@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Mapping
 
 
-def audio_upload(audio: bytes, fields: Mapping[str, str], *, filename: str = "speech.wav") -> tuple[bytes, str]:
+def audio_upload(audio: bytes, fields: Mapping[str, str], filename: str = "speech.wav") -> tuple[bytes, str]:
     if any(char in filename for char in '\r\n"') or any(any(c in key for c in '\r\n"') for key in fields):
         raise ValueError("Invalid multipart filename or field name")
     boundary = "local-audio-" + uuid.uuid4().hex

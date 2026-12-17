@@ -9,7 +9,6 @@ from unittest.mock import MagicMock
 
 def http_response(
     body: bytes = b"",
-    *,
     status: int = 200,
     headers: Mapping[str, str] | None = None,
     content_type: str = "application/octet-stream",
@@ -59,5 +58,5 @@ def http_response(
     return response
 
 
-def json_response(payload: Any, *, status: int = 200) -> MagicMock:
+def json_response(payload: Any, status: int = 200) -> MagicMock:
     return http_response(json.dumps(payload).encode(), status=status, content_type="application/json")

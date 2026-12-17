@@ -173,7 +173,6 @@ def context_floor(value: str, floor: int, label: str) -> int:
 def run_agent(
     workspace: Workspace,
     output: RunPaths,
-    *,
     label: str,
     base_url: str,
     model: str,
@@ -265,7 +264,6 @@ def grade_check(
     workspace: Workspace,
     before: dict[str, str],
     output: RunPaths,
-    *,
     check_script: str | None = None,
     restore: dict[str, str] | None = None,
     test_paths: tuple[str, ...] = (),

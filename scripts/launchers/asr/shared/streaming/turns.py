@@ -21,7 +21,6 @@ class Turns:
         self,
         base_url: str,
         log: Path,
-        *,
         model: str = "benchmark-asr",
         language: str = "en-US",
         settings: speech_cfg.AudiocppVadSettings | None = None,

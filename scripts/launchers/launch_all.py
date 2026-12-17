@@ -16,7 +16,7 @@ from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
 
 
 def service_launches(
-    *, include_disabled: bool = False, include_kobold: bool = False
+    include_disabled: bool = False, include_kobold: bool = False
 ) -> dict[str, tuple[str, Callable[[], Any]]]:
     """service id -> (title, launch) for the current config. The one owner of module choice.
 

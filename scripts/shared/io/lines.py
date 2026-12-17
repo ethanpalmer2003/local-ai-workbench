@@ -14,7 +14,7 @@ def count_matching(lines: Iterable[str], should_remove: Callable[[str], bool]) -
 
 
 def remove_matching_lines(
-    lines: Iterable[str], should_remove: Callable[[str], bool], *, expected_removed: int, label: str = "lines"
+    lines: Iterable[str], should_remove: Callable[[str], bool], expected_removed: int, label: str = "lines"
 ) -> tuple[list[str], int]:
     """The kept lines and the removed count, or a refusal when the count disagrees with the expectation."""
     kept: list[str] = []

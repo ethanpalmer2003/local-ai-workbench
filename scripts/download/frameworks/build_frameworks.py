@@ -208,7 +208,7 @@ def _build_env() -> dict[str, str]:
     return env
 
 
-def run_builds(targets: list[BuildTarget], *, foreground: bool = True, dry_run: bool = False) -> int:
+def run_builds(targets: list[BuildTarget], foreground: bool = True, dry_run: bool = False) -> int:
     """Build each target where its source exists. Returns how many failed."""
     failed = 0
     rows: list[tuple[str, str, str]] = []

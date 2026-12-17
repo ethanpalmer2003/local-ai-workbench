@@ -25,7 +25,6 @@ from scripts.launchers.shared.services.process import owned_module_worker
 def monitor_process(
     process,
     gpu_log,
-    *,
     seconds: float = 240,
     phase: Callable[[], str] = lambda: "resident",
     worker_module: str | None = None,

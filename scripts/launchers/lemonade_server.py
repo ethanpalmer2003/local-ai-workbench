@@ -69,7 +69,7 @@ def _answers(port: int) -> bool:
 
 
 def ready(
-    port: int | None = None, timeout_s: float | None = None, *, process: subprocess.Popen[Any] | None = None
+    port: int | None = None, timeout_s: float | None = None, process: subprocess.Popen[Any] | None = None
 ) -> bool:
     """Bool form of wait_ready: an adapter asking whether the service can take work."""
     served = port or speech_cfg.LEMONADE_SERVICE.port

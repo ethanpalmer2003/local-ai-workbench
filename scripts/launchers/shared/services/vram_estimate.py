@@ -44,7 +44,7 @@ def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> floa
     return elems * bytes_per_elem / MIB
 
 
-def file_estimate_mb(path: Path, *, compute_mib: float = 0.0) -> float:
+def file_estimate_mb(path: Path, compute_mib: float = 0.0) -> float:
     """Weights file plus a flat backend allowance. A missing file has no estimate."""
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -52,7 +52,7 @@ def file_estimate_mb(path: Path, *, compute_mib: float = 0.0) -> float:
 
 
 def gguf_estimate_mb(
-    path: Path, ctx: int = 0, *, kv_bytes_per_elem: float = 2.0, compute_mib: float = COMPUTE_ALLOWANCE_MIB
+    path: Path, ctx: int = 0, kv_bytes_per_elem: float = 2.0, compute_mib: float = COMPUTE_ALLOWANCE_MIB
 ) -> float:
     """Weights file size plus KV cache from GGUF metadata plus a flat compute allowance."""
     if not path.is_file():
@@ -66,7 +66,7 @@ def gguf_estimate_mb(
 
 
 def gguf_cpu_moe_estimate_mb(
-    path: Path, ctx: int, n_cpu_moe: int, *, kv_bytes_per_elem: float = 1.0, compute_mib: float = COMPUTE_ALLOWANCE_MIB
+    path: Path, ctx: int, n_cpu_moe: int, kv_bytes_per_elem: float = 1.0, compute_mib: float = COMPUTE_ALLOWANCE_MIB
 ) -> float:
     """GGUF weights minus the first n_cpu_moe expert layers on CPU, plus KV and compute."""
     if not path.is_file():

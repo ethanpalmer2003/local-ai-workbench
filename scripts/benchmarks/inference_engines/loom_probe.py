@@ -72,7 +72,6 @@ def settled(rows: list[Registration]) -> bool:
 
 def await_registration(
     read: Callable[[], object],
-    *,
     seconds: float = WAIT_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
@@ -106,7 +105,7 @@ def free_port() -> int:
 
 
 def probe(
-    device: str, model: Path = MODEL, *, seconds: float = WAIT_SECONDS, serve: Path | None = None
+    device: str, model: Path = MODEL, seconds: float = WAIT_SECONDS, serve: Path | None = None
 ) -> list[Registration]:
     """Start the server on `device`, wait for the model to settle, and stop it again."""
     serve = serve or serve_exe()

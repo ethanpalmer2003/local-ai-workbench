@@ -145,7 +145,7 @@ def rewrite_source(source: str, path: Path, moves: dict[str, str]) -> tuple[str,
     return updated, len(edits) + replaced
 
 
-def _rewrite_file(path: Path, moves: dict[str, str], *, dry_run: bool) -> bool:
+def _rewrite_file(path: Path, moves: dict[str, str], dry_run: bool) -> bool:
     with path.open("r", encoding="utf-8", newline="") as stream:
         source = stream.read()
     updated, _changes = rewrite_source(source, path, moves)

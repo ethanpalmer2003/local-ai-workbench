@@ -20,7 +20,6 @@ class ResidentHttp:
         command: list[str],
         port: int,
         log: Path,
-        *,
         model_identity: str,
         env: dict[str, str] | None = None,
         readiness: str = "/health",

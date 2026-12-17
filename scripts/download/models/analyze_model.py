@@ -53,7 +53,6 @@ def _discover(groups: Sequence[str] | None = None, paths: Sequence[Path] = ()) -
 def _inspect_record(
     row: dict[str, Any],
     previous: dict[str, Any],
-    *,
     refresh: bool = False,
     full_arrays: bool = False,
     tensor_index: bool = False,

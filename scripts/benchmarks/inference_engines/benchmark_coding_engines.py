@@ -125,13 +125,13 @@ def _endpoint_session(args: argparse.Namespace) -> EngineSession:
     )
 
 
-def _conversation(task: str, context: str, *, suffix: str = "") -> list[dict[str, str]]:
+def _conversation(task: str, context: str, suffix: str = "") -> list[dict[str, str]]:
     content = f"{context}\n\n{task}" if context else task
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content + suffix}]
 
 
 def _request_body(
-    model: str, messages: list[dict[str, str]], tokens: int, *, temperature: float | None = None, seed: int = 42
+    model: str, messages: list[dict[str, str]], tokens: int, temperature: float | None = None, seed: int = 42
 ) -> dict[str, Any]:
     """One request body. Sampling comes from the profile unless the run names a temperature.
 

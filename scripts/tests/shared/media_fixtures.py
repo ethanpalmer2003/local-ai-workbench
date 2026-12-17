@@ -9,7 +9,7 @@ import struct
 import wave
 
 
-def pcm_wav(frames: int, rate: int = 16000, channels: int = 1, *, sample: int = 1, silence_frames: int = 0) -> bytes:
+def pcm_wav(frames: int, rate: int = 16000, channels: int = 1, sample: int = 1, silence_frames: int = 0) -> bytes:
     if min(frames, silence_frames) < 0 or rate <= 0 or channels <= 0:
         raise ValueError("Invalid WAV fixture dimensions")
     data = struct.pack("<h", sample) * (frames * channels)

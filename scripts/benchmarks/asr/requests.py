@@ -3,7 +3,7 @@
 from scripts.launchers.shared.transport.multipart import audio_upload
 
 
-def multipart(audio: bytes, *, language: str = "en", model: str | None = None) -> tuple[bytes, str]:
+def multipart(audio: bytes, language: str = "en", model: str | None = None) -> tuple[bytes, str]:
     fields = {"response_format": "json", "language": language}
     if model is not None:
         fields["model"] = model

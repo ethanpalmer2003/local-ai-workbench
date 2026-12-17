@@ -1,63 +1,15 @@
-"""Select the test classes a local change can affect, using a bounded reverse import walk.
+"""Select the test classes a local change can affect through a bounded reverse import walk.
 
-A class is kept when its module changed or imports a changed module within the walk. The full suite runs
-for `--all`, a code change to a `FULL_TRIGGERS` file, a deleted Python file, or a branch with no upstream.
-No classes run for a clean tree, an edit to comments, docstrings or layout only, or a change that
-touches no Python module. An explicit `--push --all` run uses this selector over the unpushed range,
-after `python_code_changed` in `shared/code_changes.py` skips a push that only edits comments or
-docstrings. Normal pushes skip the suite, and the due pre-push run keeps every class.
+A class is kept when its module changed or imports a changed module within the allowed hop depth.
+The walk adds hops while the classes in reach stay under `HOP_CLASS_CAP`. A clean tree, a
+prose-only edit and a non-module path select nothing. `--all`, a manifest change, a deleted Python
+file and a missing upstream run every class.
 
-The baseline is the stage's, not this file's. A commit passes `staged=True` with `staged_since_head()`,
-so it judges the index against `HEAD`: exactly what the commit records, and an unstaged edit to the same
-file cannot widen it. A manual or push run compares the working tree against the upstream branch.
-
-The walk starts at one hop (`REACH_DEPTH`) and keeps adding hops while the classes in reach stay under
-`HOP_CLASS_CAP`, so a dependent a few imports away is included while it is cheap. A widely imported hub
-stops at one hop and waits for an `--all` run or a manifest change.
-
-Edges come from parsing source with `ast`. Nothing is imported. The graph only knows modules, so a
-`.json`, template or config change selects nothing on its own, and dynamic imports and files reached
-through `subprocess`, `runpy` or `open` are not tracked. An `--all` run covers all of these, and a
-manifest change or a deleted Python file runs every class in either stage.
-
-A per-class input-hash cache was considered and rejected on 2026-12-10. It would save mainly the
-full-suite run, which this selector plus push reuse already bound, while dynamic imports, fixture
-reads, ports and environment stay invisible to the graph and risk false green skips. Revisit only
-if a full suite passes about 3-4 minutes or this selector misses a class in practice.
-
-the floor: the changed module plus its direct importers
-
-a directed graph of module -> the modules it imports
-
-walks that graph backwards, towards the importers
-
-builds it from source in one pass
-
-changed paths -> module names, dropping everything else
-
-The files that decide what the suite is, and only when their code changes.
-`registry.py` lists the classes, `run.py` runs them, and this file holds the rule that picks from them.
-
-A batch file names its module in text, so the graph cannot see the dependency. Any batch edit also
-selects the test that imports every module a batch names and asks each one for `--help`.
-
-A bug-hunt target is named by a path string in bugs.py and edited in a copy by exact text, so the import
-graph cannot see it. An edit to a target also selects the bug-hunt test. test_bug_hunt holds this table
-equal to the Bug.path values it runs, so a new target cannot drift from the table.
-
-The entry-help census reads every __main__ module under these roots by text, so the graph cannot see it.
-An edit inside a root also selects it, for the same reason a batch edit selects the launcher test.
-
-The walk keeps adding hops while the classes in reach stay under this cap: measured over the tree, a hop
-adds a median of 0 and a mean of about 1 class, so the cap is what keeps a hub from costing a full run.
-
-How broad a selection reaches, named instead of inferred from the caller. `full` runs every class.
-`unpushed` reads working tree plus commits upstream lacks. `uncommitted` reads working tree, index and
-untracked paths against `HEAD`. `staged` reads the index against `HEAD`, which is what a commit records.
-
-Alias for a test class rather than one of its instances, which is what the scope passes around.
-
-Frozen because a `Selection` is a read-only result returned to the runner.
+The baseline is the stage's: a commit compares the index to `HEAD`, while manual and push runs
+compare the working tree to the upstream branch. The graph is a static AST scan of `scripts/`
+modules, so dynamic and path-only dependencies stay invisible. Batch edits select the batch
+launcher test, bug-hunt path edits select the bug-hunt test, and launcher or download entry edits
+select the entry-help census.
 """
 
 import unittest
@@ -97,7 +49,6 @@ class Selection:
 
 def select_test_classes(
     test_classes: Sequence[TestClass],
-    *,
     full: bool = False,
     change_set: list[str] | None = None,
     root: Path | None = None,
@@ -174,7 +125,6 @@ def select_test_classes(
 
 def _initial_set(
     test_classes: Sequence[TestClass],
-    *,
     full: bool,
     change_set: list[str] | None,
     root: Path | None,
@@ -246,7 +196,7 @@ def _depth_and_reach(
         depth, reachable = depth + 1, deeper
 
 
-def affected_class_names(test_classes: Sequence[TestClass], paths: list[str], *, root: Path | None = None) -> set[str]:
+def affected_class_names(test_classes: Sequence[TestClass], paths: list[str], root: Path | None = None) -> set[str]:
     """Class names a raw path set can reach, without comparing source content.
 
     Later unpushed commits use this to invalidate an earlier green suite stamp. Any manifest edit or

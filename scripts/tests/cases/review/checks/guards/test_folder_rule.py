@@ -7,7 +7,7 @@ from scripts.review.audit import inventory_code
 from scripts.tests.shared.paths import CasePaths
 
 
-def folder(directory: str, files: int, subdirectories: int, *, inits: int = 0) -> inventory_code.FolderRecord:
+def folder(directory: str, files: int, subdirectories: int, inits: int = 0) -> inventory_code.FolderRecord:
     """One inventory row, shaped the way `repository_inventory` builds it."""
     return {
         "directory": directory,

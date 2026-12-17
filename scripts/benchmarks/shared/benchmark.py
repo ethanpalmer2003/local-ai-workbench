@@ -142,7 +142,6 @@ class BenchmarkLifecycle:
         self,
         identity: Callable[[], str],
         cleanup: Callable[[], None] = lambda: None,
-        *,
         resident: bool = True,
         clock: Callable[[], float] = time.perf_counter,
     ) -> None:
@@ -174,7 +173,6 @@ class BenchmarkLifecycle:
         self,
         startup: Callable[[], Any],
         load: Callable[[], Any] | None = None,
-        *,
         combined: bool = False,
         reused: bool = False,
         load_includes_inference: bool = False,
@@ -195,7 +193,7 @@ class BenchmarkLifecycle:
             self.state = "failed"
             raise BenchmarkContractError("Process/model identity changed; setup must be repeated outside measurement")
 
-    def adopt_prepared(self, seconds: float, *, combined: bool = True, acquisition: bool = False) -> None:
+    def adopt_prepared(self, seconds: float, combined: bool = True, acquisition: bool = False) -> None:
         """Import an existing runner's observed setup interval, never subtract an estimate."""
         if self.state != "new" or seconds < 0:
             raise BenchmarkContractError("Invalid observed preparation")
@@ -211,7 +209,7 @@ class BenchmarkLifecycle:
         )
         self.state = "ready"
 
-    def warmup(self, operation: Callable[[], Any], *, repeats: int = 1, includes_model_load: bool = False) -> None:
+    def warmup(self, operation: Callable[[], Any], repeats: int = 1, includes_model_load: bool = False) -> None:
         if self.state not in ("ready", "warm") or repeats < 1:
             raise BenchmarkContractError("Warmup requires a prepared backend and at least one request")
         self._check_identity()
@@ -247,9 +245,7 @@ class BenchmarkLifecycle:
             self.active_request = False
             self.requests.append(timing.record())
 
-    def measure(
-        self, operation: Callable[[], T], *, accept: Callable[[T], bool] | None = None
-    ) -> tuple[T, RequestRecord]:
+    def measure(self, operation: Callable[[], T], accept: Callable[[T], bool] | None = None) -> tuple[T, RequestRecord]:
         with self.request() as timing:
             value = operation()
             if accept is not None and not accept(value):

@@ -57,7 +57,7 @@ def transform(payload: dict[str, object]) -> dict[str, object]:
     return payload
 
 
-def _trigger_sdcpp_preload(*, force: bool = False) -> None:
+def _trigger_sdcpp_preload(force: bool = False) -> None:
     """warmup image, don't write it to SDCPP_OUT_DIR."""
     trigger_preload(
         enabled=True if force else base_cfg.SDCPP_SERVICE.warmup,

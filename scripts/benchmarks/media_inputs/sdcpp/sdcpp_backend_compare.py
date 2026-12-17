@@ -350,7 +350,6 @@ def run_named_arms(
     kind: str,
     settings: dict[str, Any],
     arms: list[tuple[str, ArmRunner]],
-    *,
     resume: bool = False,
 ) -> None:
     """Run each named arm in order, stopping at the first failure. Resume keeps completed arms."""

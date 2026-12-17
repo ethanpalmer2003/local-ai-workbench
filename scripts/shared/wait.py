@@ -19,7 +19,7 @@ def backend_unavailable(status: int) -> bool:
     return status in UNAVAILABLE_STATUSES
 
 
-def http_ready(url: str, *, timeout: float = 1, strict: bool = False) -> bool:
+def http_ready(url: str, timeout: float = 1, strict: bool = False) -> bool:
     """Readiness probe. The two callers differ only in what an unexpected answer means.
 
     - default, for polling: a connection problem or any error status is "not ready yet"
@@ -41,7 +41,6 @@ def http_ready(url: str, *, timeout: float = 1, strict: bool = False) -> bool:
 def wait_ready(
     ready: Callable[[], bool],
     timeout: float,
-    *,
     label: str,
     process: subprocess.Popen[Any] | None,
     interval: float = 0.2,

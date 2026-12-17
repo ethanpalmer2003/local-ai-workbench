@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 _POPEN_SPEC = subprocess.Popen
 
 
-def fake_process(*, pid: int = 12345, running: bool = True, exit_code: int = 0, wait_timeouts: int = 0) -> MagicMock:
+def fake_process(pid: int = 12345, running: bool = True, exit_code: int = 0, wait_timeouts: int = 0) -> MagicMock:
     if wait_timeouts < 0 or (not running and wait_timeouts):
         raise ValueError("An exited process cannot time out waiting; timeout counts must be nonnegative")
     process = MagicMock(spec=_POPEN_SPEC)
@@ -37,16 +37,16 @@ def fake_process(*, pid: int = 12345, running: bool = True, exit_code: int = 0, 
     return process
 
 
-def running_process(*, pid: int = 12345, wait_timeouts: int = 0) -> MagicMock:
+def running_process(pid: int = 12345, wait_timeouts: int = 0) -> MagicMock:
     return fake_process(pid=pid, wait_timeouts=wait_timeouts)
 
 
-def exited_process(*, pid: int = 12345, exit_code: int = 0) -> MagicMock:
+def exited_process(pid: int = 12345, exit_code: int = 0) -> MagicMock:
     return fake_process(pid=pid, running=False, exit_code=exit_code)
 
 
 def inspected_process(
-    *, pid: int, parent: int = 0, command: Sequence[str] = (), children: Sequence[MagicMock] = ()
+    pid: int, parent: int = 0, command: Sequence[str] = (), children: Sequence[MagicMock] = ()
 ) -> MagicMock:
     """Explicit psutil inspection fixture. Distinct from Popen lifecycle behavior."""
     import psutil

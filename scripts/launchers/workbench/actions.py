@@ -44,7 +44,7 @@ def _managed(service_id: str) -> tuple[str, Callable[[], Any]]:
     return launches[service_id]
 
 
-def _url(service_id: str, *, internal: bool = False) -> str:
+def _url(service_id: str, internal: bool = False) -> str:
     endpoint = api.SERVICE_ENDPOINTS[service_id]
     port = endpoint.internal_port if internal else endpoint.port
     if port is None:

@@ -42,7 +42,7 @@ def _packaged_locales(model_id: str) -> list[str] | None:
 
 
 def _select(
-    catalog: dict[str, Any], *, task: str | None = None, model: str | None = None, language: str | None = None
+    catalog: dict[str, Any], task: str | None = None, model: str | None = None, language: str | None = None
 ) -> list[dict[str, Any]]:
     query = normalized(language) if language else None
     if query:

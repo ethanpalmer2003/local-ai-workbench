@@ -85,7 +85,7 @@ def parse_moves(values: list[str]) -> dict[str, str]:
     return moves
 
 
-def reference_forms(old: str, new: str, *, bare: bool = True) -> list[tuple[str, str]]:
+def reference_forms(old: str, new: str, bare: bool = True) -> list[tuple[str, str]]:
     """Every spelling a reference can take, longest first so a path wins over a basename.
 
     The bare basename is only a reference when the tree holds one file by that name: rewriting
@@ -114,7 +114,7 @@ def dotted_forms(old: str, new: str) -> list[DottedPair]:
     return [DottedPair(".".join(old_path.with_suffix("").parts), ".".join(new_path.with_suffix("").parts))]
 
 
-def move_paths(moves: dict[str, str], *, dry_run: bool, root: Path = ROOT) -> None:
+def move_paths(moves: dict[str, str], dry_run: bool, root: Path = ROOT) -> None:
     for old, new in moves.items():
         if not (root / old).exists():
             raise FileNotFoundError(f"Nothing to move at {old}")
@@ -221,7 +221,6 @@ def rewrite_text(
     text: str,
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
-    *,
     path: Path,
     collapsed: list[CollapsedRename] | None = None,
     local: list[PathPair] | None = None,
@@ -309,7 +308,6 @@ def _rewrite_file(
 def plan_forms(
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
-    *,
     root: Path = ROOT,
     collapsed: list[CollapsedRename] | None = None,
     local: LocalForms | None = None,
@@ -324,7 +322,7 @@ def plan_forms(
     return planned
 
 
-def preview(moves: dict[str, str], *, root: Path = ROOT) -> Planned:
+def preview(moves: dict[str, str], root: Path = ROOT) -> Planned:
     """Every file the rewrite would touch and how many references each holds, without writing."""
     pairs, local = _pairs(moves, root)
     dotted = _moved_forms(moves)
@@ -334,7 +332,6 @@ def preview(moves: dict[str, str], *, root: Path = ROOT) -> Planned:
 def rewrite_forms(
     pairs: list[tuple[str, str]],
     dotted: list[DottedPair],
-    *,
     dry_run: bool,
     root: Path = ROOT,
     collapsed: list[CollapsedRename] | None = None,
@@ -354,7 +351,7 @@ def rewrite_forms(
     return changed
 
 
-def rewrite_references(moves: dict[str, str], *, dry_run: bool, root: Path = ROOT) -> list[Path]:
+def rewrite_references(moves: dict[str, str], dry_run: bool, root: Path = ROOT) -> list[Path]:
     pairs, local = _pairs(moves, root)
     dotted = _moved_forms(moves)
     return rewrite_forms(pairs, dotted, dry_run=dry_run, root=root, local=local)
@@ -371,7 +368,7 @@ class Collapse(NamedTuple):
     imports: list[CollapsedRename]
 
 
-def collapse_plan(package: str, target: str, *, root: Path = ROOT) -> Collapse:
+def collapse_plan(package: str, target: str, root: Path = ROOT) -> Collapse:
     """Validate that `package` holds one module and one docstring `__init__`, then plan the fold.
 
     the package disappears, so its one module is imported from the parent under the new name
@@ -408,7 +405,7 @@ def collapse_plan(package: str, target: str, *, root: Path = ROOT) -> Collapse:
     )
 
 
-def collapse(package: str, target: str, *, dry_run: bool, root: Path = ROOT) -> list[Path]:
+def collapse(package: str, target: str, dry_run: bool, root: Path = ROOT) -> list[Path]:
     """Fold a one-module package into `target` and repoint every reference to it.
 
     only the excluded caches can remain, since the package held one module and nothing else
@@ -429,7 +426,7 @@ def collapse(package: str, target: str, *, dry_run: bool, root: Path = ROOT) -> 
     return rewrite_forms(plan.pairs, plan.dotted, dry_run=dry_run, root=root, collapsed=plan.imports)
 
 
-def leftovers(moves: dict[str, str], *, root: Path = ROOT) -> list[str]:
+def leftovers(moves: dict[str, str], root: Path = ROOT) -> list[str]:
     """References that survived the rewrite, which a manual review then has to explain.
 
     a path is reported wherever it appears. A dotted name only as a whole name, so a longer module

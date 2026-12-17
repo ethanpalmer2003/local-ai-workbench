@@ -18,7 +18,7 @@ def decode_audio(source: bytes | Path) -> tuple[Any, int]:
         raise ValueError("Cannot decode audio; send a valid WAV, FLAC or MP3 file") from error
 
 
-def mono_resample(samples: "np.ndarray", rate: int, target_rate: int = 16000, *, clip: bool = False) -> "np.ndarray":
+def mono_resample(samples: "np.ndarray", rate: int, target_rate: int = 16000, clip: bool = False) -> "np.ndarray":
 
     if rate <= 0 or target_rate <= 0:
         raise ValueError("Audio sample rates must be positive")

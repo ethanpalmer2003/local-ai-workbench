@@ -274,7 +274,7 @@ def _node_id(relative: str) -> str:
     return hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
 
 
-def _build(*, local_complexity: bool = False) -> dict[str, Any]:
+def _build(local_complexity: bool = False) -> dict[str, Any]:
     """The tree, the metric lens, the incoming count per module, and the import edges.
 
     The app speaks `apiVersion 2.0`: `meta`, `files` with ids, and `lenses.metrics.attributes` keyed by

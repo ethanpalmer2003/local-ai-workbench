@@ -39,7 +39,7 @@ def _powershell_launch_cmd(cmd: list[str], title: str, log_file: str | None) -> 
 
 
 def launch_options(
-    cmd: list[str], title: str, log_file: str | None, *, merge: bool, bound: bool
+    cmd: list[str], title: str, log_file: str | None, merge: bool, bound: bool
 ) -> tuple[list[str], dict[str, Any]]:
     """Return the launch command and Popen options for one Windows console launch."""
     del bound

@@ -154,7 +154,7 @@ def chat_body(model: str, messages: list[dict[str, str]], tokens: int) -> dict[s
 
 
 def stream_chat_request(
-    base_url: str, api_key: str, body: dict[str, Any], *, timeout: float, extra: dict[str, Any] | None = None
+    base_url: str, api_key: str, body: dict[str, Any], timeout: float, extra: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """Stream one chat completion from a URL, recording chunks, finish state and accounting."""
     headers = {"Content-Type": "application/json"}
@@ -189,7 +189,7 @@ def stream_chat_request(
 
 
 def stream_chat(
-    connection: ChatConnection, body: dict[str, Any], *, timeout: float, extra: dict[str, Any] | None = None
+    connection: ChatConnection, body: dict[str, Any], timeout: float, extra: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """One streaming chat completion, recorded the same way for every Strata benchmark."""
     return stream_chat_request(connection.base_url, connection.api_key, body, timeout=timeout, extra=extra)
@@ -263,7 +263,7 @@ def warmup(endpoint: BenchmarkEndpoint, tokens: int = 64) -> dict[str, Any]:
 
 class BenchmarkRelay:
     def __init__(
-        self, endpoint: BenchmarkEndpoint, settings: dict[str, Any], *, lifecycle: BenchmarkLifecycle | None = None
+        self, endpoint: BenchmarkEndpoint, settings: dict[str, Any], lifecycle: BenchmarkLifecycle | None = None
     ) -> None:
         self.endpoint = endpoint
         self.settings = settings

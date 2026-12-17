@@ -97,7 +97,7 @@ def _prompt_text(root: Path, error: str) -> str:
     )
 
 
-def prepare_sandbox(bug: Bug, *, require_clean: bool = True) -> Sandbox:
+def prepare_sandbox(bug: Bug, require_clean: bool = True) -> Sandbox:
     """Copy, inject, reproduce, and refuse to hand over a leaking or non-reproducing copy.
 
     the prompt names the captured failure, which only the probe in the copy can produce, so its

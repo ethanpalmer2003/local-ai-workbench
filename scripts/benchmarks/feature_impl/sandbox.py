@@ -48,7 +48,7 @@ def _prompt(root: Path, case: FeatureCase, mode: str, error: str) -> str:
     )
 
 
-def prepare_feature(case: FeatureCase, mode: str, *, require_clean: bool = True) -> Workspace:
+def prepare_feature(case: FeatureCase, mode: str, require_clean: bool = True) -> Workspace:
     """Copy, remove the feature, prove the probe fails, and refuse a leaking copy."""
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}; choices: {', '.join(MODES)}")

@@ -70,9 +70,7 @@ def _cited_runs() -> set[str]:
     return set(cited_run_ids())
 
 
-def superseded(
-    runs: list[Path], cited: set[str], *, keep: int | None = None, older_days: int | None = None
-) -> list[Path]:
+def superseded(runs: list[Path], cited: set[str], keep: int | None = None, older_days: int | None = None) -> list[Path]:
     """Runs to move: superseded within their cost class, old enough, and not cited by a tracked file.
 
     The per-area ceiling can name a run the age rule already named, so the result is deduplicated:
@@ -237,7 +235,7 @@ def _judgment_generations(root: Path | None = None) -> list[Path]:
     return stale
 
 
-def prune_outputs(dry_run: bool, *, keep: int | None = None, older_days: int | None = None) -> tuple[int, float]:
+def prune_outputs(dry_run: bool, keep: int | None = None, older_days: int | None = None) -> tuple[int, float]:
     """Move superseded run evidence and old judgment generations to trash. Returns count and bytes."""
     runs = [run for root in OUTPUT_ROOTS if root.is_dir() for run in _run_directories(root)]
     stale = superseded(runs, _cited_runs(), keep=keep, older_days=older_days) if runs else []

@@ -191,7 +191,6 @@ def leak_candidates(root: Path, needles: list[str]) -> list[str]:
 
 
 def prepare_workspace(
-    *,
     name: str,
     edits: Callable[[Path], None],
     probe: str,

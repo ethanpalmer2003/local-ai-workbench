@@ -78,7 +78,7 @@ def _environment_given() -> bool:
     return os.environ.get(CONSENT_ENV, "").strip().lower() in {"1", "yes", "true"}
 
 
-def ask(what: str, expected_seconds: float, given: bool = False, *, always: bool = False) -> bool:
+def ask(what: str, expected_seconds: float, given: bool = False, always: bool = False) -> bool:
     """Whether `what` may start: a short run always may, a long one needs `--yes` or an answer.
 
     `always=True` asks even for a run under the duration bound, used for a non-default escalation.
