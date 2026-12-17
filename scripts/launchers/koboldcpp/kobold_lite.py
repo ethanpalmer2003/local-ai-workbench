@@ -53,13 +53,15 @@ def audio_delivery_plan(
     return resolved if external else {**resolved, "mode": "whole", "supported": ["whole"]}
 
 
-def speech_server(engine: profile_cfg.AsrStartupEngine | None) -> str | None:
+def speech_server(
+    engine: profile_cfg.AsrStartupEngine | None, *, service: speech_cfg.KoboldcppStartupServiceSettings | None = None
+) -> str | None:
     """Where a recognizer's speech requests go. None keeps them on the upstream server."""
     if engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
         from scripts.launchers.audiocpp import asr
 
         return asr.url()
-    if speech.selected():
+    if speech.selected(service):
         return f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
     return None
 
@@ -339,10 +341,14 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
     variant: ClassVar[str] = "local"
     external: ClassVar[tuple[str, str] | None] = None
     sessions: ClassVar[Any] = None
+    service: ClassVar[speech_cfg.KoboldcppStartupServiceSettings | None] = None
+    body_reader: ClassVar[Callable[[object], bytes] | None] = None
+    relay_fn: ClassVar[Callable[..., None] | None] = None
 
     @property
     def engine(self) -> profile_cfg.AsrStartupEngine | None:
-        return speech_cfg.KOBOLDCPP_SERVICE.transcription_engine
+        selected = speech_cfg.KOBOLDCPP_SERVICE if self.service is None else self.service
+        return selected.transcription_engine
 
     def _forward(self, method: str) -> None:
         path = urlsplit(self.path).path
@@ -425,7 +431,9 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
         the no-model arm answers OpenAI requests from
         llama.cpp, on this same origin
         """
-        body = read_request_body(self)
+        reader = type(self).body_reader
+        read_body = read_request_body if reader is None else reader
+        body = read_body(self)
         if method == "POST" and self.external is not None and path in external_bridge.GENERATE_PATHS:
             external_bridge.respond(self, self.external[0], path, body)
             return
@@ -446,11 +454,13 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
             if prepared is None:
                 return
             target, body = prepared
-        relay_stream(self, method, target + self.path, build_forward_headers(self.headers, body), body, "kobold-lite")
+        forward = type(self).relay_fn
+        relay = relay_stream if forward is None else forward
+        relay(self, method, target + self.path, build_forward_headers(self.headers, body), body, "kobold-lite")
 
     def _speech_target(self, target: str, body: bytes) -> tuple[str, bytes] | None:
         """Resolve the speech backend and re-encode its request. None means an error was sent."""
-        resolved = speech_server(self.engine)
+        resolved = speech_server(self.engine, service=self.service)
         if resolved is None:
             return target, body
         try:
@@ -465,9 +475,15 @@ def run_proxy(
     request_scope: RequestScope | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
     external: tuple[str, str] | None = None,
+    *,
+    service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
+    serve: Callable[..., Any] | None = None,
+    body_reader: Callable[[object], bytes] | None = None,
+    relay: Callable[..., None] | None = None,
 ) -> None:
+    selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
     upstream = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
-    sessions = live.Sessions(speech_cfg.KOBOLDCPP_SERVICE.transcription_engine)
+    sessions = live.Sessions(selected.transcription_engine)
     handler = type(
         "Handler",
         (_KoboldLiteHandler,),
@@ -478,17 +494,14 @@ def run_proxy(
             "external": external,
             "sessions": sessions,
             "request_scope": request_scope,
+            "service": selected,
+            "body_reader": body_reader,
+            "relay_fn": relay,
         },
     )
+    server = serve_proxy if serve is None else serve
     try:
-        serve_proxy(
-            handler,
-            speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_host,
-            speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port,
-            upstream,
-            "kobold-lite",
-            on_server,
-        )
+        server(handler, selected.streaming_ui_host, selected.streaming_ui_port, upstream, "kobold-lite", on_server)
     finally:
         sessions.close()
 

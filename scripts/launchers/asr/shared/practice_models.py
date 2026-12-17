@@ -1,5 +1,6 @@
 """Practice model catalog and native TTS configuration. Paths remain catalog-owned."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -45,7 +46,7 @@ def _catalog_model(native_spec: dict[str, Any]):
     )
 
 
-def tts_models() -> list[dict[str, Any]]:
+def tts_models(*, models_provider: Callable[[], list[dict[str, object]]] | None = None) -> list[dict[str, Any]]:
     """a selection screen separates the two: one group has a live arm, the other is reachable only by hand."""
     native_specs = _native_tts_specs()
     language_catalog = model_languages.read_catalog()["models"]
@@ -88,7 +89,7 @@ def tts_models() -> list[dict[str, Any]]:
         if spec is not None:
             if voices is None:
                 voices = audiocpp_catalog.configured_voices()
-            row.update(audiocpp_catalog.voice_data(spec["id"], spec, voices))
+            row.update(audiocpp_catalog.voice_data(spec["id"], spec, voices, models_provider=models_provider))
     return rows
 
 

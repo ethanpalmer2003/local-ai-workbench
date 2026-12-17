@@ -2,16 +2,14 @@
 
 import json
 import unittest
+from dataclasses import replace
 from email.message import Message
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config import project_config as project_cfg
 from scripts.config.shared import hardware
 from scripts.launchers.asr.shared import practice_models
-from scripts.launchers.audiocpp import audiocpp_catalog
 from scripts.launchers.koboldcpp import kobold, kobold_lite, speech
 from scripts.launchers.runtime import gpu_selection
 from scripts.tests.shared.paths import CasePaths
@@ -38,33 +36,32 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(rows[5]["code"], "ko")
 
     def test_existing_session_is_not_replaced(self):
-        with (
-            patch.object(
-                speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.CONFIGURED
-            ),
-            patch.object(kobold, "backend_running", return_value=True),
-            patch.object(kobold, "start_kobold") as start,
-            self.assertRaisesRegex(RuntimeError, "occupied"),
-        ):
-            kobold.main(["--speech-engine", "audiocpp"])
-        start.assert_not_called()
+        service = replace(
+            speech_cfg.KOBOLDCPP_SERVICE, speech_engine=profile_cfg.KoboldcppSpeechStartupEngine.CONFIGURED
+        )
+        starts: list[tuple[object, ...]] = []
+
+        def start(*args: object) -> None:
+            starts.append(args)
+
+        with self.assertRaisesRegex(RuntimeError, "occupied"):
+            kobold.main(
+                ["--speech-engine", "audiocpp"], service=service, busy_fn=lambda _port: True, start_kobold_fn=start
+            )
+        self.assertEqual(starts, [])
 
     def test_kobold_loads_no_tts_model_itself(self):
-        with patch.object(
-            speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP
-        ):
-            command = kobold.server_command("shared")
+        service = replace(speech_cfg.KOBOLDCPP_SERVICE, speech_engine=profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP)
+        command = kobold.server_command("shared", service=service)
         self.assertNotIn("--ttsmodel", command)
         self.assertNotIn("--ttsgpu", command)
 
     def test_external_config_selects_cpu_without_other_models(self):
         spec = practice_models.tts_spec()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(project_cfg, "GENERATED_DIR", Path(folder)),
-        ):
-            command = speech.audio_command(18881)
-            config = json.loads(Path(command[command.index("--config") + 1]).read_text())
+        with CasePaths(__file__).temporary_directory() as folder:
+            config_path = Path(folder) / "tts.json"
+            command = speech.audio_command(18881, config_path=config_path)
+            config = json.loads(config_path.read_text())
         self.assertEqual(config["backend"], "cpu")
         self.assertEqual(config["threads"], speech_cfg.AUDIOCPP_SPEECH.threads)
         self.assertEqual([model["id"] for model in config["models"]], [spec["id"]])
@@ -72,17 +69,16 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(command[-2:], ["--model-id", spec["id"]])
 
     def test_a_vulkan_backend_records_the_resolved_device(self):
+        from scripts.launchers.audiocpp import tts_server
+
         spec = practice_models.tts_spec()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(project_cfg, "GENERATED_DIR", Path(folder)),
-            patch(
-                "scripts.launchers.audiocpp.tts_server.gpu_selection.device_for_binary",
-                return_value=gpu_selection.Device("Vulkan0", hardware.discrete_gpu(), 0),
-            ),
-        ):
-            command = speech.audio_command(18881, backend="vulkan")
-            config = json.loads(Path(command[command.index("--config") + 1]).read_text())
+        device = gpu_selection.Device("Vulkan0", hardware.discrete_gpu(), 0)
+        with CasePaths(__file__).temporary_directory() as folder:
+            config_path = Path(folder) / "tts.json"
+            tts_server.audio_command(
+                18881, spec, config_path=config_path, backend="vulkan", device_fn=lambda _binary: device
+            )
+            config = json.loads(config_path.read_text())
         self.assertEqual(config["device"], 0)
         self.assertEqual(config["models"][0]["id"], spec["id"])
 
@@ -96,17 +92,15 @@ class SpeechProfiles(unittest.TestCase):
         payload = json.dumps(
             {"input": "Hello", "model": "stale-model", "voice_ref": "stale.wav", "stream": True}
         ).encode()
-        with (
-            patch.object(
-                speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP
-            ),
-            patch.object(kobold_lite, "serve_proxy", side_effect=serve),
-            patch.object(kobold_lite, "read_request_body", return_value=payload),
-            patch.object(kobold_lite, "relay_stream") as relay,
-        ):
-            kobold_lite.run_proxy()
-            target = relay.call_args.args[2]
-            body = json.loads(relay.call_args.args[4])
+        relayed: list[tuple[str, bytes]] = []
+
+        def relay(_handler: object, _method: str, target: str, _headers: object, body: bytes, _label: str) -> None:
+            relayed.append((target, body))
+
+        service = replace(speech_cfg.KOBOLDCPP_SERVICE, speech_engine=profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP)
+        kobold_lite.run_proxy(service=service, serve=serve, body_reader=lambda _handler: payload, relay=relay)
+        target = relayed[0][0]
+        body = json.loads(relayed[0][1])
         self.assertEqual(target, f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}/v1/audio/speech")
         self.assertEqual(body["model"], profile_cfg.SUPERTONIC_MODEL)
         self.assertNotIn("voice_ref", body)
@@ -134,12 +128,15 @@ class SpeechProfiles(unittest.TestCase):
     def test_breeze_voices_and_voice_design_are_separate_rows(self):
         breeze = speech_cfg.AudiocppModel.BREEZE_TTS.value
         design = speech_cfg.AudiocppModel.BREEZE_DESIGN.value
-        catalog = [
+        catalog: list[dict[str, object]] = [
             {"id": breeze, "installed": True, "clone": True, "reference_seconds_limit": None},
             {"id": design, "installed": True, "clone": False, "reference_seconds_limit": None},
         ]
-        with patch.object(audiocpp_catalog, "configured_models", return_value=catalog):
-            rows = {row["id"]: row for row in practice_models.tts_models() if row["family"] == "breeze_tts"}
+        rows = {
+            row["id"]: row
+            for row in practice_models.tts_models(models_provider=lambda: catalog)
+            if row["family"] == "breeze_tts"
+        }
         self.assertEqual(set(rows), {breeze, design})
         self.assertEqual(rows[breeze]["label"], "Breeze TTS 2: voices")
         self.assertEqual(rows[design]["label"], "Breeze TTS 2: voice design")
@@ -147,8 +144,7 @@ class SpeechProfiles(unittest.TestCase):
         self.assertEqual(rows[design]["voice_mode"], "none")
         self.assertEqual(practice_models.tts_spec(breeze)["id"], breeze)
         self.assertEqual(practice_models.tts_spec(design)["id"], design)
-        with patch.object(practice_models, "active_tts_id", design):
-            self.assertEqual({row["code"] for row in practice_models.language_profiles()}, {"en", "zh"})
+        self.assertEqual({row["code"] for row in practice_models.language_profiles(design)}, {"en", "zh"})
 
     def test_live_coverage_names_the_three_arms_that_speak_with_a_model(self):
         from scripts.config.models import api as models

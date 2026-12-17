@@ -402,6 +402,8 @@ def apply_options(
 def check_profile_ports(
     service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
     audio_service: speech_cfg.AudiocppStartupRequestServiceSettings | None = None,
+    *,
+    busy: Callable[[int], bool] | None = None,
 ) -> None:
     """Refuse an occupied port instead of starting a second session on the same profile."""
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
@@ -413,7 +415,8 @@ def check_profile_ports(
         ports.append(selected.streaming_ui_port)
     if speech.selected(selected) and selected.transcription_engine not in profile_cfg.AUDIOCPP_ASR_ENGINES:
         ports.append(audio.internal_port)
-    occupied = [port for port in ports if backend_running(port) or port_listening(port)]
+    is_busy = (lambda port: backend_running(port) or port_listening(port)) if busy is None else busy
+    occupied = [port for port in ports if is_busy(port)]
     if occupied:
         raise RuntimeError(f"Kobold profile ports are occupied: {occupied}; close the existing session first")
 
@@ -522,6 +525,7 @@ def main(
     start_kobold_fn: Callable[..., Any] | None = None,
     print_summary_fn: Callable[..., None] | None = None,
     sleep_fn: Callable[[float], None] | None = None,
+    busy_fn: Callable[[int], bool] | None = None,
 ) -> None:
     selected, audio, image = _services(service, audio_service, image_service)
     parser = build_parser()
@@ -536,7 +540,7 @@ def main(
         return
     if args.with_image:
         image.enabled = True
-    check_profile_ports(selected, audio)
+    check_profile_ports(selected, audio, busy=busy_fn)
     try:
         processes, log_path = start_stack(
             external,

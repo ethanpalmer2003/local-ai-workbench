@@ -371,14 +371,19 @@ def builtin_voices(path: Path) -> list[dict[str, object]]:
 
 
 def voice_data(
-    model: str, spec: dict[str, Any] | None, voices: list[dict[str, object]] | None = None
+    model: str,
+    spec: dict[str, Any] | None,
+    voices: list[dict[str, object]] | None = None,
+    *,
+    models_provider: Callable[[], list[dict[str, object]]] | None = None,
 ) -> dict[str, object]:
     """the light Ming checkpoint takes a preset speaker or a cloned reference, so both lists apply.
 
     and the page marks which names are references
     rather than packaged speakers.
     """
-    clone = next((row["clone"] for row in configured_models() if row["id"] == model), False)
+    catalog = configured_models() if models_provider is None else models_provider()
+    clone = next((row["clone"] for row in catalog if row["id"] == model), False)
     references: list[dict[str, object]] | None = voices
     if clone and references is None:
         references = configured_voices()

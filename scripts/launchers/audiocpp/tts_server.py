@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +12,14 @@ from scripts.launchers.runtime import gpu_selection
 from scripts.shared.io import atomic
 
 
-def audio_command(port: int, spec: dict[str, Any], config_path: Path | None = None, backend: str = "cpu") -> list[str]:
+def audio_command(
+    port: int,
+    spec: dict[str, Any],
+    config_path: Path | None = None,
+    backend: str = "cpu",
+    *,
+    device_fn: Callable[[Path], gpu_selection.Device] | None = None,
+) -> list[str]:
     """Start AudioCpp for one TTS model. The caller owns which model that is.
 
     the native server takes an ordinal, resolved from
@@ -29,7 +37,8 @@ def audio_command(port: int, spec: dict[str, Any], config_path: Path | None = No
         "models": [spec],
     }
     if backend != "cpu":
-        config["device"] = gpu_selection.device_for_binary(project_cfg.AUDIOCPP_SERVER_EXE).index
+        resolve = gpu_selection.device_for_binary if device_fn is None else device_fn
+        config["device"] = resolve(project_cfg.AUDIOCPP_SERVER_EXE).index
     atomic.write_text(path, json.dumps(config, indent=2) + "\n")
     return [str(project_cfg.AUDIOCPP_SERVER_EXE), "--config", str(path), "--model-id", str(spec["id"])]
 
