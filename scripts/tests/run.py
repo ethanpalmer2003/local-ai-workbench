@@ -215,7 +215,7 @@ if __name__ == "__main__":
             status = frameworks_smoke.main(extra_classes=kept, reason=selection.reason)
         if status == 0:
             for line in buffer.getvalue().splitlines():
-                if line.startswith(("[SUITE]", "[SKIP]")):
+                if line.startswith("[SUITE]"):
                     print(line, flush=True)
         else:
             print(buffer.getvalue(), end="", flush=True)

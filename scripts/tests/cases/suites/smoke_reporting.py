@@ -1,5 +1,7 @@
 """Summarize regression test output and durations for the smoke suite."""
 
+from scripts.tests.shared.paths import test_category
+
 SLOW_CLASS_SECONDS = 4.0
 
 
@@ -60,12 +62,12 @@ def run_totals(collected: int, failed: int, outcomes: list[tuple[str, str, str]]
 
 
 def skipped_lines(outcomes: list[tuple[str, str, str]]) -> list[str]:
-    """One `[SKIP]` summary line per skipped test, sorted by test id."""
-    return sorted(
-        f"[SKIP] {test_id}: {detail.strip().removeprefix('Skipped: ')}"
-        for status, test_id, detail in outcomes
-        if status == "skipped"
-    )
+    """One categorized summary line per skipped test, sorted by test id."""
+    rows = sorted((test_id, detail) for status, test_id, detail in outcomes if status == "skipped")
+    return [
+        f"[SUITE] skipped {test_category(test_id)} {test_id}: {detail.strip().removeprefix('Skipped: ')}"
+        for test_id, detail in rows
+    ]
 
 
 def slow_classes(

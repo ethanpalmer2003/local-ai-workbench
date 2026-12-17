@@ -40,6 +40,7 @@ CHECKS: dict[str, str | None] = {
     "docstrings": "docstrings",
     "prose_economy": "prose_economy",
     "commit_message": "commit_message",
+    "skip_policy": "skip_policy",
     "spellings": "spellings",
     "dead_code": None,
     "package_audit": None,

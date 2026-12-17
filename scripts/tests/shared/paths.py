@@ -146,13 +146,18 @@ class CasePaths:
         run.write_report(
             {
                 "name": relative.as_posix(),
-                "category": relative.parts[0],
+                "category": self.category,
                 "status": "unreviewed",
                 "total_seconds": None,
                 "outcome": str(outcome),
             }
         )
         return run
+
+    @property
+    def category(self) -> str:
+        """The existing case category: the first folder under cases/."""
+        return self.relative_source.parts[0]
 
     def temporary_directory(self) -> contextlib.AbstractContextManager[str]:
         """tempfile.mkdtemp creates the directory with mode 0700, and on Windows that.
@@ -164,3 +169,11 @@ class CasePaths:
         folder = self.new_run().temp / f"tmp{time.time_ns()}"
         folder.mkdir(parents=True)
         return removed_on_exit(folder)
+
+
+def test_category(source: str) -> str:
+    """The existing case category for a source path or pytest node id, else `tests`."""
+    try:
+        return CasePaths(source.split("::", 1)[0]).category
+    except (OSError, ValueError):
+        return "tests"

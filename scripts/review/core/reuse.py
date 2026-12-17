@@ -37,6 +37,7 @@ PYTHON_SECTIONS = frozenset(
         "option sprawl",
         "visibility",
         "prose economy",
+        "skip policy",
     }
 )
 MARKDOWN_SECTIONS = frozenset(

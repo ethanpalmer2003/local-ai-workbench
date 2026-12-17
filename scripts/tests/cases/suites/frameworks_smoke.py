@@ -549,15 +549,18 @@ class RunTotals(unittest.TestCase):
         outcomes = [("passed", "a", ""), ("failure", "b", ""), ("error", "c", "")]
         self.assertEqual(run_totals(3, 2, outcomes), {"tests": 3, "passed": 1, "skipped": 0, "failed": 2})
 
-    def test_skipped_lines_name_each_skipped_test_and_reason(self):
+    def test_skipped_lines_name_each_skipped_test_category_and_reason(self):
         outcomes = [
             ("passed", "a", ""),
-            ("skipped", "pkg/mod.py::Case::test_x", "Skipped: reason here"),
-            ("skipped", "pkg/mod.py::Case::test_y", "Skipped: other reason"),
+            ("skipped", "scripts/tests/cases/shared/models/test_x.py::Case::test_x", "Skipped: reason here"),
+            ("skipped", "scripts/tests/cases/suites/frameworks_smoke.py::Case::test_y", "Skipped: other reason"),
         ]
         self.assertEqual(
             skipped_lines(outcomes),
-            ["[SKIP] pkg/mod.py::Case::test_x: reason here", "[SKIP] pkg/mod.py::Case::test_y: other reason"],
+            [
+                "[SUITE] skipped shared scripts/tests/cases/shared/models/test_x.py::Case::test_x: reason here",
+                "[SUITE] skipped suites scripts/tests/cases/suites/frameworks_smoke.py::Case::test_y: other reason",
+            ],
         )
 
 
