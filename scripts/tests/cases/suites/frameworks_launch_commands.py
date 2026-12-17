@@ -194,7 +194,7 @@ class LaunchCommands(unittest.TestCase):
         def run_proxy(*args: object, **kwargs: object) -> None:
             proxies.append((args, kwargs))
 
-        audiocpp_proxy.launch_proxy(
+        audiocpp_proxy._launch_proxy(
             extra_args=[],
             prepare_port=prepare,
             launch_backend=launch_backend,

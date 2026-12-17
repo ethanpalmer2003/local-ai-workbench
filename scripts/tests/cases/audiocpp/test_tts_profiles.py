@@ -140,7 +140,9 @@ class TtsProfiles(unittest.TestCase):
                 (str(generated / "placeholder_name_1_min30.wav"), "text min30"),
             )
             self.assertIsNone(audiocpp_catalog.resolve_voice_ref("placeholder_name_1", "max60", root=root))
-            self.assertEqual(audiocpp_catalog.voice_variants("placeholder_name_1", root=root), ["1", "max30", "min30"])
+            self.assertEqual(
+                audiocpp_catalog._voice_variant_names("placeholder_name_1", root=root), ["1", "max30", "min30"]
+            )
 
 
 if __name__ == "__main__":

@@ -170,32 +170,53 @@ def _apply_voice_ref_fallback(
         print(f"[audiocpp-proxy] warning: no clone files found for {candidates}")
 
 
+@dataclass(frozen=True)
+class RequestOptionSources:
+    accepted: Callable[[str], frozenset[str]] | None = None
+    server_defaults: Callable[[str], dict[str, object]] | None = None
+    declares_presets: Callable[[str], bool] | None = None
+    default_voice: Callable[[str], str] | None = None
+
+
 def _apply_request_options(
-    payload: Payload, preset: speech_cfg.AudiocppProxyRequestModelPreset | None, model: str
+    payload: Payload,
+    preset: speech_cfg.AudiocppProxyRequestModelPreset | None,
+    model: str,
+    *,
+    sources: RequestOptionSources | None = None,
 ) -> None:
     """the packaged spec is the authority: a client option the model does not declare fails the whole.
 
       request upstream, so it is dropped here with one line naming what went (Breeze has no `language`).
     a model with named voices speaks its own default. Only a reference-driven model takes `voice`
     """
+    active = RequestOptionSources() if sources is None else sources
+    accepted_for = audiocpp_catalog.accepted_request_options if active.accepted is None else active.accepted
+    server_defaults = (
+        audiocpp_catalog.server_request_defaults if active.server_defaults is None else active.server_defaults
+    )
+    declares_presets = (
+        audiocpp_catalog.declares_voice_presets if active.declares_presets is None else active.declares_presets
+    )
+    default_voice_for = audiocpp_catalog.default_voice_for if active.default_voice is None else active.default_voice
     options = payload.setdefault("options", {})
     if not isinstance(options, dict):
         return
-    accepted = audiocpp_catalog.accepted_request_options(model)
+    accepted = accepted_for(model)
     dropped = sorted(key for key in options if accepted and key not in accepted)
     if dropped:
         for key in dropped:
             options.pop(key, None)
         print(f"[WARN] {model}: dropped unsupported request option(s): {', '.join(dropped)}", flush=True)
     streaming_keys = {"stream_frames_per_event", "stream_lookahead_margin", "stream_chunk_policy"}
-    for key, value in audiocpp_catalog.server_request_defaults(model).items():
+    for key, value in server_defaults(model).items():
         if key in streaming_keys and not is_streaming_request(payload):
             continue
         options.setdefault(key, value)
     for k, v in (preset.request_options if preset else {}).items():
         options.setdefault(k, v)
-    if audiocpp_catalog.declares_voice_presets(model):
-        default_voice = audiocpp_catalog.default_voice_for(model)
+    if declares_presets(model):
+        default_voice = default_voice_for(model)
         if default_voice:
             options.setdefault("voice_id", default_voice)
 
@@ -243,7 +264,7 @@ def _log_settings() -> None:
         print_settings(tag, f"preset[{model}]", preset)
 
 
-def launch_proxy(
+def _launch_proxy(
     extra_args: list[str] | None = None,
     *,
     prepare_port: Callable[[int, str], None] | None = None,
@@ -299,7 +320,7 @@ def launch_proxy(
 def main(argv: list[str] | None = None) -> None:
     """options this wrapper does not own still belong to the AudioCpp server, so forward them."""
     _, forwarded = argparse.ArgumentParser(description=__doc__).parse_known_args(argv)
-    launch_proxy(extra_args=forwarded)
+    _launch_proxy(extra_args=forwarded)
 
 
 if __name__ == "__main__":

@@ -81,7 +81,7 @@ class LabelVocabularyTests(unittest.TestCase):
             self.assertFalse(hasattr(model, "speech_modes"), model.label)
             if not model.label.startswith("audiocpp/") or model.path.suffix != ".gguf" or not model.path.is_file():
                 continue
-            self.assertIsInstance(audiocpp_catalog.packaged_spec(model.path), dict)
+            self.assertIsInstance(audiocpp_catalog._packaged_spec(model.path), dict)
 
     def test_catalog_categories_mark_what_their_consumer_reads(self):
         """Chat categories drive the practice picker. Projector and embedding stay out of chat."""

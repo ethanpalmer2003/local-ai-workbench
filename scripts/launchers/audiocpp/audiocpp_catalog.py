@@ -11,7 +11,7 @@ import json
 import os
 import wave
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
@@ -28,6 +28,9 @@ from scripts.launchers.audiocpp import tts_text_processing
 Payload = dict[str, object]
 ModelSpec = dict[str, Any]
 REQUEST_OPTION_ALIASES = {"instruction": "instruct"}
+
+type CloneVoices = Sequence[str]
+type VoiceScan = Callable[[Path], tuple[dict[str, Path], dict[str, list[Path]]]]
 
 
 class ComparisonSelectionError(ValueError):
@@ -46,11 +49,14 @@ def _packaged_defaults(path: Path, modified_ns: int, size: int) -> dict[str, obj
 
 
 def streaming_defaults(
-    service: speech_cfg.AudiocppStartupRequestServiceSettings, model: str | None = None
+    service: speech_cfg.AudiocppStartupRequestServiceSettings,
+    model: str | None = None,
+    *,
+    config_path: Path | None = None,
 ) -> dict[str, object]:
     selected = model or service.model
     streaming = asdict(service.streaming)
-    server = server_request_defaults(selected)
+    server = server_request_defaults(selected, config_path=config_path)
     preset = (
         speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(speech_cfg.AudiocppModel(selected))
         if selected in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS
@@ -67,11 +73,14 @@ def streaming_defaults(
     return streaming
 
 
-def streaming_default_sources(
-    service: speech_cfg.AudiocppStartupRequestServiceSettings, model: str | None = None
+def _streaming_default_sources(
+    service: speech_cfg.AudiocppStartupRequestServiceSettings,
+    model: str | None = None,
+    *,
+    config_path: Path | None = None,
 ) -> dict[str, str]:
     selected = model or service.model
-    server = server_request_defaults(selected)
+    server = server_request_defaults(selected, config_path=config_path)
     sources: dict[str, str] = {}
     for key in ("stream_frames_per_event", "stream_lookahead_margin", "stream_chunk_policy"):
         if getattr(service.streaming, key) is not None:
@@ -81,14 +90,18 @@ def streaming_default_sources(
     return sources
 
 
-def server_request_defaults(model: str) -> dict[str, object]:
-    spec = _configured_spec(model)
+def _server_config_path(config_path: Path | None = None) -> Path:
+    return Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]) if config_path is None else config_path
+
+
+def server_request_defaults(model: str, *, config_path: Path | None = None) -> dict[str, object]:
+    spec = _configured_spec(model, config_path=config_path)
     return dict(spec.get("default_request_options", {})) if spec else {}
 
 
-def _configured_spec(model: str) -> dict[str, Any] | None:
+def _configured_spec(model: str, *, config_path: Path | None = None) -> dict[str, Any] | None:
     """The server config's entry for one model, or None when it is not configured."""
-    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
+    source = _server_config_path(config_path)
     specs = audio_cfg.read(source)["models"]
     return next((entry for entry in specs if entry["id"] == model), None)
 
@@ -101,7 +114,7 @@ def declares_voice_presets(model: str) -> bool:
 
 def default_voice_for(model: str) -> str:
     """The voice a request for this model gets when it names none."""
-    return model_default_voice(model, _configured_spec(model))
+    return _model_default_voice(model, _configured_spec(model))
 
 
 def _voice_scan(root: Path) -> tuple[dict[str, Path], dict[str, list[Path]]]:
@@ -130,19 +143,23 @@ def _voice_scan(root: Path) -> tuple[dict[str, Path], dict[str, list[Path]]]:
 
 def _variant_seconds(files: list[Path], voice_name: str) -> dict[str, float]:
     prefix = f"{voice_name}_"
-    return {wav.stem[len(voice_name) + 1 :]: wav_seconds(wav) for wav in files if wav.stem.startswith(prefix)}
+    return {wav.stem[len(voice_name) + 1 :]: _wav_seconds(wav) for wav in files if wav.stem.startswith(prefix)}
 
 
-def configured_voices() -> list[dict[str, object]]:
+def configured_voices(
+    *, clone_voices: CloneVoices | None = None, scan: VoiceScan | None = None, root: Path | None = None
+) -> list[dict[str, object]]:
     """One walk of the voice tree for every configured voice. Each row names its built clips.
 
     `variants` is every reference built for that voice and `default_variant` is the one a clone
     actually uses, so a comparison can show the default rather than guess it.
     """
-    root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
-    found, folders = _voice_scan(root)
+    selected_root = Path(speech_cfg.AUDIOCPP_INPUT_DIR) if root is None else root
+    scan_fn = _voice_scan if scan is None else scan
+    found, folders = scan_fn(selected_root)
+    voices = speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES if clone_voices is None else clone_voices
     rows: list[dict[str, object]] = []
-    for voice in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES:
+    for voice in voices:
         reference = found.get(voice.lower())
         seconds = _variant_seconds(folders.get(voice.lower(), []), voice) if reference is not None else {}
         rows.append(
@@ -157,7 +174,7 @@ def configured_voices() -> list[dict[str, object]]:
     return rows
 
 
-def breeze_defaults() -> tuple[dict[str, object], str]:
+def _breeze_defaults() -> tuple[dict[str, object], str]:
     """Breeze's configured guidance and instruction defaults, and the last tone this process applied.
 
     The last tone is not a default: it is what the previous request inherited, so the page shows it as a
@@ -172,6 +189,8 @@ def runtime_defaults(
     service: speech_cfg.AudiocppStartupRequestServiceSettings,
     model: str | None = None,
     specs: list[ModelSpec] | None = None,
+    *,
+    config_path: Path | None = None,
 ) -> dict[str, object]:
     """an option the model does not declare is dropped by the proxy, so the page must not offer it.
 
@@ -179,7 +198,7 @@ def runtime_defaults(
       proxy's own service model, so Breeze stays one route away
     """
     selected = model or service.model
-    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
+    source = _server_config_path(config_path)
     selected_specs: list[dict[str, Any]] = audio_cfg.read(source)["models"] if specs is None else specs
     spec = next((entry for entry in selected_specs if entry["id"] == selected), None)
     packaged: dict[str, object] = {}
@@ -192,7 +211,7 @@ def runtime_defaults(
             packaged = _packaged_defaults(path, stat.st_mtime_ns, stat.st_size)
     proxy: dict[str, object] = {}
     inherited_tone = ""
-    streaming = streaming_defaults(service, selected)
+    streaming = streaming_defaults(service, selected, config_path=config_path)
     playback_buffer_source = "Launcher"
     preset = (
         speech_cfg.AUDIOCPP_PROXY_MODEL_PRESETS.get(speech_cfg.AudiocppModel(selected))
@@ -202,7 +221,7 @@ def runtime_defaults(
     if preset and preset.playback_buffer_ms is not None:
         playback_buffer_source = "Model preset"
     if selected in speech_cfg.BREEZE_MODELS:
-        proxy, inherited_tone = breeze_defaults()
+        proxy, inherited_tone = _breeze_defaults()
     voices = voice_data(selected, spec)
     accepted = accepted_request_options(selected)
     instruction_option = preset.instruction_option if preset else "instruction"
@@ -215,7 +234,7 @@ def runtime_defaults(
         and (preset.streaming_supported if preset else True),
         "streaming_supported": preset.streaming_supported if preset else True,
         "streaming": streaming,
-        "streaming_sources": streaming_default_sources(service, selected),
+        "streaming_sources": _streaming_default_sources(service, selected, config_path=config_path),
         "playback_buffer_source": playback_buffer_source,
         "playback_note": preset.playback_note if preset else "",
         "practice_url": f"http://127.0.0.1:{base_cfg.WORKBENCH.port}/practice",
@@ -225,7 +244,7 @@ def runtime_defaults(
         "model_identity": Path(spec["path"]).name if spec else selected,
         "instruction_option": instruction_option,
         "guidance_scale_option": "guidance_scale" if "guidance_scale" in accepted else None,
-        "models": configured_models(),
+        "models": configured_models(config_path=config_path),
         **voices,
         "proxy_defaults": proxy,
         "inherited_tone": inherited_tone,
@@ -256,12 +275,12 @@ def _voice_root(root: Path | None = None) -> Path:
     return Path(speech_cfg.AUDIOCPP_INPUT_DIR) if root is None else root
 
 
-def voice_variants(voice_name: str, root: Path | None = None) -> list[str]:
+def _voice_variant_names(voice_name: str, root: Path | None = None) -> list[str]:
     """Every built reference variant for one voice, by the suffix after `<voice>_`."""
-    return sorted(voice_variant_seconds(voice_name, root))
+    return sorted(_voice_variant_seconds(voice_name, root))
 
 
-def voice_variant_seconds(voice_name: str, root: Path | None = None) -> dict[str, float]:
+def _voice_variant_seconds(voice_name: str, root: Path | None = None) -> dict[str, float]:
     """Each built reference variant and its length, which decides whether a small-context model can take it."""
     _, folders = _voice_scan(_voice_root(root))
     return _variant_seconds(folders.get(voice_name.lower(), []), voice_name)
@@ -289,14 +308,17 @@ def resolve_voice_ref(voice_name: str, variant: str | None = None, root: Path | 
     return str(wav), reference_text
 
 
-def configured_models() -> list[dict[str, object]]:
+def configured_models(
+    *, config_path: Path | None = None, accepts_reference: Callable[[Path], bool] | None = None
+) -> list[dict[str, object]]:
     """a reference-driven checkpoint clones. The light Ming checkpoint also speaks named voices.
 
       which `voice_data` reports as both, so the two capabilities are recorded separately.
     a checkpoint with a small context refuses a long reference. The launcher states its cap
     """
-    source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
+    source = _server_config_path(config_path)
     specs = audio_cfg.read(source)["models"]
+    accepts = _accepts_reference if accepts_reference is None else accepts_reference
     models = []
     for spec in specs:
         if spec["id"] not in speech_cfg.AUDIOCPP_PROXY_ACCEPTED_MODELS:
@@ -308,14 +330,14 @@ def configured_models() -> list[dict[str, object]]:
             {
                 "id": spec["id"],
                 "installed": path.is_file(),
-                "clone": spec["id"] != speech_cfg.AudiocppModel.BREEZE_DESIGN.value and _accepts_reference(path),
+                "clone": spec["id"] != speech_cfg.AudiocppModel.BREEZE_DESIGN.value and accepts(path),
                 "reference_seconds_limit": speech_cfg.AUDIOCPP_MODEL_REFERENCE_LIMITS.get(spec["id"]),
             }
         )
     return models
 
 
-def wav_seconds(path: Path) -> float:
+def _wav_seconds(path: Path) -> float:
     """A WAV's length from its header, so a long reference costs no decode to reject."""
     try:
         with wave.open(str(path)) as handle:
@@ -331,12 +353,12 @@ def _accepts_reference(path: Path) -> bool:
     return any(entry.get("name") == "reference_text" for entry in entries)
 
 
-def packaged_spec(path: Path) -> dict[str, Any]:
+def _packaged_spec(path: Path) -> dict[str, Any]:
     """The AudioCpp model spec embedded in an installed GGUF."""
     return json.loads(read_metadata(path).get("audiocpp.model_spec.json", "{}"))
 
 
-def request_option_names(model: str) -> frozenset[str]:
+def _request_option_names(model: str) -> frozenset[str]:
     """The request options the installed model declares. Empty when its spec names none."""
     try:
         path = model_cfg.path(model)
@@ -344,20 +366,20 @@ def request_option_names(model: str) -> frozenset[str]:
         return frozenset()
     if not path.is_file():
         return frozenset()
-    entries = packaged_spec(path).get("options", {}).get("request", [])
+    entries = _packaged_spec(path).get("options", {}).get("request", [])
     return frozenset(entry["name"] for entry in entries if "name" in entry)
 
 
 def accepted_request_options(model: str) -> frozenset[str]:
     """Declared options plus the spellings audio.cpp accepts for them. Empty when the spec names none."""
-    declared = request_option_names(model)
+    declared = _request_option_names(model)
     return declared | {alias for alias, canonical in REQUEST_OPTION_ALIASES.items() if canonical in declared}
 
 
-def builtin_voices(path: Path) -> list[dict[str, object]]:
+def _builtin_voices(path: Path) -> list[dict[str, object]]:
     """Voice presets declared by the GGUF: the UI list, else a voice_id request enum."""
-    spec = packaged_spec(path)
-    voices = spec.get("ui", {}).get("builtin_voices", [])
+    spec = _packaged_spec(path)
+    voices = spec.get("ui", {}).get("_builtin_voices", [])
     if not voices:
         voices = next(
             (
@@ -389,16 +411,16 @@ def voice_data(
         references = configured_voices()
     if spec and _declares_voice_presets(spec):
         path = Path(spec["path"])
-        presets = builtin_voices(path) if path.is_file() else []
+        presets = _builtin_voices(path) if path.is_file() else []
         if clone:
             reference_rows = references or []
             return {
                 "voice_mode": "both",
                 "voices": presets + reference_rows,
                 "clone_voices": [voice["id"] for voice in reference_rows],
-                "default_voice": model_default_voice(model, spec),
+                "default_voice": _model_default_voice(model, spec),
             }
-        return {"voice_mode": "builtin", "voices": presets, "default_voice": model_default_voice(model, spec)}
+        return {"voice_mode": "builtin", "voices": presets, "default_voice": _model_default_voice(model, spec)}
     if clone:
         return {
             "voice_mode": "clone",
@@ -411,7 +433,7 @@ def voice_data(
 def _safe_spec(path: Path) -> dict[str, Any]:
     """The packaged spec, or empty when the file is absent or not a readable GGUF."""
     try:
-        return packaged_spec(path)
+        return _packaged_spec(path)
     except (OSError, ValueError):
         return {}
 
@@ -427,7 +449,7 @@ def _declares_voice_presets(spec: dict[str, Any]) -> bool:
     return spec.get("family") in speech_cfg.TTS_FAMILY_DEFAULT_VOICE
 
 
-def model_default_voice(model: str, spec: dict[str, Any] | None) -> str:
+def _model_default_voice(model: str, spec: dict[str, Any] | None) -> str:
     """The voice this model speaks when a request names none: its family pick, else its packaged default."""
     if not spec:
         return ""
@@ -459,11 +481,21 @@ def _voice_variants(voice: dict[str, object]) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else []
 
 
-def comparison_catalog() -> ComparisonCatalog:
+def comparison_catalog(
+    *,
+    config_path: Path | None = None,
+    accepts_reference: Callable[[Path], bool] | None = None,
+    clone_voices: CloneVoices | None = None,
+    scan: VoiceScan | None = None,
+) -> ComparisonCatalog:
     """Voices, clone models and the built reference variants a comparison can choose between."""
-    voices = configured_voices()
+    voices = configured_voices(clone_voices=clone_voices, scan=scan)
     variants = sorted({variant for voice in voices if voice["available"] for variant in _voice_variants(voice)})
-    return {"voices": voices, "models": configured_models(), "variants": variants}
+    return {
+        "voices": voices,
+        "models": configured_models(config_path=config_path, accepts_reference=accepts_reference),
+        "variants": variants,
+    }
 
 
 def validate_comparison(
