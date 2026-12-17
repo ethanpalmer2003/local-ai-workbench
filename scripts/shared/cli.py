@@ -1,6 +1,7 @@
 """Shared command-line helpers for audit reports and inventory tools."""
 
 import argparse
+import sys
 from collections.abc import Callable, Iterable
 
 
@@ -11,6 +12,14 @@ def report_scan(description: str | None, scan: Callable[[], Iterable[str]], argv
     for line in scan():
         print(line)
     return 0
+
+
+def safe_console(streams: tuple[object, ...] | None = None) -> None:
+    """Replace characters the console encoding cannot show instead of failing the output loop."""
+    for stream in (sys.stdout, sys.stderr) if streams is None else streams:
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="replace")
 
 
 def flag_parser(description: str | None, flag: str, help_text: str) -> argparse.ArgumentParser:

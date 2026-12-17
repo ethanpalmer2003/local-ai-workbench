@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 from scripts.shared.captured import visible_lines
+from scripts.shared.cli import safe_console
 
 
 def _run(command: list[str]) -> int:
@@ -18,6 +19,7 @@ def _run(command: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    safe_console()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-m", "--message", required=True, help="commit message")
     args = parser.parse_args(argv)

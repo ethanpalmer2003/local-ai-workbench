@@ -5,6 +5,7 @@ import io
 import queue
 import unittest
 
+from scripts.shared.cli import safe_console
 from scripts.tools import stage_runner
 
 
@@ -106,7 +107,7 @@ class StageRunnerTests(unittest.TestCase):
                 self.options.append(kwargs)
 
         out, err = Stream(), Stream()
-        stage_runner._safe_console((out, err))
+        safe_console((out, err))
         self.assertEqual(out.options, [{"errors": "replace"}])
         self.assertEqual(err.options, [{"errors": "replace"}])
 
