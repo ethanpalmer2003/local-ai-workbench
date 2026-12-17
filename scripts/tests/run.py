@@ -5,13 +5,14 @@ import io
 import json
 import sys
 import unittest
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, overload
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import consent
-from scripts.shared.code_changes import python_code_changed
+from scripts.shared.code_changes import _python_code_changed
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.timing import timed
 from scripts.tools import push_schedule
@@ -47,18 +48,33 @@ def _class_name(test_class: type[unittest.TestCase]) -> str:
 STAMP_LIMIT = 100
 
 
+@dataclass(frozen=True)
+class StampSeams:
+    """Optional git and stamp providers for suite-stamp reuse."""
+
+    stamp_path: Callable[[], Path] | None = None
+    git_text_or_none: Callable[..., str | None] | None = None
+    changed_since_head: Callable[[], list[str]] | None = None
+    affected_class_names: Callable[..., set[str]] | None = None
+
+
 def _stamp_path() -> Path:
     return project_cfg.SHARED_CACHE_DIR / "suite-stamp.json"
 
 
-def _read_stamps() -> list[dict[str, Any]]:
+def _stamp_file(seams: StampSeams | None = None) -> Path:
+    active = StampSeams() if seams is None else seams
+    return _stamp_path() if active.stamp_path is None else active.stamp_path()
+
+
+def _read_stamps(path: Path | None = None) -> list[dict[str, Any]]:
     """Every readable commit-stage suite record, oldest first.
 
     the earlier single-record format is still
     readable after the move to a history
     """
     try:
-        payload = json.loads(_stamp_path().read_text(encoding="utf-8"))
+        payload = json.loads((_stamp_path() if path is None else path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return []
     if not isinstance(payload, dict):
@@ -69,11 +85,15 @@ def _read_stamps() -> list[dict[str, Any]]:
     return [payload] if "tree" in payload else []
 
 
-def write_suite_stamp(classes: Sequence[type[unittest.TestCase]], changed: list[str]) -> None:
+def write_suite_stamp(
+    classes: Sequence[type[unittest.TestCase]], changed: list[str], *, seams: StampSeams | None = None
+) -> None:
     """Record the commit-stage classes that passed, for the push stage to reuse on later commits."""
     from scripts.shared import file_sets
 
-    tree = (file_sets.git_text_or_none("write-tree") or "").strip()
+    active = StampSeams() if seams is None else seams
+    reader = file_sets.git_text_or_none if active.git_text_or_none is None else active.git_text_or_none
+    tree = (reader("write-tree") or "").strip()
     if not tree:
         return
     record: dict[str, Any] = {
@@ -81,13 +101,13 @@ def write_suite_stamp(classes: Sequence[type[unittest.TestCase]], changed: list[
         "changed": sorted(set(changed)),
         "classes": sorted(_class_name(item) for item in classes),
     }
+    path = _stamp_file(active)
     records = [
         item
-        for item in _read_stamps()
+        for item in _read_stamps(path)
         if item.get("tree") != tree or sorted(item.get("changed") or []) != record["changed"]
     ]
     records.append(record)
-    path = _stamp_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"records": records[-STAMP_LIMIT:]}, indent=1) + "\n", encoding="utf-8")
 
@@ -100,24 +120,29 @@ def _stamp_classes(records: list[dict[str, Any]], tree: str) -> set[str]:
     return set()
 
 
-def committed_classes(changed: list[str], test_classes: Sequence[type[unittest.TestCase]] = ()) -> set[str]:
+def committed_classes(
+    changed: list[str], test_classes: Sequence[type[unittest.TestCase]] = (), *, seams: StampSeams | None = None
+) -> set[str]:
     """Classes green at earlier unpushed commits that later commits did not invalidate."""
     from scripts.shared import file_sets
 
+    active = StampSeams() if seams is None else seams
+    reader = file_sets.git_text_or_none if active.git_text_or_none is None else active.git_text_or_none
+    status = file_sets.changed_since_head if active.changed_since_head is None else active.changed_since_head
     try:
-        if file_sets.changed_since_head():
+        if status():
             return set()
     except file_sets.GitError:
         return set()
-    records = _read_stamps()
-    commits = file_sets.unpushed_commits()
+    records = _read_stamps(_stamp_file(active))
+    commits = file_sets.unpushed_commits(read_text=reader)
     if not commits:
-        tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
+        tree = (reader("rev-parse", "HEAD^{tree}") or "").strip()
         return _stamp_classes(records, tree) if tree else set()
-    per_commit = [file_sets.commit_paths(sha) for sha in commits]
+    per_commit = [file_sets.commit_paths(sha, read_text=reader) for sha in commits]
     reused: set[str] = set()
     for index, sha in enumerate(commits):
-        classes = _stamp_classes(records, file_sets.commit_tree(sha))
+        classes = _stamp_classes(records, file_sets.commit_tree(sha, read_text=reader))
         if not classes:
             continue
         later = [path for paths in per_commit[index + 1 :] for path in paths]
@@ -126,7 +151,8 @@ def committed_classes(changed: list[str], test_classes: Sequence[type[unittest.T
                 continue
             from scripts.tests.scoped_selection import affected_class_names
 
-            classes -= affected_class_names(list(test_classes), later)
+            affected = affected_class_names if active.affected_class_names is None else active.affected_class_names
+            classes -= affected(list(test_classes), later)
         reused |= classes
     return reused
 
@@ -159,7 +185,7 @@ if __name__ == "__main__":
         else:
             try:
                 upstream_changed = changed_since_upstream()
-                python_changed = python_code_changed(upstream_changed)
+                python_changed = _python_code_changed(upstream_changed)
             except (GitError, NoUpstreamError):
                 upstream_changed = []
                 python_changed = True

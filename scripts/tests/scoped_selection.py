@@ -1,12 +1,12 @@
 """Select the test classes a local change can affect through a bounded reverse import walk."""
 
 import unittest
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.code_changes import paths_with_code_changes
+from scripts.shared.code_changes import _paths_with_code_changes
 from scripts.shared.file_sets import NoUpstreamError, changed_since_head, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import REACH_DEPTH, ImportGraph, find_affected_modules, import_graph, module_names
 
@@ -26,6 +26,23 @@ MODES = ("full", "unpushed", "uncommitted", "staged")
 TestClass = type[unittest.TestCase]
 
 
+TestGraph = Callable[[Path | None], ImportGraph]
+ChangeReader = Callable[[Path | None], list[str]]
+CodeChangeReader = Callable[..., list[str]]
+
+
+@dataclass(frozen=True)
+class SelectionSeams:
+    """Optional change-set providers for one selection call."""
+
+    changed_since_upstream: ChangeReader | None = None
+    changed_since_head: ChangeReader | None = None
+    staged_since_head: ChangeReader | None = None
+    paths_with_code_changes: CodeChangeReader | None = None
+    import_graph: TestGraph | None = None
+    hop_class_cap: int | None = None
+
+
 @dataclass(frozen=True)
 class Selection:
     """The classes to run, the ones skipped, and the reason for the selection."""
@@ -35,6 +52,10 @@ class Selection:
     reason: str
 
 
+def _seams(seams: SelectionSeams | None) -> SelectionSeams:
+    return SelectionSeams() if seams is None else seams
+
+
 def select_test_classes(
     test_classes: Sequence[TestClass],
     full: bool = False,
@@ -42,16 +63,22 @@ def select_test_classes(
     root: Path | None = None,
     staged: bool = False,
     mode: str | None = None,
+    *,
+    seams: SelectionSeams | None = None,
 ) -> Selection:
     """Partition `test_classes` into kept and dropped test classes for the current change set."""
-    initial = _initial_set(test_classes, full=full, change_set=change_set, root=root, staged=staged, mode=mode)
+    active = _seams(seams)
+    initial = _initial_set(
+        test_classes, full=full, change_set=change_set, root=root, staged=staged, mode=mode, seams=active
+    )
     if isinstance(initial, Selection):
         return initial
     changed, staged = initial
     if not changed:
         return Selection((), test_classes, "no paths changed, nothing ran")
     python_paths = [path for path in changed if path.endswith(".py")]
-    python_code_changes = paths_with_code_changes(python_paths, root, staged=staged)
+    classify = _paths_with_code_changes if active.paths_with_code_changes is None else active.paths_with_code_changes
+    python_code_changes = classify(python_paths, root, staged=staged)
     batches = [path for path in changed if path.endswith((".bat", ".sh"))]
     if not python_code_changes and not batches:
         return _nothing_ran(changed, python_paths, test_classes)
@@ -76,8 +103,10 @@ def select_test_classes(
     if not changed_modules:
         return Selection((), test_classes, "non-module change only, nothing ran")
 
-    edges = import_graph(root)
-    depth, reachable = _depth_and_reach(edges, changed_modules, test_classes)
+    graph_builder = import_graph if active.import_graph is None else active.import_graph
+    edges = graph_builder(root)
+    cap = HOP_CLASS_CAP if active.hop_class_cap is None else active.hop_class_cap
+    depth, reachable = _depth_and_reach(edges, changed_modules, test_classes, cap)
 
     reason = _reach_reason(
         edges, reachable, changed, python_code_changes, batches, depth, bug_targets=bug_targets, entry_edits=entry_edits
@@ -92,6 +121,8 @@ def _initial_set(
     root: Path | None,
     staged: bool,
     mode: str | None,
+    *,
+    seams: SelectionSeams,
 ) -> Selection | tuple[list[str], bool]:
     """The change set a selection starts from, or the finished selection when no set is needed.
 
@@ -108,24 +139,28 @@ def _initial_set(
     if change_set is not None:
         return change_set, staged
     if mode is not None:
-        resolved, staged = _change_set_for_mode(mode, root)
+        resolved, staged = _change_set_for_mode(mode, root, seams)
         if resolved is None:
             return Selection(test_classes, (), "no upstream ref, every class ran")
         return resolved, staged
+    read = changed_since_upstream if seams.changed_since_upstream is None else seams.changed_since_upstream
     try:
-        return changed_since_upstream(root), False
+        return read(root), False
     except NoUpstreamError:
         return Selection(test_classes, (), "no upstream ref, every class ran")
 
 
-def _change_set_for_mode(mode: str, root: Path | None) -> tuple[list[str] | None, bool]:
+def _change_set_for_mode(mode: str, root: Path | None, seams: SelectionSeams) -> tuple[list[str] | None, bool]:
     """The change set and staged reading one broadness mode selects. None means no baseline exists."""
     if mode == "staged":
-        return staged_since_head(root), True
+        read = staged_since_head if seams.staged_since_head is None else seams.staged_since_head
+        return read(root), True
     if mode == "uncommitted":
-        return changed_since_head(root), False
+        read = changed_since_head if seams.changed_since_head is None else seams.changed_since_head
+        return read(root), False
+    read = changed_since_upstream if seams.changed_since_upstream is None else seams.changed_since_upstream
     try:
-        return changed_since_upstream(root), False
+        return read(root), False
     except NoUpstreamError:
         return None, False
 
@@ -142,7 +177,7 @@ def _nothing_ran(changed: list[str], python_paths: list[str], test_classes: Sequ
 
 
 def _depth_and_reach(
-    edges: ImportGraph, changed_modules: set[str], test_classes: Sequence[TestClass]
+    edges: ImportGraph, changed_modules: set[str], test_classes: Sequence[TestClass], cap: int = HOP_CLASS_CAP
 ) -> tuple[int, set[str]]:
     """The deepest reach whose classes stay under `HOP_CLASS_CAP`, stopping when no hop adds a module.
 
@@ -154,18 +189,27 @@ def _depth_and_reach(
         deeper = find_affected_modules(edges, changed_modules, depth=depth + 1)
         if deeper == reachable:
             return depth, reachable
-        if sum(1 for test_class in test_classes if test_class.__module__ in deeper) > HOP_CLASS_CAP:
+        if sum(1 for test_class in test_classes if test_class.__module__ in deeper) > cap:
             return depth, reachable
         depth, reachable = depth + 1, deeper
 
 
-def affected_class_names(test_classes: Sequence[TestClass], paths: list[str], root: Path | None = None) -> set[str]:
+def affected_class_names(
+    test_classes: Sequence[TestClass],
+    paths: list[str],
+    root: Path | None = None,
+    *,
+    seams: SelectionSeams | None = None,
+) -> set[str]:
     """Class names a raw path set can reach, without comparing source content.
 
     Later unpushed commits use this to invalidate an earlier green suite stamp. Any manifest edit or
     deleted Python path keeps every class, matching the selector's conservative rules. Non-Python and
     non-batch paths reach no class on their own.
     """
+    active = _seams(seams)
+    graph_builder = import_graph if active.import_graph is None else active.import_graph
+    cap = HOP_CLASS_CAP if active.hop_class_cap is None else active.hop_class_cap
     python_paths = [path for path in paths if path.endswith(".py")]
     batches = [path for path in paths if path.endswith((".bat", ".sh"))]
     if any(path in FULL_TRIGGERS for path in python_paths) or _module_deleted(python_paths, root):
@@ -179,7 +223,7 @@ def affected_class_names(test_classes: Sequence[TestClass], paths: list[str], ro
         changed_modules.add(ENTRY_HELP_TEST)
     if not changed_modules:
         return set()
-    _, reachable = _depth_and_reach(import_graph(root), changed_modules, test_classes)
+    _, reachable = _depth_and_reach(graph_builder(root), changed_modules, test_classes, cap)
     return {f"{item.__module__}.{item.__qualname__}" for item in test_classes if item.__module__ in reachable}
 
 

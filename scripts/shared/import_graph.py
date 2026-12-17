@@ -2,7 +2,7 @@
 
 import ast
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -30,17 +30,17 @@ def _file_imports(path: Path, module: str, is_package: bool, cache: dict[str, An
     if isinstance(entry, list) and len(entry) == 3 and entry[0] == stat.st_mtime_ns and entry[1] == stat.st_size:
         return set(entry[2]), False
     tree = ast_parse_text_or_file(path)
-    imports = imported_names(tree, module, is_package=is_package) if tree is not None else set()
+    imports = _imported_names(tree, module, is_package=is_package) if tree is not None else set()
     cache[key] = [stat.st_mtime_ns, stat.st_size, sorted(imports)]
     return imports, True
 
 
-def import_graph(root: Path | None = None) -> ImportGraph:
+def import_graph(root: Path | None = None, *, git: Callable[..., str] | None = None) -> ImportGraph:
     """Build a map of module name to the modules it depends on for every module under `scripts/` that git lists.
 
     A dependency is an imported module or a known parent package (whose `__init__.py` runs on import).
     """
-    files = git_module_files(root)
+    files = git_module_files(root, git=git)
     known = set(files)
     cache_path = _import_cache_path(root)
     try:
@@ -99,17 +99,16 @@ def module_names(paths: Iterable[str]) -> set[str]:
     return names
 
 
-def git_module_files(root: Path | None = None) -> dict[str, Path]:
+def git_module_files(root: Path | None = None, *, git: Callable[..., str] | None = None) -> dict[str, Path]:
     """Map module names to source files for every module under `scripts/` that git lists.
 
     `--cached` is required alongside `--others`: `--others` alone lists untracked files only.
     Ignored state and test-output trees never enter the graph.
     """
     base = project_cfg.BASE_DIR if root is None else root
+    reader = git_text if git is None else git
     files: dict[str, Path] = {}
-    for relative in git_text(
-        "ls-files", "--cached", "--others", "--exclude-standard", "scripts", root=root
-    ).splitlines():
+    for relative in reader("ls-files", "--cached", "--others", "--exclude-standard", "scripts", root=root).splitlines():
         name = _module_name(relative)
         path = base / relative
         if name and path.is_file():
@@ -156,7 +155,7 @@ def ast_parse_text_or_file(source: str | Path) -> ast.Module | None:
         return None
 
 
-def imported_names(tree: ast.Module, module: str, is_package: bool) -> set[str]:
+def _imported_names(tree: ast.Module, module: str, is_package: bool) -> set[str]:
     """Return every dotted name a file imports, with relative imports resolved.
 
     `from x import y` yields both `x` and `x.y`, because `y` may be a submodule or just a name in `x`.

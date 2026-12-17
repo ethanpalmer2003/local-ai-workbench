@@ -23,7 +23,7 @@ class CodeChangeStageTests(unittest.TestCase):
             sources = TextSources(
                 upstream=lambda _paths, _root: {"scripts/run.py": '"""Old docstring."""\nVALUE = 1\n'}
             )
-            self.assertEqual(code_changes.paths_with_code_changes(["scripts/run.py"], root, sources=sources), [])
+            self.assertEqual(code_changes._paths_with_code_changes(["scripts/run.py"], root, sources=sources), [])
 
     def test_a_code_edit_is_a_code_change(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -32,7 +32,7 @@ class CodeChangeStageTests(unittest.TestCase):
                 upstream=lambda _paths, _root: {"scripts/run.py": '"""Old docstring."""\nVALUE = 1\n'}
             )
             self.assertEqual(
-                code_changes.paths_with_code_changes(["scripts/run.py"], root, sources=sources), ["scripts/run.py"]
+                code_changes._paths_with_code_changes(["scripts/run.py"], root, sources=sources), ["scripts/run.py"]
             )
 
     def test_a_deleted_python_file_is_a_change_and_a_document_is_not_judged_here(self):
@@ -40,7 +40,7 @@ class CodeChangeStageTests(unittest.TestCase):
             root = self._tree(folder, "VALUE = 1\n")
             sources = TextSources(upstream=lambda _paths, _root: {})
             self.assertEqual(
-                code_changes.paths_with_code_changes(["notes/TODO.md", "scripts/removed.py"], root, sources=sources),
+                code_changes._paths_with_code_changes(["notes/TODO.md", "scripts/removed.py"], root, sources=sources),
                 ["scripts/removed.py"],
             )
 
@@ -55,7 +55,7 @@ class CodeChangeStageTests(unittest.TestCase):
 
             sources = TextSources(upstream=upstream)
             self.assertEqual(
-                code_changes.paths_with_code_changes(["notes/TODO.md", "bat/checks/a.bat"], root, sources=sources), []
+                code_changes._paths_with_code_changes(["notes/TODO.md", "bat/checks/a.bat"], root, sources=sources), []
             )
             self.assertEqual(calls, [])
 
@@ -70,7 +70,7 @@ class CodeChangeStageTests(unittest.TestCase):
 
             sources = TextSources(upstream=upstream)
             self.assertFalse(
-                code_changes.python_code_changed(["notes/TODO.md", "bat/checks/a.bat"], root, sources=sources)
+                code_changes._python_code_changed(["notes/TODO.md", "bat/checks/a.bat"], root, sources=sources)
             )
             self.assertEqual(calls, [])
 
@@ -81,7 +81,7 @@ class CodeChangeStageTests(unittest.TestCase):
                 upstream=lambda _paths, _root: {"scripts/run.py": '"""Old docstring."""\nVALUE = 1\n'}
             )
             self.assertFalse(
-                code_changes.python_code_changed(["scripts/run.py", "notes/TODO.md"], root, sources=sources)
+                code_changes._python_code_changed(["scripts/run.py", "notes/TODO.md"], root, sources=sources)
             )
 
     def test_a_python_code_edit_counts_for_the_push(self):
@@ -91,7 +91,7 @@ class CodeChangeStageTests(unittest.TestCase):
                 upstream=lambda _paths, _root: {"scripts/run.py": '"""Old docstring."""\nVALUE = 1\n'}
             )
             self.assertTrue(
-                code_changes.python_code_changed(["notes/TODO.md", "scripts/run.py"], root, sources=sources)
+                code_changes._python_code_changed(["notes/TODO.md", "scripts/run.py"], root, sources=sources)
             )
 
     def test_an_unreadable_upstream_copy_counts_as_a_change(self):
@@ -103,7 +103,7 @@ class CodeChangeStageTests(unittest.TestCase):
 
             sources = TextSources(upstream=upstream)
             self.assertEqual(
-                code_changes.paths_with_code_changes(["scripts/run.py"], root, sources=sources), ["scripts/run.py"]
+                code_changes._paths_with_code_changes(["scripts/run.py"], root, sources=sources), ["scripts/run.py"]
             )
 
     def test_the_staged_verdict_reads_head_and_the_index_not_the_working_copy(self):
@@ -115,7 +115,7 @@ class CodeChangeStageTests(unittest.TestCase):
                 index=lambda _paths, _root: {"scripts/run.py": '"""New."""\nVALUE = 1\n'},
             )
             self.assertEqual(
-                code_changes.paths_with_code_changes(["scripts/run.py"], root, staged=True, sources=sources), []
+                code_changes._paths_with_code_changes(["scripts/run.py"], root, staged=True, sources=sources), []
             )
 
     def test_a_staged_code_edit_is_a_change_however_the_working_copy_reads(self):
@@ -127,7 +127,7 @@ class CodeChangeStageTests(unittest.TestCase):
                 index=lambda _paths, _root: {"scripts/run.py": "VALUE = 2\n"},
             )
             self.assertEqual(
-                code_changes.paths_with_code_changes(["scripts/run.py"], root, staged=True, sources=sources),
+                code_changes._paths_with_code_changes(["scripts/run.py"], root, staged=True, sources=sources),
                 ["scripts/run.py"],
             )
 
@@ -138,7 +138,7 @@ class CodeChangeStageTests(unittest.TestCase):
                 head=lambda _paths, _root: {"scripts/run.py": "VALUE = 1\n"}, index=lambda _paths, _root: {}
             )
             self.assertEqual(
-                code_changes.paths_with_code_changes(["scripts/run.py"], root, staged=True, sources=sources),
+                code_changes._paths_with_code_changes(["scripts/run.py"], root, staged=True, sources=sources),
                 ["scripts/run.py"],
             )
 
@@ -151,7 +151,7 @@ class CodeChangeStageTests(unittest.TestCase):
 
             sources = TextSources(head=head)
             self.assertEqual(
-                code_changes.paths_with_code_changes(["scripts/run.py"], root, staged=True, sources=sources),
+                code_changes._paths_with_code_changes(["scripts/run.py"], root, staged=True, sources=sources),
                 ["scripts/run.py"],
             )
 

@@ -20,7 +20,7 @@ class TextSources:
     index: TextReader | None = None
 
 
-def python_code_changed(paths: list[str], root: Path | None = None, *, sources: TextSources | None = None) -> bool:
+def _python_code_changed(paths: list[str], root: Path | None = None, *, sources: TextSources | None = None) -> bool:
     """Whether any changed Python file carries a code change. A document or config path never counts.
 
     The pre-push stage asks this, so a push that only edits Markdown, a batch file or configuration runs
@@ -28,10 +28,10 @@ def python_code_changed(paths: list[str], root: Path | None = None, *, sources: 
 
     Filter first, so a prose-only push never pays for a git read.
     """
-    return bool(paths_with_code_changes([path for path in paths if path.endswith(".py")], root, sources=sources))
+    return bool(_paths_with_code_changes([path for path in paths if path.endswith(".py")], root, sources=sources))
 
 
-def paths_with_code_changes(
+def _paths_with_code_changes(
     paths: list[str], root: Path | None = None, staged: bool = False, *, sources: TextSources | None = None
 ) -> list[str]:
     """The changed Python paths that carry a code change. A Python prose-only edit is left out."""

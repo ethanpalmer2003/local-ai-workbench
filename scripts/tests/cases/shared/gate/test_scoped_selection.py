@@ -2,8 +2,8 @@
 
 import ast
 import unittest
+from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.shared import code_changes
 from scripts.shared import import_graph as graph_api
@@ -18,12 +18,30 @@ def _graph(edges: dict[str, tuple[str, ...]]) -> graph_api.ImportGraph:
     return graph
 
 
+def _no_upstream(_root: Path | None) -> list[str]:
+    from scripts.shared.file_sets import NoUpstreamError
+
+    raise NoUpstreamError
+
+
 class TestSelection(unittest.TestCase):
-    def setUp(self) -> None:
-        """the selector reads upstream copies in one batch. These tests judge the walk, not git."""
-        patcher = patch.object(code_changes, "upstream_texts", return_value={})
-        patcher.start()
-        self.addCleanup(patcher.stop)
+    def seams(
+        self,
+        *,
+        edges: graph_api.ImportGraph | None = None,
+        changed: bool | Callable[[str], bool] = True,
+        hop_class_cap: int | None = None,
+    ) -> scoped_selection.SelectionSeams:
+        def classify(paths: list[str], *_args: object, **_kwargs: object) -> list[str]:
+            if callable(changed):
+                return [path for path in paths if changed(path)]
+            return list(paths) if changed else []
+
+        return scoped_selection.SelectionSeams(
+            paths_with_code_changes=classify,
+            import_graph=(lambda _root: edges) if edges is not None else None,
+            hop_class_cap=hop_class_cap,
+        )
 
     def test_a_module_name_maps_files_and_packages(self):
         """runtime state lives at the repository root now, so it is not a module path.
@@ -79,8 +97,7 @@ class TestSelection(unittest.TestCase):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("", encoding="utf-8")
-            with patch.object(graph_api, "git_text", return_value=listing):
-                edges = graph_api.import_graph(root)
+            edges = graph_api.import_graph(root, git=lambda *_args, **_kwargs: listing)
         self.assertEqual(set(edges.successors("scripts.pkg.module")), {"scripts.pkg"})
 
     def test_an_unparsable_file_has_no_tree(self):
@@ -110,11 +127,9 @@ class TestSelection(unittest.TestCase):
                 "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.links",),
             }
         )
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes((PointerTests,), change_set=["scripts/review/checks/docs.py"])
+        chosen = scoped_selection.select_test_classes(
+            (PointerTests,), change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=edges)
+        )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertIn("2 hops", chosen.reason)
 
@@ -126,11 +141,9 @@ class TestSelection(unittest.TestCase):
         edges = _graph(
             {"scripts.review.checks.docs": (), "m.b": ("scripts.review.checks.docs",), "m.c": ("m.b",), "m.d": ("m.c",)}
         )
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes(classes, change_set=["scripts/review/checks/docs.py"])
+        chosen = scoped_selection.select_test_classes(
+            classes, change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=edges)
+        )
         self.assertEqual(chosen.kept, classes, "three dependent classes are all under the cap")
         self.assertIn("3 hops", chosen.reason, "the fourth hop adds no module, so the walk stops there")
 
@@ -144,12 +157,11 @@ class TestSelection(unittest.TestCase):
                 "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.links",),
             }
         )
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-            patch.object(scoped_selection, "HOP_CLASS_CAP", 0),
-        ):
-            chosen = scoped_selection.select_test_classes((PointerTests,), change_set=["scripts/review/checks/docs.py"])
+        chosen = scoped_selection.select_test_classes(
+            (PointerTests,),
+            change_set=["scripts/review/checks/docs.py"],
+            seams=self.seams(edges=edges, hop_class_cap=0),
+        )
         self.assertEqual(chosen.kept, (), "the cap leaves the two-hop dependent to the full run")
 
     def test_a_change_keeps_the_classes_that_import_it(self):
@@ -165,11 +177,9 @@ class TestSelection(unittest.TestCase):
             }
         )
         groups = (PointerTests, KoboldOptionTests)
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes(groups, change_set=["scripts/review/checks/docs.py"])
+        chosen = scoped_selection.select_test_classes(
+            groups, change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=edges)
+        )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(chosen.dropped, (KoboldOptionTests,))
 
@@ -182,16 +192,13 @@ class TestSelection(unittest.TestCase):
                 "scripts.tests.cases.suites.frameworks_smoke_proxy": ("scripts.launchers.audiocpp.audiocpp_proxy",),
             }
         )
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            kept = scoped_selection.select_test_classes(
-                DEFAULT_CLASSES, change_set=["scripts/launchers/audiocpp/audiocpp_proxy.py"]
-            )
-            dropped = scoped_selection.select_test_classes(
-                DEFAULT_CLASSES, change_set=["scripts/tools/maintenance/rename_path.py"]
-            )
+        seams = self.seams(edges=edges)
+        kept = scoped_selection.select_test_classes(
+            DEFAULT_CLASSES, change_set=["scripts/launchers/audiocpp/audiocpp_proxy.py"], seams=seams
+        )
+        dropped = scoped_selection.select_test_classes(
+            DEFAULT_CLASSES, change_set=["scripts/tools/maintenance/rename_path.py"], seams=seams
+        )
         self.assertEqual(kept.kept, (ProxyHTTP,), "a proxy change keeps the loopback tests that drive it")
         self.assertEqual(dropped.kept, (), "nothing outside the launcher wiring keeps the block")
 
@@ -207,40 +214,39 @@ class TestSelection(unittest.TestCase):
     def test_the_manifests_keep_every_class(self):
         groups = (TestSelection,)
         for path in ("scripts/tests/registry.py", "scripts/tests/run.py", "scripts/tests/scoped_selection.py"):
-            with self.subTest(path=path), patch.object(code_changes, "_code_changed_since_upstream", return_value=True):
-                chosen = scoped_selection.select_test_classes(groups, change_set=[path])
+            with self.subTest(path=path):
+                chosen = scoped_selection.select_test_classes(groups, change_set=[path], seams=self.seams())
                 self.assertEqual(chosen.kept, groups)
                 self.assertIn("manifest change", chosen.reason)
 
     def test_a_lock_config_or_package_init_runs_no_class(self):
         """the package init is a code change here, so the reason is the missing module, not the tree."""
         for path in ("pyproject.toml", "uv.lock", "scripts/__init__.py"):
-            with self.subTest(path=path), patch.object(code_changes, "_code_changed_since_upstream", return_value=True):
-                chosen = scoped_selection.select_test_classes((TestSelection,), change_set=[path])
+            with self.subTest(path=path):
+                chosen = scoped_selection.select_test_classes((TestSelection,), change_set=[path], seams=self.seams())
                 self.assertEqual(chosen.kept, ())
                 self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
     def test_a_comment_edit_to_a_trigger_runs_nothing(self):
-        with patch.object(code_changes, "_code_changed_since_upstream", return_value=False):
-            chosen = scoped_selection.select_test_classes(
-                (TestSelection,), change_set=["scripts/tests/scoped_selection.py"]
-            )
+        chosen = scoped_selection.select_test_classes(
+            (TestSelection,), change_set=["scripts/tests/scoped_selection.py"], seams=self.seams(changed=False)
+        )
         self.assertEqual(chosen.kept, ())
         self.assertEqual(chosen.reason, "Python prose change only, nothing ran")
 
     def test_a_comment_edit_to_an_ordinary_module_runs_nothing(self):
-        with patch.object(code_changes, "_code_changed_since_upstream", return_value=False):
-            chosen = scoped_selection.select_test_classes((TestSelection,), change_set=["scripts/shared/consent.py"])
+        chosen = scoped_selection.select_test_classes(
+            (TestSelection,), change_set=["scripts/shared/consent.py"], seams=self.seams(changed=False)
+        )
         self.assertEqual(chosen.kept, ())
         self.assertEqual(chosen.reason, "Python prose change only, nothing ran")
 
     def test_a_module_with_unchanged_code_beside_a_document_runs_nothing(self):
-        with patch.object(
-            code_changes, "_code_changed_since_upstream", side_effect=lambda path, *_: not path.endswith(".py")
-        ):
-            chosen = scoped_selection.select_test_classes(
-                (TestSelection,), change_set=["scripts/shared/consent.py", "notes/TODO.md"]
-            )
+        chosen = scoped_selection.select_test_classes(
+            (TestSelection,),
+            change_set=["scripts/shared/consent.py", "notes/TODO.md"],
+            seams=self.seams(changed=lambda path: not path.endswith(".py")),
+        )
         self.assertEqual(chosen.kept, ())
         self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
@@ -253,22 +259,18 @@ class TestSelection(unittest.TestCase):
                 "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
             }
         )
-        with (
-            patch.object(
-                code_changes,
-                "_code_changed_since_upstream",
-                side_effect=lambda path, *_: path not in scoped_selection.FULL_TRIGGERS,
-            ),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes(
-                (PointerTests,), change_set=["scripts/tests/run.py", "scripts/review/checks/docs.py"]
-            )
+        chosen = scoped_selection.select_test_classes(
+            (PointerTests,),
+            change_set=["scripts/tests/run.py", "scripts/review/checks/docs.py"],
+            seams=self.seams(edges=edges, changed=lambda path: path not in scoped_selection.FULL_TRIGGERS),
+        )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(chosen.reason, "Python module change. 2 of 2 modules reachable")
 
     def test_a_deleted_module_keeps_every_class(self):
-        chosen = scoped_selection.select_test_classes((TestSelection,), change_set=["scripts/tools/removed.py"])
+        chosen = scoped_selection.select_test_classes(
+            (TestSelection,), change_set=["scripts/tools/removed.py"], seams=self.seams()
+        )
         self.assertEqual(chosen.kept, (TestSelection,))
         self.assertEqual(chosen.reason, "Python file deleted, every class ran")
 
@@ -323,13 +325,9 @@ class TestSelection(unittest.TestCase):
             }
         )
         groups = (PointerTests, KoboldOptionTests)
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes(
-                groups, change_set=["scripts/review/checks/docs.py", "notes/TODO.md"]
-            )
+        chosen = scoped_selection.select_test_classes(
+            groups, change_set=["scripts/review/checks/docs.py", "notes/TODO.md"], seams=self.seams(edges=edges)
+        )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(chosen.dropped, (KoboldOptionTests,))
 
@@ -339,20 +337,25 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(chosen.reason, "no paths changed, nothing ran")
 
     def test_a_branch_without_an_upstream_runs_every_class(self):
-        from scripts.shared.file_sets import NoUpstreamError
-
-        with patch.object(scoped_selection, "changed_since_upstream", side_effect=NoUpstreamError):
-            chosen = scoped_selection.select_test_classes((TestSelection,))
+        seams = scoped_selection.SelectionSeams(changed_since_upstream=_no_upstream)
+        chosen = scoped_selection.select_test_classes((TestSelection,), seams=seams)
         self.assertEqual(chosen.kept, (TestSelection,))
         self.assertEqual(chosen.reason, "no upstream ref, every class ran")
 
     def test_all_keeps_every_class_and_never_asks_git(self):
         groups = (TestSelection,)
-        with patch.object(scoped_selection, "changed_since_upstream", side_effect=AssertionError("git was asked")):
-            self.assertEqual(scoped_selection.select_test_classes(groups, full=True).kept, groups)
-            self.assertEqual(
-                scoped_selection.select_test_classes(groups, full=True).reason, "--all given, every class ran"
-            )
+        asked: list[Path | None] = []
+
+        def read(root: Path | None) -> list[str]:
+            asked.append(root)
+            raise AssertionError("git was asked")
+
+        seams = scoped_selection.SelectionSeams(changed_since_upstream=read)
+        self.assertEqual(scoped_selection.select_test_classes(groups, full=True, seams=seams).kept, groups)
+        self.assertEqual(
+            scoped_selection.select_test_classes(groups, full=True, seams=seams).reason, "--all given, every class ran"
+        )
+        self.assertEqual(asked, [])
 
     def test_every_class_is_kept_or_dropped_exactly_once(self):
         from scripts.tests.cases.koboldcpp.test_kobold_options import KoboldOptionTests
@@ -366,11 +369,9 @@ class TestSelection(unittest.TestCase):
                 "scripts.tests.cases.koboldcpp.test_kobold_options": (),
             }
         )
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes(groups, change_set=["scripts/review/checks/docs.py"])
+        chosen = scoped_selection.select_test_classes(
+            groups, change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=edges)
+        )
         self.assertEqual(
             sorted(group.__name__ for group in (*chosen.kept, *chosen.dropped)),
             sorted(group.__name__ for group in groups),
@@ -381,11 +382,9 @@ class TestSelection(unittest.TestCase):
         from scripts.tests.cases.review.checks.test_docs import PointerTests
 
         edges = _graph({"scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",)})
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes((PointerTests,), change_set=["scripts/review/checks/docs.py"])
+        chosen = scoped_selection.select_test_classes(
+            (PointerTests,), change_set=["scripts/review/checks/docs.py"], seams=self.seams(edges=edges)
+        )
         self.assertEqual(chosen.kept, (PointerTests,))
 
     def test_git_module_files_list_tracked_and_untracked_python_under_scripts(self):
@@ -394,15 +393,24 @@ class TestSelection(unittest.TestCase):
             root = Path(folder)
             (root / "scripts").mkdir()
             (root / "scripts" / "a.py").write_text("", encoding="utf-8")
-            with patch.object(graph_api, "git_text", return_value=listing) as run:
-                self.assertEqual(graph_api.git_module_files(root), {"scripts.a": root / "scripts" / "a.py"})
-        run.assert_called_once_with("ls-files", "--cached", "--others", "--exclude-standard", "scripts", root=root)
+            calls: list[tuple[tuple[str, ...], Path | None]] = []
+
+            def git(*args: str, root: Path | None = None) -> str:
+                calls.append((args, root))
+                return listing
+
+            self.assertEqual(graph_api.git_module_files(root, git=git), {"scripts.a": root / "scripts" / "a.py"})
+        self.assertEqual(calls, [(("ls-files", "--cached", "--others", "--exclude-standard", "scripts"), root)])
 
     def test_the_graph_is_built_from_the_root_it_was_given(self):
-        with patch.object(graph_api, "git_text", return_value="") as run:
-            self.assertEqual(graph_api.git_module_files(Path("elsewhere")), {})
-        run.assert_called_once()
-        self.assertEqual(run.call_args.kwargs["root"], Path("elsewhere"))
+        calls: list[Path | None] = []
+
+        def git(*_args: str, root: Path | None = None) -> str:
+            calls.append(root)
+            return ""
+
+        self.assertEqual(graph_api.git_module_files(Path("elsewhere"), git=git), {})
+        self.assertEqual(calls, [Path("elsewhere")])
 
     def test_a_dropped_class_never_reaches_the_change(self):
         from scripts.tests.cases.koboldcpp.test_kobold_options import KoboldOptionTests
@@ -415,13 +423,11 @@ class TestSelection(unittest.TestCase):
                 "scripts.tests.cases.koboldcpp.test_kobold_options": ("scripts.launchers.koboldcpp.kobold",),
             }
         )
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes(
-                (PointerTests, KoboldOptionTests), change_set=["scripts/review/checks/docs.py"]
-            )
+        chosen = scoped_selection.select_test_classes(
+            (PointerTests, KoboldOptionTests),
+            change_set=["scripts/review/checks/docs.py"],
+            seams=self.seams(edges=edges),
+        )
         reach = graph_api.find_affected_modules(edges, {"scripts.review.checks.docs"}, depth=graph_api.REACH_DEPTH)
         for group in chosen.dropped:
             self.assertNotIn(group.__module__, reach, group.__name__)
@@ -429,10 +435,11 @@ class TestSelection(unittest.TestCase):
     def test_a_batch_edit_selects_the_launcher_wiring_test(self):
         """a class standing in for that module, because importing it here would add an edge to the graph."""
         target = type("BatLauncherWiring", (unittest.TestCase,), {"__module__": scoped_selection.BATCH_LAUNCHER_TEST})
-        with patch.object(
-            scoped_selection, "import_graph", return_value=_graph({scoped_selection.BATCH_LAUNCHER_TEST: ()})
-        ):
-            chosen = scoped_selection.select_test_classes((target,), change_set=["bat/checks/test_all.bat"])
+        chosen = scoped_selection.select_test_classes(
+            (target,),
+            change_set=["bat/checks/test_all.bat"],
+            seams=self.seams(edges=_graph({scoped_selection.BATCH_LAUNCHER_TEST: ()})),
+        )
         self.assertEqual(chosen.kept, (target,))
         self.assertEqual(
             chosen.reason, "Python module change. 1 of 1 modules reachable; batch edit runs the launcher test"
@@ -440,39 +447,33 @@ class TestSelection(unittest.TestCase):
 
     def test_a_batch_edit_beside_a_prose_only_python_edit_still_selects_the_launcher_test(self):
         target = type("BatLauncherWiring", (unittest.TestCase,), {"__module__": scoped_selection.BATCH_LAUNCHER_TEST})
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=False),
-            patch.object(
-                scoped_selection, "import_graph", return_value=_graph({scoped_selection.BATCH_LAUNCHER_TEST: ()})
-            ),
-        ):
-            chosen = scoped_selection.select_test_classes(
-                (target,), change_set=["scripts/shared/consent.py", "bat/checks/test_all.bat"]
-            )
+        chosen = scoped_selection.select_test_classes(
+            (target,),
+            change_set=["scripts/shared/consent.py", "bat/checks/test_all.bat"],
+            seams=self.seams(edges=_graph({scoped_selection.BATCH_LAUNCHER_TEST: ()}), changed=False),
+        )
         self.assertEqual(chosen.kept, (target,))
         self.assertIn("batch edit runs the launcher test", chosen.reason)
 
     def test_a_bug_target_edit_selects_the_bug_hunt_test(self):
         """A BugHunt double names its module without importing the real test graph."""
         target = type("BugHunt", (unittest.TestCase,), {"__module__": scoped_selection.BUG_HUNT_TEST})
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=_graph({scoped_selection.BUG_HUNT_TEST: ()})),
-        ):
-            chosen = scoped_selection.select_test_classes((target,), change_set=["scripts/shared/staleness.py"])
+        chosen = scoped_selection.select_test_classes(
+            (target,),
+            change_set=["scripts/shared/staleness.py"],
+            seams=self.seams(edges=_graph({scoped_selection.BUG_HUNT_TEST: ()})),
+        )
         self.assertEqual(chosen.kept, (target,))
         self.assertIn("bug target change runs the bug-hunt test", chosen.reason)
 
     def test_an_entry_edit_selects_the_entry_help_test(self):
         """An EntryHelp double names its module without importing the real test graph."""
         target = type("EntryHelp", (unittest.TestCase,), {"__module__": scoped_selection.ENTRY_HELP_TEST})
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=_graph({scoped_selection.ENTRY_HELP_TEST: ()})),
-        ):
-            chosen = scoped_selection.select_test_classes(
-                (target,), change_set=["scripts/launchers/llamacpp/language_practice.py"]
-            )
+        chosen = scoped_selection.select_test_classes(
+            (target,),
+            change_set=["scripts/launchers/llamacpp/language_practice.py"],
+            seams=self.seams(edges=_graph({scoped_selection.ENTRY_HELP_TEST: ()})),
+        )
         self.assertEqual(chosen.kept, (target,))
         self.assertIn("entry edit runs the entry-help test", chosen.reason)
 
@@ -485,13 +486,11 @@ class TestSelection(unittest.TestCase):
                 "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
             }
         )
-        with (
-            patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes(
-                (PointerTests,), change_set=["scripts/review/checks/docs.py", "notes/TODO.md"]
-            )
+        chosen = scoped_selection.select_test_classes(
+            (PointerTests,),
+            change_set=["scripts/review/checks/docs.py", "notes/TODO.md"],
+            seams=self.seams(edges=edges),
+        )
         self.assertEqual(chosen.kept, (PointerTests,))
         self.assertEqual(
             chosen.reason, "Python module change. 2 of 2 modules reachable (1 path(s) outside the module graph ignored)"
@@ -520,32 +519,41 @@ class TestSelection(unittest.TestCase):
                 "scripts.tests.cases.review.checks.test_docs": ("scripts.review.checks.docs",),
             }
         )
-        with (
-            patch.object(
-                scoped_selection, "staged_since_head", return_value=["scripts/review/checks/docs.py"]
-            ) as staged,
-            patch.object(
-                scoped_selection, "paths_with_code_changes", return_value=["scripts/review/checks/docs.py"]
-            ) as code,
-            patch.object(scoped_selection, "import_graph", return_value=edges),
-        ):
-            chosen = scoped_selection.select_test_classes((PointerTests,), mode="staged")
-        staged.assert_called_once_with(None)
-        code.assert_called_once_with(["scripts/review/checks/docs.py"], None, staged=True)
+        staged_calls: list[Path | None] = []
+        code_calls: list[tuple[list[str], Path | None, bool]] = []
+
+        def read_staged(root: Path | None) -> list[str]:
+            staged_calls.append(root)
+            return ["scripts/review/checks/docs.py"]
+
+        def classify(paths: list[str], root: Path | None = None, *, staged: bool = False) -> list[str]:
+            code_calls.append((paths, root, staged))
+            return ["scripts/review/checks/docs.py"]
+
+        seams = scoped_selection.SelectionSeams(
+            staged_since_head=read_staged, paths_with_code_changes=classify, import_graph=lambda _root: edges
+        )
+        chosen = scoped_selection.select_test_classes((PointerTests,), mode="staged", seams=seams)
+        self.assertEqual(staged_calls, [None])
+        self.assertEqual(code_calls, [(["scripts/review/checks/docs.py"], None, True)])
         self.assertEqual(chosen.kept, (PointerTests,))
 
     def test_uncommitted_mode_reads_the_working_set(self):
-        with patch.object(scoped_selection, "changed_since_head", return_value=["notes/TODO.md"]) as uncommitted:
-            chosen = scoped_selection.select_test_classes((TestSelection,), mode="uncommitted")
-        uncommitted.assert_called_once()
+        calls: list[Path | None] = []
+
+        def read(root: Path | None) -> list[str]:
+            calls.append(root)
+            return ["notes/TODO.md"]
+
+        seams = scoped_selection.SelectionSeams(changed_since_head=read)
+        chosen = scoped_selection.select_test_classes((TestSelection,), mode="uncommitted", seams=seams)
+        self.assertEqual(calls, [None])
         self.assertEqual(chosen.kept, ())
         self.assertEqual(chosen.reason, "non-module change only, nothing ran")
 
     def test_unpushed_mode_without_an_upstream_runs_every_class(self):
-        from scripts.shared.file_sets import NoUpstreamError
-
-        with patch.object(scoped_selection, "changed_since_upstream", side_effect=NoUpstreamError):
-            chosen = scoped_selection.select_test_classes((TestSelection,), mode="unpushed")
+        seams = scoped_selection.SelectionSeams(changed_since_upstream=_no_upstream)
+        chosen = scoped_selection.select_test_classes((TestSelection,), mode="unpushed", seams=seams)
         self.assertEqual(chosen.kept, (TestSelection,))
         self.assertEqual(chosen.reason, "no upstream ref, every class ran")
 
@@ -569,10 +577,10 @@ class AffectedClassTests(unittest.TestCase):
                 "scripts.tests.cases.koboldcpp.test_kobold_options": ("scripts.launchers.koboldcpp.kobold",),
             }
         )
-        with patch.object(scoped_selection, "import_graph", return_value=edges):
-            names = scoped_selection.affected_class_names(
-                (PointerTests, KoboldOptionTests), ["scripts/review/checks/docs.py"]
-            )
+        seams = scoped_selection.SelectionSeams(import_graph=lambda _root: edges)
+        names = scoped_selection.affected_class_names(
+            (PointerTests, KoboldOptionTests), ["scripts/review/checks/docs.py"], seams=seams
+        )
         self.assertEqual(names, {f"{PointerTests.__module__}.{PointerTests.__qualname__}"})
 
     def test_non_python_and_document_paths_reach_no_class(self):
@@ -608,14 +616,10 @@ class SuiteStampTests(unittest.TestCase):
         return answer
 
     def _stamp(self, stamp: Path, tree: str, classes: list[type[unittest.TestCase]], changed: list[str]) -> None:
-        from scripts.shared import file_sets
         from scripts.tests import run
 
-        with (
-            patch.object(run, "_stamp_path", return_value=stamp),
-            patch.object(file_sets, "git_text_or_none", return_value=tree),
-        ):
-            run.write_suite_stamp(classes, changed)
+        seams = run.StampSeams(stamp_path=lambda: stamp, git_text_or_none=lambda *_args, **_kwargs: tree)
+        run.write_suite_stamp(classes, changed, seams=seams)
 
     def _run(
         self,
@@ -627,19 +631,22 @@ class SuiteStampTests(unittest.TestCase):
         head_tree: str = "",
         invalidated: set[str] | None = None,
     ):
-        from scripts.shared import file_sets
         from scripts.tests import run
 
-        with (
-            patch.object(run, "_stamp_path", return_value=stamp),
-            patch.object(file_sets, "git_text_or_none", side_effect=self._git_answer(commits, head_tree)),
-            patch.object(file_sets, "changed_since_head", return_value=list(uncommitted or [])),
-            patch(
-                "scripts.tests.scoped_selection.affected_class_names", return_value=set(invalidated or ())
-            ) as affected,
-        ):
-            reused = run.committed_classes(changed, classes)
-        return reused, affected
+        affected_calls: list[tuple[list[type[unittest.TestCase]], list[str]]] = []
+
+        def affected(test_classes: list[type[unittest.TestCase]], later: list[str]) -> set[str]:
+            affected_calls.append((test_classes, later))
+            return set(invalidated or ())
+
+        seams = run.StampSeams(
+            stamp_path=lambda: stamp,
+            git_text_or_none=self._git_answer(commits, head_tree),
+            changed_since_head=lambda: list(uncommitted or []),
+            affected_class_names=affected,
+        )
+        reused = run.committed_classes(changed, classes, seams=seams)
+        return reused, affected_calls
 
     def test_a_green_commit_stamp_is_reused_for_the_same_tree_and_paths(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -682,7 +689,7 @@ class SuiteStampTests(unittest.TestCase):
                 invalidated={self._name(self.One)},
             )
         self.assertEqual(reused, {self._name(self.Two)})
-        affected.assert_called_once_with([self.One, self.Two], ["notes/b.md"])
+        self.assertEqual(affected, [([self.One, self.Two], ["notes/b.md"])])
 
     def test_a_commit_without_a_record_invalidates_the_earlier_stamps(self):
         with CasePaths(__file__).temporary_directory() as folder:
