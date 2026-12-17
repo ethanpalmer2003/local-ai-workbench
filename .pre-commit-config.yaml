@@ -3,6 +3,8 @@
 # `--commit` judges what is about to be recorded and keeps pushes fast. The pre-push hooks run the full
 # gate and suite only when due: every 20 pushes or 24h since the last complete full run. `local state`
 # joins every commit, the environment sections join the due push, and `--local` runs both by hand.
+# fail_fast stops a failing gate before the slower suite hooks in the same stage.
+fail_fast: true
 repos:
   - repo: local
     hooks:

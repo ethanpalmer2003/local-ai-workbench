@@ -258,17 +258,12 @@ def _configured_framework_paths() -> list[str]:
     """Configured component and tool install paths, relative to `frameworks/`."""
     paths: set[str] = set()
     for component in project_cfg.COMPONENTS.values():
-        relative = component.framework_dir.relative_to(project_cfg.FRAMEWORKS_DIR)
-        if relative.parts:
-            paths.add(relative.as_posix())
+        paths.add(component.framework_dir.relative_to(project_cfg.FRAMEWORKS_DIR).as_posix())
     for tool in framework_catalog.TOOLS:
         for name in (tool.name, tool.source_checkout):
-            if not name:
-                continue
-            relative = project_cfg.framework_install_dir(name).relative_to(project_cfg.FRAMEWORKS_DIR)
-            if relative.parts:
-                paths.add(relative.as_posix())
-    return sorted(paths)
+            if name:
+                paths.add(project_cfg.framework_install_dir(name).relative_to(project_cfg.FRAMEWORKS_DIR).as_posix())
+    return sorted(path for path in paths if path not in {"", "."})
 
 
 def _framework_layout_rows(root: Path, layout_paths: Iterable[str] | None = None) -> list[FolderRecord]:
@@ -277,16 +272,11 @@ def _framework_layout_rows(root: Path, layout_paths: Iterable[str] | None = None
     if not frameworks.is_dir():
         return []
     configured = {Path(path).as_posix().strip("/") for path in (layout_paths or _configured_framework_paths())}
-    layout = {
-        "/".join(parts[:index])
-        for path in configured
-        for parts in [Path(path).parts]
-        for index in range(1, len(parts) + 1)
-    }
-    containers = [
-        "",
-        *sorted(container for container in layout if any(other.startswith(container + "/") for other in configured)),
-    ]
+    layout: set[str] = set()
+    for path in configured:
+        parts = Path(path).parts
+        layout.update("/".join(parts[:index]) for index in range(1, len(parts) + 1))
+    containers = ["", *sorted(c for c in layout if any(p.startswith(c + "/") for p in configured))]
     rows: list[FolderRecord] = []
     for container in containers:
         folder = frameworks if not container else frameworks / container
