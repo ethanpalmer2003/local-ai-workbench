@@ -6,35 +6,40 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
-from unittest.mock import ANY, patch
+from typing import Any, cast
 
 from scripts.config import project_config as project_cfg
 from scripts.config.llamacpp.profiles import LLMProfile
 from scripts.config.models import api as model_cfg
+from scripts.config.models import catalog
 from scripts.config.models.types import ModelDownload
 from scripts.tests.shared.paths import CasePaths
 from scripts.tools.maintenance import model_admin, model_evidence
+
+
+def _offline_hub() -> model_admin.updates.Hub:
+    return cast(model_admin.updates.Hub, object())
 
 
 class ModelAdminTests(unittest.TestCase):
     inkling = "llamacpp/unsloth_Inkling-2-Mini-UD-IQ3_XXS"
 
     def test_where_finds_catalog_and_profile_references(self):
-        model = model_admin.model_for(self.inkling)
+        model = model_admin._model_for(self.inkling)
         refs, warnings = model_admin.references(model)
         sources = {ref.source for ref in refs}
         self.assertTrue(any(source.startswith("download catalog:") for source in sources))
         self.assertTrue(any(source.startswith("LLAMACPP_PROFILES[") for source in sources))
         self.assertEqual(warnings, [])
-        self.assertTrue(model_admin.mentions(model))
+        self.assertTrue(model_admin._mentions(model))
 
     def test_catalog_entry_lives_in_json_and_generated_ids(self):
         """ids.py covers the tracked catalog. MODELS also merges the local overlay."""
-        model = model_admin.model_for(self.inkling)
+        model = model_admin._model_for(self.inkling)
         self.assertEqual(model.category, "llm-coding")
         self.assertEqual(model_admin.catalog.CATALOG_PATH.name, "catalog.json")
-        self.assertIn(self.inkling, model_admin.entry_json(model))
-        self.assertNotIn("in_use", model_admin.entry_json(model))
+        self.assertIn(self.inkling, model_admin._entry_json(model))
+        self.assertNotIn("in_use", model_admin._entry_json(model))
         self.assertTrue(model_admin.catalog.ids_match())
         public = model_admin.catalog.load_catalog(overlay=False)
         self.assertEqual({str(item) for item in model_cfg.ModelId}, {item.label for item in public})
@@ -45,7 +50,7 @@ class ModelAdminTests(unittest.TestCase):
             root = Path(folder)
             catalog_path = root / "catalog.json"
             ids_path = root / "ids.py"
-            entries = [model_admin.catalog.entry_dict(model_admin.model_for(self.inkling))]
+            entries = [model_admin.catalog.entry_dict(model_admin._model_for(self.inkling))]
             model_admin.catalog.save_catalog(entries, catalog_path)
             models = model_admin.catalog.load_catalog(catalog_path)
             self.assertEqual([model.label for model in models], [self.inkling])
@@ -53,21 +58,21 @@ class ModelAdminTests(unittest.TestCase):
             self.assertTrue(model_admin.catalog.ids_match(models, ids_path))
 
     def test_strip_references_removes_only_standalone_lines(self):
-        model = model_admin.model_for(self.inkling)
+        model = model_admin._model_for(self.inkling)
         with CasePaths(__file__).temporary_directory() as folder:
             source = Path(folder) / "labels.py"
             source.write_text(
                 f'LABELS = (\n    "{model.label}",\n    "keep-{model.label}-suffix",\n)\n', encoding="utf-8"
             )
-            with patch.object(model_admin, "rewrite_files", return_value=[source]):
-                changed, leftovers = model_admin.strip_references(model, False, False)
+            seams = model_admin.AdminSeams(rewrite_files=lambda *_args: [source])
+            changed, leftovers = model_admin._strip_references(model, False, False, seams=seams)
             self.assertEqual(len(changed), 1)
             self.assertNotIn(f'"{model.label}"', changed[0][1])
             self.assertEqual(len(leftovers), 1)
             self.assertIn("keep-", leftovers[0])
 
     def test_strip_references_prunes_metadata_rows_that_become_empty(self):
-        model = model_admin.model_for(self.inkling)
+        model = model_admin._model_for(self.inkling)
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             languages = root / "model_languages.json"
@@ -95,11 +100,10 @@ class ModelAdminTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            with (
-                patch.object(model_admin, "rewrite_files", return_value=[languages, quality]),
-                patch.object(model_admin.catalog, "CATALOG_PATH", root / "catalog.json"),
-            ):
-                changed, leftovers = model_admin.strip_references(model, True, False)
+            seams = model_admin.AdminSeams(
+                rewrite_files=lambda *_args: [languages, quality], catalog_path=root / "catalog.json"
+            )
+            changed, leftovers = model_admin._strip_references(model, True, False, seams=seams)
         self.assertEqual(leftovers, [])
         updated = {path.name: json.loads(text) for path, text in changed}
         self.assertEqual(
@@ -114,29 +118,38 @@ class ModelAdminTests(unittest.TestCase):
         )
 
     def test_strip_references_refuses_a_count_that_moved_since_the_scan(self):
-        model = model_admin.model_for(self.inkling)
+        model = model_admin._model_for(self.inkling)
         with CasePaths(__file__).temporary_directory() as folder:
             source = Path(folder) / "labels.py"
             source.write_text(f'LABELS = (\n    "{model.label}",\n)\n', encoding="utf-8")
-            with patch.object(model_admin, "rewrite_files", return_value=[source]):
-                changed, leftovers = model_admin.strip_references(model, False, False, {source: 2})
+            seams = model_admin.AdminSeams(rewrite_files=lambda *_args: [source])
+            changed, leftovers = model_admin._strip_references(model, False, False, {source: 2}, seams=seams)
             self.assertEqual(changed, [])
             self.assertEqual(len(leftovers), 1)
             self.assertIn("expected to remove 2", leftovers[0])
 
     def test_remove_with_a_target_uses_replacement(self):
-        model = model_admin.model_for(self.inkling)
-        with patch.object(model_admin, "command_replace", return_value=0) as replace:
-            self.assertEqual(model_admin.command_remove(model, apply=False, to="llamacpp/gemma-4-E4B-it-IQ4_XS"), 0)
-        replace.assert_called_once()
+        model = model_admin._model_for(self.inkling)
+        calls: list[tuple[object, ...]] = []
+
+        def replace(*args: object) -> int:
+            calls.append(args)
+            return 0
+
+        seams = model_admin.AdminSeams(command_replace=replace)
+        self.assertEqual(
+            model_admin._command_remove(model, apply=False, to="llamacpp/gemma-4-E4B-it-IQ4_XS", seams=seams), 0
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertIs(calls[0][0], model)
 
     def test_remove_refuses_a_referenced_model_without_moving_it(self):
-        model = model_admin.model_for(self.inkling)
+        model = model_admin._model_for(self.inkling)
         if not model.path.is_file():
             self.skipTest("this model's weights are not installed in this checkout")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            self.assertEqual(model_admin.command_remove(model, apply=False), 1)
+            self.assertEqual(model_admin._command_remove(model, apply=False), 1)
         self.assertIn("[FAIL] Refusing removal", output.getvalue())
         self.assertTrue(model.path.is_file())
 
@@ -148,77 +161,91 @@ class ModelAdminTests(unittest.TestCase):
             model = ModelDownload("llamacpp", f"test/temp-{token}", None, str(source))
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
-                self.assertEqual(model_admin.command_remove(model, apply=False), 0)
+                self.assertEqual(model_admin._command_remove(model, apply=False), 0)
             self.assertTrue(source.is_file())
             self.assertIn("[NEXT] --apply", output.getvalue())
             self.assertIn("trash", output.getvalue())
 
     def test_trash_target_stays_under_project_trash(self):
         installed = project_cfg.HF_HOME_DIR / "models/example.gguf"
-        target = model_admin.trash_target(installed, "stamp")
+        target = model_admin._trash_target(installed, "stamp")
         self.assertIn("trash", target.parts)
         self.assertIn("model_admin", target.parts)
 
     def test_path_matches_split_gguf_parts(self):
         base = project_cfg.DATA_DIR / "models/foo-00001-of-00003.gguf"
         part = project_cfg.DATA_DIR / "models/foo-00002-of-00003.gguf"
-        self.assertTrue(model_admin.path_matches(part, base))
-        self.assertFalse(model_admin.path_matches(project_cfg.DATA_DIR / "models/bar.gguf", base))
+        self.assertTrue(model_admin._path_matches(part, base))
+        self.assertFalse(model_admin._path_matches(project_cfg.DATA_DIR / "models/bar.gguf", base))
 
     def test_remove_apply_edits_catalog_and_moves_weights(self):
-        model = model_admin.model_for(self.inkling)
-        entry = model_admin.catalog.entry_dict(model)
+        model = model_admin._model_for(self.inkling)
         with CasePaths(__file__).temporary_directory() as folder:
-            source = Path(folder) / "weights.gguf"
+            root = Path(folder)
+            source = root / "weights.gguf"
             source.write_bytes(b"weights")
-            with (
-                patch.object(model_admin, "references", return_value=([], [])),
-                patch.object(model_admin, "mentions", return_value=[]),
-                patch.object(model_admin, "installed_files", return_value=[source]),
-                patch.object(model_admin.catalog, "load_entries", return_value=[entry]),
-                patch.object(model_admin.catalog, "save_catalog") as save,
-                patch.object(model_admin.catalog, "write_ids") as ids,
-                patch.object(model_admin, "backup_file"),
-                patch.object(model_admin, "move_to_trash") as move,
-                patch.object(model_admin, "find_evidence_runs", return_value=[]),
-                patch.object(model_admin, "run_model_sync", return_value=0),
-            ):
-                self.assertEqual(model_admin.command_remove(model, apply=True), 0)
-        save.assert_called_once_with([])
-        ids.assert_called_once()
-        move.assert_called_once_with(source, ANY)
+            catalog_file = root / "catalog.json"
+            catalog.save_catalog([catalog.entry_dict(model)], catalog_file)
+            ids_file = root / "ids.py"
+            backups: list[Path] = []
+            trashed: list[Path] = []
+            syncs: list[bool] = []
+
+            def backup(item: Path, _stamp: str) -> Path:
+                backups.append(item)
+                return item
+
+            seams = model_admin.AdminSeams(
+                references=lambda _model: ([], []),
+                mentions=lambda _model: [],
+                installed_files=lambda _model: [source],
+                find_evidence_runs=lambda _needles, _active: [],
+                run_model_sync=lambda: syncs.append(True) or 0,
+                backup_file=backup,
+                move_to_trash=lambda item, _stamp: trashed.append(item),
+                catalog_path=catalog_file,
+                ids_path=ids_file,
+            )
+            self.assertEqual(model_admin._command_remove(model, apply=True, seams=seams), 0)
+            self.assertEqual(catalog.load_entries(catalog_file), [])
+            self.assertTrue(ids_file.is_file())
+            self.assertEqual(trashed, [source])
+            self.assertEqual(backups, [catalog_file])
+            self.assertEqual(syncs, [True])
 
     def test_replace_apply_rewrites_active_references_and_retires_old(self):
-        old = model_admin.model_for(self.inkling)
-        new = model_admin.model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
+        old = model_admin._model_for(self.inkling)
+        new = model_admin._model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
         with CasePaths(__file__).temporary_directory() as folder:
-            source = Path(folder) / "config.py"
+            root = Path(folder)
+            source = root / "config.py"
             source.write_text(f'MODEL = "{old.label}"\n', encoding="utf-8")
-            with (
-                patch.object(model_admin, "references", return_value=([], [])),
-                patch.object(model_admin, "mentions", return_value=[]),
-                patch.object(model_admin, "rewrite_files", return_value=[source]),
-                patch.object(model_admin, "installed_files", return_value=[]),
-                patch.object(
-                    model_admin.catalog,
-                    "load_entries",
-                    return_value=[model_admin.catalog.entry_dict(old), model_admin.catalog.entry_dict(new)],
-                ),
-                patch.object(model_admin.catalog, "save_catalog") as save,
-                patch.object(model_admin.catalog, "write_ids") as ids,
-                patch.object(model_admin, "backup_file"),
-                patch.object(model_admin, "run_model_sync", return_value=0),
-            ):
-                self.assertEqual(
-                    model_admin.command_replace(old, new, apply=True, include_docs=False, include_tests=False), 0
-                )
+            catalog_file = root / "catalog.json"
+            catalog.save_catalog([catalog.entry_dict(old), catalog.entry_dict(new)], catalog_file)
+            ids_file = root / "ids.py"
+            syncs: list[bool] = []
+            seams = model_admin.AdminSeams(
+                references=lambda _model: ([], []),
+                mentions=lambda _model: [],
+                rewrite_files=lambda *_args: [source],
+                installed_files=lambda _model: [],
+                run_model_sync=lambda: syncs.append(True) or 0,
+                backup_file=lambda _item, _stamp: None,
+                catalog_path=catalog_file,
+                ids_path=ids_file,
+            )
+            self.assertEqual(
+                model_admin.command_replace(old, new, apply=True, include_docs=False, include_tests=False, seams=seams),
+                0,
+            )
             self.assertIn(new.label, source.read_text(encoding="utf-8"))
-        save.assert_called_once_with([model_admin.catalog.entry_dict(new)])
-        ids.assert_called_once()
+            self.assertEqual([entry["label"] for entry in catalog.load_entries(catalog_file)], [new.label])
+            self.assertTrue(ids_file.is_file())
+            self.assertEqual(syncs, [True])
 
     def test_replace_dry_run_prints_the_label_and_file_substitution(self):
-        old = model_admin.model_for(self.inkling)
-        new = model_admin.model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
+        old = model_admin._model_for(self.inkling)
+        new = model_admin._model_for("llamacpp/gemma-4-E4B-it-IQ4_XS")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             self.assertEqual(
@@ -231,13 +258,13 @@ class ModelAdminTests(unittest.TestCase):
 
     def test_model_sync_warnings_do_not_fail_a_completed_change(self):
         result = model_admin.subprocess.CompletedProcess([], 1, "[WARN] Unreferenced: private.bin\n", "")
-        with patch.object(model_admin.subprocess, "run", return_value=result):
-            self.assertEqual(model_admin.run_model_sync(), 0)
+        seams = model_admin.AdminSeams(subprocess_run=lambda *_args, **_kwargs: result)
+        self.assertEqual(model_admin._run_model_sync(seams=seams), 0)
 
     def test_model_sync_failure_still_fails(self):
         result = model_admin.subprocess.CompletedProcess([], 1, "[FAIL] catalog mismatch\n", "")
-        with patch.object(model_admin.subprocess, "run", return_value=result):
-            self.assertEqual(model_admin.run_model_sync(), 1)
+        seams = model_admin.AdminSeams(subprocess_run=lambda *_args, **_kwargs: result)
+        self.assertEqual(model_admin._run_model_sync(seams=seams), 1)
 
 
 class DigestRecordingTests(unittest.TestCase):
@@ -250,35 +277,55 @@ class DigestRecordingTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             model = self._model(root, "a/good", b"weights")
-            with (
-                patch.object(model_admin.huggingface_hub, "HfApi"),
-                patch.object(model_admin.model_cfg, "MODELS", (model,)),
-                patch.object(model_admin.project_cfg, "DATA_DIR", root),
-                patch.object(model_admin.updates, "upstream_digest", return_value=digest),
-                patch.object(model_admin.catalog, "entry_home", return_value=root / "catalog.json"),
-                patch.object(model_admin.catalog, "load_entries", return_value=[{"label": "a/good"}]),
-                patch.object(model_admin.catalog, "save_catalog") as save,
-                patch.object(model_admin.catalog, "write_ids"),
-                patch.object(model_admin, "backup_file"),
-                contextlib.redirect_stdout(io.StringIO()),
-            ):
-                self.assertEqual(model_admin.command_digests(apply=True), 0)
-        self.assertEqual(save.call_args.args[0][0]["sha256"], digest)
+            catalog_file = root / "catalog.json"
+            saved: list[tuple[list[dict[str, Any]], Path | None]] = []
+            written: list[bool] = []
+            backups: list[Path] = []
+
+            def save(entries: list[dict[str, Any]], path: Path | None) -> None:
+                saved.append((entries, path))
+
+            def backup(item: Path, _stamp: str) -> None:
+                backups.append(item)
+
+            seams = model_admin.AdminSeams(
+                models=(model,),
+                data_dir=root,
+                hub_factory=_offline_hub,
+                hub_digest=lambda _model, _api: digest,
+                entry_home=lambda _label: catalog_file,
+                load_entries=lambda _path: [{"label": "a/good"}],
+                save_catalog=save,
+                write_ids=lambda: written.append(True),
+                backup_file=backup,
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(model_admin._command_digests(apply=True, seams=seams), 0)
+            self.assertEqual(len(saved), 1)
+            self.assertEqual(saved[0][0][0]["sha256"], digest)
+            self.assertEqual(saved[0][1], catalog_file)
+            self.assertEqual(written, [True])
+            self.assertEqual(backups, [catalog_file])
 
     def test_a_file_that_does_not_match_is_reported_and_not_recorded(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             model = self._model(root, "a/drifted", b"other")
-            with (
-                patch.object(model_admin.huggingface_hub, "HfApi"),
-                patch.object(model_admin.model_cfg, "MODELS", (model,)),
-                patch.object(model_admin.project_cfg, "DATA_DIR", root),
-                patch.object(model_admin.updates, "upstream_digest", return_value="0" * 64),
-                patch.object(model_admin.catalog, "save_catalog") as save,
-                contextlib.redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertEqual(model_admin.command_digests(apply=True), 1)
-        save.assert_not_called()
+            saved: list[list[dict[str, Any]]] = []
+
+            def save(entries: list[dict[str, Any]], _path: Path | None) -> None:
+                saved.append(entries)
+
+            seams = model_admin.AdminSeams(
+                models=(model,),
+                data_dir=root,
+                hub_factory=_offline_hub,
+                hub_digest=lambda _model, _api: "0" * 64,
+                save_catalog=save,
+            )
+            with contextlib.redirect_stdout(output := io.StringIO()):
+                self.assertEqual(model_admin._command_digests(apply=True, seams=seams), 1)
+        self.assertEqual(saved, [])
         self.assertIn("MISMATCH", output.getvalue())
 
     def test_a_dry_run_writes_nothing(self):
@@ -286,16 +333,24 @@ class DigestRecordingTests(unittest.TestCase):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             model = self._model(root, "a/good", b"weights")
-            with (
-                patch.object(model_admin.huggingface_hub, "HfApi"),
-                patch.object(model_admin.model_cfg, "MODELS", (model,)),
-                patch.object(model_admin.project_cfg, "DATA_DIR", root),
-                patch.object(model_admin.updates, "upstream_digest", return_value=digest),
-                patch.object(model_admin.catalog, "upsert_entry") as upsert,
-                contextlib.redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertEqual(model_admin.command_digests(apply=False), 0)
-        upsert.assert_not_called()
+            saved: list[list[dict[str, Any]]] = []
+            written: list[bool] = []
+
+            def save(entries: list[dict[str, Any]], _path: Path | None) -> None:
+                saved.append(entries)
+
+            seams = model_admin.AdminSeams(
+                models=(model,),
+                data_dir=root,
+                hub_factory=_offline_hub,
+                hub_digest=lambda _model, _api: digest,
+                save_catalog=save,
+                write_ids=lambda: written.append(True),
+            )
+            with contextlib.redirect_stdout(output := io.StringIO()):
+                self.assertEqual(model_admin._command_digests(apply=False, seams=seams), 0)
+            self.assertEqual(saved, [])
+            self.assertEqual(written, [])
         self.assertIn("[NEXT] --apply", output.getvalue())
 
 
@@ -320,7 +375,7 @@ class ProfileRetirementTests(unittest.TestCase):
         )
 
     def test_plan_removes_matching_assignments_and_reports_helpers(self):
-        model = model_admin.model_for(self.label)
+        model = model_admin._model_for(self.label)
         plan = model_admin.retirement_plan(model, self._text(), self._profiles())
         self.assertEqual(plan.names, ("inkling",))
         self.assertEqual(plan.removed, ("BASE", "P32"))
@@ -332,7 +387,7 @@ class ProfileRetirementTests(unittest.TestCase):
         self.assertEqual(plan.leftovers, ("helper function helper still references BASE",))
 
     def test_no_matching_profile_is_a_noop(self):
-        model = model_admin.model_for(self.label)
+        model = model_admin._model_for(self.label)
         text = self._text()
         plan = model_admin.retirement_plan(model, text, {})
         self.assertEqual(plan.names, ())
@@ -357,10 +412,10 @@ class ProfileRetirementTests(unittest.TestCase):
             already = self._evidence_run(
                 benchmarks, "removed/llm/bench/unreviewed/2026-01-01/444", '{"model": "gone-model"}'
             )
-            with patch.object(model_evidence, "EVIDENCE_ROOTS", (benchmarks, tests)):
-                runs = model_evidence.find_evidence_runs({"gone-model"}, {"active-model"})
-                self.assertEqual(runs, [gone])
-                moved = model_evidence.move_evidence_runs(runs)
+            roots = (benchmarks, tests)
+            runs = model_evidence.find_evidence_runs({"gone-model"}, {"active-model"}, roots=roots)
+            self.assertEqual(runs, [gone])
+            moved = model_evidence.move_evidence_runs(runs, roots=roots)
             target = benchmarks / "removed/llm/bench/unreviewed/2026-01-01/111"
             self.assertEqual(moved, [(gone, target)])
             self.assertTrue((target / "artifacts/report.json").is_file())
@@ -376,17 +431,17 @@ class ProfileRetirementTests(unittest.TestCase):
             existing = self._evidence_run(
                 benchmarks, "removed/llm/bench/unreviewed/2026-01-01/111", '{"model": "gone-model"}'
             )
-            with patch.object(model_evidence, "EVIDENCE_ROOTS", (benchmarks,)):
-                self.assertEqual(model_evidence.move_evidence_runs([run]), [])
+            roots = (benchmarks,)
+            self.assertEqual(model_evidence.move_evidence_runs([run], roots=roots), [])
             self.assertTrue(run.exists())
             self.assertTrue(existing.exists())
 
     def test_remove_retire_profiles_dry_run_prints_the_move_and_writes_nothing(self):
-        model = model_admin.model_for(self.label)
+        model = model_admin._model_for(self.label)
         before = model_admin.PROFILES_PATH.read_text(encoding="utf-8")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            model_admin.command_remove(model, apply=False, retire_profiles=True)
+            model_admin._command_remove(model, apply=False, retire_profiles=True)
         text = output.getvalue()
         self.assertIn("profiles", text)
         self.assertIn("inkling", text)

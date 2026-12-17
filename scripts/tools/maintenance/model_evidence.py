@@ -37,10 +37,10 @@ def other_catalog_needles(exclude_label: str) -> set[str]:
     return needles
 
 
-def find_evidence_runs(needles: set[str], active: set[str]) -> list[Path]:
+def find_evidence_runs(needles: set[str], active: set[str], *, roots: tuple[Path, ...] | None = None) -> list[Path]:
     """Evidence run folders naming a removed model and no other catalog model, in either evidence root."""
     found: list[Path] = []
-    for root in EVIDENCE_ROOTS:
+    for root in EVIDENCE_ROOTS if roots is None else roots:
         if not root.is_dir():
             continue
         for report in sorted(root.rglob("artifacts/report.json")):
@@ -57,19 +57,19 @@ def find_evidence_runs(needles: set[str], active: set[str]) -> list[Path]:
     return sorted(found)
 
 
-def evidence_target(run: Path) -> Path:
+def _evidence_target(run: Path, *, roots: tuple[Path, ...] | None = None) -> Path:
     """Where a run goes when its model is retired: the same path under the root's removed segment."""
-    for root in EVIDENCE_ROOTS:
+    for root in EVIDENCE_ROOTS if roots is None else roots:
         if run == root or root in run.parents:
             return root / REMOVED_SEGMENT / run.relative_to(root)
     raise ValueError(f"{run} is not under an evidence root")
 
 
-def move_evidence_runs(runs: list[Path]) -> list[tuple[Path, Path]]:
+def move_evidence_runs(runs: list[Path], *, roots: tuple[Path, ...] | None = None) -> list[tuple[Path, Path]]:
     """Move each run to its removed target, refusing to overwrite a run already there."""
     moved: list[tuple[Path, Path]] = []
     for run in runs:
-        target = evidence_target(run)
+        target = _evidence_target(run, roots=roots)
         if target.exists():
             print(f"  [SKIP] evidence target already exists: {display_path(target)}")
             continue
@@ -80,11 +80,12 @@ def move_evidence_runs(runs: list[Path]) -> list[tuple[Path, Path]]:
     return moved
 
 
-def print_evidence(runs: list[Path]) -> None:
+def print_evidence(runs: list[Path], *, roots: tuple[Path, ...] | None = None) -> None:
     if runs:
         print(
             render_table(
-                [[display_path(evidence_target(run)), display_path(run)] for run in runs], ("evidence", "from")
+                [[display_path(_evidence_target(run, roots=roots)), display_path(run)] for run in runs],
+                ("evidence", "from"),
             )
         )
 
