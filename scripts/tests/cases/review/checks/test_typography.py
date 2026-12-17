@@ -4,7 +4,6 @@ import io
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.review.checks import typography
@@ -102,11 +101,9 @@ class CheckTests(unittest.TestCase):
 
 class TargetTests(unittest.TestCase):
     def targets(self, argv: list[str], skip: set[str] | None = None) -> tuple[Path, list[str]]:
-        with (
-            patch.object(file_sets, "git_root", return_value=Path("/repo")),
-            patch.object(file_sets, "tracked_text_files", return_value=["a.md", "b.py"]),
-        ):
-            return text_files.text_check_targets(argv, "check", skip or set())
+        return text_files.text_check_targets(
+            argv, "check", skip or set(), root=Path("/repo"), tracked=lambda _root, _skip: ["a.md", "b.py"]
+        )
 
     def test_no_paths_means_every_tracked_text_file(self):
         self.assertEqual(self.targets([]), (Path("/repo"), ["a.md", "b.py"]))

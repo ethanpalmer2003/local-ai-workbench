@@ -3,10 +3,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import project_config as project_cfg
-from scripts.review.checks import source_findings
 from scripts.review.checks.style import bare_any
 
 
@@ -36,11 +33,7 @@ class BareAnyTests(unittest.TestCase):
             case = root / "scripts" / "tests" / "cases" / "sample.py"
             case.parent.mkdir(parents=True)
             case.write_text("def f(value: Any) -> None: ...\n", encoding="utf-8")
-            with (
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(source_findings, "maintained_files", return_value=[case]),
-            ):
-                self.assertEqual(bare_any.findings(), [])
+            self.assertEqual(bare_any.findings([case], root=root), [])
 
     def test_a_code_file_under_the_root_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -48,11 +41,7 @@ class BareAnyTests(unittest.TestCase):
             case = root / "scripts" / "sample.py"
             case.parent.mkdir(parents=True)
             case.write_text("def f(value: Any) -> None: ...\n", encoding="utf-8")
-            with (
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(source_findings, "maintained_files", return_value=[case]),
-            ):
-                self.assertEqual(len(bare_any.findings()), 1)
+            self.assertEqual(len(bare_any.findings([case], root=root)), 1)
 
 
 if __name__ == "__main__":

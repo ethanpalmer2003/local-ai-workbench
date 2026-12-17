@@ -520,7 +520,7 @@ def symlink_issues() -> list[str]:
     return issues
 
 
-def large_file_issues(limit_mib: int | None = None) -> list[str]:
+def large_file_issues(limit_mib: int | None = None, *, paths: list[Path] | None = None) -> list[str]:
     """A tracked file past the host's per-file cap is refused at push, after the work is committed.
 
     The limit sits below that cap, so the file has room to become a release asset or go to trash instead of
@@ -528,7 +528,7 @@ def large_file_issues(limit_mib: int | None = None) -> list[str]:
     """
     limit = LARGE_FILE_MIB if limit_mib is None else limit_mib
     issues: list[str] = []
-    for path in tracked_files():
+    for path in tracked_files() if paths is None else paths:
         try:
             size_mib = path.stat().st_size / BYTES_PER_MIB
         except OSError:
@@ -650,7 +650,7 @@ def _derived_from_file(target: ast.AST, names: set[str]) -> bool:
     )
 
 
-def write_target_issues() -> list[str]:
+def write_target_issues(*, paths: list[Path] | None = None, root: Path | None = None) -> list[str]:
     """A write target is a `project_config` constant, never built from this file's own location.
 
     `Path(__file__).parent / "tests/notes/page.md"` is relative to the module, so the write lands in the
@@ -658,9 +658,13 @@ def write_target_issues() -> list[str]:
     follows. A page is the usual victim and any output shares the fault, so the rule reads write targets:
     `write_text`, `write_bytes`, `touch`, `open(..., "w")` and the `replace`/`rename` destination.
     """
+    base = project_cfg.BASE_DIR if root is None else root
     issues: list[str] = []
-    for path in maintained_files():
-        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
+    for path in maintained_files() if paths is None else paths:
+        try:
+            relative = path.relative_to(base).as_posix()
+        except ValueError:
+            relative = path.as_posix()
         if path.suffix != ".py" or relative.startswith("scripts/tests/"):
             continue
         try:

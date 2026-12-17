@@ -5,6 +5,7 @@ import importlib.util
 import re
 import subprocess
 from collections import Counter
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -44,7 +45,7 @@ MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 
 @cache
-def tracked_paths() -> frozenset[str]:
+def _tracked_paths() -> frozenset[str]:
     """Every path git tracks, so a link that would vanish in a clone is told from one that survives."""
     result = subprocess.run(
         ["git", "-C", str(project_cfg.BASE_DIR), "ls-files", "-z"], capture_output=True, text=True, check=False
@@ -52,13 +53,13 @@ def tracked_paths() -> frozenset[str]:
     return frozenset(item for item in result.stdout.split("\0") if item)
 
 
-def tracked_target(destination: Path) -> bool:
+def _tracked_target(destination: Path) -> bool:
     """Whether a link target survives a clone: a tracked file, or a folder holding tracked files."""
     try:
         relative = destination.resolve().relative_to(project_cfg.BASE_DIR).as_posix()
     except ValueError:
         return False
-    tracked = tracked_paths()
+    tracked = _tracked_paths()
     if destination.is_dir():
         prefix = relative.rstrip("/") + "/"
         return any(item.startswith(prefix) for item in tracked)
@@ -92,7 +93,7 @@ POLICY_NUMBERS = (
 )
 
 
-def policy_number_issues(relative: str, text: str) -> list[str]:
+def _policy_number_issues(relative: str, text: str) -> list[str]:
     """A policy number lives in one owning document. Anything else states it again."""
     issues = []
     for pattern, name, owner in POLICY_NUMBERS:
@@ -101,14 +102,14 @@ def policy_number_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-def cached_text(path: Path) -> str:
+def _cached_text(path: Path) -> str:
     """A Markdown file's text, BOM stripped, read once per gate run."""
     return file_sets.read_text(path, encoding="utf-8-sig", errors="replace")
 
 
-def cap_table_issues() -> list[str]:
+def _cap_table_issues() -> list[str]:
     """The caps the docs state must match the tiers the gate uses."""
-    rules = cached_text(project_cfg.AGENTS_DIR / "NOTES-CONVENTIONS.md")
+    rules = _cached_text(project_cfg.AGENTS_DIR / "NOTES-CONVENTIONS.md")
     stated = {tier: int(number) for tier, number in re.findall(r"\|\s*(long|large|medium|small),\s*(\d+)\s*\|", rules)}
     issues = [
         f"NOTES-CONVENTIONS states {tier} {stated[tier]} words but the gate uses {WORD_TIERS[tier]}"
@@ -119,7 +120,7 @@ def cap_table_issues() -> list[str]:
     return issues
 
 
-def table_issues(relative: str, text: str) -> list[str]:
+def _table_issues(relative: str, text: str) -> list[str]:
     """A Markdown table row has as many cells as its header, so a merged row cannot hide an entry.
 
     Two rows written on one line render as one unreadable row and the second entry disappears from the
@@ -146,7 +147,7 @@ def table_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-def document_role(relative: str) -> str | None:
+def _document_role(relative: str) -> str | None:
     """The role a document's home and basename give it, or None when it matches no known kind."""
     for role, pattern in ROLE_RULES:
         if re.fullmatch(pattern, relative):
@@ -154,21 +155,21 @@ def document_role(relative: str) -> str | None:
     return None
 
 
-def markdown_budget(relative: str) -> int | None:
+def _markdown_budget(relative: str) -> int | None:
     """One of three caps by role, or None for a list, which is deliberately uncapped."""
-    if relative in UNCAPPED or document_role(relative) == "running list":
+    if relative in UNCAPPED or _document_role(relative) == "running list":
         return None
-    return WORD_TIERS[ROLE_TIERS.get(document_role(relative) or "", "medium")]
+    return WORD_TIERS[ROLE_TIERS.get(_document_role(relative) or "", "medium")]
 
 
-def markdown_name_issues(path: Path) -> list[str]:
+def _markdown_name_issues(path: Path) -> list[str]:
     """Markdown basenames are uppercase, so a document is recognizable across the workspace."""
     if path.name in MARKDOWN_NAME_ALLOWED or path.stem == path.stem.upper():
         return []
     return [f"{path.relative_to(project_cfg.BASE_DIR).as_posix()}: Markdown basename must be uppercase"]
 
 
-def root_document_issues() -> list[str]:
+def _root_document_issues() -> list[str]:
     """The root is navigation only. Guides and running lists belong under notes/."""
     return [
         f"{path.name}: move root documents to notes/; only README.md and AGENTS.md stay here"
@@ -189,7 +190,7 @@ def _role_placement_issues(path: Path, relative: str) -> list[str]:
     return []
 
 
-def role_issues(files: list[Path]) -> list[str]:
+def _role_issues(files: list[Path]) -> list[str]:
     """Every maintained document must claim a role, and its role must allow that home."""
     issues: list[str] = []
     for path in files:
@@ -197,15 +198,15 @@ def role_issues(files: list[Path]) -> list[str]:
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
         issues.extend(_role_placement_issues(path, relative))
-        if document_role(relative) is None:
+        if _document_role(relative) is None:
             issues.append(f"{relative}: no document role; add the kind to ROLE_RULES or move the document")
     return issues
 
 
-def print_role_counts(files: list[Path]) -> int:
+def _print_role_counts(files: list[Path]) -> int:
     """How many maintained documents each role holds, unclassified last."""
     counts = Counter(
-        document_role(path.relative_to(project_cfg.BASE_DIR).as_posix()) or "unclassified"
+        _document_role(path.relative_to(project_cfg.BASE_DIR).as_posix()) or "unclassified"
         for path in files
         if path.suffix == ".md"
     )
@@ -214,7 +215,7 @@ def print_role_counts(files: list[Path]) -> int:
     return int("unclassified" in counts)
 
 
-def prose_words(text: str) -> int:
+def _prose_words(text: str) -> int:
     """Words a reader reads: code fences, inline code, link targets and table rules are structure."""
     cleaned = re.sub(r"```.*?```", " ", text, flags=re.DOTALL)
     cleaned = re.sub(r"`[^`]*`", " ", cleaned)
@@ -223,22 +224,22 @@ def prose_words(text: str) -> int:
     return len(cleaned.replace("|", " ").split())
 
 
-def word_rows(files: list[Path]) -> list[tuple[int, int, str, bool]]:
+def _word_rows(files: list[Path]) -> list[tuple[int, int, str, bool]]:
     """Every maintained document with its word count, budget and whether it exceeds it."""
     rows = []
     for path in files:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        budget = markdown_budget(relative)
-        words = prose_words(cached_text(path))
+        budget = _markdown_budget(relative)
+        words = _prose_words(_cached_text(path))
         rows.append((words, budget or 0, relative, budget is not None and words > budget))
     return sorted(rows, reverse=True)
 
 
-def print_word_counts(files: list[Path]) -> int:
+def _print_word_counts(files: list[Path]) -> int:
     """The over-budget documents, longest first."""
-    rows = word_rows(files)
+    rows = _word_rows(files)
     over = sum(1 for *_, exceeded in rows if exceeded)
     if rows:
         print(
@@ -266,10 +267,10 @@ def _near_cap_documents(files: list[Path]) -> list[tuple[int, int, str]]:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        budget = markdown_budget(relative)
+        budget = _markdown_budget(relative)
         if budget is None:
             continue
-        words = prose_words(cached_text(path))
+        words = _prose_words(_cached_text(path))
         if _near_cap(words, budget):
             near.append((words, budget, relative))
     return sorted(near, reverse=True)
@@ -287,14 +288,14 @@ def _entry_line_issues(relative: str, number: int, line: str) -> list[str]:
             return []
         found: list[str] = []
         for cell in line.strip("|").split("|"):
-            count = prose_words(cell)
+            count = _prose_words(cell)
             if count > ENTRY_WORD_LIMIT:
                 found.append(f"{relative}:{number}: table cell has {count} words, limit {ENTRY_WORD_LIMIT}")
         return found
     match = LIST_ENTRY.match(line)
     if match is None:
         return []
-    count = prose_words(match.group(1))
+    count = _prose_words(match.group(1))
     if count <= ENTRY_WORD_LIMIT:
         return []
     return [f"{relative}:{number}: entry has {count} words, limit {ENTRY_WORD_LIMIT}"]
@@ -302,7 +303,7 @@ def _entry_line_issues(relative: str, number: int, line: str) -> list[str]:
 
 def _entry_issues(relative: str, text: str) -> list[str]:
     """Long table cells and list entries in uncapped lists and registers."""
-    if markdown_budget(relative) is not None:
+    if _markdown_budget(relative) is not None:
         return []
     issues: list[str] = []
     fence = False
@@ -316,8 +317,9 @@ def _entry_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-def pointer_stats(files: list[Path]) -> dict[str, Any]:
+def _pointer_stats(files: list[Path], *, tracked: Callable[[Path], bool] | None = None) -> dict[str, Any]:
     """Markdown pointers by source and target, with duplicates, self links, anchors and untracked targets."""
+    check = _tracked_target if tracked is None else tracked
     sources: Counter[str] = Counter()
     targets: Counter[str] = Counter()
     pairs: Counter[tuple[str, str]] = Counter()
@@ -327,7 +329,7 @@ def pointer_stats(files: list[Path]) -> dict[str, Any]:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        for match in MARKDOWN_LINK.finditer(cached_text(path)):
+        for match in MARKDOWN_LINK.finditer(_cached_text(path)):
             raw = match.group(1).strip("<>").split(" ")[0]
             target, _, _anchor = unquote(raw).partition("#")
             if not target:
@@ -348,7 +350,7 @@ def pointer_stats(files: list[Path]) -> dict[str, Any]:
                 if destination.is_relative_to(project_cfg.BASE_DIR)
                 else str(destination)
             )
-            if UNTRACKED_PARTS & set(Path(target).parts) or (destination.exists() and not tracked_target(destination)):
+            if UNTRACKED_PARTS & set(Path(target).parts) or (destination.exists() and not check(destination)):
                 untracked.add(key)
             sources[relative] += 1
             targets[key] += 1
@@ -367,9 +369,9 @@ def pointer_stats(files: list[Path]) -> dict[str, Any]:
     }
 
 
-def print_pointer_counts(files: list[Path]) -> int:
+def _print_pointer_counts(files: list[Path]) -> int:
     """Markdown pointers, the most-linked documents and the ones nothing points at."""
-    stats = pointer_stats(files)
+    stats = _pointer_stats(files)
     targets: Counter[str] = stats["targets"]
     print(
         f"[INFO] {sum(targets.values())} Markdown pointers from {len(stats['sources'])} documents to {len(targets)} targets"
@@ -396,10 +398,10 @@ def print_pointer_counts(files: list[Path]) -> int:
 
 
 @cache
-def markdown_anchors(path: Path) -> set[str]:
+def _markdown_anchors(path: Path) -> set[str]:
     anchors = set()
     fenced = False
-    for line in cached_text(path).splitlines():
+    for line in _cached_text(path).splitlines():
         if line.startswith("```"):
             fenced = not fenced
         if not fenced and line.startswith("#"):
@@ -449,7 +451,8 @@ def _link_problem(relative: str, raw: str, target: str) -> str | None:
     return None
 
 
-def _link_issues(path: Path, relative: str, text: str) -> list[str]:
+def _link_issues(path: Path, relative: str, text: str, *, tracked: Callable[[Path], bool] | None = None) -> list[str]:
+    check = _tracked_target if tracked is None else tracked
     issues = []
     for match in re.finditer(r"\[[^\]]*\]\(([^)]+)\)", text):
         raw = match.group(1).strip()
@@ -465,9 +468,9 @@ def _link_issues(path: Path, relative: str, text: str) -> list[str]:
             issues.append(f"{relative}: missing link {target}")
         elif UNTRACKED_PARTS & set(target.split("/")):
             issues.append(f"{relative}: link into an untracked path {target}; cite the run without a link")
-        elif not tracked_target(destination):
+        elif not check(destination):
             issues.append(f"{relative}: link into an untracked path {target}; cite it as plain text")
-        elif anchor and destination.suffix == ".md" and anchor not in markdown_anchors(destination):
+        elif anchor and destination.suffix == ".md" and anchor not in _markdown_anchors(destination):
             issues.append(f"{relative}: missing heading {target}#{anchor}")
     return issues
 
@@ -519,7 +522,7 @@ PATH_SUFFIXES = (
 UNTRACKED_ROOTS = frozenset({"data", "frameworks", "trash", "runs", "state", ".venv"})
 
 
-def path_span_issues(relative: str, text: str) -> list[str]:
+def _path_span_issues(relative: str, text: str) -> list[str]:
     """A repo path written as inline code must exist, so a citation cannot drift from the tree.
 
     examples name placeholders or a pattern, not one file. A drive and a URL are not repo paths
@@ -562,7 +565,7 @@ def _guard_test_text() -> str:
     return "\n".join(texts)
 
 
-def guard_reference_issues() -> list[str]:
+def _guard_reference_issues() -> list[str]:
     """Every `Guarded` row must link an existing guard that has a test reference.
 
     The section exists so the unguarded rows can be worked down. A row that moves up names a guard a
@@ -594,24 +597,24 @@ def guard_reference_issues() -> list[str]:
     return issues
 
 
-def markdown_issues(path: Path, text: str) -> list[str]:
+def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] | None = None) -> list[str]:
     issues = []
     relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-    budget = markdown_budget(relative)
-    words = prose_words(text)
+    budget = _markdown_budget(relative)
+    words = _prose_words(text)
     if budget is not None and words > budget:
         issues.append(f"{relative}: {words} words exceeds {budget}; keep procedures in one owner guide")
     issues.extend(_markdown_hygiene(relative, text))
-    issues.extend(_link_issues(path, relative, text))
+    issues.extend(_link_issues(path, relative, text, tracked=tracked))
     issues.extend(_batch_reference_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))
-    issues.extend(path_span_issues(relative, text))
-    issues.extend(policy_number_issues(relative, text))
-    issues.extend(generated_page_issues(relative, text))
-    issues.extend(table_issues(relative, text))
+    issues.extend(_path_span_issues(relative, text))
+    issues.extend(_policy_number_issues(relative, text))
+    issues.extend(_generated_page_issues(relative, text))
+    issues.extend(_table_issues(relative, text))
     issues.extend(_entry_issues(relative, text))
-    if document_role(relative) == "running list":
-        issues.extend(running_list_issues(relative, text))
+    if _document_role(relative) == "running list":
+        issues.extend(_running_list_issues(relative, text))
     return issues
 
 
@@ -621,7 +624,7 @@ MAX_RUNNING_LIST_DEPTH = {"notes/TODO.md": 2}
 TODO_SECTIONS = frozenset({"Add or screen engines and models", "Measure engines and models", "Work on my own code"})
 
 
-def running_list_issues(relative: str, text: str) -> list[str]:
+def _running_list_issues(relative: str, text: str) -> list[str]:
     """A running list's headings describe a section that carries entries, once.
 
     An empty section and a heading that belongs to another list are how a regroup script pasting
@@ -656,7 +659,7 @@ def running_list_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-def generated_page_issues(relative: str, text: str) -> list[str]:
+def _generated_page_issues(relative: str, text: str) -> list[str]:
     """A page a tool writes is named GENERATED- and its header names the command, so a reader edits neither."""
     issues = []
     named = bool(GENERATED_NAME.search(relative))
@@ -678,12 +681,12 @@ def _importable(module: str) -> bool:
         return False
 
 
-def model_names_skipped(relative: str) -> bool:
+def _model_names_skipped(relative: str) -> bool:
     """The catalog, dated evidence and native layouts may name an instance."""
     return relative.startswith(MODEL_NAME_ALLOWED)
 
 
-def model_name_issues(files: list[Path]) -> list[str]:
+def _model_name_issues(files: list[Path]) -> list[str]:
     """Model ids and weight filenames live in the catalog. A document names the role instead."""
     terms = [model.label for model in model_cfg.MODELS]
     terms.extend(Path(model.filename).name for model in model_cfg.MODELS if model.filename)
@@ -693,16 +696,16 @@ def model_name_issues(files: list[Path]) -> list[str]:
         if path.suffix != ".md":
             continue
         relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
-        if model_names_skipped(relative):
+        if _model_names_skipped(relative):
             continue
-        text = cached_text(path)
+        text = _cached_text(path)
         found = next((term for term in named if term in text), None)
         if found:
             issues.append(f"{relative}: names a catalog model ({found}); name the role and link the catalog")
     return issues
 
 
-def hub_sibling_issues(files: list[Path]) -> list[str]:
+def _hub_sibling_issues(files: list[Path]) -> list[str]:
     """A folder's hub names every sibling document, so a reader landing in the folder finds the rest."""
     folders: dict[Path, list[Path]] = {}
     for path in files:
@@ -715,7 +718,7 @@ def hub_sibling_issues(files: list[Path]) -> list[str]:
             continue
         named: set[Path] = set()
         for hub in hubs:
-            named |= _linked_files(hub, cached_text(hub))
+            named |= _linked_files(hub, _cached_text(hub))
         for member in members:
             if member.name in {"README.md", "AGENTS.md"} or member.resolve() in named:
                 continue
@@ -742,29 +745,29 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     files = maintained_files()
     if args.words:
-        return print_word_counts(files)
+        return _print_word_counts(files)
     if args.roles:
-        return print_role_counts(files)
+        return _print_role_counts(files)
     if args.links:
-        return print_pointer_counts(files)
+        return _print_pointer_counts(files)
     issues = (
-        root_document_issues()
-        + role_issues(files)
-        + model_name_issues(files)
-        + cap_table_issues()
-        + guard_reference_issues()
-        + hub_sibling_issues(files)
+        _root_document_issues()
+        + _role_issues(files)
+        + _model_name_issues(files)
+        + _cap_table_issues()
+        + _guard_reference_issues()
+        + _hub_sibling_issues(files)
     )
     for path in files:
         if path.suffix != ".md":
             continue
-        text = cached_text(path)
-        issues += markdown_name_issues(path)
-        issues += markdown_issues(path, text)
+        text = _cached_text(path)
+        issues += _markdown_name_issues(path)
+        issues += _markdown_issues(path, text)
     emit_findings(issues[:MAX_REPORTED])
     if len(issues) > MAX_REPORTED:
         print(f"[WARN] {len(issues) - MAX_REPORTED} further issues; output bounded at {MAX_REPORTED}")
-    duplicates = list(pointer_stats(files)["duplicates"])[:MAX_REPORTED]
+    duplicates = list(_pointer_stats(files)["duplicates"])[:MAX_REPORTED]
     if duplicates:
         print(render_table([list(pair) for pair in duplicates], ("source", "target")))
     near = _near_cap_documents(files)

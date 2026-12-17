@@ -170,10 +170,10 @@ def _json_boundaries(path: Path) -> list[tuple[str, int, str]]:
     return [finding for scope in scopes for finding in _scope_findings(scope, relative, lines, modules)]
 
 
-def _findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
+def _findings(paths: list[Path] | None = None, *, root: Path | None = None) -> list[tuple[str, int, str]]:
     """Every unguarded JSON container access outside the tests tree."""
     unique: dict[tuple[str, int, str], None] = {}
-    for relative, line, detail in source_findings.scan(_json_boundaries, paths):
+    for relative, line, detail in source_findings.scan(_json_boundaries, paths, root=root):
         unique.setdefault((relative, line, detail), None)
     return list(unique)
 

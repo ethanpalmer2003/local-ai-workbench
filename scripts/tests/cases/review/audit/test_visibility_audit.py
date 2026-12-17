@@ -2,7 +2,6 @@
 
 import io
 import unittest
-import unittest.mock
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -18,15 +17,8 @@ def _write_tree(root: Path, files: dict[str, str]) -> None:
 
 
 def _run(root: Path, argv: list[str]) -> tuple[int, str]:
-    scripts = root / "scripts"
-    tests = scripts / "tests"
-    with (
-        unittest.mock.patch.object(visibility_audit.project_cfg, "BASE_DIR", root),
-        unittest.mock.patch.object(visibility_audit.project_cfg, "SCRIPTS_DIR", scripts),
-        unittest.mock.patch.object(visibility_audit.project_cfg, "TESTS_DIR", tests),
-        redirect_stdout(io.StringIO()) as output,
-    ):
-        code = visibility_audit.main(argv)
+    with redirect_stdout(io.StringIO()) as output:
+        code = visibility_audit.main(argv, root=root)
     return code, output.getvalue()
 
 

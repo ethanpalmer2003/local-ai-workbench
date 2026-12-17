@@ -3,10 +3,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import project_config as project_cfg
-from scripts.review.checks import json_boundaries, source_findings
+from scripts.review.checks import json_boundaries
 
 
 def sample(source: str) -> Path:
@@ -65,11 +63,7 @@ class JsonBoundaryTests(unittest.TestCase):
             case = root / "scripts" / "tests" / "cases" / "sample.py"
             case.parent.mkdir(parents=True)
             case.write_text('value = json.loads("{}").get("x")\n', encoding="utf-8")
-            with (
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(source_findings, "maintained_files", return_value=[case]),
-            ):
-                self.assertEqual(json_boundaries._findings(), [])
+            self.assertEqual(json_boundaries._findings([case], root=root), [])
 
     def test_a_code_file_under_the_root_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -77,11 +71,7 @@ class JsonBoundaryTests(unittest.TestCase):
             case = root / "scripts" / "sample.py"
             case.parent.mkdir(parents=True)
             case.write_text('import json\n\nvalue = json.loads("{}").get("x")\n', encoding="utf-8")
-            with (
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(source_findings, "maintained_files", return_value=[case]),
-            ):
-                self.assertEqual(len(json_boundaries._findings()), 1)
+            self.assertEqual(len(json_boundaries._findings([case], root=root)), 1)
 
 
 if __name__ == "__main__":

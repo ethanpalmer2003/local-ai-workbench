@@ -14,7 +14,7 @@ class GuardLinkTests(unittest.TestCase):
         self.assertIn("## Unguarded", text)
 
     def test_every_guarded_row_links_an_existing_file(self):
-        self.assertEqual(docs.guard_reference_issues(), [])
+        self.assertEqual(docs._guard_reference_issues(), [])
 
     def test_every_unguarded_row_names_a_known_kind(self):
         text = (docs.project_cfg.BASE_DIR / docs.FAILURE_REGISTER).read_text(encoding="utf-8")
@@ -43,7 +43,7 @@ class GuardLinkTests(unittest.TestCase):
             )
             try:
                 docs.FAILURE_REGISTER = str(path)
-                issues = docs.guard_reference_issues()
+                issues = docs._guard_reference_issues()
             finally:
                 docs.FAILURE_REGISTER = original
         self.assertIn("has no test reference", issues[0])
@@ -60,7 +60,7 @@ class GuardLinkTests(unittest.TestCase):
                 encoding="utf-8",
             )
             try:
-                issues = docs.guard_reference_issues()
+                issues = docs._guard_reference_issues()
             finally:
                 fixture.unlink()
             self.assertIn("links no guard file", issues[0])

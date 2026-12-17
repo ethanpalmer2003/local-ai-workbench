@@ -3,10 +3,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import project_config as project_cfg
-from scripts.review.checks import source_findings, type_casts
+from scripts.review.checks import type_casts
 
 
 def sample(source: str) -> Path:
@@ -43,11 +41,7 @@ class TypeCastTests(unittest.TestCase):
             case = root / "scripts" / "tests" / "cases" / "sample.py"
             case.parent.mkdir(parents=True)
             case.write_text("from typing import cast\n\nvalue = cast(int, object())\n", encoding="utf-8")
-            with (
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(source_findings, "maintained_files", return_value=[case]),
-            ):
-                self.assertEqual(type_casts._findings(), [])
+            self.assertEqual(type_casts._findings([case], root=root), [])
 
     def test_a_code_file_under_the_root_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -55,11 +49,7 @@ class TypeCastTests(unittest.TestCase):
             case = root / "scripts" / "sample.py"
             case.parent.mkdir(parents=True)
             case.write_text("from typing import cast\n\nvalue = cast(int, object())\n", encoding="utf-8")
-            with (
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(source_findings, "maintained_files", return_value=[case]),
-            ):
-                self.assertEqual(len(type_casts._findings()), 1)
+            self.assertEqual(len(type_casts._findings([case], root=root)), 1)
 
 
 if __name__ == "__main__":

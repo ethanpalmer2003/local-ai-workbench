@@ -2,7 +2,6 @@
 
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
@@ -15,10 +14,10 @@ class MarkdownNameTests(unittest.TestCase):
     def test_tool_required_names_and_uppercase_basenames_pass(self):
         for name in ("README.md", "AGENTS.md", "SKILL.md", "CHECKS.md", "CAPABILITIES-NOTES.md"):
             with self.subTest(name=name):
-                self.assertEqual(docs.markdown_name_issues(BASE / name), [])
+                self.assertEqual(docs._markdown_name_issues(BASE / name), [])
 
     def test_a_lowercase_basename_is_reported(self):
-        issues = docs.markdown_name_issues(BASE / "notes" / "lower-case-notes.md")
+        issues = docs._markdown_name_issues(BASE / "notes" / "lower-case-notes.md")
         self.assertEqual(len(issues), 1)
         self.assertIn("Markdown basename must be uppercase", issues[0])
 
@@ -33,14 +32,14 @@ class RootDocumentTests(unittest.TestCase):
         stray = BASE / "STRAY.md"
         stray.write_text("# Stray\n\nA document that belongs under notes.\n", encoding="utf-8")
         try:
-            issues = docs.root_document_issues()
+            issues = docs._root_document_issues()
         finally:
             stray.unlink()
         self.assertEqual(len(issues), 1)
         self.assertIn("STRAY.md", issues[0])
 
     def test_a_clean_root_reports_nothing(self):
-        self.assertEqual(docs.root_document_issues(), [])
+        self.assertEqual(docs._root_document_issues(), [])
 
 
 class RoleTests(unittest.TestCase):
@@ -56,9 +55,9 @@ class RoleTests(unittest.TestCase):
             ".agents/RESTRICTIONS.md",
         ):
             with self.subTest(relative=relative):
-                self.assertIsNone(docs.markdown_budget(relative))
-        self.assertEqual(docs.markdown_budget("README.md"), 1000)
-        self.assertEqual(docs.markdown_budget(".agents/CODE.md"), 700)
+                self.assertIsNone(docs._markdown_budget(relative))
+        self.assertEqual(docs._markdown_budget("README.md"), 1000)
+        self.assertEqual(docs._markdown_budget(".agents/CODE.md"), 700)
 
     def test_known_homes_claim_their_role(self):
         cases = {
@@ -78,20 +77,20 @@ class RoleTests(unittest.TestCase):
         }
         for relative, role in cases.items():
             with self.subTest(relative=relative):
-                self.assertEqual(docs.document_role(relative), role)
+                self.assertEqual(docs._document_role(relative), role)
 
     def test_a_running_list_beside_a_component_is_reported(self):
-        issues = docs.role_issues([BASE / "scripts/config/TODO.md"])
+        issues = docs._role_issues([BASE / "scripts/config/TODO.md"])
         self.assertEqual(len(issues), 1, issues)
         self.assertIn("notes root", issues[0])
 
     def test_a_tuning_document_outside_a_component_is_reported(self):
-        issues = docs.role_issues([BASE / "notes/TUNING.md"])
+        issues = docs._role_issues([BASE / "notes/TUNING.md"])
         self.assertEqual(len(issues), 1, issues)
         self.assertIn("component folder", issues[0])
 
     def test_a_document_with_no_known_role_is_reported(self):
-        issues = docs.role_issues([BASE / "docs/UNCLASSIFIED.md"])
+        issues = docs._role_issues([BASE / "docs/UNCLASSIFIED.md"])
         self.assertEqual(len(issues), 1, issues)
         self.assertIn("no document role", issues[0])
 
@@ -106,12 +105,12 @@ class RoleTests(unittest.TestCase):
         }
         for relative, cap in cases.items():
             with self.subTest(relative=relative):
-                self.assertEqual(docs.markdown_budget(relative), cap)
+                self.assertEqual(docs._markdown_budget(relative), cap)
 
     def test_a_policy_number_outside_its_owner_is_reported(self):
-        issues = docs.policy_number_issues("notes/OTHER.md", "The gate stays at McCabe 10.")
+        issues = docs._policy_number_issues("notes/OTHER.md", "The gate stays at McCabe 10.")
         self.assertTrue(any("McCabe" in issue for issue in issues), issues)
-        self.assertEqual(docs.policy_number_issues(".agents/CODE.md", "McCabe complexity 10"), [])
+        self.assertEqual(docs._policy_number_issues(".agents/CODE.md", "McCabe complexity 10"), [])
 
     def test_uncapped_entries_and_cells_are_capped_at_thirty_words(self):
         long_entry = "- " + " ".join(["word"] * 31) + "\n"
@@ -131,7 +130,7 @@ class RoleTests(unittest.TestCase):
         self.assertFalse(docs._near_cap(10, None))
 
     def test_documented_caps_match_the_gate(self):
-        self.assertEqual(docs.cap_table_issues(), [])
+        self.assertEqual(docs._cap_table_issues(), [])
 
 
 class PointerTests(unittest.TestCase):
@@ -146,8 +145,7 @@ class PointerTests(unittest.TestCase):
         )
         target.write_text("# Target\n\nNo outgoing links.\n", encoding="utf-8")
         try:
-            with patch.object(docs, "tracked_target", return_value=True):
-                stats = docs.pointer_stats([source, target])
+            stats = docs._pointer_stats([source, target], tracked=lambda _path: True)
         finally:
             source.unlink()
             target.unlink()
@@ -173,7 +171,7 @@ class LinkTests(unittest.TestCase):
     def test_a_link_into_an_untracked_path_is_reported(self):
         path = self._fixture("# Linked\n\n[Report](../output/run/REPORT.md)\n")
         try:
-            issues = docs.markdown_issues(path, path.read_text(encoding="utf-8"))
+            issues = docs._markdown_issues(path, path.read_text(encoding="utf-8"))
         finally:
             path.unlink()
             path.parent.rmdir()
@@ -183,8 +181,7 @@ class LinkTests(unittest.TestCase):
         """the file exists for this checkout but a clone has no copy, so the pointer would be dead."""
         path = self._fixture("# Linked\n\n[Itself](LINKED.md)\n")
         try:
-            with patch.object(docs, "tracked_paths", return_value=frozenset()):
-                issues = docs.markdown_issues(path, path.read_text(encoding="utf-8"))
+            issues = docs._markdown_issues(path, path.read_text(encoding="utf-8"), tracked=lambda _path: False)
         finally:
             path.unlink()
             path.parent.rmdir()
@@ -193,8 +190,7 @@ class LinkTests(unittest.TestCase):
     def test_a_tracked_neighbour_link_resolves(self):
         path = self._fixture("# Linked\n\n[Itself](LINKED.md)\n")
         try:
-            with patch.object(docs, "tracked_target", return_value=True):
-                issues = docs.markdown_issues(path, path.read_text(encoding="utf-8"))
+            issues = docs._markdown_issues(path, path.read_text(encoding="utf-8"), tracked=lambda _path: True)
         finally:
             path.unlink()
             path.parent.rmdir()
@@ -212,7 +208,7 @@ class LinkTests(unittest.TestCase):
             with self.subTest(name=name):
                 path = self._fixture(f"# Linked\n\n{link}\n")
                 try:
-                    issues = docs.markdown_issues(path, path.read_text(encoding="utf-8"))
+                    issues = docs._markdown_issues(path, path.read_text(encoding="utf-8"))
                 finally:
                     path.unlink()
                     path.parent.rmdir()
@@ -221,7 +217,7 @@ class LinkTests(unittest.TestCase):
     def test_a_documented_module_must_exist(self):
         path = self._fixture("# Linked\n\nRun `python -m scripts.review.gone` first.\n")
         try:
-            issues = docs.markdown_issues(path, path.read_text(encoding="utf-8"))
+            issues = docs._markdown_issues(path, path.read_text(encoding="utf-8"))
         finally:
             path.unlink()
             path.parent.rmdir()
@@ -230,7 +226,7 @@ class LinkTests(unittest.TestCase):
     def test_a_documented_module_that_exists_is_clean(self):
         path = self._fixture("# Linked\n\nRun `python -m scripts.review.checks.docs` first.\n")
         try:
-            issues = docs.markdown_issues(path, path.read_text(encoding="utf-8"))
+            issues = docs._markdown_issues(path, path.read_text(encoding="utf-8"))
         finally:
             path.unlink()
             path.parent.rmdir()
@@ -249,7 +245,7 @@ class ModelNameTests(unittest.TestCase):
         label = next(model.label for model in model_cfg.MODELS if len(model.label) >= 6)
         path = self._fixture(f"# Named\n\nRun `{label}` before the check.\n")
         try:
-            issues = docs.model_name_issues([path])
+            issues = docs._model_name_issues([path])
         finally:
             path.unlink()
             path.parent.rmdir()
@@ -259,7 +255,7 @@ class ModelNameTests(unittest.TestCase):
     def test_a_role_reference_is_clean(self):
         path = self._fixture("# Role\n\nThe whisper.cpp turbo entry in the catalog speaks first.\n")
         try:
-            self.assertEqual(docs.model_name_issues([path]), [])
+            self.assertEqual(docs._model_name_issues([path]), [])
         finally:
             path.unlink()
             path.parent.rmdir()
@@ -267,8 +263,8 @@ class ModelNameTests(unittest.TestCase):
     def test_catalog_and_dated_evidence_are_skipped(self):
         for relative in ("scripts/config/models/README.md", "notes/REVIEWS.md", "scripts/tests/notes/OUTCOMES.md"):
             with self.subTest(relative=relative):
-                self.assertTrue(docs.model_names_skipped(relative))
-        self.assertFalse(docs.model_names_skipped("scripts/launchers/asr/README.md"))
+                self.assertTrue(docs._model_names_skipped(relative))
+        self.assertFalse(docs._model_names_skipped("scripts/launchers/asr/README.md"))
 
 
 class GeneratedPageTests(unittest.TestCase):
@@ -276,25 +272,25 @@ class GeneratedPageTests(unittest.TestCase):
 
     def test_a_named_and_documented_page_passes(self):
         self.assertEqual(
-            docs.generated_page_issues("scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md", self.header), []
+            docs._generated_page_issues("scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md", self.header), []
         )
 
     def test_a_generated_name_without_the_header_is_reported(self):
-        issues = docs.generated_page_issues("scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md", "# Title")
+        issues = docs._generated_page_issues("scripts/config/notes/GENERATED-LANGUAGE-MATRIX.md", "# Title")
         self.assertIn("name the command", issues[0])
 
     def test_a_header_on_another_name_is_reported(self):
-        issues = docs.generated_page_issues("scripts/config/notes/LANGUAGE-MATRIX.md", self.header)
+        issues = docs._generated_page_issues("scripts/config/notes/LANGUAGE-MATRIX.md", self.header)
         self.assertIn("rename it GENERATED-<NAME>.md", issues[0])
 
     def test_a_header_naming_a_missing_module_is_reported(self):
         text = "Generated by `python -m scripts.nowhere.matrix`; do not edit by hand."
-        issues = docs.generated_page_issues("scripts/config/notes/GENERATED-NOWHERE.md", text)
+        issues = docs._generated_page_issues("scripts/config/notes/GENERATED-NOWHERE.md", text)
         self.assertIn("not an importable module", issues[0])
 
     def test_a_command_with_arguments_is_accepted(self):
         text = "Generated by `python -m scripts.review.audit.inventory_code --complexity-debt`; do not edit by hand."
-        self.assertEqual(docs.generated_page_issues("scripts/review/GENERATED-DEBT.md", text), [])
+        self.assertEqual(docs._generated_page_issues("scripts/review/GENERATED-DEBT.md", text), [])
 
 
 class HubSiblingTests(unittest.TestCase):
@@ -318,21 +314,21 @@ class HubSiblingTests(unittest.TestCase):
     def test_a_hub_that_names_its_sibling_passes(self):
         hub, sibling = self._pair("# Hub\n\n[A sibling](SIBLING.md)\n")
         try:
-            self.assertEqual(docs.hub_sibling_issues([hub, sibling]), [])
+            self.assertEqual(docs._hub_sibling_issues([hub, sibling]), [])
         finally:
             self._clean(hub, sibling)
 
     def test_a_sibling_link_with_an_anchor_still_names_it(self):
         hub, sibling = self._pair("# Hub\n\n[A sibling](SIBLING.md#usage)\n")
         try:
-            self.assertEqual(docs.hub_sibling_issues([hub, sibling]), [])
+            self.assertEqual(docs._hub_sibling_issues([hub, sibling]), [])
         finally:
             self._clean(hub, sibling)
 
     def test_a_sibling_the_hub_omits_is_reported(self):
         hub, sibling = self._pair("# Hub\n\nNothing points at the sibling.\n")
         try:
-            issues = docs.hub_sibling_issues([hub, sibling])
+            issues = docs._hub_sibling_issues([hub, sibling])
         finally:
             self._clean(hub, sibling)
         self.assertEqual(len(issues), 1)
@@ -344,7 +340,7 @@ class HubSiblingTests(unittest.TestCase):
         first.write_text("# First\n", encoding="utf-8")
         second.write_text("# Second\n", encoding="utf-8")
         try:
-            self.assertEqual(docs.hub_sibling_issues([first, second]), [])
+            self.assertEqual(docs._hub_sibling_issues([first, second]), [])
         finally:
             self._clean(first, second)
 
@@ -355,46 +351,46 @@ class RunningListTests(unittest.TestCase):
             "# TODO\n\n- intro\n\n## Measure engines and models\nDescription.\n\n- [ ] one ~1 h\n\n"
             "### Stray section\n\n- [ ] two ~1 h\n\n## Empty\nDescription only.\n\n## Next\n\n- [ ] three ~1 h\n"
         )
-        issues = docs.running_list_issues("notes/TODO.md", text)
+        issues = docs._running_list_issues("notes/TODO.md", text)
         self.assertTrue(any("Stray section: heading deeper than 2" in issue for issue in issues), issues)
         self.assertTrue(any("Empty: heading has no entries" in issue for issue in issues), issues)
 
     def test_a_repeated_heading_is_reported(self):
         text = "# TODO\n\n## Same\nDescription.\n\n- [ ] one ~1 h\n\n## Same\nDescription.\n\n- [ ] two ~1 h\n"
-        issues = docs.running_list_issues("notes/TODO.md", text)
+        issues = docs._running_list_issues("notes/TODO.md", text)
         self.assertTrue(any("Same: repeated heading" in issue for issue in issues), issues)
 
     def test_a_prose_section_in_another_running_list_stays_legal(self):
         text = "# Outcomes\n\n## Delivery\nTwo prose lines.\nMore prose, no list entries.\n"
-        self.assertEqual(docs.running_list_issues("scripts/tests/notes/OUTCOMES.md", text), [])
+        self.assertEqual(docs._running_list_issues("scripts/tests/notes/OUTCOMES.md", text), [])
 
     def test_an_unknown_todo_section_is_reported(self):
         text = "# TODO\n\n## Measure engines and models\nDescription.\n\n- [ ] one ~1 h\n\n## Waiting on a release\n- [ ] two\n"
-        issues = docs.running_list_issues("notes/TODO.md", text)
+        issues = docs._running_list_issues("notes/TODO.md", text)
         self.assertTrue(any("Waiting on a release: unknown TODO section" in issue for issue in issues), issues)
 
     def test_a_well_formed_todo_passes(self):
         text = "# TODO\n\n## Measure engines and models\nDescription.\n\n- [ ] one ~1 h\n\n## Work on my own code\nDescription.\n\n- [ ] two\n"
-        self.assertEqual(docs.running_list_issues("notes/TODO.md", text), [])
+        self.assertEqual(docs._running_list_issues("notes/TODO.md", text), [])
 
 
 class PathSpanTests(unittest.TestCase):
     def test_an_existing_repo_path_in_inline_code_passes(self):
-        self.assertEqual(docs.path_span_issues("scripts/README.md", "See `scripts/config/models/catalog.json`."), [])
+        self.assertEqual(docs._path_span_issues("scripts/README.md", "See `scripts/config/models/catalog.json`."), [])
 
     def test_a_missing_repo_path_in_inline_code_is_reported(self):
-        issues = docs.path_span_issues("scripts/README.md", "See `scripts/config/models/missing.json`.")
+        issues = docs._path_span_issues("scripts/README.md", "See `scripts/config/models/missing.json`.")
         self.assertEqual(len(issues), 1)
         self.assertIn("missing path", issues[0])
 
     def test_a_path_from_the_document_folder_is_resolved_there(self):
-        self.assertEqual(docs.path_span_issues("scripts/review/README.md", "Run `checks/layout.py`."), [])
-        issues = docs.path_span_issues("scripts/review/README.md", "Run `checks/missing.py`.")
+        self.assertEqual(docs._path_span_issues("scripts/review/README.md", "Run `checks/layout.py`."), [])
+        issues = docs._path_span_issues("scripts/review/README.md", "Run `checks/missing.py`.")
         self.assertEqual(len(issues), 1)
 
     def test_a_placeholder_and_an_untracked_root_are_not_paths(self):
         text = "`scripts/tools/<group>.<module>` and `data/huggingface/models/x.gguf`."
-        self.assertEqual(docs.path_span_issues("scripts/README.md", text), [])
+        self.assertEqual(docs._path_span_issues("scripts/README.md", text), [])
 
 
 if __name__ == "__main__":

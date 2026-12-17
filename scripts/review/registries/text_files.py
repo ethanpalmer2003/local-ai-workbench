@@ -6,13 +6,14 @@ so its references are data, not our prose
 
 import argparse
 import re
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from pathlib import Path
 
 from scripts.review.core.config import REVIEW
 from scripts.shared import file_sets
 
 REFERENCE_VALUE = re.compile(r'("reference"\s*:\s*")([^"\\]*(?:\\.[^"\\]*)*)(")')
+TextFinder = Callable[[Path, Collection[str]], list[str]]
 
 
 def mask_corpus_references(path: str, text: str) -> str:
@@ -27,7 +28,12 @@ def mask_corpus_references(path: str, text: str) -> str:
 
 
 def text_check_targets(
-    argv: list[str] | None, description: str | None, skip: set[str] | frozenset[str] = frozenset()
+    argv: list[str] | None,
+    description: str | None,
+    skip: Collection[str] = frozenset(),
+    *,
+    root: Path | None = None,
+    tracked: TextFinder | None = None,
 ) -> tuple[Path, list[str]]:
     """The repository root and the files to scan: the paths given, or every tracked text file.
 
@@ -38,10 +44,11 @@ def text_check_targets(
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("paths", nargs="*", help="files to check (default: every tracked text file)")
     args = parser.parse_args(argv)
-    root = file_sets.git_root()
+    base = file_sets.git_root() if root is None else root
     if args.paths:
-        return root, [path for path in args.paths if path not in skip and file_sets.is_text(path)]
-    return root, file_sets.tracked_text_files(root, skip)
+        return base, [path for path in args.paths if path not in skip and file_sets.is_text(path)]
+    finder = file_sets.tracked_text_files if tracked is None else tracked
+    return base, finder(base, skip)
 
 
 def run_text_check(argv: list[str] | None, description: str | None, check: Callable[[Path, list[str]], int]) -> int:

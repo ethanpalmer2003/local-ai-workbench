@@ -2,6 +2,7 @@
 
 import contextlib
 import subprocess
+from collections.abc import Collection
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -193,7 +194,7 @@ def is_text(path: str) -> bool:
     return Path(path).suffix.lower() in TEXT_SUFFIXES
 
 
-def tracked_text_files(root: Path, skip: set[str] | frozenset[str] = frozenset()) -> list[str]:
+def tracked_text_files(root: Path, skip: Collection[str] = frozenset()) -> list[str]:
     """Every tracked file whose content is text we write, minus the check's own fixtures.
 
     a deletion is still in the index until it is

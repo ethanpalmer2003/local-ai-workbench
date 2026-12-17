@@ -36,9 +36,9 @@ def _bare_any(path: Path) -> list[tuple[str, int, str]]:
     return found
 
 
-def findings(paths: list[Path] | None = None) -> list[tuple[str, int, str]]:
+def findings(paths: list[Path] | None = None, *, root: Path | None = None) -> list[tuple[str, int, str]]:
     """Every bare `Any` outside the tests tree."""
-    return source_findings.scan(_bare_any, paths)
+    return source_findings.scan(_bare_any, paths, root=root)
 
 
 def main(argv: list[str] | None = None) -> int:

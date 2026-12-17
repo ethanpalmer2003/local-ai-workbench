@@ -64,16 +64,18 @@ class _Context(NamedTuple):
     module_reexports: dict[str, dict[str, tuple[str, str]]]
 
 
-def _relative(path: Path) -> str:
+def _relative(path: Path, base: Path | None = None) -> str:
+    root = project_cfg.BASE_DIR if base is None else base
     try:
-        return path.resolve().relative_to(project_cfg.BASE_DIR.resolve()).as_posix()
+        return path.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
         return path.resolve().as_posix()
 
 
-def _module_name(path: Path) -> tuple[str, bool]:
+def _module_name(path: Path, base: Path | None = None) -> tuple[str, bool]:
     """The dotted import name behind one file and whether it is a package initializer."""
-    relative = path.resolve().relative_to(project_cfg.BASE_DIR.resolve())
+    root = project_cfg.BASE_DIR if base is None else base
+    relative = path.resolve().relative_to(root.resolve())
     parts = list(relative.with_suffix("").parts)
     package = parts[-1] == "__init__"
     if package:
@@ -81,19 +83,19 @@ def _module_name(path: Path) -> tuple[str, bool]:
     return ".".join(parts), package
 
 
-def _parse(path: Path) -> _Source | None:
+def _parse(path: Path, base: Path | None = None) -> _Source | None:
     try:
         tree = ast.parse(path.read_text(encoding="utf-8-sig", errors="replace"))
-        module, package = _module_name(path)
+        module, package = _module_name(path, base)
     except (OSError, SyntaxError, ValueError):
         return None
-    return _Source(module, _relative(path), tree, package)
+    return _Source(module, _relative(path, base), tree, package)
 
 
-def _parsed(files: list[Path]) -> list[_Source]:
+def _parsed(files: list[Path], base: Path | None = None) -> list[_Source]:
     sources: list[_Source] = []
     for path in files:
-        source = _parse(path)
+        source = _parse(path, base)
         if source is not None:
             sources.append(source)
     return sources
@@ -361,15 +363,15 @@ def _mismatches(
     return rows
 
 
-def _selected_paths(values: list[str], production_files: list[Path]) -> set[Path] | None:
+def _selected_paths(values: list[str], production_files: list[Path], base: Path | None = None) -> set[Path] | None:
     if not values:
         return None
-    base = project_cfg.BASE_DIR.resolve()
+    root = project_cfg.BASE_DIR.resolve() if base is None else base.resolve()
     selected: set[Path] = set()
     for value in values:
         candidate = Path(value)
         if not candidate.is_absolute():
-            candidate = base / candidate
+            candidate = root / candidate
         candidate = candidate.resolve()
         if not candidate.exists():
             raise FileNotFoundError(value)
@@ -380,26 +382,29 @@ def _selected_paths(values: list[str], production_files: list[Path]) -> set[Path
     return selected
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, root: Path | None = None) -> int:
     """Check visibility mismatches for production module functions. Never edits."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "paths", nargs="*", help="files or folders to check (classification scans all production modules)"
     )
     args = parser.parse_args(argv)
+    base = project_cfg.BASE_DIR if root is None else root
+    scripts_dir = base / "scripts"
+    tests_dir = scripts_dir / "tests"
     production_files = [
         path
-        for path in file_sets.files_under(project_cfg.SCRIPTS_DIR, {".py"})
-        if path.relative_to(project_cfg.SCRIPTS_DIR).parts[0] != "tests"
+        for path in file_sets.files_under(scripts_dir, {".py"})
+        if path.relative_to(scripts_dir).parts[0] != "tests"
     ]
     try:
-        selected = _selected_paths(args.paths, production_files)
+        selected = _selected_paths(args.paths, production_files, base)
     except FileNotFoundError as error:
         print(f"[FAIL] Visibility: no such path: {error}")
         return 1
-    production_sources = _parsed(production_files)
-    test_files = list(file_sets.files_under(project_cfg.TESTS_DIR, {".py"})) if project_cfg.TESTS_DIR.is_dir() else []
-    test_sources = _parsed(test_files)
+    production_sources = _parsed(production_files, base)
+    test_files = list(file_sets.files_under(tests_dir, {".py"})) if tests_dir.is_dir() else []
+    test_sources = _parsed(test_files, base)
     module_names = {source.module for source in production_sources}
     functions, by_module, exports = _production_functions(production_sources)
     namespaces = _namespaces(production_sources, module_names)
@@ -409,8 +414,8 @@ def main(argv: list[str] | None = None) -> int:
     test_refs = _references(test_sources, context)
     rows = _mismatches(functions, exports, production_refs, test_refs, escaped)
     if selected is not None:
-        base = project_cfg.BASE_DIR.resolve()
-        rows = [row for row in rows if (base / row.relative).resolve() in selected]
+        base_resolved = base.resolve()
+        rows = [row for row in rows if (base_resolved / row.relative).resolve() in selected]
     public = sum(1 for info in functions if info.public)
     private = len(functions) - public
     tested_private = sum(1 for info in functions if not info.public and test_refs.get((info.module, info.name)))

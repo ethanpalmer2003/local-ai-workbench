@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_parser, check_targets
@@ -13,13 +14,20 @@ from scripts.shared.tables import render_table
 Finding = tuple[str, int, str]
 
 
-def scan(detector: Callable[[Path], list[Finding]], paths: list[Path] | None = None) -> list[Finding]:
+def scan(
+    detector: Callable[[Path], list[Finding]], paths: list[Path] | None = None, *, root: Path | None = None
+) -> list[Finding]:
     """Run one file detector over maintained Python outside the tests tree."""
+    base = project_cfg.BASE_DIR if root is None else root
     found: list[Finding] = []
     for path in maintained_files() if paths is None else paths:
         if path.suffix != ".py":
             continue
-        if display_path(path).startswith(REVIEW.test_prefix):
+        try:
+            relative = path.relative_to(base).as_posix()
+        except ValueError:
+            relative = display_path(path)
+        if relative.startswith(REVIEW.test_prefix):
             continue
         found.extend(detector(path))
     return found

@@ -5,6 +5,7 @@ because their rows carry their own citation columns.
 """
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -78,8 +79,8 @@ def _scan() -> list[str]:
     return _scan_paths(_guide_paths())
 
 
-def main() -> int:
-    found = _scan()
+def main(*, scan: Callable[[], list[str]] | None = None) -> int:
+    found = _scan() if scan is None else scan()
     emit_findings(found[:MAX_REPORTED])
     if len(found) > MAX_REPORTED:
         print(f"[WARN] {len(found) - MAX_REPORTED} further uncited bullet(s); output bounded at {MAX_REPORTED}")

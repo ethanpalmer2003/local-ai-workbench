@@ -2,7 +2,6 @@
 
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.review.checks import layout
 from scripts.tests.shared.paths import CasePaths
@@ -14,15 +13,13 @@ class LargeFileTests(unittest.TestCase):
             root = Path(folder)
             small = root / "small.txt"
             small.write_text("ok", encoding="utf-8")
-            with patch.object(layout, "tracked_files", return_value=[small]):
-                self.assertEqual(layout.large_file_issues(), [])
+            self.assertEqual(layout.large_file_issues(paths=[small]), [])
 
     def test_a_file_past_the_limit_is_named_with_its_size(self):
         with CasePaths(__file__).temporary_directory() as folder:
             big = Path(folder) / "bundle.patch"
             big.write_bytes(b"x" * (2 * layout.BYTES_PER_MIB))
-            with patch.object(layout, "tracked_files", return_value=[big]):
-                issues = layout.large_file_issues(limit_mib=1)
+            issues = layout.large_file_issues(limit_mib=1, paths=[big])
         self.assertEqual(len(issues), 1)
         self.assertIn("bundle.patch", issues[0])
         self.assertIn("2.0 MiB", issues[0])

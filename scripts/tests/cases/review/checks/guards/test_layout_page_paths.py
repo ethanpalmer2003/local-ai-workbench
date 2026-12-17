@@ -3,7 +3,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.review.checks import layout
 
@@ -11,13 +10,10 @@ from scripts.review.checks import layout
 def issues_for(source: str) -> list[str]:
     """`write_target_issues` for one file's source, with the tree replaced by a temporary folder."""
     with tempfile.TemporaryDirectory() as folder:
-        target = Path(folder) / "generator.py"
+        root = Path(folder)
+        target = root / "generator.py"
         target.write_text(source, encoding="utf-8")
-        with (
-            patch.object(layout, "maintained_files", return_value=[target]),
-            patch.object(layout.project_cfg, "BASE_DIR", Path(folder)),
-        ):
-            return layout.write_target_issues()
+        return layout.write_target_issues(paths=[target], root=root)
 
 
 class WriteTargetTests(unittest.TestCase):

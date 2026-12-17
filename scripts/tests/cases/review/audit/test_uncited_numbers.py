@@ -5,7 +5,6 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.review.audit import uncited_numbers
 from scripts.shared.io.paths import display_path
@@ -39,12 +38,12 @@ class UncitedNumbersTests(unittest.TestCase):
 
     def test_main_fails_on_an_uncited_bullet_and_passes_clean(self):
         stream = io.StringIO()
-        with patch.object(uncited_numbers, "_scan", return_value=["doc.md: - 45.7 tok/s"]), redirect_stdout(stream):
-            status = uncited_numbers.main()
+        with redirect_stdout(stream):
+            status = uncited_numbers.main(scan=lambda: ["doc.md: - 45.7 tok/s"])
         self.assertEqual(status, 1)
         self.assertIn("[FAIL] Uncited numbers", stream.getvalue())
-        with patch.object(uncited_numbers, "_scan", return_value=[]), redirect_stdout(io.StringIO()):
-            self.assertEqual(uncited_numbers.main(), 0)
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(uncited_numbers.main(scan=lambda: []), 0)
 
 
 if __name__ == "__main__":
