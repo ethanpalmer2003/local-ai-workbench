@@ -252,19 +252,22 @@ def _pick_reference(wavs: list[Path]) -> Path:
     return wavs[0]
 
 
-def voice_variants(voice_name: str) -> list[str]:
+def _voice_root(root: Path | None = None) -> Path:
+    return Path(speech_cfg.AUDIOCPP_INPUT_DIR) if root is None else root
+
+
+def voice_variants(voice_name: str, root: Path | None = None) -> list[str]:
     """Every built reference variant for one voice, by the suffix after `<voice>_`."""
-    return sorted(voice_variant_seconds(voice_name))
+    return sorted(voice_variant_seconds(voice_name, root))
 
 
-def voice_variant_seconds(voice_name: str) -> dict[str, float]:
+def voice_variant_seconds(voice_name: str, root: Path | None = None) -> dict[str, float]:
     """Each built reference variant and its length, which decides whether a small-context model can take it."""
-    root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
-    _, folders = _voice_scan(root)
+    _, folders = _voice_scan(_voice_root(root))
     return _variant_seconds(folders.get(voice_name.lower(), []), voice_name)
 
 
-def resolve_voice_ref(voice_name: str, variant: str | None = None) -> tuple[str, str] | None:
+def resolve_voice_ref(voice_name: str, variant: str | None = None, root: Path | None = None) -> tuple[str, str] | None:
     """Find a voice's generated WAVs and transcripts.
 
     - Find <voice>_*.wav inside a directory named for the voice, one or two levels below the input
@@ -273,7 +276,7 @@ def resolve_voice_ref(voice_name: str, variant: str | None = None) -> tuple[str,
       assets, so walking all of it costs a directory scan per request
     - `variant` names one built reference (max30, min30, ...). Omitted keeps the configured pick.
     """
-    root = Path(speech_cfg.AUDIOCPP_INPUT_DIR)
+    root = _voice_root(root)
     folders = [d for d in (*root.glob("*"), *root.glob("*/*")) if d.is_dir() and d.name.lower() == voice_name]
     wavs = sorted(f for folder in folders for f in folder.rglob(f"{voice_name}_*.wav"))
     if variant:

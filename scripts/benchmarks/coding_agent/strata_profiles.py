@@ -8,12 +8,13 @@ import statistics
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import psutil
 
-from scripts.benchmarks.coding_agent.shared.benchmark_requests import chat_body, stream_chat
+from scripts.benchmarks.coding_agent.shared.benchmark_requests import chat_body, stream_chat_request
 from scripts.benchmarks.shared import strata as strata_benchmark
 from scripts.benchmarks.shared.backends import listening
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
@@ -62,8 +63,18 @@ def _grade(text: str) -> dict[str, Any]:
 
 
 class MemoryGuard:
-    def __init__(self, process: subprocess.Popen[Any], deadline: float, path: Path):
+    def __init__(
+        self,
+        process: subprocess.Popen[Any],
+        deadline: float,
+        path: Path,
+        *,
+        memory: Callable[[], Any] | None = None,
+        kill: Callable[[int], Any] | None = None,
+    ):
         self.process, self.deadline, self.path = process, deadline, path
+        self._memory = psutil.virtual_memory if memory is None else memory
+        self._kill = launch_util.kill_process_tree if kill is None else kill
         self.reason: str | None = None
         self.samples: list[dict[str, Any]] = []
         self.stop = threading.Event()
@@ -81,7 +92,7 @@ class MemoryGuard:
 
         with self.path.open("w", encoding="utf-8") as stream:
             while not self.stop.is_set() and self.process.poll() is None:
-                memory = psutil.virtual_memory()
+                memory = self._memory()
                 sample = {
                     "time": time.time(),
                     "available_gib": memory.available / 2**30,
@@ -93,19 +104,30 @@ class MemoryGuard:
                 if time.monotonic() >= self.deadline:
                     self.reason = "Whole-run time budget reached"
                 if self.reason:
-                    launch_util.kill_process_tree(self.process.pid)
+                    self._kill(self.process.pid)
                     return
                 self.stop.wait(0.5)
 
 
-def _request(connection: connections.StrataConnection, prompt: str, tokens: int, deadline: float) -> dict[str, Any]:
+def _request(
+    connection: connections.StrataConnection,
+    prompt: str,
+    tokens: int,
+    deadline: float,
+    post: Callable[..., Any] | None = None,
+) -> dict[str, Any]:
     messages = [
         {"role": "system", "content": "Follow the request precisely. Do not use tools."},
         {"role": "user", "content": prompt},
     ]
     body = chat_body(connection.config["model_name"], messages, tokens)
-    return stream_chat(
-        connection, body, timeout=max(1, min(90, deadline - time.monotonic())), extra={"output_limit": tokens}
+    return stream_chat_request(
+        connection.base_url,
+        connection.api_key,
+        body,
+        timeout=max(1, min(90, deadline - time.monotonic())),
+        extra={"output_limit": tokens},
+        post=post,
     )
 
 

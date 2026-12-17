@@ -11,17 +11,19 @@ class LiveStampTests(unittest.TestCase):
     def test_a_recorded_target_set_is_unchanged_whatever_the_order(self) -> None:
         """the order of targets is the subject. A real fingerprint would also hash installed files."""
         store: dict[str, dict[str, str]] = {}
-        with (
-            patch.object(live_stamp, "_stamps", side_effect=lambda: store),
-            patch.object(live_stamp, "_save", side_effect=store.update),
-            patch.object(live_stamp, "fingerprint", return_value="fixed"),
-        ):
-            live_stamp.record("launchers", ["sdcpp", "kobold"])
-            self.assertTrue(live_stamp.unchanged("launchers", ["kobold", "sdcpp"]))
-            self.assertFalse(live_stamp.unchanged("launchers", ["sdcpp"]))
-            self.assertFalse(live_stamp.unchanged("backends", ["sdcpp", "kobold"]))
+
+        def stamps() -> dict[str, dict[str, str]]:
+            return store
+
+        def current() -> str:
+            return "fixed"
+
+        live_stamp._record("launchers", ["sdcpp", "kobold"], stamps=stamps, save=store.update, current=current)
+        self.assertTrue(live_stamp._unchanged("launchers", ["kobold", "sdcpp"], stamps=stamps, current=current))
+        self.assertFalse(live_stamp._unchanged("launchers", ["sdcpp"], stamps=stamps, current=current))
+        self.assertFalse(live_stamp._unchanged("backends", ["sdcpp", "kobold"], stamps=stamps, current=current))
 
     def test_force_disables_the_skip(self) -> None:
         with patch.dict(os.environ, {"AI_LIVE_FORCE": "1"}):
             self.assertTrue(live_stamp.forced())
-            self.assertFalse(live_stamp.unchanged("launchers", ["sdcpp"]))
+            self.assertFalse(live_stamp._unchanged("launchers", ["sdcpp"]))

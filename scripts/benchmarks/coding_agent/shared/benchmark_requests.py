@@ -9,7 +9,7 @@ import socket
 import statistics
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import closing, suppress
 from dataclasses import replace
 from http.client import HTTPConnection, HTTPException, HTTPResponse
@@ -155,7 +155,12 @@ def chat_body(model: str, messages: list[dict[str, str]], tokens: int) -> dict[s
 
 
 def stream_chat_request(
-    base_url: str, api_key: str, body: dict[str, Any], timeout: float, extra: dict[str, Any] | None = None
+    base_url: str,
+    api_key: str,
+    body: dict[str, Any],
+    timeout: float,
+    extra: dict[str, Any] | None = None,
+    post: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     """Stream one chat completion from a URL, recording chunks, finish state and accounting."""
     headers = {"Content-Type": "application/json"}
@@ -163,9 +168,8 @@ def stream_chat_request(
         headers["Authorization"] = "Bearer " + api_key
     started = time.perf_counter()
     record: dict[str, Any] = {"content": "", "finished": False, **(extra or {})}
-    with requests.post(
-        base_url + "/chat/completions", json=body, headers=headers, timeout=timeout, stream=True
-    ) as response:
+    sender = requests.post if post is None else post
+    with sender(base_url + "/chat/completions", json=body, headers=headers, timeout=timeout, stream=True) as response:
         response.raise_for_status()
         for line in response.iter_lines():
             if not line.startswith(b"data:"):

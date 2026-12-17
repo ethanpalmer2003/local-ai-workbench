@@ -83,7 +83,7 @@ def _run_samples(
     result["benchmark"] = lifecycle.record()
 
 
-def request_body(prompt: str = PROMPT) -> dict[str, Any]:
+def _request_body(prompt: str = PROMPT) -> dict[str, Any]:
     defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
     native = {
         "negative_prompt": defaults["negative_prompt"],
@@ -103,7 +103,7 @@ def request_body(prompt: str = PROMPT) -> dict[str, Any]:
     }
 
 
-def image_request(body: dict[str, Any], path, timeout: float) -> dict[str, Any]:
+def _image_request(body: dict[str, Any], path, timeout: float) -> dict[str, Any]:
 
     start = time.perf_counter()
     response = requests.post(f"http://127.0.0.1:{PORT}/v1/images/generations", json=body, timeout=timeout)
@@ -248,11 +248,13 @@ def run_cli_arm(
     warmup: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
     measured: Callable[[int, Path, BenchmarkVram], dict[str, Any]],
     warmup_budget_seconds: float | None = None,
+    vram_factory: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     """One one-shot CLI arm: a fresh process per repetition, model load included every time."""
     result: dict[str, Any] = {"build": name, "samples": [], "status": "running"}
     started = time.perf_counter()
-    with BenchmarkVram(output, context) as vram:
+    vram_cls = BenchmarkVram if vram_factory is None else vram_factory
+    with vram_cls(output, context) as vram:
         try:
             lifecycle = BenchmarkLifecycle(lambda: f"sd-cli:{name}")
             lifecycle.adopt_prepared(0.0)
@@ -289,14 +291,14 @@ def arm(
     warmup_budget_seconds: float | None = None,
 ) -> dict[str, Any]:
     directory, command, env = _launch_context(build, extra_args)
-    warmup_body = request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
+    warmup_body = _request_body(PROMPT + " Warmup view: sunset." if fresh_prompts else PROMPT)
 
     def warmup() -> dict[str, Any]:
-        return image_request(warmup_body, output.artifacts / "warmup.png", min(150, deadline - time.monotonic()))
+        return _image_request(warmup_body, output.artifacts / "warmup.png", min(150, deadline - time.monotonic()))
 
     def measured(index: int) -> dict[str, Any]:
-        body = request_body(PROMPT + f" View {index + 1}: gentle clouds." if fresh_prompts else PROMPT)
-        row = image_request(body, output.artifacts / f"image-{index}.png", min(150, deadline - time.monotonic()))
+        body = _request_body(PROMPT + f" View {index + 1}: gentle clouds." if fresh_prompts else PROMPT)
+        row = _image_request(body, output.artifacts / f"image-{index}.png", min(150, deadline - time.monotonic()))
         row["request"] = body
         return row
 

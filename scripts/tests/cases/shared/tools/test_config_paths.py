@@ -3,7 +3,6 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
@@ -33,14 +32,11 @@ class ConfigPathTests(unittest.TestCase):
 class PlatformDerivationTests(unittest.TestCase):
     def test_exe_name_follows_the_suffix(self):
         self.assertEqual(project_cfg.exe_name("llama-server"), f"llama-server{platform_api.EXECUTABLE_SUFFIX}")
-        with patch.object(platform_api, "EXECUTABLE_SUFFIX", ""):
-            self.assertEqual(project_cfg.exe_name("llama-server"), "llama-server")
+        self.assertEqual(project_cfg.exe_name("llama-server", ""), "llama-server")
 
     def test_asr_binary_name_follows_the_suffix(self):
-        with patch.object(platform_api, "EXECUTABLE_SUFFIX", ".exe"):
-            self.assertEqual(_binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli.exe")
-        with patch.object(platform_api, "EXECUTABLE_SUFFIX", ""):
-            self.assertEqual(_binary("audiocpp", "vulkan/audiocpp_cli.exe").name, "audiocpp_cli")
+        self.assertEqual(_binary("audiocpp", "vulkan/audiocpp_cli.exe", ".exe").name, "audiocpp_cli.exe")
+        self.assertEqual(_binary("audiocpp", "vulkan/audiocpp_cli.exe", "").name, "audiocpp_cli")
 
 
 if __name__ == "__main__":

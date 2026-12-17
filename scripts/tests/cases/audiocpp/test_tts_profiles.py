@@ -1,8 +1,9 @@
 """Brief release checks use isolated native configs and model-specific controls."""
 
+import contextlib
+import io
 import json
 import unittest
-from unittest.mock import patch
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config import project_config as project_cfg
@@ -28,8 +29,10 @@ class TtsProfiles(unittest.TestCase):
         self.assertFalse(defaults["streaming_supported"])
         self.assertFalse(defaults["streaming_enabled"])
         self.assertIsNone(defaults["instruction_option"])
-        with patch.object(audiocpp_catalog, "resolve_voice_ref", return_value=("voice.wav", "Hello")):
-            payload = audiocpp_proxy.transform({"model": model, "input": "Good morning."})
+        payload = audiocpp_proxy.transform(
+            {"model": model, "input": "Good morning."},
+            hooks=audiocpp_proxy.TransformHooks(resolve_voice_ref=lambda *_args: ("voice.wav", "Hello")),
+        )
         assert payload is not None
         self.assertEqual(payload["model"], model)
         options = payload["options"]
@@ -44,9 +47,10 @@ class TtsProfiles(unittest.TestCase):
 
     def test_ming_stream_log_uses_44100_hz(self):
         stats = {"audio_bytes": 88200, "ttfb": 0.2, "total": 2, "disconnected": 0}
-        with patch("builtins.print") as output:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
             tts_proxy._log_stream_stats("test", "1", stats, speech_cfg.AudiocppModel.MING3_AUDIO.value)
-        self.assertIn("dur=1s", output.call_args.args[0])
+        self.assertIn("dur=1s", output.getvalue())
 
     def test_an_unreadable_wav_reports_no_duration_instead_of_failing_the_reply(self):
         """the duration is telemetry. A mislabelled body still reaches the client."""
@@ -111,10 +115,9 @@ class TtsProfiles(unittest.TestCase):
             flat = root / "placeholder_name_2" / "placeholder_name_2_1.wav"
             flat.parent.mkdir()
             flat.write_bytes(b"RIFF")
-            with patch.object(speech_cfg, "AUDIOCPP_INPUT_DIR", str(root)):
-                self.assertEqual(audiocpp_catalog.resolve_voice_ref("placeholder_name_1"), (str(clip), "hello"))
-                self.assertEqual(audiocpp_catalog.resolve_voice_ref("placeholder_name_2"), (str(flat), ""))
-                self.assertIsNone(audiocpp_catalog.resolve_voice_ref("placeholder_name_1_2"))
+            self.assertEqual(audiocpp_catalog.resolve_voice_ref("placeholder_name_1", root=root), (str(clip), "hello"))
+            self.assertEqual(audiocpp_catalog.resolve_voice_ref("placeholder_name_2", root=root), (str(flat), ""))
+            self.assertIsNone(audiocpp_catalog.resolve_voice_ref("placeholder_name_1_2", root=root))
 
     def test_the_30s_cap_build_is_the_reference_a_clone_uses(self):
         """a named variant wins over the preference, so a comparison can pick any built clip."""
@@ -128,17 +131,16 @@ class TtsProfiles(unittest.TestCase):
                 clip = generated / f"placeholder_name_1_{variant}.wav"
                 clip.write_bytes(b"RIFF")
                 clip.with_suffix(".txt").write_text(f"text {variant}\n", encoding="utf-8")
-            with patch.object(speech_cfg, "AUDIOCPP_INPUT_DIR", str(root)):
-                self.assertEqual(
-                    audiocpp_catalog.resolve_voice_ref("placeholder_name_1"),
-                    (str(generated / "placeholder_name_1_max30.wav"), "text max30"),
-                )
-                self.assertEqual(
-                    audiocpp_catalog.resolve_voice_ref("placeholder_name_1", "min30"),
-                    (str(generated / "placeholder_name_1_min30.wav"), "text min30"),
-                )
-                self.assertIsNone(audiocpp_catalog.resolve_voice_ref("placeholder_name_1", "max60"))
-                self.assertEqual(audiocpp_catalog.voice_variants("placeholder_name_1"), ["1", "max30", "min30"])
+            self.assertEqual(
+                audiocpp_catalog.resolve_voice_ref("placeholder_name_1", root=root),
+                (str(generated / "placeholder_name_1_max30.wav"), "text max30"),
+            )
+            self.assertEqual(
+                audiocpp_catalog.resolve_voice_ref("placeholder_name_1", "min30", root=root),
+                (str(generated / "placeholder_name_1_min30.wav"), "text min30"),
+            )
+            self.assertIsNone(audiocpp_catalog.resolve_voice_ref("placeholder_name_1", "max60", root=root))
+            self.assertEqual(audiocpp_catalog.voice_variants("placeholder_name_1", root=root), ["1", "max30", "min30"])
 
 
 if __name__ == "__main__":

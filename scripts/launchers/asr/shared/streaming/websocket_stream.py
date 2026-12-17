@@ -5,7 +5,9 @@ import json
 import queue
 import subprocess
 import threading
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.launchers import launch_util
@@ -14,8 +16,9 @@ from scripts.shared.execution_context import require_native_execution
 
 
 class WebSocketBridge:
-    def __init__(self, url: str, language: str, log: Path):
+    def __init__(self, url: str, language: str, log: Path, sender: Callable[[dict[str, Any]], None] | None = None):
         self.url, self.language, self.log = url, language, log
+        self._sender = sender
         self.process = None
         self.reader = None
         self.stderr = None
@@ -65,6 +68,9 @@ class WebSocketBridge:
                     stream.done.set()
 
     def send(self, item):
+        if self._sender is not None:
+            self._sender(item)
+            return
         if not self.process or self.process.poll() is not None or not self.process.stdin:
             raise RuntimeError("WebSocket helper is not running")
         self.process.stdin.write(json.dumps(item).encode() + b"\n")

@@ -7,6 +7,7 @@ evidence changes do not invalidate it. Set `AI_LIVE_FORCE=1` to run anyway.
 import json
 import os
 import time
+from collections.abc import Callable
 
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
@@ -16,6 +17,7 @@ from scripts.shared.io import atomic
 INPUT_ROOTS = ("scripts/launchers", "scripts/config", "scripts/tests/cases", "scripts/benchmarks", "bat")
 SUFFIXES = frozenset({".py", ".cjs", ".mjs", ".js", ".html", ".json", ".yaml", ".bat"})
 SKIP_PARTS = frozenset({"__pycache__", "state", "output", "old", "retired"})
+StampMap = dict[str, dict[str, str]]
 
 
 def _installation_identity() -> bytes:
@@ -70,16 +72,33 @@ def forced() -> bool:
     return os.environ.get("AI_LIVE_FORCE") == "1"
 
 
-def unchanged(suite: str, targets: list[str]) -> bool:
+def _unchanged(
+    suite: str,
+    targets: list[str],
+    *,
+    stamps: Callable[[], StampMap] | None = None,
+    current: Callable[[], str] | None = None,
+) -> bool:
     """True when this target set passed under the current sources."""
     if forced():
         return False
-    stamp = _stamps().get(f"{suite}:{','.join(sorted(targets))}")
-    return staleness.matched((stamp or {}).get("fingerprint"), fingerprint())
+    slots = _stamps() if stamps is None else stamps()
+    stamp = slots.get(f"{suite}:{','.join(sorted(targets))}")
+    return staleness.matched((stamp or {}).get("fingerprint"), fingerprint() if current is None else current())
 
 
-def record(suite: str, targets: list[str]) -> None:
-    stamps = _stamps()
+def _record(
+    suite: str,
+    targets: list[str],
+    *,
+    stamps: Callable[[], StampMap] | None = None,
+    save: Callable[[StampMap], None] | None = None,
+    current: Callable[[], str] | None = None,
+) -> None:
+    slots = _stamps() if stamps is None else stamps()
     key = f"{suite}:{','.join(sorted(targets))}"
-    stamps[key] = {"fingerprint": fingerprint(), "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
-    _save(stamps)
+    slots[key] = {
+        "fingerprint": fingerprint() if current is None else current(),
+        "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+    }
+    (_save if save is None else save)(slots)

@@ -34,7 +34,7 @@ def probe_command(name: str, yes: bool) -> list[str]:
 def run_probes(names: list[str], yes: bool = False) -> bool:
     from scripts.tests.shared.native_suites import native_policy, refuse_existing_sessions
 
-    if live_stamp.unchanged("backends", names):
+    if live_stamp._unchanged("backends", names):
         print(
             f"[SKIP] backends: sources unchanged since the last pass ({', '.join(names)}); "
             "set AI_LIVE_FORCE=1 to rerun",
@@ -47,7 +47,7 @@ def run_probes(names: list[str], yes: bool = False) -> bool:
         refuse_existing_sessions()
         passed = _run_probes(names, context, yes)
     if passed:
-        live_stamp.record("backends", names)
+        live_stamp._record("backends", names)
     return passed
 
 

@@ -38,10 +38,10 @@ def _weight(label: str) -> str:
     return str(model_cfg.path(label))
 
 
-def _binary(component: str, relative: str) -> Path:
+def _binary(component: str, relative: str, suffix: str | None = None) -> Path:
     """call sites spell the Windows name. The suffix follows this OS."""
     stem = relative[:-4] if relative.lower().endswith(".exe") else relative
-    name = stem + platform_api.EXECUTABLE_SUFFIX
+    name = stem + (platform_api.EXECUTABLE_SUFFIX if suffix is None else suffix)
     return project_cfg.component(component).framework_dir / name
 
 

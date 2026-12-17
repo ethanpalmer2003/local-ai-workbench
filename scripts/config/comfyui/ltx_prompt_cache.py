@@ -28,7 +28,7 @@ except ModuleNotFoundError:
 CACHE_DIR = Path(os.environ.get("LTX_CONDITIONING_CACHE") or str(project_cfg.CACHE_DIR / "ltx-conditioning"))
 
 
-def cache_file(text: str, prompt: dict[str, Any], unique_id: str) -> Path:
+def _cache_file(text: str, prompt: dict[str, Any], unique_id: str, cache_dir: Path | None = None) -> Path:
     import folder_paths
 
     source = prompt[str(unique_id)]["inputs"]["clip"][0]
@@ -53,20 +53,20 @@ def cache_file(text: str, prompt: dict[str, Any], unique_id: str) -> Path:
         "comfy_version": version,
     }
     key = hashlib.sha256(json.dumps(signature, sort_keys=True).encode("utf-8")).hexdigest()
-    return CACHE_DIR / f"{key}.pt"
+    return (CACHE_DIR if cache_dir is None else cache_dir) / f"{key}.pt"
 
 
-def cpu_conditioning(value: object) -> object:
+def _cpu_conditioning(value: object) -> object:
     import torch
 
     if isinstance(value, torch.Tensor):
         return value.detach().to("cpu").contiguous()
     if isinstance(value, dict):
-        return {key: cpu_conditioning(item) for key, item in value.items()}
+        return {key: _cpu_conditioning(item) for key, item in value.items()}
     if isinstance(value, list):
-        return [cpu_conditioning(item) for item in value]
+        return [_cpu_conditioning(item) for item in value]
     if isinstance(value, tuple):
-        return tuple(cpu_conditioning(item) for item in value)
+        return tuple(_cpu_conditioning(item) for item in value)
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     raise TypeError(f"Unsupported conditioning metadata: {type(value).__name__}")
@@ -90,23 +90,41 @@ class LocalLTXCachedTextEncode:
 
     @classmethod
     def IS_CHANGED(
-        cls, clip: object, text: str, cache_enabled: bool, prompt: dict[str, Any], unique_id: str
+        cls,
+        clip: object,
+        text: str,
+        cache_enabled: bool,
+        prompt: dict[str, Any],
+        unique_id: str,
+        cache_dir: Path | None = None,
     ) -> str | float:
-        return cache_file(text, prompt, unique_id).stem if cache_enabled else float("nan")
+        return _cache_file(text, prompt, unique_id, cache_dir).stem if cache_enabled else float("nan")
 
     def check_lazy_status(
-        self, clip: object, text: str, cache_enabled: bool, prompt: dict[str, Any], unique_id: str
+        self,
+        clip: object,
+        text: str,
+        cache_enabled: bool,
+        prompt: dict[str, Any],
+        unique_id: str,
+        cache_dir: Path | None = None,
     ) -> list[str]:
-        if cache_enabled and cache_file(text, prompt, unique_id).is_file():
+        if cache_enabled and _cache_file(text, prompt, unique_id, cache_dir).is_file():
             return []
         return ["clip"] if clip is None else []
 
     def encode(
-        self, clip: object, text: str, cache_enabled: bool, prompt: dict[str, Any], unique_id: str
+        self,
+        clip: object,
+        text: str,
+        cache_enabled: bool,
+        prompt: dict[str, Any],
+        unique_id: str,
+        cache_dir: Path | None = None,
     ) -> tuple[object]:
         import torch
 
-        path = cache_file(text, prompt, unique_id) if cache_enabled else None
+        path = _cache_file(text, prompt, unique_id, cache_dir) if cache_enabled else None
         if path is not None and path.is_file():
             print("[LTX prompt cache] Hit; text encoder skipped")
             return (torch.load(path, map_location="cpu", weights_only=True),)
@@ -115,7 +133,7 @@ class LocalLTXCachedTextEncode:
         conditioning = clip.encode_from_tokens_scheduled(clip.tokenize(text))
         if path is None:
             return (conditioning,)
-        conditioning = cpu_conditioning(conditioning)
+        conditioning = _cpu_conditioning(conditioning)
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
         torch.save(conditioning, temporary)

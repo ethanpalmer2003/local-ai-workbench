@@ -3,7 +3,7 @@
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
 
 from scripts.benchmarks.media_inputs.sdcpp import sdcpp_backend_compare as compare
 from scripts.benchmarks.shared.paths import RunPaths
@@ -14,7 +14,7 @@ from scripts.tests.shared.paths import CasePaths
 class SdcppBackendCompareTests(unittest.TestCase):
     def test_the_request_body_carries_the_shared_defaults(self):
         defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
-        body = compare.request_body("a cabin")
+        body = compare._request_body("a cabin")
         self.assertEqual(body["size"], f"{defaults['width']}x{defaults['height']}")
         self.assertIn("a cabin", body["prompt"])
         native = json.loads(body["prompt"].split("<sd_cpp_extra_args>")[1].split("</sd_cpp_extra_args>")[0])
@@ -24,17 +24,35 @@ class SdcppBackendCompareTests(unittest.TestCase):
         self.assertEqual(native["sample_params"]["guidance"]["txt_cfg"], defaults["cfg_scale"])
 
 
+class _FakeVram:
+    def __enter__(self):
+        return SimpleNamespace(stage="startup")
+
+    def __exit__(self, *_args):
+        return False
+
+
 class WarmupBudgetTests(unittest.TestCase):
     def test_a_blown_warmup_budget_fails_before_measured_repetitions(self):
-        measured = MagicMock()
-        with CasePaths(__file__).temporary_directory() as folder, patch.object(compare, "BenchmarkVram") as vram_type:
-            vram_type.return_value.__enter__.return_value = MagicMock()
+        measured_calls: list[tuple[object, ...]] = []
+
+        def measured(*args: object) -> dict[str, object]:
+            measured_calls.append(args)
+            return {"seconds": 1.0}
+
+        with CasePaths(__file__).temporary_directory() as folder:
             output = RunPaths(Path(folder))
             output.create()
             result = compare.run_cli_arm(
-                "rocm", output, {}, lambda seed, path, vram: {"seconds": 999.0}, measured, warmup_budget_seconds=10.0
+                "rocm",
+                output,
+                {},
+                lambda seed, path, vram: {"seconds": 999.0},
+                measured,
+                warmup_budget_seconds=10.0,
+                vram_factory=lambda *_args: _FakeVram(),
             )
-        measured.assert_not_called()
+        self.assertEqual(measured_calls, [])
         self.assertEqual(result["status"], "failed")
         self.assertIn("probe took", result["error"])
 

@@ -1,19 +1,30 @@
 """Shared Silero endpointing, pre-roll and transport ownership for automatic ASR turns."""
 
 import queue
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import urlencode
 
 from scripts.config import launcher_speech as speech_cfg
-from scripts.launchers.asr.shared.streaming.segment_stream import SegmentStream
 from scripts.launchers.asr.shared.streaming.vad import Silero
-from scripts.launchers.asr.shared.streaming.websocket_stream import WebSocketBridge, WebSocketStream
+from scripts.launchers.asr.shared.streaming.websocket_stream import WebSocketBridge
 from scripts.launchers.shared.transport.streaming_http import StreamingPost
 
-StreamSource = StreamingPost | SegmentStream | WebSocketStream
+
+class StreamSource(Protocol):
+    events: queue.Queue[dict[str, Any]]
+    done: threading.Event
+
+    def start(self) -> None: ...
+
+    def send(self, frame: bytes) -> None: ...
+
+    def finish(self) -> None: ...
+
+    def close(self) -> None: ...
 
 
 class Turns:

@@ -387,7 +387,7 @@ def running_framework(
 
 
 def run_live(frameworks: list[str]) -> bool:
-    if live_stamp.unchanged("launchers", frameworks):
+    if live_stamp._unchanged("launchers", frameworks):
         print(
             f"[SKIP] launchers: sources unchanged since the last pass ({', '.join(frameworks)}); "
             "set AI_LIVE_FORCE=1 to rerun",
@@ -402,7 +402,7 @@ def run_live(frameworks: list[str]) -> bool:
         refuse_existing_sessions()
         passed = _run_live(frameworks, context)
     if passed:
-        live_stamp.record("launchers", frameworks)
+        live_stamp._record("launchers", frameworks)
     return passed
 
 

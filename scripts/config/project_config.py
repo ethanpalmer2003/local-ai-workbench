@@ -207,9 +207,9 @@ def model_destination(key: str, filename: str) -> str:
     return (component(key).models_dir.relative_to(DATA_DIR) / filename).as_posix()
 
 
-def exe_name(stem: str) -> str:
+def exe_name(stem: str, suffix: str | None = None) -> str:
     """Executable file name for this OS, including its suffix."""
-    return f"{stem}{platform_api.EXECUTABLE_SUFFIX}"
+    return f"{stem}{platform_api.EXECUTABLE_SUFFIX if suffix is None else suffix}"
 
 
 COMFYUI_FRAMEWORK_DIR = component("comfyui").framework_dir
