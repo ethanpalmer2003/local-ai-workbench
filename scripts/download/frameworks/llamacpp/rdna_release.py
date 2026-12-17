@@ -15,6 +15,8 @@ from pathlib import Path
 from scripts.download.frameworks import update_shared as shared
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 
+__all__ = ["asset_named", "ensure", "install", "local_release", "process_tool"]
+
 REPO = "stew675/llama-cpp-rdna-boosts"
 PATCH_ASSET = r"^patches\.tar\.gz$"
 RELEASE_ASSET = r"^release\.json$"
@@ -44,27 +46,38 @@ def asset_named(release: shared.Release, pattern: str) -> shared.Asset:
     return asset
 
 
-def install(release: shared.Release, destination: Path, temporary: Path) -> None:
+def install(
+    release: shared.Release, destination: Path, temporary: Path, *, hooks: shared.UpdateHooks | None = None
+) -> None:
     """Unpack `patches/` and place the `release.json` that names it, in one staged tree.
 
     the tarball holds `patches/` at its root with no wrapper
     folder, so it is installed as shipped
     """
-    archive = shared.download_asset(asset_named(release, PATCH_ASSET), temporary)
-    metadata = shared.download_asset(asset_named(release, RELEASE_ASSET), temporary)
+    archive = shared.download_asset(asset_named(release, PATCH_ASSET), temporary, hooks=hooks)
+    metadata = shared.download_asset(asset_named(release, RELEASE_ASSET), temporary, hooks=hooks)
     staged = shared.staging_directory(temporary, prefix="rdna-patches-")
     shutil.unpack_archive(str(archive), str(staged))
     if not (staged / "patches").is_dir():
         raise shared.UpdateError("rdna-boosts patch tarball has no patches/ folder")
     shutil.copy2(metadata, staged / RELEASE_JSON)
-    shared.replace_installation(staged, destination)
+    if hooks is not None and hooks.replace is not None:
+        hooks.replace(staged, destination)
+    else:
+        shared.replace_installation(staged, destination)
 
 
 def process_tool(
-    tool: ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool, summary: shared.UpdateSummary | None
+    tool: ToolSpec,
+    dest_dir: Path,
+    tmp_dir: Path,
+    check_only: bool,
+    summary: shared.UpdateSummary | None,
+    *,
+    hooks: shared.UpdateHooks | None = None,
 ) -> None:
     """Compare the installed patch set with the newest release, then install it unless this is a check."""
-    release, _asset = shared.get_release(tool)
+    release, _asset = shared.get_release(tool, hooks=hooks)
     local = local_release(dest_dir)
     print(f"[INFO] Local release : {local or 'NOT INSTALLED'}")
     print(f"[INFO] Latest release: {release['tag_name']}")
@@ -78,7 +91,7 @@ def process_tool(
         summary.record(tool, "available")
     if check_only:
         return
-    install(release, dest_dir, tmp_dir)
+    install(release, dest_dir, tmp_dir, hooks=hooks)
     print("[INFO] Status: UPDATED")
 
 

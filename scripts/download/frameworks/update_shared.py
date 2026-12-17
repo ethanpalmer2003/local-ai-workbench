@@ -25,6 +25,42 @@ from scripts.download.frameworks import github
 from scripts.download.frameworks import update_types as cfg
 from scripts.shared.tables import render_fields, render_grouped_table, render_table
 
+__all__ = [
+    "apply_one_update",
+    "apply_updates",
+    "check_tools",
+    "command_runner",
+    "download_asset",
+    "download_source_folder",
+    "end_progress",
+    "get_local_version",
+    "get_release",
+    "installed_release_asset",
+    "json_fetcher",
+    "print_progress",
+    "process_managed_tool",
+    "process_snapshot",
+    "process_source",
+    "process_tool",
+    "replace_installation",
+    "report_local_changes",
+    "report_rebuild",
+    "report_source_build",
+    "run_post_install",
+    "save_pending_patches",
+    "selected_for_apply",
+    "snapshot_source_patches",
+    "source_ahead",
+    "source_tree_dirty",
+    "staging_directory",
+    "staging_scope",
+    "stop_installation_processes",
+    "stop_update_services",
+    "tool_label",
+    "update_tool",
+    "without_submodule_noise",
+]
+
 MARKER_NAME = ".release_published_at"
 ASSET_MARKER_NAME = ".release_asset"
 VERSION_CACHE = project_cfg.component("shared").cache_dir / "framework_versions.json"
@@ -63,6 +99,18 @@ class UpdateHooks:
     source_ahead: Callable[..., bool] | None = None
     replace: Callable[..., None] | None = None
     checkout_drift: Callable[..., Any] | None = None
+    stop_installation: Callable[..., Any] | None = None
+    archive: Callable[..., Any] | None = None
+    copy_tree: Callable[..., Any] | None = None
+    installed_version: Callable[..., str | None] | None = None
+    app_running: Callable[..., bool] | None = None
+    stop_application: Callable[..., None] | None = None
+    download_installer: Callable[..., Path] | None = None
+    install_package: Callable[..., None] | None = None
+    which: Callable[..., str | None] | None = None
+    state_dir: Path | None = None
+    version_cache: Path | None = None
+    get_release: Callable[..., Any] | None = None
 
 
 def json_fetcher(hooks: UpdateHooks | None) -> Callable[..., Any]:
@@ -273,9 +321,9 @@ POST_INSTALLERS: dict[str, Callable[[cfg.ToolSpec], None]] = {}
 POST_INSTALL_PENDING: dict[str, Callable[[cfg.ToolSpec], bool]] = {}
 
 
-SOURCE_PATCH_WRITER: Callable[[cfg.ToolSpec, Path, str, str, str], Path] | None = None
-SOURCE_DIRTY_CHECK: Callable[[cfg.ToolSpec, Path, str, str, bool, UpdateSummary | None], bool] | None = None
-SOURCE_AHEAD_CHECK: Callable[[cfg.ToolSpec, Path], bool] | None = None
+SOURCE_PATCH_WRITER: Callable[..., Path] | None = None
+SOURCE_DIRTY_CHECK: Callable[..., bool] | None = None
+SOURCE_AHEAD_CHECK: Callable[..., bool] | None = None
 SNAPSHOT_MODIFIERS: dict[str, Callable[[Path], list[str]]] = {}
 ASSET_FALLBACKS: dict[str, Callable[[Path], str | None]] = {}
 RELEASE_NOTES: dict[str, Callable[[Release], None]] = {}
@@ -364,9 +412,10 @@ def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tupl
     raise UpdateError(f"Asset not found. Pattern: {tool.asset_pattern}")
 
 
-def _version_cache() -> dict[str, dict[str, object]]:
+def _version_cache(hooks: UpdateHooks | None = None) -> dict[str, dict[str, object]]:
+    path = VERSION_CACHE if hooks is None or hooks.version_cache is None else hooks.version_cache
     try:
-        payload = json.loads(VERSION_CACHE.read_text(encoding="utf-8"))
+        payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     if not isinstance(payload, dict):
@@ -374,16 +423,17 @@ def _version_cache() -> dict[str, dict[str, object]]:
     return {key: value for key, value in payload.items() if isinstance(value, dict)}
 
 
-def _save_version_cache(cache: dict[str, dict[str, object]]) -> None:
+def _save_version_cache(cache: dict[str, dict[str, object]], hooks: UpdateHooks | None = None) -> None:
     """a cache that cannot be written only costs the next check's startup time."""
+    path = VERSION_CACHE if hooks is None or hooks.version_cache is None else hooks.version_cache
     try:
-        VERSION_CACHE.parent.mkdir(parents=True, exist_ok=True)
-        VERSION_CACHE.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
     except OSError:
         pass
 
 
-def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
+def get_local_version(tool: cfg.ToolSpec, exe: Path, *, hooks: UpdateHooks | None = None) -> str | None:
     if not exe.exists():
         print("[INFO] Local: NOT FOUND")
         return None
@@ -394,7 +444,7 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
         stat = None
     key = str(exe.resolve()) if stat is not None else None
     if stat is not None and key is not None:
-        cached = _version_cache().get(key)
+        cached = _version_cache(hooks).get(key)
         if (
             cached
             and cached.get("mtime_ns") == stat.st_mtime_ns
@@ -407,7 +457,7 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
 
     env = os.environ.copy()
     env["TEMP"] = env["TMP"] = str(project_cfg.component("shared").cache_dir / "framework_updates")
-    result = subprocess.run(
+    result = command_runner(hooks)(
         [str(exe), "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=30
     )
     text = result.stdout + result.stderr
@@ -418,7 +468,7 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
         if m:
             version = f"{tool.version_prefix}{m.group(1)}"
             if stat is not None and key is not None:
-                cache = _version_cache()
+                cache = _version_cache(hooks)
                 cache[key] = {
                     "mtime_ns": stat.st_mtime_ns,
                     "size": stat.st_size,
@@ -426,7 +476,7 @@ def get_local_version(tool: cfg.ToolSpec, exe: Path) -> str | None:
                     "prefix": tool.version_prefix,
                     "version": version,
                 }
-                _save_version_cache(cache)
+                _save_version_cache(cache, hooks)
             return version
     return None
 
@@ -505,7 +555,12 @@ def update_tool(
 
 
 def replace_installation(
-    staged: Path, dest_dir: Path, *, frameworks_dir: Path | None = None, base_dir: Path | None = None
+    staged: Path,
+    dest_dir: Path,
+    *,
+    frameworks_dir: Path | None = None,
+    base_dir: Path | None = None,
+    hooks: UpdateHooks | None = None,
 ) -> None:
     """new files inherit installation permissions instead of cache integrity labels.
 
@@ -515,15 +570,18 @@ def replace_installation(
     root = project_cfg.FRAMEWORKS_DIR if frameworks_dir is None else frameworks_dir
     dest_dir = dest_dir.resolve()
     dest_dir.relative_to(root.resolve())
-    stop_installation_processes(dest_dir)
+    stop = stop_installation_processes if hooks is None or hooks.stop_installation is None else hooks.stop_installation
+    archive = archive_path if hooks is None or hooks.archive is None else hooks.archive
+    copy = shutil.copytree if hooks is None or hooks.copy_tree is None else hooks.copy_tree
+    stop(dest_dir)
     if not dest_dir.exists():
         archived = None
-    elif base_dir is None:
-        archived = archive_path(dest_dir, root)
+    elif (hooks is not None and hooks.archive is not None) or base_dir is None:
+        archived = archive(dest_dir, root)
     else:
-        archived = archive_path(dest_dir, root, base_dir=base_dir)
+        archived = archive(dest_dir, root, base_dir=base_dir)
     try:
-        shutil.copytree(staged, dest_dir)
+        copy(staged, dest_dir)
     except OSError:
         shutil.rmtree(dest_dir, ignore_errors=True)
         if archived is not None:
@@ -642,8 +700,10 @@ def download_source_folder(repo: str, commit: str, source_path: str, destination
             (destination / entry["name"]).write_bytes(content.content)
 
 
-def process_snapshot(tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool) -> bool:
-    commit_payload = github.get_json(f"{github.API}/repos/{tool.repo}/commits/{tool.branch}")
+def process_snapshot(
+    tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool, *, hooks: UpdateHooks | None = None
+) -> bool:
+    commit_payload = json_fetcher(hooks)(f"{github.API}/repos/{tool.repo}/commits/{tool.branch}")
     if not isinstance(commit_payload, dict):
         raise UpdateError(f"{tool.name}: commit response is not a JSON object")
     commit = commit_payload["sha"]
@@ -688,15 +748,22 @@ def process_snapshot(tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_on
         "local_changes": changes,
     }
     (staged / "SOURCE.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    replace_installation(staged, dest_dir)
+    if hooks is not None and hooks.replace is not None:
+        hooks.replace(staged, dest_dir)
+    else:
+        replace_installation(staged, dest_dir)
     print("[INFO] Status: UPDATED")
     return True
 
 
-def snapshot_source_patches(tool: cfg.ToolSpec, dest_dir: Path, local: str, latest: str, status: str) -> Path:
+def snapshot_source_patches(
+    tool: cfg.ToolSpec, dest_dir: Path, local: str, latest: str, status: str, *, hooks: UpdateHooks | None = None
+) -> Path:
     if SOURCE_PATCH_WRITER is None:
         raise UpdateError("No source patch writer is registered")
-    return SOURCE_PATCH_WRITER(tool, dest_dir, local, latest, status)
+    if hooks is not None and hooks.snapshot is not None:
+        return hooks.snapshot(tool, dest_dir, local, latest, status)
+    return SOURCE_PATCH_WRITER(tool, dest_dir, local, latest, status, hooks=hooks)
 
 
 def source_ahead(command: list[str], branch: str, *, hooks: UpdateHooks | None = None) -> bool:
@@ -763,7 +830,7 @@ def _checkout_ahead(
 ) -> bool:
     """Check whether local commits above upstream block a --ff-only pull."""
     check = SOURCE_AHEAD_CHECK if hooks is None or hooks.source_ahead is None else hooks.source_ahead
-    if check and check(tool, dest_dir):
+    if check and check(tool, dest_dir, hooks=hooks):
         return True
     return source_ahead(command, tool.branch, hooks=hooks)
 
@@ -882,7 +949,7 @@ def process_source(
     local = run([*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
     print(render_fields((("Local commit", local.stdout.strip()), ("Upstream commit", latest))))
     dirty_check = SOURCE_DIRTY_CHECK if hooks is None or hooks.source_dirty is None else hooks.source_dirty
-    if dirty_check and dirty_check(tool, dest_dir, local.stdout.strip(), latest, check_only, summary):
+    if dirty_check and dirty_check(tool, dest_dir, local.stdout.strip(), latest, check_only, summary, hooks=hooks):
         return local.stdout.strip()
     contains = run([*command, "merge-base", "--is-ancestor", latest, "HEAD"], capture_output=True)
     if contains.returncode == 0:
@@ -921,7 +988,7 @@ def process_managed_tool(
         process_source(tool, dest_dir, check_only, summary=summary, hooks=hooks)
         return True
     if tool.release_type == cfg.ReleaseType.SNAPSHOT:
-        needed = process_snapshot(tool, dest_dir, tmp_dir, check_only)
+        needed = process_snapshot(tool, dest_dir, tmp_dir, check_only, hooks=hooks)
         if summary is not None:
             summary.record(tool, "available" if needed else "current")
         return True
@@ -964,6 +1031,12 @@ def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: 
     print("[INFO] Status: UPDATED")
 
 
+def _release_for_tool(tool: cfg.ToolSpec, hooks: UpdateHooks | None) -> tuple[Release, Asset]:
+    if hooks is not None and hooks.get_release is not None:
+        return hooks.get_release(tool)
+    return get_release(tool, hooks=hooks)
+
+
 def process_tool(
     tool: cfg.ToolSpec,
     tmp_dir: Path,
@@ -993,7 +1066,7 @@ def process_tool(
         if process_managed_tool(tool, dest_dir, tmp_dir, check_only, summary, hooks=hooks):
             return True
 
-        release, asset = get_release(tool, hooks=hooks)
+        release, asset = _release_for_tool(tool, hooks)
         print(f"[INFO] Latest: {release['tag_name']}")
         print(f"[INFO] Asset : {asset['name']}")
         if note := RELEASE_NOTES.get(tool.name):

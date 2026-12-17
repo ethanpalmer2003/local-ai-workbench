@@ -26,6 +26,8 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Deferred: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](linux/SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
 
+- [ ] Restrict agent filesystem access to `C:\AI` by default after the OpenCode data migration. Choose the enforcement owner for the sandbox/workspace boundary. [Harness](../.agents/HARNESS.md). ~1 h
+
 - [ ] Deferred: give the deep-scan rule an OS backstop, since other harnesses can still walk `data/` and `frameworks/`. Prove an ACL option in a shell. [Deep scan](../harness/policies/deep_scan.js). ~2 h
 
 - [ ] Deferred: decide whether to split `handoff._brief`, a 75-line markdown assembler whose long-function trade-off is not settled. [Handoff](../scripts/review/tools/handoff.py). ~30 min

@@ -9,7 +9,6 @@ the release-profile wheel: a `+tag` or `dev0` version would name another build p
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -31,18 +30,21 @@ TOOLS = [
 ]
 
 
-def install_sdk(asset: shared.Asset, destination: Path, temporary: Path, exe_name: str) -> None:
+def install_sdk(
+    asset: shared.Asset, destination: Path, temporary: Path, exe_name: str, *, hooks: shared.UpdateHooks | None = None
+) -> None:
     """Install the SDK wheel into its own folder, so the shared venv stays as it is.
 
     pip writes console scripts beside the packages on Windows and into bin/ elsewhere, so the marker
       records whichever path this install produced: a launcher has to name the executable
     """
-    uv = shutil.which("uv")
+    which = shutil.which if hooks is None or hooks.which is None else hooks.which
+    uv = which("uv")
     if not uv:
         raise shared.UpdateError("uv is required to install the Loom SDK wheel")
-    wheel = shared.download_asset(asset, temporary)
+    wheel = shared.download_asset(asset, temporary, hooks=hooks)
     staged = shared.staging_directory(temporary, prefix="loom-sdk-")
-    subprocess.run(
+    shared.command_runner(hooks)(
         [
             uv,
             "pip",
@@ -64,4 +66,7 @@ def install_sdk(asset: shared.Asset, destination: Path, temporary: Path, exe_nam
     console = next((path for path in sorted(staged.rglob(project_cfg.exe_name("loom-serve")))), None)
     installed = {"asset": asset["name"], "console_script": console.relative_to(staged).as_posix() if console else ""}
     (staged / "INSTALL.json").write_text(json.dumps(installed, indent=2) + "\n", encoding="utf-8")
-    shared.replace_installation(staged, destination)
+    if hooks is not None and hooks.replace is not None:
+        hooks.replace(staged, destination)
+    else:
+        shared.replace_installation(staged, destination)

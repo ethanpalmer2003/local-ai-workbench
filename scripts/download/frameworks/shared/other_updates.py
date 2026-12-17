@@ -25,6 +25,27 @@ from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_fields, render_table
 
+__all__ = [
+    "app_running",
+    "benchmark_tools",
+    "checkout_drift",
+    "download_feed_installer",
+    "feed_details",
+    "install_desktop",
+    "install_koboldcpp",
+    "installed_desktop_version",
+    "managed_nodes",
+    "modify_specspeed",
+    "pi_tools",
+    "process_bat",
+    "process_desktop",
+    "process_js_package",
+    "process_tool",
+    "pull_checkout",
+    "restrict_specspeed",
+    "stop_app",
+]
+
 _SPEC = platform_api.target_module("scripts.download.frameworks", "download_specs").OTHER
 
 
@@ -216,10 +237,13 @@ def install_koboldcpp(
         replace(staged, destination)
 
 
-def process_js_package(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> bool:
+def process_js_package(
+    tool: cfg.ToolSpec, dest_dir: Path, check_only: bool, *, hooks: shared.UpdateHooks | None = None
+) -> bool:
     if tool.package is None:
         raise shared.UpdateError(f"Missing npm package for {tool.name}")
-    response = requests.get(f"https://registry.npmjs.org/{tool.package}/latest", timeout=30)
+    get = requests.get if hooks is None or hooks.http_get is None else hooks.http_get
+    response = get(f"https://registry.npmjs.org/{tool.package}/latest", timeout=30)
     response.raise_for_status()
     latest_payload = response.json()
     if not isinstance(latest_payload, dict):
@@ -240,7 +264,8 @@ def process_js_package(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> 
     print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
         print(f"[INFO] Status: UPDATING {tool.package} ({local or 'NOT INSTALLED'} -> {latest})")
-        install_exact(dest_dir, f"{tool.package}@{latest}")
+        installer = install_exact if hooks is None or hooks.install_package is None else hooks.install_package
+        installer(dest_dir, f"{tool.package}@{latest}")
         print(f"[INFO] Status: UPDATED {tool.package} -> {latest}")
     return True
 
@@ -437,7 +462,7 @@ def process_bat(
     print("Status: UPDATED" if code == 0 else f"Status: UPDATE FAILED (updater exited {code})")
 
 
-def installed_desktop_version(tool: ToolSpec, dest_dir: Path) -> str | None:
+def installed_desktop_version(tool: ToolSpec, dest_dir: Path, *, hooks: shared.UpdateHooks | None = None) -> str | None:
     """Packaged builds keep package.json inside app.asar, so read the version the.
 
     executable carries instead of
@@ -456,13 +481,14 @@ def installed_desktop_version(tool: ToolSpec, dest_dir: Path) -> str | None:
     command = platform_api.executable_version_command(exe)
     if command is None:
         return None
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    result = shared.command_runner(hooks)(command, capture_output=True, text=True, check=False)
     return result.stdout.strip() or None
 
 
-def feed_details(tool: ToolSpec) -> tuple[str, str, str, int | None]:
+def feed_details(tool: ToolSpec, *, hooks: shared.UpdateHooks | None = None) -> tuple[str, str, str, int | None]:
     """Version, installer URL, sha512 (base64) and size from an electron-builder feed."""
-    response = requests.get(f"{tool.feed.rstrip('/')}/{tool.channel}.yml", timeout=30)
+    get = requests.get if hooks is None or hooks.http_get is None else hooks.http_get
+    response = get(f"{tool.feed.rstrip('/')}/{tool.channel}.yml", timeout=30)
     response.raise_for_status()
     data = yaml.safe_load(response.text) or {}
     files = data.get("files") or [{}]
@@ -501,14 +527,17 @@ def stop_app(dest_dir: Path) -> None:
                 continue
 
 
-def download_feed_installer(tool: ToolSpec, details: tuple[str, str, str, int | None]) -> Path:
+def download_feed_installer(
+    tool: ToolSpec, details: tuple[str, str, str, int | None], *, hooks: shared.UpdateHooks | None = None
+) -> Path:
     _version, url, digest, size = details
     folder = project_cfg.component("shared").cache_dir / "desktop"
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / url.rstrip("/").rsplit("/", 1)[-1]
     hasher = hashlib.sha512()
     written = 0
-    with requests.get(url, stream=True, timeout=60) as response:
+    get = requests.get if hooks is None or hooks.http_get is None else hooks.http_get
+    with get(url, stream=True, timeout=60) as response:
         response.raise_for_status()
         with target.open("wb") as output:
             for chunk in response.iter_content(chunk_size=1 << 20):
@@ -522,32 +551,48 @@ def download_feed_installer(tool: ToolSpec, details: tuple[str, str, str, int | 
     return target
 
 
-def install_desktop(tool: ToolSpec, dest_dir: Path, version: str) -> None:
+def install_desktop(tool: ToolSpec, dest_dir: Path, version: str, *, hooks: shared.UpdateHooks | None = None) -> None:
     """Install a newer desktop app silently, then confirm the version it reports."""
     if tool.feed:
-        installer = download_feed_installer(tool, feed_details(tool))
+        fetch = (
+            download_feed_installer if hooks is None or hooks.download_installer is None else hooks.download_installer
+        )
+        installer = fetch(tool, feed_details(tool, hooks=hooks))
     else:
-        _release, asset = shared.get_release(tool)
-        installer = shared.download_asset(asset, project_cfg.component("shared").cache_dir / "desktop")
+        _release, asset = shared.get_release(tool, hooks=hooks)
+        installer = shared.download_asset(asset, project_cfg.component("shared").cache_dir / "desktop", hooks=hooks)
     print(f"[INFO] Status: INSTALLING {version}")
-    subprocess.run([str(installer), "/S", f"/D={dest_dir}"], check=True, timeout=1800)
-    installed = installed_desktop_version(tool, dest_dir)
+    shared.command_runner(hooks)([str(installer), "/S", f"/D={dest_dir}"], check=True, timeout=1800)
+    installed_fn = (
+        installed_desktop_version if hooks is None or hooks.installed_version is None else hooks.installed_version
+    )
+    installed = installed_fn(tool, dest_dir)
     if installed != version:
         raise shared.UpdateError(f"{tool.name}: installer left {installed} installed, expected {version}")
     print(f"[INFO] Status: UPDATED to {installed}")
     installer.unlink(missing_ok=True)
 
 
-def process_desktop(tool: ToolSpec, dest_dir: Path, check_only: bool, summary: shared.UpdateSummary | None) -> None:
+def process_desktop(
+    tool: ToolSpec,
+    dest_dir: Path,
+    check_only: bool,
+    summary: shared.UpdateSummary | None,
+    *,
+    hooks: shared.UpdateHooks | None = None,
+) -> None:
     """Compare the installed Electron app with its feed and install it when it is closed.
 
     An update run owns the host: the app is stopped so the installer can replace it.
     """
-    local = installed_desktop_version(tool, dest_dir)
+    installed_fn = (
+        installed_desktop_version if hooks is None or hooks.installed_version is None else hooks.installed_version
+    )
+    local = installed_fn(tool, dest_dir)
     if tool.feed:
-        latest = feed_details(tool)[0]
+        latest = feed_details(tool, hooks=hooks)[0]
     else:
-        release = shared.github.get_json(f"{shared.github.API}/repos/{tool.repo}/releases/latest")
+        release = shared.json_fetcher(hooks)(f"{shared.github.API}/repos/{tool.repo}/releases/latest")
         latest = str(release.get("tag_name", "")).lstrip("v")
     print(render_fields((("Local version", local or "NOT INSTALLED"), ("Latest version", latest or "UNKNOWN"))))
     if local and latest and local == latest:
@@ -555,26 +600,34 @@ def process_desktop(tool: ToolSpec, dest_dir: Path, check_only: bool, summary: s
         if summary is not None:
             summary.record(tool, "current")
         return
-    if app_running(dest_dir):
-        stop_app(dest_dir)
+    running = app_running if hooks is None or hooks.app_running is None else hooks.app_running
+    if running(dest_dir):
+        stopper = stop_app if hooks is None or hooks.stop_application is None else hooks.stop_application
+        stopper(dest_dir)
     print("[INFO] Status: UPDATE AVAILABLE")
     if summary is not None:
         summary.record(tool, "available")
     if not check_only and latest:
-        install_desktop(tool, dest_dir, latest)
+        install_desktop(tool, dest_dir, latest, hooks=hooks)
 
 
 def process_tool(
-    tool: ToolSpec, destination: Path, temporary: Path, check_only: bool, summary: shared.UpdateSummary | None
+    tool: ToolSpec,
+    destination: Path,
+    temporary: Path,
+    check_only: bool,
+    summary: shared.UpdateSummary | None,
+    *,
+    hooks: shared.UpdateHooks | None = None,
 ) -> None:
     if tool.release_type == ReleaseType.NPM:
-        needed = process_js_package(tool, destination, check_only)
+        needed = process_js_package(tool, destination, check_only, hooks=hooks)
         if summary is not None:
             summary.record(tool, "available" if needed else "current")
     elif tool.release_type == ReleaseType.BAT:
-        process_bat(tool, destination, destination / tool.exe, check_only, summary)
+        process_bat(tool, destination, destination / tool.exe, check_only, summary, hooks=hooks)
     elif tool.release_type == ReleaseType.DESKTOP:
-        process_desktop(tool, destination, check_only, summary)
+        process_desktop(tool, destination, check_only, summary, hooks=hooks)
 
 
 def _prompt_label(entry: ast.expr) -> str:

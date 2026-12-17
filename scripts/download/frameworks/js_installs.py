@@ -10,9 +10,22 @@ stays with the toolchain owner.
 
 import shutil
 import subprocess
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from scripts.config import project_config as project_cfg
+
+
+@dataclass(frozen=True)
+class JsInstallHooks:
+    """Install command collaborators a test can supply without module patches."""
+
+    bun_exe: Callable[[], str] | None = None
+    run: Callable[..., Any] | None = None
+    npm_prefix: Callable[[], list[str]] | None = None
+
 
 FIX_HINT = (
     "Bun install failed; the usual causes are a native install script or a package expecting "
@@ -50,24 +63,31 @@ def _run(argv: list[str]) -> bool:
         return False
 
 
-def _install_with(bun: str, dest: Path, specs: tuple[str, ...]) -> bool:
-    return _run([bun, "add", "--cwd", str(dest), "--exact", *specs])
+def _install_with(bun: str, dest: Path, specs: tuple[str, ...], *, runner: Callable[..., Any] | None = None) -> bool:
+    command = [bun, "add", "--cwd", str(dest), "--exact", *specs]
+    if runner is None:
+        return _run(command)
+    try:
+        return runner(command, check=False).returncode == 0
+    except OSError:
+        return False
 
 
-def install_exact(dest: Path, *specs: str) -> None:
+def install_exact(dest: Path, *specs: str, hooks: JsInstallHooks | None = None) -> None:
     """Install exact package specs into dest, Bun first and npm on its failure.
 
     Raises CalledProcessError when both fail, so a broken update never reads as success.
     """
     dest.mkdir(parents=True, exist_ok=True)
-    if _install_with(bun_exe(), dest, specs):
+    bun = (bun_exe if hooks is None or hooks.bun_exe is None else hooks.bun_exe)()
+    runner = None if hooks is None else hooks.run
+    if _install_with(bun, dest, specs, runner=runner):
         return
     print(f"[WARN] Bun could not install {', '.join(specs)} into {dest}. {FIX_HINT}")
     print("[WARN] Falling back to npm for this install.")
-    result = subprocess.run(
-        [*_npm_prefix(), "install", "--prefix", str(dest), "--save-exact", "--no-audit", "--no-fund", *specs],
-        check=False,
-    )
+    prefix = (_npm_prefix if hooks is None or hooks.npm_prefix is None else hooks.npm_prefix)()
+    command = [*prefix, "install", "--prefix", str(dest), "--save-exact", "--no-audit", "--no-fund", *specs]
+    result = (subprocess.run if runner is None else runner)(command, check=False)
     if result.returncode != 0:
         raise subprocess.CalledProcessError(result.returncode, "npm fallback install")
     print(f"[WARN] npm fallback completed {', '.join(specs)}; Bun still needs the fix above.")

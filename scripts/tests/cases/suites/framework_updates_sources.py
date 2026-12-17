@@ -9,7 +9,6 @@ import unittest
 import zipfile
 from pathlib import Path
 from typing import Any
-from unittest.mock import Mock, patch
 
 import requests
 
@@ -26,7 +25,7 @@ from scripts.tests.shared.paths import CasePaths
 
 
 class FakeResult:
-    def __init__(self, stdout: str = "", returncode: int = 0, stderr: str = ""):
+    def __init__(self, stdout: Any = "", returncode: int = 0, stderr: Any = ""):
         self.args: list[str] = []
         self.stdout = stdout
         self.stderr = stderr
@@ -50,6 +49,25 @@ class FakeJson:
 
     def __call__(self, url, *args, **kwargs):
         self.calls.append(url)
+        return self.payload
+
+
+class FakeTextResponse:
+    def __init__(self, text: str):
+        self.text = text
+
+    def raise_for_status(self) -> None:
+        return None
+
+
+class FakeJsonResponse:
+    def __init__(self, payload: dict[str, object]):
+        self.payload = payload
+
+    def raise_for_status(self) -> None:
+        return None
+
+    def json(self) -> dict[str, object]:
         return self.payload
 
 
@@ -100,33 +118,36 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_closed_desktop_app_is_queued_for_a_silent_install(self):
         tool = self._desktop_tool()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(other_updates.requests, "get", return_value=Mock(text=self.feed_yaml)) as get,
-            patch.object(other_updates, "installed_desktop_version", return_value="0.2.1-rc.5"),
-            patch.object(other_updates, "app_running", return_value=False),
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
+        urls: list[str] = []
+
+        def get(url, **_kwargs):
+            urls.append(url)
+            return FakeTextResponse(self.feed_yaml)
+
+        hooks = updater.UpdateHooks(
+            http_get=get, installed_version=lambda _tool, _dest: "0.2.1-rc.5", app_running=lambda _dest: False
+        )
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             summary = updater.UpdateSummary()
-            other_updates.process_desktop(tool, Path(folder), True, summary)
-        self.assertEqual(get.call_args.args[0], "https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml")
+            other_updates.process_desktop(tool, Path(folder), True, summary, hooks=hooks)
+        self.assertEqual(urls, ["https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml"])
         self.assertIn("Status: UPDATE AVAILABLE", output.getvalue())
         self.assertEqual(summary.available, [tool.name])
         self.assertIn(tool.name, summary.apply_keys)
 
     def test_running_desktop_app_is_stopped_and_then_installed(self):
         tool = self._desktop_tool()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(other_updates.requests, "get", return_value=Mock(text=self.feed_yaml)),
-            patch.object(other_updates, "installed_desktop_version", return_value="0.2.1-rc.5"),
-            patch.object(other_updates, "app_running", return_value=True),
-            patch.object(other_updates, "stop_app") as stop,
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
+        stopped: list[Path] = []
+        hooks = updater.UpdateHooks(
+            http_get=lambda _url, **_kwargs: FakeTextResponse(self.feed_yaml),
+            installed_version=lambda _tool, _dest: "0.2.1-rc.5",
+            app_running=lambda _dest: True,
+            stop_application=stopped.append,
+        )
+        with CasePaths(__file__).temporary_directory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             summary = updater.UpdateSummary()
-            other_updates.process_desktop(tool, Path(folder), True, summary)
-        stop.assert_called_once()
+            other_updates.process_desktop(tool, Path(folder), True, summary, hooks=hooks)
+        self.assertEqual(len(stopped), 1)
         self.assertIn("Status: UPDATE AVAILABLE", output.getvalue())
         self.assertEqual(summary.available, [tool.name])
         self.assertIn(tool.name, summary.apply_keys)
@@ -134,18 +155,24 @@ class FrameworkUpdateSources(unittest.TestCase):
     def test_desktop_installer_runs_silently_and_verifies_the_version(self):
         tool = self._desktop_tool()
         installer = Path("C:/cache/deepseek-harness-0.2.2-rc.1-win-x64.exe")
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(other_updates.requests, "get", return_value=Mock(text=self.feed_yaml)),
-            patch.object(other_updates, "installed_desktop_version", side_effect=["0.2.1-rc.5", "0.2.2-rc.1"]),
-            patch.object(other_updates, "app_running", return_value=False),
-            patch.object(other_updates, "download_feed_installer", return_value=installer),
-            patch.object(other_updates.subprocess, "run") as run,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
+        versions = ["0.2.1-rc.5", "0.2.2-rc.1"]
+
+        def installed(_tool, _dest):
+            return versions.pop(0)
+
+        run = FakeRun([FakeResult(returncode=0)])
+        hooks = updater.UpdateHooks(
+            http_get=lambda _url, **_kwargs: FakeTextResponse(self.feed_yaml),
+            installed_version=installed,
+            app_running=lambda _dest: False,
+            download_installer=lambda _tool, _details: installer,
+            run=run,
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
             summary = updater.UpdateSummary()
-            other_updates.process_desktop(tool, Path(folder), False, summary)
-        self.assertEqual(run.call_args.args[0], [str(installer), "/S", f"/D={Path(folder)}"])
+            with contextlib.redirect_stdout(io.StringIO()):
+                other_updates.process_desktop(tool, Path(folder), False, summary, hooks=hooks)
+        self.assertEqual(run.calls[0][0], [str(installer), "/S", f"/D={Path(folder)}"])
         self.assertEqual(summary.available, [tool.name])
 
     def test_missing_source_check_only_does_not_clone(self):
@@ -159,65 +186,65 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_dirty_hrx_source_saves_binary_patch_and_never_pulls(self):
         tool = cfg.hrx_tools()[0]
-        response = Mock()
-        response.json.return_value = {"sha": "upstream"}
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            with (
-                patch.object(updater.requests, "get", return_value=response),
-                patch.object(project_cfg, "STATE_DIR", root / "state"),
-                patch.object(updater.subprocess, "run") as run,
-            ):
-                run.side_effect = [Mock(stdout="base\n"), Mock(stdout=" M queue.cpp\n"), Mock(stdout=b"binary patch\n")]
-                self.assertEqual(updater.process_source(tool, root, False), "base")
-                self.assertFalse(any("pull" in call.args[0] for call in run.call_args_list))
-                snapshot = next((root / "state/llamacpp/hrx/source-patches").rglob("local.patch"))
-                self.assertEqual(snapshot.read_bytes(), b"binary patch\n")
-                manifest = json.loads(snapshot.with_name("local-work-manifest.json").read_text(encoding="utf-8"))
-                self.assertEqual((manifest["base"], manifest["upstream"]), ("base", "upstream"))
+            run = FakeRun(
+                [FakeResult(stdout="base\n"), FakeResult(stdout=" M queue.cpp\n"), FakeResult(stdout=b"binary patch\n")]
+            )
+            hooks = updater.UpdateHooks(
+                get_json=FakeJson({"sha": "upstream"}), run=run, state_dir=root / "state" / "llamacpp"
+            )
+            self.assertEqual(updater.process_source(tool, root, False, hooks=hooks), "base")
+            self.assertFalse(any("pull" in call[0] for call in run.calls))
+            snapshot = next((root / "state/llamacpp/hrx/source-patches").rglob("local.patch"))
+            self.assertEqual(snapshot.read_bytes(), b"binary patch\n")
+            manifest = json.loads(snapshot.with_name("local-work-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual((manifest["base"], manifest["upstream"]), ("base", "upstream"))
 
     def test_dirty_hrx_check_only_does_not_snapshot_or_pull(self):
-        response = Mock()
-        response.json.return_value = {"sha": "upstream"}
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(updater.requests, "get", return_value=response),
-            patch.object(updater.subprocess, "run") as run,
-            patch.object(updater, "snapshot_source_patches") as snapshot,
-        ):
-            run.side_effect = [Mock(stdout="base\n"), Mock(stdout=" M queue.cpp\n")]
-            self.assertEqual(updater.process_source(cfg.hrx_tools()[0], Path(folder), True), "base")
-            snapshot.assert_not_called()
-            self.assertEqual(run.call_count, 2)
+        run = FakeRun([FakeResult(stdout="base\n"), FakeResult(stdout=" M queue.cpp\n")])
+        snapshots: list[object] = []
+        hooks = updater.UpdateHooks(
+            get_json=FakeJson({"sha": "upstream"}),
+            run=run,
+            snapshot=lambda *args: snapshots.append(args) or Path("snapshot"),
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            self.assertEqual(updater.process_source(cfg.hrx_tools()[0], Path(folder), True, hooks=hooks), "base")
+        self.assertEqual(snapshots, [])
+        self.assertEqual(len(run.calls), 2)
 
     def test_committed_hrx_patches_require_merge_without_attempting_pull(self):
-        response = Mock()
-        response.json.return_value = {"sha": "upstream"}
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(updater.requests, "get", return_value=response),
-            patch.object(updater.subprocess, "run") as run,
-            patch.object(updater.subprocess, "check_output", return_value="local\n"),
-        ):
-            run.side_effect = [Mock(stdout="local\n"), Mock(stdout=""), Mock(returncode=1), Mock(stdout="2\n")]
-            self.assertEqual(updater.process_source(cfg.hrx_tools()[1], Path(folder), False), "local")
-            self.assertFalse(any("pull" in call.args[0] for call in run.call_args_list))
+        run = FakeRun(
+            [FakeResult(stdout="local\n"), FakeResult(stdout=""), FakeResult(returncode=1), FakeResult(stdout="2\n")]
+        )
+        hooks = updater.UpdateHooks(
+            get_json=FakeJson({"sha": "upstream"}), run=run, check_output=lambda *_args, **_kwargs: "local\n"
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            self.assertEqual(updater.process_source(cfg.hrx_tools()[1], Path(folder), False, hooks=hooks), "local")
+        self.assertFalse(any("pull" in call[0] for call in run.calls))
 
     def test_lemonade_summary_reports_release_rocm_without_downloading(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/rocm/lemonade")
         for body, expected in [("**ROCm Version**: 10.2.0a20261007", "10.2.0a20261007"), (None, "UNKNOWN")]:
-            with (
-                patch.object(
-                    updater,
-                    "get_release",
-                    return_value=({"tag_name": "b1341", "published_at": "new", "body": body}, {"name": "rocm.zip"}),
-                ),
-                patch.object(updater, "update_tool") as update,
-                contextlib.redirect_stdout(io.StringIO()) as output,
-            ):
-                self.assertTrue(updater.process_tool(tool, Path("unused"), check_only=True))
-                self.assertIn(f"Latest ROCm: {expected}", output.getvalue())
-                update.assert_not_called()
+            with self.subTest(body=body):
+                release: updater.Release = {
+                    "tag_name": "b1341",
+                    "published_at": "new",
+                    "prerelease": False,
+                    "assets": [],
+                    "body": body,
+                }
+                asset: updater.Asset = {"name": "rocm.zip", "browser_download_url": "https://example.test/rocm.zip"}
+                hooks = updater.UpdateHooks(
+                    get_release=lambda _tool, release=release, asset=asset: (release, asset),
+                    http_get=forbidden,
+                    run=forbidden,
+                )
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertTrue(updater.process_tool(tool, Path("unused"), check_only=True, hooks=hooks))
+                    self.assertIn(f"Latest ROCm: {expected}", output.getvalue())
 
     def test_installed_desktop_version_reads_the_packaged_manifest(self):
         tool = cfg.ToolSpec("coding_agent/demo", "Demo.exe", cfg.ReleaseType.DESKTOP)
@@ -285,13 +312,10 @@ class FrameworkUpdateSources(unittest.TestCase):
     def test_running_installation_is_stopped_before_replacement(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            with (
-                patch.object(project_cfg, "FRAMEWORKS_DIR", root),
-                patch.object(updater, "stop_installation_processes") as stop,
-                patch.object(updater.shutil, "copytree"),
-            ):
-                updater.replace_installation(root / "staged", root / "tool")
-                stop.assert_called_once_with(root / "tool")
+            stopped: list[Path] = []
+            hooks = updater.UpdateHooks(stop_installation=stopped.append, copy_tree=lambda _staged, _dest: None)
+            updater.replace_installation(root / "staged", root / "tool", frameworks_dir=root, hooks=hooks)
+            self.assertEqual(stopped, [root / "tool"])
 
     def test_a_failed_replacement_restores_the_previous_installation(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -308,14 +332,12 @@ class FrameworkUpdateSources(unittest.TestCase):
                 shutil.move(str(path), str(target))
                 return target
 
-            with (
-                patch.object(project_cfg, "FRAMEWORKS_DIR", root),
-                patch.object(updater, "stop_installation_processes"),
-                patch.object(updater, "archive_path", side_effect=archive),
-                patch.object(updater.shutil, "copytree", side_effect=OSError("disk full")),
-                self.assertRaises(OSError),
-            ):
-                updater.replace_installation(staged, tool)
+            def fail_copy(_staged: Path, _dest: Path) -> None:
+                raise OSError("disk full")
+
+            hooks = updater.UpdateHooks(stop_installation=lambda _dest: None, archive=archive, copy_tree=fail_copy)
+            with self.assertRaises(OSError):
+                updater.replace_installation(staged, tool, frameworks_dir=root, hooks=hooks)
             self.assertEqual((tool / "old.exe").read_text(encoding="utf-8"), "old")
 
     def test_rdna_build_and_patches_share_the_skipped_group(self):
@@ -334,17 +356,15 @@ class FrameworkUpdateSources(unittest.TestCase):
             boosts.mkdir()
             (boosts / "release.json").write_text(json.dumps({"release": "v17-4f9dfa0e3-r321"}), encoding="utf-8")
             summary = updater.UpdateSummary()
-            with (
-                patch.object(
-                    rdna_release.shared,
-                    "get_release",
-                    return_value=({"tag_name": "v17-4f9dfa0e3-r321", "assets": []}, {"name": "patches.tar.gz"}),
-                ),
-                patch.object(rdna_release, "install") as install,
-            ):
-                rdna_release.process_tool(rdna_release.TOOL, boosts, Path(folder), False, summary)
-        install.assert_not_called()
-        self.assertEqual(summary.current, [rdna_release.TOOL.name])
+            release: updater.Release = {
+                "tag_name": "v17-4f9dfa0e3-r321",
+                "published_at": "now",
+                "prerelease": False,
+                "assets": [{"name": "patches.tar.gz", "browser_download_url": "https://example.test/patches"}],
+            }
+            hooks = updater.UpdateHooks(get_json=FakeJson(release), http_get=forbidden, replace=forbidden)
+            rdna_release.process_tool(rdna_release.TOOL, boosts, Path(folder), False, summary, hooks=hooks)
+            self.assertEqual(summary.current, [rdna_release.TOOL.name])
 
     def test_the_release_tarball_and_its_metadata_are_installed_together(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -364,12 +384,23 @@ class FrameworkUpdateSources(unittest.TestCase):
                     {"name": "release.json", "browser_download_url": "https://example.test/release.json"},
                 ],
             }
-            with (
-                patch.object(rdna_release.shared, "download_asset", side_effect=[archive, metadata]),
-                patch.object(rdna_release.shared, "replace_installation") as replace,
-            ):
-                rdna_release.install(release, root / "installed", root)
-            staged = replace.call_args.args[0]
+            responses = {
+                "https://example.test/patches": archive.read_bytes(),
+                "https://example.test/release.json": metadata.read_bytes(),
+            }
+
+            def get(url, **_kwargs):
+                payload = responses[url]
+                return type(
+                    "Response",
+                    (),
+                    {"iter_content": lambda self, **_k: iter([payload]), "raise_for_status": lambda self: None},
+                )()
+
+            staged_dirs: list[Path] = []
+            hooks = updater.UpdateHooks(http_get=get, replace=lambda staged, _dest: staged_dirs.append(staged))
+            rdna_release.install(release, root / "installed", root, hooks=hooks)
+            staged = staged_dirs[0]
             self.assertEqual(json.loads((staged / "release.json").read_text(encoding="utf-8"))["base"], "4f9dfa0e3")
             self.assertTrue((staged / "patches" / "0000-a.patch").is_file())
 
@@ -454,27 +485,36 @@ class FrameworkUpdateSources(unittest.TestCase):
     def test_the_loom_sdk_install_records_where_pip_put_the_console_script(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            wheel = root / "hrx_loom-0.2.0-py3-none-win_amd64.whl"
-            wheel.write_bytes(b"wheel")
-            asset: updater.Asset = {"name": wheel.name, "browser_download_url": "https://example.test/loom.whl"}
+            asset: updater.Asset = {
+                "name": "hrx_loom-0.2.0-py3-none-win_amd64.whl",
+                "browser_download_url": "https://example.test/loom.whl",
+            }
 
-            def fake_install(command: list[str], **_kwargs: Any) -> None:
+            def fake_install(command: list[str], **_kwargs: Any) -> FakeResult:
                 target = Path(command[command.index("--target") + 1])
                 (target / "loom").mkdir(parents=True)
                 (target / "loom" / "__init__.py").write_text("", encoding="utf-8")
                 (target / "Scripts").mkdir()
                 (target / "Scripts" / "loom-serve.exe").write_bytes(b"exe")
+                return FakeResult(returncode=0)
 
-            with (
-                patch.object(loom_updates.shutil, "which", return_value="uv"),
-                patch.object(loom_updates.shared, "download_asset", return_value=wheel),
-                patch.object(loom_updates.subprocess, "run", side_effect=fake_install),
-                patch.object(loom_updates.shared, "replace_installation") as replace,
-            ):
-                loom_updates.install_sdk(asset, root / "sdk", root, "loom/__init__.py")
-            staged = replace.call_args.args[0]
-            marker = json.loads((staged / "INSTALL.json").read_text(encoding="utf-8"))
-        self.assertEqual(marker["console_script"], "Scripts/loom-serve.exe")
+            class WheelResponse:
+                def raise_for_status(self) -> None:
+                    return None
+
+                def iter_content(self, chunk_size: int = 0):
+                    yield b"wheel"
+
+            staged_dirs: list[Path] = []
+            hooks = updater.UpdateHooks(
+                which=lambda _name: "uv",
+                http_get=lambda *_args, **_kwargs: WheelResponse(),
+                run=fake_install,
+                replace=lambda staged, _dest: staged_dirs.append(staged),
+            )
+            loom_updates.install_sdk(asset, root / "sdk", root, "loom/__init__.py", hooks=hooks)
+            marker = json.loads((staged_dirs[0] / "INSTALL.json").read_text(encoding="utf-8"))
+            self.assertEqual(marker["console_script"], "Scripts/loom-serve.exe")
 
     def test_benchmark_catalog_is_grouped_under_frameworks_benchmarks(self):
         """a parked row is dropped before --only, so nothing here may be parked or it cannot install."""
@@ -525,16 +565,13 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_snapshot_check_only_does_not_download_or_replace(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "benchmarks/specspeed")
-        response = Mock()
-        response.json.return_value = {"sha": "new"}
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(updater.requests, "get", return_value=response) as get,
-            patch.object(updater, "replace_installation") as replace,
-        ):
-            updater.process_snapshot(tool, Path(folder) / "missing", Path(folder), check_only=True)
-            self.assertEqual(get.call_count, 1)
-            replace.assert_not_called()
+        fetched = FakeJson({"sha": "new"})
+        replaced: list[object] = []
+        hooks = updater.UpdateHooks(get_json=fetched, http_get=forbidden, replace=lambda *args: replaced.append(args))
+        with CasePaths(__file__).temporary_directory() as folder:
+            updater.process_snapshot(tool, Path(folder) / "missing", Path(folder), check_only=True, hooks=hooks)
+            self.assertEqual(len(fetched.calls), 1)
+            self.assertEqual(replaced, [])
 
     def test_nested_sccache_release_preserves_sibling_cache(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -590,12 +627,16 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_kobold_launcher_version_is_read_from_unpacked_tree(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "koboldcpp")
-        result = Mock(stdout="Augmenting PYD directory...\n1.122.1\n", stderr="")
-        with (
-            patch.object(Path, "exists", return_value=True),
-            patch.object(updater.subprocess, "run", return_value=result),
-        ):
-            self.assertEqual(updater.get_local_version(tool, Path(tool.exe)), "v1.122.1")
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            exe = root / tool.exe
+            exe.write_bytes(b"exe")
+            hooks = updater.UpdateHooks(
+                run=FakeRun([FakeResult(stdout="Augmenting PYD directory...\n1.122.1\n")]),
+                version_cache=root / "versions.json",
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(updater.get_local_version(tool, exe, hooks=hooks), "v1.122.1")
 
     def test_an_unchanged_exe_reuses_its_cached_version(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "koboldcpp")
@@ -603,14 +644,12 @@ class FrameworkUpdateSources(unittest.TestCase):
             root = Path(folder)
             exe = root / tool.exe
             exe.write_bytes(b"exe")
-            with (
-                patch.object(updater, "VERSION_CACHE", root / "versions.json"),
-                patch.object(updater.subprocess, "run", return_value=Mock(stdout="1.122.1\n", stderr="")) as run,
-                contextlib.redirect_stdout(io.StringIO()),
-            ):
-                self.assertEqual(updater.get_local_version(tool, exe), "v1.122.1")
-                self.assertEqual(updater.get_local_version(tool, exe), "v1.122.1")
-            run.assert_called_once()
+            run = FakeRun([FakeResult(stdout="1.122.1\n")])
+            hooks = updater.UpdateHooks(run=run, version_cache=root / "versions.json")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(updater.get_local_version(tool, exe, hooks=hooks), "v1.122.1")
+                self.assertEqual(updater.get_local_version(tool, exe, hooks=hooks), "v1.122.1")
+            self.assertEqual(len(run.calls), 1)
 
     def test_npm_check_only_reads_framework_manifest(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -618,58 +657,51 @@ class FrameworkUpdateSources(unittest.TestCase):
             manifest = root / "node_modules" / "@earendil-works" / "pi-coding-agent" / "package.json"
             manifest.parent.mkdir(parents=True)
             manifest.write_text(json.dumps({"version": "0.84.1"}), encoding="utf-8")
-            response = Mock()
-            response.json.return_value = {"version": "1.0.0"}
-            with (
-                patch.object(updater.requests, "get", return_value=response),
-                patch.object(updater.subprocess, "run") as run,
-                contextlib.redirect_stdout(io.StringIO()) as output,
-            ):
-                other_updates.process_js_package(self.pi_tool, root, check_only=True)
-                run.assert_not_called()
+            run = FakeRun([])
+            hooks = updater.UpdateHooks(
+                http_get=lambda *_args, **_kwargs: FakeJsonResponse({"version": "1.0.0"}), run=run
+            )
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                other_updates.process_js_package(self.pi_tool, root, check_only=True, hooks=hooks)
+                self.assertEqual(run.calls, [])
                 self.assertIn("UPDATE AVAILABLE", output.getvalue())
                 self.assertEqual(json.loads(manifest.read_text(encoding="utf-8"))["version"], "0.84.1")
 
     def test_npm_update_uses_framework_prefix_and_exact_version(self):
-        response = Mock()
-        response.json.return_value = {"version": "1.0.0"}
-        with (
-            patch.object(updater.requests, "get", return_value=response),
-            patch.object(other_updates, "install_exact") as install,
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            destination = CasePaths(__file__).new_run().temp / "npm-test-prefix"
-            other_updates.process_js_package(self.pi_tool, destination, check_only=False)
-            install.assert_called_once_with(destination, "@earendil-works/pi-coding-agent@1.0.0")
+        installed: list[tuple[Path, str]] = []
+        hooks = updater.UpdateHooks(
+            http_get=lambda *_args, **_kwargs: FakeJsonResponse({"version": "1.0.0"}),
+            install_package=lambda dest, spec: installed.append((dest, spec)),
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            destination = Path(folder) / "npm-test-prefix"
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                other_updates.process_js_package(self.pi_tool, destination, check_only=False, hooks=hooks)
+            self.assertEqual(installed, [(destination, "@earendil-works/pi-coding-agent@1.0.0")])
             self.assertIn("UPDATING @earendil-works/pi-coding-agent (NOT INSTALLED -> 1.0.0)", output.getvalue())
             self.assertIn("UPDATED @earendil-works/pi-coding-agent -> 1.0.0", output.getvalue())
 
     def test_bun_install_success_skips_the_npm_fallback(self):
-        destination = CasePaths(__file__).new_run().temp / "bun-prefix"
-        with (
-            patch.object(npm_installer, "bun_exe", return_value="bun"),
-            patch.object(npm_installer, "_run", return_value=True) as run,
-            patch.object(npm_installer.subprocess, "run") as fallback,
-        ):
-            npm_installer.install_exact(destination, "some-package@1.0.0")
-        self.assertEqual(run.call_args.args[0][:3], ["bun", "add", "--cwd"])
-        fallback.assert_not_called()
+        with CasePaths(__file__).temporary_directory() as folder:
+            destination = Path(folder) / "bun-prefix"
+            run = FakeRun([FakeResult(returncode=0)])
+            hooks = npm_installer.JsInstallHooks(bun_exe=lambda: "bun", run=run)
+            npm_installer.install_exact(destination, "some-package@1.0.0", hooks=hooks)
+            self.assertEqual(len(run.calls), 1)
+            self.assertEqual(run.calls[0][0][:3], ["bun", "add", "--cwd"])
 
     def test_bun_failure_falls_back_to_npm_and_says_why(self):
-        destination = CasePaths(__file__).new_run().temp / "bun-fallback-prefix"
-        done = Mock(returncode=0)
-        with (
-            patch.object(npm_installer, "bun_exe", return_value="bun"),
-            patch.object(npm_installer, "_run", return_value=False),
-            patch.object(npm_installer, "_npm_prefix", return_value=["npm"]),
-            patch.object(npm_installer.subprocess, "run", return_value=done) as fallback,
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            npm_installer.install_exact(destination, "some-package@1.0.0")
-        command = fallback.call_args.args[0]
-        self.assertEqual(command[:3], ["npm", "install", "--prefix"])
-        self.assertEqual(command[-1], "some-package@1.0.0")
-        self.assertIn("Falling back to npm", output.getvalue())
+        with CasePaths(__file__).temporary_directory() as folder:
+            destination = Path(folder) / "bun-fallback-prefix"
+            run = FakeRun([FakeResult(returncode=1), FakeResult(returncode=0)])
+            hooks = npm_installer.JsInstallHooks(bun_exe=lambda: "bun", run=run, npm_prefix=lambda: ["npm"])
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                npm_installer.install_exact(destination, "some-package@1.0.0", hooks=hooks)
+            self.assertEqual(len(run.calls), 2)
+            command = run.calls[1][0]
+            self.assertEqual(command[:3], ["npm", "install", "--prefix"])
+            self.assertEqual(command[-1], "some-package@1.0.0")
+            self.assertIn("Falling back to npm", output.getvalue())
 
     def test_main_check_only_does_not_install(self):
         calls: list[tuple[str, bool]] = []

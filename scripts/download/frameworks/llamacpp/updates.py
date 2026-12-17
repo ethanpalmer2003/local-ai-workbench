@@ -6,7 +6,6 @@ Inkling layout, which mainline now runs
 
 import json
 import re
-import subprocess
 import time
 from pathlib import Path
 
@@ -20,12 +19,21 @@ _SPEC = platform_api.target_module("scripts.download.frameworks", "download_spec
 
 
 def source_dirty(
-    tool: ToolSpec, directory: Path, local: str, latest: str, check_only: bool, summary: shared.UpdateSummary | None
+    tool: ToolSpec,
+    directory: Path,
+    local: str,
+    latest: str,
+    check_only: bool,
+    summary: shared.UpdateSummary | None,
+    *,
+    hooks: shared.UpdateHooks | None = None,
 ) -> bool:
     if not tool.name.startswith("llamacpp/additions/hrx/"):
         return False
     command = ["git", "-c", f"safe.directory={directory.as_posix()}", "-C", str(directory)]
-    dirty = subprocess.run([*command, "status", "--porcelain"], capture_output=True, text=True, check=True)
+    dirty = shared.command_runner(hooks)(
+        [*command, "status", "--porcelain"], capture_output=True, text=True, check=True
+    )
     if not dirty.stdout.strip():
         return False
     if local == latest:
@@ -37,16 +45,16 @@ def source_dirty(
         if summary is not None:
             summary.patch_sources.append((tool, directory, latest))
         if not check_only:
-            folder = shared.snapshot_source_patches(tool, directory, local, latest, dirty.stdout)
+            folder = shared.snapshot_source_patches(tool, directory, local, latest, dirty.stdout, hooks=hooks)
             print(f"[INFO] Patch snapshot: {folder}")
     return True
 
 
-def source_ahead(tool: ToolSpec, directory: Path) -> bool:
+def source_ahead(tool: ToolSpec, directory: Path, *, hooks: shared.UpdateHooks | None = None) -> bool:
     if not tool.name.startswith("llamacpp/additions/hrx/"):
         return False
     command = ["git", "-c", f"safe.directory={directory.as_posix()}", "-C", str(directory)]
-    result = subprocess.run(
+    result = shared.command_runner(hooks)(
         [*command, "rev-list", "--count", f"origin/{tool.branch}..HEAD"], capture_output=True, text=True, check=True
     )
     return int(result.stdout.strip()) > 0
@@ -135,12 +143,17 @@ TOOLS = [
 ]
 
 
-def snapshot_source_patches(tool: ToolSpec, dest_dir: Path, local: str, latest: str, status: str) -> Path:
+def snapshot_source_patches(
+    tool: ToolSpec, dest_dir: Path, local: str, latest: str, status: str, *, hooks: shared.UpdateHooks | None = None
+) -> Path:
     command = ["git", "-c", f"safe.directory={dest_dir.as_posix()}", "-C", str(dest_dir)]
-    patch_bytes = subprocess.run([*command, "diff", "--binary", "HEAD"], capture_output=True, check=True).stdout
-    folder = (
-        project_cfg.component("llamacpp").state_dir / "hrx" / "source-patches" / str(time.time_ns()) / dest_dir.name
+    patch_bytes = shared.command_runner(hooks)(
+        [*command, "diff", "--binary", "HEAD"], capture_output=True, check=True
+    ).stdout
+    state_root = (
+        project_cfg.component("llamacpp").state_dir if hooks is None or hooks.state_dir is None else hooks.state_dir
     )
+    folder = state_root / "hrx" / "source-patches" / str(time.time_ns()) / dest_dir.name
     folder.mkdir(parents=True)
     (folder / "local.patch").write_bytes(patch_bytes)
     (folder / "local-work-manifest.json").write_text(
