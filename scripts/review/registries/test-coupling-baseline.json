@@ -124,7 +124,7 @@
     "scripts/tests/cases/shared/workflows/test_workflow_defaults.py": 4,
     "scripts/tests/cases/strata/test_strata_pi.py": 25,
     "scripts/tests/cases/strata/test_strata_profiles.py": 3,
-    "scripts/tests/cases/suites/framework_updates_sources.py": 95,
+    "scripts/tests/cases/suites/framework_updates_sources.py": 65,
     "scripts/tests/cases/suites/frameworks_smoke.py": 67,
     "scripts/tests/cases/suites/frameworks_smoke_proxy.py": 31,
     "scripts/tests/cases/test_lemonade_launcher.py": 9,

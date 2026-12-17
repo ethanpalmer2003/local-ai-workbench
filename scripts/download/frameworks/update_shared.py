@@ -906,13 +906,19 @@ def installed_release_asset(tool: cfg.ToolSpec, dest_dir: Path) -> str | None:
 
 
 def process_managed_tool(
-    tool: cfg.ToolSpec, dest_dir: Path, tmp_dir: Path, check_only: bool, summary: UpdateSummary | None
+    tool: cfg.ToolSpec,
+    dest_dir: Path,
+    tmp_dir: Path,
+    check_only: bool,
+    summary: UpdateSummary | None,
+    *,
+    hooks: UpdateHooks | None = None,
 ) -> bool:
     if handler := MANAGED_HANDLERS.get(tool.release_type):
         handler(tool, dest_dir, tmp_dir, check_only, summary)
         return True
     if tool.release_type == cfg.ReleaseType.SOURCE:
-        process_source(tool, dest_dir, check_only, summary=summary)
+        process_source(tool, dest_dir, check_only, summary=summary, hooks=hooks)
         return True
     if tool.release_type == cfg.ReleaseType.SNAPSHOT:
         needed = process_snapshot(tool, dest_dir, tmp_dir, check_only)
@@ -958,7 +964,14 @@ def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: 
     print("[INFO] Status: UPDATED")
 
 
-def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: UpdateSummary | None = None) -> bool:
+def process_tool(
+    tool: cfg.ToolSpec,
+    tmp_dir: Path,
+    check_only: bool,
+    summary: UpdateSummary | None = None,
+    *,
+    hooks: UpdateHooks | None = None,
+) -> bool:
     """a deferred entry is parked on purpose, so it names why instead of reading as absent.
 
     expected per-tool failures may continue. Keep
@@ -977,10 +990,10 @@ def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: U
                 else "Status: NOT CURRENTLY IN USE (skipped)"
             )
             return True
-        if process_managed_tool(tool, dest_dir, tmp_dir, check_only, summary):
+        if process_managed_tool(tool, dest_dir, tmp_dir, check_only, summary, hooks=hooks):
             return True
 
-        release, asset = get_release(tool)
+        release, asset = get_release(tool, hooks=hooks)
         print(f"[INFO] Latest: {release['tag_name']}")
         print(f"[INFO] Asset : {asset['name']}")
         if note := RELEASE_NOTES.get(tool.name):

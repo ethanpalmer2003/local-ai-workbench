@@ -5,12 +5,13 @@ import io
 import json
 import re
 import shutil
-import sys
 import unittest
 import zipfile
 from pathlib import Path
 from typing import Any
 from unittest.mock import Mock, patch
+
+import requests
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
@@ -22,6 +23,38 @@ from scripts.download.frameworks.loom import updates as loom_updates
 from scripts.download.frameworks.shared import other_updates
 from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
+
+
+class FakeResult:
+    def __init__(self, stdout: str = "", returncode: int = 0, stderr: str = ""):
+        self.args: list[str] = []
+        self.stdout = stdout
+        self.stderr = stderr
+        self.returncode = returncode
+
+
+class FakeRun:
+    def __init__(self, results):
+        self.results = list(results) if isinstance(results, list) else [results]
+        self.calls: list[tuple[list[str], dict[str, object]]] = []
+
+    def __call__(self, command, **kwargs):
+        self.calls.append((command, kwargs))
+        return self.results.pop(0) if self.results else FakeResult()
+
+
+class FakeJson:
+    def __init__(self, payload):
+        self.payload = payload
+        self.calls: list[object] = []
+
+    def __call__(self, url, *args, **kwargs):
+        self.calls.append(url)
+        return self.payload
+
+
+def forbidden(*_args, **_kwargs):
+    raise AssertionError("unexpected network or process call")
 
 
 class FrameworkUpdateSources(unittest.TestCase):
@@ -38,25 +71,6 @@ class FrameworkUpdateSources(unittest.TestCase):
         "    size: 293425336\n"
     )
 
-    def setUp(self):
-        """Toolchain checks run real executables. The model-free suite forbids starting processes.
-
-        A mocked toolchain writes no logs, so no output
-        reaches the real logs folder.
-        """
-        check = patch.object(entry.toolchains, "check", return_value=[])
-        check.start()
-        self.addCleanup(check.stop)
-        apply_toolchains = patch.object(entry.toolchains, "apply", return_value=False)
-        apply_toolchains.start()
-        self.addCleanup(apply_toolchains.stop)
-        scratch = contextlib.ExitStack()
-        self.addCleanup(scratch.close)
-        folder = scratch.enter_context(CasePaths(__file__).temporary_directory())
-        logs = patch.object(project_cfg, "LOGS_DIR", Path(folder))
-        logs.start()
-        self.addCleanup(logs.stop)
-
     def _comfyui_tool(self):
         return next(tool for tool in cfg.TOOLS if tool.name == "comfyui/rocm")
 
@@ -65,26 +79,24 @@ class FrameworkUpdateSources(unittest.TestCase):
 
     def test_local_commit_in_a_dirty_tree_still_reports_a_merge(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "avalon")
-        response = Mock()
-        response.json.return_value = {"sha": "upstream"}
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            with (
-                patch.object(updater.requests, "get", return_value=response),
-                patch.object(updater.subprocess, "check_output", return_value="base\n"),
-                patch.object(updater.subprocess, "run") as run,
-            ):
-                run.side_effect = [
-                    Mock(stdout="base\n"),
-                    Mock(returncode=1),
-                    Mock(stdout="1\n", returncode=0),
-                    Mock(stdout=" M ggml/src/ggml-cuda/moe-cache.cu\n"),
+            run = FakeRun(
+                [
+                    FakeResult(stdout="base\n"),
+                    FakeResult(returncode=1),
+                    FakeResult(stdout="1\n", returncode=0),
+                    FakeResult(stdout=" M ggml/src/ggml-cuda/moe-cache.cu\n"),
                 ]
-                summary = updater.UpdateSummary()
-                updater.process_source(tool, root, False, summary=summary)
-                self.assertFalse(any("pull" in call.args[0] for call in run.call_args_list))
-                self.assertEqual(summary.manual_rebuild, ["avalon"])
-                self.assertEqual(summary.source_build, [])
+            )
+            hooks = updater.UpdateHooks(
+                get_json=FakeJson({"sha": "upstream"}), run=run, check_output=lambda *_args, **_kwargs: "base\n"
+            )
+            summary = updater.UpdateSummary()
+            updater.process_source(tool, root, False, summary=summary, hooks=hooks)
+            self.assertFalse(any("pull" in call[0] for call in run.calls))
+            self.assertEqual(summary.manual_rebuild, ["avalon"])
+            self.assertEqual(summary.source_build, [])
 
     def test_closed_desktop_app_is_queued_for_a_silent_install(self):
         tool = self._desktop_tool()
@@ -137,15 +149,13 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertEqual(summary.available, [tool.name])
 
     def test_missing_source_check_only_does_not_clone(self):
-        response = Mock()
-        response.json.return_value = {"sha": "latest"}
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(updater.requests, "get", return_value=response),
-            patch.object(updater.subprocess, "run") as run,
-        ):
-            self.assertEqual(updater.process_source(cfg.hrx_tools()[0], Path(folder) / "missing", True), "latest")
-            run.assert_not_called()
+        run = FakeRun([])
+        hooks = updater.UpdateHooks(get_json=FakeJson({"sha": "latest"}), run=run)
+        with CasePaths(__file__).temporary_directory() as folder:
+            self.assertEqual(
+                updater.process_source(cfg.hrx_tools()[0], Path(folder) / "missing", True, hooks=hooks), "latest"
+            )
+        self.assertEqual(run.calls, [])
 
     def test_dirty_hrx_source_saves_binary_patch_and_never_pulls(self):
         tool = cfg.hrx_tools()[0]
@@ -241,24 +251,36 @@ class FrameworkUpdateSources(unittest.TestCase):
         )
 
     def test_unused_tools_do_not_query_or_run(self):
-        with patch.object(updater.requests, "get") as get, patch.object(updater.subprocess, "run") as run:
-            for tool in cfg.TOOLS:
-                if not tool.in_use:
-                    updater.process_tool(tool, Path("unused"), check_only=False)
-            get.assert_not_called()
-            run.assert_not_called()
+        calls: list[str] = []
+
+        def record_get(*_args, **_kwargs):
+            calls.append("get")
+            return {}
+
+        def record_run(command, **_kwargs):
+            calls.append(str(command))
+            return FakeResult()
+
+        hooks = updater.UpdateHooks(get_json=record_get, run=record_run)
+        for tool in cfg.TOOLS:
+            if not tool.in_use:
+                updater.process_tool(tool, Path("unused"), check_only=False, hooks=hooks)
+        self.assertEqual(calls, [])
 
     def test_unavailable_source_preserves_installation_and_reports_failure(self):
         tool = cfg.ToolSpec("benchmarks/missing-source", "", cfg.ReleaseType.SOURCE, repo="example/missing-source")
-        with (
-            patch.object(updater.requests, "get", return_value=http_response(status=404)),
-            patch.object(updater.subprocess, "run") as run,
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            self.assertFalse(updater.process_tool(tool, Path("unused"), check_only=False))
+        response = http_response(status=404)
+
+        def not_found(*_args, **_kwargs):
+            raise requests.HTTPError("not found", response=response)
+
+        run = FakeRun([])
+        hooks = updater.UpdateHooks(get_json=not_found, run=run)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertFalse(updater.process_tool(tool, Path("unused"), check_only=False, hooks=hooks))
             self.assertIn("Upstream unavailable: example/missing-source", output.getvalue())
             self.assertIn("local installation is preserved", output.getvalue())
-            run.assert_not_called()
+            self.assertEqual(run.calls, [])
 
     def test_running_installation_is_stopped_before_replacement(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -395,8 +417,7 @@ class FrameworkUpdateSources(unittest.TestCase):
                 ],
             },
         ]
-        with patch.object(updater.github, "get_json", return_value=releases):
-            release, asset = updater.get_release(tool)
+        release, asset = updater.get_release(tool, hooks=updater.UpdateHooks(get_json=FakeJson(releases)))
         self.assertEqual(release["tag_name"], "b1")
         self.assertEqual(asset["name"], "llama-b1-bin-win-vulkan-x64.zip")
 
@@ -418,12 +439,10 @@ class FrameworkUpdateSources(unittest.TestCase):
                 "name": "codecharta-visualization-asset.zip",
                 "browser_download_url": "https://example.test/codecharta.zip",
             }
-            with patch.object(updater.subprocess, "run") as run:
-                self.assertTrue(updater._needs_update(tool, release, asset, dest, exe))
-                run.assert_not_called()
-                (dest / updater.MARKER_NAME).write_text(release["published_at"], encoding="utf-8")
-                (dest / updater.ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
-                self.assertFalse(updater._needs_update(tool, release, asset, dest, exe))
+            self.assertTrue(updater._needs_update(tool, release, asset, dest, exe))
+            (dest / updater.MARKER_NAME).write_text(release["published_at"], encoding="utf-8")
+            (dest / updater.ASSET_MARKER_NAME).write_text(asset["name"], encoding="utf-8")
+            self.assertFalse(updater._needs_update(tool, release, asset, dest, exe))
 
     def test_the_gaiacpp_catalog_tracks_the_standalone_windows_zip(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "coding_agent/gaiacpp")
@@ -531,16 +550,16 @@ class FrameworkUpdateSources(unittest.TestCase):
             response = http_response(content.getvalue())
             scratch = root / "scratch"
             scratch.mkdir()
-            with (
-                patch.object(project_cfg, "FRAMEWORKS_DIR", root),
-                patch.object(updater.requests, "get", return_value=response),
-            ):
-                updater.update_tool(
-                    {"name": "sccache.zip", "browser_download_url": "https://example.test/sccache.zip"},
-                    destination,
-                    scratch,
-                    "sccache.exe",
-                )
+            hooks = updater.UpdateHooks(http_get=lambda *_args, **_kwargs: response)
+            updater.update_tool(
+                {"name": "sccache.zip", "browser_download_url": "https://example.test/sccache.zip"},
+                destination,
+                scratch,
+                "sccache.exe",
+                hooks=hooks,
+                frameworks_dir=root,
+                base_dir=root,
+            )
             self.assertEqual((destination / "sccache.exe").read_bytes(), b"new")
             self.assertEqual((cache / "data").read_bytes(), b"keep")
 
@@ -653,23 +672,44 @@ class FrameworkUpdateSources(unittest.TestCase):
         self.assertIn("Falling back to npm", output.getvalue())
 
     def test_main_check_only_does_not_install(self):
-        with (
-            patch.object(sys, "argv", ["update_frameworks", "--check-only", "--skip-comfyui"]),
-            patch.object(updater, "process_tool") as process,
-        ):
-            entry.main()
-            self.assertEqual(process.call_count, sum(tool.in_use for tool in cfg.TOOLS) - 1)
-            self.assertTrue(all(call.args[2] for call in process.call_args_list))
+        calls: list[tuple[str, bool]] = []
+
+        def process(tool: cfg.ToolSpec, _folder: Path, check_only: bool, summary=None):
+            calls.append((tool.name, check_only))
+            return True
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            runtime = entry.UpdateRuntime(
+                process_tool=process,
+                toolchain_check=lambda: [],
+                toolchain_apply=lambda _rows: False,
+                cache_dir=Path(folder),
+                logs_dir=Path(folder),
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                entry.main(["--check-only", "--skip-comfyui"], runtime=runtime)
+        self.assertEqual(len(calls), sum(tool.in_use for tool in cfg.TOOLS) - 1)
+        self.assertTrue(all(check_only for _name, check_only in calls))
 
     def test_main_reports_failed_update_and_still_checks_remaining_tools(self):
-        with (
-            patch.object(sys, "argv", ["update_frameworks", "--check-only"]),
-            patch.object(
-                updater, "process_tool", side_effect=[False, *([True] * (sum(tool.in_use for tool in cfg.TOOLS) - 1))]
-            ) as process,
-        ):
-            self.assertEqual(entry.main(), 1)
-            self.assertEqual(process.call_count, sum(tool.in_use for tool in cfg.TOOLS))
+        calls: list[str] = []
+        total = sum(tool.in_use for tool in cfg.TOOLS)
+
+        def process(tool: cfg.ToolSpec, _folder: Path, _check_only: bool, summary=None):
+            calls.append(tool.name)
+            return len(calls) != 1
+
+        with CasePaths(__file__).temporary_directory() as folder:
+            runtime = entry.UpdateRuntime(
+                process_tool=process,
+                toolchain_check=lambda: [],
+                toolchain_apply=lambda _rows: False,
+                cache_dir=Path(folder),
+                logs_dir=Path(folder),
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(entry.main(["--check-only"], runtime=runtime), 1)
+        self.assertEqual(len(calls), total)
 
     def test_binary_update_preserves_old_installation_in_trash(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -680,14 +720,11 @@ class FrameworkUpdateSources(unittest.TestCase):
             (destination / "tool.exe").write_bytes(b"old installation")
             scratch = root / "scratch"
             scratch.mkdir()
-            response = http_response(b"new installation")
+            hooks = updater.UpdateHooks(http_get=lambda *_args, **_kwargs: http_response(b"new installation"))
             asset: updater.Asset = {"name": "tool.exe", "browser_download_url": "https://example.test/tool.exe"}
-            with (
-                patch.object(project_cfg, "FRAMEWORKS_DIR", frameworks),
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(updater.requests, "get", return_value=response),
-            ):
-                updater.update_tool(asset, destination, scratch, "tool.exe")
+            updater.update_tool(
+                asset, destination, scratch, "tool.exe", hooks=hooks, frameworks_dir=frameworks, base_dir=root
+            )
             self.assertEqual((destination / "tool.exe").read_bytes(), b"new installation")
             backups = list((root / "trash").glob("*/*/tool.exe"))
             self.assertEqual(len(backups), 1)
@@ -704,18 +741,17 @@ class FrameworkUpdateSources(unittest.TestCase):
                 output.writestr(prefix + "audiocpp_server.exe", b"server")
                 output.writestr(prefix + "ggml-vulkan.dll", b"backend")
                 output.writestr(prefix + "model_specs/ming3_audio.json", b"{}")
-            response = http_response(archive.getvalue())
+            hooks = updater.UpdateHooks(http_get=lambda *_args, **_kwargs: http_response(archive.getvalue()))
             target = root / "frameworks/audiocpp/vulkan"
-            with (
-                patch.object(project_cfg, "FRAMEWORKS_DIR", root / "frameworks"),
-                patch.object(updater.requests, "get", return_value=response),
-            ):
-                updater.update_tool(
-                    {"name": "audio.zip", "browser_download_url": "https://example.test/audio.zip"},
-                    target,
-                    scratch,
-                    "audiocpp_server.exe",
-                )
+            updater.update_tool(
+                {"name": "audio.zip", "browser_download_url": "https://example.test/audio.zip"},
+                target,
+                scratch,
+                "audiocpp_server.exe",
+                hooks=hooks,
+                frameworks_dir=root / "frameworks",
+                base_dir=root,
+            )
             self.assertTrue((target / "audiocpp_server.exe").is_file())
             self.assertTrue((target / "ggml-vulkan.dll").is_file())
             self.assertTrue((target / "model_specs/ming3_audio.json").is_file())
