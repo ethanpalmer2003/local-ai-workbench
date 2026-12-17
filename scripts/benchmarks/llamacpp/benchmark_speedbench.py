@@ -7,25 +7,45 @@ import os
 import runpy
 import statistics
 import time
-from dataclasses import asdict
+from collections.abc import Callable, MutableMapping, Sequence
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from scipy.stats import t
 
 from scripts.benchmarks.llamacpp.benchmark_ngram import CANDIDATES, Candidate
-from scripts.benchmarks.llamacpp.trial import post_json, require_free_session, running_server, speculation_config
+from scripts.benchmarks.llamacpp.trial import (
+    JsonPost,
+    RunSeams,
+    post_json,
+    require_free_session,
+    running_server,
+    speculation_config,
+)
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
 from scripts.benchmarks.shared.reporting import BENCHMARK_REASONING_EFFORT, report_run
 from scripts.config import project_config as project_cfg
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
-from scripts.shared import consent
+from scripts.shared import consent as consent_gate
 from scripts.shared.alternation import measured_order
 from scripts.shared.timing import timed
 
 
-def run_candidate(
+@dataclass(frozen=True)
+class MainSeams:
+    argv: Sequence[str] | None = None
+    bench_loader: Callable[[str], dict[str, Any]] | None = None
+    config: Callable[[], Any] | None = None
+    paths: Callable[[str], Any] | None = None
+    post: JsonPost | None = None
+    environ: MutableMapping[str, str] | None = None
+    free_session: Callable[[], None] | None = None
+    server: RunSeams | None = None
+
+
+def _run_candidate(
     conf: LlamaConfig,
     output: RunPaths,
     bench: dict[str, Any],
@@ -34,19 +54,23 @@ def run_candidate(
     candidate: Candidate,
     round_index: int,
     rounds: int,
+    *,
+    post: JsonPost | None = None,
+    seams: RunSeams | None = None,
 ) -> dict[str, Any]:
     print(f"[RUN] round {round_index + 1}/{rounds}: {candidate.name}", flush=True)
+    send = post_json if post is None else post
     trial_started = time.perf_counter()
     options = candidate.options()
     trial = speculation_config(conf, options)
     log = output.logs / f"{round_index}-{candidate.name}.log"
     setup_started = time.perf_counter()
     rows: list[dict[str, Any]] = []
-    with running_server(trial, log, title="SPEED-Bench speculation") as (base, command, process):
+    with running_server(trial, log, title="SPEED-Bench speculation", seams=seams) as (base, command, process):
         lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{candidate.name}" if process.poll() is None else "")
         lifecycle.adopt_prepared(time.perf_counter() - setup_started)
         lifecycle.warmup(
-            lambda: post_json(
+            lambda: send(
                 f"{base}/completion",
                 {"prompt": "Describe a red bicycle.", "n_predict": 32, "temperature": 0, "cache_prompt": False},
                 120,
@@ -77,7 +101,7 @@ def run_candidate(
     }
 
 
-def build_evidence(
+def _build_evidence(
     args: argparse.Namespace,
     samples: list[Any],
     inputs: dict[str, Any],
@@ -99,7 +123,7 @@ def build_evidence(
     }
 
 
-def compare(evidence: dict[str, Any], selected: tuple[Candidate, ...], baseline: str) -> dict[str, Any]:
+def _compare(evidence: dict[str, Any], selected: tuple[Candidate, ...], baseline: str) -> dict[str, Any]:
 
     comparisons = {}
     for candidate in selected:
@@ -130,25 +154,31 @@ def compare(evidence: dict[str, Any], selected: tuple[Candidate, ...], baseline:
     }
 
 
-def main() -> None:
+def main(seams: MainSeams | None = None) -> None:
+    active = MainSeams() if seams is None else seams
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mtp-depths", nargs="+", type=int)
     parser.add_argument("--repeats", type=int, default=4)
     parser.add_argument("--seconds", type=float, default=600)
-    args = parser.parse_args()
+    args = parser.parse_args(active.argv)
     selected = (
         tuple(Candidate(f"mtp-{depth}", mtp=depth, minimum=48) for depth in args.mtp_depths)
         if args.mtp_depths
         else CANDIDATES[:2]
     )
     baseline = selected[0].name if args.mtp_depths else "legacy"
-    require_free_session()
+    check_free = require_free_session if active.free_session is None else active.free_session
+    check_free()
     cache = project_cfg.CACHE_DIR / "hf-benchmarks"
-    os.environ.update(HF_HOME=str(cache), HF_HUB_CACHE=str(cache / "hub"), HF_DATASETS_CACHE=str(cache / "datasets"))
-    bench = runpy.run_path(str(project_cfg.BENCHMARK_TOOLS_DIR / "speed-bench/speed_bench.py"))
+    environ = os.environ if active.environ is None else active.environ
+    environ.update(HF_HOME=str(cache), HF_HUB_CACHE=str(cache / "hub"), HF_DATASETS_CACHE=str(cache / "datasets"))
+    loader = runpy.run_path if active.bench_loader is None else active.bench_loader
+    bench = loader(str(project_cfg.BENCHMARK_TOOLS_DIR / "speed-bench/speed_bench.py"))
     samples = bench["load_samples"](argparse.Namespace(bench="qualitative", category="coding,writing", limit=2))
-    output = BenchmarkPaths(__file__).new_run()
-    conf = LlamaConfig()
+    paths = BenchmarkPaths if active.paths is None else active.paths
+    output = paths(__file__).new_run()
+    config = LlamaConfig if active.config is None else active.config
+    conf = config()
     inputs = {
         "temperature": 0,
         "seed": 42,
@@ -156,7 +186,7 @@ def main() -> None:
         "ignore_eos": True,
         "reasoning_effort": BENCHMARK_REASONING_EFFORT,
     }
-    evidence = build_evidence(args, samples, inputs, conf, selected, baseline)
+    evidence = _build_evidence(args, samples, inputs, conf, selected, baseline)
     with report_run(
         output, "llamacpp/benchmark_speedbench", "low-context", reasoning=str(inputs["reasoning_effort"])
     ) as report:
@@ -169,19 +199,28 @@ def main() -> None:
             pair_started = time.perf_counter()
             pair = {}
             for candidate in measured_order(selected, round_index):
-                pair[candidate.name] = run_candidate(
-                    conf, output, bench, samples, inputs, candidate, round_index, args.repeats
+                pair[candidate.name] = _run_candidate(
+                    conf,
+                    output,
+                    bench,
+                    samples,
+                    inputs,
+                    candidate,
+                    round_index,
+                    args.repeats,
+                    post=active.post,
+                    seams=active.server,
                 )
             evidence["rounds"].append(pair)
             (output.artifacts / "results.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
             previous_pair_seconds = time.perf_counter() - pair_started
-        evidence["comparison"] = compare(evidence, selected, baseline)
+        evidence["comparison"] = _compare(evidence, selected, baseline)
         (output.artifacts / "results.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         print(f"[COMPARISON] {evidence['comparison']}", flush=True)
         reporting.record_inputs(report, frameworks=("llamacpp",), models={"chat": conf.model})
 
 
 if __name__ == "__main__":
-    consent.require(BENCHMARK_SECONDS)
+    consent_gate.require(BENCHMARK_SECONDS)
     with timed("llamacpp/benchmark_speedbench"):
         main()

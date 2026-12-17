@@ -15,7 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from scripts.benchmarks.llamacpp.trial import post_json, require_free_session, running_server, speculation_config
+from scripts.benchmarks.llamacpp.trial import JsonPost, require_free_session, running_server, speculation_config
+from scripts.benchmarks.llamacpp.trial import post_json as json_post
 from scripts.benchmarks.shared import reporting
 from scripts.benchmarks.shared.benchmark import BENCHMARK_SECONDS, BenchmarkLifecycle
 from scripts.benchmarks.shared.paths import BenchmarkPaths, RunPaths
@@ -68,7 +69,7 @@ class Settings:
     timeout: float = 600
 
 
-def source_block(index: int) -> str:
+def _source_block(index: int) -> str:
     return (
         f"def normalize_record_{index}(record):\n"
         f"    identifier = str(record.get('id_{index}', '')).strip()\n"
@@ -97,7 +98,7 @@ class Workload:
 CODE_START = re.compile(r"^(?:def |class |@)")
 
 
-def first_parsable_block(content: str) -> str | None:
+def _first_parsable_block(content: str) -> str | None:
     """The code the model wrote, without an echoed instruction above it or prose after it.
 
     A raw completion repeats the prompt and then rambles, so the answer is read as: skip leading
@@ -134,13 +135,13 @@ def first_parsable_block(content: str) -> str | None:
     return None
 
 
-def rewrite_correct(content: str, expected: str) -> bool:
+def _rewrite_correct(content: str, expected: str) -> bool:
     """Whether the answer is exactly the expected function, ignoring an echoed instruction above it.
 
     A raw completion may repeat the prompt before answering, so leading prose is dropped. Anything the
     model adds after the function is a wrong answer, which keeps an appended second function failing.
     """
-    block = first_parsable_block(content)
+    block = _first_parsable_block(content)
     if block is None:
         return False
     try:
@@ -149,33 +150,34 @@ def rewrite_correct(content: str, expected: str) -> bool:
         return False
 
 
-def workload_context(base: str, settings: Settings, cache: dict[int, str]) -> str:
+def _workload_context(base: str, settings: Settings, cache: dict[int, str], post: JsonPost | None = None) -> str:
     """The launcher tree as one context string, read and tokenized once per token budget.
 
     The text does not change between candidates or rounds, so reading it per candidate would only spend
     server time before the timed workload runs.
     """
+    send = json_post if post is None else post
     cached = cache.get(settings.context_tokens)
     if cached is not None:
         return cached
     files = sorted((project_cfg.SCRIPTS_DIR / "launchers").rglob("*.py"))
     context = "\n".join(f"# File: {path.name}\n{path.read_text(encoding='utf-8')}" for path in files)
-    tokens = post_json(f"{base}/tokenize", {"content": context}, settings.timeout)["tokens"]
-    rendered = post_json(f"{base}/detokenize", {"tokens": tokens[: settings.context_tokens]}, settings.timeout)[
-        "content"
-    ]
+    tokens = send(f"{base}/tokenize", {"content": context}, settings.timeout)["tokens"]
+    rendered = send(f"{base}/detokenize", {"tokens": tokens[: settings.context_tokens]}, settings.timeout)["content"]
     cache[settings.context_tokens] = rendered
     return rendered
 
 
-def workloads(base: str, settings: Settings, round_index: int, cache: dict[int, str]) -> list[Workload]:
+def _workloads(
+    base: str, settings: Settings, round_index: int, cache: dict[int, str], post: JsonPost | None = None
+) -> list[Workload]:
     """the function to edit comes last, because a raw completion continues whatever the prompt ends.
 
     with: the model carried on writing the reference file
     instead of editing the function.
     """
-    context = workload_context(base, settings, cache)
-    target = source_block(9000 + round_index)
+    context = _workload_context(base, settings, cache, post)
+    target = _source_block(9000 + round_index)
     return [
         Workload(
             "generation", f"Implement a Python bounded queue with capacity {11 + round_index}. Explain edge cases.", 0
@@ -194,9 +196,9 @@ def workloads(base: str, settings: Settings, round_index: int, cache: dict[int, 
     ]
 
 
-def warmup(lifecycle: BenchmarkLifecycle, base: str, settings: Settings) -> None:
+def _warmup(lifecycle: BenchmarkLifecycle, base: str, settings: Settings) -> None:
     lifecycle.warmup(
-        lambda: post_json(
+        lambda: json_post(
             f"{base}/completion",
             {
                 "prompt": "Describe a red bicycle.",
@@ -210,7 +212,7 @@ def warmup(lifecycle: BenchmarkLifecycle, base: str, settings: Settings) -> None
     )
 
 
-def measure_workload(
+def _measure_workload(
     lifecycle: BenchmarkLifecycle,
     base: str,
     candidate: Candidate,
@@ -227,11 +229,11 @@ def measure_workload(
     on code shape would cut before the answer. The rewrite stops at the next reference
     file header instead, which only follows a completed function.
     """
-    depth = len(post_json(f"{base}/tokenize", {"content": workload.prompt}, settings.timeout)["tokens"])
+    depth = len(json_post(f"{base}/tokenize", {"content": workload.prompt}, settings.timeout)["tokens"])
     request_started = time.perf_counter()
     print(f"[REQUEST] {candidate.name}/{workload.kind}: {depth} input tokens", flush=True)
     response, timing = lifecycle.measure(
-        lambda: post_json(
+        lambda: json_post(
             f"{base}/completion",
             {
                 "prompt": workload.prompt,
@@ -261,7 +263,7 @@ def measure_workload(
         "log": str(log),
         "cache_prompt": False,
         "pool_state": "after unrelated warmup" if workload.kind == "generation" else "after warmup and generation",
-        "correct": rewrite_correct(response["content"], workload.expected) if workload.expected else None,
+        "correct": _rewrite_correct(response["content"], workload.expected) if workload.expected else None,
     }
     drafts = timings.get("draft_n")
     accepted = timings.get("draft_n_accepted")
@@ -278,7 +280,7 @@ def measure_workload(
     (output.artifacts / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
-def run_candidate(
+def _run_candidate(
     conf: LlamaConfig,
     output: RunPaths,
     report: dict[str, Any],
@@ -297,9 +299,9 @@ def run_candidate(
         with running_server(trial, log, title="Ngram comparison") as (base, _command, process):
             lifecycle = BenchmarkLifecycle(lambda: f"{process.pid}:{candidate.name}" if process.poll() is None else "")
             lifecycle.adopt_prepared(time.perf_counter() - setup_started)
-            warmup(lifecycle, base, settings)
-            for workload in workloads(base, settings, round_index, cache):
-                measure_workload(
+            _warmup(lifecycle, base, settings)
+            for workload in _workloads(base, settings, round_index, cache):
+                _measure_workload(
                     lifecycle, base, candidate, workload, settings, output, report, log, options, round_index
                 )
     finally:
@@ -392,7 +394,7 @@ def main() -> None:
         try:
             for round_index in range(settings.rounds):
                 for candidate in measured_order(selected, round_index):
-                    run_candidate(conf, output, report, settings, candidate, round_index, contexts)
+                    _run_candidate(conf, output, report, settings, candidate, round_index, contexts)
             if any(result["correct"] is False for result in report["results"]):
                 raise RuntimeError("One or more source rewrites failed grading; see results.json")
         finally:

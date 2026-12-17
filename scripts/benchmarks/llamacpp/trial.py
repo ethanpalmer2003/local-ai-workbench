@@ -7,9 +7,9 @@
 import copy
 import json
 import subprocess
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -20,6 +20,7 @@ from scripts.config import launcher_base as base_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.launchers.runtime import gpu_selection
+from scripts.launchers.shared.services.native import StartupSeams
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.wait import http_ready, wait_ready
@@ -31,6 +32,14 @@ class RunningServer(NamedTuple):
     base_url: str
     command: list[str]
     process: subprocess.Popen[bytes]
+
+
+type JsonPost = Callable[[str, Mapping[str, object], float], dict[str, Any]]
+
+
+@dataclass(frozen=True)
+class RunSeams(StartupSeams):
+    require_native: Callable[[str], None] | None = None
 
 
 def post_json(url: str, payload: Mapping[str, object], timeout: float) -> dict[str, Any]:
@@ -104,6 +113,8 @@ def running_server(
     alias: str | None = None,
     ready_timeout: float | None = None,
     wait: bool = True,
+    *,
+    seams: RunSeams | None = None,
 ) -> Iterator[RunningServer]:
     """Launch one llama.cpp server, wait for readiness, and always tear it down.
 
@@ -111,17 +122,24 @@ def running_server(
     rewrites the --alias argument. `wait=False` hands the server over before it is ready, for a
     caller that samples the process while it starts. The tree is killed even on failure.
     """
-    require_native_execution("llama.cpp benchmark")
+    active = RunSeams() if seams is None else seams
+    require_native = require_native_execution if active.require_native is None else active.require_native
+    llama_running = launch_util.llama_server_running if active.llama_running is None else active.llama_running
+    port_open = launch_util.port_listening if active.port_open is None else active.port_open
+    launcher = launch_server if active.launch is None else active.launch
+    await_ready = await_http if active.wait is None else active.wait
+    stopper = stop_server if active.stop is None else active.stop
+    require_native("llama.cpp benchmark")
     command = trial.build_cmd(log)
     if alias is not None:
         command[command.index("--alias") + 1] = alias
-    if guard and (launch_util.llama_server_running() or launch_util.port_listening(trial.port)):
+    if guard and (llama_running() or port_open(trial.port)):
         raise RuntimeError("Existing llama.cpp session retained; benchmark requires a free test session")
-    process = launch_server(trial, command, log, title=title, kill_ports=trial.port)
+    process = launcher(trial, command, log, title=title, kill_ports=trial.port)
     base = f"http://127.0.0.1:{trial.port}"
     try:
         if wait:
-            await_http(base, process, ready_timeout or base_cfg.LLAMACPP_SERVICE.ready_timeout_s)
+            await_ready(base, process, ready_timeout or base_cfg.LLAMACPP_SERVICE.ready_timeout_s)
         yield RunningServer(base, command, process)
     finally:
-        stop_server(process)
+        stopper(process)

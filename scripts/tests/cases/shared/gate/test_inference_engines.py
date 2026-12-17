@@ -49,13 +49,13 @@ class InferenceEngines(unittest.TestCase):
 
     def test_a_correct_rewrite_followed_by_reasoning_still_grades_correct(self):
         """at depth the model keeps talking after the function it got right."""
-        from scripts.benchmarks.llamacpp.benchmark_ngram import rewrite_correct
+        from scripts.benchmarks.llamacpp.benchmark_ngram import _rewrite_correct
 
         expected = "def f(x):\n    return x + 1\n"
         answer = expected + "\n<think>\nThe user wants me to rewrite only the function...\n"
-        self.assertTrue(rewrite_correct(answer, expected))
-        self.assertFalse(rewrite_correct("def f(x):\n    return x + 2\n", expected))
-        self.assertFalse(rewrite_correct("", expected))
+        self.assertTrue(_rewrite_correct(answer, expected))
+        self.assertFalse(_rewrite_correct("def f(x):\n    return x + 2\n", expected))
+        self.assertFalse(_rewrite_correct("", expected))
 
 
 if __name__ == "__main__":
