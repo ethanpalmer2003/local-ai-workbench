@@ -51,6 +51,7 @@ from scripts.shared.captured import print_on_failure
 from scripts.shared.file_sets import GitError, NoUpstreamError, changed_since_upstream, staged_since_head
 from scripts.shared.import_graph import (
     REACH_DEPTH,
+    ImportGraph,
     find_affected_modules,
     git_module_files,
     import_graph,
@@ -176,11 +177,12 @@ def _format_check(paths: list[str] | None = None) -> int:
     return result.returncode
 
 
-def _basedpyright(targets: list[str]) -> int:
+def _basedpyright(targets: list[str], *, runner: Callable[..., subprocess.CompletedProcess[str]] | None = None) -> int:
     """Run basedpyright captured, so its output lands in the section buffer for emit filtering."""
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("basedpyright")
+    execute = subprocess.run if runner is None else runner
     try:
-        result = subprocess.run(
+        result = execute(
             [str(checker), "--level", "error", "--threads", str(TYPE_THREADS), *targets],
             cwd=project_cfg.BASE_DIR,
             check=False,
@@ -197,40 +199,75 @@ def _basedpyright(targets: list[str]) -> int:
     return result.returncode
 
 
-def type_check() -> int:
+def _type_check() -> int:
     """basedpyright over the whole project. The slowest section, so it runs at push only."""
     print("\n=== TYPE CHECK ===", flush=True)
     return _basedpyright([])
 
 
-def scoped_type_check(paths: list[str]) -> int:
+@dataclass(frozen=True)
+class TypeSeams:
+    """Optional graph, module and checker providers for scoped type checking."""
+
+    graph: Callable[[], ImportGraph] | None = None
+    files: Callable[[], dict[str, Path]] | None = None
+    paths: Callable[[set[str]], list[str]] | None = None
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None
+    full: Callable[[], int] | None = None
+
+
+@dataclass(frozen=True)
+class GateSeams:
+    """Optional git, timing and section collaborators for one gate run."""
+
+    changed_since_upstream: Callable[[], list[str]] | None = None
+    run_and_report: Callable[..., dict[str, str] | None] | None = None
+    report_sections: Callable[..., int] | None = None
+    write_timings: Callable[[], Path] | None = None
+    package_summary: Callable[[], dict[str, int] | None] | None = None
+    prune: Callable[[], None] | None = None
+    scoped_type_check: Callable[[list[str]], int] | None = None
+    type_check: Callable[[], int] | None = None
+    dead_code_scoped: Callable[..., int] | None = None
+    dead_code_main: Callable[..., int] | None = None
+    inventory_check: Callable[..., int] | None = None
+    privacy_check: Callable[[list[str]], int] | None = None
+
+
+def _scoped_type_check(paths: list[str], *, seams: TypeSeams | None = None) -> int:
     """basedpyright on what the change reaches: its modules and their direct importers.
 
     Anything further away cannot have been broken by this change, and the full project runs at push.
     A reach covering most of the tree costs less as one whole-project run, so it falls back to that.
     """
+    active = TypeSeams() if seams is None else seams
+    graph_fn = import_graph if active.graph is None else active.graph
+    files_fn = git_module_files if active.files is None else active.files
+    paths_fn = module_paths if active.paths is None else active.paths
+    full_fn = _type_check if active.full is None else active.full
     print("\n=== TYPE CHECK ===", flush=True)
     modules = module_names(paths)
-    known = git_module_files()
+    known = files_fn()
     if not modules:
         return 0
-    reachable = find_affected_modules(import_graph(), modules, depth=REACH_DEPTH)
+    reachable = find_affected_modules(graph_fn(), modules, depth=REACH_DEPTH)
     if len(reachable) * 2 > len(known):
-        return type_check()
-    targets = module_paths(reachable)
+        return full_fn()
+    targets = paths_fn(reachable)
     print(f"[SCOPE] types: {len(targets)}/{len(known)} modules (change + importers)")
-    return _basedpyright(targets)
+    return _basedpyright(targets, runner=active.runner)
 
 
-def inventory_check(counts: dict[str, int], paths: list[str] | None = None) -> int:
+def _inventory_check(counts: dict[str, int], paths: list[str] | None = None) -> int:
     """Folder and function inventory. It writes a report, so it runs at push only."""
     print("\n=== REPOSITORY INVENTORY ===", flush=True)
     return ai_workspace.inventory(counts, paths)
 
 
-def privacy_check(paths: list[str]) -> int:
+def _privacy_check(paths: list[str], *, audit: Callable[[list[str]], int] | None = None) -> int:
     """The overlay privacy scan, owned by the AI workspace profile."""
-    return ai_workspace.privacy_check(paths)
+    scanner = ai_workspace.privacy_check if audit is None else audit
+    return scanner(paths)
 
 
 def _advisory_check() -> int:
@@ -241,7 +278,7 @@ def _advisory_check() -> int:
     return status
 
 
-def write_timings() -> Path:
+def _write_timings() -> Path:
     """One file per gate run under the prunable logs folder. A run's own sections sit inside it.
 
     a rewritten history has no upstream to compare against
@@ -273,7 +310,7 @@ def write_timings() -> Path:
     return path
 
 
-def dead_code_targets(changed: list[str]) -> list[str]:
+def _dead_code_targets(changed: list[str]) -> list[str]:
     """The dead-code verdict reads the change set with deletions kept.
 
     Every other code check reads a file that still exists, so a deleted path gives it nothing. The
@@ -305,49 +342,59 @@ def _overlay_run(context: _GateContext) -> int:
     return ai_workspace.overlay_access_main(paths)
 
 
-def _private_run(context: _GateContext) -> int:
+def _private_run(context: _GateContext, seams: GateSeams | None = None) -> int:
+    active = GateSeams() if seams is None else seams
+    scanner = _privacy_check if active.privacy_check is None else active.privacy_check
     if context.scoped:
-        return privacy_check(context.existing)
+        return scanner(context.existing)
     if context.scoped_push:
-        return privacy_check(context.existing) if context.existing else 0
-    return privacy_check([])
+        return scanner(context.existing) if context.existing else 0
+    return scanner([])
 
 
 def _lint_run(context: _GateContext) -> int:
     return _lint_check(context.python_files) if context.scoped else _lint_check()
 
 
-def _types_run(context: _GateContext) -> int:
+def _types_run(context: _GateContext, seams: GateSeams | None = None) -> int:
+    active = GateSeams() if seams is None else seams
+    scoped = _scoped_type_check if active.scoped_type_check is None else active.scoped_type_check
+    full = _type_check if active.type_check is None else active.type_check
     if context.scoped:
-        return scoped_type_check(context.existing)
+        return scoped(context.existing)
     if context.scoped_push:
-        return scoped_type_check(context.changed_python)
-    return type_check()
+        return scoped(context.changed_python)
+    return full()
 
 
 def _format_run(context: _GateContext) -> int:
     return _format_check(context.python_files) if context.scoped else _format_check()
 
 
-def _inventory_run(context: _GateContext) -> int:
+def _inventory_run(context: _GateContext, seams: GateSeams | None = None) -> int:
+    active = GateSeams() if seams is None else seams
+    counter = _inventory_check if active.inventory_check is None else active.inventory_check
     if context.scoped:
-        return inventory_check({}, context.python_files)
+        return counter({}, context.python_files)
     if context.scoped_push:
-        return inventory_check(context.counts or {}, context.python_files)
-    return inventory_check(context.counts or {})
+        return counter(context.counts or {}, context.python_files)
+    return counter(context.counts or {})
 
 
-def _dead_code_run(context: _GateContext) -> int:
+def _dead_code_run(context: _GateContext, seams: GateSeams | None = None) -> int:
+    active = GateSeams() if seams is None else seams
+    scoped = dead_code.scoped if active.dead_code_scoped is None else active.dead_code_scoped
+    full = dead_code.main if active.dead_code_main is None else active.dead_code_main
     if context.scoped or context.scoped_push:
-        return dead_code.scoped(dead_code_targets(context.changed), data_changed=context.data_changed)
-    return dead_code.main([])
+        return scoped(_dead_code_targets(context.changed), data_changed=context.data_changed)
+    return full([])
 
 
 def _spelling_run(context: _GateContext) -> int:
     return _spelling_check(context.existing if context.scoped else [])
 
 
-def _early_sections(context: _GateContext) -> list[Section]:
+def _early_sections(context: _GateContext, seams: GateSeams | None = None) -> list[Section]:
     sections = [
         Section("layout", "=== LAYOUT ===", lambda: _layout_run(context)),
         Section("local state", "\n=== LOCAL STATE ===", ai_workspace.local_state_main),
@@ -364,7 +411,7 @@ def _early_sections(context: _GateContext) -> list[Section]:
         Section(
             "private data",
             "\n=== PRIVATE DATA ===",
-            lambda: _private_run(context),
+            lambda: _private_run(context, seams),
             lambda status: print(
                 "[OK] No overlay vocabulary or private address in tracked text"
                 if not status
@@ -377,8 +424,8 @@ def _early_sections(context: _GateContext) -> list[Section]:
             lambda: _lint_run(context),
             lambda status: print("[OK] Lint clean" if not status else "[FAIL] Lint findings above"),
         ),
-        Section("types", "", lambda: _types_run(context)),
-        Section("inventory", "", lambda: _inventory_run(context)),
+        Section("types", "", lambda: _types_run(context, seams)),
+        Section("inventory", "", lambda: _inventory_run(context, seams)),
     ]
     if context.scoped or not context.no_format_check:
         sections.append(
@@ -394,7 +441,7 @@ def _early_sections(context: _GateContext) -> list[Section]:
     return sections
 
 
-def _late_sections(context: _GateContext) -> list[Section]:
+def _late_sections(context: _GateContext, seams: GateSeams | None = None) -> list[Section]:
     lock: dict[str, list[str]] = {}
 
     def run_lock() -> int:
@@ -435,7 +482,7 @@ def _late_sections(context: _GateContext) -> list[Section]:
         Section("type casts", "\n=== TYPE CASTS ===", lambda: type_casts.main(python_paths)),
         Section("json boundaries", "\n=== JSON BOUNDARIES ===", lambda: json_boundaries.main(python_paths)),
         Section("typescript", "\n=== TYPESCRIPT ===", typescript.main),
-        Section("dead code", "\n=== DEAD CODE ===", lambda: _dead_code_run(context)),
+        Section("dead code", "\n=== DEAD CODE ===", lambda: _dead_code_run(context, seams)),
         Section("duplicates", "\n=== DUPLICATE BLOCKS ===", lambda: jscpd_report.main([])),
         Section("test coupling", "\n=== TEST COUPLING ===", ai_workspace.test_coupling_main),
         Section("timing contract", "\n=== BENCHMARK TIMING CONTRACT ===", ai_workspace.timing_contract),
@@ -459,27 +506,34 @@ def _late_sections(context: _GateContext) -> list[Section]:
     ]
 
 
-def _all_sections(context: _GateContext) -> list[Section]:
-    return [*_early_sections(context), *_late_sections(context)]
+def _all_sections(context: _GateContext, seams: GateSeams | None = None) -> list[Section]:
+    return [*_early_sections(context, seams), *_late_sections(context, seams)]
 
 
 def _report_timings(writer: Callable[[], Path] | None = None) -> None:
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
-    timings = (write_timings if writer is None else writer)()
+    timings = (_write_timings if writer is None else writer)()
     if any(item["status"] for item in TIMES):
         print(f"\n[TIME] {timings} (slowest: {summary})")
 
 
-def touched_gate(
+def _touched_gate(
     argv: list[str] | None = None,
     changed: list[str] | None = None,
     pushing: bool = False,
     reuse: set[str] | None = None,
+    *,
+    seams: GateSeams | None = None,
 ) -> int:
     """Run only the sections the change reaches, cheapest first."""
+    active = GateSeams() if seams is None else seams
     argv = list(sys.argv[1:] if argv is None else argv)
-    changed = changed_since_upstream() if changed is None else changed
+    if changed is None:
+        read_changes = (
+            changed_since_upstream if active.changed_since_upstream is None else active.changed_since_upstream
+        )
+        changed = read_changes()
     existing = [path for path in changed if (project_cfg.BASE_DIR / path).is_file()]
     python_files = [path for path in existing if path.endswith(".py")]
     data_changed = any(Path(path).suffix.lower() in {".json", ".yaml", ".yml"} for path in changed)
@@ -507,11 +561,13 @@ def touched_gate(
         counts={},
         no_format_check=False,
     )
-    chosen = [section for section in _all_sections(context) if section.name in selected]
+    chosen = [section for section in _all_sections(context, active) if section.name in selected]
+    runner = run_and_report if active.run_and_report is None else active.run_and_report
     with file_sets.cached():
-        printed = run_and_report(chosen, _flag(argv, "--summary"))
-    _report_timings()
-    return report_sections(printed)
+        printed = runner(chosen, _flag(argv, "--summary"))
+    _report_timings(active.write_timings)
+    reporter = report_sections if active.report_sections is None else active.report_sections
+    return reporter(printed)
 
 
 def _prune_after_run() -> None:
@@ -562,7 +618,7 @@ def _by_gate(sections: list[Section], local: bool, every: bool, pushing: bool) -
 ReportFn = Callable[..., dict[str, str] | None]
 
 
-def full_gate(
+def _full_gate(
     argv: list[str] | None = None,
     reuse: set[str] | None = None,
     pushing: bool = False,
@@ -573,6 +629,7 @@ def full_gate(
     prune: Callable[[], None] | None = None,
     timings: Callable[[], Path] | None = None,
     config: ReviewConfig | None = None,
+    seams: GateSeams | None = None,
 ) -> int:
     """Run every section. --all and an empty change set both land here.
 
@@ -580,6 +637,7 @@ def full_gate(
     Unchanged files keep their commit-stage verdict. A manual --all keeps the whole-tree answers.
     the push backstop scopes to the unpushed range when one is known. Everything else stays whole-tree
     """
+    active = GateSeams() if seams is None else seams
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-format-check", action="store_true", help="skip the ruff format comparison")
     parser.add_argument("--summary", action="store_true", help="one line per section instead of the transcript")
@@ -600,6 +658,8 @@ def full_gate(
         return package_audit.main(remove=args.remove)
 
     summary_reader = _package_summary if package_summary is None else package_summary
+    if package_summary is None and active.package_summary is not None:
+        summary_reader = active.package_summary
     counts = summary_reader() if (args.local or args.all or pushing) else {}
     scoped_push = pushing and bool(changed) and not args.all and not args.local
     python_changed = [path for path in (changed or []) if path.endswith(".py")]
@@ -618,14 +678,17 @@ def full_gate(
         no_format_check=args.no_format_check,
     )
     settings = REVIEW if config is None else config
-    sections = [section for section in _all_sections(context) if settings.section_enabled(section.name)]
+    sections = [section for section in _all_sections(context, active) if settings.section_enabled(section.name)]
     sections = _by_gate(sections, args.local, args.all, pushing)
     reporter = run_and_report if report is None else report
     printed = reporter(_without_reused(sections, reuse), args.summary)
-    _report_timings(timings)
+    timings_writer = active.write_timings if timings is None else timings
+    _report_timings(timings_writer)
     if args.local or args.all or pushing:
-        (_prune_after_run if prune is None else prune)()
-    return report_sections(printed)
+        prune_fn = prune if prune is not None else active.prune
+        (_prune_after_run if prune_fn is None else prune_fn)()
+    verdict = report_sections if active.report_sections is None else active.report_sections
+    return verdict(printed)
 
 
 @dataclass(frozen=True)
@@ -635,6 +698,7 @@ class EntrySeams:
     full: Callable[..., int] | None = None
     touched: Callable[..., int] | None = None
     hook_due: Callable[..., bool] | None = None
+    committed: Callable[[list[str]], set[str]] | None = None
 
 
 def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> int:
@@ -642,9 +706,10 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
     active = EntrySeams() if seams is None else seams
     read_changed = changed_since_upstream if active.changed is None else active.changed
     read_staged = staged_since_head if active.staged is None else active.staged
-    run_full = full_gate if active.full is None else active.full
-    run_touched = touched_gate if active.touched is None else active.touched
+    run_full = _full_gate if active.full is None else active.full
+    run_touched = _touched_gate if active.touched is None else active.touched
     due = push_schedule.hook_due if active.hook_due is None else active.hook_due
+    reuse_sections = committed_sections if active.committed is None else active.committed
     argv = list(sys.argv[1:] if argv is None else argv)
     global _started_at, _stage, _checked
     TIMES.clear()
@@ -681,7 +746,7 @@ def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> i
     prose_only = pushing and not any(path.endswith(".py") for path in changed)
     if prose_only:
         print("[PUSH] no Python change since upstream; prose sections only", flush=True)
-    reuse = committed_sections(changed) if pushing else None
+    reuse = reuse_sections(changed) if pushing else None
     if prose_only or (not pushing and not forced and changed):
         return run_touched(argv, changed, pushing=pushing, reuse=reuse)
     return run_full(argv, reuse=reuse, pushing=pushing, changed=changed if baseline else None)

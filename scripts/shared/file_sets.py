@@ -74,25 +74,25 @@ def git_run(
     return result
 
 
-def git_text(*args: str, root: Path | None = None) -> str:
+def git_text(*args: str, root: Path | None = None, run: GitRunner | None = None) -> str:
     """The command's stdout, raising `GitError` when git fails.
 
     The bytes are decoded as UTF-8 here rather than by the locale, because `git show` returns file
     content. A source file with an accented name or letter is not decodable by every console codec.
     A reader thread that raises leaves the caller with None instead of text.
     """
-    return git_run(*args, root=root).stdout.decode("utf-8", errors="replace")
+    return git_run(*args, root=root, run=run).stdout.decode("utf-8", errors="replace")
 
 
-def git_text_or_none(*args: str, root: Path | None = None) -> str | None:
+def git_text_or_none(*args: str, root: Path | None = None, run: GitRunner | None = None) -> str | None:
     """The command's stdout, or None when git fails. Callers read that as no evidence."""
     try:
-        return git_text(*args, root=root)
+        return git_text(*args, root=root, run=run)
     except GitError:
         return None
 
 
-def git_ls_files(root: Path | None = None) -> list[str]:
+def _git_ls_files(root: Path | None = None) -> list[str]:
     """Every path git lists under `root`, whatever its type. The one listing every set reads.
 
     Raises `GitError` when git fails, because a broken read is not the same answer as an empty one
@@ -100,6 +100,9 @@ def git_ls_files(root: Path | None = None) -> list[str]:
     """
     result = git_run("ls-files", "-z", root=root)
     return [name for name in result.stdout.decode("utf-8", errors="replace").split("\0") if name]
+
+
+git_ls_files = _git_ls_files
 
 
 _CACHE: dict[str, object] = {}
@@ -145,7 +148,7 @@ def tracked_files(lister: Callable[[], list[str]] | None = None, *, base_dir: Pa
     if isinstance(held, list):
         return list(held)
     try:
-        names = git_ls_files() if lister is None else lister()
+        names = _git_ls_files() if lister is None else lister()
     except GitError:
         names = []
     root = project_cfg.BASE_DIR if base_dir is None else base_dir
@@ -209,46 +212,54 @@ def tracked_text_files(
     a deletion is still in the index until it is
     committed. Skip files the tree no longer has
     """
-    names = git_ls_files(root) if lister is None else lister(root)
+    names = _git_ls_files(root) if lister is None else lister(root)
     return [path for path in names if is_text(path) and path not in skip and (root / path).is_file()]
 
 
-def upstream_known(root: Path | None = None) -> bool:
+def _upstream_known(root: Path | None = None, *, git: Callable[..., str] | None = None) -> bool:
     """Whether this branch has an upstream ref, which an empty change set cannot tell you."""
+    if git is not None:
+        try:
+            return bool((git("rev-parse", "--abbrev-ref", "@{upstream}", root=root) or "").strip())
+        except GitError:
+            return False
     return bool((git_text_or_none("rev-parse", "--abbrev-ref", "@{upstream}", root=root) or "").strip())
 
 
-def changed_since_head(root: Path | None = None) -> list[str]:
+def changed_since_head(root: Path | None = None, *, git: Callable[..., str] | None = None) -> list[str]:
     """Every path the working tree or the index has changed against `HEAD`. A rename gives both sides."""
+    reader = git_text if git is None else git
     paths: list[str] = []
-    for line in git_text("status", "--porcelain", root=root).splitlines():
+    for line in reader("status", "--porcelain", root=root).splitlines():
         body = line[3:].strip().strip('"')
         if body:
             paths.extend(part.strip().strip('"') for part in body.split(" -> "))
     return sorted(set(paths))
 
 
-def staged_since_head(root: Path | None = None) -> list[str]:
+def staged_since_head(root: Path | None = None, *, git: Callable[..., str] | None = None) -> list[str]:
     """Every path the index holds differently from `HEAD`: exactly what the next commit records.
 
     Read from the index rather than the working tree, so an edit that was never staged cannot widen the
     set. `--no-renames` reports a rename as an addition plus a deletion, and the deletion is what tells
     the caller to run everything.
     """
-    listed = git_text("diff", "--cached", "--name-only", "--no-renames", root=root)
+    reader = git_text if git is None else git
+    listed = reader("diff", "--cached", "--name-only", "--no-renames", root=root)
     return sorted({line.strip() for line in listed.splitlines() if line.strip()})
 
 
-def changed_since_upstream(root: Path | None = None) -> list[str]:
+def changed_since_upstream(root: Path | None = None, *, git: Callable[..., str] | None = None) -> list[str]:
     """Every unreviewed path: the working tree against `HEAD`, plus commits the upstream lacks.
 
     Raises NoUpstreamError when the branch has none, which is a different answer from an empty list.
     """
-    if not upstream_known(root):
+    if not _upstream_known(root, git=git):
         raise NoUpstreamError
-    paths = changed_since_head(root)
+    reader = git_text if git is None else git
+    paths = changed_since_head(root, git=git)
     paths.extend(
-        path for path in git_text("diff", "--name-only", "@{upstream}...HEAD", root=root).splitlines() if path.strip()
+        path for path in reader("diff", "--name-only", "@{upstream}...HEAD", root=root).splitlines() if path.strip()
     )
     return sorted(set(paths))
 

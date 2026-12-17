@@ -1,6 +1,8 @@
 """Reuse green commit-stage gate runs at push, composing them across unpushed commits."""
 
 import json
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -137,9 +139,17 @@ def _green(data: dict[str, Any]) -> set[str]:
     return {str(item.get("section")) for item in data.get("sections", []) if item.get("status") == 0}
 
 
-def _exact_match(records: list[dict[str, Any]]) -> set[str]:
+@dataclass(frozen=True)
+class ReuseSeams:
+    """Optional git readers for one reuse read."""
+
+    changed_since_head: Callable[[], list[str]] | None = None
+    git_text_or_none: Callable[..., str | None] | None = None
+
+
+def _exact_match(records: list[dict[str, Any]], reader: Callable[..., str | None]) -> set[str]:
     """The single-run answer: a green commit record for this exact tree."""
-    tree = (file_sets.git_text_or_none("rev-parse", "HEAD^{tree}") or "").strip()
+    tree = (reader("rev-parse", "HEAD^{tree}") or "").strip()
     if not tree:
         return set()
     for data in reversed(records):
@@ -160,7 +170,7 @@ def _latest_green(records: list[dict[str, Any]], tree: str) -> set[str]:
     return set()
 
 
-def committed_sections(changed: list[str], folder: Path | None = None) -> set[str]:
+def committed_sections(changed: list[str], folder: Path | None = None, *, seams: ReuseSeams | None = None) -> set[str]:
     """Sections a green commit-stage run covered and no later unpushed commit invalidated.
 
     Each unpushed commit contributes the sections its own record reports green, minus every section a
@@ -168,19 +178,22 @@ def committed_sections(changed: list[str], folder: Path | None = None) -> set[st
     earlier verdicts through its paths. Nothing is reused while the tree is dirty, because then the pushed
     content is not what any commit run saw.
     """
+    active = ReuseSeams() if seams is None else seams
+    status = file_sets.changed_since_head if active.changed_since_head is None else active.changed_since_head
+    reader = file_sets.git_text_or_none if active.git_text_or_none is None else active.git_text_or_none
     try:
-        if file_sets.changed_since_head():
+        if status():
             return set()
     except file_sets.GitError:
         return set()
     records = _logs(folder or _review_logs())
-    commits = file_sets.unpushed_commits()
+    commits = file_sets.unpushed_commits(read_text=reader)
     if not commits:
-        return _exact_match(records)
-    per_commit = [file_sets.commit_paths(sha) for sha in commits]
+        return _exact_match(records, reader)
+    per_commit = [file_sets.commit_paths(sha, read_text=reader) for sha in commits]
     reused: set[str] = set()
     for index, sha in enumerate(commits):
-        green = _latest_green(records, file_sets.commit_tree(sha))
+        green = _latest_green(records, file_sets.commit_tree(sha, read_text=reader))
         if not green:
             continue
         later = [path for paths in per_commit[index + 1 :] for path in paths]

@@ -3,19 +3,19 @@
 import argparse
 import subprocess
 import sys
+from collections.abc import Callable
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.file_sets import changed_since_upstream
 from scripts.shared.tables import render_table
 
 
-def python_targets(all_files: bool) -> list[str]:
+def _python_targets(all_files: bool, *, changed: Callable[[], list[str]] | None = None) -> list[str]:
     """Changed Python files that still exist, or the repository root when nothing changed or --all is given."""
     if all_files:
         return ["."]
-    files = [
-        path for path in changed_since_upstream() if path.endswith(".py") and (project_cfg.BASE_DIR / path).is_file()
-    ]
+    reader = changed_since_upstream if changed is None else changed
+    files = [path for path in reader() if path.endswith(".py") and (project_cfg.BASE_DIR / path).is_file()]
     return files or ["."]
 
 
@@ -28,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="format every tracked Python file, not just the change")
     args = parser.parse_args(argv)
-    targets = python_targets(args.all)
+    targets = _python_targets(args.all)
     print(f"[FORMAT] {len(targets)} target(s)", flush=True)
     completed = subprocess.run(
         [

@@ -19,7 +19,7 @@ def _run(argv: list[str], pushing: bool = False, *, config: ReviewConfig | None 
     def prune() -> None:
         captured["pruned"] = True
 
-    gate.full_gate(
+    gate._full_gate(
         argv,
         pushing=pushing,
         report=record,

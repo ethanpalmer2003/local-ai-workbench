@@ -10,10 +10,22 @@ and still fails: unfixable lint, unknown spellings and findings no fixer owns.
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.review.registries.navigation import BAT_PAGE, CHECK_PAGE, TEST_PAGE, write_pages
 from scripts.shared.platform import api as platform_api
+
+
+@dataclass(frozen=True)
+class FormatStagedSeams:
+    """Optional staged-file, tool and page collaborators for one format pass."""
+
+    staged: Callable[[tuple[str, ...]], list[str]] | None = None
+    codespell: Callable[[], str] | None = None
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None
+    writer: Callable[[], object] | None = None
 
 
 def _staged(suffixes: tuple[str, ...]) -> list[str]:
@@ -32,9 +44,14 @@ def _codespell() -> str:
     return str(Path(sys.executable).with_name("codespell" + platform_api.EXECUTABLE_SUFFIX))
 
 
-def main() -> int:
-    python_files = _staged((".py", ".pyi"))
-    text_files = _staged((".py", ".pyi", ".md"))
+def main(*, seams: FormatStagedSeams | None = None) -> int:
+    active = FormatStagedSeams() if seams is None else seams
+    read_staged = _staged if active.staged is None else active.staged
+    find_codespell = _codespell if active.codespell is None else active.codespell
+    execute = subprocess.run if active.runner is None else active.runner
+    write = write_pages if active.writer is None else active.writer
+    python_files = read_staged((".py", ".pyi"))
+    text_files = read_staged((".py", ".pyi", ".md"))
     if not text_files:
         return 0
     if python_files:
@@ -43,18 +60,18 @@ def main() -> int:
             ["-m", "ruff", "format", "--config", "pyproject.toml"],
         )
         for args in checks:
-            run = subprocess.run([sys.executable, *args, *python_files], check=False)
+            run = execute([sys.executable, *args, *python_files], check=False)
             if run.returncode:
                 return run.returncode
-    spelled = subprocess.run(
-        [_codespell(), "--write-changes", "--ignore-words=.codespell-ignore.txt", *text_files], check=False
+    spelled = execute(
+        [find_codespell(), "--write-changes", "--ignore-words=.codespell-ignore.txt", *text_files], check=False
     )
     if spelled.returncode:
         return spelled.returncode
-    write_pages()
+    write()
     pages = [str(page) for page in (BAT_PAGE, TEST_PAGE, CHECK_PAGE)]
     restaged = sorted({*python_files, *text_files, *pages})
-    subprocess.run(["git", "add", "--", *restaged], check=True)
+    execute(["git", "add", "--", *restaged], check=True)
     print(f"[INFO] formatter restaged {len(restaged)} file(s)")
     return 0
 
