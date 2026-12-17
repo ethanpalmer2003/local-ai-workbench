@@ -34,14 +34,13 @@ class SourceInventoryTests(unittest.TestCase):
             rows = inventory_code.repository_inventory(root).source_files
         self.assertEqual({row["type"] for row in rows}, {"js", "cjs", "html", "css", "py"})
 
-    def test_file_length_rule_covers_ui_and_accepts_a_baseline(self):
+    def test_file_length_rule_covers_ui_and_has_no_baseline_exception(self):
         rows = [
             {"path": "scripts/ui/app.js", "type": "js", "lines": inventory_code.MAX_FILE_LINES + 10},
             {"path": "scripts/ui/page.html", "type": "html", "lines": inventory_code.WARN_FILE_LINES + 10},
         ]
-        ends = inventory_code.file_lengths(rows, {"scripts/ui/app.js": inventory_code.MAX_FILE_LINES + 10})
+        ends = inventory_code.file_lengths(rows)
         self.assertEqual(ends.over, [rows[0]])
-        self.assertEqual(ends.blocked, [])
         self.assertEqual(ends.long, [rows[1]])
 
 

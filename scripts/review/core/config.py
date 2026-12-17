@@ -87,7 +87,6 @@ class ReviewConfig:
     generated_reporters_page: Path
     generated_complexity_page: Path
     semicolon_baseline: Path
-    file_length_baseline: Path
     import_floors_baseline: Path
     jscpd_tool: Path
     jscpd_output_root: Path
@@ -141,7 +140,6 @@ class ReviewConfig:
             generated_reporters_page=_layout(root, project_cfg.GENERATED_REPORTERS_PAGE),
             generated_complexity_page=_layout(root, project_cfg.GENERATED_COMPLEXITY_DEBT_PAGE),
             semicolon_baseline=_layout(root, project_cfg.SEMICOLON_BASELINE),
-            file_length_baseline=_layout(root, project_cfg.FILE_LENGTH_BASELINE),
             import_floors_baseline=_layout(root, project_cfg.IMPORT_FLOORS_BASELINE),
             jscpd_tool=_layout(root, project_cfg.BENCHMARK_TOOLS_DIR) / "jscpd" / f"jscpd{suffix}",
             jscpd_output_root=state / "generated" / "shared" / "jscpd",

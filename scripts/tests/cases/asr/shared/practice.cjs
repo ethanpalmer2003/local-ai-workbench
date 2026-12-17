@@ -164,6 +164,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     vm.runInContext(presentation, context);
     assert.equal(documentElement.dataset.view, practiceOnly ? 'practice' : 'test');
     vm.runInContext(fs.readFileSync(path.join(root, 'practice.js'), 'utf8'), context);
+    vm.runInContext(fs.readFileSync(path.join(root, 'practice-chat.js'), 'utf8'), context);
     assert.equal(context.document.title, practiceOnly ? 'Language practice' : 'Full stack test');
     if (offStages) {
         assert.equal(elements['enable-asr'].checked, false);

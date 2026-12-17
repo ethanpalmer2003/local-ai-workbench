@@ -57,6 +57,10 @@ class TtsProfiles(unittest.TestCase):
         for path in (
             "/test/",
             "/test/comparison.js",
+            "/speech.css",
+            "/practice.js",
+            "/practice-chat.js",
+            "/practice-worklet.js",
             "/launchers/audiocpp/pcm_audio.js",
             "/launchers/shared/browser/pcm_audio.js",
             "/launchers/shared/browser/image_generation.js",

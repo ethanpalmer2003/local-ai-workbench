@@ -1,0 +1,216 @@
+  :root { color-scheme:dark; --bg:#11151c; --panel:#1b2330; --bubble:#17202b; --fg:#e9edf4; --dim:#a9b6c7; --line:#364354; --focus:#86b7ff; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none!important; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .workspace { width:min(1120px,100%); margin:auto; padding:24px; }
+  .workspace header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:22px; }
+  h1 { margin:0 0 6px; font-size:26px; } h2 { margin:22px 0 12px; font-size:18px; }
+  a { color:var(--focus); }
+  .toolbar,.actions,.composer-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  /* Shared controls: views only decide which controls are visible. */
+  #workspace-options { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+  #workspace-options>:is(header,h2,p,section,details) { flex-basis:100%; }
+  #workspace-options label { flex:0 1 auto; min-width:0; max-width:100%; }
+  #model-settings { display:flex; flex-direction:column; gap:12px; width:100%; }
+  /* Model choices and stage load/unload live in the workbench Settings slider; the controls stay in the DOM because the shared controller reads their values. */
+  :is(#model-settings,#media-test) .lifecycle-toggle { display:none!important; }
+  /* The full stack test keeps the image prompt and action in the page body. */
+  #media-test { width:min(760px,100%); margin:18px auto 0; display:flex; flex-direction:column; gap:12px; }
+  #media-test fieldset { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:0; padding:12px 14px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  #media-test legend { display:flex; align-items:center; gap:10px; width:100%; padding:0 6px; font-size:15px; font-weight:600; }
+  #media-test figure { margin:0; }
+  #media-test img { max-width:min(100%, 280px); max-height:280px; width:auto; height:auto; object-fit:contain; }
+  #media-test video { max-width:100%; }
+  .pipeline fieldset { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:0; padding:12px 14px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  .pipeline legend { display:flex; align-items:center; gap:10px; width:100%; padding:0 6px; font-size:15px; font-weight:600; }
+  .pipeline legend .residency { font-size:13px; font-weight:400; }
+  #workspace-options>.toolbar { flex:0 1 auto; }
+  fieldset,details { min-width:0; padding:16px; border:1px solid var(--line); border-radius:10px; }
+  legend { padding:0 6px; font-weight:600; } .pipeline legend { font-size:15px; }
+  .pipeline .technical { min-height:20px; overflow-wrap:anywhere; }
+  .residency { display:inline-flex; align-items:center; gap:7px; }
+  .residency[data-state=loading] { color:#ffd166; font-weight:600; }
+  .residency[data-state=loading]::before { content:""; width:11px; height:11px; flex:none; border:2px solid #806d3a; border-top-color:#ffd166; border-radius:50%; animation:residency-spin .8s linear infinite; }
+  .residency[data-state=loaded],.residency[data-state="shared resident"],.residency[data-state=external] { color:#72d6a0; }
+  .residency[data-state=failed] { color:#ff8585; }
+  #status[data-state=loading] { display:flex; align-items:center; gap:8px; color:#ffd166; font-weight:600; }
+  #status[data-state=loading]::before { content:""; width:11px; height:11px; flex:none; border:2px solid #806d3a; border-top-color:#ffd166; border-radius:50%; animation:residency-spin .8s linear infinite; }
+  @keyframes residency-spin { to { transform:rotate(360deg); } }
+  @media(prefers-reduced-motion:reduce) { :is(.residency,#status)[data-state=loading]::before { animation:none; } }
+  label { display:flex; flex-direction:column; gap:6px; font-size:13px; }
+  button.toggle { min-height:36px; padding:6px 10px; font-size:13px; }
+  button.toggle[aria-pressed=true] { background:#214d40; border-color:#62b793; }
+  button.toggle::after { content:"Off"; margin-left:8px; font-size:12px; opacity:.8; }
+  button.toggle[aria-pressed=true]::after { content:"On"; }
+  input,select,textarea,button { font:inherit; color:var(--fg); }
+  input,select,.framework-display { width:fit-content; min-width:0; max-width:100%; min-height:40px; padding:8px 10px; background:var(--bg); border:1px solid var(--line); border-radius:7px; }
+  input:read-only { color:var(--dim); background:var(--panel); border-color:#303b49; cursor:default; }
+  select { min-height:36px; padding:6px 9px; text-overflow:ellipsis; }
+  :is(#asr-framework,#language) { width:11rem; }
+  #load-enabled-models,#unload-all { min-height:36px; padding:6px 12px; }
+  #workspace-options :is(select,button,.framework-display) { height:38px; min-height:38px; padding:7px 10px; font-size:13px; line-height:22px; }
+  #workspace-options .toggle { min-width:10rem; }
+  #workspace-options legend .toggle { min-width:0; height:auto; min-height:0; padding:2px 10px; font-size:12px; line-height:18px; }
+  #workspace-options legend .lifecycle-toggle { min-width:0; height:auto; min-height:0; padding:2px 10px; font-size:12px; line-height:18px; }
+  .framework-display { display:flex; align-items:center; color:var(--dim); background:rgba(169,182,199,.08); border-color:#303b49; width:11rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }
+  .fixed-fields { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+  .fixed-fields label { flex:0 1 auto; min-width:0; }
+  .fixed-fields .framework-display { width:auto; max-width:22rem; }
+  .pipeline select { min-width:0; text-overflow:ellipsis; }
+  input::placeholder,textarea::placeholder { color:var(--dim); opacity:.65; }
+  button { min-height:40px; padding:8px 14px; border:1px solid var(--line); border-radius:7px; background:transparent; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--focus); }
+  button:disabled { opacity:.45; cursor:default; }
+  :is(button,input,textarea,select,summary,a):focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  #speak,#comparison-run { background:#265f9e; border-color:#4383c8; } #stop,#comparison-stop { border-color:#92545f; }
+  #record[aria-pressed=true] { background:#214d40; border-color:#62b793; }
+  .upload-button { display:inline-flex; align-items:center; height:38px; min-height:38px; padding:7px 12px; border:1px solid var(--line); border-radius:7px; cursor:pointer; }
+  .upload-button:hover { border-color:var(--focus); }
+  .upload-input { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; }
+  .upload-input:focus-visible + .upload-button { outline:2px solid var(--focus); outline-offset:2px; }
+  .upload-input:disabled + .upload-button { opacity:.45; cursor:default; pointer-events:none; }
+  #interim-transcript,#status { margin:10px 0; } #status { min-height:24px; }
+  form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; width:100%; margin:14px 0; }
+  #form { flex-direction:column; align-items:stretch; gap:10px; margin:14px 0; }
+  .composer-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .conversation-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .conversation-head h2 { margin:0; }
+  .conversation-actions { gap:8px; }
+  .conversation-actions button { height:38px; min-height:38px; padding:7px 10px; }
+  .composer-actions { margin-left:auto; }
+  .composer-shell { display:flex; flex-direction:column; gap:8px; padding:10px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
+  .composer-shell:has(textarea:focus) { border-color:var(--focus); }
+  #box, #comparison-text { flex:none; width:100%; min-height:76px; margin:0; padding:4px; border:0; border-radius:0; }
+  #box:focus, #comparison-text:focus { outline:none; }
+  /* - the test panels sit beside the chat column, so they take its width and position */
+  .workspace > .test-only { width:min(760px,100%); margin:0 auto; }
+  .comparison-prompt { display:block; margin:8px 0 4px; font-size:13px; }
+  .composer-actions { justify-content:flex-end; }
+  .composer-actions button { height:38px; min-height:38px; padding:7px 12px; }
+  .composer-actions .icon-button { display:inline-flex; align-items:center; justify-content:center; width:38px; padding:8px; }
+  .icon-button svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .chat-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; margin:14px 0; }
+  .chat-composer { min-width:0; }
+  .chat-composer #form { margin:0; }
+  #practice-audio { margin:12px 0 0; }
+  #conversation-history { min-width:0; }
+  .chat-layout #history { margin:0; }
+
+  textarea { flex:0 1 auto; align-self:flex-start; width:fit-content; max-width:100%; min-width:0; min-height:96px; max-height:40vh; resize:vertical; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
+  #history { min-height:90px; padding:18px; margin:0 0 14px; border:1px solid var(--line); border-radius:10px; background:var(--bubble); white-space:pre-wrap; line-height:1.7; }
+  .hint,.meta,.status { color:var(--dim); font-size:13px; } .status { margin-top:6px; }
+  ul.hint { padding-left:20px; margin:8px 0; } ul.hint li { margin:3px 0; }
+  details { margin:16px 0; } summary { cursor:pointer; font-weight:600; } details[open]>summary { margin-bottom:12px; }
+  #settings,#comparison,#measurements { width:100%; background:var(--panel); }
+  .settings-groups { display:flex; flex-direction:column; gap:10px; }
+  .settings-groups details { margin:0; } .controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+  .controls>label { flex:0 1 auto; min-width:0; }
+  .stage-toggles { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .stage-toggles .toggle { min-height:32px; padding:4px 10px; font-size:13px; }
+  .speaker-picker { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--dim); }
+  .speaker-picker select { width:auto; min-width:7rem; max-width:12rem; min-height:32px; padding:4px 8px; font-size:13px; }
+  .language-pickers { display:flex; align-items:flex-end; justify-content:flex-end; flex-wrap:wrap; gap:8px 10px; }
+  .language-pickers label { font-size:12px; gap:4px; min-width:0; }
+  .language-pickers select { width:auto; min-width:0; min-height:32px; padding:4px 8px; font-size:13px; }
+  .language-pickers #language { width:auto; min-width:7.5rem; max-width:11rem; }
+  .language-pickers .toggle { min-height:32px; padding:4px 8px; font-size:12px; }
+  @media(max-width:820px) { html[data-view=practice] .page-head { align-items:flex-start; } .language-pickers { justify-content:flex-start; } .chat-layout { grid-template-columns:1fr; } }
+  #language-settings .prompt-preview textarea { width:100%; min-height:110px; }
+  #language-settings .supported-languages { margin-top:14px; }
+  #language-settings .supported-languages h3 { margin:0 0 8px; font-size:15px; }
+  #language-settings .hint { margin:0; }
+  #streaming-settings { margin:0; padding:0; border:0; } fieldset:disabled .controls { opacity:.5; }
+  #measurements { margin-top:20px; overflow-x:auto; }
+  #measurements table { width:100%; border-collapse:collapse; text-align:left; }
+  #measurements :is(td,th) { padding:8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  #measurements tbody tr[data-state=failed] { color:#ff8585; background:rgba(255,133,133,.08); }
+  #measurements tbody tr[data-state=failed] td:last-child { font-weight:600; }
+  #measurements tbody tr[data-state=canceled] { color:var(--dim); }
+  .comparison-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:8px; }
+  /* - results are tables: one per voice, models in columns, clips in rows; the log is wider on purpose */
+  .comparison-table { overflow-x:auto; margin-top:10px; }
+  .comparison-table h3 { margin:0 0 6px; font-size:14px; }
+  .comparison-table table { width:100%; border-collapse:collapse; font-size:13px; }
+  .comparison-table :is(th,td) { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  .comparison-table th { font-weight:600; }
+  .comparison-table audio { margin-top:4px; min-width:180px; }
+  .comparison-choices label { display:flex; flex-direction:column; gap:4px; font-size:13px; }
+  .comparison-choices select { min-height:132px; padding:4px 6px; }
+  /* - the voice list is the long one: it holds every configured voice, so it gets the height */
+  #comparison-voices { min-height:240px; }
+  .comparison-choices .actions { margin:4px 0 0; }
+  #comparison-status[data-state=loading] { color:#ffd166; }
+  #comparison-status[data-state=success] { color:#72d6a0; }
+  #comparison-status[data-state=error] { color:#ff8585; }
+  .comparison-table .status { margin:0; font-size:12px; }
+  #log { width:100%; margin:16px 0; } #empty { color:var(--dim); } .msg { margin-bottom:16px; }
+  .msg-row { display:flex; align-items:flex-start; gap:6px; }
+  .msg-role { flex:none; padding-top:10px; color:var(--dim); }
+  .msg-row .text { flex:0 1 auto; min-width:0; }
+  .message-actions { display:inline-flex; gap:4px; flex:none; padding-top:6px; }
+  .message-actions .icon-button { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; min-height:32px; padding:6px; }
+  .message-actions .icon-button svg { width:18px; height:18px; }
+  .message-image { display:block; max-width:min(100%, 180px); max-height:240px; width:auto; height:auto; object-fit:contain; margin:8px 0 0 46px; border:1px solid var(--line); border-radius:8px; }
+  .text { display:inline-block; max-width:100%; padding:10px 14px; border-radius:10px; background:var(--bubble); white-space:pre-wrap; overflow-wrap:anywhere; }
+  audio { display:block; width:100%; margin-top:10px; } pre { font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  html[data-embedded=true] .workspace header { display:none; }
+  html[data-embedded=true] .workspace { padding:16px; }
+  html[data-hosted=true] body, html[data-embedded=true] body { min-height:0; }
+  /* Workbench tabs reach settings from the header Model settings button, not from inside the frame. */
+  html[data-hosted=true] #settings-toggle, html[data-hosted=true] #settings-panel, html[data-hosted=true] #settings-backdrop { display:none!important; }
+  /* Residency state and lifecycle notes live in the workbench Model panel. */
+  html[data-hosted=true] .residency, html[data-hosted=true] #lifecycle-note,
+  html[data-embedded=true] .residency, html[data-embedded=true] #lifecycle-note { display:none!important; }
+  .chat { width:min(1120px,100%); margin:0 auto; }
+  .workspace .page-head { align-items:flex-start; justify-content:flex-start; }
+  .rail { display:flex; flex-direction:column; gap:8px; }
+  #settings-backdrop { position:fixed; inset:0; background:rgba(8,11,15,.55); z-index:30; }
+  #settings-panel { position:fixed; top:0; bottom:0; left:0; width:min(880px,100%); padding:20px; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); z-index:40; transform:translateX(-102%); visibility:hidden; transition:transform .2s ease, visibility .2s; }
+  #settings-panel.open { transform:none; visibility:visible; }
+  /* Practice keeps only the conversation and the inline language and prompt section. */
+  html[data-view=practice] .test-only,
+  html[data-view=practice] #settings-toggle,
+  html[data-view=practice] #settings-panel,
+  html[data-view=practice] #settings-backdrop { display:none!important; }
+  /* Workbench Model settings shows one settings panel without chat or diagnostics in one panel color. */
+  html[data-view=settings] body { background:var(--panel); }
+  html[data-view=settings] .page-head,
+  html[data-view=settings] #settings-toggle,
+  html[data-view=settings] #settings-backdrop,
+  html[data-view=settings] .chat,
+  html[data-view=settings] #test-diagnostics { display:none!important; }
+  html[data-view=settings] .workspace { padding:0; display:flex; flex-direction:column; gap:12px; }
+  html[data-view=settings] #settings-panel,
+  html[data-view=settings] #workspace-options,
+  html[data-view=settings] #model-settings,
+  html[data-view=settings] #media-test { display:contents; }
+  html[data-view=settings] :is(#asr-choice,#tts-choice,#llm-choice,#image-choice,#video-choice,#settings) { margin:0; }
+  html[data-view=settings] #asr-choice { order:1; }
+  html[data-view=settings] #tts-choice { order:2; }
+  html[data-view=settings] #llm-choice { order:3; }
+  html[data-view=settings] #image-choice { order:4; }
+  html[data-view=settings] #video-choice { order:5; }
+  html[data-view=settings] #settings { order:6; }
+  html[data-view=settings] #interim-transcript,
+  html[data-view=settings] #media-test figure { display:none!important; }
+  html[data-view=settings] #settings-panel { width:auto; overflow:visible; visibility:visible; }
+  html[data-view=settings] #settings-panel > .panel-head { display:none; }
+  html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image) { display:none!important; }
+  html:not([data-view=practice]) :is(#language-settings,.language-pickers) { display:none!important; }
+  html[data-view=practice] .page-head { align-items:center; justify-content:space-between; }
+  html[data-view=practice] .page-head .rail { display:none; }
+  /* Full stack test keeps conversation, composer image actions and measurements; Compare voices and models has its own view. */
+  html[data-view=test] #comparison { display:none!important; }
+  html[data-view=test] #media-test { display:none!important; }
+  html[data-view=settings] #media-test .media-action { display:none!important; }
+  html[data-view=comparison] .page-head,
+  html[data-view=comparison] #settings-toggle,
+  html[data-view=comparison] #settings-panel,
+  html[data-view=comparison] #settings-backdrop,
+  html[data-view=comparison] .chat,
+  html[data-view=comparison] #media-test,
+  html[data-view=comparison] #measurements,
+  html[data-view=comparison] #log,
+  html[data-view=comparison] #empty { display:none!important; }
+  .direct-tts-only { display:flex!important; }
+  @media(max-width:620px) { .workspace { padding:16px; } }

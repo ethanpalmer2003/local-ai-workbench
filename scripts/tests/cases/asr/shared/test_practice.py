@@ -430,8 +430,13 @@ class PracticeTests(unittest.TestCase):
         self.assertIn("document.documentElement.dataset.view", html)
         self.assertNotIn("capture-stop", ids)
         self.assertIn('class="chat-layout"', html)
+        self.assertIn('<link rel="stylesheet" href="/speech.css">', html)
         self.assertLess(html.index('<form id="form">'), html.index('id="conversation-history"'))
-        self.assertIn(".chat-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr)", html)
+        stylesheet = tts_proxy.test_asset("/speech.css")
+        self.assertIsNotNone(stylesheet)
+        assert stylesheet is not None
+        css = stylesheet[0].decode("utf-8")
+        self.assertIn(".chat-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr)", css)
         composer = html.split('<form id="form">', 1)[1].split("</form>", 1)[0]
         conversation = html.split('<section id="conversation-history"', 1)[1].split("</section>", 1)[0]
         self.assertIn('id="record"', composer)
@@ -450,10 +455,18 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('<details id="measurements">', html)
         for name in ("enable-asr", "enable-llm", "enable-tts", "enable-image", "measurements"):
             self.assertIn(name, ids)
-        self.assertIn("html[data-view=settings] .chat", html)
-        self.assertIn("html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image)", html)
-        self.assertIn("html[data-view=comparison] .chat", html)
-        self.assertIn("html:not([data-view=practice]) :is(#language-settings,.language-pickers)", html)
+        for rule in (
+            "html[data-view=settings] .chat",
+            "html[data-view=settings] :is(#enable-tts,#enable-llm,#enable-image)",
+            "html[data-view=comparison] .chat",
+            "html:not([data-view=practice]) :is(#language-settings,.language-pickers)",
+            "html[data-view=settings] #media-test",
+            "html[data-view=test] #media-test { display:none!important; }",
+            "html[data-view=settings] #media-test .media-action",
+            "html[data-view=settings] #image-choice { order:4; }",
+            "html[data-view=settings] #video-choice { order:5; }",
+        ):
+            self.assertIn(rule, css)
         self.assertIn('<details id="language-settings">', html)
         self.assertNotIn("Adds language and correction guidance.", html)
         header = html.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
@@ -478,11 +491,6 @@ class PracticeTests(unittest.TestCase):
         self.assertNotIn("Run all enabled stages", html)
         self.assertGreater(html.index('id="image-choice"'), html.index("</aside>"))
         self.assertGreater(html.index('id="video-choice"'), html.index("</aside>"))
-        self.assertIn("html[data-view=settings] #media-test", html)
-        self.assertIn("html[data-view=test] #media-test { display:none!important; }", html)
-        self.assertIn("html[data-view=settings] #media-test .media-action", html)
-        self.assertIn("html[data-view=settings] #image-choice { order:4; }", html)
-        self.assertIn("html[data-view=settings] #video-choice { order:5; }", html)
         image_backend = html.split('id="image-backend"', 1)[1].split("</select>", 1)[0]
         self.assertNotIn("comfyui-video", image_backend)
 

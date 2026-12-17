@@ -28,7 +28,6 @@ class ExceptionFamily:
 
 def _baseline_families() -> list[ExceptionFamily]:
     semicolon = semicolons.load_baseline()
-    file_length = inventory_code.load_file_baseline()
     edges = import_floors.load_baseline()
     coupling = test_coupling.load_baseline()
     return [
@@ -38,13 +37,6 @@ def _baseline_families() -> list[ExceptionFamily]:
             "scripts/review/checks/style/semicolons.py",
             len(semicolon),
             f"{sum(semicolon.values())} accepted line(s)",
-        ),
-        ExceptionFamily(
-            "baseline",
-            "File-length baseline",
-            "scripts/review/audit/inventory_code.py",
-            len(file_length),
-            f"{sum(file_length.values())} line(s) across accepted files",
         ),
         ExceptionFamily(
             "baseline",

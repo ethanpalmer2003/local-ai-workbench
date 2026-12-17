@@ -25,26 +25,6 @@ MAX_FOLDER_ITEMS = 20
 SINGLE_FILE_LAYOUTS = (".agents/skills/",)
 WARN_FILE_LINES = 600
 MAX_FILE_LINES = 800
-FILE_BASELINE = project_cfg.FILE_LENGTH_BASELINE
-
-
-def load_file_baseline() -> dict[str, int]:
-    if not FILE_BASELINE.is_file():
-        return {}
-    payload = json.loads(FILE_BASELINE.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("Expected a JSON object")
-    return dict(payload["files"])
-
-
-BaselineRow = dict[str, int | str]
-
-
-def save_file_baseline(rows: list[BaselineRow]) -> None:
-    accepted = {str(row["path"]): int(row["lines"]) for row in rows if int(row["lines"]) > MAX_FILE_LINES}
-    FILE_BASELINE.write_text(json.dumps({"files": dict(sorted(accepted.items()))}, indent=2) + "\n", encoding="utf-8")
-
-
 LARGEST_FUNCTIONS = 20
 DEBT_DOC = project_cfg.GENERATED_COMPLEXITY_DEBT_PAGE
 DEBT_PREAMBLE = (
@@ -491,24 +471,21 @@ def folder_validation(folders: list[FolderRecord]) -> FolderEnds:
 
 
 class FileLengths(NamedTuple):
-    """The file rule from one pass: over the cap and accepted, over the cap and new, and under watch."""
+    """The file rule from one pass: over the cap and under watch."""
 
     over: list[SourceFileRecord]
-    blocked: list[SourceFileRecord]
     long: list[SourceFileRecord]
 
 
-def file_lengths(source_files: list[SourceFileRecord], baseline: dict[str, int]) -> FileLengths:
-    """Both ends of the file rule, with the accepted over-cap files kept apart from new ones."""
+def file_lengths(source_files: list[SourceFileRecord]) -> FileLengths:
+    """Every file over the cap fails, and every file over the warning is listed for a split."""
     over = [item for item in source_files if int(item["lines"]) > MAX_FILE_LINES]
-    blocked = [item for item in over if int(item["lines"]) > baseline.get(str(item["path"]), 0)]
     long = [item for item in source_files if WARN_FILE_LINES < int(item["lines"]) <= MAX_FILE_LINES]
-    return FileLengths(over, blocked, long)
+    return FileLengths(over, long)
 
 
-def file_length_report(lengths: FileLengths, baseline: dict[str, int]) -> list[str]:
-    """The file rule's section: what fails, what is accepted debt, and what is only long."""
-    accepted = [item for item in lengths.over if item not in lengths.blocked]
+def file_length_report(lengths: FileLengths) -> list[str]:
+    """The file rule's section: what fails and what is approaching the cap."""
     lines = [
         "",
         f"## File rule: at most {MAX_FILE_LINES} lines, above {WARN_FILE_LINES} wants splitting",
@@ -516,14 +493,8 @@ def file_length_report(lengths: FileLengths, baseline: dict[str, int]) -> list[s
         "### Over the cap (fails the gate)",
         "",
     ]
-    lines.extend(f"- {item['path']} ({item['lines']} lines)" for item in lengths.blocked)
-    if not lengths.blocked:
-        lines.append("None.")
-    lines.extend(("", f"### Accepted over the cap ({len(accepted)})", ""))
-    lines.extend(
-        f"- {item['path']} ({item['lines']} lines, accepted at {baseline.get(str(item['path']))})" for item in accepted
-    )
-    if not accepted:
+    lines.extend(f"- {item['path']} ({item['lines']} lines)" for item in lengths.over)
+    if not lengths.over:
         lines.append("None.")
     lines.extend(("", f"### Over {WARN_FILE_LINES} lines (split when next touched)", ""))
     lines.extend(f"- {item['path']} ({item['lines']} lines)" for item in lengths.long)
@@ -534,12 +505,9 @@ def file_length_report(lengths: FileLengths, baseline: dict[str, int]) -> list[s
 
 def print_file_lengths(lengths: FileLengths) -> None:
     """The gate's lines for the file rule."""
-    if lengths.blocked:
-        print(f"[FAIL] {len(lengths.blocked)} file(s) over {MAX_FILE_LINES} lines; split them by purpose")
-        print(render_table([[item["path"], str(item["lines"])] for item in lengths.blocked], ("file", "lines")))
-    accepted = len(lengths.over) - len(lengths.blocked)
-    if accepted:
-        print(f"[INFO] {accepted} file(s) over the cap were accepted in the baseline; split them next touch")
+    if lengths.over:
+        print(f"[FAIL] {len(lengths.over)} file(s) over {MAX_FILE_LINES} lines; split them by purpose")
+        print(render_table([[item["path"], str(item["lines"])] for item in lengths.over], ("file", "lines")))
     if lengths.long:
         print(f"[INFO] {len(lengths.long)} file(s) over {WARN_FILE_LINES} lines; split when next touched")
 
@@ -565,8 +533,7 @@ def report(
     totals: list[TreeTotal] | None = None,
 ) -> int:
     single_folders, small_folders, crowded_folders, chained_folders = folder_validation(folders)
-    baseline = load_file_baseline()
-    lengths = file_lengths(source_files, baseline)
+    lengths = file_lengths(source_files)
     groups = section_group_prompts(project_cfg.SCRIPTS_DIR)
     largest = sorted(results, key=lambda item: (-item.code_lines, -item.depth, item.path, item.line))[
         :LARGEST_FUNCTIONS
@@ -581,7 +548,6 @@ def report(
         "crowded_folders": crowded_folders,
         "chained_folders": chained_folders,
         "files_over_cap": lengths.over,
-        "files_to_split": lengths.blocked,
         "long_files": lengths.long,
         "source_file_lines": source_files,
         "section_group_prompts": [{"path": path, "sections": count} for path, count in groups],
@@ -613,7 +579,7 @@ def report(
     lines.extend(f"| {item['path']} | {item['type']} | {item['lines']} |" for item in source_files[:100])
     lines.extend(folder_inventory_report(folders, single_folders, small_folders, crowded_folders, chained_folders))
     lines.extend(group_prompt_report(groups))
-    lines.extend(file_length_report(lengths, baseline))
+    lines.extend(file_length_report(lengths))
     lines.extend(
         (
             "",
@@ -643,7 +609,7 @@ def report(
         print(f"[INFO] {len(groups)} file(s) over {GROUP_PROMPT} section groups; split when next touched")
     _print_folder_candidates(small_folders, chained_folders)
     print(f"[INFO] Review report: {artifacts / 'review.md'}")
-    return bool(suppressions or crowded_folders or single_folders or lengths.blocked)
+    return bool(suppressions or crowded_folders or single_folders or lengths.over)
 
 
 def _debt_row(item: dict[str, Any], root: Path) -> tuple[int, str, str]:
@@ -725,13 +691,6 @@ def suppression_issues(root: Path) -> list[str]:
 
 def main(dependencies: dict[str, int] | None = None, paths: list[Path] | None = None) -> int:
     """the folder rows and the length rules need the tree. A scoped run reads only the change's files."""
-    if "--accept-files" in sys.argv[1:]:
-        _folders, source_files = repository_inventory(project_cfg.BASE_DIR)
-        save_file_baseline(source_files)
-        print(
-            f"[INFO] Accepted {len(load_file_baseline())} file(s) over {MAX_FILE_LINES} lines -> {FILE_BASELINE.name}"
-        )
-        return 0
     if "--complexity-debt" in sys.argv[1:]:
         print(f"[INFO] Complexity debt rows: {complexity_debt(project_cfg.BASE_DIR)} -> {DEBT_DOC.name}")
         return 0

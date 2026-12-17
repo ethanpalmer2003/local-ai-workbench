@@ -25,8 +25,7 @@ def _report() -> list[str]:
     """The whole rules table plus the detail a limit change would need."""
     folders, source_files = inventory_code.repository_inventory(REVIEW.root)
     folder_ends = inventory_code.folder_validation(folders)
-    baseline = inventory_code.load_file_baseline()
-    file_ends = inventory_code.file_lengths(source_files, baseline)
+    file_ends = inventory_code.file_lengths(source_files)
     watched = _borderline_annotations()
     over_annotations = [
         item for item in watched if item.score > annotation_check.MAX_SCORE or item.depth > annotation_check.MAX_DEPTH
@@ -47,7 +46,7 @@ def _report() -> list[str]:
         f"{len(folder_ends.crowded)} over, {len(folder_ends.single)} single-file",
         f"{'file length':<16} {'checks/inventory_code.py':<24} "
         f"{f'{inventory_code.WARN_FILE_LINES} warn / {inventory_code.MAX_FILE_LINES} fail':<34} "
-        f"{len(file_ends.long)} over the warning, {len(file_ends.over) - len(file_ends.blocked)} accepted",
+        f"{len(file_ends.long)} over the warning, {len(file_ends.over)} over",
         f"{'bare Any':<16} {'checks/bare_any.py':<24} "
         f"{'no bare signature Any':<34} {len(bare_any.findings())} signature(s) in code",
         f"{'owned tokens':<16} {'checks/owned_tokens.py':<24} "
@@ -62,9 +61,6 @@ def _report() -> list[str]:
         lines.extend(f"- {item}" for item in over_annotations)
     lines.extend(("", "## Exceptions in force", ""))
     lines.extend(f"- owned token {rule.token!r}: {', '.join(sorted(rule.owners))}" for rule in owned_tokens.RULES)
-    lines.extend(f"- accepted file: {path} ({length} lines)" for path, length in sorted(baseline.items()))
-    if not baseline:
-        lines.append("- no file-length exceptions")
     accepted = line_length.accepted()
     lines.extend(
         ("", f"{accepted['template']} template and {accepted['token']} token lines are exempt as string content")
