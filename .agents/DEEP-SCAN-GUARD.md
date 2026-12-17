@@ -37,8 +37,8 @@ than a tree.
 ## What the denial says
 
 The reason names the replacement and the guides. `python -m scripts.review.audit.locate_files SUFFIX` walks
-only the configured roots, stopping at a fixed depth (`--depth`, default 4) or at an inspected-file budget
-(`--max-files N`, with no depth limit). A budget stop prints a warning and the count inspected.
+only the configured roots, stopping at a fixed depth (`--depth`, default 4) or at a whole-target file budget
+(`--max-files N`, with no depth limit). Exceeding the budget fails before printing matches and names the limit.
 [Code search](CODE-SEARCH.md) lists the tool per question, and [the rules index](README.md) lists every agent
 document. Which trees the guard treats as heavy, and whether anything else is as expensive, is
 `python -m scripts.review.tools.tree_sizes --measure` .
