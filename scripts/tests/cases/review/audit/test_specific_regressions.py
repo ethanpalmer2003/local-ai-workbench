@@ -1,6 +1,8 @@
-"""Specific-regression audit reports literal path and identity pins against production config."""
+"""Specific-regression gate rejects literal path and identity pins against production config."""
 
+import io
 import unittest
+from contextlib import redirect_stdout
 
 from scripts.review.audit import specific_regressions
 
@@ -39,6 +41,15 @@ class SpecificRegressionTests(unittest.TestCase):
             "            self.assertEqual(project_cfg.framework_install_dir(tool.name), tool.install_dir)\n"
         )
         self.assertEqual(specific_regressions._findings_for("test_x.py", source), [])
+
+    def test_main_fails_on_a_finding_and_passes_clean(self):
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            status = specific_regressions.main([], scan=lambda: ["test_x.py:3: test_path pins x"])
+        self.assertEqual(status, 1)
+        self.assertIn("[FAIL] Specific regressions", stream.getvalue())
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(specific_regressions.main([], scan=lambda: []), 0)
 
 
 if __name__ == "__main__":

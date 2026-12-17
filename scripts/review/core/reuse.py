@@ -41,6 +41,7 @@ PYTHON_SECTIONS = frozenset(
         "prose economy",
         "skip policy",
         "general specific",
+        "specific regressions",
         "test coupling",
     }
 )

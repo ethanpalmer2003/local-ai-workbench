@@ -474,6 +474,7 @@ def _late_sections(context: _GateContext, seams: GateSeams | None = None) -> lis
         Section("skip policy", "\n=== SKIP POLICY ===", lambda: skip_policy.main(python_paths)),
         Section("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
         Section("general specific", "\n=== GENERAL-SPECIFIC AUDIT ===", ai_workspace.general_specific_audit_main),
+        Section("specific regressions", "\n=== SPECIFIC REGRESSIONS ===", ai_workspace.specific_regressions_main),
         Section("comments", "\n=== COMMENTS ===", lambda: comments.main(python_paths)),
         Section("docstrings", "\n=== DOCSTRINGS ===", lambda: docstrings.main(python_paths)),
         Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_paths)),

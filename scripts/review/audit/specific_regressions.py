@@ -1,15 +1,17 @@
-"""Report tests that pin a concrete config path, tool id or build folder instead of a general rule.
+"""Reject tests that pin a concrete config path, tool id or build folder instead of a general rule.
 
 A test that compares production configuration against a literal path, tool id, build folder or version
 locks one configured case in place. Prefer a broad check over the configured set or the filesystem. This
-report prints each matching assertion with its test name for review.
+gate fails on each matching assertion and names its test.
 """
 
+import argparse
 import ast
+from collections.abc import Callable
 from typing import NamedTuple
 
 from scripts.review.core.config import REVIEW
-from scripts.shared.cli import report_scan
+from scripts.shared.section_output import emit_findings
 
 CONFIG_MODULE_PREFIX = "scripts.config."
 CONFIG_MODULES = frozenset(
@@ -165,8 +167,15 @@ def _scan() -> list[str]:
     return found
 
 
-def main() -> int:
-    return report_scan(__doc__, _scan)
+def main(argv: list[str] | None = None, *, scan: Callable[[], list[str]] | None = None) -> int:
+    argparse.ArgumentParser(description=__doc__).parse_args(argv)
+    found = _scan() if scan is None else scan()
+    emit_findings(found)
+    if found:
+        print(f"[FAIL] Specific regressions: {len(found)} finding(s); replace each literal pin with a general rule")
+        return 1
+    print("[OK] Specific regressions: 0 findings")
+    return 0
 
 
 if __name__ == "__main__":

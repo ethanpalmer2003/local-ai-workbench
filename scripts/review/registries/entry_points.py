@@ -103,7 +103,7 @@ ALL: dict[str, str] = {
     "scripts.tools.maintenance.rename_path": "act",
     "scripts.tools.maintenance.rewrite_imports": "act",
     "scripts.review.audit.rocm_inventory": "report",
-    "scripts.review.audit.specific_regressions": "report",
+    "scripts.review.audit.specific_regressions": "check",
     "scripts.tools.reporting.sample_code": "generate",
     "scripts.tools.stage_runner": "act",
     "scripts.tools.maintenance.state_cleanup": "act",
