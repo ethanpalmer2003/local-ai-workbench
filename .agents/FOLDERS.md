@@ -35,7 +35,7 @@ rebuildable except the local overlay and `trash/` .
 | `data/.env` | Local credentials |
 | `.zed/`, `.coverage`, `*.lnk` | Editor and tool state |
 - Tool caches live under `runs/state/cache/pytest` and `runs/state/cache/ruff` `__pycache__/` stays beside sources.
-- Outside the repo: harness installs, state, caches and shims remain. `python -m scripts.review.audit.windows.external_assets` inventories them. Cleanup does not own them.
+- Outside the repo: harness installs and some app state remain. `codebase-memory-mcp` keeps its regenerable call-graph cache under `~/.cache/codebase-memory-mcp` because `CBM_CACHE_DIR` relocation fails to load saved runtime settings. `python -m scripts.review.audit.windows.external_assets` inventories them. Cleanup does not own them.
 - Cited evidence stays here, with one curated public subset: the [default stack page](../notes/GENERATED-DEFAULT-STACK.md).
 
 ## Generated data
