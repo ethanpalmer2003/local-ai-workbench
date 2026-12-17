@@ -16,17 +16,10 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, NamedTuple, Protocol, TypedDict
+from typing import Any, TypedDict
 
 from scripts.shared.platform import api as platform_api
-
-
-class ProcessSplit(NamedTuple):
-    """Adapter memory split by target pids, other AI processes and everything else."""
-
-    target_mb: float | None
-    other_ai_mb: float | None
-    other_non_ai_mb: float | None
+from scripts.shared.platform.gpu_memory_types import GpuMemorySnapshot
 
 
 class UsageWindow(TypedDict):
@@ -75,23 +68,6 @@ class MonitorSummary(TypedDict):
     stage_peaks: dict[str, StagePeak]
 
 
-@dataclass(frozen=True)
-class GpuAdapterCounter(Protocol):
-    """Context-managed adapter counter exposing raw counter samples."""
-
-    def __enter__(self) -> "GpuAdapterCounter":
-        """Enter the counter context."""
-        ...
-
-    def __exit__(self, *args: object) -> None:
-        """Close the counter context."""
-        ...
-
-    def samples(self) -> object:
-        """Return the latest raw adapter counter samples."""
-        ...
-
-
 class GpuReportingSettings:
     query_timeout_s: float = 5
     poll_interval_s: float = 2
@@ -100,24 +76,6 @@ class GpuReportingSettings:
 
 
 GPU_SETTINGS = GpuReportingSettings()
-
-
-@dataclass(frozen=True)
-class GpuMemorySnapshot:
-    used_mb: float
-    total_mb: float | None
-    process_used_mb: float | None
-    other_ai_mb: float | None = None
-    other_non_ai_mb: float | None = None
-    adapter_id: str | None = None
-
-    @property
-    def available_mb(self) -> float | None:
-        return None if self.total_mb is None else max(self.total_mb - self.used_mb, 0.0)
-
-    @property
-    def other_used_mb(self) -> float | None:
-        return None if self.process_used_mb is None else max(self.used_mb - self.process_used_mb, 0.0)
 
 
 @dataclass(frozen=True)

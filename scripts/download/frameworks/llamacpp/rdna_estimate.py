@@ -8,7 +8,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
-from .rdna_build import BUILD_DEFAULTS, RDNA_SOURCE
+from .windows.rdna_build import BUILD_DEFAULTS, RDNA_SOURCE
 
 LINK_EXTS = (".exe", ".dll", ".lib", ".a", ".so", ".dylib")
 OBJ_EXTS = (".obj", ".o")

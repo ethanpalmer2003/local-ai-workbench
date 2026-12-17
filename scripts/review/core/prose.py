@@ -111,7 +111,8 @@ def cli_strings(text: str) -> list[tuple[int, str]]:
             if keyword.arg not in CLI_KEYWORDS:
                 continue
             for constant in _string_constants(keyword.value):
-                found.append((constant.lineno, constant.value))
+                if isinstance(constant.value, str):
+                    found.append((constant.lineno, constant.value))
     return sorted(found)
 
 

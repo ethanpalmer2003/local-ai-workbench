@@ -4,12 +4,10 @@ import importlib
 from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from scripts.launchers.runtime.gpu_memory import GpuAdapterCounter, GpuMemorySnapshot
+from typing import Any
 
 from scripts.shared.platform.environment import SYSTEM_ENV_KEYS
+from scripts.shared.platform.gpu_memory_types import GpuAdapterCounter, GpuMemorySnapshot
 from scripts.shared.platform.selection import (
     IS_WINDOWS,
     SUPPORTED_TARGETS,
@@ -43,7 +41,7 @@ def target_module(prefix: str, name: str) -> ModuleType:
     return importlib.import_module(f"{prefix}.{TARGET}.{name}")
 
 
-def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str] | None = None) -> dict[str, str]:
+def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:
     """Extra environment variables the HRX runtime needs on this target."""
     return _paths.hrx_runtime_environment(runtime_dir, existing)
 
@@ -53,7 +51,7 @@ def ensure_directory_link(alias: Path, target: Path) -> None:
     return _paths.ensure_directory_link(alias, target)
 
 
-def windows_tool_paths() -> object:
+def windows_tool_paths() -> windows_paths.WindowsToolPaths:
     """Return the native build tool bindings for the Windows target."""
     return windows_paths.tool_paths()
 

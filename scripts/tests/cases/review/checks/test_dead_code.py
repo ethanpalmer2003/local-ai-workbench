@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from scripts.review.checks import dead_code
 from scripts.review.checks.dead_code import findings
+from scripts.shared.io.paths import display_path
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -75,7 +76,7 @@ class ScopedSkipTests(unittest.TestCase):
             reader = root / "server.py"
             reader.write_text("open('other.json')\n", encoding="utf-8")
             found = dead_code.detect_orphans([orphan], [reader])
-            self.assertEqual(found, [orphan.as_posix()])
+            self.assertEqual(found, [display_path(orphan)])
 
     def test_a_config_a_reader_names_is_clean(self):
         with tempfile.TemporaryDirectory() as folder:

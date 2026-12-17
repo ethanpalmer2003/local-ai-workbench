@@ -24,7 +24,7 @@ repos:
         verbose: true
       - id: commit-message
         name: commit message prose
-        entry: uv run --no-sync python -m scripts.review.checks.commit_message
+        entry: uv run --no-sync python -m scripts.review.checks.prose.commit_message
         language: system
         stages: [commit-msg]
         always_run: true

@@ -6,7 +6,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from scripts.review.checks import technical_writing
+from scripts.review.checks.prose import technical_writing
 
 
 class FindingsTests(unittest.TestCase):

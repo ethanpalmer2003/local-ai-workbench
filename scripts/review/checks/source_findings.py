@@ -27,14 +27,14 @@ def scan(detector: Callable[[Path], list[Finding]], paths: list[Path] | None = N
 
 def report(
     argv: list[str] | None,
-    description: str,
+    description: str | None,
     column: str,
     verdict: str,
     unit: str,
     finder: Callable[[list[Path] | None], list[Finding]],
 ) -> int:
     """Parse paths, run one finder and print its bounded table and verdict."""
-    args = check_parser(description).parse_args(argv)
+    args = check_parser(description or "").parse_args(argv)
     over = finder(check_targets(args.paths, (".py",)))
     if over:
         table = [[relative, str(line), detail] for relative, line, detail in over[:MAX_REPORTED]]

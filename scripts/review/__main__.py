@@ -17,15 +17,14 @@ from scripts.review.checks import (
     dynamic_imports,
     json_boundaries,
     network_timeouts,
-    prose_economy,
     skip_policy,
     spellings,
-    technical_writing,
     type_casts,
     typescript,
     typography,
     unslop,
 )
+from scripts.review.checks.prose import prose_economy, technical_writing
 from scripts.review.checks.style import (
     annotations,
     bare_any,

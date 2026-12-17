@@ -58,12 +58,12 @@ def _skip_call(node: ast.Call) -> tuple[str, int] | None:
     return name, 0 if name == "skip" else 1
 
 
-def _skip_site(node: ast.AST) -> tuple[ast.Call, str, int] | None:
-    """Skip call or raised SkipTest call, with its name and reason argument index."""
+def _skip_site(node: ast.AST) -> tuple[int, ast.Call, str, int] | None:
+    """Skip call or raised SkipTest call, with its line, name and reason argument index."""
     if isinstance(node, ast.Call):
         skip = _skip_call(node)
         if skip is not None:
-            return node, skip[0], skip[1]
+            return node.lineno, node, skip[0], skip[1]
     elif isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
         function = node.exc.func
         name = (
@@ -74,7 +74,7 @@ def _skip_site(node: ast.AST) -> tuple[ast.Call, str, int] | None:
             else ""
         )
         if name == "SkipTest":
-            return node.exc, name, 0
+            return node.lineno, node.exc, name, 0
     return None
 
 
@@ -89,9 +89,9 @@ def _source_issues(relative: str, text: str) -> list[tuple[str, int, str]]:
         site = _skip_site(node)
         if site is None:
             continue
-        call, name, index = site
+        line, call, name, index = site
         if not _has_reason(_reason_node(call, index)):
-            issues.append((relative, node.lineno, f"{name} needs a non-empty skip reason"))
+            issues.append((relative, line, f"{name} needs a non-empty skip reason"))
     return sorted(issues, key=lambda item: item[1])
 
 

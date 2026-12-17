@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.review.audit import uncited_numbers
+from scripts.shared.io.paths import display_path
 
 
 class UncitedNumbersTests(unittest.TestCase):
@@ -34,7 +35,7 @@ class UncitedNumbersTests(unittest.TestCase):
             path = Path(folder) / "TUNING.md"
             path.write_text("- Decode measured 45.7 tok/s.\n", encoding="utf-8")
             found = uncited_numbers._scan_paths([path])
-        self.assertEqual(found, [f"{path.as_posix()}: - Decode measured 45.7 tok/s."])
+        self.assertEqual(found, [f"{display_path(path)}: - Decode measured 45.7 tok/s."])
 
     def test_main_fails_on_an_uncited_bullet_and_passes_clean(self):
         stream = io.StringIO()

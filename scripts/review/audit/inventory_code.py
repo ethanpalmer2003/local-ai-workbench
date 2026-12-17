@@ -23,6 +23,7 @@ from scripts.shared.tables import render_table
 MIN_FOLDER_ITEMS = 3
 MAX_FOLDER_ITEMS = 20
 SINGLE_FILE_LAYOUTS = (".agents/skills/",)
+PLATFORM_LAYOUT_NAMES = frozenset({"windows", "linux"})
 WARN_FILE_LINES = 600
 MAX_FILE_LINES = 800
 LARGEST_FUNCTIONS = 20
@@ -449,6 +450,11 @@ def empty_folders(roots: Iterable[Path]) -> list[Path]:
     return found
 
 
+def _single_file_layout(directory: str) -> bool:
+    """Whether a one-file folder is the required shape: a skill package or an OS area."""
+    return directory.startswith(SINGLE_FILE_LAYOUTS) or bool(PLATFORM_LAYOUT_NAMES & set(Path(directory).parts))
+
+
 def folder_validation(folders: list[FolderRecord]) -> FolderEnds:
     """Both ends of the folder rule: a one-file folder fails, a sparse one is a candidate, a full one fails.
 
@@ -462,7 +468,7 @@ def folder_validation(folders: list[FolderRecord]) -> FolderEnds:
         for item in folders
         if int(item["rule_files"]) == 1
         and int(item["subdirectories"]) == 0
-        and not str(item["directory"]).startswith(SINGLE_FILE_LAYOUTS)
+        and not _single_file_layout(str(item["directory"]))
     ]
     small = [item for item in folders if 1 < int(item["rule_files"]) <= MIN_FOLDER_ITEMS]
     crowded = [item for item in folders if int(item["rule_files"]) > MAX_FOLDER_ITEMS]

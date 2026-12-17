@@ -71,7 +71,7 @@ def vulkan_sdk_dir(data_dir: Path, env: Mapping[str, str] | None = None) -> Path
     return data_dir / "windows" / "VulkanSDK" / VULKAN_SDK_VERSION
 
 
-def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str] | None = None) -> dict[str, str]:
+def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:
     """The Windows HRX runtime needs no extra library-search variable."""
     del runtime_dir, existing
     return {}

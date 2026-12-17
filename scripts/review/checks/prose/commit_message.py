@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.review.checks import technical_writing, unslop
+from scripts.review.checks import unslop
+from scripts.review.checks.prose import technical_writing
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.section_output import emit_findings
 

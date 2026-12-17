@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.review.checks import commit_message
+from scripts.review.checks.prose import commit_message
 
 
 class CommitMessageTests(unittest.TestCase):

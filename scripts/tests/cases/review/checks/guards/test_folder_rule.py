@@ -59,6 +59,12 @@ class FolderRuleTests(unittest.TestCase):
         ends = inventory_code.folder_validation([folder(".agents/skills/docs-writing", 1, 0)])
         self.assertEqual(ends.single, [])
 
+    def test_an_os_area_may_hold_one_platform_file(self):
+        ends = inventory_code.folder_validation(
+            [folder("scripts/launchers/runtime/linux", 1, 0), folder("notes/linux", 1, 0)]
+        )
+        self.assertEqual(ends.single, [])
+
     def test_a_package_init_is_not_counted(self):
         ends = inventory_code.folder_validation([folder("scripts/launchers/asr/speechcpp", 1, 0, inits=1)])
         self.assertEqual([item["directory"] for item in ends.single], ["scripts/launchers/asr/speechcpp"])

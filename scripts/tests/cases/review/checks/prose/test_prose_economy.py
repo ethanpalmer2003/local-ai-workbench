@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.review.checks import prose_economy
+from scripts.review.checks.prose import prose_economy
 
 
 class MarkdownTests(unittest.TestCase):

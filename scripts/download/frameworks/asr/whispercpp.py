@@ -15,14 +15,9 @@ from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import github
 from scripts.download.frameworks.update_shared import UpdateError, replace_installation, staging_scope
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
-from scripts.download.frameworks.windows import native_build
 from scripts.download.frameworks.windows.native_build import run as run
 from scripts.shared.execution_context import require_native_execution
 from scripts.shared.platform import api as platform_api
-
-
-def _visual_studio_environment() -> dict[str, str]:
-    return native_build.visual_studio_environment("asr/whispercpp")
 
 
 def _latest_source_tag(tool: ToolSpec, *, get_json=None) -> str:

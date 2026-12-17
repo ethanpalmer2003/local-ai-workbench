@@ -41,7 +41,7 @@ def vulkan_sdk_dir(data_dir: Path, env: Mapping[str, str] | None = None) -> Path
     return Path(values.get("VULKAN_SDK") or "/usr")
 
 
-def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str] | None = None) -> dict[str, str]:
+def hrx_runtime_environment(runtime_dir: Path, existing: Mapping[str, str | None] | None = None) -> dict[str, str]:
     """The Linux HRX runtime finds its shared libraries through the library-path variable."""
     prior = "" if existing is None else str(existing.get("LD_LIBRARY_PATH") or "")
     value = str(runtime_dir) + (os.pathsep + prior if prior else "")

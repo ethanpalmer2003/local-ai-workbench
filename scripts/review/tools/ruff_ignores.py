@@ -48,8 +48,9 @@ def _inline(paths: list[Path] | None = None) -> list[str]:
     outside the repository
     """
     found: list[str] = []
-    for path in sorted((project_cfg.BASE_DIR / "scripts").rglob("*.py")) if paths is None else paths:
-        if "state" in path.parts or "retired" in path.parts:
+    sources = (project_cfg.BASE_DIR / "scripts").rglob("*.py") if paths is None else paths
+    for path in sorted(sources):
+        if paths is None and ("state" in path.parts or "retired" in path.parts):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         comments = [
