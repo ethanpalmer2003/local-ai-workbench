@@ -7,7 +7,6 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.review.checks import dead_code
 
@@ -72,69 +71,82 @@ class VerdictTests(unittest.TestCase):
             root = Path(folder)
             (root / "scripts").mkdir()
             (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
-            with patch.object(dead_code, "git_text_or_none", return_value=SOURCE):
-                self.assertTrue(dead_code.verdict_cannot_change(["scripts/a.py"], root))
+            self.assertTrue(
+                dead_code.verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: SOURCE)
+            )
 
     def test_a_name_that_disappeared_runs_the_scan(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "scripts").mkdir()
             (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
-            with patch.object(dead_code, "git_text_or_none", return_value=""):
-                self.assertFalse(dead_code.verdict_cannot_change(["scripts/a.py"], root))
+            self.assertFalse(
+                dead_code.verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: "")
+            )
 
     def test_a_new_file_runs_the_scan_because_upstream_has_no_copy(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "scripts").mkdir()
             (root / "scripts" / "a.py").write_text(SOURCE, encoding="utf-8")
-            with patch.object(dead_code, "git_text_or_none", return_value=None):
-                self.assertFalse(dead_code.verdict_cannot_change(["scripts/a.py"], root))
+            self.assertFalse(
+                dead_code.verdict_cannot_change(["scripts/a.py"], root, git_text=lambda *_args, **_kwargs: None)
+            )
 
 
 class ChunkTests(unittest.TestCase):
     def test_the_scan_chunks_below_the_windows_command_line_limit(self):
         paths = [f"scripts/chunked/module{index}.py" for index in range(201)]
         done = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
-        with (
-            patch.object(dead_code.subprocess, "run", return_value=done) as run,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(dead_code.main(paths), 0)
-        self.assertEqual(run.call_count, 2)
-        self.assertEqual(len(run.call_args_list[0].args[0]), 205)
+        commands: list[list[str]] = []
+
+        def executor(command: list[str], **_kwargs: object):
+            commands.append(command)
+            return done
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dead_code.main(paths, executor=executor), 0)
+        self.assertEqual(len(commands), 2)
+        self.assertEqual(len(commands[0]), 205)
 
 
 class DefaultScanTests(unittest.TestCase):
     def test_the_whole_tree_scan_is_one_directory_argument(self):
         done = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
-        with (
-            patch.object(dead_code.subprocess, "run", return_value=done) as run,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(dead_code.main([]), 0)
-        self.assertEqual(run.call_count, 1)
-        self.assertEqual(run.call_args_list[0].args[0][3], str(dead_code.project_cfg.SCRIPTS_DIR))
+        commands: list[list[str]] = []
+
+        def executor(command: list[str], **_kwargs: object):
+            commands.append(command)
+            return done
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dead_code.main([], executor=executor), 0)
+        self.assertEqual(len(commands), 1)
+        self.assertEqual(commands[0][3], str(dead_code.project_cfg.SCRIPTS_DIR))
 
 
 class ScopedTests(unittest.TestCase):
     def test_an_unchanging_change_reports_the_skip_instead_of_scanning(self):
-        with (
-            patch.object(dead_code, "verdict_cannot_change", return_value=True),
-            patch.object(dead_code, "main") as scan,
-            contextlib.redirect_stdout(io.StringIO()) as output,
-        ):
-            self.assertEqual(dead_code.scoped(["scripts/a.py"]), 0)
-        scan.assert_not_called()
+        scans: list[list[str]] = []
+
+        def scan(argv: list[str]) -> int:
+            scans.append(argv)
+            return 0
+
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(dead_code.scoped(["scripts/a.py"], verdict=lambda *_args: True, scan=scan), 0)
+        self.assertEqual(scans, [])
         self.assertIn("verdict stands", output.getvalue())
 
     def test_a_moving_verdict_scans_the_whole_tree(self):
-        with (
-            patch.object(dead_code, "verdict_cannot_change", return_value=False),
-            patch.object(dead_code, "main", return_value=1) as scan,
-        ):
-            self.assertEqual(dead_code.scoped(["scripts/a.py"]), 1)
-        scan.assert_called_once_with([])
+        scans: list[list[str]] = []
+
+        def scan(argv: list[str]) -> int:
+            scans.append(argv)
+            return 1
+
+        self.assertEqual(dead_code.scoped(["scripts/a.py"], verdict=lambda *_args: False, scan=scan), 1)
+        self.assertEqual(scans, [[]])
 
 
 if __name__ == "__main__":

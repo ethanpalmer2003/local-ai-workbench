@@ -6,7 +6,9 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.review.core.reuse import MAX_REPORTED
@@ -71,7 +73,9 @@ def identifiers(tree: ast.Module) -> Counter[str]:
     return names
 
 
-def verdict_cannot_change(paths: list[str], root: Path | None = None) -> bool:
+def verdict_cannot_change(
+    paths: list[str], root: Path | None = None, *, git_text: Callable[..., str | None] | None = None
+) -> bool:
     """Whether every changed file names the same identifiers as its upstream copy.
 
     A definition becomes dead only when a reference to it disappears. A new one becomes dead only
@@ -82,11 +86,12 @@ def verdict_cannot_change(paths: list[str], root: Path | None = None) -> bool:
     base = project_cfg.BASE_DIR if root is None else root
     if not paths:
         return False
+    read = git_text_or_none if git_text is None else git_text
     for path in paths:
         current = base / path
         if not current.is_file():
             return False
-        previous = git_text_or_none("show", f"@{{upstream}}:{path}", root=root)
+        previous = read("show", f"@{{upstream}}:{path}", root=root)
         before = ast_parse_text_or_file(previous) if previous else None
         after = ast_parse_text_or_file(current)
         if before is None or after is None or identifiers(before) != identifiers(after):
@@ -145,19 +150,28 @@ def orphan_data(paths: list[Path] | None = None) -> int:
     return 0
 
 
-def scoped(python_files: list[str], root: Path | None = None, data_changed: bool = False) -> int:
+def scoped(
+    python_files: list[str],
+    root: Path | None = None,
+    data_changed: bool = False,
+    *,
+    verdict: Callable[..., bool] | None = None,
+    scan: Callable[[list[str]], int] | None = None,
+) -> int:
     """Scan the tree unless the change cannot move the verdict, which keeps a commit cheap.
 
     The orphan half reads the tracked file list, which starts a git process, so it runs only when a
     data file changed rather than on every commit that happens to touch code.
     """
-    if verdict_cannot_change(python_files, root):
+    can_skip = verdict_cannot_change if verdict is None else verdict
+    if can_skip(python_files, root):
         print(f"[OK] Dead code: {len(python_files)} file(s) unchanged, verdict stands")
         return orphan_data() if data_changed else 0
-    return main([])
+    run_scan = main if scan is None else scan
+    return run_scan([])
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, executor: Callable[..., Any] | None = None) -> int:
     """Report dead code from vulture, bounded to the change at commit.
 
     The orphan half needs the tracked list, which starts a git process, so it is opt-in. An explicit
@@ -176,9 +190,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         paths = [path for path in maintained_files() if path.suffix == ".py"]
         invocations = [[str(project_cfg.SCRIPTS_DIR)]]
+    execute = subprocess.run if executor is None else executor
     output = []
     for invocation in invocations:
-        result = subprocess.run(
+        result = execute(
             [sys.executable, "-m", "vulture", *invocation, "--min-confidence", MIN_CONFIDENCE],
             cwd=project_cfg.BASE_DIR,
             capture_output=True,

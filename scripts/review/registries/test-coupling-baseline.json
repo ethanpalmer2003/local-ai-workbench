@@ -26,7 +26,6 @@
     "scripts/tests/cases/review/checks/guards/test_layout.py": 19,
     "scripts/tests/cases/review/checks/test_dead_code.py": 12,
     "scripts/tests/cases/review/gate/test_review_gate.py": 123,
-    "scripts/tests/cases/review/test_dead_code.py": 11,
     "scripts/tests/cases/review/test_tree_sizes.py": 11,
     "scripts/tests/cases/shared/benchmarks/test_framework_compare.py": 16,
     "scripts/tests/cases/shared/gate/test_code_changes.py": 17,
