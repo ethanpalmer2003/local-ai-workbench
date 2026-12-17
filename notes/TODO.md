@@ -30,6 +30,6 @@ This repo's own tooling, checks, and screens.
 
 - [ ] Deferred: decide whether to split `handoff._brief`, a 75-line markdown assembler whose long-function trade-off is not settled. [Handoff](../scripts/review/tools/handoff.py). ~30 min
 
-- [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
+- [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../.agents/AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
 
 

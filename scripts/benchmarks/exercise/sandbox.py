@@ -132,7 +132,8 @@ def apply_edits(root: Path, edits: tuple[tuple[str, str, str], ...]) -> None:
 def _write_instructions(root: Path, header: str = EXERCISE_HEADER) -> None:
     """Put the sandbox rules above the repository's own agent instructions."""
     path = root / "AGENTS.md"
-    original = path.read_text(encoding="utf-8") if path.is_file() else ""
+    source = root / ".agents" / "AGENTS.md"
+    original = source.read_text(encoding="utf-8") if source.is_file() else ""
     path.write_text(header + original, encoding="utf-8", newline="\n")
 
 

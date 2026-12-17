@@ -2,7 +2,7 @@
 
 The gate calls the private audit on every change. Nothing here names a category or a term, so the public
 tree does not say what it screens. A machine with no overlay reports a skip rather than a pass. Publishing
-and the history scan are the overlay's own procedure, under `notes/PUBLISHING.md`.
+and the history scan are the overlay's own procedure, under `.agents/rules/PUBLISHING.md`.
 """
 
 import os

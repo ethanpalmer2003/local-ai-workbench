@@ -116,7 +116,7 @@ def _general_docs() -> list[Path]:
 
     Skills are excluded: each skill is domain-specific by design, so its name may say so.
     """
-    docs = [project_cfg.BASE_DIR / "AGENTS.md", project_cfg.BASE_DIR / "notes/GROUPINGS-INDEX.md"]
+    docs = [project_cfg.BASE_DIR / "notes/GROUPINGS-INDEX.md"]
     docs += [path for path in sorted((project_cfg.BASE_DIR / ".agents").rglob("*.md")) if "skills" not in path.parts]
     for relative in ("scripts/README.md", "scripts/benchmarks/README.md", "scripts/review/README.md"):
         docs.append(project_cfg.BASE_DIR / relative)

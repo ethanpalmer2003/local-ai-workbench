@@ -27,7 +27,7 @@ weights, configuration, launching and evidence beside its own guide.
 - Models and downloads: [model catalog](scripts/config/models/catalog.json), [download guide](scripts/download/README.md)
 - Benchmarks, tuning and evidence: [benchmark guide](scripts/benchmarks/README.md)
 - Tests: [test guide](scripts/tests/README.md)
-- Working rules: [AGENTS.md](AGENTS.md), [rules index](.agents/README.md), [folder rules](.agents/rules/FOLDERS.md)
+- Working rules: [AGENTS.md](.agents/AGENTS.md), [rules index](.agents/README.md), [folder rules](.agents/rules/FOLDERS.md)
 
 ## In progress
 

@@ -1,6 +1,6 @@
 # Working rules index
 
-Every session starts with [AGENTS.md](../AGENTS.md). Each subject below owns one question, so the root document
+Every session starts with [AGENTS.md](AGENTS.md). Each subject below owns one question, so the core document
 links here rather than restating a rule.
 
 ## Public and private

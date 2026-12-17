@@ -224,7 +224,7 @@ def main(
         if args.client == "pi":
             cmd = pi_command(conf, client)
         else:
-            agents_md = project_cfg.BASE_DIR / "AGENTS.md"
+            agents_md = project_cfg.AGENTS_DIR / "AGENTS.md"
             cmd = [*pi_command(conf, client), "--append-system-prompt", str(agents_md)]
 
     client_args = args.client_args[1:] if args.client_args[:1] == ["--"] else args.client_args

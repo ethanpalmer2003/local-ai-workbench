@@ -11,7 +11,7 @@ have to find it in three trees. The whole list prints: `python -m scripts.review
 | The code and embedding indexes are snapshots, so a commit refreshes them | `refresh-indexes` post-commit hook | [code search](CODE-SEARCH.md) |
 | Formatting, lint, spelling, punctuation, the gate and the suite before a commit and on the periodic full pre-push run | `.pre-commit-config.yaml` hooks (`gate-scoped`, `suite-scoped`, `gate-full`, `suite-full`) | [checks](CHECKS.md) |
 | The full section list and their levels: what fails, what warns | `python -m scripts.review` | [checks](CHECKS.md), [review](../../scripts/review/README.md) |
-| Framework installs, model downloads, deletion, persistent services and runs over five minutes need approval | the agent contract, read by the harness in `.agents/` | [AGENTS](../../AGENTS.md) |
+| Framework installs, model downloads, deletion, persistent services and runs over five minutes need approval | the agent contract, read by the harness in `.agents/` | [AGENTS](../AGENTS.md) |
 | A harness sandbox denial is a policy, not a bug: report it, never retry around it | the harness profile, and the workarounds recorded for it | [harness](HARNESS.md) |
 | Paths outside `C:\AI` ask before OpenCode reads or edits them | `.opencode/opencode.jsonc` `external_directory` permission | [harness](HARNESS.md) |
 | Low-integrity processes crash Electron apps, so the launcher label matters | the launcher, which checks the label before starting | [low integrity](../skills/custom/windows/electron-blank-window/SKILL.md) |
