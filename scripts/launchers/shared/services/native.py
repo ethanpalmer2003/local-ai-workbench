@@ -3,6 +3,7 @@
 import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,17 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
 from scripts.launchers.shared.services.process import stop_owned
 from scripts.shared.wait import http_ready, wait_ready
+
+
+@dataclass(frozen=True)
+class StartupSeams:
+    llama_running: Callable[[], bool] | None = None
+    port_open: Callable[[int], bool] | None = None
+    launch: Callable[..., Any] | None = None
+    wait: Callable[..., Any] | None = None
+    stop: Callable[..., Any] | None = None
+    report: Callable[..., Any] | None = None
+    logs_dir: Path | None = None
 
 
 def service_url(port: int) -> str:
@@ -47,6 +59,8 @@ def start_server(
     env: Mapping[str, str | None] | None = None,
     component_key: str = "shared",
     cwd: str | None = None,
+    *,
+    seams: StartupSeams | None = None,
 ) -> subprocess.Popen[Any] | None:
     """Never stop an existing service: reuse it when it matches, otherwise.
 
@@ -54,19 +68,25 @@ def start_server(
       health-checked startup path (which tests and Pi sessions share).
     the exit status is the only evidence a server that died before answering leaves
     """
+    active = StartupSeams() if seams is None else seams
+    is_open = launch_util.port_listening if active.port_open is None else active.port_open
+    launch = launch_util.launch_process if active.launch is None else active.launch
+    wait = wait_ready if active.wait is None else active.wait
+    stop = stop_owned if active.stop is None else active.stop
+    report = launch_util.report_exit if active.report is None else active.report
     if ready():
         if matching():
             print(f"[INFO] Reusing healthy {title} on port {port}")
             return None
         raise RuntimeError(f"Existing {title} on port {port} does not match this launch; preserving it")
-    if launch_util.port_listening(port):
+    if is_open(port):
         raise RuntimeError(f"Port {port} is occupied; existing {title} session is preserved")
     for file in files:
         if not file.is_file():
             raise FileNotFoundError(f"Service dependency missing: {file}; see scripts/launchers/asr/README.md")
-    logs = project_cfg.component(component_key).logs_dir
+    logs = project_cfg.component(component_key).logs_dir if active.logs_dir is None else active.logs_dir
     logs.mkdir(parents=True, exist_ok=True)
-    process = launch_util.launch_process(
+    process = launch(
         command,
         title,
         cwd=cwd or str(Path(command[0]).parent),
@@ -75,9 +95,9 @@ def start_server(
         env=env,
     )
     try:
-        wait_ready(ready, timeout, label=f"{title}; logs: {logs}", process=process)
+        wait(ready, timeout, label=f"{title}; logs: {logs}", process=process)
     except BaseException:
-        launch_util.report_exit(process, title)
-        stop_owned(process, title=title)
+        report(process, title)
+        stop(process, title=title)
         raise
     return process

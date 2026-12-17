@@ -20,11 +20,13 @@ class LlamaAudioBackend:
         settings: speech_cfg.Qwen3AsrStartupRequestSettings | speech_cfg.GemmaAudioAsrStartupRequestSettings,
         alias: str,
         label: str,
+        *,
+        device: str | None = None,
     ) -> None:
         self.settings = settings
         self.alias = alias
         self.label = label
-        self._device: str | None = None
+        self._device: str | None = device
 
     def resolved_device(self) -> str:
         """The device id for the tracked adapter, resolved once from this binary's own listing."""
@@ -38,8 +40,13 @@ class LlamaAudioBackend:
     def ready(self) -> bool:
         return native.service_ready(self.settings.port, strict=True)
 
-    def command(self) -> list[str]:
-        settings = self.settings
+    def command(
+        self,
+        settings: speech_cfg.Qwen3AsrStartupRequestSettings
+        | speech_cfg.GemmaAudioAsrStartupRequestSettings
+        | None = None,
+    ) -> list[str]:
+        settings = self.settings if settings is None else settings
         return [
             str(settings.exe),
             "-m",
@@ -73,19 +80,37 @@ class LlamaAudioBackend:
             "--jinja",
         ]
 
-    def matching_server(self) -> bool:
-        return native.matches(self.command())
+    def matching_server(
+        self,
+        settings: speech_cfg.Qwen3AsrStartupRequestSettings
+        | speech_cfg.GemmaAudioAsrStartupRequestSettings
+        | None = None,
+    ) -> bool:
+        return native.matches(self.command(settings))
 
-    def start(self, ready: Callable[[], bool], matching: Callable[[], bool]) -> subprocess.Popen[Any] | None:
-        if launch_util.llama_server_running():
+    def start(
+        self,
+        ready: Callable[[], bool],
+        matching: Callable[[], bool],
+        *,
+        settings: speech_cfg.Qwen3AsrStartupRequestSettings
+        | speech_cfg.GemmaAudioAsrStartupRequestSettings
+        | None = None,
+        seams: native.StartupSeams | None = None,
+    ) -> subprocess.Popen[Any] | None:
+        selected = self.settings if settings is None else settings
+        running = (
+            launch_util.llama_server_running if seams is None or seams.llama_running is None else seams.llama_running
+        )
+        if running():
             print(f"[INFO] Existing llama.cpp chat session retained; {self.label} uses its configured port")
-        settings = self.settings
         return native.start_server(
-            self.command(),
-            (settings.exe, settings.model, settings.mmproj),
-            settings.port,
+            self.command(selected),
+            (selected.exe, selected.model, selected.mmproj),
+            selected.port,
             self.label,
             ready,
             matching,
             component_key=COMPONENT_KEY,
+            seams=seams,
         )

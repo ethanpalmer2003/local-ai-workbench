@@ -5,7 +5,6 @@
     "scripts/tests/cases/asr/shared/practice.cjs": 28,
     "scripts/tests/cases/asr/shared/test_practice.py": 69,
     "scripts/tests/cases/asr/shared/test_practice_selection.py": 16,
-    "scripts/tests/cases/asr/shared/test_startup_contracts.py": 12,
     "scripts/tests/cases/asr/test_whisper_profiles.py": 17,
     "scripts/tests/cases/audiocpp/audio_comparison.py": 20,
     "scripts/tests/cases/audiocpp/audiocpp_comparison.cjs": 2,
@@ -36,7 +35,6 @@
     "scripts/tests/cases/shared/tools/maintenance/test_state_cleanup.py": 15,
     "scripts/tests/cases/shared/tools/maintenance/test_strata_pack_admin.py": 20,
     "scripts/tests/cases/shared/workflows/test_config_sync.py": 16,
-    "scripts/tests/cases/strata/test_strata_pi.py": 25,
-    "scripts/tests/shared/backend_fixtures.py": 10
+    "scripts/tests/cases/strata/test_strata_pi.py": 25
   }
 }

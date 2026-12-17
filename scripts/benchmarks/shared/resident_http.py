@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,13 @@ class ResidentHttp:
         readiness: str = "/health",
         timeout: float = 60,
         cwd: Path | None = None,
+        *,
+        llama_running: Callable[[], bool] | None = None,
+        port_open: Callable[[int], bool] | None = None,
+        spawn: Callable[..., Any] | None = None,
+        wait: Callable[..., Any] | None = None,
+        assign_job: Callable[[int], Any] | None = None,
+        stop_process: Callable[..., Any] | None = None,
     ):
         self.command, self.port, self.log = command, port, log
         self.model_identity, self.env = model_identity, env
@@ -32,6 +40,12 @@ class ResidentHttp:
         self.cwd = cwd
         self.process: subprocess.Popen[bytes] | None = None
         self.stream = None
+        self._llama_running = llama_running
+        self._port_open = port_open
+        self._spawn = spawn
+        self._wait = wait
+        self._assign_job = assign_job
+        self._stop_process = stop_process
         self.lifecycle = BenchmarkLifecycle(self.identity, self.stop)
 
     def identity(self) -> str:
@@ -44,16 +58,18 @@ class ResidentHttp:
         a failure from here on is cleaned by the lifecycle that called this start, which stops the
           process and closes the log in its own cleanup phase
         """
-        if (
-            Path(self.command[0]).name.lower() == project_cfg.exe_name("llama-server")
-            and launch_util.llama_server_running()
-        ):
+        llama_running = launch_util.llama_server_running if self._llama_running is None else self._llama_running
+        port_open = launch_util.port_listening if self._port_open is None else self._port_open
+        spawn = subprocess.Popen if self._spawn is None else self._spawn
+        wait = wait_ready if self._wait is None else self._wait
+        assign_job = launch_util.assign_process_to_job if self._assign_job is None else self._assign_job
+        if Path(self.command[0]).name.lower() == project_cfg.exe_name("llama-server") and llama_running():
             raise RuntimeError("Existing llama.cpp session retained; isolated benchmark not started")
-        if launch_util.port_listening(self.port):
+        if port_open(self.port):
             raise RuntimeError(f"Port {self.port} occupied; existing session retained")
         self.log.parent.mkdir(parents=True, exist_ok=True)
         self.stream = self.log.open("wb")
-        self.process = subprocess.Popen(
+        process: subprocess.Popen[bytes] = spawn(
             self.command,
             cwd=str(self.cwd or Path(self.command[0]).parent),
             env={**os.environ, **(self.env or {})},
@@ -61,8 +77,9 @@ class ResidentHttp:
             stdout=self.stream,
             stderr=subprocess.STDOUT,
         )
-        launch_util.assign_process_to_job(self.process.pid)
-        wait_ready(self.ready, self.timeout, label=f"Server; log: {self.log}", process=self.process, interval=0.1)
+        self.process = process
+        assign_job(process.pid)
+        wait(self.ready, self.timeout, label=f"Server; log: {self.log}", process=self.process, interval=0.1)
 
     def ready(self) -> bool:
         return http_ready(f"http://127.0.0.1:{self.port}{self.readiness}")
@@ -78,9 +95,10 @@ class ResidentHttp:
         return response.json()
 
     def stop(self) -> None:
+        stopper = stop_owned if self._stop_process is None else self._stop_process
         try:
             if self.process:
-                stop_owned(self.process, timeout=10)
+                stopper(self.process, timeout=10)
         finally:
             if self.stream:
                 self.stream.close()

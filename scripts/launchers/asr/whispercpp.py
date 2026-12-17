@@ -1,6 +1,7 @@
 """Standalone Vulkan Whisper lifecycle and shared transcription requests."""
 
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -49,17 +50,17 @@ def server_command(
     ]
 
 
-def command() -> list[str]:
-    settings = speech_cfg.WHISPERCPP_ASR
-    device = settings.device if settings.device is not None else gpu_selection.vulkan_peer_index()
+def command(settings: speech_cfg.WhispercppAsrStartupRequestSettings | None = None) -> list[str]:
+    selected = speech_cfg.WHISPERCPP_ASR if settings is None else settings
+    device = selected.device if selected.device is not None else gpu_selection.vulkan_peer_index()
     return server_command(
-        settings.exe,
-        settings.model,
-        settings.port,
-        settings.threads,
+        selected.exe,
+        selected.model,
+        selected.port,
+        selected.threads,
         device,
-        settings.flash_attention,
-        settings.language,
+        selected.flash_attention,
+        selected.language,
     )
 
 
@@ -67,17 +68,26 @@ def matching_server() -> bool:
     return native.matches(command())
 
 
-def start() -> subprocess.Popen[Any] | None:
-    settings = speech_cfg.WHISPERCPP_ASR
+def start(
+    *,
+    settings: speech_cfg.WhispercppAsrStartupRequestSettings | None = None,
+    ready_probe: Callable[[], bool] | None = None,
+    matching_probe: Callable[[], bool] | None = None,
+    seams: native.StartupSeams | None = None,
+) -> subprocess.Popen[Any] | None:
+    selected = speech_cfg.WHISPERCPP_ASR if settings is None else settings
+    ready_check = ready if ready_probe is None else ready_probe
+    matching_check = matching_server if matching_probe is None else matching_probe
     return native.start_server(
-        command(),
-        (settings.exe, settings.model),
-        settings.port,
+        command(selected),
+        (selected.exe, selected.model),
+        selected.port,
         "Whisper Vulkan",
-        ready,
-        matching_server,
+        ready_check,
+        matching_check,
         60,
         component_key="asr/whispercpp",
+        seams=seams,
     )
 
 
