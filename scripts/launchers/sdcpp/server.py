@@ -118,7 +118,7 @@ def save_generated_images(
         print(f"[sdcpp] saved {path.name}")
 
 
-def run_saving_proxy(extra_args: list[str] | None = None) -> None:
+def _run_saving_proxy(extra_args: list[str] | None = None) -> None:
     """Pass-through proxy for standalone mode when SDCPP_OUT_DIR is set.
 
     - the raw server moves to the internal port: the proxy re-serves the public port untouched, writing each
@@ -136,7 +136,7 @@ def run_saving_proxy(extra_args: list[str] | None = None) -> None:
 
 def main() -> None:
     if speech_cfg.SDCPP_SAVE_OUTPUTS:
-        run_saving_proxy(extra_args=sys.argv[1:])
+        _run_saving_proxy(extra_args=sys.argv[1:])
         return
 
     run_console_launcher(launch)

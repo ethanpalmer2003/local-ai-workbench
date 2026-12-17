@@ -1,10 +1,10 @@
 """Residency ordering, native passthrough and owned lifecycle. No GPU inference."""
 
+import subprocess
 import threading
 import unittest
-from contextlib import nullcontext
-from http.server import BaseHTTPRequestHandler
-from unittest.mock import Mock, patch
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, cast
 
 import requests
 
@@ -25,26 +25,72 @@ def busy_response(status: int) -> requests.Response:
     return response
 
 
+class _FakeNative(demand.NativeModelSessions):
+    def __init__(self, *, close_error: Exception | None = None):
+        super().__init__()
+        self.audio_url = "http://127.0.0.1:1"
+        self.image_url = "http://127.0.0.1:2"
+        self.changes: list[str] = []
+        self.ensures: list[bool] = []
+        self.started: list[bool] = []
+        self.closes: list[bool] = []
+        self.log: list[tuple[str, str]] = []
+        self.close_error = close_error
+
+    def start(self) -> None:
+        self.started.append(True)
+
+    def change(self, target: str) -> None:
+        self.changes.append(target)
+        self.log.append(("change", target))
+
+    def ensure_image_loaded(self) -> None:
+        self.ensures.append(True)
+        self.log.append(("ensure", ""))
+
+    def close(self) -> None:
+        self.closes.append(True)
+        if self.close_error is not None:
+            raise self.close_error
+
+
+class _Server:
+    def __init__(self, index: int):
+        self.index = index
+        self.shutdowns: list[bool] = []
+
+    def shutdown(self) -> None:
+        self.shutdowns.append(True)
+
+
+def _raise(error: Exception) -> dict[str, object]:
+    raise error
+
+
+def _unstarted_kobold() -> subprocess.Popen[Any]:
+    raise AssertionError("start_kobold must not run")
+
+
 class ResidencyTests(unittest.TestCase):
     def test_failed_image_request_releases_lease_and_restores_conversation(self):
-        pipeline = demand.ImageSessionPipeline(Mock())
+        native = _FakeNative()
+        pipeline = demand.ImageSessionPipeline(_unstarted_kobold, seams=demand.PipelineSeams(native=native))
         with (
-            patch.object(pipeline.coordinator, "change") as change,
-            patch.object(pipeline.native, "ensure_image_loaded"),
             self.assertRaisesRegex(RuntimeError, "generation failed"),
             pipeline.scope("image")("POST", "/v1/images/generations"),
         ):
             raise RuntimeError("generation failed")
-        self.assertEqual([row.args[0] for row in change.call_args_list], ["image", "conversation"])
+        self.assertEqual(native.changes, ["image", "conversation"])
+        self.assertEqual(native.ensures, [True])
         self.assertEqual(pipeline.coordinator.mode, "conversation")
         self.assertEqual(pipeline.coordinator.active, 0)
 
     def test_same_mode_requests_overlap_and_do_not_reload(self):
-        change = Mock()
-        coordinator = demand.ResidencyCoordinator(change, 1)
+        changes: list[str] = []
+        coordinator = demand.ResidencyCoordinator(changes.append, 1)
         with coordinator.lease("conversation"), coordinator.lease("conversation"):
             self.assertEqual(coordinator.active, 2)
-        change.assert_called_once_with("conversation")
+        self.assertEqual(changes, ["conversation"])
         self.assertEqual(coordinator.active, 0)
 
     def test_mode_change_waits_for_active_request_then_has_fifo_priority(self):
@@ -80,7 +126,13 @@ class ResidencyTests(unittest.TestCase):
         self.assertEqual(changed, ["conversation", "image", "conversation"])
 
     def test_failed_transition_does_not_poison_queue(self):
-        change = Mock(side_effect=[RuntimeError("load failed"), None])
+        outcomes: list[Exception | None] = [RuntimeError("load failed"), None]
+
+        def change(_target: str) -> None:
+            outcome = outcomes.pop(0)
+            if outcome is not None:
+                raise outcome
+
         coordinator = demand.ResidencyCoordinator(change, 1)
         with self.assertRaisesRegex(RuntimeError, "load failed"), coordinator.lease("image"):
             pass
@@ -90,7 +142,8 @@ class ResidencyTests(unittest.TestCase):
         self.assertFalse(coordinator.switching)
 
     def test_timeout_and_shutdown_release_waiting_tickets(self):
-        coordinator = demand.ResidencyCoordinator(Mock(), 0)
+        changes: list[str] = []
+        coordinator = demand.ResidencyCoordinator(changes.append, 0)
         with coordinator.lease("conversation"), self.assertRaises(TimeoutError), coordinator.lease("image"):
             pass
         self.assertFalse(coordinator.queue)
@@ -100,112 +153,151 @@ class ResidencyTests(unittest.TestCase):
         self.assertFalse(coordinator.queue)
 
     def test_metadata_and_management_do_not_switch_modes(self):
-        pipeline = demand.ImageSessionPipeline(Mock())
-        with patch.object(pipeline.coordinator, "lease", return_value=nullcontext()) as lease:
-            for backend, method, path in (
-                ("audio", "POST", "/v1/models/unload"),
-                ("image", "POST", "/sdcpp/v1/models/load"),
-                ("image", "GET", "/sdcpp/v1/models/status"),
-                ("kobold", "GET", "/health"),
-            ):
-                with pipeline.scope(backend)(method, path):
-                    pass
-            lease.assert_not_called()
+        native = _FakeNative()
+        pipeline = demand.ImageSessionPipeline(_unstarted_kobold, seams=demand.PipelineSeams(native=native))
+        for backend, method, path in (
+            ("audio", "POST", "/v1/models/unload"),
+            ("image", "POST", "/sdcpp/v1/models/load"),
+            ("image", "GET", "/sdcpp/v1/models/status"),
+            ("kobold", "GET", "/health"),
+        ):
+            with pipeline.scope(backend)(method, path):
+                pass
+        self.assertEqual(native.changes, [])
+        self.assertEqual(native.ensures, [])
+        self.assertIsNone(pipeline.coordinator.mode)
 
     def test_image_generation_checks_native_context_inside_lease(self):
-        pipeline = demand.ImageSessionPipeline(Mock())
-        with (
-            patch.object(pipeline.native, "ensure_image_loaded") as ensure,
-            patch.object(pipeline.coordinator, "lease", return_value=nullcontext()) as lease,
-        ):
-            with pipeline.scope("image")("POST", "/v1/images/generations?test=1"):
-                pass
-            lease.assert_called_once_with("image")
-            ensure.assert_called_once_with()
+        native = _FakeNative()
+        pipeline = demand.ImageSessionPipeline(_unstarted_kobold, seams=demand.PipelineSeams(native=native))
+        with pipeline.scope("image")("POST", "/v1/images/generations?test=1"):
+            pass
+        self.assertEqual(native.log, [("change", "image"), ("ensure", "")])
+        self.assertEqual(pipeline.coordinator.mode, "image")
 
 
 class NativePassthroughTests(unittest.TestCase):
     def test_native_busy_response_does_not_restart_or_cancel_active_jobs(self):
-        sessions = demand.NativeModelSessions()
+        restarts: list[Exception] = []
         busy = requests.HTTPError("http://localhost", response=busy_response(409))
-        with (
-            patch.object(sessions, "call", side_effect=busy),
-            patch.object(sessions, "_restart_image_server") as restart,
-            self.assertRaises(requests.HTTPError),
-        ):
+        sessions = demand.NativeModelSessions(
+            seams=demand.NativeSeams(call=lambda *_args: _raise(busy), restart=restarts.append)
+        )
+        with self.assertRaises(requests.HTTPError):
             sessions._unload_image()
-        restart.assert_not_called()
+        self.assertEqual(restarts, [])
 
     def test_native_unload_fault_uses_explicit_owned_server_recovery(self):
-        sessions = demand.NativeModelSessions()
-        with (
-            patch.object(sessions, "call", side_effect=TimeoutError("native control timed out")),
-            patch.object(sessions, "_restart_image_server") as restart,
-        ):
-            sessions._unload_image()
-        self.assertIsInstance(restart.call_args.args[0], TimeoutError)
+        restarts: list[Exception] = []
+        sessions = demand.NativeModelSessions(
+            seams=demand.NativeSeams(
+                call=lambda *_args: _raise(TimeoutError("native control timed out")), restart=restarts.append
+            )
+        )
+        sessions._unload_image()
+        self.assertEqual(len(restarts), 1)
+        self.assertIsInstance(restarts[0], TimeoutError)
 
     def test_fault_restart_replaces_only_the_owned_image_process(self):
-        sessions = demand.NativeModelSessions()
         audio, old, new = (running_process(pid=pid) for pid in (100, 123, 456))
+        stopped: list[int] = []
+        started: list[bool] = []
+        waited: list[bool] = []
+        sessions = demand.NativeModelSessions(
+            seams=demand.NativeSeams(
+                stop_process=lambda process, *_args, **_kwargs: stopped.append(process.pid),
+                port_listening=lambda _port: False,
+                start_image=lambda: started.append(True) or new,
+                wait_servers=lambda: waited.append(True),
+                monotonic=lambda: 0.0,
+            )
+        )
         sessions.processes = [audio, old]
-        with (
-            patch.object(demand.launch_util, "kill_process_tree") as kill,
-            patch.object(demand.launch_util, "port_listening", return_value=False),
-            patch.object(sessions, "_start_image_server", return_value=new),
-            patch.object(sessions, "_wait_for_servers"),
-        ):
-            sessions._restart_image_server(TimeoutError("hung control"))
-        kill.assert_called_once_with(123)
+        sessions._restart_image_server(TimeoutError("hung control"))
+        self.assertEqual(stopped, [123])
+        self.assertEqual(started, [True])
+        self.assertEqual(waited, [True])
         self.assertEqual(sessions.processes, [audio, new])
         self.assertEqual(sessions.restarts[-1]["new_pid"], 456)
 
     def test_recovery_does_not_replace_an_occupied_unowned_listener(self):
-        sessions = demand.NativeModelSessions()
+        clock = iter([0.0, 0.0, 11.0])
+        started: list[bool] = []
+        waited: list[bool] = []
+
+        def start_image() -> subprocess.Popen[Any]:
+            started.append(True)
+            raise AssertionError("must not replace the listener")
+
+        sessions = demand.NativeModelSessions(
+            seams=demand.NativeSeams(
+                port_listening=lambda _port: True,
+                monotonic=lambda: next(clock),
+                start_image=start_image,
+                wait_servers=lambda: waited.append(True),
+            )
+        )
         old = exited_process(pid=123, exit_code=0)
-        sessions.processes = [Mock(), old]
-        with (
-            patch.object(demand.launch_util, "port_listening", return_value=True),
-            patch.object(demand.time, "monotonic", side_effect=[0, 0, 11]),
-            patch.object(demand.launch_util, "kill_process_tree") as kill,
-            patch.object(sessions, "_start_image_server") as start,
-            self.assertRaisesRegex(RuntimeError, "unowned"),
-        ):
+        audio = running_process(pid=100)
+        sessions.processes = [audio, old]
+        with self.assertRaisesRegex(RuntimeError, "unowned"):
             sessions._restart_image_server(TimeoutError())
-        kill.assert_not_called()
-        start.assert_not_called()
+        self.assertEqual(started, [])
+        self.assertEqual(waited, [])
+        self.assertEqual(sessions.processes, [audio, old])
+        self.assertEqual(sessions.restarts, [])
 
     def test_failed_native_image_load_restores_audio_without_stopping_servers(self):
-        sessions = demand.NativeModelSessions()
+        stopped: list[int] = []
+        paths: list[str] = []
+        outcomes: list[dict[str, object] | Exception] = [{}, RuntimeError("load failed"), {}, {}]
+
+        def call(_base: str, path: str, _payload: dict[str, object] | None) -> dict[str, object]:
+            paths.append(path)
+            outcome = outcomes.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+
+        sessions = demand.NativeModelSessions(
+            seams=demand.NativeSeams(
+                call=call, stop_process=lambda process, *_args, **_kwargs: stopped.append(process.pid)
+            )
+        )
         sessions.image_selection = {"recipe": "test", "models": {"model": "native-id"}}
-        with (
-            patch.object(sessions, "call", side_effect=[{}, RuntimeError("load failed"), {}, {}]) as call,
-            patch.object(demand.launch_util, "kill_process_tree") as kill,
-            self.assertRaisesRegex(RuntimeError, "load failed"),
-        ):
+        with self.assertRaisesRegex(RuntimeError, "load failed"):
             sessions.change("image")
         self.assertEqual(
-            [row.args[1] for row in call.call_args_list],
-            ["/v1/models/unload", "/sdcpp/v1/models/load", "/sdcpp/v1/models/unload", "/v1/models/load"],
+            paths, ["/v1/models/unload", "/sdcpp/v1/models/load", "/sdcpp/v1/models/unload", "/v1/models/load"]
         )
-        kill.assert_not_called()
+        self.assertEqual(stopped, [])
 
     def test_cleanup_failure_does_not_skip_other_owned_resources(self):
-        pipeline = demand.ImageSessionPipeline(Mock())
-        process, frontend = running_process(pid=123), Mock()
+        native = _FakeNative(close_error=RuntimeError("native cleanup failed"))
+        stopped: list[int] = []
+        pipeline = demand.ImageSessionPipeline(
+            _unstarted_kobold,
+            seams=demand.PipelineSeams(
+                native=native, stop_process=lambda process, *_args, **_kwargs: stopped.append(process.pid)
+            ),
+        )
+        process = running_process(pid=123)
+        frontend = _Server(1)
         pipeline.kobold_process = process
-        pipeline.servers.append(frontend)
-        with (
-            patch.object(pipeline.native, "close", side_effect=RuntimeError("native cleanup failed")),
-            patch.object(demand.launch_util, "kill_process_tree") as kill,
-            self.assertRaises(ExceptionGroup),
-        ):
+        pipeline.servers.append(cast(ThreadingHTTPServer, cast(object, frontend)))
+        with self.assertRaises(ExceptionGroup):
             pipeline.close()
-        kill.assert_called_once_with(123)
-        frontend.shutdown.assert_called_once_with()
+        self.assertEqual(native.closes, [True])
+        self.assertEqual(stopped, [123])
+        self.assertEqual(frontend.shutdowns, [True])
 
     def test_management_bytes_and_native_error_passthrough_for_both_proxies(self):
         observed = []
+        transforms: list[dict[str, object]] = []
+
+        def transform(payload: dict[str, object]) -> dict[str, object]:
+            transforms.append(payload)
+            raise AssertionError("management must not be transformed")
 
         class Native(BaseHTTPRequestHandler):
             def do_POST(self):
@@ -215,72 +307,106 @@ class NativePassthroughTests(unittest.TestCase):
             def log_message(self, format, *args):
                 pass
 
+        served: list[type[BaseHTTPRequestHandler]] = []
+
+        def capture(handler: type[BaseHTTPRequestHandler], *_args: object) -> None:
+            served.append(handler)
+
         with _server(Native) as upstream:
             for module, path in ((proxy_util, "/sdcpp/v1/models/unload"), (tts_proxy, "/v1/models/unload")):
-                transform = Mock(side_effect=AssertionError("management must not be transformed"))
-                with patch.object(module, "serve_proxy") as serve:
-                    if module is proxy_util:
-                        module.run_json_proxy(
-                            demand.base_cfg.SDCPP_SERVICE,
-                            upstream,
-                            transform=transform,
-                            transform_paths=sdcpp_proxy.TRANSFORM_PATHS,
-                        )
-                    else:
-                        module.run_tts_json_proxy(demand.speech_cfg.AUDIOCPP_SERVICE, upstream, transform=transform)
-                handler = serve.call_args.args[0]
+                if module is proxy_util:
+                    module.run_json_proxy(
+                        demand.base_cfg.SDCPP_SERVICE,
+                        upstream,
+                        transform=transform,
+                        transform_paths=sdcpp_proxy.TRANSFORM_PATHS,
+                        serve=capture,
+                    )
+                else:
+                    module.run_tts_json_proxy(
+                        demand.speech_cfg.AUDIOCPP_SERVICE, upstream, transform=transform, serve=capture
+                    )
+                handler = served[-1]
                 body = b'{ "opaque-native-command": ??? }\n'
                 with _server(handler) as url:
                     status, response, _ = request(url + path, body)
                 self.assertEqual((status, response), (409, b"native error: opaque bytes"))
                 self.assertEqual(observed[-1], (path, body))
-                transform.assert_not_called()
+                self.assertEqual(transforms, [])
 
     def test_empty_sdcpp_start_does_not_change_standalone(self):
-        with patch.object(sdcpp, "launch_process") as launch:
-            sdcpp.launch(load_model_on_start=False)
-            self.assertNotIn("-m", launch.call_args.args[0])
-            sdcpp.launch()
-            self.assertIn("-m", launch.call_args.args[0])
+        commands: list[list[str]] = []
+
+        def launch(cmd: list[str], **_kwargs: object) -> object:
+            commands.append(cmd)
+            return object()
+
+        sdcpp.launch(load_model_on_start=False, launch_process_fn=launch)
+        self.assertNotIn("-m", commands[0])
+        sdcpp.launch(launch_process_fn=launch)
+        self.assertIn("-m", commands[1])
 
     def test_occupied_port_refused_before_starting_any_process(self):
-        start = Mock()
-        pipeline = demand.ImageSessionPipeline(start)
-        with (
-            patch.object(demand.launch_util, "llama_server_running", return_value=False),
-            patch.object(demand.launch_util, "port_listening", return_value=True),
-            self.assertRaisesRegex(RuntimeError, "occupied"),
-        ):
+        starts: list[bool] = []
+
+        def start_kobold() -> subprocess.Popen[Any]:
+            starts.append(True)
+            raise AssertionError("kobold must not start on an occupied port")
+
+        pipeline = demand.ImageSessionPipeline(
+            start_kobold, seams=demand.PipelineSeams(llama_running=lambda: False, port_listening=lambda _port: True)
+        )
+        with self.assertRaisesRegex(RuntimeError, "occupied"):
             pipeline.start()
-        start.assert_not_called()
+        self.assertEqual(starts, [])
 
     def test_proxy_start_failure_closes_the_processes_already_started(self):
         process = running_process(pid=123)
-        pipeline = demand.ImageSessionPipeline(Mock(return_value=process))
-        with (
-            patch.object(pipeline, "_check_ports"),
-            patch.object(pipeline.native, "start"),
-            patch.object(pipeline, "_start_proxies", side_effect=RuntimeError("proxy failed")),
-            patch.object(pipeline, "close") as close,
-            self.assertRaisesRegex(RuntimeError, "proxy failed"),
-        ):
+        stopped: list[int] = []
+        native = _FakeNative()
+
+        def fail_proxies() -> None:
+            raise RuntimeError("proxy failed")
+
+        pipeline = demand.ImageSessionPipeline(
+            lambda: cast(subprocess.Popen[Any], process),
+            seams=demand.PipelineSeams(
+                native=native,
+                check_ports=lambda: None,
+                start_proxies=fail_proxies,
+                stop_process=lambda item, *_args, **_kwargs: stopped.append(item.pid),
+            ),
+        )
+        with self.assertRaisesRegex(RuntimeError, "proxy failed"):
             pipeline.start()
-        close.assert_called_once_with()
+        self.assertEqual(native.closes, [True])
+        self.assertEqual(stopped, [123])
 
     def test_preload_failure_closes_proxies_and_processes(self):
-        pipeline = demand.ImageSessionPipeline(Mock(return_value=running_process(pid=123)))
-        pipeline.servers = [Mock(), Mock(), Mock()]
-        with (
-            patch.object(pipeline, "_check_ports"),
-            patch.object(pipeline.native, "start"),
-            patch.object(pipeline, "_start_proxies"),
-            patch.object(pipeline.coordinator, "lease", return_value=nullcontext()),
-            patch.object(demand.audiocpp_proxy, "trigger_audiocpp_preload", side_effect=RuntimeError("preload failed")),
-            patch.object(pipeline, "close") as close,
-            self.assertRaisesRegex(RuntimeError, "preload failed"),
-        ):
+        process = running_process(pid=123)
+        stopped: list[int] = []
+        native = _FakeNative()
+        servers = [_Server(index) for index in range(3)]
+
+        def fail_preload() -> None:
+            raise RuntimeError("preload failed")
+
+        pipeline = demand.ImageSessionPipeline(
+            lambda: cast(subprocess.Popen[Any], process),
+            seams=demand.PipelineSeams(
+                native=native,
+                check_ports=lambda: None,
+                start_proxies=lambda: None,
+                preload=fail_preload,
+                stop_process=lambda item, *_args, **_kwargs: stopped.append(item.pid),
+            ),
+        )
+        pipeline.servers = cast(list[ThreadingHTTPServer], cast(object, servers))
+        with self.assertRaisesRegex(RuntimeError, "preload failed"):
             pipeline.start()
-        close.assert_called_once_with()
+        self.assertEqual(native.closes, [True])
+        self.assertEqual(stopped, [123])
+        self.assertEqual([server.shutdowns for server in servers], [[True], [True], [True]])
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import traceback
 from collections import deque
 from collections.abc import Callable
 from contextlib import contextmanager, nullcontext
+from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Condition, Event, Lock, Thread
@@ -137,8 +138,20 @@ def _ensure_native_catalog() -> Path:
     return root
 
 
+@dataclass(frozen=True)
+class NativeSeams:
+    call: Callable[..., dict[str, Any]] | None = None
+    stop_process: Callable[..., Any] | None = None
+    port_listening: Callable[[int], bool] | None = None
+    start_image: Callable[[], subprocess.Popen[Any]] | None = None
+    wait_servers: Callable[[], None] | None = None
+    restart: Callable[[Exception], None] | None = None
+    monotonic: Callable[[], float] | None = None
+
+
 class NativeModelSessions:
-    def __init__(self, log_dir: Path | None = None):
+    def __init__(self, log_dir: Path | None = None, *, seams: NativeSeams | None = None):
+        self.seams = NativeSeams() if seams is None else seams
         self.log_dir = log_dir or project_cfg.component("shared").logs_dir / "image_on_demand" / time.strftime(
             "%Y%m%d-%H%M%S"
         )
@@ -157,6 +170,8 @@ class NativeModelSessions:
     def call(self, base: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         started = time.monotonic()
         try:
+            if self.seams.call is not None:
+                return self.seams.call(base, path, payload)
             return self._call_native(base, path, payload)
         finally:
             self.calls.append(
@@ -219,20 +234,26 @@ class NativeModelSessions:
         )
 
     def _restart_image_server(self, reason: Exception) -> None:
-        started = time.monotonic()
+        seams = self.seams
+        clock = time.monotonic if seams.monotonic is None else seams.monotonic
+        stop = launch_util.stop_process if seams.stop_process is None else seams.stop_process
+        listening = launch_util.port_listening if seams.port_listening is None else seams.port_listening
+        start_image = self._start_image_server if seams.start_image is None else seams.start_image
+        wait_servers = self._wait_for_servers if seams.wait_servers is None else seams.wait_servers
+        started = clock()
         process = self.processes[1]
         old_pid = process.pid
         print(f"[image-session] Native sd.cpp control failed; restarting owned server: {reason}", flush=True)
-        launch_util.stop_process(process, "sd.cpp image server", timeout=20)
-        deadline = time.monotonic() + 10
-        while launch_util.port_listening(base_cfg.SDCPP_SERVICE.internal_port):
-            if time.monotonic() >= deadline:
+        stop(process, "sd.cpp image server", timeout=20)
+        deadline = clock() + 10
+        while listening(base_cfg.SDCPP_SERVICE.internal_port):
+            if clock() >= deadline:
                 raise RuntimeError("sd.cpp port is still occupied; refusing to replace an unowned listener")
             time.sleep(0.1)
         self.restarts.append({"reason": str(reason), "old_pid": old_pid})
-        self.processes[1] = self._start_image_server()
-        self._wait_for_servers()
-        self.restarts[-1].update(new_pid=self.processes[1].pid, seconds=time.monotonic() - started)
+        self.processes[1] = start_image()
+        wait_servers()
+        self.restarts[-1].update(new_pid=self.processes[1].pid, seconds=clock() - started)
 
     def _unload_image(self) -> None:
         try:
@@ -240,7 +261,10 @@ class NativeModelSessions:
         except requests.HTTPError:
             raise
         except Exception as error:
-            self._restart_image_server(error)
+            if self.seams.restart is not None:
+                self.seams.restart(error)
+            else:
+                self._restart_image_server(error)
 
     def _wait_for_servers(self) -> None:
         for name, port, process in zip(
@@ -307,10 +331,30 @@ class NativeModelSessions:
             raise ExceptionGroup("Native server cleanup failed", errors)
 
 
+@dataclass(frozen=True)
+class PipelineSeams:
+    native: NativeModelSessions | None = None
+    check_ports: Callable[[], None] | None = None
+    start_proxies: Callable[[], None] | None = None
+    preload: Callable[[], None] | None = None
+    llama_running: Callable[[], bool] | None = None
+    port_listening: Callable[[int], bool] | None = None
+    stop_process: Callable[..., Any] | None = None
+    monotonic: Callable[[], float] | None = None
+    sleep: Callable[[float], None] | None = None
+
+
 class ImageSessionPipeline:
-    def __init__(self, start_kobold: Callable[[], subprocess.Popen[Any]], log_dir: Path | None = None):
+    def __init__(
+        self,
+        start_kobold: Callable[[], subprocess.Popen[Any]],
+        log_dir: Path | None = None,
+        *,
+        seams: PipelineSeams | None = None,
+    ):
+        self.seams = PipelineSeams() if seams is None else seams
         self.start_kobold = start_kobold
-        self.native = NativeModelSessions(log_dir)
+        self.native = NativeModelSessions(log_dir) if self.seams.native is None else self.seams.native
         self.coordinator = ResidencyCoordinator(self.native.change, demand_cfg.SETTINGS.transition_timeout_seconds)
         self.servers: list[ThreadingHTTPServer] = []
         self.threads: list[Thread] = []
@@ -359,25 +403,35 @@ class ImageSessionPipeline:
 
     def start(self) -> None:
         """every step after the first launch can fail, so the whole startup owns cleanup."""
-        self._check_ports()
+        seams = self.seams
+        clock = time.monotonic if seams.monotonic is None else seams.monotonic
+        sleep = time.sleep if seams.sleep is None else seams.sleep
+        check_ports = self._check_ports if seams.check_ports is None else seams.check_ports
+        start_proxies = self._start_proxies if seams.start_proxies is None else seams.start_proxies
+        preload = audiocpp_proxy.trigger_audiocpp_preload if seams.preload is None else seams.preload
+        check_ports()
         try:
             self.kobold_process = self.start_kobold()
             self.native.start()
-            self._start_proxies()
-            deadline = time.monotonic() + 30
+            start_proxies()
+            deadline = clock() + 30
             while len(self.servers) != 3:
-                if self.stopping.is_set() or time.monotonic() >= deadline:
+                if self.stopping.is_set() or clock() >= deadline:
                     raise RuntimeError("Image-session proxies did not start")
-                time.sleep(0.1)
+                sleep(0.1)
             with self.coordinator.lease("conversation"):
                 pass
-            audiocpp_proxy.trigger_audiocpp_preload()
+            preload()
         except BaseException:
             self.close()
             raise
 
     def _check_ports(self) -> None:
-        if launch_util.llama_server_running():
+        llama_running = (
+            launch_util.llama_server_running if self.seams.llama_running is None else self.seams.llama_running
+        )
+        listening = launch_util.port_listening if self.seams.port_listening is None else self.seams.port_listening
+        if llama_running():
             raise RuntimeError("Existing llama-server is active; it was not stopped")
         kobold_port = speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"]
         if not isinstance(kobold_port, int):
@@ -390,7 +444,7 @@ class ImageSessionPipeline:
             base_cfg.SDCPP_SERVICE.port,
             base_cfg.SDCPP_SERVICE.internal_port,
         )
-        if any(launch_util.port_listening(port) for port in ports):
+        if any(listening(port) for port in ports):
             raise RuntimeError("A required port is occupied; image-session mode will not replace existing services")
 
     def _start_proxies(self) -> None:
@@ -430,7 +484,8 @@ class ImageSessionPipeline:
             errors.append(error)
         try:
             if self.kobold_process is not None:
-                launch_util.stop_process(self.kobold_process, "KoboldCpp server", timeout=20)
+                stop = launch_util.stop_process if self.seams.stop_process is None else self.seams.stop_process
+                stop(self.kobold_process, "KoboldCpp server", timeout=20)
         except Exception as error:
             errors.append(error)
         for server in self.servers:
