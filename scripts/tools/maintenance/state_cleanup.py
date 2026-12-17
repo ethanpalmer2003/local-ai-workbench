@@ -6,6 +6,7 @@ import os
 import shutil
 import stat
 import time
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
 from scripts.config import launcher_base as base_cfg
@@ -14,6 +15,9 @@ from scripts.shared import file_sets
 from scripts.shared.io import sizes
 from scripts.shared.retention import KEEP_SUITE_RUNS
 from scripts.shared.tables import render_table
+
+type CommitRecords = Iterable[tuple[str, Sequence[str]]]
+type CommitSource = Callable[[], CommitRecords]
 
 
 def path_size(path: Path) -> int:
@@ -74,7 +78,10 @@ def _remove_paths(paths: list[Path], dry_run: bool) -> tuple[int, int]:
     return count, freed
 
 
-def _prune_entries(paths, cutoff: float, dry_run: bool) -> tuple[int, int]:
+def _prune_entries(
+    paths, cutoff: float, dry_run: bool, remover: Callable[[Path], bool] | None = None
+) -> tuple[int, int]:
+    remove = _remove if remover is None else remover
     count = freed = 0
     for path in paths:
         try:
@@ -83,21 +90,30 @@ def _prune_entries(paths, cutoff: float, dry_run: bool) -> tuple[int, int]:
         except OSError:
             continue
         size = path_size(path)
-        if not dry_run and not _remove(path):
+        if not dry_run and not remove(path):
             continue
         count += 1
         freed += size
     return count, freed
 
 
-def prune(pattern: str, root: Path, cutoff: float, dry_run: bool, recursive: bool = True) -> tuple[int, int]:
+def _prune(
+    pattern: str,
+    root: Path,
+    cutoff: float,
+    dry_run: bool,
+    recursive: bool = True,
+    *,
+    remover: Callable[[Path], bool] | None = None,
+) -> tuple[int, int]:
     """Remove entries under `root` matching `pattern` whose mtime is older than `cutoff`."""
     if not root.is_dir():
         return 0, 0
-    return _prune_entries(root.rglob(pattern) if recursive else root.glob(pattern), cutoff, dry_run)
+    entries = root.rglob(pattern) if recursive else root.glob(pattern)
+    return _prune_entries(entries, cutoff, dry_run, remover)
 
 
-def prune_update_logs(dry_run: bool) -> tuple[int, int]:
+def _prune_update_logs(dry_run: bool) -> tuple[int, int]:
     """Keep the two newest framework updates: the current one and the last working one."""
     root = project_cfg.component("shared").logs_dir / "framework_updates"
     if not root.is_dir():
@@ -108,8 +124,13 @@ def prune_update_logs(dry_run: bool) -> tuple[int, int]:
     return _remove_paths(stale, dry_run)
 
 
-def prune_extractions(
-    root: Path, dry_run: bool, keep: int = KEEP_EXTRACTIONS, min_age_hours: float = MIN_EXTRACTION_AGE_HOURS
+def _prune_extractions(
+    root: Path,
+    dry_run: bool,
+    keep: int = KEEP_EXTRACTIONS,
+    min_age_hours: float = MIN_EXTRACTION_AGE_HOURS,
+    *,
+    collect: Callable[[Path], Iterable[Path]] | None = None,
 ) -> tuple[int, int]:
     """Keep the newest few `_MEI*` extractions: one belongs to a launch, and the rest are debris.
 
@@ -119,7 +140,8 @@ def prune_extractions(
     if not root.is_dir():
         return 0, 0
     entries: list[tuple[float, str, Path]] = []
-    for path in root.glob("_MEI*"):
+    candidates = root.glob("_MEI*") if collect is None else collect(root)
+    for path in candidates:
         try:
             entries.append((path.stat().st_mtime, path.name, path))
         except OSError:
@@ -138,22 +160,22 @@ def prune_extractions(
     return count, freed
 
 
-def prune_review_reports(dry_run: bool) -> tuple[int, int]:
+def _prune_review_reports(dry_run: bool, *, root: Path | None = None) -> tuple[int, int]:
     """Keep the latest gate report and the one before it, in the tree the gate writes them to."""
-    root = project_cfg.component("shared").generated_dir / "code_review"
-    if not root.is_dir():
+    selected = project_cfg.component("shared").generated_dir / "code_review" if root is None else root
+    if not selected.is_dir():
         return 0, 0
-    folders = sorted(path for path in root.iterdir() if path.is_dir())
+    folders = sorted(path for path in selected.iterdir() if path.is_dir())
     return _remove_paths(folders[:-KEEP_REVIEW_LOGS], dry_run)
 
 
-def prune_launch_cache(cutoff: float, dry_run: bool) -> tuple[int, int]:
+def _prune_launch_cache(cutoff: float, dry_run: bool, *, root: Path | None = None) -> tuple[int, int]:
     """Drop launch scratch entries past the age floor. The directory refills on demand."""
-    root = base_cfg.LAUNCH.temp_dir
-    if not root.is_dir():
+    selected = base_cfg.LAUNCH.temp_dir if root is None else root
+    if not selected.is_dir():
         return 0, 0
     count = freed = 0
-    for path in root.iterdir():
+    for path in selected.iterdir():
         if path.name.startswith("_MEI"):
             continue
         try:
@@ -199,24 +221,30 @@ def _drop_empty_folders(root: Path, launch: Path) -> None:
             continue
 
 
-def prune_cache_root(cutoff: float, dry_run: bool) -> tuple[int, int]:
+def _prune_cache_root(
+    cutoff: float, dry_run: bool, *, state_dir: Path | None = None, launch: Path | None = None
+) -> tuple[int, int]:
     """Files under `CACHE_DIR` past the age cap, then the folders they leave empty."""
-    root = project_cfg.STATE_DIR / "cache"
-    launch = base_cfg.LAUNCH.temp_dir
+    root = (project_cfg.STATE_DIR if state_dir is None else state_dir) / "cache"
+    launch_dir = base_cfg.LAUNCH.temp_dir if launch is None else launch
     if not root.is_dir():
         return 0, 0
-    count, freed = _remove_paths(_stale_cache_files(root, launch, cutoff), dry_run)
+    count, freed = _remove_paths(_stale_cache_files(root, launch_dir, cutoff), dry_run)
     if count and not dry_run:
-        _drop_empty_folders(root, launch)
+        _drop_empty_folders(root, launch_dir)
     return count, freed
 
 
-def _unpushed_commit_logs(logs: list[Path]) -> set[Path]:
+def _unpushed_commit_logs(logs: list[Path], records: CommitRecords | None = None) -> set[Path]:
     """Commit-stage gate records that still back an unpushed commit's push reuse."""
-    commits = file_sets.unpushed_commits()
-    if not commits:
+    pending = (
+        ((file_sets.commit_tree(sha), file_sets.commit_paths(sha)) for sha in file_sets.unpushed_commits())
+        if records is None
+        else records
+    )
+    signatures = {(tree, tuple(sorted(paths))) for tree, paths in pending}
+    if not signatures:
         return set()
-    signatures = {(file_sets.commit_tree(sha), tuple(sorted(file_sets.commit_paths(sha)))) for sha in commits}
     kept: set[Path] = set()
     for path in logs:
         try:
@@ -230,17 +258,20 @@ def _unpushed_commit_logs(logs: list[Path]) -> set[Path]:
     return kept
 
 
-def prune_review_logs(dry_run: bool) -> tuple[int, int]:
+def _prune_review_logs(
+    dry_run: bool, *, root: Path | None = None, unpushed: CommitSource | None = None
+) -> tuple[int, int]:
     """Keep the latest gate runs plus the records unpushed commits still reuse at push."""
-    root = project_cfg.REVIEW_LOGS_DIR
-    if not root.is_dir():
-        return 0, 0
-    logs = sorted(root.glob("*.json"))
-    keep = set(logs[-KEEP_REVIEW_LOGS:]) | _unpushed_commit_logs(logs)
+    selected = project_cfg.REVIEW_LOGS_DIR if root is None else root
+    if not selected.is_dir():
+        return (0, 0)
+    logs = sorted(selected.glob("*.json"))
+    records = None if unpushed is None else unpushed()
+    keep = set(logs[-KEEP_REVIEW_LOGS:]) | _unpushed_commit_logs(logs, records)
     return _remove_paths([path for path in logs if path not in keep], dry_run)
 
 
-def prune_log_areas(dry_run: bool) -> tuple[int, int]:
+def _prune_log_areas(dry_run: bool) -> tuple[int, int]:
     """Keep the two newest entries in each log area, so a per-run log cannot pile up."""
     root = project_cfg.LOGS_DIR
     count = freed = 0
@@ -255,7 +286,7 @@ def prune_log_areas(dry_run: bool) -> tuple[int, int]:
             files = [entry for entry in entries if entry.is_file()]
         except OSError:
             continue
-        stale = stale_by_time(files, KEEP_LOG_ENTRIES)
+        stale = _stale_by_time(files, KEEP_LOG_ENTRIES)
         for path in stale:
             size = path_size(path)
             if not dry_run and not _remove(path):
@@ -264,7 +295,7 @@ def prune_log_areas(dry_run: bool) -> tuple[int, int]:
             freed += size
     builds = root / "framework-builds"
     if builds.is_dir():
-        for path in stale_entries([*builds.glob("*")], KEEP_LOG_ENTRIES):
+        for path in _stale_entries([*builds.glob("*")], KEEP_LOG_ENTRIES):
             size = path_size(path)
             if not dry_run and not _remove(path):
                 continue
@@ -273,19 +304,19 @@ def prune_log_areas(dry_run: bool) -> tuple[int, int]:
     return count, freed
 
 
-def stale_entries(entries: list[Path], keep: int) -> list[Path]:
+def _stale_entries(entries: list[Path], keep: int) -> list[Path]:
     """Everything but the newest `keep` entries, ordered by name because a run name is a stamp."""
     ordered = sorted(entries, key=lambda path: path.name)
     return ordered[:-keep] if keep else ordered
 
 
-def stale_by_time(entries: list[Path], keep: int) -> list[Path]:
+def _stale_by_time(entries: list[Path], keep: int) -> list[Path]:
     """Everything but the newest `keep` entries by mtime, for log areas whose names are not stamps."""
     ordered = sorted(entries, key=lambda path: path.stat().st_mtime)
     return ordered[:-keep] if keep else ordered
 
 
-def run_folders(root: Path) -> list[Path]:
+def _run_folders(root: Path) -> list[Path]:
     """Run folders under `root`: a populated leaf named with the epoch stamp `CasePaths` writes."""
     found: list[Path] = []
     for path in root.rglob("*"):
@@ -297,7 +328,7 @@ def run_folders(root: Path) -> list[Path]:
     return found
 
 
-def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
+def _prune_suite_runs(dry_run: bool, *, root: Path | None = None) -> tuple[int, int]:
     """Suite runs land under `STATE_DIR/test/runs`.
 
     Keep the newest few per case, because a test that builds paths writes a run folder of its own and an age window
@@ -305,9 +336,9 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
     a run sits under its case's outcome and a date. Grouping by the outcome bounds it across days
     a date folder that lost its last run would otherwise stay behind as an empty level
     """
-    run_root = project_cfg.TEMP_RUNS_DIR
+    run_root = project_cfg.TEMP_RUNS_DIR if root is None else root
     cases: dict[Path, list[Path]] = {}
-    for run in run_folders(run_root):
+    for run in _run_folders(run_root):
         cases.setdefault(run.parent.parent, []).append(run)
     count = freed = 0
     for runs in cases.values():
@@ -327,13 +358,13 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
     return count, freed
 
 
-def prune_scratch_files(cutoff: float, dry_run: bool) -> tuple[int, int]:
+def _prune_scratch_files(cutoff: float, dry_run: bool, *, state_dir: Path | None = None) -> tuple[int, int]:
     """Loose files and folders in `STATE_DIR/temp`.
 
     A one-off probe or a staging copy leaves one there and no run folder owns it. The suite
     output root stays.
     """
-    root = project_cfg.STATE_DIR / "temp"
+    root = (project_cfg.STATE_DIR if state_dir is None else state_dir) / "temp"
     if not root.is_dir():
         return 0, 0
     keep = {"runs"}
@@ -371,7 +402,7 @@ def _prune_graphify(cache_cutoff: float, dry_run: bool) -> tuple[int, float]:
     return (count, freed)
 
 
-def _prune_run_temps(cutoff: float, dry_run: bool) -> tuple[int, float]:
+def _prune_run_temps(cutoff: float, dry_run: bool, *, roots: Sequence[Path] | None = None) -> tuple[int, float]:
     """Staging folders inside old evidence runs.
 
     `temp/` holds run working copies (runtime DLLs staged for a probe, scratch inputs), never the
@@ -380,7 +411,8 @@ def _prune_run_temps(cutoff: float, dry_run: bool) -> tuple[int, float]:
     count = 0
     freed = 0.0
     cutoff_ns = int(cutoff * 1e9)
-    for root in (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR):
+    selected = (project_cfg.TEST_OUTPUT_DIR, project_cfg.BENCHMARK_OUTPUT_DIR) if roots is None else roots
+    for root in selected:
         if not root.is_dir():
             continue
         for temp in root.rglob("temp"):
@@ -408,24 +440,27 @@ def prune_generated(
     log_cutoff = now - log_days * 86400
     cache_cutoff = now - cache_days * 86400
     downloads = project_cfg.STATE_DIR / "downloads"
+    extraction_limits = _extraction_limits(clear_extractions)
     steps: tuple[tuple[str, tuple[int, float]], ...] = (
-        ("old run logs", prune("*.log", project_cfg.LOGS_DIR, log_cutoff, dry_run)),
-        ("aborted download blobs", prune("*.incomplete", downloads, cutoff, dry_run)),
-        ("stale download locks", prune("*.lock", downloads, cutoff, dry_run)),
+        ("old run logs", _prune("*.log", project_cfg.LOGS_DIR, log_cutoff, dry_run)),
+        ("aborted download blobs", _prune("*.incomplete", downloads, cutoff, dry_run)),
+        ("stale download locks", _prune("*.lock", downloads, cutoff, dry_run)),
         ("old suite run folders", _prune_suite_runs(dry_run)),
-        ("stray scratch files", prune_scratch_files(cutoff, dry_run)),
-        ("old area logs", prune_log_areas(dry_run)),
-        ("old gate runs", prune_review_logs(dry_run)),
-        ("old gate reports", prune_review_reports(dry_run)),
-        ("old launch scratch entries", prune_launch_cache(cache_cutoff, dry_run)),
+        ("stray scratch files", _prune_scratch_files(cutoff, dry_run)),
+        ("old area logs", _prune_log_areas(dry_run)),
+        ("old gate runs", _prune_review_logs(dry_run)),
+        ("old gate reports", _prune_review_reports(dry_run)),
+        ("old launch scratch entries", _prune_launch_cache(cache_cutoff, dry_run)),
         (
             "surplus launch extractions",
-            prune_extractions(base_cfg.LAUNCH.temp_dir, dry_run, **_extraction_limits(clear_extractions)),
+            _prune_extractions(
+                base_cfg.LAUNCH.temp_dir, dry_run, extraction_limits["keep"], extraction_limits["min_age_hours"]
+            ),
         ),
-        ("old cache entries", prune_cache_root(cache_cutoff, dry_run)),
+        ("old cache entries", _prune_cache_root(cache_cutoff, dry_run)),
         ("stale graphify cache", _prune_graphify(cache_cutoff, dry_run)),
         ("stale run staging", _prune_run_temps(cutoff, dry_run)),
-        ("old framework updates", prune_update_logs(dry_run)),
+        ("old framework updates", _prune_update_logs(dry_run)),
     )
     return [f"{label}: {count} item(s), {freed / 1e6:.1f} MB" for label, (count, freed) in steps if count]
 
@@ -451,7 +486,7 @@ def main() -> int:
     parser.add_argument("--scratch", action="store_true", help="Only prune loose scratch files.")
     args = parser.parse_args()
     if args.scratch:
-        count, freed = prune_scratch_files(time.time() - args.days * 86400, args.dry_run)
+        count, freed = _prune_scratch_files(time.time() - args.days * 86400, args.dry_run)
         if not count:
             print("[OK] No loose scratch files")
         else:

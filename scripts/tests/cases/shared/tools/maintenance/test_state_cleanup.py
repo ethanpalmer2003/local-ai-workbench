@@ -6,7 +6,6 @@ import stat
 import tempfile
 import time
 import unittest
-import unittest.mock
 from pathlib import Path
 
 from scripts.tools.maintenance import state_cleanup
@@ -30,7 +29,7 @@ class StateCleanupTests(unittest.TestCase):
         new.mkdir()
         (old / "payload.bin").write_bytes(b"x")
         self.age(old, 8)
-        count, freed = state_cleanup.prune("_MEI*", root, time.time() - 7 * 86400, False)
+        count, freed = state_cleanup._prune("_MEI*", root, time.time() - 7 * 86400, False)
         self.assertEqual(count, 1)
         self.assertGreater(freed, 0)
         self.assertFalse(old.exists())
@@ -46,11 +45,7 @@ class StateCleanupTests(unittest.TestCase):
             (run / "artifacts").mkdir()
             (run / "artifacts" / "report.json").write_text("{}", encoding="utf-8")
         empty = self.root()
-        with (
-            unittest.mock.patch.object(state_cleanup.project_cfg, "TEST_OUTPUT_DIR", root),
-            unittest.mock.patch.object(state_cleanup.project_cfg, "BENCHMARK_OUTPUT_DIR", empty),
-        ):
-            count, freed = state_cleanup._prune_run_temps(time.time() - 7 * 86400, dry_run=False)
+        count, freed = state_cleanup._prune_run_temps(time.time() - 7 * 86400, dry_run=False, roots=(root, empty))
         self.assertEqual(count, 1)
         self.assertGreater(freed, 0)
         self.assertFalse((old_run / "temp").exists())
@@ -72,7 +67,7 @@ class StateCleanupTests(unittest.TestCase):
         folder = root / "_MEI3"
         folder.mkdir()
         self.age(folder, 8)
-        count, _ = state_cleanup.prune("_MEI*", root, time.time() - 7 * 86400, True)
+        count, _ = state_cleanup._prune("_MEI*", root, time.time() - 7 * 86400, True)
         self.assertEqual(count, 1)
         self.assertTrue(folder.exists())
 
@@ -82,8 +77,7 @@ class StateCleanupTests(unittest.TestCase):
         folder.mkdir()
         (folder / "payload.bin").write_bytes(b"x")
         self.age(folder, 8)
-        with unittest.mock.patch.object(state_cleanup, "_remove", return_value=False):
-            count, freed = state_cleanup.prune("_MEI*", root, time.time() - 7 * 86400, False)
+        count, freed = state_cleanup._prune("_MEI*", root, time.time() - 7 * 86400, False, remover=lambda _path: False)
         self.assertEqual((count, freed), (0, 0))
         self.assertTrue(folder.exists())
 
@@ -93,7 +87,7 @@ class StateCleanupTests(unittest.TestCase):
         blob = cache / "model.bin"
         blob.write_bytes(b"x")
         self.age(blob, 40)
-        count, _ = state_cleanup.prune("*", cache, time.time() - 30 * 86400, False, recursive=False)
+        count, _ = state_cleanup._prune("*", cache, time.time() - 30 * 86400, False, recursive=False)
         self.assertEqual(count, 1)
         self.assertFalse(blob.exists())
         self.assertTrue(cache.is_dir())
@@ -105,9 +99,7 @@ class StateCleanupTests(unittest.TestCase):
         reports.mkdir(parents=True)
         for name in ("1", "2", "3"):
             (reports / name).mkdir()
-        with unittest.mock.patch.object(state_cleanup.project_cfg, "component") as component:
-            component.return_value.generated_dir = generated
-            count, _ = state_cleanup.prune_review_reports(False)
+        count, _ = state_cleanup._prune_review_reports(False, root=reports)
         self.assertEqual(count, 1)
         self.assertEqual(sorted(item.name for item in reports.iterdir()), ["2", "3"])
 
@@ -117,13 +109,7 @@ class StateCleanupTests(unittest.TestCase):
             (root / name).write_text(
                 json.dumps({"stage": "commit", "tree": tree, "changed": ["scripts/a.py"]}), encoding="utf-8"
             )
-        with (
-            unittest.mock.patch.object(state_cleanup.project_cfg, "REVIEW_LOGS_DIR", root),
-            unittest.mock.patch.object(state_cleanup.file_sets, "unpushed_commits", return_value=["c1"]),
-            unittest.mock.patch.object(state_cleanup.file_sets, "commit_tree", return_value="old"),
-            unittest.mock.patch.object(state_cleanup.file_sets, "commit_paths", return_value=["scripts/a.py"]),
-        ):
-            count, _ = state_cleanup.prune_review_logs(False)
+        count, _ = state_cleanup._prune_review_logs(False, root=root, unpushed=lambda: [("old", ["scripts/a.py"])])
         self.assertEqual(count, 1)
         self.assertEqual(sorted(item.name for item in root.iterdir()), ["1.json", "3.json", "4.json"])
 
@@ -135,8 +121,7 @@ class StateCleanupTests(unittest.TestCase):
             (folder / "payload.bin").write_bytes(b"x")
         self.age(old, 9)
         self.age(extraction, 9)
-        with unittest.mock.patch.object(state_cleanup.base_cfg.LAUNCH, "temp_dir", root):
-            count, _ = state_cleanup.prune_launch_cache(time.time() - 7 * 86400, False)
+        count, _ = state_cleanup._prune_launch_cache(time.time() - 7 * 86400, False, root=root)
         self.assertEqual(count, 1)
         self.assertFalse(old.exists())
         self.assertTrue(new.exists())
@@ -150,7 +135,7 @@ class StateCleanupTests(unittest.TestCase):
             folder.mkdir()
             (folder / "payload.bin").write_bytes(b"x")
             created.append(folder)
-        count, _ = state_cleanup.prune_extractions(root, False, keep=2, min_age_hours=0)
+        count, _ = state_cleanup._prune_extractions(root, False, keep=2, min_age_hours=0)
         self.assertEqual(count, 3)
         remaining = sorted(item.name for item in root.iterdir())
         self.assertEqual(remaining, ["_MEI3", "_MEI4"])
@@ -160,7 +145,7 @@ class StateCleanupTests(unittest.TestCase):
         root = self.root()
         for index in range(4):
             (root / f"_MEI{index}").mkdir()
-        count, _ = state_cleanup.prune_extractions(root, False, keep=1)
+        count, _ = state_cleanup._prune_extractions(root, False, keep=1)
         self.assertEqual(count, 0)
         self.assertEqual(len(list(root.iterdir())), 4)
 
@@ -170,8 +155,9 @@ class StateCleanupTests(unittest.TestCase):
         surviving.mkdir()
         (surviving / "payload.bin").write_bytes(b"x")
         self.age(surviving, 8)
-        with unittest.mock.patch.object(Path, "glob", return_value=[root / "_MEImissing", surviving]):
-            count, _ = state_cleanup.prune_extractions(root, False, keep=0, min_age_hours=0)
+        count, _ = state_cleanup._prune_extractions(
+            root, False, keep=0, min_age_hours=0, collect=lambda _root: [root / "_MEImissing", surviving]
+        )
         self.assertEqual(count, 1)
         self.assertFalse(surviving.exists())
 
@@ -189,8 +175,7 @@ class StateCleanupTests(unittest.TestCase):
     def test_suite_runs_keep_the_newest_few_per_case_whatever_their_age(self):
         root = self.root()
         case = self._suite_case(root, 6)
-        with unittest.mock.patch.object(state_cleanup.project_cfg, "TEMP_RUNS_DIR", root / "temp" / "runs"):
-            count, _ = state_cleanup._prune_suite_runs(False)
+        count, _ = state_cleanup._prune_suite_runs(False, root=root / "temp" / "runs")
         self.assertEqual(count, 3)
         kept = sorted(item.name for item in case.iterdir())
         self.assertEqual(kept, [str(1795578000000000000 + index) for index in (3, 4, 5)])
@@ -201,8 +186,7 @@ class StateCleanupTests(unittest.TestCase):
         for day, base in (("2026-11-22", 1795444000000000000), ("2026-11-23", 1795530000000000000)):
             for index in range(3):
                 (outcome / day / str(base + index) / "artifacts").mkdir(parents=True)
-        with unittest.mock.patch.object(state_cleanup.project_cfg, "TEMP_RUNS_DIR", root / "temp" / "runs"):
-            count, _ = state_cleanup._prune_suite_runs(False)
+        count, _ = state_cleanup._prune_suite_runs(False, root=root / "temp" / "runs")
         self.assertEqual(count, 3)
         self.assertEqual(sorted(item.name for item in outcome.iterdir()), ["2026-11-23"])
         self.assertEqual(len(list((outcome / "2026-11-23").iterdir())), 3)
@@ -219,8 +203,7 @@ class StateCleanupTests(unittest.TestCase):
         (stale / "weights" / "shard.gguf").write_bytes(b"x" * 64)
         self.age(old, 9)
         self.age(stale, 9)
-        with unittest.mock.patch.object(state_cleanup.project_cfg, "STATE_DIR", root):
-            count, _ = state_cleanup.prune_scratch_files(time.time() - 7 * 86400, False)
+        count, _ = state_cleanup._prune_scratch_files(time.time() - 7 * 86400, False, state_dir=root)
         self.assertEqual(count, 2)
         self.assertFalse(old.exists())
         self.assertFalse(stale.exists())
@@ -248,11 +231,7 @@ class StateCleanupTests(unittest.TestCase):
             path.write_bytes(b"x")
         self.age(old_entry, 40)
         self.age(live, 40)
-        with (
-            unittest.mock.patch.object(state_cleanup.project_cfg, "STATE_DIR", root),
-            unittest.mock.patch.object(state_cleanup.base_cfg.LAUNCH, "temp_dir", launch),
-        ):
-            count, _ = state_cleanup.prune_cache_root(time.time() - 30 * 86400, False)
+        count, _ = state_cleanup._prune_cache_root(time.time() - 30 * 86400, False, state_dir=root, launch=launch)
         self.assertEqual(count, 1)
         self.assertFalse(old_entry.exists())
         self.assertFalse((cache / "uv").exists())
@@ -271,7 +250,7 @@ class StateCleanupTests(unittest.TestCase):
         newer.write_text("x", encoding="utf-8")
         self.age(older, 2)
         self.age(newer, 0.01)
-        self.assertEqual(state_cleanup.stale_by_time([older, newer], 1), [older])
+        self.assertEqual(state_cleanup._stale_by_time([older, newer], 1), [older])
 
 
 if __name__ == "__main__":
