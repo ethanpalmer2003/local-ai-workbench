@@ -1,13 +1,3 @@
 {
-  "files": {
-    "scripts/tests/cases/asr/shared/delivery.cjs": 2,
-    "scripts/tests/cases/asr/shared/practice.cjs": 28,
-    "scripts/tests/cases/audiocpp/audiocpp_comparison.cjs": 2,
-    "scripts/tests/cases/audiocpp/audiocpp_test_page.cjs": 27,
-    "scripts/tests/cases/audiocpp/image_generation.cjs": 1,
-    "scripts/tests/cases/audiocpp/pcm_audio.cjs": 1,
-    "scripts/tests/cases/koboldcpp/kobold_streaming.cjs": 3,
-    "scripts/tests/cases/llamacpp/speech_ui.cjs": 4,
-    "scripts/tests/cases/probes/asr/practice_smoke.py": 11
-  }
+  "files": {}
 }

@@ -1,11 +1,11 @@
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
+const {browserContext} = require('../../../shared/browser_harness.cjs');
 const root = path.resolve(__dirname, '../../../../launchers/shared/browser');
 const calls = [], played = [], modes = [];
 let rejectStreaming = false, rejectChunked = false, failAfterOutput = false;
-const ctx = vm.createContext({
+const ctx = browserContext({
     Response, Request, Headers, Blob, FormData, TextDecoder, AbortController, setTimeout, console,
     fetch: async (url, options) => {
         const payload = JSON.parse(options.body); calls.push([url, payload]);
@@ -15,10 +15,10 @@ const ctx = vm.createContext({
         return new Response(payload.input, {headers: {'Content-Type': payload.stream ? 'audio/pcm' : 'audio/wav'}});
     }
 });
-for (const name of ['speech_tools.js', 'speech_client.js']) vm.runInContext(fs.readFileSync(path.join(root, name), 'utf8'), ctx);
+for (const name of ['speech_tools.js', 'speech_client.js']) ctx.evaluate(fs.readFileSync(path.join(root, name), 'utf8'), ctx);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
-    const client = vm.runInContext('new SpeechClient()', ctx), profile = {voice: 'ff_siwis', locale: 'fr-fr'};
+    const client = ctx.evaluate('new SpeechClient()', ctx), profile = {voice: 'ff_siwis', locale: 'fr-fr'};
     client.policy = {llm: {mode: 'streaming'}, tts: {mode: 'streaming', supported: ['streaming', 'chunked', 'whole']}};
     client.prepare = async () => {client.player = {sources: new Set(), stop() {}, consume: async response => {
         played.push(await response.text()); if (failAfterOutput) throw Error('late stream failure');

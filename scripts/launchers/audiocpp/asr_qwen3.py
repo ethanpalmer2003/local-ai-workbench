@@ -25,5 +25,7 @@ def start(port: int | None = None):
     return asr.start(port, ENGINE)
 
 
-def transcribe(body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
-    return asr.transcribe(body, content_type, headers)
+def transcribe(
+    body: bytes, content_type: str, headers: dict[str, str] | None = None, *, base_url: str | None = None
+) -> tuple[bytes, str]:
+    return asr.transcribe(body, content_type, headers, base_url=base_url)

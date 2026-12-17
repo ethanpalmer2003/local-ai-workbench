@@ -54,7 +54,10 @@ def audio_delivery_plan(
 
 
 def speech_server(
-    engine: profile_cfg.AsrStartupEngine | None, *, service: speech_cfg.KoboldcppStartupServiceSettings | None = None
+    engine: profile_cfg.AsrStartupEngine | None,
+    *,
+    service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
+    audio_service: speech_cfg.AudiocppStartupRequestServiceSettings | None = None,
 ) -> str | None:
     """Where a recognizer's speech requests go. None keeps them on the upstream server."""
     if engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
@@ -62,7 +65,8 @@ def speech_server(
 
         return asr.url()
     if speech.selected(service):
-        return f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
+        selected_audio = speech_cfg.AUDIOCPP_SERVICE if audio_service is None else audio_service
+        return f"http://127.0.0.1:{selected_audio.internal_port}"
     return None
 
 
@@ -342,6 +346,8 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
     external: ClassVar[tuple[str, str] | None] = None
     sessions: ClassVar[Any] = None
     service: ClassVar[speech_cfg.KoboldcppStartupServiceSettings | None] = None
+    audio_service: ClassVar[speech_cfg.AudiocppStartupRequestServiceSettings | None] = None
+    speech_base: ClassVar[str | None] = None
     body_reader: ClassVar[Callable[[object], bytes] | None] = None
     relay_fn: ClassVar[Callable[..., None] | None] = None
     sender: ClassVar[Callable[..., None] | None] = None
@@ -474,7 +480,9 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
 
     def _speech_target(self, target: str, body: bytes) -> tuple[str, bytes] | None:
         """Resolve the speech backend and re-encode its request. None means an error was sent."""
-        resolved = speech_server(self.engine, service=self.service)
+        resolved = self.speech_base or speech_server(
+            self.engine, service=self.service, audio_service=self.audio_service
+        )
         if resolved is None:
             return target, body
         try:
@@ -498,9 +506,13 @@ def run_proxy(
     sender: Callable[..., None] | None = None,
     getter: Callable[..., Any] | None = None,
     sessions_factory: Callable[..., Any] | None = None,
+    upstream_port: int | None = None,
+    audio_service: speech_cfg.AudiocppStartupRequestServiceSettings | None = None,
+    speech_base: str | None = None,
 ) -> None:
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
-    upstream = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
+    port = speech_cfg.KOBOLDCPP_KCPPS_ARGS["port"] if upstream_port is None else upstream_port
+    upstream = f"http://127.0.0.1:{port}"
     sessions = (
         live.Sessions(selected.transcription_engine)
         if sessions_factory is None
@@ -517,6 +529,8 @@ def run_proxy(
             "sessions": sessions,
             "request_scope": request_scope,
             "service": selected,
+            "audio_service": audio_service,
+            "speech_base": speech_base,
             "body_reader": body_reader,
             "relay_fn": relay,
             "backend": backend,

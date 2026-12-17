@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const {browserContext} = require('../../shared/browser_harness.cjs');
 
 const elements = new Map();
 const windowEvents = {};
@@ -23,50 +23,50 @@ const audioContext = {
   createBuffer(channels, samples, rate) { return {duration: samples / rate, getChannelData() { return new Float32Array(samples); }}; },
   createBufferSource() { return {connect() {}, start(at) { starts.push(at); }}; },
 };
-const context = vm.createContext({document, window: {addEventListener(event, handler) { windowEvents[event] = handler; }}, console,
+const context = browserContext({document, window: {addEventListener(event, handler) { windowEvents[event] = handler; }}, console,
   Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
   URL, Blob, TextDecoder, Uint8Array, ArrayBuffer, DataView, atob, AbortController,
   performance: {now() { return audioContext.currentTime * 1000; }}, audioContext});
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser/pcm_audio.js'), 'utf8'), context);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser/speech_tools.js'), 'utf8'), context);
+context.evaluate(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser/pcm_audio.js'), 'utf8'), context);
+context.evaluate(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser/speech_tools.js'), 'utf8'), context);
 const html = fs.readFileSync(path.join(__dirname, '../../ui/speech.html'), 'utf8');
 const controller = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).find(block => block.includes('function settings'));
 assert.ok(controller, 'speech.html must keep its inline controller script');
-vm.runInContext(controller, context);
-vm.runInContext('context = audioContext', context);
+context.evaluate(controller, context);
+context.evaluate('context = audioContext', context);
 assert.equal(document.getElementById('buffer').value, '');
-assert.equal(vm.runInContext('defaultsLoaded', context), false);
-assert.equal(vm.runInContext('activeDefaults', context), undefined);
+assert.equal(context.evaluate('defaultsLoaded', context), false);
+assert.equal(context.evaluate('activeDefaults', context), undefined);
 document.getElementById('extra').value = '{}';
 document.getElementById('mode').value = 'buffered';
 document.getElementById('buffer').value = '500';
 document.getElementById('rate').value = '24000';
-const config = vm.runInContext('settings()', context);
+const config = context.evaluate('settings()', context);
 assert.equal(config.payload.stream, false);
 assert.equal(config.payload.response_format, 'wav');
 assert.equal(config.payload.stream_format, undefined);
 
 document.getElementById('voice').value = 'voice-a';
 document.getElementById('frames').value = '16';
-vm.runInContext('updateResponseMode()', context);
+context.evaluate('updateResponseMode()', context);
 assert.equal(document.getElementById('streaming-settings').disabled, true);
-assert.equal(vm.runInContext('settings()', context).payload.voice, 'voice-a');
-assert.equal(vm.runInContext('settings()', context).payload.options.stream_frames_per_event, undefined);
+assert.equal(context.evaluate('settings()', context).payload.voice, 'voice-a');
+assert.equal(context.evaluate('settings()', context).payload.options.stream_frames_per_event, undefined);
 document.getElementById('mode').value = 'stream';
-vm.runInContext('updateResponseMode()', context);
+context.evaluate('updateResponseMode()', context);
 assert.equal(document.getElementById('streaming-settings').disabled, false);
-assert.equal(vm.runInContext('settings()', context).payload.voice, 'voice-a');
-assert.equal(vm.runInContext('settings()', context).payload.options.stream_frames_per_event, 16);
+assert.equal(context.evaluate('settings()', context).payload.voice, 'voice-a');
+assert.equal(context.evaluate('settings()', context).payload.options.stream_frames_per_event, 16);
 document.getElementById('instr').value = 'cheerful';
-const instructionConfig = vm.runInContext('settings()', context);
+const instructionConfig = context.evaluate('settings()', context);
 assert.equal(instructionConfig.payload.options.instruction, 'cheerful');
 assert.equal(instructionConfig.payload.options.instruct, undefined);
 
 async function playback(bufferSeconds) {
   starts.length = 0;
   audioContext.currentTime = 0;
-  vm.runInContext('player = undefined', context);
+  context.evaluate('player = undefined', context);
   const pcm = Buffer.alloc(4800).toString('base64'); // 100 ms of 24 kHz mono PCM
   const event = `data: ${JSON.stringify({type: 'speech.audio.delta', audio: pcm})}\n\n`;
   const packets = [event.slice(0, 30), event.slice(30), event, 'data: [DONE]\n\n'];
@@ -81,7 +81,7 @@ async function playback(bufferSeconds) {
   const status = element();
   context.response = response; context.status = status;
   context.config = {rate: 24000, bufferSeconds};
-  await vm.runInContext('playStream(response, status, 0, generation, config)', context);
+  await context.evaluate('playStream(response, status, 0, generation, config)', context);
   assert.equal(starts.length, 2);
   return status.textContent;
 }
@@ -117,14 +117,14 @@ async function playback(bufferSeconds) {
   assert.equal(document.getElementById('instr').placeholder, '(empty)', 'the real default is blank, and a last tone is not one');
   assert.match(document.getElementById('instr').title, /last tone: Speak cheerfully\./);
   assert.match(html, /placeholder='Example: \{"instruction"/, 'an example must read as an example');
-  assert.equal(vm.runInContext('settings()', context).bufferSeconds, 2);
-  assert.equal(vm.runInContext('settings()', context).rate, 24000);
-  assert.equal(vm.runInContext('settings()', context).payload.stream_format, 'audio');
+  assert.equal(context.evaluate('settings()', context).bufferSeconds, 2);
+  assert.equal(context.evaluate('settings()', context).rate, 24000);
+  assert.equal(context.evaluate('settings()', context).payload.stream_format, 'audio');
   document.getElementById('transport').value = 'sse';
-  assert.equal(vm.runInContext('settings()', context).payload.stream_format, 'sse');
+  assert.equal(context.evaluate('settings()', context).payload.stream_format, 'sse');
   document.getElementById('transport').value = '';
-  assert.equal(vm.runInContext('settings()', context).payload.model, 'audiocpp/breeze-tts-2-q4_0');
-  assert.equal(vm.runInContext('settings()', context).payload.options.temperature, undefined);
+  assert.equal(context.evaluate('settings()', context).payload.model, 'audiocpp/breeze-tts-2-q4_0');
+  assert.equal(context.evaluate('settings()', context).payload.options.temperature, undefined);
   document.getElementById('temperature').value = '.4';
   document.getElementById('extra').value = '{"top_k":7}';
   servedConfig.streaming.playback_buffer_ms = 750;
@@ -134,7 +134,7 @@ async function playback(bufferSeconds) {
   assert.equal(document.getElementById('temperature').placeholder, '1.2');
   await document.getElementById('defaults').onclick();
   assert.equal(document.getElementById('buffer').placeholder, '750', 'refresh reads changed code defaults');
-  assert.equal(vm.runInContext('settings()', context).bufferSeconds, .75);
+  assert.equal(context.evaluate('settings()', context).bufferSeconds, .75);
   assert.equal(document.getElementById('temperature').value, '');
   assert.equal(document.getElementById('extra').value, '{}');
   servedConfig.selected_model = 'audiocpp/ming3-audio-tiny-q4_k';
@@ -148,7 +148,7 @@ async function playback(bufferSeconds) {
   await document.getElementById('tts-model').onchange();
   document.getElementById('mode').value = 'stream';
   document.getElementById('instr').value = 'unsupported';
-  const heavyMing = vm.runInContext('settings()', context);
+  const heavyMing = context.evaluate('settings()', context);
   assert.equal(heavyMing.payload.model, servedConfig.selected_model);
   assert.equal(heavyMing.rate, 44100);
   assert.equal(heavyMing.payload.stream, false);
@@ -171,7 +171,7 @@ async function playback(bufferSeconds) {
   assert.equal(document.getElementById('mode').disabled, true);
   assert.ok(!html.includes('<iframe'));
   assert.ok(html.includes('id="enable-llm"'));
-  vm.runInContext('defaultsLoaded = false', context);
+  context.evaluate('defaultsLoaded = false', context);
   document.getElementById('speak').disabled = true;
   context.fetch = async () => { throw new Error('proxy unavailable'); };
   await document.getElementById('defaults').onclick();
@@ -180,7 +180,7 @@ async function playback(bufferSeconds) {
   assert.match(await playback(0.05), /1 playback underruns/);
   assert.match(await playback(0.5), /0 playback underruns/);
   assert.ok(Math.abs(starts[1] - starts[0] - 0.1) < 1e-9, 'chunks must remain contiguous');
-  const wav = await vm.runInContext('PcmAudio.wav([new Uint8Array(4800)], 24000)', context);
+  const wav = await context.evaluate('PcmAudio.wav([new Uint8Array(4800)], 24000)', context);
   assert.equal(new DataView(wav).getUint32(24, true), 24000);
   assert.equal(new DataView(wav).getUint32(40, true), 4800);
   delete servedConfig.practice_gateway;
@@ -198,7 +198,7 @@ async function playback(bufferSeconds) {
   await document.getElementById('defaults').onclick();
   document.getElementById('gs').value = '4';
   assert.equal(document.getElementById('gs').disabled, true, 'a model without guidance disables the control');
-  assert.equal(vm.runInContext('settings()', context).payload.options.guidance_scale, undefined);
+  assert.equal(context.evaluate('settings()', context).payload.options.guidance_scale, undefined);
   servedConfig.guidance_scale_option = 'guidance_scale';
   await document.getElementById('defaults').onclick();
   assert.equal(document.getElementById('gs').disabled, false);

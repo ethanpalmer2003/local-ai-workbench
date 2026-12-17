@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const {browserContext} = require('../../shared/browser_harness.cjs');
 
 let clock = 0;
 const buffers = [], starts = [];
@@ -14,9 +14,9 @@ const audio = {get currentTime() { return clock; }, destination: {},
     createBufferSource() { return {connect() {}, start(at) { starts.push(at); }, stop() { this.onended(); }}; },
     async decodeAudioData() { return this.createBuffer(1, 2400, 24000); },
 };
-const scope = vm.createContext({console, TextDecoder, Uint8Array, ArrayBuffer, DataView, atob,
+const scope = browserContext({console, TextDecoder, Uint8Array, ArrayBuffer, DataView, atob,
     performance: {now: () => clock * 1000}});
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser/pcm_audio.js'), 'utf8'), scope);
+scope.evaluate(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser/pcm_audio.js'), 'utf8'), scope);
 const {Player, wav} = scope.PcmAudio;
 const pcm = Buffer.from([0, 64, 0, 192, 255, 127, 0, 128]);
 

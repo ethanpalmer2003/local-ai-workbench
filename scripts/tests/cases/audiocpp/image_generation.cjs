@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const {browserContext} = require('../../shared/browser_harness.cjs');
 
 function element() {
   return {value: '', textContent: '', hidden: false, disabled: false, src: '', onclick: null,
@@ -15,7 +15,7 @@ const requests = [];
 const modes = {image: 'load_on_first', video: 'load_on_first'};
 let pageBusy = false;
 const lifecycleListeners = [];
-const context = vm.createContext({document, console, URL, SpeechTools: undefined,
+const context = browserContext({document, console, URL, SpeechTools: undefined,
   SpeechLifecycle: {
     snapshot: () => ({stages: {image: {mode: modes.image}, video: {mode: modes.video}}}),
     onChange: listener => lifecycleListeners.push(listener)
@@ -38,7 +38,7 @@ const context = vm.createContext({document, console, URL, SpeechTools: undefined
       async text() { return ''; }};
   }});
 for (const name of ['speech_tools.js', 'image_generation.js', 'video_generation.js'])
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser', name), 'utf8'), context);
+  context.evaluate(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser', name), 'utf8'), context);
 
 (async () => {
   document.getElementById('box').value = 'a lighthouse at dawn';

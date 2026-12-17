@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const {browserContext} = require('../../shared/browser_harness.cjs');
 
 const controls = Object.fromEntries(['enabled','buffer','rate','transport','text-mode','text-limit','tone-tags','tone-help','policy','frames','lookahead','stop','close','status']
     .map(id => ['#kas-' + id, {id:'kas-' + id, value:'', checked:true, type:'number', textContent:''}]));
@@ -20,15 +20,15 @@ let clock = 0;
 const audio = {get currentTime() { return clock; }, async resume() {},
     createBuffer(channels, samples, rate) { return {duration:samples/rate, getChannelData() { return new Float32Array(samples); }}; },
     createBufferSource() { return {connect() {}, start(at) { starts.push(at); }, stop() { this.onended(); }}; }};
-const scope = vm.createContext({console, document:{createElement:node, body:node(), querySelector:node},
+const scope = browserContext({console, document:{createElement:node, body:node(), querySelector:node},
     window:{koboldAudioSettings:{streaming_enabled:true,playback_buffer_ms:1500,pcm_sample_rate:24000,text_mode:"whole",text_limit:80}, addEventListener() {}},
     localStorage:{getItem() {return null;}, setItem() {}}, closeTopNav() {},
     ttsAudioContext:audio, ttsMasterGain:{}, tts_is_processing:false, tts_is_playing:false,
     tts_speak_input_queue:[], tts_speak_output_queue:[], update_submit_button() {},
     performance:{now() {return clock*1000;}}, AbortController, TextDecoder, Uint8Array, DataView, ArrayBuffer, atob, Intl, URL, location:{href:'http://127.0.0.1:5001/'}});
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../../../launchers/shared/browser/pcm_audio.js'),'utf8'),scope);
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../../../launchers/koboldcpp/kobold_audio.js'),'utf8'),scope);
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../../../launchers/koboldcpp/kobold_streaming.js'),'utf8'),scope);
+scope.evaluate(fs.readFileSync(path.join(__dirname,'../../../launchers/shared/browser/pcm_audio.js'),'utf8'),scope);
+scope.evaluate(fs.readFileSync(path.join(__dirname,'../../../launchers/koboldcpp/kobold_audio.js'),'utf8'),scope);
+scope.evaluate(fs.readFileSync(path.join(__dirname,'../../../launchers/koboldcpp/kobold_streaming.js'),'utf8'),scope);
 const api = scope.window.koboldAudioStream;
 scope.window.koboldAudioSettings.audioProxyPort = 8888;
 scope.location.href = 'http://192.0.2.20:5001/';

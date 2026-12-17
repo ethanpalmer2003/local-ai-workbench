@@ -13,7 +13,6 @@ from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import requests
 
@@ -23,9 +22,9 @@ from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import launch_util
-from scripts.launchers.asr import selector, server
+from scripts.launchers.asr import selector, server, whispercpp
 from scripts.launchers.asr.shared import practice_models
-from scripts.launchers.audiocpp import asr
+from scripts.launchers.audiocpp import asr, asr_qwen3
 from scripts.launchers.koboldcpp import kobold, kobold_lite
 from scripts.launchers.llamacpp.language_practice import _start_tts, chat_command
 from scripts.launchers.runtime.resources import monitor_process
@@ -68,22 +67,80 @@ def engine_model(engine: profile_cfg.AsrStartupEngine) -> Path:
     return selector.model(engine)
 
 
-def _gateway_thread(runtime, engine, proxy_port, chat_port, on_server, errors) -> threading.Thread:
+@dataclass(frozen=True)
+class SmokeConfig:
+    engine: profile_cfg.AsrStartupEngine
+    vad_port: int = 19193
+    audio_internal_port: int = 19193
+    chat_port: int = 19194
+    proxy_port: int = 19195
+    engine_port: int = 19196
+    kobold_model: str = "llamacpp/gemma-4-E4B-it-IQ4_XS"
+
+    @property
+    def audio_service(self) -> speech_cfg.AudiocppStartupRequestServiceSettings:
+        return replace(speech_cfg.AUDIOCPP_SERVICE, internal_port=self.audio_internal_port)
+
+    @property
+    def kobold_service(self) -> speech_cfg.KoboldcppStartupServiceSettings:
+        return replace(
+            speech_cfg.KOBOLDCPP_SERVICE,
+            transcription_engine=self.engine,
+            speech_engine=profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP,
+            model=self.kobold_model,
+            streaming_ui_port=self.proxy_port,
+        )
+
+    @property
+    def kobold_args(self) -> dict[str, Any]:
+        return {**speech_cfg.KOBOLDCPP_KCPPS_ARGS, "port": self.chat_port, "port_param": self.chat_port}
+
+    @property
+    def whisper(self) -> speech_cfg.WhispercppAsrStartupRequestSettings:
+        return replace(speech_cfg.WHISPERCPP_ASR, port=self.engine_port)
+
+    @property
+    def resident(self) -> dict[profile_cfg.AsrStartupEngine, speech_cfg.ResidentAsrStartupSettings]:
+        return {
+            profile_cfg.AsrStartupEngine.NEMO: replace(speech_cfg.NEMO_SPEECHCPP_ASR, port=self.engine_port),
+            profile_cfg.AsrStartupEngine.SPEECHCPP: replace(speech_cfg.SPEECHCPP_ASR, port=self.engine_port),
+            profile_cfg.AsrStartupEngine.PARAKEET_STREAM: replace(
+                speech_cfg.PARAKEETCPP_STREAM_ASR, port=self.engine_port
+            ),
+            profile_cfg.AsrStartupEngine.PARAKEET_V3: replace(speech_cfg.PARAKEETCPP_V3_ASR, port=self.engine_port),
+        }
+
+    @property
+    def asr_base(self) -> str:
+        return f"http://127.0.0.1:{self.vad_port}"
+
+    @property
+    def speech_base(self) -> str:
+        if self.engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
+            return self.asr_base
+        return f"http://127.0.0.1:{self.audio_internal_port}"
+
+
+def _gateway_thread(runtime, engine, config: SmokeConfig, on_server, errors) -> threading.Thread:
     def run_gateway():
         try:
             if runtime == "llamacpp":
                 server.run_proxy(
                     engine,
                     "127.0.0.1",
-                    proxy_port,
-                    f"http://127.0.0.1:{chat_port}",
-                    asr.url()
-                    if engine in profile_cfg.AUDIOCPP_ASR_ENGINES
-                    else f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}",
+                    config.proxy_port,
+                    f"http://127.0.0.1:{config.chat_port}",
+                    config.speech_base,
                     on_server,
                 )
             else:
-                kobold_lite.run_proxy(on_server=on_server)
+                kobold_lite.run_proxy(
+                    service=config.kobold_service,
+                    audio_service=config.audio_service,
+                    speech_base=config.speech_base,
+                    upstream_port=config.chat_port,
+                    on_server=on_server,
+                )
         except Exception as error:
             errors.append(str(error))
 
@@ -92,23 +149,24 @@ def _gateway_thread(runtime, engine, proxy_port, chat_port, on_server, errors) -
     return thread
 
 
-def _start_chat(runtime, chat_port):
+def _start_chat(runtime, config: SmokeConfig):
     """Required existing-session discovery. Never stop it."""
     if runtime == "llamacpp":
         launch_util.llama_server_running()
         command = chat_command()
         files = (speech_cfg.GEMMA_AUDIO_ASR.exe, speech_cfg.GEMMA_AUDIO_ASR.model)
     else:
-        command = kobold.server_command("shared")
-        files = (speech_cfg.KOBOLDCPP_SERVICE.exe, speech_cfg.GEMMA_AUDIO_ASR.model)
-    command[command.index("--port") + 1] = str(chat_port)
+        service = config.kobold_service
+        command = kobold.server_command("shared", service=service, kcpps_args=config.kobold_args)
+        files = (service.exe, speech_cfg.GEMMA_AUDIO_ASR.model)
+    command[command.index("--port") + 1] = str(config.chat_port)
     return native.start_server(
         command,
         files,
-        chat_port,
+        config.chat_port,
         f"Practice {runtime} smoke",
         lambda: http_ready(
-            f"http://127.0.0.1:{chat_port}" + ("/health" if runtime == "llamacpp" else "/api/extra/version")
+            f"http://127.0.0.1:{config.chat_port}" + ("/health" if runtime == "llamacpp" else "/api/extra/version")
         ),
         lambda: native.matches(command),
         component_key=runtime,
@@ -206,8 +264,13 @@ class SmokeSession:
     chat_port = 19194
     proxy_port = 19195
 
-    def __init__(self, runtime: str, engine: profile_cfg.AsrStartupEngine, errors: list[str]) -> None:
+    def __init__(
+        self, runtime: str, engine: profile_cfg.AsrStartupEngine, errors: list[str], config: SmokeConfig | None = None
+    ) -> None:
         self.runtime, self.engine, self.errors = runtime, engine, errors
+        self.config = SmokeConfig(engine) if config is None else config
+        self.chat_port = self.config.chat_port
+        self.proxy_port = self.config.proxy_port
         self.base = f"http://127.0.0.1:{self.proxy_port}"
         self.process: subprocess.Popen[Any] | None = None
         self.gateway: Any = None
@@ -227,10 +290,8 @@ class SmokeSession:
     def setup(self) -> None:
         if launch_util.port_listening(self.proxy_port):
             raise RuntimeError("Smoke gateway port occupied; no session stopped")
-        self.process = _start_chat(self.runtime, self.chat_port)
-        self.thread = _gateway_thread(
-            self.runtime, self.engine, self.proxy_port, self.chat_port, self._on_server, self.errors
-        )
+        self.process = _start_chat(self.runtime, self.config)
+        self.thread = _gateway_thread(self.runtime, self.engine, self.config, self._on_server, self.errors)
         _await_gateway(self.base, self.errors)
 
     def timer(self) -> BenchmarkLifecycle:
@@ -317,9 +378,35 @@ def exercise(
     report: dict[str, Any],
     engine: profile_cfg.AsrStartupEngine = profile_cfg.AsrStartupEngine.AUDIOCPP,
     repeats: int = 1,
+    config: SmokeConfig | None = None,
 ):
-    session = SmokeSession(runtime, engine, [])
+    session = SmokeSession(runtime, engine, [], config)
     _live_arm(session, pcm, report, repeats)
+
+
+def _start_speech_engine(engine: profile_cfg.AsrStartupEngine, config: SmokeConfig):
+    if engine in profile_cfg.AUDIOCPP_ASR_ENGINES:
+        starter = asr_qwen3.start if engine == profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP else asr.start
+        return starter(port=config.vad_port)
+    return _start_tts(config.audio_service)
+
+
+def _start_asr_engine(engine: profile_cfg.AsrStartupEngine, config: SmokeConfig):
+    if engine == profile_cfg.AsrStartupEngine.WHISPER_VULKAN:
+        return whispercpp.start(settings=config.whisper)
+    return selector.backend(engine, resident=config.resident).start()
+
+
+def _recognize_upload(
+    engine: profile_cfg.AsrStartupEngine, upload: tuple[bytes, str], config: SmokeConfig
+) -> tuple[bytes, str]:
+    if engine == profile_cfg.AsrStartupEngine.QWEN3_AUDIOCPP:
+        return asr_qwen3.transcribe(*upload, base_url=config.asr_base)
+    if engine == profile_cfg.AsrStartupEngine.AUDIOCPP:
+        return asr.transcribe(*upload, base_url=config.asr_base)
+    if engine == profile_cfg.AsrStartupEngine.WHISPER_VULKAN:
+        return whispercpp.transcribe(*upload, settings=config.whisper)
+    return selector.backend(engine, resident=config.resident).transcribe(*upload)
 
 
 def main():
@@ -343,6 +430,7 @@ def main():
     parser.add_argument("--repeats", type=int, choices=range(1, 4), default=1, help="saved-PCM passes per runtime")
     args = parser.parse_args()
     engine = profile_cfg.AsrStartupEngine(args.engine)
+    config = SmokeConfig(engine)
     context = require_native_execution("Practice gateway smoke")
     refuse_existing_sessions([19193, 19194, 19195, 19196])
     run = CasePaths(__file__).new_run()
@@ -374,7 +462,7 @@ def main():
 
     def start_speech():
         nonlocal process
-        process = selector.backend(engine).start() if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else _start_tts()
+        process = _start_speech_engine(engine, config)
 
     speech_timer = BenchmarkLifecycle(
         lambda: str(process.pid) if process else "reused-matching-server",
@@ -384,40 +472,18 @@ def main():
 
     def start_asr():
         nonlocal asr_process
-        asr_process = selector.backend(engine).start()
+        asr_process = _start_asr_engine(engine, config)
 
     asr_timer = BenchmarkLifecycle(
         lambda: str(asr_process.pid) if asr_process else "shared-or-reused",
         lambda: stop_owned(asr_process) if asr_process else None,
     )
     try:
-        with (
-            speech_timer,
-            asr_timer,
-            patch.object(speech_cfg.PARAKEETCPP_STREAM_ASR, "port", 19196),
-            patch.object(speech_cfg.NEMO_SPEECHCPP_ASR, "port", 19196),
-            patch.object(speech_cfg.SPEECHCPP_ASR, "port", 19196),
-            patch.object(speech_cfg.PARAKEETCPP_V3_ASR, "port", 19196),
-            patch.object(speech_cfg.WHISPERCPP_ASR, "port", 19196),
-            patch.object(speech_cfg.AUDIOCPP_SERVICE, "internal_port", 19193),
-            patch.object(speech_cfg, "AUDIOCPP_VAD", replace(speech_cfg.AUDIOCPP_VAD, server_port=19193)),
-            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
-            patch.object(
-                speech_cfg.KOBOLDCPP_SERVICE, "speech_engine", profile_cfg.KoboldcppSpeechStartupEngine.AUDIOCPP
-            ),
-            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "model", "llamacpp/gemma-4-E4B-it-IQ4_XS"),
-            patch.dict(speech_cfg.KOBOLDCPP_KCPPS_ARGS, port=19194, port_param=19194),
-            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "streaming_ui_port", 19195),
-        ):
+        with speech_timer, asr_timer:
             speech_timer.prepare(start_speech, combined=True)
-            speech_url = (
-                asr.url()
-                if engine in profile_cfg.AUDIOCPP_ASR_ENGINES
-                else f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}"
-            )
             speech_timer.warmup(
                 lambda: post(
-                    speech_url,
+                    config.speech_base,
                     "/v1/audio/speech",
                     practice_models.speech_body(
                         {"model": profile_cfg.LANGUAGE_PRACTICE.tts_model, "input": "Hello.", "response_format": "wav"}
@@ -432,7 +498,7 @@ def main():
                 Path(_default_corpus()[0]["file"]).read_bytes(), {"language": "en", "response_format": "json"}
             )
             recognizer_timer = speech_timer if engine in profile_cfg.AUDIOCPP_ASR_ENGINES else asr_timer
-            recognizer_timer.warmup(lambda: selector.backend(engine).transcribe(*upload))
+            recognizer_timer.warmup(lambda: _recognize_upload(engine, upload, config))
             target = asr_process or process
             module = (
                 "scripts.launchers.asr.parakeetcpp.streaming_server"
@@ -447,7 +513,7 @@ def main():
             with monitor as resources:
                 for runtime in args.runtimes:
                     row = report["runtimes"][runtime] = {}
-                    exercise(runtime, pcm, row, engine, args.repeats)
+                    exercise(runtime, pcm, row, engine, args.repeats, config)
             report["asr_resources"] = resources
     finally:
         report.update(

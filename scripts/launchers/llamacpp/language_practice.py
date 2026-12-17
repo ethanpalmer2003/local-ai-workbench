@@ -109,10 +109,10 @@ def start_comfyui():
     )
 
 
-def _start_tts():
+def _start_tts(audio_service: speech_cfg.AudiocppStartupRequestServiceSettings | None = None):
     """Legacy opt-in smoke entry. Production stages use the lifecycle manager."""
-
+    selected = speech_cfg.AUDIOCPP_SERVICE if audio_service is None else audio_service
     return model_management.start(
         {"backend": "vulkan", "threads": speech_cfg.AUDIOCPP_SPEECH.threads, "models": [practice_models.tts_spec()]},
-        speech_cfg.AUDIOCPP_SERVICE.internal_port,
+        selected.internal_port,
     )

@@ -2,13 +2,13 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const {browserContext} = require('../../shared/browser_harness.cjs');
 const root = path.resolve(__dirname, '../../..');
 const requests = [];
 async function adapterContracts() {
     let micRequests = 0, worklet, flush;
     const calls = [], navigations = [], events = {}, transcripts = [], states = [];
-    const ctx = vm.createContext({
+    const ctx = browserContext({
         Response, Request, Headers, Blob, FormData, TextDecoder, AbortController, Event, URL, console,
         location: {href: 'http://localhost:5003/?ui=llama', origin: 'http://localhost:5003'},
         history: {pushState: (_, __, url) => navigations.push(url), replaceState() {}},
@@ -35,8 +35,8 @@ async function adapterContracts() {
             return new Response('data: {"choices":[{"delta":{"content":"Salut"},"finish_reason":"stop"}]}\n\n', {headers: {'Content-Type': 'text/event-stream'}});
         }
     });
-    for (const name of ['speech_tools.js', 'speech_client.js']) vm.runInContext(fs.readFileSync(path.join(root, 'launchers/shared/browser', name), 'utf8'), ctx);
-    vm.runInContext(fs.readFileSync(path.join(root, 'launchers/llamacpp/speech-ui/speech_ui.js'), 'utf8'), ctx);
+    for (const name of ['speech_tools.js', 'speech_client.js']) ctx.evaluate(fs.readFileSync(path.join(root, 'launchers/shared/browser', name), 'utf8'), ctx);
+    ctx.evaluate(fs.readFileSync(path.join(root, 'launchers/llamacpp/speech-ui/speech_ui.js'), 'utf8'), ctx);
     await new Promise(resolve => setImmediate(resolve));
     const unbind = ctx.WorkspaceSpeech.bind(async text => transcripts.push(text), state => states.push(state));
     assert.equal(states.at(-1).ready, true); assert.equal(micRequests, 0, 'Opening UI must not access microphone');
@@ -57,7 +57,7 @@ async function adapterContracts() {
     await ctx.WorkspaceSpeech.toggleCapture(); assert.ok(calls.some(([url]) => url === '/asr/live/token/stop'));
     unbind(); events.pagehide();
 }
-const context = vm.createContext({
+const context = browserContext({
     Response, Request, Headers, Blob, FormData, TextDecoder, AbortController, console,
     fetch: async (url, options) => {
         requests.push([url, options]);
@@ -65,10 +65,10 @@ const context = vm.createContext({
     }
 });
 for (const file of ['speech_tools.js', 'speech_client.js']) {
-    vm.runInContext(fs.readFileSync(path.join(root, 'launchers/shared/browser', file), 'utf8'), context);
+    context.evaluate(fs.readFileSync(path.join(root, 'launchers/shared/browser', file), 'utf8'), context);
 }
 (async () => {
-    const client = vm.runInContext('new SpeechClient()', context);
+    const client = context.evaluate('new SpeechClient()', context);
     assert.equal((await client.transcribe(new Blob(['wave']), 'fr')).text, 'bonjour');
     assert.equal(requests.at(-1)[1].body.get('language'), 'fr');
     await client.synthesize('salut', {voice: 'ff_siwis', locale: 'fr-fr'});

@@ -76,8 +76,20 @@ def start(
     seams: native.StartupSeams | None = None,
 ) -> subprocess.Popen[Any] | None:
     selected = speech_cfg.WHISPERCPP_ASR if settings is None else settings
-    ready_check = ready if ready_probe is None else ready_probe
-    matching_check = matching_server if matching_probe is None else matching_probe
+    if ready_probe is None:
+
+        def ready_check() -> bool:
+            return native.service_ready(selected.port, strict=True)
+
+    else:
+        ready_check = ready_probe
+    if matching_probe is None:
+
+        def matching_check() -> bool:
+            return native.matches(command(selected))
+
+    else:
+        matching_check = matching_probe
     return native.start_server(
         command(selected),
         (selected.exe, selected.model),
@@ -101,6 +113,9 @@ def transcribe(
     headers: dict[str, str] | None = None,
     *,
     transport: requests.Transport | None = None,
+    settings: speech_cfg.WhispercppAsrStartupRequestSettings | None = None,
 ) -> tuple[bytes, str]:
+    selected = speech_cfg.WHISPERCPP_ASR if settings is None else settings
+    base = native.service_url(selected.port)
     body, content_type = transcription_body(body, content_type)
-    return requests.post(url() + "/inference", body, content_type, headers, transport=transport)
+    return requests.post(base + "/inference", body, content_type, headers, transport=transport)

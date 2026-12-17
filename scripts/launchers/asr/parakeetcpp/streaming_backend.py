@@ -11,8 +11,8 @@ from scripts.launchers.shared.services import native
 
 
 class CpuBackend(ResidentBackend):
-    def __init__(self):
-        super().__init__(speech_cfg.PARAKEETCPP_STREAM_ASR)
+    def __init__(self, settings: speech_cfg.ResidentAsrStartupSettings | None = None):
+        super().__init__(speech_cfg.PARAKEETCPP_STREAM_ASR if settings is None else settings)
 
     def command(self) -> list[str]:
         return [

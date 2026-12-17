@@ -1,8 +1,8 @@
 // Browser contract with simulated capture/network; no device or native model access.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
 const path = require('node:path');
+const {browserContext} = require('../../../shared/browser_harness.cjs');
 const practiceOnly = process.argv.includes('--practice');
 const cached = process.argv.includes('--cached');
 const stored = new Map(cached ? [['speech-workspace.preferences.v1', JSON.stringify({language:'ja', level:'B2', corrections:false, autoSend:false, models:{practice:{llm:'llamacpp/alternate'}, workbench:{llm:'llamacpp/alternate'}}})]] : []);
@@ -10,10 +10,11 @@ const asrOnly = !practiceOnly && process.argv.includes('--asr');
 const offStages = !practiceOnly && process.argv.includes('--off');
 const root = path.resolve(__dirname, '../../../../launchers/asr/shared');
 let Processor, frames = [];
-vm.runInNewContext(fs.readFileSync(path.join(root, 'practice-worklet.js'), 'utf8'), {
+const worklet = browserContext({
     AudioWorkletProcessor: class { constructor() { this.port = {postMessage: frame => frames.push(frame)}; } },
     registerProcessor: (_, cls) => Processor = cls
 });
+worklet.evaluate(fs.readFileSync(path.join(root, 'practice-worklet.js'), 'utf8'), 'practice-worklet.js');
 const processor = new Processor();
 for (let i = 0; i < 4; i++) processor.process([[new Float32Array(128).fill(.2)]]);
 assert.equal(frames.length, 1); assert.equal(frames[0].length, 512);
@@ -91,7 +92,7 @@ elements['asr-silence-value'] = {value: '', textContent: '700 ms', hidden: false
 for (const id of ['load-asr', 'load-llm', 'load-tts']) elements[id] = {textContent: '', hidden: true, disabled: false};
 const body = {dataset: {}};
 const documentElement = {dataset: {}};
-const context = vm.createContext({
+const context = browserContext({
     localStorage: {getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value)},
     AbortController, URLSearchParams, location: {pathname: practiceOnly ? '/practice' : '/test/', search: asrOnly ? '?mode=asr' : offStages ? '?mode=off' : practiceOnly ? '?mode=asr' : ''},
     Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
@@ -158,13 +159,13 @@ const context = vm.createContext({
 const tick = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
     const shared = path.resolve(root, '../../shared/browser');
-    for (const name of ['pcm_audio.js', 'speech_tools.js', 'speech_client.js']) vm.runInContext(fs.readFileSync(path.join(shared, name), 'utf8'), context);
+    for (const name of ['pcm_audio.js', 'speech_tools.js', 'speech_client.js']) context.evaluate(fs.readFileSync(path.join(shared, name), 'utf8'), context);
     const html = fs.readFileSync(path.resolve(root, '../../../tests/ui/speech.html'), 'utf8');
     const presentation = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-    vm.runInContext(presentation, context);
+    context.evaluate(presentation, context);
     assert.equal(documentElement.dataset.view, practiceOnly ? 'practice' : 'test');
-    vm.runInContext(fs.readFileSync(path.join(root, 'practice.js'), 'utf8'), context);
-    vm.runInContext(fs.readFileSync(path.join(root, 'practice-chat.js'), 'utf8'), context);
+    context.evaluate(fs.readFileSync(path.join(root, 'practice.js'), 'utf8'), context);
+    context.evaluate(fs.readFileSync(path.join(root, 'practice-chat.js'), 'utf8'), context);
     assert.equal(context.document.title, practiceOnly ? 'Language practice' : 'Full stack test');
     if (offStages) {
         assert.equal(elements['enable-asr'].checked, false);
@@ -180,7 +181,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         assert.equal(elements['enable-tts'].checked, true);
         assert.equal(elements['workspace-title'].textContent, 'Language practice');
     }
-    vm.runInContext(fs.readFileSync(path.join(shared, 'workspace_lifecycle.js'), 'utf8'), context);
+    context.evaluate(fs.readFileSync(path.join(shared, 'workspace_lifecycle.js'), 'utf8'), context);
     await tick(); await tick();
     assert.equal(elements['load-tts'].hidden, false, 'each stage offers its own mode control');
     assert.equal(elements['load-tts'].textContent, 'Loaded');
@@ -195,8 +196,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         assert.equal(elements['auto-send'].checked, false);
         assert.equal(elements['correction-mode'].value, 'none');
         assert.equal(elements['llm-model'].value, 'llamacpp/alternate');
-        vm.runInContext("preferences = {}; $('learning-level').value = 'A2'; $('auto-send').checked = true; $('correction-mode').value = 'brief';", context);
-        await vm.runInContext('loadModelChoices()', context);
+        context.evaluate("preferences = {}; $('learning-level').value = 'A2'; $('auto-send').checked = true; $('correction-mode').value = 'brief';", context);
+        await context.evaluate('loadModelChoices()', context);
     }
     await tick(); await tick();
     const savedCatalog = stored.get('speech-workspace.catalog.v1');
@@ -204,26 +205,26 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(elements['tts-model'].value, practiceOnly ? 'kokoro' : 'compact',
         'practice starts on multilingual defaults and workbench views on plain defaults');
     elements['llm-model'].value = '';
-    vm.runInContext('restoreModelChoices()', context);
+    context.evaluate('restoreModelChoices()', context);
     assert.ok(elements['llm-model'].value, 'Cached choices render synchronously');
     assert.equal(elements['asr-model'].disabled, true, 'Cached availability must be verified before applying');
-    await vm.runInContext('loadModelChoices()', context);
+    await context.evaluate('loadModelChoices()', context);
     assert.equal(elements['asr-model'].options.length, 1, 'One model across runtime conversions');
     assert.equal(elements['asr-framework'].value, 'auto');
-    assert.equal(vm.runInContext('resolvedAsr().id', context), 'audiocpp-nemotron');
+    assert.equal(context.evaluate('resolvedAsr().id', context), 'audiocpp-nemotron');
     elements['asr-framework'].value = 'nemo-speechcpp'; elements['asr-framework'].onchange();
-    assert.equal(vm.runInContext('resolvedAsr().id', context), 'nemo-speechcpp');
-    await vm.runInContext('loadModelChoices()', context);
+    assert.equal(context.evaluate('resolvedAsr().id', context), 'nemo-speechcpp');
+    await context.evaluate('loadModelChoices()', context);
     assert.equal(elements['asr-framework'].value, 'nemo-speechcpp', 'Manual override survives refresh');
     elements['enable-asr'].checked = true; elements['enable-llm'].checked = true;
-    await vm.runInContext('applyModels()', context);
+    await context.evaluate('applyModels()', context);
     assert.equal(selectedModels.asr, 'nemo-speechcpp', 'Apply sends the resolved runtime profile');
-    vm.runInContext("modelCatalog.asr.find(row => row.id === 'nemo-speechcpp').available = false; fillAsrRuntimes()", context);
+    context.evaluate("modelCatalog.asr.find(row => row.id === 'nemo-speechcpp').available = false; fillAsrRuntimes()", context);
     assert.equal(elements['asr-framework'].value, 'auto', 'Unavailable override falls back to Auto');
     elements['asr-framework'].onchange();
-    await vm.runInContext('applyModels()', context);
+    await context.evaluate('applyModels()', context);
     assert.equal(selectedModels.asr, 'audiocpp-nemotron');
-    await vm.runInContext('loadModelChoices()', context);
+    await context.evaluate('loadModelChoices()', context);
     const correction = elements['correction-mode'];
     assert.equal(correction.value, 'brief');
     correction.value = 'none'; correction.onchange();
@@ -236,17 +237,17 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.match(elements['practice-prompt'].value, /Do not correct my language/);
     correction.value = 'full'; correction.onchange();
     assert.match(elements['practice-prompt'].value, /Correct my language fully/);
-    const wave = await vm.runInContext('wav(new Float32Array([0, 1, -1]), 16000).arrayBuffer()', context);
+    const wave = await context.evaluate('wav(new Float32Array([0, 1, -1]), 16000).arrayBuffer()', context);
     assert.equal(Buffer.from(wave).toString('ascii', 0, 4), 'RIFF');
     assert.equal(new DataView(wave).getInt16(46, true), 32767);
-    vm.runInContext("record('older', 1); record('newer', 2)", context);
+    context.evaluate("record('older', 1); record('newer', 2)", context);
     assert.equal(elements['measurement-rows'].children[0].children[0].textContent, 'newer');
     elements['measurement-rows'].replaceChildren();
     await tick(); elements['enable-llm'].checked = !asrOnly; elements.language.value = asrOnly ? 'fr' : 'fr-fr'; await elements.record.onclick();
     assert.equal(elements.record.ariaLabel, 'Stop microphone');
     assert.equal(elements.record.disabled, false);
     for (let i = 0; i < 4; i++) node.port.onmessage({data: new Float32Array(512)});
-    await vm.runInContext('flushMicrophone()', context); await tick(); await tick();
+    await context.evaluate('flushMicrophone()', context); await tick(); await tick();
     if (asrOnly) {
         assert.equal(elements.transcript.value, 'Bonjour');
         await elements.send.onclick();
@@ -256,7 +257,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         assert.ok(elements.language.options.some(row => row.value === 'th'));
         await elements.record.onclick(); assert.ok(stopped);
         selectedModels.tts = 'compact'; // Another practice tab changed TTS after this panel loaded.
-        await vm.runInContext('applyModels()', context);
+        await context.evaluate('applyModels()', context);
         assert.equal(selectedModels.tts, 'compact');
         console.log('[OK] ASR-only mode recognizes speech without chat/TTS, including languages outside TTS coverage');
         return;
@@ -295,7 +296,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     elements['auto-send'].checked = false; finalSent = false;
     const beforeReview = requests.filter(([url]) => url === '/v1/chat/completions').length;
     await elements.record.onclick(); node.port.onmessage({data: new Float32Array(512)});
-    await vm.runInContext('flushMicrophone()', context); await tick();
+    await context.evaluate('flushMicrophone()', context); await tick();
     assert.equal(elements.transcript.value, 'Bonjour');
     assert.equal(requests.filter(([url]) => url === '/v1/chat/completions').length, beforeReview);
     await elements.record.onclick(); elements['auto-send'].checked = true;
@@ -307,7 +308,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     elements['llm-model'].onchange(); assert.match(elements['model-status'].textContent, /Pending/);
     const history = elements.history.textContent;
     const switchedTts = practiceOnly ? 'compact' : 'kokoro';
-    elements['tts-model'].value = switchedTts; await vm.runInContext('applyModels()', context);
+    elements['tts-model'].value = switchedTts; await context.evaluate('applyModels()', context);
     assert.equal(selectedModels.tts, switchedTts);
     assert.equal(selectedModels.llm, 'llamacpp/alternate');
     assert.equal(elements.history.textContent, history);
@@ -336,7 +337,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     elements['enable-llm'].checked = true; elements['enable-tts'].checked = false;
     const beforeCancel = elements.history.textContent;
     const pendingReply = elements.send.onclick(); await tick();
-    vm.runInContext('cancelTurn()', context); finishChat(); await pendingReply; await tick(); await tick();
+    context.evaluate('cancelTurn()', context); finishChat(); await pendingReply; await tick(); await tick();
     assert.equal(elements.history.textContent, beforeCancel, 'Canceled replies must not update the conversation');
     assert.equal(elements.send.disabled, false);
     assert.equal(elements['unload-all'].disabled, false);
@@ -352,7 +353,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     const replayStart = requests.filter(([url]) => url === '/asr/live/start').length;
     const realSetTimeout = context.setTimeout;
     context.setTimeout = fn => setImmediate(fn);
-    try { await vm.runInContext('replayThroughTurns({arrayBuffer: async () => new ArrayBuffer(8)})', context); }
+    try { await context.evaluate('replayThroughTurns({arrayBuffer: async () => new ArrayBuffer(8)})', context); }
     finally { context.setTimeout = realSetTimeout; }
     assert.equal(elements.transcript.value, 'Bonjour');
     assert.ok(requests.filter(([url]) => url === '/asr/live/start').length > replayStart);
@@ -369,7 +370,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(requests.filter(([url]) => url === '/asr/live/start').length, beforeCapture);
     context.navigator.mediaDevices.getUserMedia = getMedia;
     if (!practiceOnly) {
-        assert.equal(vm.runInContext('typeof SpeechWorkspace.runAll', context), 'undefined');
+        assert.equal(context.evaluate('typeof SpeechWorkspace.runAll', context), 'undefined');
         await elements.clear.onclick();
         assert.equal(elements.history.children.length, 0);
         const generated = [];
@@ -383,11 +384,11 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
             async generateVideo() {}
         };
         lifecycleModes.image = 'load_on_first'; lifecycleModes.video = 'unloaded';
-        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'load_on_first'},tts:{mode:'load_on_first'},llm:{mode:'load_on_first'},image:{mode:'load_on_first'},video:{mode:'unloaded'}}})", context);
+        context.evaluate("SpeechWorkspace.lifecycle({stages:{asr:{mode:'load_on_first'},tts:{mode:'load_on_first'},llm:{mode:'load_on_first'},image:{mode:'load_on_first'},video:{mode:'unloaded'}}})", context);
         elements['enable-asr'].checked = true; elements['enable-llm'].checked = true; elements['enable-tts'].checked = true;
         assert.equal(elements['enable-image'].dataset.imageMode, 'llm', 'default image source is the LLM reply');
         assert.equal(elements['enable-image'].textContent, 'Image: LLM');
-        vm.runInContext('refreshLanguages()', context);
+        context.evaluate('refreshLanguages()', context);
         assert.equal(elements['speaker-picker'].hidden, false, 'speaker selector shows when profiles exist');
         assert.deepEqual(elements.speaker.options.map(option => option.value), ['alpha']);
         assert.equal(elements.speaker.value, 'alpha', 'default speaker is selected');
@@ -468,7 +469,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
         await elements.clear.onclick();
         await tick(); await tick();
         lifecycleModes.image = 'unloaded'; lifecycleModes.video = 'unloaded';
-        vm.runInContext("SpeechWorkspace.lifecycle({stages:{asr:{mode:'load_on_first'},tts:{mode:'load_on_first'},llm:{mode:'load_on_first'},image:{mode:'unloaded'},video:{mode:'unloaded'}}})", context);
+        context.evaluate("SpeechWorkspace.lifecycle({stages:{asr:{mode:'load_on_first'},tts:{mode:'load_on_first'},llm:{mode:'load_on_first'},image:{mode:'unloaded'},video:{mode:'unloaded'}}})", context);
         const generatedBeforeDisabled = generated.length;
         const chatBeforeUnloaded = chatCount();
         elements.transcript.value = 'A blue cube';

@@ -96,7 +96,7 @@ def _pcm(
     return pcm
 
 
-def _stream_url(request: requests.AudioRequest) -> str:
+def _stream_url(request: requests.AudioRequest, base_url: str | None = None) -> str:
     query = urlencode(
         {
             "model": "benchmark-asr",
@@ -106,7 +106,8 @@ def _stream_url(request: requests.AudioRequest) -> str:
             "sample_format": "s16le",
         }
     )
-    return url() + "/v1/audio/transcriptions/live?" + query
+    base = url() if base_url is None else base_url
+    return base + "/v1/audio/transcriptions/live?" + query
 
 
 def _await_transcript(stream: StreamingPost, response_format: str) -> tuple[bytes, str]:
@@ -136,13 +137,14 @@ def transcribe(
     decode: Callable[..., tuple[Any, int]] | None = None,
     resample: Callable[..., Any] | None = None,
     stream_factory: Callable[..., Any] | None = None,
+    base_url: str | None = None,
 ) -> tuple[bytes, str]:
     """The configured model is streaming. File uploads must use its live transport too."""
     request = requests.parse(body, content_type)
     _validated(request)
     pcm = _pcm(request, decode=decode, resample=resample)
     transport = StreamingPost if stream_factory is None else stream_factory
-    stream = transport(_stream_url(request), timeout=30)
+    stream = transport(_stream_url(request, base_url), timeout=30)
     try:
         stream.start()
         for offset in range(0, len(pcm), 32768):

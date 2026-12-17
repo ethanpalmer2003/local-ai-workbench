@@ -8,7 +8,7 @@ import argparse
 import json
 import subprocess
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from threading import Thread
 from typing import Any
@@ -61,10 +61,12 @@ def _server_options(
     service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
     *,
     admin_password: str | None = None,
+    kcpps_args: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """KoboldCpp owns no Whisper model here, so the config's empty whispermodel keeps it unloaded."""
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
-    options = {**speech_cfg.KOBOLDCPP_KCPPS_ARGS, **model_overrides(usage_profile, service=selected)}
+    base = speech_cfg.KOBOLDCPP_KCPPS_ARGS if kcpps_args is None else kcpps_args
+    options = {**base, **model_overrides(usage_profile, service=selected)}
     options.pop("whispermodel", None)
     password = speech_cfg.KOBOLDCPP_ADMIN_PASSWORD if admin_password is None else admin_password
     if password:
@@ -104,11 +106,12 @@ def server_command(
     service: speech_cfg.KoboldcppStartupServiceSettings | None = None,
     generated_root: Path | None = None,
     admin_password: str | None = None,
+    kcpps_args: Mapping[str, Any] | None = None,
 ) -> list[str]:
     """The Kobold command line with its own Whisper weight left unloaded."""
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
     _ = _service_config(selected)
-    options = _server_options(usage_profile, selected, admin_password=admin_password)
+    options = _server_options(usage_profile, selected, admin_password=admin_password, kcpps_args=kcpps_args)
     alias_port = options.pop("port_param", options.get("port"))
     if alias_port != options.get("port"):
         raise ValueError("Kobold port and port_param overrides must agree")

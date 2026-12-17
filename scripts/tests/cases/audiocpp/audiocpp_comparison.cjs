@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const {browserContext} = require('../../shared/browser_harness.cjs');
 
 function element() {
   return {value: '', textContent: '', children: [], dataset: {}, selected: false, disabled: false,
@@ -19,7 +19,7 @@ const document = {getElementById(id) { if (!elements.has(id)) elements.set(id, e
 const requests = [];
 const generatedUrls = [];
 let active = 0, maximumActive = 0;
-const context = vm.createContext({document, console, Blob, AbortController, DOMException,
+const context = browserContext({document, console, Blob, AbortController, DOMException,
   URL: class extends URL { static createObjectURL() { const url = `blob:${generatedUrls.length}`; generatedUrls.push(url); return url; } static revokeObjectURL() {} },
   PROXY_URL: 'http://localhost:8888/v1/audio/speech', box: {value: 'One shared input.'},
   activeDefaults: {model: 'breeze', voice: 'voice-a'},
@@ -46,9 +46,9 @@ const context = vm.createContext({document, console, Blob, AbortController, DOME
   },
 });
 for (const name of ['speech_tools.js', 'speech_client.js'])
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser', name), 'utf8'), context);
+  context.evaluate(fs.readFileSync(path.join(__dirname, '../../../launchers/shared/browser', name), 'utf8'), context);
 const source = fs.readFileSync(path.join(__dirname, '../../ui/audiocpp_comparison.js'), 'utf8');
-vm.runInContext(source, context);
+context.evaluate(source, context);
 
 (async () => {
   await document.getElementById('comparison-load').onclick();
