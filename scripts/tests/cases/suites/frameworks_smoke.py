@@ -42,7 +42,7 @@ from scripts.shared.wait import http_ready
 from scripts.tests.cases.suites import live_frameworks, quick_validation
 from scripts.tests.cases.suites.frameworks_smoke_proxy import ProxyHTTP
 from scripts.tests.cases.suites.launcher_behaviors import LauncherBehaviors
-from scripts.tests.cases.suites.smoke_reporting import _PytestRun, _Tee, run_totals, slow_classes
+from scripts.tests.cases.suites.smoke_reporting import _PytestRun, _Tee, run_totals, skipped_lines, slow_classes
 from scripts.tests.shared.model_checks import requires_model_check
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.native_suites import SUITES
@@ -549,6 +549,17 @@ class RunTotals(unittest.TestCase):
         outcomes = [("passed", "a", ""), ("failure", "b", ""), ("error", "c", "")]
         self.assertEqual(run_totals(3, 2, outcomes), {"tests": 3, "passed": 1, "skipped": 0, "failed": 2})
 
+    def test_skipped_lines_name_each_skipped_test_and_reason(self):
+        outcomes = [
+            ("passed", "a", ""),
+            ("skipped", "pkg/mod.py::Case::test_x", "Skipped: reason here"),
+            ("skipped", "pkg/mod.py::Case::test_y", "Skipped: other reason"),
+        ]
+        self.assertEqual(
+            skipped_lines(outcomes),
+            ["[SKIP] pkg/mod.py::Case::test_x: reason here", "[SKIP] pkg/mod.py::Case::test_y: other reason"],
+        )
+
 
 def _run_native_suite(suite: str, live_target: str | None, probe_names: list[str], yes: bool = False) -> int:
     names: list[str] = list(live_frameworks.LAUNCHER_TARGETS) if live_target in (None, "all") else [live_target]
@@ -715,6 +726,8 @@ def _run_regressions(
         f"[SUITE] {totals['passed']} passed, {totals['skipped']} skipped, {totals['failed']} failed "
         f"in {summary['seconds']} s ({len(classes)} classes)"
     )
+    for line in skipped_lines(runner.outcomes):
+        print(line)
     slow = slow_classes(runner.seconds)
     if slow:
         print("[SUITE] slow: " + ", ".join(f"{name} {secs:.1f}s" for name, secs in slow))

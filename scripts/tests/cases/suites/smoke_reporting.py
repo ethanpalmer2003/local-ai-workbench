@@ -43,7 +43,9 @@ class _PytestRun:
     def pytest_runtest_logreport(self, report) -> None:
         self.seconds[report.nodeid] = self.seconds.get(report.nodeid, 0.0) + report.duration
         if report.skipped:
-            self.outcomes.append(("skipped", report.nodeid, str(report.longrepr)))
+            longrepr = report.longrepr
+            reason = longrepr[2] if isinstance(longrepr, tuple) and len(longrepr) >= 3 else str(longrepr)
+            self.outcomes.append(("skipped", report.nodeid, str(reason)))
         elif report.failed:
             status = "failure" if report.when == "call" else "error"
             self.outcomes.append((status, report.nodeid, report.longreprtext))
@@ -55,6 +57,15 @@ def run_totals(collected: int, failed: int, outcomes: list[tuple[str, str, str]]
     """Counts a finished run, so the artifact states them instead of a terminal line that scrolls away."""
     skipped = sum(1 for status, _, _ in outcomes if status == "skipped")
     return {"tests": collected, "passed": collected - failed - skipped, "skipped": skipped, "failed": failed}
+
+
+def skipped_lines(outcomes: list[tuple[str, str, str]]) -> list[str]:
+    """One `[SKIP]` summary line per skipped test, sorted by test id."""
+    return sorted(
+        f"[SKIP] {test_id}: {detail.strip().removeprefix('Skipped: ')}"
+        for status, test_id, detail in outcomes
+        if status == "skipped"
+    )
 
 
 def slow_classes(

@@ -6,7 +6,8 @@ contracts both suites assert. They are not tests. The default suite imports the 
 needs from here.
 
 - [frameworks_smoke.py](frameworks_smoke.py) parses the suite flags and runs the default
-  regressions. [live_frameworks.py](live_frameworks.py) drives the native launcher targets and
+  regressions. Its `DefaultPaths` checks cover the checkout environment and installed defaults
+  behind `requires_model_check`, so they skip unless `AI_MODEL_CHECKS=1`. [live_frameworks.py](live_frameworks.py) drives the native launcher targets and
   their workers. [quick_validation.py](quick_validation.py) drives the backend probes.
 - [framework_updates.py](framework_updates.py) checks for framework releases and is not run
   automatically. [shared_contracts.py](shared_contracts.py) holds the contracts the suites share.
