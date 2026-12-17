@@ -6,7 +6,10 @@ loaded by ComfyUI at startup
 
 import argparse
 import json
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from scripts.config import paths
 from scripts.config import project_config as project_cfg
@@ -23,17 +26,18 @@ NODE_SOURCE = "ltx_prompt_cache.py"
 NODE_INSTALL = f"custom_nodes/{NODE_NAME}/__init__.py"
 
 
-def installed_node() -> Path:
+def _installed_node(installation: Path | None = None) -> Path:
     """Installed node copy that the ComfyUI startup check loads."""
-    return project_cfg.COMFYUI_ROCM_DIR / NODE_INSTALL
+    target = project_cfg.COMFYUI_ROCM_DIR if installation is None else installation
+    return target / NODE_INSTALL
 
 
-def comfyui_files() -> dict[Path, bytes]:
-    source = project_cfg.CONFIG_DIR / "comfyui"
-    target = project_cfg.COMFYUI_ROCM_DIR
+def _comfyui_files(config_dir: Path | None = None, installation: Path | None = None) -> dict[Path, bytes]:
+    source = (project_cfg.CONFIG_DIR if config_dir is None else config_dir) / "comfyui"
+    target = project_cfg.COMFYUI_ROCM_DIR if installation is None else installation
     files = {
         target / "extra_model_paths.yaml": paths.load_text(source / "extra_model_paths.yaml").encode("utf-8"),
-        installed_node(): (source / NODE_SOURCE).read_bytes(),
+        _installed_node(target): (source / NODE_SOURCE).read_bytes(),
     }
     prompt = video_overlay.prompt() or None
     negative = video_overlay.negative_prompt() or None
@@ -51,16 +55,17 @@ def comfyui_files() -> dict[Path, bytes]:
     return files
 
 
-def workflow_retirements(files: dict[Path, bytes], record: Path) -> list[Path]:
+def _workflow_retirements(files: dict[Path, bytes], record: Path, *, installation: Path | None = None) -> list[Path]:
+    base = project_cfg.COMFYUI_ROCM_DIR if installation is None else installation
     if not record.is_file():
         return []
     data = json.loads(record.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object")
-    if data.get("installation") != project_cfg.COMFYUI_ROCM_DIR.resolve().as_posix():
+    if data.get("installation") != base.resolve().as_posix():
         return []
-    root = (project_cfg.COMFYUI_ROCM_DIR / "user/default/workflows").resolve()
-    root.relative_to(project_cfg.COMFYUI_ROCM_DIR.resolve())
+    root = (base / "user/default/workflows").resolve()
+    root.relative_to(base.resolve())
     names = data.get("workflows", [])
     if not isinstance(names, list):
         raise ValueError("Invalid managed ComfyUI workflow record")
@@ -77,7 +82,18 @@ def workflow_retirements(files: dict[Path, bytes], record: Path) -> list[Path]:
     return retired
 
 
-def _sync_workflow_files(files: dict[Path, bytes], apply: bool) -> list[Path]:
+@dataclass(frozen=True)
+class SyncSeams:
+    installation: Path | None = None
+    state_dir: Path | None = None
+    config_dir: Path | None = None
+    files_provider: Callable[[Path, Path], dict[Path, bytes]] | None = None
+    archiver: Callable[[Path, Path], Any] | None = None
+
+
+def _sync_workflow_files(
+    files: dict[Path, bytes], apply: bool, *, installation: Path, archiver: Callable[[Path, Path], Any]
+) -> list[Path]:
     changed = []
     for target, content in files.items():
         if target.is_file() and target.read_bytes() == content:
@@ -87,18 +103,20 @@ def _sync_workflow_files(files: dict[Path, bytes], apply: bool) -> list[Path]:
         if not apply:
             continue
         if target.exists():
-            archive_path(target, project_cfg.COMFYUI_ROCM_DIR)
+            archiver(target, installation)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
     return changed
 
 
-def _retire_workflows(retired: list[Path], apply: bool) -> list[Path]:
+def _retire_workflows(
+    retired: list[Path], apply: bool, *, installation: Path, archiver: Callable[[Path, Path], Any]
+) -> list[Path]:
     changed = []
     for target in progress(retired, "retiring workflow"):
         changed.append(target)
         if apply:
-            archive_path(target, project_cfg.COMFYUI_ROCM_DIR)
+            archiver(target, installation)
     if changed:
         print(
             render_table(
@@ -108,12 +126,16 @@ def _retire_workflows(retired: list[Path], apply: bool) -> list[Path]:
     return changed
 
 
-def _write_manifest(record: Path, files: dict[Path, bytes]) -> None:
-    workflow_root = (project_cfg.COMFYUI_ROCM_DIR / "user/default/workflows").resolve()
+def _workflow_record(state_dir: Path) -> Path:
+    return state_dir / "comfyui" / "workflow-sync.json"
+
+
+def _write_manifest(record: Path, files: dict[Path, bytes], *, installation: Path) -> None:
+    workflow_root = (installation / "user/default/workflows").resolve()
     content = (
         json.dumps(
             {
-                "installation": project_cfg.COMFYUI_ROCM_DIR.resolve().as_posix(),
+                "installation": installation.resolve().as_posix(),
                 "workflows": sorted(path.name for path in files if path.parent == workflow_root),
             },
             indent=2,
@@ -125,17 +147,26 @@ def _write_manifest(record: Path, files: dict[Path, bytes]) -> None:
     atomic.write_text(record, content)
 
 
-def sync_comfyui(apply: bool = False) -> list[Path]:
-    if not project_cfg.COMFYUI_ROCM_DIR.is_dir():
-        raise FileNotFoundError(f"ComfyUI installation missing: {project_cfg.COMFYUI_ROCM_DIR}")
-    files = {path.resolve(): content for path, content in comfyui_files().items()}
+def _sync_comfyui(apply: bool = False, *, seams: SyncSeams | None = None) -> list[Path]:
+    active = SyncSeams() if seams is None else seams
+    installation = project_cfg.COMFYUI_ROCM_DIR if active.installation is None else active.installation
+    state_dir = project_cfg.STATE_DIR if active.state_dir is None else active.state_dir
+    config_dir = project_cfg.CONFIG_DIR if active.config_dir is None else active.config_dir
+    provider = _comfyui_files if active.files_provider is None else active.files_provider
+    archiver = archive_path if active.archiver is None else active.archiver
+    if not installation.is_dir():
+        raise FileNotFoundError(f"ComfyUI installation missing: {installation}")
+    files = {path.resolve(): content for path, content in provider(config_dir, installation).items()}
     for path in files:
-        path.relative_to(project_cfg.COMFYUI_ROCM_DIR.resolve())
-    record = project_cfg.STATE_DIR / "comfyui/workflow-sync.json"
-    retired = workflow_retirements(files, record)
-    changed = [*_sync_workflow_files(files, apply), *_retire_workflows(retired, apply)]
+        path.relative_to(installation.resolve())
+    record = _workflow_record(state_dir)
+    retired = _workflow_retirements(files, record, installation=installation)
+    changed = [
+        *_sync_workflow_files(files, apply, installation=installation, archiver=archiver),
+        *_retire_workflows(retired, apply, installation=installation, archiver=archiver),
+    ]
     if apply:
-        _write_manifest(record, files)
+        _write_manifest(record, files, installation=installation)
     print(f"[OK] ComfyUI: {len(changed)} changed file(s). Existing replacements go to {trash_root()}.")
     return changed
 
@@ -151,7 +182,7 @@ def main(argv: list[str] | None = None) -> None:
         server.read()
         print(f"[OK] AudioCpp editable base: {server.CONFIG_PATH}; no regeneration required.")
     if args.only in (None, "comfyui"):
-        sync_comfyui(args.apply)
+        _sync_comfyui(args.apply)
 
 
 if __name__ == "__main__":

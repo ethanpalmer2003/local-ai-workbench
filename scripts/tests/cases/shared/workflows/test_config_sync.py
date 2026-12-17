@@ -1,9 +1,10 @@
 """Configuration ownership, synchronization preview and replacement preservation."""
 
+import contextlib
+import io
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.config import sync_configs as sync
 from scripts.config.audiocpp import server
@@ -24,21 +25,21 @@ class ConfigSyncTests(unittest.TestCase):
                 saved.append(path.read_bytes())
                 path.rename(root / "preserved.json")
 
-            with (
-                patch.object(sync.project_cfg, "COMFYUI_ROCM_DIR", target.parent),
-                patch.object(sync.project_cfg, "STATE_DIR", root / "state"),
-                patch.object(sync, "comfyui_files", return_value={target: b"new"}),
-                patch.object(sync, "archive_path", side_effect=archive) as preserve,
-                patch("builtins.print"),
-            ):
-                self.assertEqual(sync.sync_comfyui(), [target])
+            seams = sync.SyncSeams(
+                installation=target.parent,
+                state_dir=root / "state",
+                files_provider=lambda _config, _installation: {target: b"new"},
+                archiver=archive,
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sync._sync_comfyui(seams=seams), [target])
                 self.assertEqual(target.read_bytes(), b"old")
-                preserve.assert_not_called()
-                self.assertEqual(sync.sync_comfyui(True), [target])
+                self.assertEqual(saved, [])
+                self.assertEqual(sync._sync_comfyui(True, seams=seams), [target])
                 self.assertEqual(saved, [b"old"])
                 self.assertEqual(target.read_bytes(), b"new")
-                self.assertEqual(sync.sync_comfyui(True), [])
-                self.assertEqual(preserve.call_count, 1)
+                self.assertEqual(sync._sync_comfyui(True, seams=seams), [])
+                self.assertEqual(len(saved), 1)
 
     def test_removed_managed_workflow_is_preserved_and_unrelated_files_are_left_alone(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -48,36 +49,42 @@ class ConfigSyncTests(unittest.TestCase):
             workflows.mkdir(parents=True)
             owned, unrelated = workflows / "owned.json", workflows / "personal.json"
             unrelated.write_bytes(b"personal")
-            with (
-                patch.object(sync.project_cfg, "COMFYUI_ROCM_DIR", installation),
-                patch.object(sync.project_cfg, "STATE_DIR", root / "state"),
-                patch.object(sync, "comfyui_files", return_value={owned: b"tracked"}) as sources,
-                patch("builtins.print"),
-            ):
-                sync.sync_comfyui(True)
+            managed: dict[Path, bytes] = {owned: b"tracked"}
+
+            def archive(path: Path, _root: Path) -> None:
+                path.rename(root / "retired.json")
+
+            def seams() -> sync.SyncSeams:
+                return sync.SyncSeams(
+                    installation=installation,
+                    state_dir=root / "state",
+                    files_provider=lambda _config, _installation: dict(managed),
+                    archiver=archive,
+                )
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                sync._sync_comfyui(True, seams=seams())
                 owned.write_bytes(b"local edits")
-                sources.return_value = {}
-                record = sync.project_cfg.component("comfyui").state_dir / "workflow-sync.json"
+                managed.clear()
+                record = sync._workflow_record(root / "state")
                 before = record.read_bytes()
-                self.assertEqual(sync.sync_comfyui(), [owned])
+                self.assertEqual(sync._sync_comfyui(seams=seams()), [owned])
                 self.assertEqual(owned.read_bytes(), b"local edits")
                 self.assertEqual(record.read_bytes(), before)
-                with patch.object(sync, "archive_path", side_effect=lambda path, _: path.rename(root / "retired.json")):
-                    self.assertEqual(sync.sync_comfyui(True), [owned])
-                self.assertEqual((root / "retired.json").read_bytes(), b"local edits")
-                self.assertEqual(unrelated.read_bytes(), b"personal")
-                self.assertEqual(json.loads(record.read_text())["workflows"], [])
+                self.assertEqual(sync._sync_comfyui(True, seams=seams()), [owned])
+            self.assertEqual((root / "retired.json").read_bytes(), b"local edits")
+            self.assertEqual(unrelated.read_bytes(), b"personal")
+            self.assertEqual(json.loads(record.read_text())["workflows"], [])
 
     def test_invalid_workflow_ownership_cannot_escape_the_workflow_folder(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             record = root / "record.json"
-            with patch.object(sync.project_cfg, "COMFYUI_ROCM_DIR", root):
-                record.write_text(
-                    json.dumps({"installation": root.resolve().as_posix(), "workflows": ["../personal.json"]})
-                )
-                with self.assertRaisesRegex(ValueError, "workflow name"):
-                    sync.workflow_retirements({}, record)
+            record.write_text(
+                json.dumps({"installation": root.resolve().as_posix(), "workflows": ["../personal.json"]})
+            )
+            with self.assertRaisesRegex(ValueError, "workflow name"):
+                sync._workflow_retirements({}, record, installation=root)
 
     def test_audio_settings_use_catalog_paths_and_are_independent_copies(self):
         config = server.read()
@@ -89,28 +96,28 @@ class ConfigSyncTests(unittest.TestCase):
     def test_missing_source_folder_aborts_without_retiring_anything(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            with (
-                patch.object(sync.project_cfg, "COMFYUI_ROCM_DIR", root),
-                patch.object(sync.project_cfg, "CONFIG_DIR", root / "missing"),
-                patch.object(sync, "archive_path") as archive,
-            ):
-                with self.assertRaisesRegex(FileNotFoundError, "extra_model_paths.yaml"):
-                    sync.sync_comfyui(True)
-                archive.assert_not_called()
+            archived: list[Path] = []
+            seams = sync.SyncSeams(
+                installation=root,
+                config_dir=root / "missing",
+                state_dir=root / "state",
+                archiver=lambda path, _root: archived.append(path),
+            )
+            with self.assertRaisesRegex(FileNotFoundError, "extra_model_paths.yaml"):
+                sync._sync_comfyui(True, seams=seams)
+            self.assertEqual(archived, [])
 
     def test_ownership_from_another_installation_is_not_reused(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             record = root / "record.json"
             record.write_text(json.dumps({"installation": "C:/other/comfy", "workflows": ["owned.json"]}))
-            with patch.object(sync.project_cfg, "COMFYUI_ROCM_DIR", root):
-                self.assertEqual(sync.workflow_retirements({}, record), [])
+            self.assertEqual(sync._workflow_retirements({}, record, installation=root), [])
 
     def test_audio_base_changes_are_read_without_regeneration(self):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "server.json"
             path.write_text(json.dumps({"backend": "vulkan", "models": []}), encoding="utf-8")
-            with patch.object(server, "CONFIG_PATH", path):
-                self.assertEqual(server.read()["backend"], "vulkan")
-                path.write_text(json.dumps({"backend": "cpu", "models": []}), encoding="utf-8")
-                self.assertEqual(server.read()["backend"], "cpu")
+            self.assertEqual(server.read(path)["backend"], "vulkan")
+            path.write_text(json.dumps({"backend": "cpu", "models": []}), encoding="utf-8")
+            self.assertEqual(server.read(path)["backend"], "cpu")
