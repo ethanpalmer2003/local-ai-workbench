@@ -124,6 +124,16 @@ class RefreshMemoryTests(unittest.TestCase):
 
 
 class RefreshQmdTests(unittest.TestCase):
+    def test_qmd_commands_point_cache_and_bun_at_shared_tooling(self):
+        environment = refresh_index._command_environment(("bun", "qmd.js", "update"))
+        self.assertEqual(environment["XDG_CACHE_HOME"], str(project_cfg.QMD_CACHE_HOME))
+        self.assertEqual(environment["BUN_INSTALL_CACHE_DIR"], str(project_cfg.TOOL_BUN_CACHE_DIR))
+
+    def test_other_indexers_keep_their_inherited_cache_home(self):
+        with patch.dict(os.environ, {"XDG_CACHE_HOME": "C:/elsewhere"}):
+            environment = refresh_index._command_environment(("graphify", "update"))
+        self.assertEqual(environment["XDG_CACHE_HOME"], "C:/elsewhere")
+
     def _run(self, lock: Path | None, code: int, output: str) -> tuple[str, int]:
         settled = subprocess.CompletedProcess(args=["qmd"], returncode=code, stdout=output, stderr="")
         buffer = io.StringIO()

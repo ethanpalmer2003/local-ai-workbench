@@ -109,8 +109,8 @@ class Plan:
 
 
 WORKSPACE_INDEXERS = {
-    "codebase-memory-mcp": (project_cfg.OPENCODE_CODEBASE_MEMORY_PYTHON, "codebase_memory_mcp"),
-    "graphify": (project_cfg.OPENCODE_GRAPHIFY_PYTHON, "graphify"),
+    "codebase-memory-mcp": (project_cfg.CODEBASE_MEMORY_PYTHON, "codebase_memory_mcp"),
+    "graphify": (project_cfg.GRAPHIFY_PYTHON, "graphify"),
 }
 
 
@@ -166,7 +166,7 @@ def memory_commands(tool: str | Sequence[str], root: Path) -> tuple[tuple[str, .
 
 def bun_exe() -> str:
     """The real Bun executable, preferring the workspace copy over the user install."""
-    workspace = project_cfg.OPENCODE_BIN_DIR / project_cfg.exe_name("bun")
+    workspace = project_cfg.TOOL_BIN_DIR / project_cfg.exe_name("bun")
     if workspace.is_file():
         return str(workspace)
     home = Path.home()
@@ -183,7 +183,7 @@ def qmd_tool() -> tuple[str, str]:
     """Bun and the QMD entry point. Either is empty when its install is missing."""
     bun = bun_exe()
     for entry in (
-        project_cfg.OPENCODE_QMD_ENTRY,
+        project_cfg.QMD_ENTRY,
         Path.home() / ".bun" / "install" / "global" / "node_modules" / "@tobilu" / "qmd" / "dist" / "cli" / "qmd.js",
     ):
         if entry.is_file():
@@ -221,6 +221,21 @@ def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binar
     return Plan(step, graphify_commands(tool, root), "", qmd, qmd_skip)
 
 
+def _command_environment(command: Sequence[str]) -> dict[str, str]:
+    """The environment for one indexer command, keeping QMD models under workspace data."""
+    environment = {**os.environ, "GRAPHIFY_NO_BACKUP": "1", "QMD_TRUST_LOCAL_CONFIG": "1"}
+    if any(Path(part).name == project_cfg.QMD_ENTRY.name for part in command[:3]):
+        environment.update(
+            {
+                "XDG_CACHE_HOME": str(project_cfg.QMD_CACHE_HOME),
+                "BUN_INSTALL": str(project_cfg.TOOL_BUN_DIR),
+                "BUN_INSTALL_CACHE_DIR": str(project_cfg.TOOL_BUN_CACHE_DIR),
+                "BUN_RUNTIME_TRANSPILER_CACHE_PATH": str(project_cfg.TOOL_BUN_TRANSPILER_DIR),
+            }
+        )
+    return environment
+
+
 def _run_commands(commands: Commands, cwd: str | None, *, run: Run = None) -> tuple[int, str]:
     """Run commands in order, stopping at the first failure. Return the exit code and last output line.
 
@@ -229,11 +244,12 @@ def _run_commands(commands: Commands, cwd: str | None, *, run: Run = None) -> tu
     `QMD_TRUST_LOCAL_CONFIG`: post-commit runs have no terminal to approve this checkout's config.
     Skipping it silently embeds with default models instead of the configured ones.
     """
-    environment = {**os.environ, "GRAPHIFY_NO_BACKUP": "1", "QMD_TRUST_LOCAL_CONFIG": "1"}
     runner = subprocess.run if run is None else run
     code, tail = 0, ""
     for command in commands:
-        result = runner(list(command), capture_output=True, text=True, check=False, cwd=cwd, env=environment)
+        result = runner(
+            list(command), capture_output=True, text=True, check=False, cwd=cwd, env=_command_environment(command)
+        )
         code = result.returncode
         output = (result.stderr or result.stdout).strip()
         tail = output.splitlines()[-1] if output else ""

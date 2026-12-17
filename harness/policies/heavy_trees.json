@@ -14,6 +14,7 @@
     "runs/state/cache",
     "runs/state/coding_agent",
     "runs/state/opencode",
+    "runs/state/tools",
     "runs/state/strata",
     "trash"
   ]
