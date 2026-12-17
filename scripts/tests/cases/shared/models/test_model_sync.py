@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from scripts.download.models.model_sync import ModelReference, audit_models, strata_references
+from scripts.download.models.model_sync import ModelReference, _audit_models, strata_references
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -17,7 +17,7 @@ class ModelSyncTests(unittest.TestCase):
             config = Mock(config_path=root / "install" / "strata-model.json", config={"args": ["--native", str(first)]})
             with patch("scripts.config.strata.connections.saved_connections", return_value=[config]):
                 references = strata_references()
-            report = audit_models({"models": root}, references, [])
+            report = _audit_models({"models": root}, references, [])
             self.assertEqual(list(report.missing), [str(root / "model-00002-of-00002.gguf")])
             self.assertEqual(report.unreferenced, [])
 
@@ -36,7 +36,7 @@ class ModelSyncTests(unittest.TestCase):
                 ModelReference(installed / "missing.gguf", "runtime"),
                 ModelReference(installed / "not-downloaded.gguf", "download catalog:candidate", False),
             ]
-            report = audit_models({"models": installed}, references, [source])
+            report = _audit_models({"models": installed}, references, [source])
             self.assertEqual(report.installed_count, 4)
             self.assertEqual(report.missing, {str(installed / "missing.gguf"): ["runtime"]})
             self.assertEqual(report.unreferenced, [str(installed / "unknown.gguf")])
@@ -49,14 +49,14 @@ class ModelSyncTests(unittest.TestCase):
             (root / ".cache").mkdir()
             (root / ".cache" / "cached.bin").write_bytes(b"cache")
             (root / "model.gguf.done").write_text("done", encoding="utf-8")
-            report = audit_models({"models": root}, [ModelReference(root.parent / "other.gguf", "other")], [])
+            report = _audit_models({"models": root}, [ModelReference(root.parent / "other.gguf", "other")], [])
             self.assertTrue(report.in_sync)
             self.assertEqual(report.installed_count, 0)
 
     def test_unavailable_root_is_not_reported_as_clean(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder) / "disconnected"
-            report = audit_models({"models": root}, [], [])
+            report = _audit_models({"models": root}, [], [])
             self.assertFalse(report.in_sync)
             self.assertEqual(report.unavailable_roots, [str(root)])
 

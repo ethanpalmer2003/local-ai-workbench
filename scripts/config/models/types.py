@@ -27,6 +27,9 @@ class ModelDownload:
     category: str = ""
     speech_class: str | None = None
 
+    def path_in(self, root: Path) -> Path:
+        return root / self.destination
+
     @property
     def path(self) -> Path:
-        return project_cfg.DATA_DIR / self.destination
+        return self.path_in(project_cfg.DATA_DIR)

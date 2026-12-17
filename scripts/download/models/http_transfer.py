@@ -3,18 +3,22 @@
 import hashlib
 import re
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import requests
 
 
-def download_verified(url: str, destination: Path, checksum: str | None) -> None:
-
+def download_verified(
+    url: str, destination: Path, checksum: str | None, *, getter: Callable[..., Any] | None = None
+) -> None:
     if not url.startswith("https://") or not re.fullmatch(r"[a-f0-9]{64}", checksum or ""):
         raise ValueError("Non-Hub assets require an HTTPS source and a pinned SHA256")
     destination.parent.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256()
-    with requests.get(url, stream=True, timeout=60) as response:
+    get = requests.get if getter is None else getter
+    with get(url, stream=True, timeout=60) as response:
         response.raise_for_status()
         if not response.url.startswith("https://"):
             raise ValueError("Refusing an insecure download redirect")

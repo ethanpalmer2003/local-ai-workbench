@@ -38,7 +38,7 @@ class LocalOverlayTests(unittest.TestCase):
             self.assertEqual(local_overlay.default_voice(), "")
             self.assertEqual(local_overlay.chat_cards(), {})
             self.assertEqual(local_overlay.speakers(), {})
-            self.assertIsNone(local_overlay.tone_prompt())
+            self.assertIsNone(local_overlay._tone_prompt())
 
     def test_chat_cards_and_tone_prompt_come_from_the_overlay(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -50,7 +50,7 @@ class LocalOverlayTests(unittest.TestCase):
             (root / "prompts" / "tone_tags.txt").write_text("[Tone: calm]", encoding="utf-8")
             with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
                 self.assertEqual(list(local_overlay.chat_cards()), ["scenario"])
-                self.assertEqual(local_overlay.tone_prompt(), "[Tone: calm]")
+                self.assertEqual(local_overlay._tone_prompt(), "[Tone: calm]")
 
     def test_defaults_file_replaces_code_defaults_and_ignores_bad_values(self):
         """absent key, wrong type and malformed file all keep the repository default."""
@@ -111,7 +111,7 @@ class LocalOverlayTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with patch.dict(local_overlay.os.environ, {"AI_LOCAL_OVERLAY_DIR": str(root)}):
-                self.assertEqual(local_overlay.superseded_voices(), {"old": "current"})
+                self.assertEqual(local_overlay._superseded_voices(), {"old": "current"})
                 self.assertEqual(local_overlay.voice_ids(), ("current", "nonsense", "self", "old"))
                 self.assertEqual(local_overlay.default_voice(), "current")
 

@@ -6,7 +6,7 @@ import shutil
 import struct
 import subprocess
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,7 +22,13 @@ VERSION = 1
 HubFetch = Callable[[Any], dict[str, Any]]
 
 
-def _discover(groups: Sequence[str] | None = None, paths: Sequence[Path] = ()) -> dict[str, dict[str, Any]]:
+def _discover(
+    groups: Sequence[str] | None = None,
+    paths: Sequence[Path] = (),
+    *,
+    installed: Callable[[Mapping[str, Path]], set[Path]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    scan = model_sync.installed_model_files if installed is None else installed
     roots = {
         key: root
         for key, root in model_sync.MODEL_ROOTS.items()
@@ -40,10 +46,10 @@ def _discover(groups: Sequence[str] | None = None, paths: Sequence[Path] = ()) -
         if model.group not in row["groups"]:
             row["groups"].append(model.group)
         row["registry"].append({"id": model.label, "url": model.url, "notes": model.notes, "sha256": model.sha256})
-    files = model_sync.installed_model_files(roots)
+    files = scan(roots)
     for path in paths:
         path = path.resolve()
-        files.update(model_sync.installed_model_files({"explicit": path}) if path.is_dir() else [path])
+        files.update(scan({"explicit": path}) if path.is_dir() else [path])
     for path in files:
         key = str(path)
         owners = [group for group, root in roots.items() if path.is_relative_to(root.resolve())]

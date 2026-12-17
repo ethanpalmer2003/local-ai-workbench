@@ -8,8 +8,22 @@ import yaml
 
 from scripts.config import project_config as project_cfg
 
+__all__ = [
+    "chat_cards",
+    "default_speaker",
+    "default_voice",
+    "model_overlay_path",
+    "private_audit_script",
+    "setting",
+    "speakers",
+    "voice_dir",
+    "voice_ids",
+    "voice_sources_path",
+    "voices_dir",
+]
 
-def overlay_dir(root: Path | None = None) -> Path:
+
+def _overlay_dir(root: Path | None = None) -> Path:
     """Root of the local overlay. AI_LOCAL_OVERLAY_DIR lets another checkout supply the same tree."""
     if root is not None:
         return root
@@ -21,27 +35,27 @@ def voices_dir() -> Path:
     return Path(os.environ.get("AI_VOICES_DIR") or project_cfg.VOICES_DIR)
 
 
-def kobold_dir() -> Path:
-    return overlay_dir() / "kobold"
+def _kobold_dir() -> Path:
+    return _overlay_dir() / "kobold"
 
 
-def prompts_dir() -> Path:
-    return overlay_dir() / "prompts"
+def _prompts_dir() -> Path:
+    return _overlay_dir() / "prompts"
 
 
 def voice_sources_path(root: Path | None = None) -> Path:
     """Manifest of downloadable voice sources. Absent means no voice pipeline entries."""
-    return overlay_dir(root) / "voice_sources.yaml"
+    return _overlay_dir(root) / "voice_sources.yaml"
 
 
-def speakers_path(root: Path | None = None) -> Path:
+def _speakers_path(root: Path | None = None) -> Path:
     """Private speaker profiles linking clone voices, visual descriptions and image LoRAs."""
-    return overlay_dir(root) / "speakers.yaml"
+    return _overlay_dir(root) / "speakers.yaml"
 
 
 def speakers(root: Path | None = None) -> dict[str, object]:
     """Speaker entries from the overlay manifest. Malformed or absent entries are empty."""
-    path = speakers_path(root)
+    path = _speakers_path(root)
     if not path.is_file():
         return {}
     payload = _manifest(path)
@@ -51,12 +65,12 @@ def speakers(root: Path | None = None) -> dict[str, object]:
 
 def model_overlay_path() -> Path:
     """Extra model catalog entries: chat LoRAs and other personal weights."""
-    return overlay_dir() / "models.overlay.yaml"
+    return _overlay_dir() / "models.overlay.yaml"
 
 
 def private_audit_script() -> Path:
     """The overlay's own scan of the public tree. Absent means no private audit on this machine."""
-    return overlay_dir() / "tools" / "private_audit.py"
+    return _overlay_dir() / "tools" / "private_audit.py"
 
 
 def _yaml_mapping(path: Path) -> dict[str, Any]:
@@ -87,7 +101,7 @@ def voice_ids(root: Path | None = None) -> tuple[str, ...]:
         payload = _manifest(manifest)
         voices = payload.get("voices") or {}
         if voices:
-            superseded = superseded_voices(root)
+            superseded = _superseded_voices(root)
             return tuple(sorted(voices, key=lambda name: (name in superseded, name)))
     folder = voices_dir()
     if folder.is_dir():
@@ -95,7 +109,7 @@ def voice_ids(root: Path | None = None) -> tuple[str, ...]:
     return ()
 
 
-def superseded_voices(root: Path | None = None) -> dict[str, str]:
+def _superseded_voices(root: Path | None = None) -> dict[str, str]:
     """Voice ids replaced by another id: `superseded_by` keeps the old clips usable but secondary."""
     manifest = voice_sources_path(root)
     if not manifest.is_file():
@@ -114,7 +128,7 @@ def default_speaker(root: Path | None = None) -> str:
     entries = speakers(root)
     if not entries:
         return ""
-    chosen = _manifest(speakers_path(root)).get("default")
+    chosen = _manifest(_speakers_path(root)).get("default")
     if isinstance(chosen, str) and chosen in entries:
         return chosen
     return next(iter(entries))
@@ -140,28 +154,28 @@ def voice_dir(voice_id: str) -> Path:
 
 def chat_cards() -> dict[str, Path]:
     """Saved chat/scenario files. The caller decides what to do with them."""
-    folder = kobold_dir()
+    folder = _kobold_dir()
     if not folder.is_dir():
         return {}
     return {path.stem: path for path in sorted(folder.glob("*")) if path.suffix in (".txt", ".json")}
 
 
-def tone_prompt() -> str | None:
+def _tone_prompt() -> str | None:
     """Voice/tone instruction text used by the TTS prompt path, when one is supplied."""
     for name in ("tone_tags.txt", "tone_instructions.txt"):
-        path = prompts_dir() / name
+        path = _prompts_dir() / name
         if path.is_file():
             return path.read_text(encoding="utf-8")
     return None
 
 
-def overrides_path() -> Path:
+def _overrides_path() -> Path:
     """Optional overlay file that replaces code-owned defaults with personal ones."""
-    return overlay_dir() / "defaults.yaml"
+    return _overlay_dir() / "defaults.yaml"
 
 
-def overrides() -> dict[str, object]:
-    path = overrides_path()
+def _overrides() -> dict[str, object]:
+    path = _overrides_path()
     if not path.is_file():
         return {}
     return _yaml_mapping(path)
@@ -193,7 +207,7 @@ def setting(key: str, fallback: object) -> object:
     A missing key, a wrong container type or a value of the wrong type keeps the
     repository default, so the overlay can never break a launcher.
     """
-    node: object = overrides()
+    node: object = _overrides()
     for part in key.split("."):
         if not isinstance(node, dict) or part not in node:
             return fallback

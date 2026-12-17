@@ -1,8 +1,11 @@
 """Labeled model sources and exact destinations."""
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
+from scripts.config import project_config as project_cfg
 from scripts.config.models.catalog import MODELS as MODELS
 from scripts.config.models.types import ModelDownload as ModelDownload
 from scripts.download.models import transfer
@@ -14,43 +17,55 @@ from scripts.shared import consent
 from scripts.shared.tables import render_table
 
 
-def download_model(model: ModelDownload, range_download: bool = False, resume_file: Path | None = None) -> None:
-    if model.path.is_file() and model.path.stat().st_size > 0:
-        print(f"[SKIP] Already present: {model.path}")
+def download_model(
+    model: ModelDownload,
+    range_download: bool = False,
+    resume_file: Path | None = None,
+    *,
+    data_dir: Path | None = None,
+    downloader: Callable[..., Any] | None = None,
+    range_loader: Callable[..., Any] | None = None,
+) -> None:
+    target = model.path if data_dir is None else model.path_in(data_dir)
+    if target.is_file() and target.stat().st_size > 0:
+        print(f"[SKIP] Already present: {target}")
         return
     if model.url is None:
         raise ValueError(f"No download source recorded for {model.label}: {model.notes}")
     if not model.url.startswith("https://huggingface.co/"):
         if range_download or resume_file:
             raise ValueError("Range/resume mode is only configured for Hugging Face files")
-        download_verified(model.url, model.path, model.sha256)
+        download_verified(model.url, target, model.sha256)
         return
-    print(f"[INFO] {model.label} -> {model.path}")
+    print(f"[INFO] {model.label} -> {target}")
     if range_download:
-        download_ranges(parse_url(model.url), model.path, resume_file)
+        loader = download_ranges if range_loader is None else range_loader
+        loader(parse_url(model.url), target, resume_file)
         return
-    transfer.download(model)
+    transfer.download(model, options=transfer.TransferOptions(destination=target, downloader=downloader))
 
 
-def _verify(models: list[ModelDownload]) -> int:
+def _verify(models: list[ModelDownload], *, data_dir: Path | None = None) -> int:
     """Hash every installed entry that records a digest, and report what does not match.
 
     A transfer is checked when it lands, so this is the one question a new transfer cannot answer:
     whether a file installed before that check still matches the digest the catalog records. Nothing
     is downloaded or moved here. A mismatch is a person's decision, not a rewrite.
     """
+    base = project_cfg.DATA_DIR if data_dir is None else data_dir
     rows = []
     for model in models:
-        if not model.path.is_file():
+        path = base / model.destination
+        if not path.is_file():
             rows.append((model.label, "missing", "-", "-"))
             continue
-        size = f"{model.path.stat().st_size / 2**20:.0f} MiB"
+        size = f"{path.stat().st_size / 2**20:.0f} MiB"
         recorded = (model.sha256 or "").lower()
         if not recorded:
             rows.append((model.label, "no digest", size, "-"))
             continue
         print(f"[HASH] {model.label}")
-        actual = transfer.file_digest(model.path)
+        actual = transfer.file_digest(path)
         rows.append((model.label, "ok" if actual == recorded else "mismatch", size, actual[:12]))
     print(render_table(rows, ("entry", "state", "size", "sha256")))
     mismatched = [row for row in rows if row[1] == "mismatch"]
@@ -106,15 +121,18 @@ def _print_models(models: list[ModelDownload]) -> None:
     print(f"[INFO] {len(rows)} model(s); a single entry's URL, target and note: `model_admin where LABEL`")
 
 
-def _start_downloads(models: list[ModelDownload], args: argparse.Namespace) -> None:
+def _start_downloads(
+    models: list[ModelDownload], args: argparse.Namespace, download_fn: Callable[..., Any] | None = None
+) -> None:
+    fetch_model = download_model if download_fn is None else download_fn
     for model in models:
         if args.range_download:
-            download_model(model, True, args.resume_file)
+            fetch_model(model, True, args.resume_file)
         else:
-            download_model(model)
+            fetch_model(model)
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None, *, download_fn: Callable[..., Any] | None = None) -> None:
     parser = _parser()
     args = parser.parse_args(argv)
     if args.list and args.download:
@@ -138,7 +156,7 @@ def main(argv: list[str] | None = None) -> None:
     models = [model for model in models if model.url is not None]
     if not consent.ask("Model download", DOWNLOAD_SECONDS, args.yes):
         raise SystemExit(1)
-    _start_downloads(models, args)
+    _start_downloads(models, args, download_fn=download_fn)
 
 
 if __name__ == "__main__":

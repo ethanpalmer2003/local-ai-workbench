@@ -145,21 +145,24 @@ def _build(payload: dict[str, Any]) -> tuple[ModelDownload, ...]:
 
 
 @lru_cache(maxsize=8)
-def _load(path: str, overlay: bool) -> tuple[ModelDownload, ...]:
+def _load(path: str, overlay: bool, overlay_path: str = "") -> tuple[ModelDownload, ...]:
     """personal entries stay in the local overlay, never in the tracked catalog."""
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("Expected a JSON object")
-    if overlay and Path(path) == CATALOG_PATH.resolve() and local_overlay.model_overlay_path().is_file():
-        payload_overlay = yaml.safe_load(local_overlay.model_overlay_path().read_text(encoding="utf-8"))
+    overlay_file = Path(overlay_path) if overlay_path else local_overlay.model_overlay_path()
+    if overlay and Path(path) == CATALOG_PATH.resolve() and overlay_file.is_file():
+        payload_overlay = yaml.safe_load(overlay_file.read_text(encoding="utf-8"))
         extra = (payload_overlay or {}).get("models") or []
         payload["models"] = [*payload.get("models", []), *extra]
     return _build(payload)
 
 
-def load_catalog(path: Path | None = None, overlay: bool = True) -> tuple[ModelDownload, ...]:
+def load_catalog(
+    path: Path | None = None, overlay: bool = True, *, overlay_path: Path | None = None
+) -> tuple[ModelDownload, ...]:
     """MODELS includes the local overlay. The tracked ids.py is generated with overlay=False."""
-    return _load(str((path or CATALOG_PATH).resolve()), overlay)
+    return _load(str((path or CATALOG_PATH).resolve()), overlay, "" if overlay_path is None else str(overlay_path))
 
 
 def clear_cache() -> None:

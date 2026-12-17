@@ -6,11 +6,12 @@ import io
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.download.models import download_catalog as download
-from scripts.download.models import transfer
+from scripts.download.models import hub_transfer, transfer
+from scripts.download.models.http_transfer import download_verified
 from scripts.download.models.hub_sources import parse_url
 from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
@@ -29,41 +30,43 @@ class ModelCatalogTests(unittest.TestCase):
             chat_models.path("llamacpp/unsloth_gemma-4-E4B-it-mmproj-BF16")
 
     def test_audit_and_metadata_keep_registry_coverage(self):
-        from scripts.config import project_config as project_cfg
         from scripts.config.models import api as models
         from scripts.download.models import analyze_model, model_sync
 
         self.assertTrue(all(row.path.is_relative_to(model_sync.MODEL_ROOTS[row.group]) for row in models.MODELS))
         self.assertEqual(model_sync.MODEL_ROOTS["strata"], project_cfg.component("strata").models_dir / "models")
-        with patch.object(model_sync, "installed_model_files", return_value=set()):
-            rows = analyze_model._discover()
+        rows = analyze_model._discover(installed=lambda _roots: set())
         gemma = next(row for row in models.MODELS if row.label == "llamacpp/gemma-4-E4B-it-IQ4_XS")
         metadata = rows[str(gemma.path.resolve())]["registry"][0]
         self.assertNotIn("roles", metadata)
 
     def test_https_assets_verify_before_publication_and_preserve_bad_download(self):
-        from scripts.download.models.http_transfer import download_verified
-
         response = http_response(b"asset")
-        with CasePaths(__file__).temporary_directory() as folder, patch("requests.get", return_value=response):
+
+        def getter(*_args: object, **_kwargs: object) -> Any:
+            return response
+
+        with CasePaths(__file__).temporary_directory() as folder:
             destination = Path(folder) / "model.bin"
-            download_verified(response.url, destination, hashlib.sha256(b"asset").hexdigest())
+            download_verified(response.url, destination, hashlib.sha256(b"asset").hexdigest(), getter=getter)
             self.assertEqual(destination.read_bytes(), b"asset")
             with self.assertRaisesRegex(ValueError, "mismatch"):
-                download_verified(response.url, Path(folder) / "bad.bin", "0" * 64)
+                download_verified(response.url, Path(folder) / "bad.bin", "0" * 64, getter=getter)
             self.assertFalse((Path(folder) / "bad.bin").exists())
             self.assertEqual(len(list(Path(folder).glob("bad.bin.*.part"))), 1)
 
     def test_https_assets_require_checksum_before_network_access(self):
-        from scripts.download.models.http_transfer import download_verified
+        calls: list[tuple[object, ...]] = []
 
-        with patch("requests.get") as fetch, self.assertRaisesRegex(ValueError, "pinned SHA256"):
-            download_verified("https://example.test/model", Path("unused"), None)
-        fetch.assert_not_called()
+        def getter(*args: object, **_kwargs: object) -> Any:
+            calls.append(args)
+            return None
+
+        with self.assertRaisesRegex(ValueError, "pinned SHA256"):
+            download_verified("https://example.test/model", Path("unused"), None, getter=getter)
+        self.assertEqual(calls, [])
 
     def test_range_resume_uses_shared_token_and_verifies_before_publishing(self):
-        from scripts.download.models.hub_transfer import download_ranges
-
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             partial, destination = root / "partial", root / "model.gguf"
@@ -71,22 +74,36 @@ class ModelCatalogTests(unittest.TestCase):
             payload = b"GGUF-data"
             metadata = SimpleNamespace(size=len(payload), etag=hashlib.sha256(payload).hexdigest())
             response = http_response(payload[2:], status=206, headers={"Content-Range": "bytes 2-8/9"})
-            session = MagicMock()
-            session.get.return_value = response
-            with (
-                patch("huggingface_hub.get_hf_file_metadata", return_value=metadata) as info,
-                patch(
-                    "huggingface_hub.utils.build_hf_headers", return_value={"Authorization": "Bearer test"}
-                ) as headers,
-                patch("huggingface_hub.utils.get_session", return_value=session),
-                patch("scripts.config.project_config.HF_TOKEN", "test-token"),
-            ):
-                download_ranges(
-                    parse_url("https://huggingface.co/owner/repo/resolve/revision/model.gguf"), destination, partial
-                )
-            self.assertEqual(info.call_args.kwargs["token"], "test-token")
-            headers.assert_called_once_with(token="test-token")
-            self.assertEqual(session.get.call_args.kwargs["headers"]["Range"], "bytes=2-8")
+            calls: list[dict[str, Any]] = []
+
+            class Session:
+                def get(self, url: str, *, headers: dict[str, str], timeout: object) -> Any:
+                    calls.append({"url": url, "headers": headers, "timeout": timeout})
+                    return response
+
+            info_tokens: list[str | None] = []
+            header_tokens: list[str | None] = []
+
+            def metadata_for(_url: str, token: str | None = None) -> SimpleNamespace:
+                info_tokens.append(token)
+                return metadata
+
+            def headers_for(token: str | None = None) -> dict[str, str]:
+                header_tokens.append(token)
+                return {"Authorization": "Bearer test"}
+
+            seams = hub_transfer.RangeSeams(
+                token="test-token", metadata_for=metadata_for, headers_for=headers_for, session_get=lambda: Session()
+            )
+            hub_transfer.download_ranges(
+                parse_url("https://huggingface.co/owner/repo/resolve/revision/model.gguf"),
+                destination,
+                partial,
+                seams=seams,
+            )
+            self.assertEqual(info_tokens, ["test-token"])
+            self.assertEqual(header_tokens, ["test-token"])
+            self.assertEqual(calls[0]["headers"]["Range"], "bytes=2-8")
             self.assertEqual(destination.read_bytes(), payload)
             self.assertFalse(partial.exists())
 
@@ -101,15 +118,18 @@ class ModelCatalogTests(unittest.TestCase):
                 "https://huggingface.co/owner/repo/blob/v1/nested/source.gguf",
                 "models/audio/consumer.gguf",
             )
-            with (
-                patch.object(project_cfg, "DATA_DIR", root),
-                patch("huggingface_hub.hf_hub_download", return_value=str(cached)) as fetch,
-            ):
-                download.download_model(model)
-                self.assertEqual(model.path.read_bytes(), b"model")
-                self.assertEqual(fetch.call_args.kwargs["filename"], "nested/source.gguf")
-                self.assertEqual(fetch.call_args.kwargs["revision"], "v1")
-                self.assertEqual(fetch.call_args.kwargs["local_dir"], str(transfer._staging_dir(model)))
+            calls: list[dict[str, Any]] = []
+
+            def fetch(**kwargs: Any) -> str:
+                calls.append(kwargs)
+                return str(cached)
+
+            target = model.path_in(root)
+            download.download_model(model, data_dir=root, downloader=fetch)
+            self.assertEqual(target.read_bytes(), b"model")
+            self.assertEqual(calls[0]["filename"], "nested/source.gguf")
+            self.assertEqual(calls[0]["revision"], "v1")
+            self.assertEqual(calls[0]["local_dir"], str(transfer._staging_dir(model, target)))
 
     def test_existing_consumer_file_skips_hub_and_range_downloads(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -120,18 +140,24 @@ class ModelCatalogTests(unittest.TestCase):
                 "https://huggingface.co/Jmica/Drama-3-GGUF/blob/main/model.gguf",
                 "audiocpp/model.gguf",
             )
-            with patch.object(project_cfg, "DATA_DIR", root):
-                model.path.parent.mkdir()
-                model.path.write_bytes(b"existing-model")
-                with (
-                    patch("huggingface_hub.hf_hub_download") as fetch,
-                    patch("scripts.download.models.hub_transfer.download_ranges") as ranges,
-                ):
-                    download.download_model(model)
-                    download.download_model(model, range_download=True)
-                fetch.assert_not_called()
-                ranges.assert_not_called()
-                self.assertEqual(model.path.read_bytes(), b"existing-model")
+            fetch_calls: list[dict[str, Any]] = []
+            range_calls: list[tuple[object, ...]] = []
+
+            def fetch(**kwargs: Any) -> str:
+                fetch_calls.append(kwargs)
+                return "unused"
+
+            def loader(*args: object) -> None:
+                range_calls.append(args)
+
+            target = model.path_in(root)
+            target.parent.mkdir()
+            target.write_bytes(b"existing-model")
+            download.download_model(model, data_dir=root, downloader=fetch, range_loader=loader)
+            download.download_model(model, range_download=True, data_dir=root, downloader=fetch, range_loader=loader)
+            self.assertEqual(fetch_calls, [])
+            self.assertEqual(range_calls, [])
+            self.assertEqual(target.read_bytes(), b"existing-model")
 
     def test_verify_reports_an_installed_file_that_no_longer_matches_its_digest(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -142,8 +168,8 @@ class ModelCatalogTests(unittest.TestCase):
                 download.ModelDownload("a", "a/good", None, "good.gguf", sha256=hashlib.sha256(b"weights").hexdigest()),
                 download.ModelDownload("a", "a/bad", None, "bad.gguf", sha256="0" * 64),
             ]
-            with patch.object(project_cfg, "DATA_DIR", root), contextlib.redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(download._verify(entries), 1)
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(download._verify(entries, data_dir=root), 1)
         self.assertIn("a/bad", output.getvalue())
         self.assertIn("[FAIL] 1 digest mismatch(es)", output.getvalue())
 
@@ -156,8 +182,8 @@ class ModelCatalogTests(unittest.TestCase):
                 download.ModelDownload("a", "a/missing", None, "absent.gguf", sha256=None),
                 download.ModelDownload("a", "a/undigested", None, "good.gguf", sha256=None),
             ]
-            with patch.object(project_cfg, "DATA_DIR", root), contextlib.redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(download._verify(entries), 0)
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(download._verify(entries, data_dir=root), 0)
         self.assertIn("[OK] every installed file with a recorded digest matches it", output.getvalue())
         self.assertIn("a/missing", output.getvalue())
         self.assertIn("no digest", output.getvalue())
@@ -167,17 +193,27 @@ class ModelCatalogTests(unittest.TestCase):
             download.main(["--verify", "--download"])
 
     def test_listing_does_not_download_and_group_selects_catalog_entries(self):
-        with patch.object(download, "download_model") as fetch, patch("builtins.print"):
-            download.main(["--list"])
-            fetch.assert_not_called()
-            download.main(["--group", "llamacpp", "--download", "--yes"])
-            self.assertTrue(fetch.called)
-            self.assertTrue(all(call.args[0].group == "llamacpp" for call in fetch.call_args_list))
+        calls: list[tuple[Any, ...]] = []
+
+        def fetch(*args: object) -> None:
+            calls.append(args)
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            download.main(["--list"], download_fn=fetch)
+            self.assertEqual(calls, [])
+            download.main(["--group", "llamacpp", "--download", "--yes"], download_fn=fetch)
+            self.assertTrue(calls)
+            self.assertTrue(all(call[0].group == "llamacpp" for call in calls))
 
     def test_download_without_a_filter_covers_sourced_catalog_entries(self):
-        with patch.object(download, "download_model") as fetch, patch("builtins.print"):
-            download.main(["--download", "--yes"])
-        self.assertEqual(fetch.call_count, sum(1 for model in download.MODELS if model.url))
+        calls: list[tuple[object, ...]] = []
+
+        def fetch(*args: object) -> None:
+            calls.append(args)
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            download.main(["--download", "--yes"], download_fn=fetch)
+        self.assertEqual(len(calls), sum(1 for model in download.MODELS if model.url))
 
     def test_catalog_labels_and_destinations_are_unique_and_relative(self):
         self.assertEqual(len(download.MODELS), len({model.label for model in download.MODELS}))
@@ -197,7 +233,6 @@ class ModelCatalogTests(unittest.TestCase):
 
     def test_ids_render_from_the_tracked_catalog_only(self):
         """a caller that passes models must not smuggle an overlay label into the tracked file."""
-        from scripts.config import local_overlay
         from scripts.config.models import catalog
 
         with CasePaths(__file__).temporary_directory() as folder:
@@ -212,13 +247,13 @@ class ModelCatalogTests(unittest.TestCase):
             )
             catalog.clear_cache()
             try:
-                with patch.object(local_overlay, "model_overlay_path", return_value=overlay):
-                    catalog.clear_cache()
-                    self.assertIn("llamacpp/overlay-fixture", {model.label for model in catalog.load_catalog()})
-                    self.assertNotIn("overlay-fixture", catalog.render_ids())
-                    self.assertNotIn("overlay-fixture", catalog.render_ids(catalog.load_catalog(overlay=False)))
-                    with self.assertRaisesRegex(ValueError, "overlay"):
-                        catalog.write_ids(catalog.load_catalog())
+                self.assertIn(
+                    "llamacpp/overlay-fixture", {model.label for model in catalog.load_catalog(overlay_path=overlay)}
+                )
+                self.assertNotIn("overlay-fixture", catalog.render_ids())
+                self.assertNotIn("overlay-fixture", catalog.render_ids(catalog.load_catalog(overlay=False)))
+                with self.assertRaisesRegex(ValueError, "overlay"):
+                    catalog.write_ids(catalog.load_catalog(overlay_path=overlay))
             finally:
                 catalog.clear_cache()
 

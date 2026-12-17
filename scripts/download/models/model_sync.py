@@ -63,7 +63,7 @@ def source_files() -> list[Path]:
     return sorted(files)
 
 
-def workflow_references() -> list[ModelReference]:
+def _workflow_references() -> list[ModelReference]:
     categories = {"vae": "vae", "clip": "clip", "unet": "unet", "lora": "lora", "upscale": "latent_upscale_models"}
     references = []
     for file in sorted((project_cfg.component("comfyui").config_dir / "workflows").glob("*.json")):
@@ -111,7 +111,7 @@ def runtime_references() -> list[ModelReference]:
         references.append(
             ModelReference(path if path.is_absolute() else source.parent / path, f"{source.name}:{model['id']}")
         )
-    references += workflow_references()
+    references += _workflow_references()
     return references
 
 
@@ -159,7 +159,7 @@ def installed_model_files(roots: Mapping[str, Path]) -> set[Path]:
     }
 
 
-def audit_models(
+def _audit_models(
     roots: Mapping[str, Path], references: Iterable[ModelReference], sources: Iterable[Path]
 ) -> ModelSyncReport:
     """a captured config may carry anything. An undecodable byte must not abort the audit."""
@@ -195,7 +195,7 @@ def audit_models(
     )
 
 
-def check_model_sync(groups: Sequence[str] | None = None) -> ModelSyncReport:
+def _check_model_sync(groups: Sequence[str] | None = None) -> ModelSyncReport:
     roots = {
         name: path
         for name, path in MODEL_ROOTS.items()
@@ -204,7 +204,7 @@ def check_model_sync(groups: Sequence[str] | None = None) -> ModelSyncReport:
     references = [*runtime_references(), *catalog_references()]
     if "strata" in roots:
         references += strata_references()
-    return audit_models(roots, references, source_files())
+    return _audit_models(roots, references, source_files())
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -216,7 +216,7 @@ def main(argv: list[str] | None = None) -> None:
         "--catalog-only", action="store_true", help="Also list installed files with no runtime registration"
     )
     args = parser.parse_args(argv)
-    report = check_model_sync(args.group)
+    report = _check_model_sync(args.group)
     if args.json:
         print(json.dumps({**asdict(report), "in_sync": report.in_sync}, indent=2))
     else:

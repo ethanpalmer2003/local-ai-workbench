@@ -18,7 +18,6 @@
     "scripts/tests/cases/shared/gate/test_code_changes.py": 17,
     "scripts/tests/cases/shared/gate/test_gate_entry.py": 43,
     "scripts/tests/cases/shared/gate/test_scoped_selection.py": 58,
-    "scripts/tests/cases/shared/models/test_model_catalog.py": 13,
     "scripts/tests/cases/shared/models/test_model_updates.py": 28,
     "scripts/tests/cases/shared/reports/test_reports.py": 23,
     "scripts/tests/cases/shared/runtime/test_backend_sessions.py": 41,

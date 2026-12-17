@@ -8,6 +8,8 @@ transfer sizes are unknown before the request, and a catalog or single repo is m
 
 import hashlib
 import shutil
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import huggingface_hub
@@ -19,8 +21,9 @@ from scripts.download.models.hub_sources import parse_url
 DOWNLOAD_SECONDS = 600
 
 
-def _staging_dir(model: ModelDownload) -> Path:
-    return model.path.parent / f".hub-{model.path.stem}"
+def _staging_dir(model: ModelDownload, destination: Path | None = None) -> Path:
+    target = model.path if destination is None else destination
+    return target.parent / f".hub-{target.stem}"
 
 
 def file_digest(path: Path) -> str:
@@ -46,14 +49,20 @@ def _verify(path: Path, model: ModelDownload, expected: int | None = None) -> No
         raise RuntimeError(f"SHA-256 mismatch for {path}: expected {recorded}, got {actual}; file not moved")
 
 
-def fetch(model: ModelDownload, expected: int | None = None) -> Path:
-    """Download into a clean staging folder and return the staged, verified file."""
+@dataclass(frozen=True)
+class TransferOptions:
+    destination: Path | None = None
+    downloader: Callable[..., str | Path] | None = None
+
+
+def _fetch(model: ModelDownload, expected: int | None, options: TransferOptions) -> Path:
     source = parse_url(str(model.url))
-    staging = _staging_dir(model)
+    staging = _staging_dir(model, options.destination)
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True, exist_ok=True)
+    download_file = huggingface_hub.hf_hub_download if options.downloader is None else options.downloader
     downloaded = Path(
-        huggingface_hub.hf_hub_download(
+        download_file(
             repo_id=source.repo_id,
             filename=source.filename,
             revision=source.revision,
@@ -65,13 +74,26 @@ def fetch(model: ModelDownload, expected: int | None = None) -> Path:
     return downloaded
 
 
+def fetch(
+    model: ModelDownload,
+    expected: int | None = None,
+    *,
+    destination: Path | None = None,
+    downloader: Callable[..., str | Path] | None = None,
+) -> Path:
+    """Download into a clean staging folder and return the staged, verified file."""
+    return _fetch(model, expected, TransferOptions(destination, downloader))
+
+
 def commit(part: Path, destination: Path) -> None:
     part.replace(destination)
     if part.parent.name.startswith(".hub-"):
         shutil.rmtree(part.parent, ignore_errors=True)
 
 
-def download(model: ModelDownload, expected: int | None = None) -> Path:
+def download(model: ModelDownload, expected: int | None = None, *, options: TransferOptions | None = None) -> Path:
     """Fetch a complete file and move it to its catalog path."""
-    commit(fetch(model, expected), model.path)
-    return model.path
+    active = TransferOptions() if options is None else options
+    target = model.path if active.destination is None else active.destination
+    commit(_fetch(model, expected, active), target)
+    return target
