@@ -18,12 +18,16 @@ def clean_transcript(text: str) -> str:
     return text.removeprefix("<asr_text>").strip()
 
 
-def transcribe(body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+def transcribe(
+    body: bytes, content_type: str, headers: dict[str, str] | None = None, transport: requests.Transport | None = None
+) -> tuple[bytes, str]:
     request = requests.parse(body, content_type)
     if request.suppress_non_speech:
         raise ValueError("Non-speech token suppression is a Whisper-specific option; disable it for Qwen ASR")
     body, content_type = requests.multipart_body(body, content_type)
-    data, response_type = requests.post(url() + "/v1/audio/transcriptions", body, content_type, headers)
+    data, response_type = requests.post(
+        url() + "/v1/audio/transcriptions", body, content_type, headers, transport=transport
+    )
     if "application/json" in response_type:
         result = json.loads(data)
         if not isinstance(result, dict) or not isinstance(result.get("text"), str):

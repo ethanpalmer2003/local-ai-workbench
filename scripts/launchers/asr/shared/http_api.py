@@ -22,12 +22,21 @@ from scripts.launchers.audiocpp import audiocpp_catalog, tts_proxy
 from scripts.launchers.proxy_util import build_forward_headers, forward_upstream_error, send_bytes, send_json_error
 
 
-def transcribe(handler, body: bytes, engine: profile_cfg.AsrStartupEngine) -> None:
+def transcribe(
+    handler,
+    body: bytes,
+    engine: profile_cfg.AsrStartupEngine,
+    *,
+    backend: Any | None = None,
+    sender: Callable[..., None] | None = None,
+) -> None:
+    send = send_bytes if sender is None else sender
+    selected = selector.backend(engine) if backend is None else backend
     try:
-        data, content_type = selector.backend(engine).transcribe(
+        data, content_type = selected.transcribe(
             body, handler.headers.get("Content-Type", ""), build_forward_headers(handler.headers, body)
         )
-        send_bytes(handler, 200, data, content_type)
+        send(handler, 200, data, content_type)
     except (ValueError, TypeError) as error:
         send_json_error(handler, 400, str(error), "invalid_request_error")
     except requests.RequestException as error:

@@ -95,6 +95,12 @@ def transcription_body(body: bytes, content_type: str) -> tuple[bytes, str]:
     return requests.multipart_body(body, content_type, speech_cfg.WHISPERCPP_ASR.language)
 
 
-def transcribe(body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+def transcribe(
+    body: bytes,
+    content_type: str,
+    headers: dict[str, str] | None = None,
+    *,
+    transport: requests.Transport | None = None,
+) -> tuple[bytes, str]:
     body, content_type = transcription_body(body, content_type)
-    return requests.post(url() + "/inference", body, content_type, headers)
+    return requests.post(url() + "/inference", body, content_type, headers, transport=transport)

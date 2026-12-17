@@ -1,11 +1,9 @@
 {
   "files": {
-    "scripts/tests/cases/asr/llamacpp/test_qwen_asr_profiles.py": 15,
     "scripts/tests/cases/asr/shared/delivery.cjs": 2,
     "scripts/tests/cases/asr/shared/practice.cjs": 28,
     "scripts/tests/cases/asr/shared/test_practice.py": 69,
     "scripts/tests/cases/asr/shared/test_practice_selection.py": 16,
-    "scripts/tests/cases/asr/test_whisper_profiles.py": 17,
     "scripts/tests/cases/audiocpp/audio_comparison.py": 20,
     "scripts/tests/cases/audiocpp/audiocpp_comparison.cjs": 2,
     "scripts/tests/cases/audiocpp/audiocpp_test_page.cjs": 27,

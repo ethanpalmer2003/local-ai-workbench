@@ -3,46 +3,44 @@
 import base64
 import json
 import unittest
+from dataclasses import replace
 from email import policy
 from email.message import Message
 from email.parser import BytesParser
-from unittest.mock import patch
-
-import requests
+from types import SimpleNamespace
+from typing import Any
 
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.asr import whispercpp as whisper
 from scripts.launchers.koboldcpp import kobold, kobold_lite
-from scripts.launchers.runtime import gpu_selection
 from scripts.tests.shared.http_fixtures import json_response
 
 
 class WhisperProfiles(unittest.TestCase):
-    def setUp(self) -> None:
-        """Model-free report and command building must not probe a native device list."""
-        for patcher in (patch.object(gpu_selection, "vulkan_peer_index", return_value=0),):
-            patcher.start()
-            self.addCleanup(patcher.stop)
-
     def test_external_cli_refuses_an_existing_kobold_session_before_starting_whisper(self):
-        with (
-            patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", None),
-            patch.object(kobold, "backend_running", return_value=False),
-            patch.object(kobold, "port_listening", return_value=True),
-            patch.object(whisper, "start") as start,
-            self.assertRaisesRegex(RuntimeError, "occupied"),
-        ):
-            kobold.main(["--transcription-engine", "whispercpp-vulkan-fa"])
-        start.assert_not_called()
+        service = replace(speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=None)
+        starts: list[tuple[object, ...]] = []
+
+        def start(*args: object, **_kwargs: object) -> None:
+            starts.append(args)
+
+        with self.assertRaisesRegex(RuntimeError, "occupied"):
+            kobold.main(
+                ["--transcription-engine", "whispercpp-vulkan-fa"],
+                service=service,
+                busy_fn=lambda _port: True,
+                start_kobold_fn=start,
+            )
+        self.assertEqual(starts, [])
 
     def test_external_profile_omits_embedded_model_and_selects_current_vulkan_flash(self):
-        with patch.object(
-            speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.WHISPER_VULKAN
-        ):
-            native = kobold.server_command()
+        service = replace(
+            speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=profile_cfg.AsrStartupEngine.WHISPER_VULKAN
+        )
+        native = kobold.server_command(service=service)
         self.assertNotIn("--whispermodel", native)
-        standalone = whisper.command()
+        standalone = whisper.command(replace(speech_cfg.WHISPERCPP_ASR, device=0))
         self.assertEqual(standalone[0], str(speech_cfg.WHISPERCPP_ASR.exe))
         self.assertEqual(standalone[standalone.index("-m") + 1], str(speech_cfg.WHISPERCPP_ASR.model))
         self.assertIn("-fa", standalone)
@@ -54,7 +52,7 @@ class WhisperProfiles(unittest.TestCase):
         request = {
             "audio_data": "data:audio/wav;base64," + base64.b64encode(audio).decode(),
             "langcode": " FR ",
-            "prompt": "un cafÃ©",
+            "prompt": "un caf\u00e9",
             "suppress_non_speech": True,
         }
         body, content_type = whisper.transcription_body(json.dumps(request).encode(), "application/json")
@@ -67,7 +65,7 @@ class WhisperProfiles(unittest.TestCase):
         }
         self.assertEqual(values["file"], audio)
         self.assertEqual(values["language"], b"fr")
-        self.assertEqual(values["prompt"], "un cafÃ©".encode())
+        self.assertEqual(values["prompt"], "un caf\u00e9".encode())
         self.assertEqual(values["suppress_non_speech"], b"true")
         self.assertEqual(values["response_format"], b"json")
 
@@ -90,21 +88,39 @@ class WhisperProfiles(unittest.TestCase):
             instance._forward("POST")
 
         payload = json.dumps({"audio_data": base64.b64encode(b"WAVE").decode(), "langcode": "en"}).encode()
-        opened = json_response({"text": "Hello"})
-        with (
-            patch.object(
-                speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.WHISPER_VULKAN
-            ),
-            patch.object(kobold_lite, "serve_proxy", side_effect=serve),
-            patch.object(kobold_lite, "read_request_body", return_value=payload),
-            patch.object(requests, "post", return_value=opened) as posted,
-            patch.object(kobold_lite.http_api, "send_bytes"),
-        ):
-            kobold_lite.run_proxy()
-        headers = posted.call_args.kwargs["headers"]
-        self.assertEqual(posted.call_args.args[0], whisper.url() + "/inference")
+        calls: list[tuple[str, dict[str, Any]]] = []
+
+        def transport(url: str, **kwargs: Any):
+            calls.append((url, kwargs))
+            return json_response({"text": "Hello"})
+
+        def transcribe(body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+            return whisper.transcribe(body, content_type, headers, transport=transport)
+
+        sent: list[tuple[int, bytes, str]] = []
+
+        def sender(_handler: object, status: int, body: bytes, content_type: str) -> None:
+            sent.append((status, body, content_type))
+
+        service = replace(
+            speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=profile_cfg.AsrStartupEngine.WHISPER_VULKAN
+        )
+        kobold_lite.run_proxy(
+            service=service,
+            serve=serve,
+            body_reader=lambda _handler: payload,
+            relay=lambda *_args: None,
+            backend=SimpleNamespace(transcribe=transcribe),
+            sender=sender,
+        )
+        url, options = calls[0]
+        headers = options["headers"]
+        self.assertEqual(url, whisper.url() + "/inference")
         self.assertTrue(headers["Content-Type"].startswith("multipart/form-data; boundary="))
         self.assertEqual(headers["Authorization"], "Bearer local-test")
+        self.assertEqual(sent[0][0], 200)
+        self.assertEqual(json.loads(sent[0][1]), {"text": "Hello"})
+        self.assertEqual(sent[0][2], "application/json")
 
     def test_lite_advertises_external_transcription_only_when_ready(self):
         def serve(handler, *_args):
@@ -113,19 +129,25 @@ class WhisperProfiles(unittest.TestCase):
             instance._forward("GET")
 
         for ready in (True, False):
-            with (
-                self.subTest(ready=ready),
-                patch.object(
-                    speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", profile_cfg.AsrStartupEngine.WHISPER_VULKAN
-                ),
-                patch.object(kobold_lite, "serve_proxy", side_effect=serve),
-                patch.object(
-                    kobold_lite.requests,
-                    "get",
-                    return_value=json_response({"transcribe": False, "llm": True, "tts": False}),
-                ),
-                patch.object(whisper, "ready", return_value=ready),
-                patch.object(kobold_lite, "send_bytes") as send,
-            ):
-                kobold_lite.run_proxy()
-            self.assertEqual(json.loads(send.call_args.args[2]), {"transcribe": ready, "llm": True, "tts": False})
+            sent: list[tuple[int, bytes, str]] = []
+
+            def sender(
+                _handler: object,
+                status: int,
+                body: bytes,
+                content_type: str,
+                _sent: list[tuple[int, bytes, str]] = sent,
+            ) -> None:
+                _sent.append((status, body, content_type))
+
+            service = replace(
+                speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=profile_cfg.AsrStartupEngine.WHISPER_VULKAN
+            )
+            backend = SimpleNamespace(ready=lambda _value=ready: _value)
+
+            def getter(_url: str, **_kwargs: object):
+                return json_response({"transcribe": False, "llm": True, "tts": False})
+
+            with self.subTest(ready=ready):
+                kobold_lite.run_proxy(service=service, serve=serve, backend=backend, sender=sender, getter=getter)
+                self.assertEqual(json.loads(sent[0][1]), {"transcribe": ready, "llm": True, "tts": False})

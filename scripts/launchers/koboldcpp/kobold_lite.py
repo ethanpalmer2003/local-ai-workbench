@@ -344,6 +344,14 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
     service: ClassVar[speech_cfg.KoboldcppStartupServiceSettings | None] = None
     body_reader: ClassVar[Callable[[object], bytes] | None] = None
     relay_fn: ClassVar[Callable[..., None] | None] = None
+    sender: ClassVar[Callable[..., None] | None] = None
+    getter: ClassVar[Callable[..., Any] | None] = None
+    backend: ClassVar[Any | None] = None
+
+    def _send_response(self, status: int, body: bytes, content_type: str) -> None:
+        sender = type(self).sender
+        send = send_bytes if sender is None else sender
+        send(self, status, body, content_type)
 
     @property
     def engine(self) -> profile_cfg.AsrStartupEngine | None:
@@ -365,10 +373,10 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
         if method != "GET":
             return False
         if path == "/health":
-            send_bytes(self, 200, b'{"status":"ok","service":"kobold-lite-streaming"}', "application/json")
+            self._send_response(200, b'{"status":"ok","service":"kobold-lite-streaming"}', "application/json")
             return True
         if path in self.assets:
-            send_bytes(self, 200, self.assets[path].read_bytes(), "text/javascript")
+            self._send_response(200, self.assets[path].read_bytes(), "text/javascript")
             return True
         if path == "/api/extra/version" and transcription.external(self.engine):
             self._forward_version()
@@ -380,8 +388,10 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
 
     def _forward_version(self) -> None:
         headers = build_forward_headers(self.headers, b"")
+        hook = type(self).getter
+        get = requests.get if hook is None else hook
         try:
-            response = requests.get(self.upstream + self.path, headers=headers, timeout=10)
+            response = get(self.upstream + self.path, headers=headers, timeout=10)
             response.raise_for_status()
         except requests.RequestException as error:
             forward_upstream_error(self, "kobold-lite", error)
@@ -389,14 +399,18 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
         capabilities = response.json()
         if not isinstance(capabilities, dict):
             raise ValueError("Expected a JSON object")
-        capabilities["transcribe"] = transcription.backend(self.engine).ready()
-        send_bytes(self, 200, json.dumps(capabilities).encode(), "application/json")
+        selected = type(self).backend
+        backend = transcription.backend(self.engine) if selected is None else selected
+        capabilities["transcribe"] = backend.ready()
+        self._send_response(200, json.dumps(capabilities).encode(), "application/json")
 
     def _fetch_page(self) -> _PageResponse:
-        return requests.get(self.upstream + self.path, timeout=10)
+        hook = type(self).getter
+        get = requests.get if hook is None else hook
+        return get(self.upstream + self.path, timeout=10)
 
     def _send_page(self, status: int, body: bytes, content_type: str) -> None:
-        send_bytes(self, status, body, content_type)
+        self._send_response(status, body, content_type)
 
     def _serve_page(self) -> None:
         """the page runs in the client's browser, so loopback would point at the phone.
@@ -447,7 +461,7 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
             and engine is not None
             and transcription.external(engine)
         ):
-            http_api.transcribe(self, body, engine)
+            http_api.transcribe(self, body, engine, backend=type(self).backend, sender=type(self).sender)
             return
         if path == "/v1/audio/speech":
             prepared = self._speech_target(target, body)
@@ -480,6 +494,9 @@ def run_proxy(
     serve: Callable[..., Any] | None = None,
     body_reader: Callable[[object], bytes] | None = None,
     relay: Callable[..., None] | None = None,
+    backend: Any | None = None,
+    sender: Callable[..., None] | None = None,
+    getter: Callable[..., Any] | None = None,
 ) -> None:
     selected = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
     upstream = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}"
@@ -497,6 +514,9 @@ def run_proxy(
             "service": selected,
             "body_reader": body_reader,
             "relay_fn": relay,
+            "backend": backend,
+            "sender": sender,
+            "getter": getter,
         },
     )
     server = serve_proxy if serve is None else serve

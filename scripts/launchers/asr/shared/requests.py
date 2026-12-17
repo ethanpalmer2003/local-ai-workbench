@@ -2,6 +2,7 @@
 
 import base64
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from email import policy
 from email.parser import BytesParser
@@ -10,6 +11,8 @@ from typing import Any
 import requests
 
 from scripts.launchers.shared.transport.multipart import audio_upload
+
+type Transport = Callable[..., Any]
 
 
 @dataclass(frozen=True)
@@ -70,13 +73,21 @@ def multipart_body(body: bytes, content_type: str, language: str = "auto") -> tu
     return audio_upload(request.audio, fields)
 
 
-def post(url: str, body: bytes, content_type: str, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+def post(
+    url: str,
+    body: bytes,
+    content_type: str,
+    headers: dict[str, str] | None = None,
+    *,
+    transport: Transport | None = None,
+) -> tuple[bytes, str]:
     forwarded = {
         key: value
         for key, value in (headers or {}).items()
         if key.lower() not in ("content-type", "content-length", "host", "connection")
     }
     forwarded["Content-Type"] = content_type
-    response = requests.post(url, data=body, headers=forwarded, timeout=120)
+    send = requests.post if transport is None else transport
+    response = send(url, data=body, headers=forwarded, timeout=120)
     response.raise_for_status()
     return response.content, response.headers.get("Content-Type", "application/json")
