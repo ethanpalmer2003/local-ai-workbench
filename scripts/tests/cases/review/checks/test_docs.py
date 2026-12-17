@@ -51,20 +51,20 @@ class RoleTests(unittest.TestCase):
             "notes/UPSTREAM-INDEX.md",
             "scripts/tests/notes/STATUS-INDEX.md",
             "scripts/tests/notes/OUTCOMES.md",
-            ".agents/FAILURES.md",
-            ".agents/RESTRICTIONS.md",
+            ".agents/skills/custom/failure-modes/SKILL.md",
+            ".agents/rules/RESTRICTIONS.md",
         ):
             with self.subTest(relative=relative):
                 self.assertIsNone(docs._markdown_budget(relative))
         self.assertEqual(docs._markdown_budget("README.md"), 1000)
-        self.assertEqual(docs._markdown_budget(".agents/CODE.md"), 700)
+        self.assertEqual(docs._markdown_budget(".agents/rules/CODE.md"), 700)
 
     def test_known_homes_claim_their_role(self):
         cases = {
             "AGENTS.md": "hub",
-            ".agents/skills/docs-writing/SKILL.md": "agent rule",
-            ".agents/CHECKS.md": "agent rule",
-            ".agents/CODE.md": "agent rule",
+            ".agents/skills/custom/docs-writing/SKILL.md": "agent rule",
+            ".agents/rules/CHECKS.md": "agent rule",
+            ".agents/rules/CODE.md": "agent rule",
             "notes/TODO.md": "running list",
             "notes/REVIEWS.md": "review record",
             "notes/ONBOARDING.md": "note",
@@ -101,7 +101,7 @@ class RoleTests(unittest.TestCase):
             "scripts/tests/notes/GENERATED-CAPABILITY-MATRIX.md": 1400,
             "notes/REVIEWS.md": 700,
             "scripts/config/comfyui/TUNING.md": 700,
-            ".agents/CHECKS.md": 700,
+            ".agents/rules/CHECKS.md": 700,
         }
         for relative, cap in cases.items():
             with self.subTest(relative=relative):
@@ -110,7 +110,7 @@ class RoleTests(unittest.TestCase):
     def test_a_policy_number_outside_its_owner_is_reported(self):
         issues = docs._policy_number_issues("notes/OTHER.md", "The gate stays at McCabe 10.")
         self.assertTrue(any("McCabe" in issue for issue in issues), issues)
-        self.assertEqual(docs._policy_number_issues(".agents/CODE.md", "McCabe complexity 10"), [])
+        self.assertEqual(docs._policy_number_issues(".agents/rules/CODE.md", "McCabe complexity 10"), [])
 
     def test_uncapped_entries_and_cells_are_capped_at_thirty_words(self):
         long_entry = "- " + " ".join(["word"] * 31) + "\n"
@@ -119,7 +119,7 @@ class RoleTests(unittest.TestCase):
         self.assertIn("entry has 31 words, limit 30", issues[0])
         self.assertEqual(docs._entry_issues("notes/OTHER.md", long_entry), [])
         row = "| A | " + " ".join(["word"] * 31) + " |\n"
-        cell_issues = docs._entry_issues(".agents/FAILURES.md", row)
+        cell_issues = docs._entry_issues(".agents/skills/custom/failure-modes/SKILL.md", row)
         self.assertTrue(any("table cell has 31 words, limit 30" in issue for issue in cell_issues), cell_issues)
 
     def test_near_cap_detection_covers_ninety_percent_and_excludes_over_cap(self):
@@ -163,17 +163,17 @@ class PointerTests(unittest.TestCase):
 class SkillFrontmatterTests(unittest.TestCase):
     def test_valid_skill_frontmatter_passes(self):
         text = "---\nname: demo\ndescription: Use when testing a skill.\n---\n\n# Demo\n"
-        self.assertEqual(docs._skill_frontmatter_issues(".agents/skills/demo/SKILL.md", text), [])
+        self.assertEqual(docs._skill_frontmatter_issues(".agents/skills/custom/demo/SKILL.md", text), [])
 
     def test_a_collapsed_name_and_description_is_reported(self):
         text = "---\nname: demo description: Use when testing.\nfolded line\n---\n\n# Demo\n"
-        issues = docs._skill_frontmatter_issues(".agents/skills/demo/SKILL.md", text)
+        issues = docs._skill_frontmatter_issues(".agents/skills/custom/demo/SKILL.md", text)
         self.assertTrue(any("name line and description line" in issue for issue in issues), issues)
         self.assertTrue(any("each key on its own line" in issue for issue in issues), issues)
 
     def test_a_missing_description_is_reported(self):
         text = "---\nname: demo\n---\n\n# Demo\n"
-        issues = docs._skill_frontmatter_issues(".agents/skills/demo/SKILL.md", text)
+        issues = docs._skill_frontmatter_issues(".agents/skills/custom/demo/SKILL.md", text)
         self.assertTrue(any("one description line" in issue for issue in issues), issues)
 
     def test_other_markdown_files_are_not_checked_as_skills(self):

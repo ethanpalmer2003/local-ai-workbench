@@ -15,7 +15,7 @@ suite class unless a later commit touched what it checks. Long runs ask first, t
 The gate runs the repository's own checks and four external tools: `ruff` (lint and formatting),
 `basedpyright` (Python types), `deptry` (package audit) and `typescript` (`checkJs` over the workbench
 UI and Pi extensions). What each repository check catches is in the [generated check list](registries/GENERATED-CHECKS.md).
-Costs, levels and when a section asks are in [checks](../../.agents/CHECKS.md).
+Costs, levels and when a section asks are in [checks](../../.agents/rules/CHECKS.md).
 
 Reports go to `runs/state/generated/shared/code_review/<run>/` . The inventory registries the largest
 functions and excludes generated output, caches, model data, installs and trash.
@@ -62,7 +62,7 @@ comments. `checks/json_boundaries.py` rejects indexing, mapping reads or iterati
 `isinstance` check. [json_values.py](../shared/json_values.py) holds the runtime validators for new boundary
 code. `checks/typescript.py` runs `tsc` over `tsconfig.json` and rejects TypeScript casts, explicit `any` and
 `console.log` . The model-free suite runs from the commit and push hooks. Document organization:
-[NOTES-CONVENTIONS](../../.agents/NOTES-CONVENTIONS.md) .
+[NOTES-CONVENTIONS](../../.agents/rules/NOTES-CONVENTIONS.md) .
 
 ## Framework validation
 

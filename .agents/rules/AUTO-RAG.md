@@ -1,8 +1,8 @@
 # Retrieval gate
 
 The `auto-rag` profile bundle forces code questions through the index first. Behavior lives in
-`harness/policies/retrieval_gate.js` . [auto-rag](../harness/auto-rag/index.js) and
-[opencode/guards](../harness/opencode/guards/index.js) adapt it. This page is only the readable account.
+`harness/policies/retrieval_gate.js` . [auto-rag](../../harness/auto-rag/index.js) and
+[opencode/guards](../../harness/opencode/guards/index.js) adapt it. This page is only the readable account.
 
 1. A fresh user message arms the gate when it uses code/architecture/debug/test wording (a code verb is required, so a bare filename mention in plain discussion does not arm it).
 2. While armed, search and reading tools are denied until one of the index tools runs: CBM (`cbm_*`), graphify graph tools, MCP resource reads or a RAG skill load. Writes, edits and shells stay available. One successful lookup disarms the gate.

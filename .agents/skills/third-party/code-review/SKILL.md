@@ -7,7 +7,7 @@ description: Use when a heavier model reviews finished work before it is present
 
 The role below is vendored from
 [obra/superpowers](https://github.com/obra/superpowers/blob/main/skills/requesting-code-review/code-reviewer.md)
-on 2026-11-20. Keep the credit with it. The [handoff brief](../../../scripts/review/HANDOFF.md) points a
+on 2026-11-20. Keep the credit with it. The [handoff brief](../../../../scripts/review/HANDOFF.md) points a
 reviewer here, because a pasted bundle has no repository to open.
 
 ## What the reviewer is given

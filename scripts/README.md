@@ -1,7 +1,7 @@
 # Local AI workspace
 
 - Component paths: [project_config.py](config/project_config.py). Runtime settings: [launcher_base.py](config/launcher_base.py), [launcher_profiles.py](config/launcher_profiles.py) and [launcher_speech.py](config/launcher_speech.py).
-- Use one component key wherever files belong to one component. Matching keys do not require empty mirror folders. [folder rules](../.agents/FOLDERS.md).
+- Use one component key wherever files belong to one component. Matching keys do not require empty mirror folders. [folder rules](../.agents/rules/FOLDERS.md).
 - New machine: [onboarding](../notes/ONBOARDING.md). Pending work: [TODO](../notes/TODO.md).
 - Routine batch entry points: [bat/README.md](../bat/README.md).
 - Optional: `bat/windows/checks/review_refresh_capability_matrix.bat` rewrites the last-run table for the long opt-in checks. It is a reference view, not a required step.
@@ -30,7 +30,7 @@
 ## Storage
 
 - `frameworks/<component>/`: third-party installations, grouped under `llm/` for language-model engines and `asr/` for speech recognition. `data/huggingface/models/<component>/`: weights.
-- `scripts/{config,launchers}/<component>/`: owned configuration/code. See [folder rules](../.agents/FOLDERS.md) for shared and role-wide placement.
+- `scripts/{config,launchers}/<component>/`: owned configuration/code. See [folder rules](../.agents/rules/FOLDERS.md) for shared and role-wide placement.
 - Shared OS boundary: [platform packages](shared/platform/README.md).
 - `scripts/shared/`: helpers a launcher, a benchmark and a test all call. A helper one role owns stays with that role.
 - `scripts/tests/{cases,ui}/<component>/`: test sources/assets. New results mirror cases under `runs/tests/`. Historical output stays in place.

@@ -22,8 +22,9 @@ class GeneralSpecificAuditTests(unittest.TestCase):
         self.assertEqual(hits, [])
 
     def test_a_recorded_exemption_classifies_its_hit(self):
-        self.assertIsNotNone(audit._known_doc(".agents/FAILURES.md", "llama.cpp"))
-        self.assertIsNone(audit._known_doc(".agents/FAILURES.md", "asr"))
+        self.assertIsNotNone(audit._known_doc(".agents/rules/FOLDERS.md", "llamacpp"))
+        self.assertIsNone(audit._known_doc(".agents/rules/FOLDERS.md", "asr"))
+        self.assertIsNone(audit._known_doc(".agents/skills/custom/failure-modes/SKILL.md", "llama.cpp"))
         self.assertIsNotNone(
             audit._known_code("scripts/review/registries/taxonomies.py", "scripts.benchmarks.asr.coverage")
         )

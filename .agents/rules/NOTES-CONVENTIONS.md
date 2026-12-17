@@ -1,6 +1,6 @@
 # Markdown
 
-- A document's role decides its home and word cap, and the gate rejects a home the role forbids. `--roles` prints the counts. A list grows between decisions rather than stating one, so it has no cap: every running list, and `.agents/FAILURES.md` and `.agents/RESTRICTIONS.md`, whose rows are entries rather than prose.
+- A document's role decides its home and word cap, and the gate rejects a home the role forbids. `--roles` prints the counts. A list grows between decisions rather than stating one, so it has no cap: every running list, and `.agents/skills/custom/failure-modes/SKILL.md` and `.agents/rules/RESTRICTIONS.md`, whose rows are entries rather than prose.
 
 | Role | Home | Cap |
 | --- | --- | --- |
@@ -20,9 +20,9 @@
 - A page that does restate a data file's values names that file as the owner and is regenerated, never hand-edited, so a reader knows which copy wins.
 - Uppercase basenames except tool-required names such as `README.md`, `AGENTS.md` and `SKILL.md`.
 - Prefer the code: a name or comment that states the rule beats prose.
-- One owner per thing: see [AGENTS.md](../AGENTS.md).
+- One owner per thing: see [AGENTS.md](../../AGENTS.md).
 - Describe capability and the command, not instances: ids and counts stay in config.
-- Broad hubs describe a category and point at the owning file, for example the [model catalog](../scripts/config/models/catalog.json)
+- Broad hubs describe a category and point at the owning file, for example the [model catalog](../../scripts/config/models/catalog.json)
   a component guide may name the engine it covers. Instances drift, categories do not.
 - A table that restates the tree (batches, tests, modules, generated pages) is generated into its own
   `GENERATED-` page and linked from the hub. A table that records a decision (ownership, label families,

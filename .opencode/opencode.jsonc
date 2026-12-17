@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "instructions": [".agents/rules/*.md", ".agents/rules/windows/*.md"],
   "permissions": [
     { "action": "external_directory", "resource": "*", "effect": "ask" }
   ]

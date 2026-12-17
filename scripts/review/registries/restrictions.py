@@ -1,8 +1,8 @@
 """Print the agent restrictions, read from their owners instead of restated here.
 
 `python -m scripts.review.registries.restrictions` numbers every row of the enforced-limit table in
-[.agents/RESTRICTIONS.md]. `--all` adds the process-failure rows from [.agents/FAILURES.md] and the
-harness rules from [.agents/HARNESS.md], [.agents/windows/DEEPSEEK-HARNESS.md] and [.agents/windows/CODEX-HARNESS.md].
+[.agents/rules/RESTRICTIONS.md]. `--all` adds the process-failure rows from [.agents/skills/custom/failure-modes/SKILL.md] and the
+harness rules from [.agents/rules/HARNESS.md], [.agents/rules/windows/DEEPSEEK-HARNESS.md] and [.agents/rules/windows/CODEX-HARNESS.md].
 The prose stays in those files. This command only renders it, so it reads and never judges, and always
 exits 0.
 """
@@ -16,12 +16,12 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.shared.tables import render_table
 
-RESTRICTIONS = Path(".agents/RESTRICTIONS.md")
-FAILURES = Path(".agents/FAILURES.md")
+RESTRICTIONS = Path(".agents/rules/RESTRICTIONS.md")
+FAILURES = Path(".agents/skills/custom/failure-modes/SKILL.md")
 HARNESS_PAGES = (
-    Path(".agents/HARNESS.md"),
-    Path(".agents/windows/DEEPSEEK-HARNESS.md"),
-    Path(".agents/windows/CODEX-HARNESS.md"),
+    Path(".agents/rules/HARNESS.md"),
+    Path(".agents/rules/windows/DEEPSEEK-HARNESS.md"),
+    Path(".agents/rules/windows/CODEX-HARNESS.md"),
 )
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 DASHES = re.compile(r":?-+:?")
@@ -66,9 +66,15 @@ def _resolve(text: str, folder: Path) -> str:
     return LINK.sub(replace, text)
 
 
+def _heading(path: Path) -> str:
+    """The table heading a reader expects, using a skill's directory name for `SKILL.md`."""
+    name = path.parent.name if path.name == "SKILL.md" else path.stem
+    return name.replace("-", " ").title()
+
+
 def _print_tables(path: Path, start: int = 1) -> int:
     """Number every row from `start`, labeling the remaining columns by their header. Returns the count."""
-    print(f"\n[INFO] ### {path.stem.replace('-', ' ').title()} ({path.as_posix()})")
+    print(f"\n[INFO] ### {_heading(path)} ({path.as_posix()})")
     printed = start - 1
     for table in _tables(project_cfg.BASE_DIR / path):
         labels = [header.lower() for header in table[0][1:]]

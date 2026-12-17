@@ -13,7 +13,7 @@ and two when they skip, with the per-stage ranges in [stage times](../config/sha
 writes `summary.json` beside the run's logs, and the handoff refuses to build when no run left one, when a
 stage failed, or when the tree moved after the run.
 
-The reviewer role and answer shape start from the [code-review skill](../../.agents/skills/code-review/SKILL.md), which
+The reviewer role and answer shape start from the [code-review skill](../../.agents/skills/third-party/code-review/SKILL.md), which
 vendors obra/superpowers' prompt unedited. The request borrows the essentials for a bundle with no repository to open.
 Two files:
 
@@ -42,4 +42,4 @@ public functions `--ranked` sets how many files the brief names, and `--out` wri
 thresholds are `LONG_FUNCTION = 60` lines and `WIDE_SURFACE = 12` functions.
 
 It does not run the similarity or duplicate checks, both opt-in and slower than a brief, nor restate a rule
-that [code rules](../../.agents/CODE.md) own.
+that [code rules](../../.agents/rules/CODE.md) own.

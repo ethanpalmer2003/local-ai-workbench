@@ -1,6 +1,6 @@
 # Guard tests
 
-The checks that enforce a rule from [failure modes](../../../../../../.agents/FAILURES.md) rather than judge a
+The checks that enforce a rule from [failure modes](../../../../../../.agents/skills/custom/failure-modes/SKILL.md) rather than judge a
 document or a source shape. Each file covers one guard and names the mistake it refuses, so a row in the
 `Guarded` section can point at the behavior a reader can rerun.
 

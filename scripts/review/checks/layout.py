@@ -365,7 +365,7 @@ def _policy_limit_issues() -> list[str]:
     """The documented complexity limit must match the configured one."""
     payload = tomllib.loads((project_cfg.BASE_DIR / "pyproject.toml").read_text(encoding="utf-8"))
     limit = payload.get("tool", {}).get("ruff", {}).get("lint", {}).get("mccabe", {}).get("max-complexity")
-    rules = (project_cfg.AGENTS_DIR / "CODE.md").read_text(encoding="utf-8-sig")
+    rules = (project_cfg.AGENTS_RULES_DIR / "CODE.md").read_text(encoding="utf-8-sig")
     stated = re.search(r"[Mm]cCabe[^.\n]{0,20}?(\d+)", rules)
     if limit is None:
         return ["pyproject.toml has no McCabe limit"]
@@ -710,7 +710,7 @@ def scoped(paths: list[str], *, seams: ScopedSeams | None = None) -> int:
     structural = not paths or any(
         Path(path).parent == Path(".")
         or path.startswith("scripts/config/")
-        or path in {"pyproject.toml", ".gitattributes", ".agents/FOLDERS.md"}
+        or path in {"pyproject.toml", ".gitattributes", ".agents/rules/FOLDERS.md"}
         or not (base / path).is_file()
         for path in paths
     )

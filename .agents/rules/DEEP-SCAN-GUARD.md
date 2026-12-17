@@ -2,16 +2,16 @@
 
 A scan that would walk a measured heavy local tree is refused before it runs, because those trees hold the
 bulk of the repository files and the scan runs for minutes. The policy is
-[harness/policies/deep_scan.js](../harness/policies/deep_scan.js). [guard-deep-scan](../harness/guard-deep-scan/index.js)
-is the dsh adapter and [opencode/guards](../harness/opencode/guards/index.js) the OpenCode one, so an edit reaches
+[harness/policies/deep_scan.js](../../harness/policies/deep_scan.js). [guard-deep-scan](../../harness/guard-deep-scan/index.js)
+is the dsh adapter and [opencode/guards](../../harness/opencode/guards/index.js) the OpenCode one, so an edit reaches
 the next harness start, not the running one.
 
 ## What is excluded
 
-The scan blocklist is the explicit `scan` list in [heavy_trees.json](../harness/policies/heavy_trees.json), plus
+The scan blocklist is the explicit `scan` list in [heavy_trees.json](../../harness/policies/heavy_trees.json), plus
 cache names heavy wherever they appear (`.git`, `.venv*`, `node_modules`, `__pycache__`, `.ruff_cache`). The
 broad roots in `.gitignore` still protect writes to installed code and data, but they do not decide scans.
-[Local tree counts](../notes/LOCAL-TREE-COUNTS.md) records the measured counts, the blocked subtrees and the
+[Local tree counts](../../notes/LOCAL-TREE-COUNTS.md) records the measured counts, the blocked subtrees and the
 small ignored folders that remain searchable. Privacy belongs to publishing, not to local search.
 
 ## What is denied
@@ -32,7 +32,7 @@ The reason names the replacement and the guides. `python -m scripts.review.audit
 only the configured roots, stopping at a fixed depth (`--depth`, default 4) or at a whole-target file budget
 (`--max-files N`, with no depth limit). Exceeding the budget counts the target and fails before printing matches,
 reporting the file count and limit. [Code search](CODE-SEARCH.md) lists the tool per question, and
-[the rules index](README.md) lists every agent document.
+[the rules index](../README.md) lists every agent document.
 
 ## Limits
 

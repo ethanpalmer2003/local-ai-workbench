@@ -6,7 +6,7 @@ script calls the module directly instead, because a pause would hang it and the 
 
 Every batch that only runs a module delegates to [_run.bat](windows/_run.bat), which owns the venv
 path, working directory, title, pause and exit code. The layout check fails a batch that repeats that
-work. Placement and naming: [folder rules](../.agents/FOLDERS.md). Entry points are split by target:
+work. Placement and naming: [folder rules](../.agents/rules/FOLDERS.md). Entry points are split by target:
 `bat/windows/` holds `.bat` files and `bat/linux/` holds the matching `.sh` mirrors.
 
 [_root.bat](windows/_root.bat) owns the one other shared step: it resolves the checkout from its own

@@ -4,7 +4,7 @@ Settled principles only, each kept for its reason and for what would reopen it. 
 resolved, is removed everywhere: the code, config, or check embodying the decision is the record.
 Agreed work lives in [TODO](TODO.md).
 
-- **Lint strictness.** The gate stays at the [code rules](../.agents/CODE.md) limit with no suppressions. Reopen only if a defect slips through.
+- **Lint strictness.** The gate stays at the [code rules](../.agents/rules/CODE.md) limit with no suppressions. Reopen only if a defect slips through.
 - **Scoped checks.** The gate, formatter and suite act on the change. [Validate](../scripts/tests/validate.py) and `check_repo.bat` stay exhaustive.
 - **Framework-reported values.** Read live: catalog labels key lookups and a model detail reads its packaged spec. Tracked pages render without weights.
 - **Non-Python change selection.** `.bat`, JSON, document and `pyproject.toml` edits select no test class. The [suite guide](../scripts/tests/README.md) and push run own that guarantee.

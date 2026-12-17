@@ -35,7 +35,7 @@ class RefreshPlanTests(unittest.TestCase):
         self.assertEqual(item.memory.cwd, ROOT.as_posix())
 
     def test_docs_only_change_skips_graphify(self):
-        item = refresh_index.plan([".agents/CODE-SEARCH.md", "notes/TODO.md"], ROOT, resolve=present)
+        item = refresh_index.plan([".agents/rules/CODE-SEARCH.md", "notes/TODO.md"], ROOT, resolve=present)
         self.assertEqual(item.graphify, ())
         self.assertEqual(item.graphify_skip, "no extracted file in this commit")
         self.assertEqual(item.memory.commands, ())

@@ -31,7 +31,8 @@ class RestrictionTableTests(unittest.TestCase):
 class RestrictionResolveTests(unittest.TestCase):
     def test_a_relative_link_becomes_the_path_it_points_at(self):
         self.assertEqual(
-            restrictions._resolve("[failed step](FAILURES.md)", Path(".agents")), "failed step (.agents/FAILURES.md)"
+            restrictions._resolve("[failed step](skills/custom/failure-modes/SKILL.md)", Path(".agents")),
+            "failed step (.agents/skills/custom/failure-modes/SKILL.md)",
         )
 
     def test_a_link_above_the_owner_resolves_from_the_repository_root(self):
@@ -60,7 +61,7 @@ class RestrictionCommandTests(unittest.TestCase):
             status = restrictions.main(["--all"])
         printed = out.getvalue()
         self.assertEqual(status, 0)
-        self.assertIn(f"### Failures ({restrictions.FAILURES.as_posix()})", printed)
+        self.assertIn(f"### Failure Modes ({restrictions.FAILURES.as_posix()})", printed)
         for page in restrictions.HARNESS_PAGES:
             self.assertIn(f"({page.as_posix()})", printed)
         self.assertNotIn("\n 1. A denial is a policy", printed)

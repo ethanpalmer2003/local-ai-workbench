@@ -23,7 +23,7 @@ WORD_TIERS = {"long": 1400, "large": 1000, "medium": 700}
 NEAR_CAP_PERCENT = 90
 ENTRY_WORD_LIMIT = 30
 LIST_ENTRY = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.*)$")
-UNCAPPED = frozenset({".agents/FAILURES.md", ".agents/RESTRICTIONS.md"})
+UNCAPPED = frozenset({".agents/skills/custom/failure-modes/SKILL.md", ".agents/rules/RESTRICTIONS.md"})
 ROLE_TIERS = {
     "hub": "large",
     "agent rule": "medium",
@@ -87,9 +87,9 @@ POLICY_NUMBERS = (
     (
         r"\b(?:700|1000|1400)\s+words\b|\b(?:large|medium|long),\s*(?:700|1000|1400)\b",
         "word caps",
-        ".agents/NOTES-CONVENTIONS.md",
+        ".agents/rules/NOTES-CONVENTIONS.md",
     ),
-    (r"[Mm]cCabe[^.\n]{0,20}\b10\b", "McCabe limit", ".agents/CODE.md"),
+    (r"[Mm]cCabe[^.\n]{0,20}\b10\b", "McCabe limit", ".agents/rules/CODE.md"),
 )
 
 
@@ -109,7 +109,7 @@ def _cached_text(path: Path) -> str:
 
 def _cap_table_issues() -> list[str]:
     """The caps the docs state must match the tiers the gate uses."""
-    rules = _cached_text(project_cfg.AGENTS_DIR / "NOTES-CONVENTIONS.md")
+    rules = _cached_text(project_cfg.AGENTS_RULES_DIR / "NOTES-CONVENTIONS.md")
     stated = {tier: int(number) for tier, number in re.findall(r"\|\s*(long|large|medium|small),\s*(\d+)\s*\|", rules)}
     issues = [
         f"NOTES-CONVENTIONS states {tier} {stated[tier]} words but the gate uses {WORD_TIERS[tier]}"
@@ -576,7 +576,7 @@ def _path_span_issues(relative: str, text: str) -> list[str]:
     return issues
 
 
-FAILURE_REGISTER = ".agents/FAILURES.md"
+FAILURE_REGISTER = ".agents/skills/custom/failure-modes/SKILL.md"
 INTERNAL_LINK = re.compile(r"\]\(([^)#]+)\)")
 
 

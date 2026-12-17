@@ -10,22 +10,23 @@ the private audit rules, the publish order and the local inputs. The gate still 
 
 | Read when | Document |
 | --- | --- |
-| Writing or changing code | [CODE.md](CODE.md) |
-| Choosing a check and its level | [CHECKS.md](CHECKS.md) |
-| Looking for a symbol, a caller or matching text | [CODE-SEARCH.md](CODE-SEARCH.md) |
-| Placing a component, its key, or making a move | [FOLDERS.md](FOLDERS.md) |
-| Naming, sizing or placing a document | [NOTES-CONVENTIONS.md](NOTES-CONVENTIONS.md) |
-| Reviewing finished work | [REVIEW.md](REVIEW.md) |
+| Writing or changing code | [CODE.md](rules/CODE.md) |
+| Choosing a check and its level | [CHECKS.md](rules/CHECKS.md) |
+| Looking for a symbol, a caller or matching text | [CODE-SEARCH.md](rules/CODE-SEARCH.md) |
+| Placing a component, its key, or making a move | [FOLDERS.md](rules/FOLDERS.md) |
+| Naming, sizing or placing a document | [NOTES-CONVENTIONS.md](rules/NOTES-CONVENTIONS.md) |
+| Reviewing finished work | [review-questions](skills/custom/review-questions/SKILL.md) |
 | Picking a skill | [SKILLS.md](SKILLS.md) |
-| Reading an agent's hard limits | [RESTRICTIONS.md](RESTRICTIONS.md) |
-| A step failed and would repeat | [FAILURES.md](FAILURES.md) |
-| A harness tool call was denied, or the sandbox behaved oddly | [HARNESS.md](HARNESS.md) |
-| Windows host harness notes | [windows harness](windows/README.md) |
-| Running under DeepSeek dsh | [windows/DEEPSEEK-HARNESS.md](windows/DEEPSEEK-HARNESS.md) |
-| A scan was refused before it ran | [DEEP-SCAN-GUARD.md](DEEP-SCAN-GUARD.md) |
-| Forcing index-first retrieval | [AUTO-RAG.md](AUTO-RAG.md) |
-| Running under Codex | [windows/CODEX-HARNESS.md](windows/CODEX-HARNESS.md) |
-| Electron renders blank under a low integrity label | [windows/ELECTRON-LOW-INTEGRITY-CRASH.md](windows/ELECTRON-LOW-INTEGRITY-CRASH.md) |
+| Reading an agent's hard limits | [RESTRICTIONS.md](rules/RESTRICTIONS.md) |
+| A step failed and would repeat | [failure-modes](skills/custom/failure-modes/SKILL.md) |
+| A harness tool call was denied, or the sandbox behaved oddly | [HARNESS.md](rules/HARNESS.md) |
+| Windows host harness notes | [windows harness](rules/windows/README.md) |
+| Running under DeepSeek dsh | [windows/DEEPSEEK-HARNESS.md](rules/windows/DEEPSEEK-HARNESS.md) |
+| A scan was refused before it ran | [DEEP-SCAN-GUARD.md](rules/DEEP-SCAN-GUARD.md) |
+| Forcing index-first retrieval | [AUTO-RAG.md](rules/AUTO-RAG.md) |
+| Running under Codex | [windows/CODEX-HARNESS.md](rules/windows/CODEX-HARNESS.md) |
+| Electron renders blank under a low integrity label | [electron-blank-window](skills/custom/windows/electron-blank-window/SKILL.md) |
 
-- A refused call names its guide instead of leaving a dead end. The deep-scan guard prints this index and [code search](CODE-SEARCH.md), so a scan into `data/`, `frameworks/`, `trash/` or `state/` reaches the bounded alternative rather than a retry.
-- Skills sit under [skills](skills/), one `SKILL.md` each. [SKILLS.md](SKILLS.md) is their catalog.
+- Rules under `rules/` are always-on and loaded by OpenCode through `.opencode/opencode.jsonc` `instructions`.
+- A refused call names its guide instead of leaving a dead end. The deep-scan guard prints this index and [code search](rules/CODE-SEARCH.md), so a scan into `data/`, `frameworks/`, `trash/` or `state/` reaches the bounded alternative rather than a retry.
+- Task-triggered skills sit under [skills](skills/), one `SKILL.md` each. [SKILLS.md](SKILLS.md) is their catalog.

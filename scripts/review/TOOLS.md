@@ -5,7 +5,7 @@ What runs today.
 ## Levels
 
 Measured on this machine. The periodic, live and measure levels can open a model or service. When to run which
-is [checks policy](../../.agents/CHECKS.md) .
+is [checks policy](../../.agents/rules/CHECKS.md) .
 
 | Level | Scope | Typical time |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ server-args reports are on-demand actions.
 Both ruff modes cover the repository root, `*.py` /`*.pyi` only, excluding `.venv` , `frameworks` , `data` ,
 `trash` , `state` , run outputs and `ids.py` . Codespell reads tracked Python and Markdown.
 
-Lint gates at the [McCabe limit](../../.agents/CODE.md) . Anything above it is listed in
+Lint gates at the [McCabe limit](../../.agents/rules/CODE.md) . Anything above it is listed in
 `registries/GENERATED-COMPLEXITY-DEBT.md` and has to be split. The ledger is the only place debt is recorded.
 The table is currently empty. `S101` is ignored under `scripts/tests` `S603/S606/S607/S310` repo-wide because
 known local executables and curated URLs are intended.

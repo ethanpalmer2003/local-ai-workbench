@@ -27,7 +27,7 @@ weights, configuration, launching and evidence beside its own guide.
 - Models and downloads: [model catalog](scripts/config/models/catalog.json), [download guide](scripts/download/README.md)
 - Benchmarks, tuning and evidence: [benchmark guide](scripts/benchmarks/README.md)
 - Tests: [test guide](scripts/tests/README.md)
-- Working rules: [AGENTS.md](AGENTS.md), [rules index](.agents/README.md), [folder rules](.agents/FOLDERS.md)
+- Working rules: [AGENTS.md](AGENTS.md), [rules index](.agents/README.md), [folder rules](.agents/rules/FOLDERS.md)
 
 ## In progress
 
@@ -38,4 +38,4 @@ Pending work lives in five places, registered in [work_queues.py](scripts/review
   what would unpark it.
 - [Inference engines](scripts/config/shared/inference_engines.yaml): where each inference engine stands here.
 - [Upstream](notes/UPSTREAM-INDEX.md): upstream symptoms and the local response.
-- [Failure modes](.agents/FAILURES.md): process failures and their guards.
+- [Failure modes](.agents/skills/custom/failure-modes/SKILL.md): process failures and their guards.

@@ -16,7 +16,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 ## diagnostics/
 
 - `low_integrity.py` checks the low integrity label in Python, reporting only unless `--fix` `local_work.py` lists the saved HRX fixes, patches and local-only commits `strata_profile.py` keeps Strata's profile folders as junctions into `runs/state/strata`. `locate_files.py` lists suffixes under model and framework roots by `--depth` or `--max-files`.
-- `fix_low_integrity.ps1` repairs a Low mandatory integrity label, which crashes Electron apps at launch while the DACL still looks permissive. `-Mode Check` reports only. The cause is in [ELECTRON-LOW-INTEGRITY-CRASH.md](../../.agents/windows/ELECTRON-LOW-INTEGRITY-CRASH.md).
+- `fix_low_integrity.ps1` repairs a Low mandatory integrity label, which crashes Electron apps at launch while the DACL still looks permissive. `-Mode Check` reports only. The cause is in [ELECTRON-LOW-INTEGRITY-CRASH.md](../../.agents/skills/custom/windows/electron-blank-window/SKILL.md).
 - `rocm_inventory.py` lists every ROCm install (AMD folder, data runtime, framework `rocm` folders, AudioCpp additions) with kind, version, size, PATH state and consumer. `--json`, `--no-sizes`. `trash_inventory.py` lists what trash holds, its source and deletion day.
 
 ## reporting/
@@ -39,7 +39,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 - `probe_runner.py` runs a capability module under a hard wall-clock deadline and kills it when the budget passes (`ProbeTimeout`, exit 124), because inner timeouts bound one read only. Budgets are per category (smoke 90 s, probe 300 s, benchmark 900 s) from the table in the tool `--category` or `--deadline` overrides one run.
 - `land.py` stages, commits through the scoped hooks, and pushes. `bat/windows/land.bat -m "message"` wraps it.
 - `push_schedule.py` schedules the full pre-push gate and suite after 20 pushes or 24h.
-- `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. `--labels` names the graph communities from the folder taxonomy with no model, then regenerates the report and wiki. Costs: [code search](../../.agents/CODE-SEARCH.md#keeping-the-indexes-current).
+- `refresh_index.py` rebuilds the code indexes: call graph inline, graphify detached behind a lock and skipped for a docs-only commit, each exit code reported. `--labels` names the graph communities from the folder taxonomy with no model, then regenerates the report and wiki. Costs: [code search](../../.agents/rules/CODE-SEARCH.md#keeping-the-indexes-current).
 - `stage_runner.py` runs long stages behind one progress bar: each stage is a module command with an expected duration, `[PROGRESS] n/m` drives the count, and a stage above its high mark is reported as slow. Wrap one command as `python -m scripts.tools.stage_runner MODULE [ARGS...] --stage-known KEY`.
 
 Preview changes with `--dry-run` before applying them. Run from `<repo>`:

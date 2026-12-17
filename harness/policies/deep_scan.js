@@ -12,7 +12,7 @@ const HEAVY = JSON.parse(readFileSync(new URL('./heavy_trees.json', import.meta.
 // - a cache repeats inside packages, so it is heavy wherever it appears
 export const REPEATING = HEAVY.repeating;
 
-// - measured heavy trees only: the counts and the report command live in .agents/DEEP-SCAN-GUARD.md
+// - measured heavy trees only: the counts and the report command live in .agents/rules/DEEP-SCAN-GUARD.md
 export const SCAN_TREES = HEAVY.scan;
 
 const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|-r\s+\S+\s+\.|\bfind\s+[^\s]+\s+-name|\bdu\s+-a/i;
@@ -23,7 +23,7 @@ export const REFUSAL =
   'Scan of a local heavy tree (weights, installs, run state, trash, caches or environments) is refused: ' +
   '%s, and a scan there walks tens of thousands of files and can run for minutes. ' +
   'Name the one folder you want, or use the bounded locator, python -m scripts.review.audit.locate_files ' +
-  '.gguf --max-files 2000 (or --depth 4). The bounded alternative per question is in .agents/CODE-SEARCH.md, ' +
+  '.gguf --max-files 2000 (or --depth 4). The bounded alternative per question is in .agents/rules/CODE-SEARCH.md, ' +
   'and .agents/README.md indexes every rule document.';
 
 /** The directory patterns one ignore file declares, split into root names and workspace-relative trees. */

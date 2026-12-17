@@ -77,6 +77,6 @@ Small siblings inside blocked parents stay searchable: `frameworks/llm/avalon` (
 (2,164). The repeating names `.git`, `.venv*`, `node_modules`, `__pycache__` and `.ruff_cache` stay
 heavy wherever they appear. `harness/overlay`, `.commandcode`, `.zed` and `.strata-mcp` are small and
 are not scan blocks. Privacy rules belong to publishing and never to local scanning. The guard and its
-ancestor matching are owned by [the deep-scan guide](../.agents/DEEP-SCAN-GUARD.md). Whisper now
+ancestor matching are owned by [the deep-scan guide](../.agents/rules/DEEP-SCAN-GUARD.md). Whisper now
 trashes superseded source and build trees after a successful install, and state cleanup prunes stale
 framework compiler caches on its cache schedule.

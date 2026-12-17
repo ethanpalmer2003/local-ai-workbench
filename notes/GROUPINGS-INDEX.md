@@ -92,7 +92,7 @@ the data files. It also classifies each section by what starting it needs: self,
 external condition.
 
 - `notes/TODO.md` holds decided work, and its states are its four section headings.
-- `.agents/FAILURES.md` holds process failures, and its states are Guarded and Unguarded.
+- `.agents/skills/custom/failure-modes/SKILL.md` holds process failures, and its states are Guarded and Unguarded.
 - `notes/UPSTREAM-INDEX.md` holds upstream symptoms, and its states are its two section headings (`Fixed locally` and `No local fix`).
 - `scripts/config/shared/deferred.yaml` holds parked things, and its states are `DeferredKind` and `DeferredCause`.
 - `scripts/config/shared/inference_engines.yaml` holds engine standings, and its states are `EngineStatus`.
@@ -101,8 +101,8 @@ external condition.
 
 - **Placement**: a component key picks the folder, a folder role says what may sit there, and a document role picks
   a page's home and word cap. One meaning per path, so no per-file label set exists.
-  [folder rules](../.agents/FOLDERS.md), [document roles](../.agents/NOTES-CONVENTIONS.md).
-- **Check and run**: check levels give stage cost and timing, suites give what tests may start, capability rows give runner time and matrix half. [checks](../.agents/CHECKS.md), [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/reporting/capability_matrix.py).
+  [folder rules](../.agents/rules/FOLDERS.md), [document roles](../.agents/rules/NOTES-CONVENTIONS.md).
+- **Check and run**: check levels give stage cost and timing, suites give what tests may start, capability rows give runner time and matrix half. [checks](../.agents/rules/CHECKS.md), [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/reporting/capability_matrix.py).
 - **Selection**: a service mode, an engine or model choice, a service policy and the launcher's `--usage-profile` say
   how one session runs. Their values appear only where they are defined and imported, so no second file restates
   them. [launcher_base.py](../scripts/config/launcher_base.py), [launcher_profiles.py](../scripts/config/launcher_profiles.py), [launcher_speech.py](../scripts/config/launcher_speech.py), `USAGE_PROFILES` in `launcher_profiles.py`.

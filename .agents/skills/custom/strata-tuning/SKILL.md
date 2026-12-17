@@ -11,7 +11,7 @@ Hardware ceiling: RX 7800 XT 16 GB, 31 GiB RAM. Any claim needs a measured pair,
 
 | profile | decode | cold prompt read |
 | --- | ---: | ---: |
-| [strata.json (`inkling` entry)](../../../scripts/config/strata/strata.json) | ~48 tok/s (short probe) | ~67 tok/s (20-token prompt) |
+| [strata.json (`inkling` entry)](../../../../scripts/config/strata/strata.json) | ~48 tok/s (short probe) | ~67 tok/s (20-token prompt) |
 
 - The profile loads Inkling 2 Mini IQ3_XXS through the `strata-inkling` shape at 32K. Long-task numbers are not measured yet.
 - The earlier Flash Next decode/prefill pair is retired with its pack. Do not reuse those expectations for Inkling.
@@ -35,5 +35,5 @@ Both run the shared preflight and free their own ports.
 4. `--kv fp16|int8|q4_0`: smaller KV can buy context or expert room, at a quality cost.
 
 Change one knob per run. Matched offload, KV type and context or the comparison means nothing. Details:
-[llm guide](../../../scripts/benchmarks/inference_engines/README.md) ,
-[config guide](../../../scripts/config/strata/README.md) .
+[llm guide](../../../../scripts/benchmarks/inference_engines/README.md) ,
+[config guide](../../../../scripts/config/strata/README.md) .

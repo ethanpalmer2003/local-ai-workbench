@@ -56,7 +56,7 @@ class FolderRuleTests(unittest.TestCase):
         self.assertEqual(ends.single, [])
 
     def test_the_skill_loader_lays_out_one_folder_per_skill(self):
-        ends = inventory_code.folder_validation([folder(".agents/skills/docs-writing", 1, 0)])
+        ends = inventory_code.folder_validation([folder(".agents/skills/custom/docs-writing", 1, 0)])
         self.assertEqual(ends.single, [])
 
     def test_an_os_area_may_hold_one_platform_file(self):

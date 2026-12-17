@@ -53,7 +53,7 @@ folder, not under `/mnt/`.
 
 1. After a clone, one `.sh` entry runs end to end with its exit code propagated, and the pre-commit
    hooks run (they need `uv` on PATH).
-2. The scoped review gate and the model-free suite pass, per [checks](../../.agents/CHECKS.md).
+2. The scoped review gate and the model-free suite pass, per [checks](../../.agents/rules/CHECKS.md).
 3. One download per family picks the Linux asset and passes its version probe: llama.cpp, Lemonade,
    sd.cpp, KoboldCpp, Parakeet, speech.cpp, NeMo, FunASR, GAIA, jscpd, CodeCharta, omp, sccache.
 4. HRX prebuilt: the Ubuntu ROCm tarball downloads and unpacks, `llama-server --list-devices` lists

@@ -24,7 +24,7 @@ class WorkQueueRegistryTests(unittest.TestCase):
         for item in (*inference_engines.EngineStatus, *inference_engines.EngineWait):
             self.assertIn(item.value, engine_states)
         self.assertIn("Measure engines and models", by_path["notes/TODO.md"].states)
-        self.assertIn("Guarded", by_path[".agents/FAILURES.md"].states)
+        self.assertIn("Guarded", by_path[".agents/skills/custom/failure-modes/SKILL.md"].states)
 
     def test_needs_classifies_every_section(self):
         by_path = {queue.path: queue for queue in work_queues._queues()}

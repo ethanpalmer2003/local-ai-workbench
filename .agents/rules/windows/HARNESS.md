@@ -4,7 +4,7 @@ Facts and rules that hold on the Windows 11 host. The vendor pages own their own
 [DeepSeek](DEEPSEEK-HARNESS.md) its permission presets, foreground cap and search billing,
 [Codex](CODEX-HARNESS.md) its AppContainer and escalation. Generic harness rules live in
 [the harness page](../HARNESS.md). Each rule is stated once, [restrictions](../RESTRICTIONS.md) indexes it,
-and [failures](../FAILURES.md) records what happens when it is missed.
+and [failures](../../skills/custom/failure-modes/SKILL.md) records what happens when it is missed.
 
 ## Denials and the sandbox
 
@@ -34,7 +34,7 @@ and [failures](../FAILURES.md) records what happens when it is missed.
   token, so a confined run cannot create or delete inside the directory it just made. Create scratch with
   `Path.mkdir()`.
 - A write or delete denial that looks like a folder ACL is usually a Low mandatory integrity label.
-  `icacls <path>` shows `Mandatory Label\Low`. Repair and background: [low integrity](ELECTRON-LOW-INTEGRITY-CRASH.md).
+  `icacls <path>` shows `Mandatory Label\Low`. Repair and background: [low integrity](../../skills/custom/windows/electron-blank-window/SKILL.md).
   Files an earlier low-integrity run wrote can stay unreadable until the label is repaired.
 
 ## Time

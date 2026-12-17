@@ -21,7 +21,7 @@ Command Code, dsh and Codex are kept but deferred: no adapter of theirs is updat
 [retrieval_gate.js](policies/retrieval_gate.js) and [third_party_write.js](policies/third_party_write.js).
 Each takes tool name and input, reads no harness API, and returns
 a reason string or a boolean, so an adapter only translates that answer into its host's denial. Behavior:
-[deep scan](../.agents/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/AUTO-RAG.md),
+[deep scan](../.agents/rules/DEEP-SCAN-GUARD.md), [retrieval gate](../.agents/rules/AUTO-RAG.md),
 [launcher script](guard-launcher-scripts/DETAIL.md).
 
 ## dsh adapters

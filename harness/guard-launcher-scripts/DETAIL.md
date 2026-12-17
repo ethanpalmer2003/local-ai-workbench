@@ -21,5 +21,5 @@ llama.cpp check with `python -m scripts.launchers.llamacpp.llamacpp --probe`.
 Limits: the guard reads the content being written, not intent. A script created by other means (an
 installer, a copied file) is caught only when run through a shell call this guard sees, and shell
 obfuscation such as a base64 payload is out of scope. The rule it enforces is stated in
-[the failure modes](../../../.agents/FAILURES.md) and [the launcher page](../../../scripts/launchers/PROXIES.md).
+[the failure modes](../../../.agents/skills/custom/failure-modes/SKILL.md) and [the launcher page](../../../scripts/launchers/PROXIES.md).
 

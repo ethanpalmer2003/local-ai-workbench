@@ -3,7 +3,7 @@
 Facts and rules that hold under any agent harness here. Vendor mechanics stay in the per-harness pages:
 [DeepSeek](windows/DEEPSEEK-HARNESS.md), [Codex](windows/CODEX-HARNESS.md), and the Windows host notes in
 [windows harness](windows/HARNESS.md). Each rule is stated here once, [restrictions](RESTRICTIONS.md) indexes it, and
-[failures](FAILURES.md) records what happens when it is missed.
+[failures](../skills/custom/failure-modes/SKILL.md) records what happens when it is missed.
 
 ## Denials and the sandbox
 
@@ -15,7 +15,7 @@ Facts and rules that hold under any agent harness here. Vendor mechanics stay in
   sandbox can make a piped child process, a loopback socket or a `0700` temp directory fail while the same work
   succeeds outside. Say which context a result came from. A sandboxed socket error is inconclusive, not a
   service that is down.
-- [The OpenCode launcher](../scripts/launchers/coding_agent/opencode.py) roots OpenCode state, caches, and local
+- [The OpenCode launcher](../../scripts/launchers/coding_agent/opencode.py) roots OpenCode state, caches, and local
   app data under `runs/state/opencode`. Shared uv, Bun and QMD tooling lives under `runs/state/tools`, and QMD
   models live under `data/qmd/models`.
 

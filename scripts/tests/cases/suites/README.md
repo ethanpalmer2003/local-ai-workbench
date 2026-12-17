@@ -14,4 +14,4 @@ needs from here.
 - Supporting modules: `launcher_behaviors.py`, `framework_permissions.ps1`. The live
   probes (`gemma_runtime_screen.py`, `gpu_memory.py`, `native_image_session.py`) sit in
   [probes](../probes/README.md).
-- Commands and levels: [test guide](../../README.md), [checks policy](../../../../.agents/CHECKS.md).
+- Commands and levels: [test guide](../../README.md), [checks policy](../../../../.agents/rules/CHECKS.md).

@@ -10,7 +10,7 @@ from scripts.shared.tables import render_table
 
 QUEUES = (
     ("notes/TODO.md", "decided work awaiting its turn"),
-    (".agents/FAILURES.md", "process failures and their guards"),
+    (".agents/skills/custom/failure-modes/SKILL.md", "process failures and their guards"),
     ("notes/UPSTREAM-INDEX.md", "upstream symptoms and the local response"),
     ("scripts/config/shared/deferred.yaml", "parked things, joined by subject"),
     ("scripts/config/shared/inference_engines.yaml", "where each inference engine stands"),
@@ -27,7 +27,7 @@ SECTION_NEEDS: dict[str, dict[str, str]] = {
         "Add or screen engines and models": AUTHORIZATION,
         "Work on my own code": SELF,
     },
-    ".agents/FAILURES.md": {"Guarded": SELF, "Unguarded": SELF},
+    ".agents/skills/custom/failure-modes/SKILL.md": {"Guarded": SELF, "Unguarded": SELF},
     "notes/UPSTREAM-INDEX.md": {"Fixed locally": SELF, "No local fix": SELF},
 }
 FILE_NEEDS = {"scripts/config/shared/deferred.yaml": EXTERNAL, "scripts/config/shared/inference_engines.yaml": EXTERNAL}
