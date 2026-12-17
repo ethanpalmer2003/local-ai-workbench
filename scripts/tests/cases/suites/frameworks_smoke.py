@@ -14,6 +14,7 @@ import sys
 import time
 import tomllib
 import unittest
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -267,19 +268,29 @@ class RunTotals(unittest.TestCase):
         )
 
 
-def _run_native_suite(suite: str, live_target: str | None, probe_names: list[str], yes: bool = False) -> int:
+def _run_native_suite(
+    suite: str,
+    live_target: str | None,
+    probe_names: list[str],
+    yes: bool = False,
+    *,
+    live_runner: Callable[[list[str]], bool] | None = None,
+    probe_runner: Callable[[list[str], bool], bool] | None = None,
+) -> int:
     names: list[str] = list(live_frameworks.LAUNCHER_TARGETS) if live_target in (None, "all") else [live_target]
+    run_live = live_frameworks.run_live if live_runner is None else live_runner
+    run_probes = quick_validation.run_probes if probe_runner is None else probe_runner
     title = {"launchers": "Live Launchers", "backends": "Live Backends", "all": "Live All"}[suite]
     previous_title = os.environ.get("AI_TEST_TITLE")
     os.environ["AI_TEST_TITLE"] = title
     launch_util.set_console_title(title)
     try:
         if suite == "backends":
-            return 0 if quick_validation.run_probes(probe_names, yes) else 1
+            return 0 if run_probes(probe_names, yes) else 1
         if suite == "launchers":
-            return 0 if live_frameworks.run_live(names) else 1
-        launchers_ok = live_frameworks.run_live(names)
-        backends_ok = quick_validation.run_probes(probe_names, yes)
+            return 0 if run_live(names) else 1
+        launchers_ok = run_live(names)
+        backends_ok = run_probes(probe_names, yes)
         return 0 if launchers_ok and backends_ok else 1
     except RuntimeError as error:
         print(f"[REFUSE] {error}", file=sys.stderr)

@@ -132,19 +132,21 @@ def kill_owned_processes_on_ports(
     *,
     listening: Callable[[int], list[int]] | None = None,
     kill: Callable[..., None] | None = None,
+    describe: Callable[[int], str] | None = None,
 ) -> None:
     """Stop listeners only when this run spawned them, and refuse unowned ones by name."""
     owned = {int(pid) for pid in owned_pids}
     targets = [ports] if isinstance(ports, int) else list(ports)
     finder = listening_process_ids if listening is None else listening
     stop = kill_process_tree if kill is None else kill
+    namer = describe_process if describe is None else describe
     refused: list[str] = []
     for port in targets:
         for pid in finder(port):
             if pid in owned:
                 stop(pid, ports=port)
             else:
-                refused.append(f"port {port} pid {pid} ({describe_process(pid)})")
+                refused.append(f"port {port} pid {pid} ({namer(pid)})")
     if refused:
         raise RuntimeError("Refusing to stop unowned listeners: " + "; ".join(refused))
 

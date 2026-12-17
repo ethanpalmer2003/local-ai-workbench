@@ -58,28 +58,24 @@ class TestBoundaries(unittest.TestCase):
     def test_owned_port_kill_refuses_unowned_listeners(self):
         from scripts.shared import processes
 
-        with (
-            patch.object(processes, "listening_process_ids", return_value=[4242]),
-            patch.object(processes, "describe_process", return_value="node.exe | D:/work/repo/frameworks/pi"),
-            patch.object(processes, "kill_process_tree") as kill,
-            self.assertRaisesRegex(RuntimeError, "unowned listeners"),
-        ):
-            processes.kill_owned_processes_on_ports([18501], owned_pids=set())
-        kill.assert_not_called()
+        kills: list[tuple[object, ...]] = []
+        with self.assertRaisesRegex(RuntimeError, "unowned listeners"):
+            processes.kill_owned_processes_on_ports(
+                [18501],
+                owned_pids=set(),
+                listening=lambda _port: [4242],
+                describe=lambda _pid: "node.exe | D:/work/repo/frameworks/pi",
+                kill=lambda *args, **_kwargs: kills.append(args),
+            )
+        self.assertEqual(kills, [])
 
     def test_native_preflight_refuses_existing_session(self):
         from scripts.tests.shared import native_suites
 
-        with (
-            patch.object(
-                native_suites.launch_util,
-                "listening_process_ids",
-                side_effect=lambda port: [4242] if port == 18501 else [],
-            ),
-            patch.object(native_suites.launch_util, "describe_process", return_value="node.exe | strata"),
-            self.assertRaisesRegex(RuntimeError, "refuse to stop an existing session"),
-        ):
-            native_suites.refuse_existing_sessions()
+        with self.assertRaisesRegex(RuntimeError, "refuse to stop an existing session"):
+            native_suites.refuse_existing_sessions(
+                listening=lambda port: [4242] if port == 18501 else [], describe=lambda _pid: "node.exe | strata"
+            )
 
     def test_native_policy_refuses_and_restores(self):
         from scripts.config import launcher_base as base_cfg
@@ -105,9 +101,10 @@ class TestBoundaries(unittest.TestCase):
         from scripts.launchers.runtime import browser
         from scripts.tests.shared import native_suites
 
-        with patch.object(browser.platform_api, "open_url") as open_url, native_suites.native_policy():
-            self.assertFalse(browser.open_browser("http://localhost"))
-        open_url.assert_not_called()
+        opened: list[str] = []
+        with native_suites.native_policy():
+            self.assertFalse(browser.open_browser("http://localhost", opener=lambda url: opened.append(url) or True))
+        self.assertEqual(opened, [])
 
     def test_audiocpp_probe_requests_complete_wav(self):
         from scripts.tests.cases.suites import live_frameworks
@@ -130,17 +127,25 @@ class TestBoundaries(unittest.TestCase):
     def test_native_suite_dispatch(self):
         from scripts.tests.cases.suites import frameworks_smoke as owner
 
-        with (
-            patch.object(owner.live_frameworks, "run_live", return_value=True) as live,
-            patch.object(owner.quick_validation, "run_probes", return_value=True) as probes,
-        ):
-            self.assertEqual(owner._run_native_suite("launchers", None, ["ming3-audio"]), 0)
-            live.assert_called_once_with(["sdcpp", "audiocpp", "llamacpp", "kobold", "practice"])
-            probes.assert_not_called()
-            live.reset_mock()
-            self.assertEqual(owner._run_native_suite("backends", None, ["ming3-audio"]), 0)
-            probes.assert_called_once_with(["ming3-audio"], False)
-            live.assert_not_called()
+        calls: list[tuple[object, ...]] = []
+
+        def live(names: list[str]) -> bool:
+            calls.append(("live", names))
+            return True
+
+        def probes(names: list[str], yes: bool) -> bool:
+            calls.append(("probes", names, yes))
+            return True
+
+        self.assertEqual(
+            owner._run_native_suite("launchers", None, ["ming3-audio"], live_runner=live, probe_runner=probes), 0
+        )
+        self.assertEqual(calls, [("live", ["sdcpp", "audiocpp", "llamacpp", "kobold", "practice"])])
+        calls.clear()
+        self.assertEqual(
+            owner._run_native_suite("backends", None, ["ming3-audio"], live_runner=live, probe_runner=probes), 0
+        )
+        self.assertEqual(calls, [("probes", ["ming3-audio"], False)])
 
     def test_native_targets_are_disjoint(self):
         from scripts.tests.cases.suites import live_frameworks, quick_validation

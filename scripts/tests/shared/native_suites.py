@@ -5,7 +5,7 @@ native one that starts real processes
 """
 
 import os
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 
 from scripts.config import launcher_base as base_cfg
@@ -20,16 +20,28 @@ def service_ports(ports: Iterable[int] | None = None) -> list[int]:
     return sorted({int(port) for port in (_configured_ports() if ports is None else ports)})
 
 
-def existing_sessions(ports: Iterable[int] | None = None) -> list[str]:
+def existing_sessions(
+    ports: Iterable[int] | None = None,
+    *,
+    listening: Callable[[int], list[int]] | None = None,
+    describe: Callable[[int], str] | None = None,
+) -> list[str]:
+    finder = launch_util.listening_process_ids if listening is None else listening
+    namer = launch_util.describe_process if describe is None else describe
     sessions = []
     for port in service_ports(ports):
-        for pid in launch_util.listening_process_ids(port):
-            sessions.append(f"port {port} pid {pid} ({launch_util.describe_process(pid)})")
+        for pid in finder(port):
+            sessions.append(f"port {port} pid {pid} ({namer(pid)})")
     return sessions
 
 
-def refuse_existing_sessions(ports: Iterable[int] | None = None) -> None:
-    sessions = existing_sessions(ports)
+def refuse_existing_sessions(
+    ports: Iterable[int] | None = None,
+    *,
+    listening: Callable[[int], list[int]] | None = None,
+    describe: Callable[[int], str] | None = None,
+) -> None:
+    sessions = existing_sessions(ports, listening=listening, describe=describe)
     if sessions:
         raise RuntimeError(
             "Native tests refuse to stop an existing session; close it first:\n  " + "\n  ".join(sessions)
