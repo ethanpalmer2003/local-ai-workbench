@@ -109,9 +109,8 @@ def _save(run: RunPaths, report: dict[str, Any]) -> None:
     lines = [
         "# Drama 3 solo versus resident chat model",
         "",
-        "- Q2 experts; clone reference; Vulkan; 2048 context; eight AudioCpp threads.",
-        "- Same chat model-generated text, seed and request cap; startup/warmup excluded from measured requests.",
-        "- chat model generation finishes before TTS; the combined condition keeps its model/KV cache resident.",
+        "- Q2 experts, clone reference, Vulkan, 2048 context, eight AudioCpp threads.",
+        "- Shared generated text, seed and cap. Generation finishes before TTS; combined keeps model/KV resident.",
         "",
         "| Condition | CPU layers | Audio / gen second | First audio (s) | Drama VRAM peak (GiB) | GPU total peak (GiB) "
         "| Drama RAM RSS peak (GiB) | Min free RAM (GiB) |",
@@ -144,10 +143,8 @@ def _save(run: RunPaths, report: dict[str, Any]) -> None:
     lines.extend(
         [
             "",
-            "- GPU table: sampled request-stage peaks. RAM: sampled peaks/minima across loading, warmup and request.",
-            "- Windows process GPU allocations differ from physical GPU usage; peaks may miss transients.",
-            "- One warmed request per case; listen to WAVs for quality. Browser playback is unmeasured.",
-            "- Configs: ../temp/; WAVs and full results: this folder; GPU/RAM traces and backend logs: ../logs/.",
+            "- GPU/RAM values are sampled request peaks/minima. Windows process GPU allocation may miss transients.",
+            "- One warmed request per case. WAVs and results: this folder. Traces and logs: ../logs/.",
         ]
     )
     (run.artifacts / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

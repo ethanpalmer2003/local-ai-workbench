@@ -632,10 +632,8 @@ def _report(
         f"{len(folders)} folders; {len(source_files)} source files; {files} maintained Python files audited; "
         f"{len(results)} functions.",
         "",
-        "Function size is context, not a gate. Code lines exclude blank, comment and docstring lines;",
-        "nested bodies are measured independently. Rules: `.agents/rules/CODE.md` and `.agents/rules/FOLDERS.md`.",
-        "Inventory excludes installs, model data, generated state, trash and caches; `--measure` adds the",
-        "whole-workspace pass. JavaScript/TypeScript line counts are not included.",
+        "Function size is context, not a gate. Rules: `.agents/rules/CODE.md` and `.agents/rules/FOLDERS.md`.",
+        "`--measure` adds the whole-workspace pass. JavaScript/TypeScript line counts are excluded.",
         "",
         "## Largest Python and Markdown files",
         "",
