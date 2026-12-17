@@ -336,13 +336,18 @@ def _poll_vram_until_stable(before: GpuMemorySnapshot, pid: int) -> tuple[GpuMem
 
 
 def report_vram_usage(
-    tag: str, pid: int, before: GpuMemorySnapshot | None, log_file: str | None = None
+    tag: str,
+    pid: int,
+    before: GpuMemorySnapshot | None,
+    log_file: str | None = None,
+    *,
+    poll: Callable[[GpuMemorySnapshot, int], tuple[GpuMemorySnapshot, bool] | None] | None = None,
 ) -> GpuMemoryReport | None:
     if before is None:
         print(f"[{tag}] VRAM unavailable: no snapshot at launch")
         return None
 
-    result = _poll_vram_until_stable(before, pid)
+    result = (_poll_vram_until_stable if poll is None else poll)(before, pid)
     if result is None:
         print(f"[{tag}] VRAM unavailable: unreadable after load")
         return None

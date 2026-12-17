@@ -2,22 +2,24 @@
 
 import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from unittest.mock import Mock, patch
 
+from scripts.config import project_config as project_cfg
 from scripts.download.models import cli_download
 from scripts.launchers import proxy_util
 from scripts.launchers.llamacpp import llamacpp, llamacpp_proxy
-from scripts.launchers.runtime import gpu_memory, gpu_selection
+from scripts.launchers.runtime import gpu_memory
 from scripts.launchers.shared.services.vram_estimate import _kv_cache_mib
 from scripts.review.audit.inventory_code import inspect_source
 from scripts.shared.timing import timed
+from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
-from scripts.tests.shared.process_fixtures import running_process
+from scripts.tests.shared.workbook_fixtures import FakeWorkbook, FakeWorksheet, WorkbookLoader
 from scripts.tools.input import split_from_csv, voice_model, voice_workflow
 
 
@@ -56,16 +58,21 @@ class SharedContracts(unittest.TestCase):
         self.assertEqual((method.code_lines, method.depth), (3, 1))
 
     def test_xlsx_transcripts_preserve_existing_entries_across_sheets(self):
-        first, second = Mock(), Mock()
-        first.iter_rows.return_value = [("first", "new first"), ("second", "new second")]
-        second.iter_rows.return_value = [(None, "third", "new third"), ("third", "do not overwrite")]
-        workbook = Mock(worksheets=[first, second])
+        workbook = FakeWorkbook(
+            [
+                FakeWorksheet([("first", "new first"), ("second", "new second")]),
+                FakeWorksheet([(None, "third", "new third"), ("third", "do not overwrite")]),
+            ]
+        )
+        loader = WorkbookLoader(workbook)
         mapping = {"first": "existing"}
         files = [Path(name + ".wav") for name in ("first", "second", "third")]
-        with patch("openpyxl.load_workbook", return_value=workbook):
-            self.assertEqual(voice_workflow.import_xlsx_transcripts(Path("transcripts.xlsx"), files, mapping), 2)
+        self.assertEqual(
+            voice_workflow._import_xlsx_transcripts(Path("transcripts.xlsx"), files, mapping, loader=loader), 2
+        )
         self.assertEqual(mapping, {"first": "existing", "second": "new second", "third": "new third"})
-        workbook.close.assert_called_once()
+        self.assertEqual(loader.calls, [(Path("transcripts.xlsx"), True)])
+        self.assertTrue(workbook.closed)
 
     def test_voice_download_records_the_build_and_digest_once(self):
         url = "https://example.test/clips.zip?updated=1755551893"
@@ -99,8 +106,7 @@ class SharedContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             workspace = voice_model.VoiceWorkspace(Path(tmp), "voice")
             config = voice_model.VoiceConfig(url="https://example.test/clips.zip?updated=1755551893")
-            with patch.object(voice_workflow, "download", side_effect=fetch):
-                voice_workflow.ensure_sources(config, workspace)
+            voice_workflow._ensure_sources(config, workspace, fetch=fetch)
             self.assertTrue((workspace.directory / "voice" / "clip.wav").is_file())
             self.assertFalse(workspace.archive.exists())
             self.assertTrue(workspace.source_manifest.is_file())
@@ -119,48 +125,76 @@ class SharedContracts(unittest.TestCase):
             (["--url", "https://huggingface.co/owner/repo/blob/v2/model.gguf"], "v2"),
             (["--url", "https://huggingface.co/owner/repo/blob/v2/model.gguf", "--revision", "v3"], "v3"),
         )
-        for args, revision in cases:
-            with (
-                patch.object(sys, "argv", ["download", *args]),
-                patch.object(cli_download, "download_file") as download,
-                patch("scripts.shared.consent.ask", return_value=True),
-            ):
-                cli_download.main()
-                self.assertEqual(download.call_args.kwargs["revision"], revision)
 
+        class Recorder:
+            def __init__(self):
+                self.calls: list[tuple[str, str, dict[str, object]]] = []
+
+            def __call__(self, repo_id, filename, **kwargs):
+                self.calls.append((repo_id, filename, kwargs))
+
+        for args, revision in cases:
+            with self.subTest(revision=revision):
+                recorder = Recorder()
+                cli_download.main([*args, "--yes"], file_download=recorder)
+                self.assertEqual(len(recorder.calls), 1)
+                self.assertEqual(recorder.calls[0][2]["revision"], revision)
+
+    @fixture_processes()
     def test_import_does_not_create_download_directory(self):
         """the binding keeps the import from reading as unused, and proves the right module loaded."""
-        with patch("pathlib.Path.mkdir") as mkdir:
-            from scripts.download.models import download_catalog
-
-            self.assertEqual(download_catalog.__name__, "scripts.download.models.download_catalog")
-            mkdir.assert_not_called()
+        code = (
+            "import sys; seen = []; "
+            "sys.addaudithook(lambda event, args: seen.append(event) if event in {'os.mkdir', 'os.makedirs'} else None); "
+            "from scripts.download.models import download_catalog; "
+            "assert download_catalog.__name__ == 'scripts.download.models.download_catalog', download_catalog.__name__; "
+            "assert not seen, seen; print('ok')"
+        )
+        result = subprocess.run(
+            [sys.executable, "-B", "-c", code],
+            cwd=project_cfg.BASE_DIR,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+        )
+        self.assertEqual(result.stdout.strip(), "ok")
 
     def test_sdk_receives_file_revision(self):
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(cli_download.project_cfg, "HF_MODELS_DIR", Path(folder)),
-            patch("huggingface_hub.hf_hub_download") as download,
-        ):
-            cli_download.download_file("owner/repo", "model.gguf", revision="v1")
-            self.assertEqual(download.call_args.kwargs["revision"], "v1")
+        with CasePaths(__file__).temporary_directory() as folder:
+            calls: list[dict[str, object]] = []
+
+            def hub_download(**kwargs):
+                calls.append(kwargs)
+                return str(Path(folder) / "model.gguf")
+
+            cli_download._download_file(
+                "owner/repo", "model.gguf", revision="v1", local_dir=Path(folder), hub_download=hub_download
+            )
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0]["revision"], "v1")
 
     def test_failed_model_download_propagates_error(self):
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch("huggingface_hub.hf_hub_download", side_effect=RuntimeError("download failed")),
-            self.assertRaisesRegex(RuntimeError, "download failed"),
-        ):
-            cli_download.download_file("owner/repo", "model.gguf", local_dir=Path(folder))
+        with CasePaths(__file__).temporary_directory() as folder:
+
+            def fail(**_kwargs):
+                raise RuntimeError("download failed")
+
+            with self.assertRaisesRegex(RuntimeError, "download failed"):
+                cli_download._download_file("owner/repo", "model.gguf", local_dir=Path(folder), hub_download=fail)
 
     def test_snapshot_download_uses_destination(self):
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch("huggingface_hub.snapshot_download") as download,
-        ):
-            cli_download.download_snapshot("owner/repo", revision="v2", local_dir=Path(folder))
-            self.assertEqual(download.call_args.kwargs["local_dir"], str(Path(folder)))
-            self.assertEqual(download.call_args.kwargs["revision"], "v2")
+        with CasePaths(__file__).temporary_directory() as folder:
+            calls: list[dict[str, object]] = []
+
+            def snapshot_download(**kwargs):
+                calls.append(kwargs)
+
+            cli_download._download_snapshot(
+                "owner/repo", revision="v2", local_dir=Path(folder), snapshot_download=snapshot_download
+            )
+            self.assertEqual(calls[-1]["local_dir"], str(Path(folder)))
+            self.assertEqual(calls[-1]["revision"], "v2")
 
     def test_zero_memory_is_known_not_missing(self):
         self.assertEqual(gpu_memory.parse_memory_mb("0 MB"), 0.0)
@@ -177,54 +211,99 @@ class SharedContracts(unittest.TestCase):
         self.assertEqual(_kv_cache_mib(metadata, 1024, 2), 4.0)
 
     def test_proxy_start_forwards_custom_port(self):
-        with (
-            patch.object(llamacpp_proxy.llamacpp, "config_argv", return_value=[]),
-            patch.object(llamacpp_proxy, "launch_module") as launch,
-        ):
-            llamacpp_proxy.start(Mock(), port=9988)
-            self.assertEqual(launch.call_args.kwargs["extra_args"], ["--port", "9988"])
+        calls: list[tuple[str, str, list[str] | None]] = []
+
+        def launch(module: str, title: str, *, extra_args: list[str] | None = None):
+            calls.append((module, title, extra_args))
+
+        llamacpp_proxy.start(object(), port=9988, config_argv=lambda _args: [], launch=launch)
+        self.assertEqual(
+            calls, [("scripts.launchers.llamacpp.llamacpp_proxy", llamacpp_proxy.TITLE, ["--port", "9988"])]
+        )
 
     def test_failed_llama_readiness_stops_new_process(self):
-        process = running_process(pid=1234)
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(llamacpp.project_cfg, "LOGS_DIR", Path(folder)),
-            patch.object(llamacpp, "launch_process", return_value=process),
-            patch.object(llamacpp, "LlamaMonitor") as monitor,
-            patch.object(llamacpp, "kill_process_tree") as kill,
-            patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0"),
-        ):
-            monitor.return_value.log_file = Path(folder) / "server.log"
-            monitor.return_value.wait_ready.return_value = False
-            with self.assertRaises(TimeoutError):
-                llamacpp.launch()
-            kill.assert_called_once_with(1234)
-            process.wait.assert_called_once_with(timeout=10)
+        class FakeMonitor:
+            def __init__(self, log_file: Path):
+                self.log_file = log_file
+
+            def wait_ready(self, _port: int, _process: object) -> bool:
+                return False
+
+        class FakeProcess:
+            pid = 1234
+
+            def __init__(self):
+                self.waits: list[float | None] = []
+
+            def poll(self):
+                return None
+
+            def wait(self, timeout: float | None = None):
+                self.waits.append(timeout)
+                return 0
+
+        process = FakeProcess()
+        launched: list[tuple[list[str], dict[str, object]]] = []
+        stopped: list[int] = []
+
+        def launch(command: list[str], **kwargs: object):
+            launched.append((command, kwargs))
+            return process
+
+        with CasePaths(__file__).temporary_directory() as folder, self.assertRaises(TimeoutError):
+            llamacpp.launch(
+                log_dir=Path(folder),
+                launch_process_fn=launch,
+                monitor_factory=FakeMonitor,
+                kill_tree=stopped.append,
+                gpu_device_id=lambda _exe: "Vulkan0",
+            )
+        self.assertEqual(len(launched), 1)
+        self.assertEqual(stopped, [1234])
+        self.assertEqual(process.waits, [10])
 
     def test_silence_cache_is_not_reused_for_another_source(self):
+        calls: list[Path] = []
+
+        def detect(mp3_path: Path, _noise_db: float, _min_dur: float):
+            calls.append(mp3_path)
+            return subprocess.CompletedProcess(["ffmpeg"], 0, "", "silence_start: 0\nsilence_end: 1\n")
+
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
             first, second, cache = root / "first.mp3", root / "second.mp3", root / "cache.json"
             first.write_bytes(b"first")
             second.write_bytes(b"second")
-            with patch.object(
-                split_from_csv.subprocess, "run", return_value=Mock(stderr="silence_start: 0\nsilence_end: 1")
-            ) as scan:
-                split_from_csv._detect_silences(first, -30, 0.3, cache)
-                split_from_csv._detect_silences(first, -30, 0.3, cache)
-                self.assertEqual(scan.call_count, 1)
-                split_from_csv._detect_silences(second, -30, 0.3, cache)
-                self.assertEqual(scan.call_count, 2)
+            split_from_csv._detect_silences(first, -30, 0.3, cache, detector=detect)
+            split_from_csv._detect_silences(first, -30, 0.3, cache, detector=detect)
+            self.assertEqual(len(calls), 1)
+            split_from_csv._detect_silences(second, -30, 0.3, cache, detector=detect)
+            self.assertEqual(len(calls), 2)
 
     def test_proxy_closes_listener_when_serving_fails(self):
-        with (
-            patch.object(proxy_util, "ExclusiveThreadingHTTPServer") as server,
-            patch.object(proxy_util, "print_ready"),
-        ):
-            server.return_value.__enter__.return_value.serve_forever.side_effect = KeyboardInterrupt
-            with self.assertRaises(KeyboardInterrupt):
-                proxy_util.serve_proxy(llamacpp_proxy.Handler, "127.0.0.1", 9988, "unused", "test")
-            server.return_value.__exit__.assert_called_once()
+        servers: list[object] = []
+
+        class FakeServer:
+            def __init__(self, _address: tuple[str, int], _handler: object):
+                self.closed = False
+                servers.append(self)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc: object):
+                self.closed = True
+                return False
+
+            def serve_forever(self):
+                raise KeyboardInterrupt
+
+        with self.assertRaises(KeyboardInterrupt):
+            proxy_util.serve_proxy(
+                llamacpp_proxy.Handler, "127.0.0.1", 9988, "unused", "test", server_factory=FakeServer
+            )
+        self.assertEqual(len(servers), 1)
+        self.assertTrue(servers[0].closed)
 
     def test_the_gateway_accepts_either_loopback_name_on_its_own_port(self):
         """the page can be opened on localhost or 127.0.0.1. Both are this listener."""

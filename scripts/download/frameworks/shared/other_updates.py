@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -169,20 +170,33 @@ TOOLS = [
 ]
 
 
-def install_koboldcpp(asset: shared.Asset, destination: Path, temporary: Path, exe_name: str) -> None:
+def install_koboldcpp(
+    asset: shared.Asset,
+    destination: Path,
+    temporary: Path,
+    exe_name: str,
+    *,
+    download: Callable[[shared.Asset, Path], Path] | None = None,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
+    replace: Callable[[Path, Path], None] | None = None,
+    frameworks_dir: Path | None = None,
+    base_dir: Path | None = None,
+) -> None:
     """Unpack KoboldCpp's single-file release once and replace the install with that tree.
 
     The launcher in the unpacked tree loads Python and its libraries from disk, so starts and
     version checks no longer extract the archive into a temporary folder.
     """
+    root = project_cfg.FRAMEWORKS_DIR if frameworks_dir is None else frameworks_dir
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
     destination = destination.resolve()
-    destination.relative_to(project_cfg.FRAMEWORKS_DIR.resolve())
-    release = shared.download_asset(asset, temporary)
+    destination.relative_to(root.resolve())
+    release = (shared.download_asset if download is None else download)(asset, temporary)
     platform_api.make_executable(release)
     staged = shared.staging_directory(temporary, prefix=destination.name + "-")
     env = os.environ.copy()
     env["TEMP"] = env["TMP"] = env["TMPDIR"] = str(temporary)
-    result = subprocess.run(
+    result = (subprocess.run if runner is None else runner)(
         [str(release), "--unpack", str(staged)],
         capture_output=True,
         text=True,
@@ -196,7 +210,10 @@ def install_koboldcpp(asset: shared.Asset, destination: Path, temporary: Path, e
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-1:]
         raise shared.UpdateError(f"KoboldCpp unpack failed (exit {result.returncode}): {' '.join(tail) or staged}")
     platform_api.make_executable(staged / exe_name, 0o755)
-    shared.replace_installation(staged, destination)
+    if replace is None:
+        shared.replace_installation(staged, destination, frameworks_dir=root, base_dir=base)
+    else:
+        replace(staged, destination)
 
 
 def process_js_package(tool: cfg.ToolSpec, dest_dir: Path, check_only: bool) -> bool:

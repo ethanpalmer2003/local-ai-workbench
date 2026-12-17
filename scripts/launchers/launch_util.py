@@ -19,7 +19,9 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Any, TextIO
 
 import requests
@@ -175,7 +177,7 @@ def build_cli_args(options: Mapping[str, object]) -> list[str]:
     return args
 
 
-def prune_stale_temp(max_age_hours: float = 24) -> int:
+def prune_stale_temp(max_age_hours: float = 24, root: Path | None = None) -> int:
     """Remove PyInstaller extractions a killed child left behind in the shared temp dir.
 
     One-file executables extract to `_MEI*` under TEMP and only remove it on a clean exit, so a forced stop
@@ -183,12 +185,12 @@ def prune_stale_temp(max_age_hours: float = 24) -> int:
     running child safe. Keeping the newest few by count is
     [state_cleanup.prune_extractions](../tools/state_cleanup.py), which the gate runs.
     """
-    root = base_cfg.LAUNCH.temp_dir
-    if not root.is_dir():
+    directory = base_cfg.LAUNCH.temp_dir if root is None else root
+    if not directory.is_dir():
         return 0
     cutoff = time.time() - max_age_hours * 3600
     removed = 0
-    for path in root.glob("_MEI*"):
+    for path in directory.glob("_MEI*"):
         try:
             if path.is_dir() and path.stat().st_mtime < cutoff:
                 shutil.rmtree(path, ignore_errors=True)
@@ -211,7 +213,7 @@ def _clear_requested_ports(kill_ports: int | list[int] | None, title: str) -> No
         prepare_service_port(port, title)
 
 
-def _child_environment(env: Mapping[str, str | None] | None) -> dict[str, str]:
+def _child_environment(env: Mapping[str, str | None] | None, temp_dir: Path | None = None) -> dict[str, str]:
     """Caller overrides (None unsets) plus a project-local TEMP/TMP/TMPDIR."""
     child_env = os.environ.copy()
     for key, value in (env or {}).items():
@@ -219,8 +221,9 @@ def _child_environment(env: Mapping[str, str | None] | None) -> dict[str, str]:
             child_env.pop(key, None)
         else:
             child_env[key] = value
+    directory = base_cfg.LAUNCH.temp_dir if temp_dir is None else temp_dir
     for name in ("TEMP", "TMP", "TMPDIR"):
-        child_env[name] = str(base_cfg.LAUNCH.temp_dir)
+        child_env[name] = str(directory)
     return child_env
 
 
@@ -235,7 +238,14 @@ def _merge_streams(
     return capture, capture
 
 
-def _bind_job(proc: subprocess.Popen[Any], mode: base_cfg.ConsoleTerminalLaunchMode, bind_job: bool) -> None:
+def _bind_job(
+    proc: subprocess.Popen[Any],
+    mode: base_cfg.ConsoleTerminalLaunchMode,
+    bind_job: bool,
+    *,
+    assign_job: Callable[[int], None] | None = None,
+    kill_tree: Callable[[int], None] | None = None,
+) -> None:
     """Join the launcher's kill-on-close job, unless this launch is meant to outlive it.
 
     - SPLIT_INDEPENDENT: no job object, so the process outlives this launcher and every other terminal by
@@ -244,12 +254,26 @@ def _bind_job(proc: subprocess.Popen[Any], mode: base_cfg.ConsoleTerminalLaunchM
     """
     if mode == base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT and not bind_job:
         return
+    bind = assign_process_to_job if assign_job is None else assign_job
+    kill = kill_process_tree if kill_tree is None else kill_tree
     try:
-        assign_process_to_job(proc.pid)
+        bind(proc.pid)
     except OSError:
-        kill_process_tree(proc.pid)
+        kill(proc.pid)
         proc.wait(timeout=10)
         raise
+
+
+@dataclass(frozen=True)
+class LaunchHooks:
+    """Collaborators a test or adapter can replace without patching launch plumbing."""
+
+    spawn: Callable[..., subprocess.Popen[Any]] | None = None
+    assign_job: Callable[[int], None] | None = None
+    kill_tree: Callable[[int], None] | None = None
+    launch_options: Callable[..., tuple[list[str], dict[str, Any]]] | None = None
+    temp_dir: Path | None = None
+    prune_temp: Callable[[], int] | None = None
 
 
 def launch_process(
@@ -263,32 +287,36 @@ def launch_process(
     log_file: str | None = None,
     env: Mapping[str, str | None] | None = None,
     bind_job: bool = False,
+    *,
+    hooks: LaunchHooks | None = None,
 ) -> subprocess.Popen[Any]:
     """Prepare the service ports for a new process."""
     resolved = _launch_mode(mode)
+    selected = LaunchHooks() if hooks is None else hooks
     full_cmd = [*cmd, *(extra_args or [])]
     _clear_requested_ports(kill_ports, title)
 
     vram_before = get_gpu_memory_snapshot() if report_vram else None
 
-    base_cfg.LAUNCH.temp_dir.mkdir(parents=True, exist_ok=True)
-    prune_stale_temp()
+    directory = base_cfg.LAUNCH.temp_dir if selected.temp_dir is None else selected.temp_dir
+    directory.mkdir(parents=True, exist_ok=True)
+    (prune_stale_temp if selected.prune_temp is None else selected.prune_temp)()
 
-    child_env = _child_environment(env)
+    child_env = _child_environment(env, directory)
     bound = resolved != base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT or bind_job
     merge = resolved == base_cfg.ConsoleTerminalLaunchMode.MERGE
-    launch_cmd, session_kwargs = platform_api.launch_options(full_cmd, title, log_file, merge=merge, bound=bound)
+    options = platform_api.launch_options if selected.launch_options is None else selected.launch_options
+    launch_cmd, session_kwargs = options(full_cmd, title, log_file, merge=merge, bound=bound)
 
     with contextlib.ExitStack() as stack:
         capture = None
         if merge and log_file:
             capture = stack.enter_context(open(log_file, "w", encoding="utf-8"))
         output, error_output = _merge_streams(resolved, capture)
-        proc = subprocess.Popen(
-            launch_cmd, cwd=cwd, env=child_env, stdout=output, stderr=error_output, **session_kwargs
-        )
+        spawn = subprocess.Popen if selected.spawn is None else selected.spawn
+        proc = spawn(launch_cmd, cwd=cwd, env=child_env, stdout=output, stderr=error_output, **session_kwargs)
 
-    _bind_job(proc, resolved, bind_job)
+    _bind_job(proc, resolved, bind_job, assign_job=selected.assign_job, kill_tree=selected.kill_tree)
     if report_vram:
         report_vram_usage_async(title, proc.pid, vram_before, log_file=log_file)
     return proc
@@ -310,10 +338,17 @@ def wait_for_exit(proc: subprocess.Popen[Any]) -> None:
         stop_process(proc, "launcher", graceful=True)
 
 
-def run_console_launcher(launch: Callable[..., subprocess.Popen[Any]]) -> None:
+def run_console_launcher(
+    launch: Callable[..., subprocess.Popen[Any]],
+    *,
+    arguments: list[str] | None = None,
+    waiter: Callable[[subprocess.Popen[Any]], None] | None = None,
+) -> None:
     """Run one launcher in the merged console terminal and wait, so a crash stays visible."""
-    proc = launch(extra_args=sys.argv[1:], mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
-    wait_for_exit(proc)
+    proc = launch(
+        extra_args=sys.argv[1:] if arguments is None else arguments, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE
+    )
+    (wait_for_exit if waiter is None else waiter)(proc)
 
 
 def print_ready(tag: str, port: int | str, args: list[str] | None = None, **config: object) -> None:

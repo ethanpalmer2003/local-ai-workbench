@@ -1,7 +1,6 @@
 """Windows console launch options, process ownership, job objects and GPU counter parsing."""
 
 import unittest
-from unittest.mock import Mock, patch
 
 from scripts.config import project_config as project_cfg
 from scripts.launchers import launch_util
@@ -9,6 +8,42 @@ from scripts.launchers.runtime.windows import gpu_memory as windows_gpu_memory
 from scripts.shared.platform import api as platform_api
 from scripts.shared.platform.windows import launch as windows_launch
 from scripts.shared.platform.windows import processes as windows_processes
+
+
+class FakePsutilProcess:
+    def __init__(self, info):
+        self.info = info
+
+    def as_dict(self, attrs=None, ad_value=None):
+        return self.info
+
+
+class FakeKernel:
+    def __init__(self, *, job=456, assign=True, set_information=True):
+        self.job = job
+        self.assign = assign
+        self.set_information = set_information
+        self.open_handles: list[int] = []
+        self.assigned: list[tuple[object, object]] = []
+        self.closed: list[object] = []
+
+    def OpenProcess(self, *args):
+        self.open_handles.append(123)
+        return 123 if self.open_handles else 0
+
+    def CreateJobObjectW(self, *_args):
+        return self.job
+
+    def SetInformationJobObject(self, *_args):
+        return self.set_information
+
+    def AssignProcessToJobObject(self, job, handle):
+        self.assigned.append((job, handle))
+        return self.assign
+
+    def CloseHandle(self, handle):
+        self.closed.append(handle)
+        return True
 
 
 class WindowsLauncherBehaviors(unittest.TestCase):
@@ -74,9 +109,12 @@ class WindowsLauncherBehaviors(unittest.TestCase):
             ),
         )
         for label, info, expected in cases:
-            with self.subTest(label), patch.object(shutdown.psutil, "Process") as process:
-                process.return_value.as_dict.return_value = info
-                self.assertEqual(shutdown.process_details(4456), (info["name"], expected))
+            with self.subTest(label):
+
+                def factory(_pid, details=info):
+                    return FakePsutilProcess(details)
+
+                self.assertEqual(shutdown._process_details(4456, process_factory=factory), (info["name"], expected))
 
     @unittest.skipUnless(platform_api.TARGET == "windows", "Windows path semantics")
     def test_service_shutdown_non_agent_mode_preserves_agent_stack(self):
@@ -87,8 +125,8 @@ class WindowsLauncherBehaviors(unittest.TestCase):
         llama_exe = str(project_cfg.component("llamacpp").framework_dir / "llama-server.exe")
         strata_exe = str(project_cfg.component("strata").framework_dir / "engine" / "strata.exe")
         audio_exe = str(project_cfg.component("audiocpp").framework_dir / "vulkan" / "audiocpp_server.exe")
-        roots = shutdown.agent_roots()
-        ports = shutdown.agent_ports()
+        roots = shutdown._agent_roots()
+        ports = shutdown._agent_ports()
         self.assertIn(shutdown.base_cfg.LLAMACPP_SERVICE.port, ports)
         self.assertIn(shutdown.base_cfg.LLAMACPP_SERVICE.internal_port, ports)
         self.assertIn(shutdown.coding_clients.STRATA_SERVICE.port, ports)
@@ -104,9 +142,9 @@ class WindowsLauncherBehaviors(unittest.TestCase):
         )
         for info in agents:
             with self.subTest(info["name"]):
-                self.assertTrue(shutdown.is_agent_process(info, roots))
+                self.assertTrue(shutdown._is_agent_process(info, roots))
         audio = {"name": "audiocpp_server.exe", "exe": audio_exe, "cwd": root, "cmdline": [audio_exe]}
-        self.assertFalse(shutdown.is_agent_process(audio, roots))
+        self.assertFalse(shutdown._is_agent_process(audio, roots))
 
     def test_new_terminals_apply_supplied_title_with_safe_powershell_quoting(self):
         for log_file in (None, "C:/logs/it's audio.log"):
@@ -121,30 +159,23 @@ class WindowsLauncherBehaviors(unittest.TestCase):
     @unittest.skipUnless(platform_api.TARGET == "windows", "Windows job objects")
     def test_job_assignment_closes_process_handle_on_success_and_failure(self):
         for succeeds in (True, False):
-            kernel = Mock()
-            kernel.OpenProcess.return_value = 123
-            kernel.AssignProcessToJobObject.return_value = succeeds
-            with (
-                patch.object(windows_processes, "_kernel32", kernel),
-                patch.object(windows_processes, "_ensure_job", return_value=456),
-            ):
+            with self.subTest(succeeds=succeeds):
+                kernel = FakeKernel(assign=succeeds)
                 if succeeds:
-                    windows_processes.assign_process_to_job(42)
+                    windows_processes.assign_process_to_job(42, kernel=kernel, ensure_job=lambda: 456)
                 else:
                     with self.assertRaises(OSError):
-                        windows_processes.assign_process_to_job(42)
-            kernel.CloseHandle.assert_called_once_with(123)
+                        windows_processes.assign_process_to_job(42, kernel=kernel, ensure_job=lambda: 456)
+                self.assertEqual(kernel.closed, [123])
 
     @unittest.skipUnless(platform_api.TARGET == "windows", "Windows job objects")
     def test_job_configuration_failure_closes_unpublished_job(self):
-        kernel = Mock()
-        kernel.CreateJobObjectW.return_value = 456
-        kernel.SetInformationJobObject.return_value = False
-        with patch.object(windows_processes, "_kernel32", kernel), patch.object(windows_processes, "_job_handle", None):
-            with self.assertRaises(OSError):
-                windows_processes._ensure_job()
-            self.assertIsNone(windows_processes._job_handle)
-        kernel.CloseHandle.assert_called_once_with(456)
+        kernel = FakeKernel(set_information=False)
+        before = windows_processes._job_handle
+        with self.assertRaises(OSError):
+            windows_processes._ensure_job(kernel=kernel, handle=None)
+        self.assertIs(windows_processes._job_handle, before)
+        self.assertEqual(kernel.closed, [456])
 
     def test_gpu_selects_adapter_used_by_target_process(self):
         samples = [

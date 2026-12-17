@@ -3,7 +3,9 @@
 
 import argparse
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import huggingface_hub
 
@@ -15,8 +17,13 @@ from scripts.download.models.transfer import DOWNLOAD_SECONDS
 from scripts.shared import consent
 
 
-def download_snapshot(
-    repo_id: str, token: str | None = None, revision: str = "main", local_dir: Path | None = None
+def _download_snapshot(
+    repo_id: str,
+    token: str | None = None,
+    revision: str = "main",
+    local_dir: Path | None = None,
+    *,
+    snapshot_download: Callable[..., Any] | None = None,
 ) -> None:
     """Download a full model snapshot to the HF cache directory.
 
@@ -31,13 +38,20 @@ def download_snapshot(
     print(f"[INFO] Target   : {target}")
     print()
 
-    huggingface_hub.snapshot_download(repo_id=repo_id, local_dir=str(target), revision=revision, token=token)
+    snapshot = huggingface_hub.snapshot_download if snapshot_download is None else snapshot_download
+    snapshot(repo_id=repo_id, local_dir=str(target), revision=revision, token=token)
 
     print("\n[INFO] Download complete!")
 
 
-def download_file(
-    repo_id: str, filename: str, token: str | None = None, revision: str = "main", local_dir: Path | None = None
+def _download_file(
+    repo_id: str,
+    filename: str,
+    token: str | None = None,
+    revision: str = "main",
+    local_dir: Path | None = None,
+    *,
+    hub_download: Callable[..., Any] | None = None,
 ) -> None:
     """Download a single file from a HuggingFace repo.
 
@@ -52,7 +66,8 @@ def download_file(
     print(f"[INFO] Target   : {target}")
     print()
 
-    path = huggingface_hub.hf_hub_download(
+    fetch = huggingface_hub.hf_hub_download if hub_download is None else hub_download
+    path = fetch(
         repo_id=repo_id, filename=filename, repo_type="model", local_dir=str(target), token=token, revision=revision
     )
 
@@ -60,7 +75,7 @@ def download_file(
     print("[INFO] Done!")
 
 
-def main(argv: list[str] | None = None):
+def main(argv: list[str] | None = None, *, file_download: Callable[..., None] | None = None):
     """Default: download full snapshot."""
     given, arguments = consent.take(sys.argv[1:] if argv is None else argv)
     if any(arg in arguments for arg in ("--list", "--model", "--group", "--download")):
@@ -83,10 +98,11 @@ def main(argv: list[str] | None = None):
 
     repo_id = args.repo
     filename = args.file
+    downloader = _download_file if file_download is None else file_download
 
     if args.url:
         target = parse_url(args.url)
-        download_file(
+        downloader(
             target.repo_id,
             target.filename,
             token=project_cfg.HF_TOKEN,
@@ -99,7 +115,7 @@ def main(argv: list[str] | None = None):
         if not repo_id:
             parser.print_help()
             sys.exit(1)
-        download_file(
+        downloader(
             repo_id, filename, token=project_cfg.HF_TOKEN, revision=args.revision or "main", local_dir=args.local_dir
         )
         return
@@ -108,7 +124,7 @@ def main(argv: list[str] | None = None):
         parser.print_help()
         sys.exit(1)
 
-    download_snapshot(repo_id, token=project_cfg.HF_TOKEN, revision=args.revision or "main", local_dir=args.local_dir)
+    _download_snapshot(repo_id, token=project_cfg.HF_TOKEN, revision=args.revision or "main", local_dir=args.local_dir)
 
 
 if __name__ == "__main__":

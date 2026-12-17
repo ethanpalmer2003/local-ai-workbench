@@ -11,13 +11,13 @@ from contextlib import contextmanager
 from scripts.config import launcher_base as base_cfg
 from scripts.config.shared.test_plans import TEST_SUITES
 from scripts.launchers import launch_util
-from scripts.launchers.kill_all_services import configured_ports
+from scripts.launchers.kill_all_services import _configured_ports
 
 SUITES = TEST_SUITES
 
 
 def service_ports(ports: Iterable[int] | None = None) -> list[int]:
-    return sorted({int(port) for port in (configured_ports() if ports is None else ports)})
+    return sorted({int(port) for port in (_configured_ports() if ports is None else ports)})
 
 
 def existing_sessions(ports: Iterable[int] | None = None) -> list[str]:

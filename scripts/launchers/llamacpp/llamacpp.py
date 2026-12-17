@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -345,6 +346,11 @@ def launch(
     mode: base_cfg.ConsoleTerminalLaunchMode | None = None,
     log_dir: Path | None = None,
     clear_port: bool = True,
+    *,
+    launch_process_fn: Callable[..., subprocess.Popen[Any]] | None = None,
+    monitor_factory: Callable[[Path], Any] | None = None,
+    kill_tree: Callable[..., None] | None = None,
+    gpu_device_id: Callable[[Path], str] | None = None,
 ):
     """a Vulkan build would otherwise see the integrated adapter too. Naming the discrete one is the.
 
@@ -352,9 +358,13 @@ def launch(
     build_cmd, so describing a command stays side-effect free.
     """
     conf = conf or LlamaConfig()
+    launch_fn = launch_process if launch_process_fn is None else launch_process_fn
+    make_monitor = LlamaMonitor if monitor_factory is None else monitor_factory
+    kill = kill_process_tree if kill_tree is None else kill_tree
+    device_id = gpu_selection.discrete_device_id if gpu_device_id is None else gpu_device_id
     monitor_log = (log_dir or project_cfg.component("llamacpp").logs_dir) / f"llama_server_{time.time_ns()}.log"
     monitor_log.parent.mkdir(parents=True, exist_ok=True)
-    monitor = LlamaMonitor(monitor_log)
+    monitor = make_monitor(monitor_log)
 
     print(f"[llm] profile: {conf.name} | model: {conf.model.name}")
     build_args = f" (args: {conf.build_extra})" if conf.build_extra else ""
@@ -369,7 +379,7 @@ def launch(
 
     cmd = [*conf.build_cmd(monitor.log_file), *(extra_args or [])]
     if (conf.build_dir / "ggml-vulkan.dll").is_file():
-        cmd += build_cli_args({"--device": gpu_selection.discrete_device_id(conf.exe)})
+        cmd += build_cli_args({"--device": device_id(conf.exe)})
     port = conf.port
     startup_marker = monitor.log_file.with_suffix(".ready")
     terminal_cmd = [
@@ -386,7 +396,7 @@ def launch(
         *cmd,
     ]
 
-    proc = launch_process(
+    proc = launch_fn(
         terminal_cmd,
         title="LlamaCpp Server",
         cwd=str(project_cfg.BASE_DIR),
@@ -416,7 +426,7 @@ def launch(
         startup_marker.touch()
     except BaseException:
         report_exit(proc, "llama.cpp server")
-        kill_process_tree(proc.pid)
+        kill(proc.pid)
         proc.wait(timeout=10)
         raise
     return proc

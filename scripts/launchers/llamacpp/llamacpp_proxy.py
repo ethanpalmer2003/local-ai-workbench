@@ -15,6 +15,7 @@ import json
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from typing import Any, ClassVar
 
 from scripts.config import launcher_base as base_cfg
@@ -41,12 +42,18 @@ def running() -> bool:
     return backend_running(int(base_cfg.LLAMACPP_SERVICE.port))
 
 
-def start(args: argparse.Namespace, port: int | None = None) -> subprocess.Popen[Any]:
+def start(
+    args: argparse.Namespace,
+    port: int | None = None,
+    *,
+    config_argv: Callable[[argparse.Namespace], list[str]] | None = None,
+    launch: Callable[..., subprocess.Popen[Any]] | None = None,
+) -> subprocess.Popen[Any]:
     """Run this proxy with another launcher's server-config flags."""
-    extra_args = llamacpp.config_argv(args)
+    extra_args = (llamacpp.config_argv if config_argv is None else config_argv)(args)
     if port is not None:
         extra_args.extend(["--port", str(port)])
-    return launch_module(MODULE, TITLE, extra_args=extra_args)
+    return (launch_module if launch is None else launch)(MODULE, TITLE, extra_args=extra_args)
 
 
 class Backend:

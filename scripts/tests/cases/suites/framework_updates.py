@@ -129,7 +129,7 @@ class FrameworkUpdates(unittest.TestCase):
             "body": "Nightly build: [b5454](https://github.com/ggml-org/whisper.cpp/releases/tag/b5454)",
         }
         with patch.object(whispercpp.github.requests, "get", return_value=stable):
-            self.assertEqual(whispercpp.latest_source_tag(tool), "b5454")
+            self.assertEqual(whispercpp._latest_source_tag(tool), "b5454")
 
     def test_the_native_whisper_build_is_the_only_whisper_entry(self):
         tools = [tool for tool in cfg.TOOLS if tool.name.startswith("asr/whispercpp/")]

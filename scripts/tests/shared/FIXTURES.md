@@ -22,6 +22,8 @@ Extend these helpers before adding another copy. Production helpers belong in
   and mocked lifecycle operations. Shared ASR contract tests cover reuse, mismatch,
   occupied ports, startup failure and owned cleanup. Isolated servers have their
   own refusal contract. Model flags/prompts/limits remain adapter-specific tests.
+- `workbook_fixtures.py`: in-memory worksheets and a loading recorder for transcript
+  imports, including failure during iteration and close tracking without openpyxl.
 - `paths.py`: use `CasePaths.temporary_directory()` for owned test workspaces.
 
 Fixture behavior is covered by `test_regression_fixtures.py`. Shared startup

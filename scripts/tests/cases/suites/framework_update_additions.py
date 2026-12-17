@@ -2,19 +2,34 @@
 
 import contextlib
 import io
-import shutil
 import subprocess
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_shared as updater
-from scripts.download.frameworks.audiocpp import setup_mecab
 from scripts.download.frameworks.audiocpp import updates as audiocpp_updates
 from scripts.download.frameworks.shared import other_updates
 from scripts.tests.shared.paths import CasePaths
+
+
+class FakeMecab:
+    def __init__(self, latest: str, installed: str) -> None:
+        self.latest = latest
+        self.installed = installed
+        self.calls: list[tuple[object, ...]] = []
+
+    def latest_wheel(self, package: str) -> tuple[str, str]:
+        self.calls.append(("latest_wheel", package))
+        return self.latest, "https://example.test/mecab.whl"
+
+    def installed_version(self, root: Path) -> str | None:
+        self.calls.append(("installed_version", root))
+        return self.installed
+
+    def install(self, wheel_url: str, root: Path, version: str) -> None:
+        self.calls.append(("install", wheel_url, root, version))
 
 
 class FrameworkUpdateAdditions(unittest.TestCase):
@@ -42,16 +57,19 @@ class FrameworkUpdateAdditions(unittest.TestCase):
                 "browser_download_url": "https://example.test/espeak-ng.msi",
             }
             (root / "work").mkdir()
-            with (
-                patch.object(audiocpp_updates.shared, "download_asset", return_value=package),
-                patch.object(
-                    audiocpp_updates.shared, "archive_path", side_effect=lambda path, _root: shutil.rmtree(path)
-                ) as archive,
-                patch.object(audiocpp_updates.subprocess, "run", side_effect=extract),
-            ):
-                audiocpp_updates.extract_espeak(asset, destination, root / "work", tool.exe)
-            archive.assert_called_once()
+            audiocpp_updates.extract_espeak(
+                asset,
+                destination,
+                root / "work",
+                tool.exe,
+                download=lambda _asset, _temporary: package,
+                runner=extract,
+                frameworks_dir=root,
+                base_dir=root,
+            )
             self.assertEqual((installed / "libespeak-ng.dll").read_bytes(), b"new")
+            archived = list((root / "trash").rglob("libespeak-ng.dll"))
+            self.assertEqual([path.read_bytes() for path in archived], [b"old"])
 
     def test_a_package_without_the_native_library_fails_instead_of_installing(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/additions/espeak-ng")
@@ -64,49 +82,41 @@ class FrameworkUpdateAdditions(unittest.TestCase):
                 "browser_download_url": "https://example.test/espeak-ng.msi",
             }
             (root / "work").mkdir()
-            with (
-                patch.object(audiocpp_updates.shared, "download_asset", return_value=package),
-                patch.object(
-                    audiocpp_updates.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")
-                ),
-                self.assertRaises(updater.UpdateError),
-            ):
-                audiocpp_updates.extract_espeak(asset, root / "install", root / "work", tool.exe)
+            with self.assertRaises(updater.UpdateError):
+                audiocpp_updates.extract_espeak(
+                    asset,
+                    root / "install",
+                    root / "work",
+                    tool.exe,
+                    download=lambda _asset, _temporary: package,
+                    runner=lambda command, **_kwargs: subprocess.CompletedProcess(command, 0, "", ""),
+                    frameworks_dir=root,
+                    base_dir=root,
+                )
 
     def test_mecab_follows_the_wheel_version_and_installs_only_when_applying(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/additions/mecab")
         self.assertEqual(tool.release_type, cfg.ReleaseType.PYPI)
         self.assertEqual(tool.package, "mecab-python3")
         summary = updater.UpdateSummary()
-        with (
-            patch.object(setup_mecab, "latest_wheel", return_value=("1.0.13", "https://example.test/mecab.whl")),
-            patch.object(setup_mecab, "installed_version", return_value="1.0.12"),
-            patch.object(setup_mecab, "install") as install,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            audiocpp_updates.process_pypi(tool, Path("unused"), Path("unused"), True, summary)
-        install.assert_not_called()
+        checking = FakeMecab("1.0.13", "1.0.12")
+        with contextlib.redirect_stdout(io.StringIO()):
+            audiocpp_updates.process_pypi(tool, Path("unused"), Path("unused"), True, summary, backend=checking)
+        self.assertNotIn("install", [call[0] for call in checking.calls])
         self.assertTrue(summary.available[0].startswith(tool.name))
-        with (
-            patch.object(setup_mecab, "latest_wheel", return_value=("1.0.13", "https://example.test/mecab.whl")),
-            patch.object(setup_mecab, "installed_version", return_value="1.0.12"),
-            patch.object(setup_mecab, "install") as install,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            audiocpp_updates.process_pypi(tool, Path("unused"), Path("unused"), False, summary)
-        install.assert_called_once()
+        applying = FakeMecab("1.0.13", "1.0.12")
+        with contextlib.redirect_stdout(io.StringIO()):
+            audiocpp_updates.process_pypi(tool, Path("destination"), Path("unused"), False, summary, backend=applying)
+        installs = [call for call in applying.calls if call[0] == "install"]
+        self.assertEqual(installs, [("install", "https://example.test/mecab.whl", Path("destination"), "1.0.13")])
 
     def test_a_current_wheel_reports_no_update(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/additions/mecab")
         summary = updater.UpdateSummary()
-        with (
-            patch.object(setup_mecab, "latest_wheel", return_value=("1.0.13", "https://example.test/mecab.whl")),
-            patch.object(setup_mecab, "installed_version", return_value="1.0.13"),
-            patch.object(setup_mecab, "install") as install,
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            audiocpp_updates.process_pypi(tool, Path("unused"), Path("unused"), False, summary)
-        install.assert_not_called()
+        backend = FakeMecab("1.0.13", "1.0.13")
+        with contextlib.redirect_stdout(io.StringIO()):
+            audiocpp_updates.process_pypi(tool, Path("unused"), Path("unused"), False, summary, backend=backend)
+        self.assertNotIn("install", [call[0] for call in backend.calls])
         self.assertTrue(summary.current[0].startswith(tool.name))
 
     def test_parakeet_streaming_library_comes_from_the_official_asset(self):
@@ -143,17 +153,20 @@ class FrameworkUpdateAdditions(unittest.TestCase):
                 (staged / "koboldcpp.py").write_text("print('ok')\n", encoding="utf-8")
                 return subprocess.CompletedProcess(command, 0, "unpacked\n", "")
 
-            with (
-                patch.object(project_cfg, "FRAMEWORKS_DIR", frameworks),
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(other_updates.shared, "download_asset", return_value=package),
-                patch.object(other_updates.subprocess, "run", side_effect=unpack),
-            ):
-                other_updates.install_koboldcpp(asset, destination, temporary, tool.exe)
+            other_updates.install_koboldcpp(
+                asset,
+                destination,
+                temporary,
+                tool.exe,
+                download=lambda _asset, _temporary: package,
+                runner=unpack,
+                frameworks_dir=frameworks,
+                base_dir=root,
+            )
             self.assertTrue((destination / tool.exe).is_file())
             self.assertTrue((destination / "koboldcpp.py").is_file())
             self.assertFalse((destination / "old.txt").exists())
-            self.assertEqual(len(list((root / "trash").glob("*/*/koboldcpp*"))), 1)
+            self.assertEqual(len(list((root / "trash").glob("*/*/old.txt"))), 1)
 
     def test_koboldcpp_unpack_failure_leaves_install_untouched(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "koboldcpp")
@@ -171,13 +184,15 @@ class FrameworkUpdateAdditions(unittest.TestCase):
                 "name": "koboldcpp-nocuda.exe",
                 "browser_download_url": "https://example.test/koboldcpp-nocuda.exe",
             }
-            with (
-                patch.object(project_cfg, "FRAMEWORKS_DIR", frameworks),
-                patch.object(other_updates.shared, "download_asset", return_value=package),
-                patch.object(
-                    other_updates.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "oops\n", "")
-                ),
-                self.assertRaisesRegex(updater.UpdateError, "unpack failed"),
-            ):
-                other_updates.install_koboldcpp(asset, destination, temporary, tool.exe)
+            with self.assertRaisesRegex(updater.UpdateError, "unpack failed"):
+                other_updates.install_koboldcpp(
+                    asset,
+                    destination,
+                    temporary,
+                    tool.exe,
+                    download=lambda _asset, _temporary: package,
+                    runner=lambda command, **_kwargs: subprocess.CompletedProcess(command, 0, "oops\n", ""),
+                    frameworks_dir=frameworks,
+                    base_dir=root,
+                )
             self.assertEqual((destination / "keep.txt").read_text(encoding="utf-8"), "keep")

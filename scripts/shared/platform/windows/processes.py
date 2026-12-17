@@ -21,6 +21,7 @@ _PROCESS_JOB_ACCESS = 0x0101
 _PROCESS_TERMINATE = 0x0001
 _PROCESS_QUERY_LIMITED = 0x1000
 _job_handle = None
+_DEFAULT_HANDLE = object()
 _kernel32 = None
 
 if ctypes is not None and hasattr(ctypes, "WinDLL"):
@@ -74,37 +75,39 @@ if ctypes is not None and hasattr(ctypes, "WinDLL"):
         ]
 
 
-def _ensure_job():
+def _ensure_job(*, kernel: object | None = None, handle: object = _DEFAULT_HANDLE):
     global _job_handle
-    if _job_handle is None:
-        job = _kernel32.CreateJobObjectW(None, None)
+    k = _kernel32 if kernel is None else kernel
+    current = _job_handle if handle is _DEFAULT_HANDLE else handle
+    if current is None:
+        job = k.CreateJobObjectW(None, None)
         if not job:
             raise ctypes.WinError(ctypes.get_last_error())
         info = _JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
         info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        if not _kernel32.SetInformationJobObject(
-            job, _JOB_OBJECT_EXTENDED_LIMIT_INFO, ctypes.byref(info), ctypes.sizeof(info)
-        ):
+        if not k.SetInformationJobObject(job, _JOB_OBJECT_EXTENDED_LIMIT_INFO, ctypes.byref(info), ctypes.sizeof(info)):
             error = ctypes.WinError(ctypes.get_last_error())
-            _kernel32.CloseHandle(job)
+            k.CloseHandle(job)
             raise error
         _job_handle = job
-    return _job_handle
+        return job
+    return current
 
 
-def assign_process_to_job(pid: int) -> None:
+def assign_process_to_job(pid: int, *, kernel: object | None = None, ensure_job=None) -> None:
     """Attach pid to the launcher's kill-on-close job object."""
-    handle = _kernel32.OpenProcess(_PROCESS_JOB_ACCESS, False, pid)
+    k = _kernel32 if kernel is None else kernel
+    handle = k.OpenProcess(_PROCESS_JOB_ACCESS, False, pid)
     if not handle:
         error = ctypes.get_last_error()
         if error == 87:
             return
         raise ctypes.WinError(error)
     try:
-        if not _kernel32.AssignProcessToJobObject(_ensure_job(), handle):
+        if not k.AssignProcessToJobObject((_ensure_job if ensure_job is None else ensure_job)(), handle):
             raise ctypes.WinError(ctypes.get_last_error())
     finally:
-        _kernel32.CloseHandle(handle)
+        k.CloseHandle(handle)
 
 
 def assign_current_process_to_job() -> bool:

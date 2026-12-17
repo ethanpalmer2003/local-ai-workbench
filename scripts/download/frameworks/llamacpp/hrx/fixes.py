@@ -9,6 +9,7 @@ still applies. `ensure()` runs inside the build so an update reapplies what is s
 import argparse
 import json
 import subprocess
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -19,6 +20,7 @@ from scripts.download.frameworks.framework_catalog import hrx_tools
 
 FIXES_DIR = Path(__file__).with_name("fixes")
 RECORDS_PATH = FIXES_DIR / "fixes.json"
+GitRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
 class FixState(str, Enum):
@@ -39,13 +41,21 @@ class Fix:
     required: bool = False
 
 
-def roots() -> dict[str, Path]:
+@dataclass(frozen=True)
+class FixEnvironment:
+    """Checkouts and the git command the state checks run against."""
+
+    _roots: Mapping[str, Path]
+    git: GitRunner
+
+
+def _roots() -> dict[str, Path]:
     """The three checkouts a fix can touch."""
 
     return {tool.name.rsplit("/", 1)[-1]: project_cfg.FRAMEWORKS_DIR / tool.name for tool in hrx_tools()}
 
 
-def records() -> tuple[Fix, ...]:
+def _records() -> tuple[Fix, ...]:
     raw = json.loads(RECORDS_PATH.read_text(encoding="utf-8"))
     if not isinstance(raw, list):
         raise ValueError("Expected a JSON array")
@@ -67,9 +77,14 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
 
 
-def state(fix: Fix) -> FixState:
+def _environment(root_map: Mapping[str, Path] | None = None, git: GitRunner = _git) -> FixEnvironment:
+    return FixEnvironment(_roots() if root_map is None else root_map, git)
+
+
+def _state(fix: Fix, env: FixEnvironment | None = None) -> FixState:
     """`applied` by marker, else `needed` when the patch applies, else `drifted`."""
-    root = roots().get(fix.repository)
+    resolved = _environment() if env is None else env
+    root = resolved._roots.get(fix.repository)
     if root is None:
         raise updater.UpdateError(f"Fix {fix.identity} names an unknown repository: {fix.repository}")
     if not root.is_dir():
@@ -77,30 +92,34 @@ def state(fix: Fix) -> FixState:
     marker_path = root / fix.marker_file
     if marker_path.is_file() and fix.marker in marker_path.read_text(encoding="utf-8", errors="replace"):
         return FixState.APPLIED
-    if _git(root, "apply", "--check", str(fix.patch)).returncode == 0:
+    if resolved.git(root, "apply", "--check", str(fix.patch)).returncode == 0:
         return FixState.NEEDED
     return FixState.DRIFTED
 
 
-def apply(fix: Fix) -> None:
-    root = roots()[fix.repository]
-    result = _git(root, "apply", str(fix.patch))
+def _apply(fix: Fix, env: FixEnvironment | None = None) -> None:
+    resolved = _environment() if env is None else env
+    root = resolved._roots[fix.repository]
+    result = resolved.git(root, "apply", str(fix.patch))
     if result.returncode != 0:
         raise updater.UpdateError(f"Fix {fix.identity} failed to apply: {result.stderr.strip()}")
 
 
-def ensure(required_only: bool = False) -> int:
+def ensure(
+    required_only: bool = False, *, fix_records: Sequence[Fix] | None = None, env: FixEnvironment | None = None
+) -> int:
     """Apply every fix that is still needed. Return the count that could not be applied."""
+    resolved = _environment() if env is None else env
     failures = 0
-    for fix in records():
+    for fix in _records() if fix_records is None else fix_records:
         if required_only and not fix.required:
             continue
-        current = state(fix)
+        current = _state(fix, resolved)
         if current is FixState.APPLIED:
             print(f"[OK] fix {fix.identity}: already present")
         elif current is FixState.NEEDED:
             try:
-                apply(fix)
+                _apply(fix, resolved)
             except updater.UpdateError as error:
                 print(f"[FAIL] fix {fix.identity}: {error}")
                 failures += 1
@@ -117,10 +136,11 @@ def ensure(required_only: bool = False) -> int:
     return failures
 
 
-def table() -> list[tuple[str, str, str, str]]:
+def table(env: FixEnvironment | None = None) -> list[tuple[str, str, str, str]]:
+    resolved = _environment() if env is None else env
     rows = []
-    for fix in records():
-        rows.append((fix.identity, fix.repository, state(fix).value, fix.reason))
+    for fix in _records():
+        rows.append((fix.identity, fix.repository, _state(fix, resolved).value, fix.reason))
     return rows
 
 
@@ -130,7 +150,7 @@ def main() -> int:
     args = parser.parse_args()
     for identity, repository, current, reason in table():
         print(f"[INFO] {identity}\t{repository}\t{current}\t{reason}")
-    if not args.apply:
+    if not args._apply:
         return 0
     return 1 if ensure() else 0
 

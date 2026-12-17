@@ -460,16 +460,24 @@ def update_tool(asset: Asset, dest_dir: Path, tmp_dir: Path, exe_name: str) -> N
     replace_installation(staged, dest_dir)
 
 
-def replace_installation(staged: Path, dest_dir: Path) -> None:
+def replace_installation(
+    staged: Path, dest_dir: Path, *, frameworks_dir: Path | None = None, base_dir: Path | None = None
+) -> None:
     """new files inherit installation permissions instead of cache integrity labels.
 
     the previous install is in trash. Put it back
     rather than leave a half-copied one
     """
+    root = project_cfg.FRAMEWORKS_DIR if frameworks_dir is None else frameworks_dir
     dest_dir = dest_dir.resolve()
-    dest_dir.relative_to(project_cfg.FRAMEWORKS_DIR.resolve())
+    dest_dir.relative_to(root.resolve())
     stop_installation_processes(dest_dir)
-    archived = archive_path(dest_dir, project_cfg.FRAMEWORKS_DIR) if dest_dir.exists() else None
+    if not dest_dir.exists():
+        archived = None
+    elif base_dir is None:
+        archived = archive_path(dest_dir, root)
+    else:
+        archived = archive_path(dest_dir, root, base_dir=base_dir)
     try:
         shutil.copytree(staged, dest_dir)
     except OSError:

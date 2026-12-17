@@ -422,10 +422,13 @@ def serve_proxy(
     upstream_url: str,
     tag: str,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
+    *,
+    server_factory: Callable[[tuple[str, int], type[BaseHTTPRequestHandler]], Any] | None = None,
 ):
     controller = getattr(handler, "restart_controller", None)
+    factory = ExclusiveThreadingHTTPServer if server_factory is None else server_factory
     while True:
-        with ExclusiveThreadingHTTPServer((listen_ip, listen_port), handler) as server:
+        with factory((listen_ip, listen_port), handler) as server:
             if on_server:
                 on_server(server)
             if controller:

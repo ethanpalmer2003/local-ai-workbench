@@ -11,7 +11,7 @@ import math
 import re
 import subprocess
 import urllib.parse
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -263,8 +263,8 @@ def voice_files(roots_, excluded, generated):
     return [f for f in _get_files(roots_) if generated not in f.parents and audio_id(f).lower() not in excluded]
 
 
-def duration(path):
-    r = subprocess.run(
+def duration(path, *, run: Callable[..., subprocess.CompletedProcess[str]] | None = None):
+    r = (subprocess.run if run is None else run)(
         [
             "ffprobe",
             "-v",

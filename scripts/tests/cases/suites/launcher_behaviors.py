@@ -1,11 +1,13 @@
+import contextlib
 import io
 import json
+import os
 import subprocess
 import sys
 import unittest
-from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import Mock, patch
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
 from scripts.config.trash import archive_path, trash_dir
@@ -16,47 +18,89 @@ from scripts.launchers.runtime import gpu_memory
 from scripts.shared.timing import timed
 from scripts.tests.shared.model_free import fixture_processes
 from scripts.tests.shared.paths import CasePaths
-from scripts.tests.shared.process_fixtures import running_process
+from scripts.tests.shared.workbook_fixtures import FakeWorkbook, FakeWorksheet, WorkbookLoader
 from scripts.tools.input import split_from_csv, voice_model, voice_workflow
+
+
+def fake_options(command, _title, _log_file, **_kwargs):
+    return list(command), {}
+
+
+@contextlib.contextmanager
+def environment(overrides):
+    missing = object()
+    original = {key: os.environ.get(key, missing) for key in overrides}
+    os.environ.update(overrides)
+    try:
+        yield
+    finally:
+        for key, value in original.items():
+            if value is missing:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+class FakeSpawn:
+    def __init__(self, process):
+        self.process = process
+        self.calls: list[tuple[object, dict[str, object]]] = []
+
+    def __call__(self, command, **kwargs):
+        self.calls.append((command, kwargs))
+        return self.process
 
 
 class LauncherBehaviors(unittest.TestCase):
     def test_a_console_entry_point_launches_in_the_merged_terminal_and_waits(self):
-        started, waited = Mock(), Mock()
-        with patch.object(sys, "argv", ["launcher", "--flag"]), patch.object(launch_util, "wait_for_exit", waited):
-            launch_util.run_console_launcher(started)
-        self.assertEqual(started.call_args.kwargs["extra_args"], ["--flag"])
-        self.assertEqual(started.call_args.kwargs["mode"], launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE)
-        waited.assert_called_once_with(started.return_value)
+        started = object()
+        calls: list[tuple[str, object]] = []
+
+        def launch(**kwargs):
+            calls.append(("launch", kwargs))
+            return started
+
+        def wait(process):
+            calls.append(("wait", process))
+
+        launch_util.run_console_launcher(launch, arguments=["--flag"], waiter=wait)
+        self.assertEqual(calls[0][1]["extra_args"], ["--flag"])
+        self.assertEqual(calls[0][1]["mode"], launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE)
+        self.assertEqual(calls[1], ("wait", started))
 
     def test_console_launch_values_control_process_ownership(self):
-        from scripts.shared.platform import api as platform_api
-
         for value, dependent in (("split-independent", False), ("split-dependent", True), ("merge", True)):
-            with (
-                self.subTest(mode=value),
-                patch.object(platform_api, "launch_options", return_value=(["backend.exe"], {})),
-                patch.object(launch_util.subprocess, "Popen", return_value=running_process(pid=42)) as spawn,
-                patch.object(launch_util, "assign_process_to_job") as assign,
-            ):
-                launch_util.launch_process(["backend.exe"], title="test", mode=value)
-                self.assertEqual(spawn.call_count, 1)
-                self.assertEqual(assign.called, dependent)
+            with self.subTest(mode=value), CasePaths(__file__).temporary_directory() as folder:
+                assigned: list[int] = []
+                spawn = FakeSpawn(SimpleNamespace(pid=42))
+
+                launch_util.launch_process(
+                    ["backend.exe"],
+                    title="test",
+                    mode=value,
+                    hooks=launch_util.LaunchHooks(
+                        spawn=spawn,
+                        assign_job=assigned.append,
+                        launch_options=fake_options,
+                        temp_dir=Path(folder),
+                        prune_temp=lambda: 0,
+                    ),
+                )
+                self.assertEqual(len(spawn.calls), 1)
+                self.assertEqual(bool(assigned), dependent)
 
     def test_service_shutdown_terminate_reports_killed_and_survived(self):
         from scripts.launchers import kill_all_services as shutdown
 
         candidate = {4242: shutdown.Listener("svc", {("TCP", 9931)})}
         for alive, marker in ((False, "[KILLED]"), (True, "[FAIL]")):
-            with (
-                self.subTest(alive=alive),
-                patch.object(shutdown.launch_util, "kill_process_tree") as kill,
-                patch.object(shutdown, "_still_running", return_value=alive),
-                redirect_stdout(io.StringIO()) as output,
-            ):
-                shutdown.terminate(candidate)
-            kill.assert_called_once_with(4242)
-            self.assertIn(marker, output.getvalue())
+            with self.subTest(alive=alive):
+                stopped: list[int] = []
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    shutdown._terminate(candidate, kill=stopped.append, alive=lambda _pid, result=alive: result)
+                self.assertEqual(stopped, [4242])
+                self.assertIn(marker, output.getvalue())
 
     def test_one_llamacpp_default_serves_every_use_and_an_override_wins(self):
         """an override naming a build the registry does not hold fails here, not as a KeyError later."""
@@ -127,41 +171,68 @@ class LauncherBehaviors(unittest.TestCase):
                 (directory / "payload.dll").write_bytes(b"x")
             old = time.time() - 3 * 86400
             os.utime(stale, (old, old))
-            with patch.object(launch_util.base_cfg.LAUNCH, "temp_dir", root):
-                self.assertEqual(launch_util.prune_stale_temp(), 1)
+            self.assertEqual(launch_util.prune_stale_temp(root=root), 1)
             self.assertFalse(stale.exists())
             self.assertTrue(fresh.exists())
 
     def test_child_environment_removes_arch_override_without_mutating_parent(self):
-        process = running_process(pid=42)
-        with (
-            patch.dict(launch_util.os.environ, {"HSA_OVERRIDE_GFX_VERSION": "11.5.1"}),
-            patch.object(launch_util.subprocess, "Popen", return_value=process) as spawn,
-            patch.object(launch_util, "assign_process_to_job"),
-        ):
+        calls: list[dict[str, object]] = []
+
+        def spawn(command, **kwargs):
+            calls.append(kwargs)
+            return SimpleNamespace(pid=42)
+
+        with CasePaths(__file__).temporary_directory() as folder, environment({"HSA_OVERRIDE_GFX_VERSION": "11.5.1"}):
             launch_util.launch_process(
                 ["unused"],
                 title="test",
                 mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE,
                 env={"HSA_OVERRIDE_GFX_VERSION": None, "ROCR_VISIBLE_DEVICES": "1"},
+                hooks=launch_util.LaunchHooks(
+                    spawn=spawn,
+                    assign_job=lambda _pid: None,
+                    launch_options=fake_options,
+                    temp_dir=Path(folder),
+                    prune_temp=lambda: 0,
+                ),
             )
-            self.assertNotIn("HSA_OVERRIDE_GFX_VERSION", spawn.call_args.kwargs["env"])
-            self.assertEqual(spawn.call_args.kwargs["env"]["ROCR_VISIBLE_DEVICES"], "1")
-            self.assertEqual(launch_util.os.environ["HSA_OVERRIDE_GFX_VERSION"], "11.5.1")
+            child_env = calls[0]["env"]
+            assert isinstance(child_env, dict)
+            self.assertNotIn("HSA_OVERRIDE_GFX_VERSION", child_env)
+            self.assertEqual(child_env["ROCR_VISIBLE_DEVICES"], "1")
+            self.assertEqual(os.environ["HSA_OVERRIDE_GFX_VERSION"], "11.5.1")
 
     def test_failed_job_assignment_stops_spawned_process(self):
-        process = running_process(pid=42)
-        with (
-            patch.object(launch_util.subprocess, "Popen", return_value=process),
-            patch.object(launch_util, "assign_process_to_job", side_effect=OSError("assignment failed")),
-            patch.object(launch_util, "kill_process_tree") as kill,
-            self.assertRaises(OSError),
-        ):
+        waits: list[float | None] = []
+        stopped: list[int] = []
+
+        class FakeProcess:
+            pid = 42
+
+            def wait(self, timeout: float | None = None):
+                waits.append(timeout)
+                return 0
+
+        def fail_assignment(_pid: int) -> None:
+            raise OSError("assignment failed")
+
+        with CasePaths(__file__).temporary_directory() as folder, self.assertRaises(OSError):
             launch_util.launch_process(
-                ["unused"], title="test", mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE, report_vram=False
+                ["unused"],
+                title="test",
+                mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE,
+                report_vram=False,
+                hooks=launch_util.LaunchHooks(
+                    spawn=lambda _command, **_kwargs: FakeProcess(),
+                    assign_job=fail_assignment,
+                    kill_tree=stopped.append,
+                    launch_options=fake_options,
+                    temp_dir=Path(folder),
+                    prune_temp=lambda: 0,
+                ),
             )
-        kill.assert_called_once_with(42)
-        process.wait.assert_called_once_with(timeout=10)
+        self.assertEqual(stopped, [42])
+        self.assertEqual(waits, [10])
 
     def test_native_allocations_keep_estimate_separate_and_do_not_sum_repeated_buffers(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -183,11 +254,8 @@ class LauncherBehaviors(unittest.TestCase):
         before = gpu_memory.GpuMemorySnapshot(1024, 16384, 0)
         measured = gpu_memory.GpuMemorySnapshot(14336, 16384, 12288)
         output = io.StringIO()
-        with (
-            patch.object(gpu_memory, "_poll_vram_until_stable", return_value=(measured, True)),
-            redirect_stdout(output),
-        ):
-            report = gpu_memory.report_vram_usage("test", 42, before)
+        with contextlib.redirect_stdout(output):
+            report = gpu_memory.report_vram_usage("test", 42, before, poll=lambda _before, _pid: (measured, True))
         assert report is not None
         self.assertIs(report.measured, measured)
         self.assertTrue(report.stable)
@@ -195,35 +263,40 @@ class LauncherBehaviors(unittest.TestCase):
 
     def test_ffprobe_failure_is_not_a_zero_duration(self):
         error = subprocess.CalledProcessError(1, ["ffprobe"])
-        with (
-            patch.object(voice_model.subprocess, "run", side_effect=error),
-            self.assertRaises(subprocess.CalledProcessError),
-        ):
-            voice_model.duration(Path("missing.wav"))
+
+        def fail(*_args, **_kwargs):
+            raise error
+
+        with self.assertRaises(subprocess.CalledProcessError):
+            voice_model.duration(Path("missing.wav"), run=fail)
 
     def test_failed_silence_scan_does_not_write_cache(self):
-        with (
-            patch.object(Path, "exists", return_value=False),
-            patch.object(Path, "stat", return_value=Mock(st_size=1, st_mtime_ns=1)),
-            patch.object(Path, "resolve", return_value=Path("missing.mp3")),
-            patch.object(Path, "write_text") as write,
-            patch.object(split_from_csv.subprocess, "run", side_effect=subprocess.CalledProcessError(1, ["ffmpeg"])),
-        ):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            source = root / "missing.mp3"
+            source.write_bytes(b"clip")
+            cache = root / "cache.json"
+
+            def fail(*_args):
+                raise subprocess.CalledProcessError(1, ["ffmpeg"])
+
             with self.assertRaises(subprocess.CalledProcessError):
-                split_from_csv._detect_silences(Path("missing.mp3"), -30, 0.3, Path("cache.json"))
-            write.assert_not_called()
+                split_from_csv._detect_silences(source, -30, 0.3, cache, detector=fail)
+            self.assertFalse(cache.exists())
 
     def test_corrupt_transcripts_raise(self):
-        with patch.object(Path, "read_text", return_value="{invalid"), self.assertRaises(json.JSONDecodeError):
-            voice_model.load_json(Path("subtitles.json"))
+        with CasePaths(__file__).temporary_directory() as folder:
+            path = Path(folder) / "subtitles.json"
+            path.write_text("{invalid", encoding="utf-8")
+            with self.assertRaises(json.JSONDecodeError):
+                voice_model.load_json(path)
 
     def test_spreadsheet_closes_after_import_failure(self):
-        sheet = Mock()
-        sheet.iter_rows.side_effect = RuntimeError("bad spreadsheet")
-        workbook = Mock(worksheets=[sheet])
-        with patch("openpyxl.load_workbook", return_value=workbook), self.assertRaises(RuntimeError):
-            voice_workflow.import_xlsx_transcripts(Path("transcripts.xlsx"), [], {})
-        workbook.close.assert_called_once()
+        workbook = FakeWorkbook([FakeWorksheet([], error=RuntimeError("bad spreadsheet"))])
+        loader = WorkbookLoader(workbook)
+        with self.assertRaises(RuntimeError):
+            voice_workflow._import_xlsx_transcripts(Path("transcripts.xlsx"), [], {}, loader=loader)
+        self.assertTrue(workbook.closed)
 
     def test_archive_preserves_data_and_rejects_outside_root(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -231,19 +304,17 @@ class LauncherBehaviors(unittest.TestCase):
             source = root / "generated"
             source.mkdir()
             (source / "voice.txt").write_text("keep me", encoding="utf-8")
-            with patch.object(project_cfg, "BASE_DIR", root):
-                archive_path(source, root)
-                archived = next((root / "trash").glob("*/generated-*"))
-                self.assertEqual((archived / "voice.txt").read_text(encoding="utf-8"), "keep me")
-                self.assertFalse(source.exists())
-                with self.assertRaises(ValueError):
-                    archive_path(root.parent, root)
+            archive_path(source, root, base_dir=root)
+            archived = next((root / "trash").glob("*/generated-*"))
+            self.assertEqual((archived / "voice.txt").read_text(encoding="utf-8"), "keep me")
+            self.assertFalse(source.exists())
+            with self.assertRaises(ValueError):
+                archive_path(root.parent, root, base_dir=root)
 
     def test_trash_groups_by_day_without_creating_the_folder(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            with patch.object(project_cfg, "BASE_DIR", root):
-                first, second = trash_dir(), trash_dir()
+            first, second = trash_dir(base_dir=root), trash_dir(base_dir=root)
             self.assertEqual(first, second)
             self.assertFalse(first.exists())
             self.assertRegex(first.name, r"^\d{4}-\d{2}-\d{2}$")
@@ -253,14 +324,16 @@ class LauncherBehaviors(unittest.TestCase):
             root = Path(folder)
             source = root / "bin"
             source.mkdir()
-            with patch.object(project_cfg, "BASE_DIR", root):
-                archive_path(source, root)
-                self.assertFalse(source.exists())
-                self.assertFalse((root / "trash").exists())
+            archive_path(source, root, base_dir=root)
+            self.assertFalse(source.exists())
+            self.assertFalse((root / "trash").exists())
 
     def test_rdna_baseline_uses_explicit_base_key(self):
-        with patch.object(Path, "read_text", return_value=json.dumps({"tip": "wrong", "base": "correct"})):
-            self.assertEqual(llamacpp_rdna_build._get_baseline_commit(Path("patches")), "correct")
+        with CasePaths(__file__).temporary_directory() as folder:
+            boosts = Path(folder) / "boosts"
+            boosts.mkdir()
+            (boosts / "release.json").write_text(json.dumps({"tip": "wrong", "base": "correct"}), encoding="utf-8")
+            self.assertEqual(llamacpp_rdna_build._get_baseline_commit(boosts), "correct")
 
     @fixture_processes()
     def test_server_runner_prints_summary_in_its_own_process(self):

@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
@@ -47,7 +48,7 @@ from scripts.tools.input.voice_selection import (
 from scripts.tools.input.voice_text import clean_text, get_text, is_speech, norm_key
 
 
-def get_selection(selected_dir: Path, request: SelectionRequest):
+def _get_selection(selected_dir: Path, request: SelectionRequest):
     manifest = selected_dir / "selection.json"
     inventory = sorted((audio_id(f), f.name) for f in request.files)
 
@@ -76,7 +77,7 @@ def get_selection(selected_dir: Path, request: SelectionRequest):
     return SelectionResult([selected_dir / f.name for f in desired], method)
 
 
-def transcribe_file(f, mapping, tmp):
+def _transcribe_file(f, mapping, tmp):
     key = audio_id(f)
     audio = tmp / f"{key}.wav"
     txt = tmp / f"{key}.txt"
@@ -89,7 +90,7 @@ def transcribe_file(f, mapping, tmp):
         stderr=subprocess.DEVNULL,
     )
     body, content_type = audio_upload(audio.read_bytes(), {"response_format": "json", "language": "auto"})
-    result, response_type = qwen3_asr.transcribe(body, content_type)
+    result, response_type = qwen3_asr._transcribe(body, content_type)
     if "application/json" in response_type:
         payload = json.loads(result)
         transcript = payload.get("text") if isinstance(payload, dict) else None
@@ -109,7 +110,7 @@ def transcribe_file(f, mapping, tmp):
         print(f"  [INFO] WARNING: empty transcription for {key}")
 
 
-def transcribe(files, mapping, cache, durations, excluded):
+def _transcribe(files, mapping, cache, durations, excluded):
     tmp = cache.parent / "stt_tmp"
     archive_path(tmp, cache.parent)
     tmp.mkdir()
@@ -125,7 +126,7 @@ def transcribe(files, mapping, cache, durations, excluded):
             if not server_ready:
                 server_process = qwen3_asr.start()
                 server_ready = True
-            transcribe_file(f, mapping, tmp)
+            _transcribe_file(f, mapping, tmp)
     finally:
         try:
             if server_process is not None:
@@ -138,7 +139,7 @@ def transcribe(files, mapping, cache, durations, excluded):
     return mapping
 
 
-def build_wav(
+def _build_wav(
     files: list[Path],
     mapping: dict[str, str],
     workspace: VoiceWorkspace,
@@ -187,7 +188,9 @@ def build_wav(
     return wav, length
 
 
-def ensure_sources(config: VoiceConfig, workspace: VoiceWorkspace) -> Path:
+def _ensure_sources(
+    config: VoiceConfig, workspace: VoiceWorkspace, *, fetch: Callable[[str, Path], None] | None = None
+) -> Path:
     """Sources = the voice directory as-is (never reorganized).
 
     - if there's no source audio yet and a url is configured, fetch the zip and extract it into a subfolder named
@@ -208,7 +211,7 @@ def ensure_sources(config: VoiceConfig, workspace: VoiceWorkspace) -> Path:
         )
     print("[INFO] DOWNLOAD MODE ON")
     generated.mkdir(parents=True, exist_ok=True)
-    download(config.url, workspace.archive)
+    (download if fetch is None else fetch)(config.url, workspace.archive)
     target = directory / workspace.archive.stem
     target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(workspace.archive) as z:
@@ -218,20 +221,24 @@ def ensure_sources(config: VoiceConfig, workspace: VoiceWorkspace) -> Path:
     return directory
 
 
-def import_xlsx_transcripts(xlsx_path: Path, files: list[Path], mapping: dict[str, str]) -> int:
+def _import_xlsx_transcripts(
+    xlsx_path: Path, files: list[Path], mapping: dict[str, str], *, loader: Callable[..., Any] | None = None
+) -> int:
     """Merge filename->transcript rows from an xlsx into the mapping cache.
 
     - rows are matched by audio filename stem, and openpyxl is lazy-imported.
     """
-    try:
-        import openpyxl
-    except ImportError:
-        print(f"[NEXT] uv add openpyxl (xlsx skipped: {xlsx_path})")
-        return 0
+    if loader is None:
+        try:
+            import openpyxl
+        except ImportError:
+            print(f"[NEXT] uv add openpyxl (xlsx skipped: {xlsx_path})")
+            return 0
+        loader = openpyxl.load_workbook
 
     ids = {audio_id(f) for f in files}
     added = 0
-    workbook = openpyxl.load_workbook(xlsx_path, read_only=True)
+    workbook = loader(xlsx_path, read_only=True)
     try:
         for row in chain.from_iterable(sheet.iter_rows(values_only=True) for sheet in workbook.worksheets):
             values = [str(cell).strip() for cell in row if cell is not None]
@@ -257,7 +264,7 @@ class VoiceInventory:
     durations: dict[str, float]
 
 
-def prepare_sources(
+def _prepare_sources(
     workspace: VoiceWorkspace, config: VoiceConfig, preferred: str, fallback: str | None
 ) -> VoiceInventory:
     """only longestAudio actually ranks by duration. Precompute durations just for it.
@@ -270,7 +277,7 @@ def prepare_sources(
     directory.mkdir(parents=True, exist_ok=True)
     workspace.generated.mkdir(parents=True, exist_ok=True)
 
-    sources = ensure_sources(config, workspace)
+    sources = _ensure_sources(config, workspace)
     roots_ = roots(sources)
     print("[INFO] Using folders:", ", ".join(p.name for p in roots_))
 
@@ -287,7 +294,7 @@ def prepare_sources(
 
     if config.transcripts_xlsx:
         xlsx_path = directory / config.transcripts_xlsx
-        added = import_xlsx_transcripts(xlsx_path, files, mapping)
+        added = _import_xlsx_transcripts(xlsx_path, files, mapping)
         if added:
             print(f"[INFO] Imported {added} transcripts from {xlsx_path}")
             mapping = sort_map(mapping, durations)
@@ -319,12 +326,12 @@ def prepare(
     selected_dir = workspace.selected
     cache = workspace.cache
     durations_path = workspace.durations
-    inventory = prepare_sources(workspace, config, preferred, fallback)
+    inventory = _prepare_sources(workspace, config, preferred, fallback)
     mapping = inventory.mapping
 
     top_done = 0
     if top_n:
-        mapping, top_done = transcribe_top(
+        mapping, top_done = _transcribe_top(
             inventory.files,
             mapping,
             cache,
@@ -348,7 +355,7 @@ def prepare(
             duration_target,
         )
 
-    selection = get_selection(selected_dir, make_request())
+    selection = _get_selection(selected_dir, make_request())
     save_json(durations_path, inventory.durations)
 
     transcribed = top_done
@@ -364,10 +371,10 @@ def prepare(
                     f"Refusing to transcribe: selection '{selection.method}' is not duration-based "
                     "(transcription is only for longestAudio/longestText flows)"
                 )
-            mapping = transcribe(todo, mapping, cache, inventory.durations, excluded)
+            mapping = _transcribe(todo, mapping, cache, inventory.durations, excluded)
             tried.update(audio_id(f) for f in todo)
             transcribed += sum(bool(mapping.get(audio_id(f), "").strip()) for f in todo)
-            selection = get_selection(selected_dir, make_request())
+            selection = _get_selection(selected_dir, make_request())
         save_json(durations_path, inventory.durations)
 
     selected_files = selection.files
@@ -380,7 +387,7 @@ def prepare(
         status = "MISSING TRANSCRIPTS"
         length = None
     else:
-        _, length = build_wav(selected_files, mapping, workspace, count, duration_target)
+        _, length = _build_wav(selected_files, mapping, workspace, count, duration_target)
         print(f"[INFO] JSON: {cache}")
         print(f"[INFO] Selection method: {method}")
         status = "OK"
@@ -440,7 +447,7 @@ def print_summary(results: list[PreparationResult]) -> None:
             print(f"\n{r.voice} missing transcripts: {', '.join(r.missing)}")
 
 
-def build_mapping(raw, files):
+def _build_mapping(raw, files):
     """Transcript map from raw subtitles.json data: normalized keys, cleaned text, gaps filled from filenames."""
     mapping = {}
     for k, v in raw.items():
@@ -454,7 +461,7 @@ def build_mapping(raw, files):
     return mapping
 
 
-def transcribe_top(files, mapping, cache, durations, excluded, n, empty_path):
+def _transcribe_top(files, mapping, cache, durations, excluded, n, empty_path):
     """Make sure the n longest clips (by audio length) have transcripts.
 
     Idempotent: it is always the same n clips, so running it per variant or on later runs doesn't transcribe more.
@@ -465,14 +472,14 @@ def transcribe_top(files, mapping, cache, durations, excluded, n, empty_path):
     if not todo:
         return mapping, 0
     print(f"[INFO] Transcribing {len(todo)} of the {len(ranked)} longest clips...")
-    mapping = transcribe(todo, mapping, cache, durations, excluded)
+    mapping = _transcribe(todo, mapping, cache, durations, excluded)
     done = [f for f in todo if mapping.get(audio_id(f), "").strip()]
     empty.update(audio_id(f) for f in todo if not mapping.get(audio_id(f), "").strip())
     save_json(empty_path, sorted(empty))
     return mapping, len(done)
 
 
-def source_files(char: str):
+def _source_files(char: str):
     """(workspace, config, files) for a voice without downloading anything. Files is None if no audio."""
     config = VOICE_CONFIGS[char]
     workspace = VoiceWorkspace(DATA, char, config.category)
@@ -484,7 +491,7 @@ def cleanup_voice(char: str, drop_orphans: bool = False) -> dict[str, Any]:
 
     normalized keys, cleaned text, filename transcripts filled in. Original is kept once as subtitles.json.bak.
     Orphans are kept unless drop_orphans."""
-    workspace, config, files = source_files(char)
+    workspace, config, files = _source_files(char)
     result: dict[str, Any] = {"voice": char, "status": "NO SOURCES", "keys": 0, "texts": 0, "orphans": 0, "dropped": 0}
     if files is None:
         return result
@@ -495,7 +502,7 @@ def cleanup_voice(char: str, drop_orphans: bool = False) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raw = {}
 
-    mapping = build_mapping(raw, files)
+    mapping = _build_mapping(raw, files)
 
     ids = {audio_id(f) for f in files}
     orphans = [k for k, v in mapping.items() if v.strip() and k not in ids and k not in excluded]
@@ -550,7 +557,7 @@ def print_cleanup(rows):
 
 def plan_voice(char: str, preferred, fallback, count, targets, top_n):
     """Dry run for one voice: what --transcribe / --transcribe-top would transcribe. Writes nothing."""
-    workspace, config, files = source_files(char)
+    workspace, config, files = _source_files(char)
     plan: dict[str, Any] = {
         "voice": char,
         "status": "OK",
@@ -568,7 +575,7 @@ def plan_voice(char: str, preferred, fallback, count, targets, top_n):
     raw = load_json(workspace.cache)
     if not isinstance(raw, dict):
         raw = {}
-    mapping = build_mapping(raw, files)
+    mapping = _build_mapping(raw, files)
     all_ids = {audio_id(f) for f in files}
     for i in all_ids:
         mapping.setdefault(i, "")
@@ -651,7 +658,7 @@ def _duplicate_detail(files, directory) -> list[tuple[str, list[str]]]:
 
 def _transcript_map(raw, files) -> dict[str, str]:
     """Cached transcripts win over the sidecar text. Both are keyed by normalized audio id."""
-    return build_mapping(raw, files)
+    return _build_mapping(raw, files)
 
 
 def _validation_status(row) -> str:

@@ -105,18 +105,19 @@ TARGETS = (
 )
 
 
-def targets(only: list[str] | None = None) -> list[BuildTarget]:
+def _targets(only: list[str] | None = None) -> list[BuildTarget]:
     return [target for target in TARGETS if not only or target.key in only]
 
 
-def buildable(selected: list[BuildTarget]) -> list[BuildTarget]:
+def _buildable(selected: list[BuildTarget]) -> list[BuildTarget]:
     """The targets a plain build runs. A deferred one waits until it is named."""
     return [target for target in selected if not target.deferred]
 
 
-def _state() -> dict[str, dict[str, object]]:
+def _state(state_path: Path | None = None) -> dict[str, dict[str, object]]:
+    path = BUILD_STATE if state_path is None else state_path
     try:
-        payload = json.loads(BUILD_STATE.read_text(encoding="utf-8"))
+        payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     if not isinstance(payload, dict):
@@ -124,15 +125,16 @@ def _state() -> dict[str, dict[str, object]]:
     return {key: value for key, value in payload.items() if isinstance(value, dict)}
 
 
-def _save_state(state: dict[str, dict[str, object]]) -> None:
+def _save_state(state: dict[str, dict[str, object]], state_path: Path | None = None) -> None:
+    path = BUILD_STATE if state_path is None else state_path
     try:
-        BUILD_STATE.parent.mkdir(parents=True, exist_ok=True)
-        BUILD_STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     except OSError:
         pass
 
 
-def source_commit(target: BuildTarget) -> str | None:
+def _source_commit(target: BuildTarget) -> str | None:
     if target.commit is not None:
         return target.commit()
     commits = []
@@ -140,7 +142,7 @@ def source_commit(target: BuildTarget) -> str | None:
         if not source.is_dir():
             return None
         result = subprocess.run(
-            ["git", "-C", str(source), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+            ["git", "-C", str(source), "rev-parse", "HEAD"], capture_output=True, text=True, _check=False
         )
         if result.returncode != 0:
             return None
@@ -148,12 +150,12 @@ def source_commit(target: BuildTarget) -> str | None:
     return "+".join(commits)
 
 
-def status(target: BuildTarget) -> tuple[str, str | None, str | None]:
+def _status(target: BuildTarget, state_path: Path | None = None) -> tuple[str, str | None, str | None]:
     """build state, source commit and last built time. One word a reader can act on."""
-    commit = source_commit(target)
+    commit = _source_commit(target)
     if commit is None:
         return "source missing", None, None
-    record = _state().get(target.key)
+    record = _state(state_path).get(target.key)
     built = str(record.get("built_at")) if record and record.get("built_at") else None
     if not target.binary.is_file():
         return "missing", commit, built
@@ -164,15 +166,15 @@ def status(target: BuildTarget) -> tuple[str, str | None, str | None]:
     return "current", commit, built
 
 
-def check(targets: list[BuildTarget]) -> None:
+def _check(_targets: list[BuildTarget]) -> None:
     rows = []
-    for target in targets:
-        state, commit, built = status(target)
+    for target in _targets:
+        state, commit, built = _status(target)
         rows.append(
             (target.name, state, (commit or "-")[:12], "yes" if target.binary.is_file() else "no", built or "-")
         )
     print(render_table(rows, ("target", "status", "source", "binary", "last build")))
-    deferred = [target for target in targets if target.deferred]
+    deferred = [target for target in _targets if target.deferred]
     if deferred:
         print(
             render_table(
@@ -182,15 +184,15 @@ def check(targets: list[BuildTarget]) -> None:
         )
 
 
-def _record(target: BuildTarget, commit: str, seconds: float) -> None:
-    state = _state()
+def _record(target: BuildTarget, commit: str, seconds: float, state_path: Path | None = None) -> None:
+    state = _state(state_path)
     state[target.key] = {
         "source_commit": commit,
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "seconds": round(seconds, 1),
         "command": list(target.command),
     }
-    _save_state(state)
+    _save_state(state, state_path)
 
 
 def _launch_detached(target: BuildTarget, command: str) -> None:
@@ -206,16 +208,23 @@ def _build_env() -> dict[str, str]:
     return env
 
 
-def run_builds(targets: list[BuildTarget], foreground: bool = True, dry_run: bool = False) -> int:
+def _run_builds(
+    _targets: list[BuildTarget],
+    foreground: bool = True,
+    dry_run: bool = False,
+    *,
+    state_path: Path | None = None,
+    runner: Callable[..., object] = subprocess.run,
+) -> int:
     """Build each target where its source exists. Returns how many failed."""
     failed = 0
     rows: list[tuple[str, str, str]] = []
-    for target in targets:
+    for target in _targets:
         command = subprocess.list2cmdline(list(target.command))
         if dry_run:
             print(f"[INFO] {target.name}: {command}  (cwd {target.cwd})", flush=True)
             continue
-        commit = source_commit(target)
+        commit = _source_commit(target)
         if commit is None and not target.clones_source:
             print(f"[FAIL] {target.name}: source missing", flush=True)
             failed += 1
@@ -232,7 +241,7 @@ def run_builds(targets: list[BuildTarget], foreground: bool = True, dry_run: boo
         started = time.perf_counter()
         env = _build_env()
         try:
-            subprocess.run(list(target.command), cwd=target.cwd, check=True, timeout=BUILD_LIMIT_SECONDS, env=env)
+            runner(list(target.command), cwd=target.cwd, _check=True, timeout=BUILD_LIMIT_SECONDS, env=env)
         except subprocess.TimeoutExpired:
             print(f"[FAIL] {target.name}: build still running after {BUILD_LIMIT_SECONDS} s; stopped it", flush=True)
             failed += 1
@@ -243,12 +252,12 @@ def run_builds(targets: list[BuildTarget], foreground: bool = True, dry_run: boo
             rows.append((target.name, "failed", f"{time.perf_counter() - started:.1f} s"))
             continue
         seconds = time.perf_counter() - started
-        built_commit = source_commit(target)
+        built_commit = _source_commit(target)
         if built_commit is None:
             print(f"[WARN] {target.name}: no checkout to record the build against", flush=True)
             rows.append((target.name, "ok, unrecorded", f"{seconds:.1f} s"))
             continue
-        _record(target, built_commit, seconds)
+        _record(target, built_commit, seconds, state_path)
         rows.append((target.name, "ok", f"{seconds:.1f} s"))
     if not dry_run:
         print()
@@ -268,15 +277,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="print the resolved commands and stop")
     consent.flag(parser)
     args = parser.parse_args(argv)
-    if args.check and args.build:
+    if args._check and args.build:
         parser.error("--check and --build are exclusive")
-    selected = targets(args.only)
+    selected = _targets(args.only)
     if not selected:
         parser.error(f"No build target matches {args.only!r}")
     if not args.build:
-        check(selected)
+        _check(selected)
         return 0
-    to_build = selected if args.only else buildable(selected)
+    to_build = selected if args.only else _buildable(selected)
     if len(to_build) != len(selected):
         names = ", ".join(target.name for target in selected if target not in to_build)
         print(f"[NEXT] build deferred with --only {names}")
@@ -285,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.dry_run and not consent.ask("Framework build", BUILD_SECONDS * len(to_build), args.yes):
         return 1
-    return 1 if run_builds(to_build, foreground=not args.detach, dry_run=args.dry_run) else 0
+    return 1 if _run_builds(to_build, foreground=not args.detach, dry_run=args.dry_run) else 0
 
 
 if __name__ == "__main__":

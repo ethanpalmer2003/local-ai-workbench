@@ -22,7 +22,7 @@ from scripts.tests.shared.process_fixtures import exited_process
 
 class HrxBuildTests(unittest.TestCase):
     def test_rocm_device_lib_fix_is_required_for_every_build(self):
-        fix = next(item for item in hrx_fixes.records() if item.identity == "rocm-device-lib-path")
+        fix = next(item for item in hrx_fixes._records() if item.identity == "rocm-device-lib-path")
         self.assertEqual(fix.repository, "rocm-systems")
         self.assertTrue(fix.required)
 

@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+from collections.abc import Callable
 from importlib import import_module
 from pathlib import Path
 
@@ -20,11 +21,11 @@ from scripts.shared.execution_context import require_native_execution
 from scripts.shared.platform import api as platform_api
 
 
-def visual_studio_environment() -> dict[str, str]:
-    return native_build.visual_studio_environment("asr/whispercpp")
+def _visual_studio_environment() -> dict[str, str]:
+    return native_build._visual_studio_environment("asr/whispercpp")
 
 
-def latest_source_tag(tool: ToolSpec) -> str:
+def _latest_source_tag(tool: ToolSpec) -> str:
     release = github.get_json(f"{github.API}/repos/{tool.repo}/releases/latest")
     linked = re.search(r"https://github\.com/ggml-org/whisper\.cpp/releases/tag/(b\d+)", release.get("body") or "")
     tag = linked.group(1) if linked else release["tag_name"]
@@ -106,7 +107,7 @@ def _staged_package(build: Path, temporary: Path, logs: Path) -> Path:
 
 
 def process(tool: ToolSpec, destination: Path, temporary: Path, check_only: bool, force: bool = False) -> bool:
-    tag = latest_source_tag(tool)
+    tag = _latest_source_tag(tool)
     commit = github.get_json(f"{github.API}/repos/{tool.repo}/commits/{tag}")["sha"]
     marker = destination / ".build_manifest.json"
     current = _install_is_current(marker, commit, destination, force)
@@ -169,11 +170,12 @@ def build_tool() -> ToolSpec:
     raise UpdateError("No Whisper native-build entry in the framework catalog")
 
 
-def newest_checkout(tool: ToolSpec) -> Path | None:
+def newest_checkout(tool: ToolSpec, additions: Path | None = None) -> Path | None:
     """The newest local `source-<tag>` checkout, or None when the source was never cloned."""
     if not tool.source_checkout:
         return None
-    additions = project_cfg.framework_install_dir(tool.source_checkout)
+    if additions is None:
+        additions = project_cfg.framework_install_dir(tool.source_checkout)
     checkouts = [path for path in additions.glob("source-*") if path.is_dir()]
     return max(checkouts, key=lambda path: path.stat().st_mtime, default=None)
 
@@ -186,7 +188,7 @@ def checkout_head(source: Path) -> str:
     ).strip()
 
 
-def build_checkout(tool: ToolSpec, destination: Path, temporary: Path) -> None:
+def _build_checkout(tool: ToolSpec, destination: Path, temporary: Path) -> None:
     """Compile the newest checkout as it stands. No network call and no source move."""
     source = newest_checkout(tool)
     if source is None:
@@ -205,7 +207,7 @@ def build_checkout(tool: ToolSpec, destination: Path, temporary: Path) -> None:
     _compile_and_install(tool, tag, checkout_head(source), source, destination, temporary, _logs())
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, builder: Callable[[ToolSpec, Path, Path], None] = _build_checkout) -> int:
     """Compile the newest Whisper checkout and install it, without checking upstream."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", action="store_true", help="compile the newest local checkout and install it")
@@ -219,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     cache.mkdir(parents=True, exist_ok=True)
     try:
         with staging_scope(cache, prefix="whisper-") as folder:
-            build_checkout(tool, destination, folder)
+            builder(tool, destination, folder)
     except (UpdateError, subprocess.CalledProcessError) as error:
         print(f"[FAIL] Whisper build: {error}")
         return 1

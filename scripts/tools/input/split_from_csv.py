@@ -6,7 +6,7 @@ import csv
 import json
 import re
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, NamedTuple
 
 from scripts.config import local_overlay
@@ -35,7 +35,9 @@ class MergeRows(NamedTuple):
     cap_cuts: int
 
 
-def _detect_silences(mp3_path, noise_db, min_dur, cache_path):
+def _detect_silences(
+    mp3_path, noise_db, min_dur, cache_path, *, detector: Callable[..., subprocess.CompletedProcess[str]] | None = None
+):
     """Run ffmpeg's silencedetect once and cache (start, end) pairs to disk.
 
     - Reuse only when source identity and settings match
@@ -54,7 +56,7 @@ def _detect_silences(mp3_path, noise_db, min_dur, cache_path):
             pass
 
     print(f"[INFO] Scanning for silence (noise={noise_db}dB, min_dur={min_dur}s) - this reads the whole file once...")
-    result = silencedetect(mp3_path, noise_db, min_dur)
+    result = (silencedetect if detector is None else detector)(mp3_path, noise_db, min_dur)
     starts = [float(m) for m in re.findall(r"silence_start:\s*(-?[\d.]+)", result.stderr)]
     ends = [float(m) for m in re.findall(r"silence_end:\s*(-?[\d.]+)", result.stderr)]
     silences = list(zip(starts, ends, strict=False))

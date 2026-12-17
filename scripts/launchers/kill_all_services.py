@@ -8,7 +8,7 @@ Only interpreter/runtime wrappers can run project code while living outside
 
 import argparse
 import socket
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import NamedTuple
@@ -71,7 +71,7 @@ class Remaining(NamedTuple):
 RemainingMap = dict[int, list[Remaining]]
 
 
-def agent_roots() -> list[Path]:
+def _agent_roots() -> list[Path]:
     """Install and state roots that belong to coding agents or their shared LLM."""
     roots = [
         project_cfg.FRAMEWORKS_DIR / "coding_agent",
@@ -89,11 +89,11 @@ def agent_roots() -> list[Path]:
     return [root.resolve() for root in roots]
 
 
-def agent_ports() -> set[int]:
+def _agent_ports() -> set[int]:
     return {base_cfg.LLAMACPP_SERVICE.port, base_cfg.LLAMACPP_SERVICE.internal_port, coding_clients.STRATA_SERVICE.port}
 
 
-def is_agent_process(info: Mapping[str, object], roots: list[Path]) -> bool:
+def _is_agent_process(info: Mapping[str, object], roots: list[Path]) -> bool:
     """True when the listener belongs to a coding agent, llama.cpp or Strata."""
     cmdline = info.get("cmdline")
     values = [info.get("exe"), info.get("cwd"), *(cmdline if isinstance(cmdline, list) else [])]
@@ -130,7 +130,7 @@ def _collect_ports(module: object, ports: set[int]) -> None:
             ports.add(value)
 
 
-def configured_ports() -> list[int]:
+def _configured_ports() -> list[int]:
     """Collect configured service ports from the launcher config and the coding-agent settings."""
     ports = set(EXTRA_SERVICE_PORTS)
     for module in (base_cfg, profile_cfg, speech_cfg, coding_clients):
@@ -138,7 +138,7 @@ def configured_ports() -> list[int]:
     return sorted(ports)
 
 
-def in_workspace(value: str | None) -> bool:
+def _in_workspace(value: str | None) -> bool:
     if not value:
         return False
     try:
@@ -150,7 +150,7 @@ def in_workspace(value: str | None) -> bool:
         return root + "/" in text
 
 
-def listener_map() -> ListenerMap:
+def _listener_map() -> ListenerMap:
     """Map PID -> local port -> active TCP listeners and UDP sockets."""
     result: ListenerMap = {}
     for connection in psutil.net_connections(kind="inet"):
@@ -175,35 +175,35 @@ class ProcessIdentity(NamedTuple):
     info: dict[str, object]
 
 
-def process_identity(pid: int) -> ProcessIdentity:
+def _process_identity(pid: int, *, process_factory: Callable[[int], object] | None = None) -> ProcessIdentity:
     """Third-party apps can carry a checkout document argument, or even cwd there.
 
     Only interpreter/runtime wrappers are project-owned outside the workspace.
     """
-    process = psutil.Process(pid)
+    process = (psutil.Process if process_factory is None else process_factory)(pid)
     info = process.as_dict(attrs=["name", "exe", "cmdline", "cwd"], ad_value=None)
     name = info.get("name") or info.get("exe") or f"PID {pid}"
     if not any((info.get("exe"), info.get("cwd"), info.get("cmdline"))):
         return ProcessIdentity(name, None, info)
     executable = info.get("exe") or next(iter(info.get("cmdline") or []), "")
-    if in_workspace(executable):
+    if _in_workspace(executable):
         return ProcessIdentity(name, True, info)
     if Path(executable).name.casefold() not in PROJECT_RUNTIMES:
         return ProcessIdentity(name, False, info)
-    related = in_workspace(info.get("cwd")) or any(in_workspace(argument) for argument in (info.get("cmdline") or []))
+    related = _in_workspace(info.get("cwd")) or any(_in_workspace(argument) for argument in (info.get("cmdline") or []))
     return ProcessIdentity(name, related, info)
 
 
-def process_details(pid: int) -> tuple[str, bool | None]:
-    name, related, _ = process_identity(pid)
+def _process_details(pid: int, *, process_factory: Callable[[int], object] | None = None) -> tuple[str, bool | None]:
+    name, related, _ = _process_identity(pid, process_factory=process_factory)
     return name, related
 
 
-def format_ports(ports: set[tuple[str, int]]) -> str:
+def _format_ports(ports: set[tuple[str, int]]) -> str:
     return ", ".join(f"{protocol}/{port}" for protocol, port in sorted(ports))
 
 
-def parse_args() -> argparse.Namespace:
+def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--non-agents",
@@ -211,10 +211,10 @@ def parse_args() -> argparse.Namespace:
         help="Stop non-agent services only. Keep coding agents, llama.cpp and Strata running.",
     )
     consent.flag(parser)
-    return parser.parse_args()
+    return parser._parse_args()
 
 
-def report_context() -> int | None:
+def _report_context() -> int | None:
     """Print the execution token and refuse an environment that hides listeners."""
     context = execution_context()
     description, blocked = platform_api.execution_token_summary(context["host_token"])
@@ -225,12 +225,12 @@ def report_context() -> int | None:
     return None
 
 
-def collect_candidates(
+def _collect_candidates(
     args: argparse.Namespace, configured: set[int], roots: list[Path], keep_ports: set[int]
 ) -> CandidateScan:
     """Checkout-owned listeners to stop, plus configured ports whose owner could not be read."""
     try:
-        before = listener_map()
+        before = _listener_map()
     except psutil.AccessDenied as error:
         raise RuntimeError(f"Could not enumerate listening ports: {error}") from error
 
@@ -242,18 +242,18 @@ def collect_candidates(
             unknown.update((protocol, port) for protocol, port in bound if port in configured)
             continue
         if args.non_agents and any(port in keep_ports for _, port in bound):
-            print(f"[KEEP] agent stack · {format_ports(bound)}", flush=True)
+            print(f"[KEEP] agent stack · {_format_ports(bound)}", flush=True)
             continue
         try:
-            name, related, info = process_identity(pid)
+            name, related, info = _process_identity(pid)
         except psutil.NoSuchProcess:
             continue
         except (psutil.AccessDenied, psutil.ZombieProcess):
             unknown.update((protocol, port) for protocol, port in bound if port in configured)
             continue
         if related:
-            if args.non_agents and is_agent_process(info, roots):
-                print(f"[KEEP] {name} PID {pid} · {format_ports(bound)} (agent stack)", flush=True)
+            if args.non_agents and _is_agent_process(info, roots):
+                print(f"[KEEP] {name} PID {pid} · {_format_ports(bound)} (agent stack)", flush=True)
                 continue
             candidates[pid] = Listener(name, bound)
         elif related is None:
@@ -269,26 +269,33 @@ def _still_running(pid: int) -> bool:
         return False
 
 
-def terminate(candidates: dict[int, Listener]) -> None:
+def _terminate(
+    candidates: dict[int, Listener],
+    *,
+    kill: Callable[[int], None] | None = None,
+    alive: Callable[[int], bool] | None = None,
+) -> None:
+    stop = launch_util.kill_process_tree if kill is None else kill
+    running = _still_running if alive is None else alive
     for pid, listener in sorted(candidates.items()):
-        detail = format_ports(listener.ports)
-        launch_util.kill_process_tree(pid)
-        if _still_running(pid):
+        detail = _format_ports(listener.ports)
+        stop(pid)
+        if running(pid):
             print(f"[FAIL] {listener.name} PID {pid} · {detail}")
         else:
             print(f"[KILLED] {listener.name} PID {pid} · {detail}")
 
 
-def remaining_listeners(args: argparse.Namespace, roots: list[Path], keep_ports: set[int]) -> RemainingMap:
+def _remaining_listeners(args: argparse.Namespace, roots: list[Path], keep_ports: set[int]) -> RemainingMap:
     remaining: RemainingMap = {}
-    for pid, listeners in listener_map().items():
+    for pid, listeners in _listener_map().items():
         for port, endpoints in listeners.items():
             if pid is None:
                 name, related, kept = "Unknown process", None, False
             else:
                 try:
-                    name, related, info = process_identity(pid)
-                    kept = bool(args.non_agents and (port in keep_ports or is_agent_process(info, roots)))
+                    name, related, info = _process_identity(pid)
+                    kept = bool(args.non_agents and (port in keep_ports or _is_agent_process(info, roots)))
                 except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                     name, related, kept = f"PID {pid}", None, False
             remaining.setdefault(port, []).append(
@@ -297,7 +304,7 @@ def remaining_listeners(args: argparse.Namespace, roots: list[Path], keep_ports:
     return remaining
 
 
-def report_remaining(ports: list[int], remaining: RemainingMap, unknown: Ports) -> None:
+def _report_remaining(ports: list[int], remaining: RemainingMap, unknown: Ports) -> None:
     print("\n[INFO] Configured-port check:")
     for port in ports:
         listeners = remaining.get(port, [])
@@ -323,30 +330,30 @@ def report_remaining(ports: list[int], remaining: RemainingMap, unknown: Ports) 
 
 
 def main() -> int:
-    args = parse_args()
-    context_failure = report_context()
+    args = _parse_args()
+    context_failure = _report_context()
     if context_failure is not None:
         return context_failure
     scope = "non-agent services" if args.non_agents else "every service owned by this checkout"
     if not consent.confirm(f"Stop {scope}", args.yes):
         return 1
 
-    ports = configured_ports()
+    ports = _configured_ports()
     configured = set(ports)
-    roots = agent_roots() if args.non_agents else []
-    keep_ports = agent_ports() if args.non_agents else set()
+    roots = _agent_roots() if args.non_agents else []
+    keep_ports = _agent_ports() if args.non_agents else set()
     print(f"[INFO] Checking {len(ports)} ports + listeners")
     if args.non_agents:
         print("[INFO] Mode: non-agents only")
     try:
-        candidates, unknown = collect_candidates(args, configured, roots, keep_ports)
+        candidates, unknown = _collect_candidates(args, configured, roots, keep_ports)
     except RuntimeError as error:
         print(f"[FAIL] {error}")
         return 2
-    terminate(candidates)
+    _terminate(candidates)
 
-    remaining = remaining_listeners(args, roots, keep_ports)
-    report_remaining(ports, remaining, unknown)
+    remaining = _remaining_listeners(args, roots, keep_ports)
+    _report_remaining(ports, remaining, unknown)
     remaining_related = any(
         related is True and not kept for values in remaining.values() for _, _, related, _, kept in values
     )

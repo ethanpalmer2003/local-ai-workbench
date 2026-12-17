@@ -10,11 +10,13 @@ the project publishes one Windows package. Msiexec unpacks it without installing
 
 import shutil
 import subprocess
-from importlib import import_module
+from collections.abc import Callable
 from pathlib import Path
+from typing import Protocol
 
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import update_shared as shared
+from scripts.download.frameworks.audiocpp import setup_mecab
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
 from scripts.shared.platform import api as platform_api
 from scripts.shared.tables import render_fields
@@ -60,12 +62,27 @@ TOOLS = [
 ]
 
 
-def extract_espeak(asset: shared.Asset, destination: Path, temporary: Path, _exe: str) -> None:
+def extract_espeak(
+    asset: shared.Asset,
+    destination: Path,
+    temporary: Path,
+    _exe: str,
+    *,
+    download: Callable[[shared.Asset, Path], Path] | None = None,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
+    archive: Callable[..., Path | None] | None = None,
+    frameworks_dir: Path | None = None,
+    base_dir: Path | None = None,
+) -> None:
     """Unpack eSpeak NG's MSI and keep the DLL and its data, which is what AudioCpp loads."""
-    package = shared.download_asset(asset, temporary)
+    fetch = shared.download_asset if download is None else download
+    execute = subprocess.run if runner is None else runner
+    archive_old = shared.archive_path if archive is None else archive
+    root = project_cfg.FRAMEWORKS_DIR if frameworks_dir is None else frameworks_dir
+    package = fetch(asset, temporary)
     extracted = temporary / "espeak"
     extracted.mkdir()
-    result = subprocess.run(
+    result = execute(
         ["msiexec.exe", "/a", str(package), "/qn", f"TARGETDIR={extracted}"],
         capture_output=True,
         text=True,
@@ -76,17 +93,34 @@ def extract_espeak(asset: shared.Asset, destination: Path, temporary: Path, _exe
         raise shared.UpdateError(f"eSpeak NG did not unpack a usable DLL (msiexec {result.returncode}): {source}")
     installed = destination / "eSpeak NG"
     if installed.is_dir():
-        shared.archive_path(installed, project_cfg.FRAMEWORKS_DIR)
+        if base_dir is None:
+            archive_old(installed, root)
+        else:
+            archive_old(installed, root, base_dir=base_dir)
     shutil.copytree(source, installed)
 
 
+class MecabBackend(Protocol):
+    def latest_wheel(self, package: str) -> tuple[str, str]: ...
+
+    def installed_version(self, root: Path) -> str | None: ...
+
+    def install(self, wheel_url: str, root: Path, version: str) -> None: ...
+
+
 def process_pypi(
-    tool: ToolSpec, destination: Path, temporary: Path, check_only: bool, summary: shared.UpdateSummary | None
+    tool: ToolSpec,
+    destination: Path,
+    temporary: Path,
+    check_only: bool,
+    summary: shared.UpdateSummary | None,
+    *,
+    backend: MecabBackend | None = None,
 ) -> None:
     """Compare a PyPI distribution's newest Windows wheel with the version recorded here."""
-    setup_mecab = import_module("scripts.download.frameworks.audiocpp.setup_mecab")
-    version, wheel = setup_mecab.latest_wheel(tool.package or "")
-    installed = setup_mecab.installed_version(destination)
+    mecab: MecabBackend = setup_mecab if backend is None else backend
+    version, wheel = mecab.latest_wheel(tool.package or "")
+    installed = mecab.installed_version(destination)
     print(render_fields((("Local version", installed or "NOT INSTALLED"), ("Latest version", version))))
     needed = installed != version
     if summary is not None:
@@ -96,5 +130,5 @@ def process_pypi(
         return
     print("[INFO] Status: UPDATE AVAILABLE")
     if not check_only:
-        setup_mecab.install(wheel, destination, version)
+        mecab.install(wheel, destination, version)
         print("[INFO] Status: UPDATED")
