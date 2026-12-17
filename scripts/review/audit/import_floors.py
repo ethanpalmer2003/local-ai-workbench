@@ -21,7 +21,7 @@ TESTS = {"tests"}
 BASELINE = REVIEW.import_floors_baseline
 
 
-def areas(root: Path | None = None) -> set[str]:
+def _areas(root: Path | None = None) -> set[str]:
     """Top-level package areas under `scripts/`, from the tree."""
     base = project_cfg.SCRIPTS_DIR if root is None else root
     if not base.is_dir():
@@ -33,18 +33,18 @@ def areas(root: Path | None = None) -> set[str]:
     }
 
 
-def unclassified_areas(root: Path | None = None) -> list[str]:
+def _unclassified_areas(root: Path | None = None) -> list[str]:
     """Top-level areas that match no import-floor class."""
-    return sorted(areas(root) - FOUNDATION - PRODUCTION - TESTS)
+    return sorted(_areas(root) - FOUNDATION - PRODUCTION - TESTS)
 
 
-def area(module: str) -> str:
+def _area(module: str) -> str:
     """The top-level area under `scripts/`, or an empty string for a name outside it."""
     parts = module.split(".")
     return parts[1] if len(parts) > 2 else ""
 
 
-def crossed(source_area: str, target_area: str) -> bool:
+def _crossed(source_area: str, target_area: str) -> bool:
     """True when an import from one area to another points the wrong way."""
     if not source_area or not target_area or source_area == target_area:
         return False
@@ -57,33 +57,34 @@ def crossed(source_area: str, target_area: str) -> bool:
     return source_area == "tools" and target_area == "review"
 
 
-def crossing_edges(edges: Iterable[tuple[str, str]]) -> set[str]:
+def _crossing_edges(edges: Iterable[tuple[str, str]]) -> set[str]:
     """Every `source -> target` edge string whose areas point the wrong way."""
-    return {f"{source} -> {target}" for source, target in edges if crossed(area(source), area(target))}
+    return {f"{source} -> {target}" for source, target in edges if _crossed(_area(source), _area(target))}
 
 
-def census() -> set[str]:
+def _census() -> set[str]:
     """The crossing edges the current tree carries."""
-    return crossing_edges(import_graph().edges())
+    return _crossing_edges(import_graph().edges())
 
 
-def load_baseline() -> set[str]:
+def load_baseline(path: Path | None = None) -> set[str]:
     """Accepted crossing edges. An empty baseline file means nothing is accepted."""
-    if not BASELINE.is_file():
+    source = BASELINE if path is None else path
+    if not source.is_file():
         return set()
-    payload = json.loads(BASELINE.read_text(encoding="utf-8"))
+    payload = json.loads(source.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("Expected a JSON object")
     return set(payload.get("edges", []))
 
 
-def save_baseline(edges: set[str]) -> None:
+def _save_baseline(edges: set[str]) -> None:
     BASELINE.write_text(json.dumps({"edges": sorted(edges)}, indent=1) + "\n", encoding="utf-8")
 
 
-def check() -> int:
+def _check(*, areas: Iterable[str] | None = None, edges: set[str] | None = None, baseline: Path | None = None) -> int:
     """Fail on crossing edges the baseline does not accept, and report accepted ones it lost."""
-    unknown = unclassified_areas()
+    unknown = list(_unclassified_areas() if areas is None else areas)
     if unknown:
         emit_findings(
             [
@@ -91,10 +92,10 @@ def check() -> int:
                 for name in unknown[:MAX_REPORTED]
             ]
         )
-        print(f"[FAIL] Import floors: {len(unknown)} unclassified top-level area(s)")
+        print(f"[FAIL] Import floors: {len(unknown)} unclassified top-level _area(s)")
         return 1
-    current = census()
-    accepted = load_baseline()
+    current = _census() if edges is None else edges
+    accepted = load_baseline(baseline)
     new = sorted(current - accepted)
     if new:
         emit_findings(new[:MAX_REPORTED])
@@ -112,11 +113,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--update", action="store_true", help="accept today's crossing edges")
     args = parser.parse_args(argv)
     if args.update:
-        current = census()
-        save_baseline(current)
+        current = _census()
+        _save_baseline(current)
         print(f"[OK] accepted {len(current)} crossing edge(s)")
         return 0
-    return check()
+    return _check()
 
 
 if __name__ == "__main__":

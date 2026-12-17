@@ -3,30 +3,51 @@
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 from scripts.benchmarks.shared import vram
 from scripts.launchers.runtime.gpu_memory import GpuMemorySnapshot
 from scripts.tests.shared.paths import CasePaths, RunPaths
 
 
+class _Monitor:
+    def __init__(self, pid: int | None, _trace: Path, **_kwargs: object) -> None:
+        self.pid = pid
+        self.stage = "startup"
+        self.entered = 0
+        self.exited = 0
+        self.result: dict[str, object] = {"status": "sampled", "peak_total_used_mb": 2400}
+
+    def __enter__(self) -> "_Monitor":
+        self.entered += 1
+        return self
+
+    def __exit__(self, *_args: object) -> bool:
+        self.exited += 1
+        return False
+
+    def summary(self) -> dict[str, object]:
+        return dict(self.result)
+
+
 class BenchmarkVramTests(unittest.TestCase):
     def test_stage_process_and_failure_evidence_are_saved(self):
         snapshot = GpuMemorySnapshot(2000, 16000, 500)
-        monitors = [MagicMock(), MagicMock()]
-        for monitor in monitors:
-            monitor.summary.return_value = {"status": "sampled", "peak_total_used_mb": 2400}
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(vram, "get_gpu_memory_snapshot", return_value=snapshot),
-            patch.object(vram, "GpuMemoryMonitor", side_effect=monitors),
-        ):
+        monitors: list[_Monitor] = []
+
+        def make_monitor(pid: int | None, trace: Path, **kwargs: object) -> _Monitor:
+            monitor = _Monitor(pid, trace, **kwargs)
+            monitors.append(monitor)
+            return monitor
+
+        with CasePaths(__file__).temporary_directory() as folder:
             run = RunPaths(Path(folder))
             run.create()
             run.write_report({"name": "fake", "category": "regression", "status": "failed"})
             with (
                 self.assertRaisesRegex(ValueError, "generation failed"),
-                vram.BenchmarkVram(run, {"test": "mocked"}) as memory,
+                vram.BenchmarkVram(
+                    run, {"test": "mocked"}, snapshot_provider=lambda *_args: snapshot, monitor_factory=make_monitor
+                ) as memory,
             ):
                 memory.watch_backend("audio", [42])
                 memory.stage = "speech"
@@ -37,37 +58,32 @@ class BenchmarkVramTests(unittest.TestCase):
             self.assertEqual(saved["backends"]["audio"]["processes"][0]["resident"]["process_used_mb"], 500)
             self.assertEqual(saved["backends"]["audio"]["processes"][0]["pid"], 42)
             self.assertEqual(json.loads((run.artifacts / "report.json").read_text())["vram_file"], "vram.json")
-            for monitor in monitors:
-                monitor.__exit__.assert_called_once()
+            self.assertEqual([monitor.exited for monitor in monitors], [1, 1])
 
     def test_low_free_vram_still_records_without_refusing(self):
         snapshot = GpuMemorySnapshot(15500, 16000, None)
-        monitor = MagicMock()
-        monitor.summary.return_value = {"status": "sampled", "peak_total_used_mb": 15500}
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(vram, "get_gpu_memory_snapshot", return_value=snapshot),
-            patch.object(vram, "GpuMemoryMonitor", return_value=monitor),
-        ):
+        monitor = _Monitor(None, Path("unused"))
+        monitor.result = {"status": "sampled", "peak_total_used_mb": 15500}
+        with CasePaths(__file__).temporary_directory() as folder:
             run = RunPaths(Path(folder))
             run.create()
-            with vram.BenchmarkVram(run, {}):
+            with vram.BenchmarkVram(
+                run, {}, snapshot_provider=lambda *_args: snapshot, monitor_factory=lambda *_args, **_kwargs: monitor
+            ):
                 pass
             saved = json.loads((run.artifacts / "vram.json").read_text())
-        monitor.__enter__.assert_called_once()
+        self.assertEqual(monitor.entered, 1)
         self.assertEqual(saved["baseline"]["used_mb"], 15500)
 
     def test_missing_counter_and_process_are_explicit(self):
-        monitor = MagicMock()
-        monitor.summary.return_value = {"status": "unavailable", "peak_total_used_mb": None}
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(vram, "get_gpu_memory_snapshot", return_value=None),
-            patch.object(vram, "GpuMemoryMonitor", return_value=monitor),
-        ):
+        monitor = _Monitor(None, Path("unused"))
+        monitor.result = {"status": "unavailable", "peak_total_used_mb": None}
+        with CasePaths(__file__).temporary_directory() as folder:
             run = RunPaths(Path(folder))
             run.create()
-            with vram.BenchmarkVram(run, {}) as memory:
+            with vram.BenchmarkVram(
+                run, {}, snapshot_provider=lambda *_args: None, monitor_factory=lambda *_args, **_kwargs: monitor
+            ) as memory:
                 memory.watch_backend("audio", [])
             saved = json.loads((run.artifacts / "vram.json").read_text())
             self.assertIsNone(saved["baseline"])

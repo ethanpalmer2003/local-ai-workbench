@@ -9,7 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -37,6 +37,10 @@ class Row:
     current: str
     latest: str
     status: str
+
+
+Which = Callable[[str], str | None]
+CommandRunner = Callable[[list[str]], tuple[int, str]]
 
 
 def _exe(name: str) -> str:
@@ -87,7 +91,7 @@ def _bun_latest() -> str | None:
         return None
 
 
-def toolchains() -> list[Toolchain]:
+def _toolchains() -> list[Toolchain]:
     python = str(Path(sys.executable))
     return [
         Toolchain("npm", [_exe("npm"), "--version"], _npm_latest, [_exe("npm"), "install", "-g", "npm@latest"]),
@@ -102,23 +106,27 @@ def toolchains() -> list[Toolchain]:
     ]
 
 
-def _row(tool: Toolchain) -> Row:
+def _row(tool: Toolchain, which: Which, run: CommandRunner) -> Row:
     first = tool.installed[0]
-    if shutil.which(first) is None and not Path(first).is_file():
+    if which(first) is None and not Path(first).is_file():
         return Row(tool.name, "-", "-", "missing")
-    code, output = _run(tool.installed)
+    code, output = run(tool.installed)
     current = _version(output)
     if code != 0 or current is None:
         return Row(tool.name, "-", "-", "unknown")
     return Row(tool.name, ".".join(map(str, current)), "", "checking")
 
 
-def check() -> list[Row]:
+def check(
+    *, tools: Sequence[Toolchain] | None = None, which: Which | None = None, run: CommandRunner | None = None
+) -> list[Row]:
     print("\n=== TOOLCHAINS ===")
+    finder = (lambda name: shutil.which(name)) if which is None else which
+    runner = _run if run is None else run
     rows: list[Row] = []
     view: list[tuple[str, str, str]] = []
-    for tool in toolchains():
-        row = _row(tool)
+    for tool in _toolchains() if tools is None else tools:
+        row = _row(tool, finder, runner)
         current = _version(row.current)
         latest = _version(tool.latest() or "") if row.status == "checking" else None
         if row.status == "missing":
@@ -135,16 +143,17 @@ def check() -> list[Row]:
     return rows
 
 
-def apply(rows: list[Row]) -> bool:
+def apply(rows: list[Row], *, tools: Sequence[Toolchain] | None = None, run: CommandRunner | None = None) -> bool:
     selected = [row for row in rows if row.status == "available"]
     if not selected:
         return False
     print("\n=== UPDATING TOOLCHAINS ===")
     failed = False
-    by_name = {tool.name: tool for tool in toolchains()}
+    runner = _run if run is None else run
+    by_name = {tool.name: tool for tool in (_toolchains() if tools is None else tools)}
     for row in progress(selected, "updating toolchain"):
         tool = by_name[row.name]
-        code, output = _run(tool.update)
+        code, output = runner(tool.update)
         if output.strip():
             print("\n".join(output.splitlines()[-TAIL:]))
         if code != 0:

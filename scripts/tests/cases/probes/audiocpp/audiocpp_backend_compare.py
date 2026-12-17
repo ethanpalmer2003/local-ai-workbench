@@ -22,7 +22,7 @@ import requests
 
 from scripts.benchmarks.asr.audiocpp_runtime import BUILDS, SERVER_BACKENDS, provenance, wait_for_health
 from scripts.benchmarks.shared import provenance as shared_provenance
-from scripts.benchmarks.shared.vram import process_evidence, snapshot_dict
+from scripts.benchmarks.shared.vram import _process_evidence, snapshot_dict
 from scripts.config import project_config as project_cfg
 from scripts.config.models import api as model_cfg
 from scripts.launchers import launch_util
@@ -252,7 +252,7 @@ def run_backend(
             stop_owned(process, timeout=20, graceful=True, kill_timeout=10)
             watcher.join(timeout=5)
             (run_root / "logs" / f"resources-{backend}.json").write_text(json.dumps(traces, indent=2), encoding="utf-8")
-    memory = process_evidence(monitor, baseline, resident, memory_path)
+    memory = _process_evidence(monitor, baseline, resident, memory_path)
     for index, sample in enumerate(samples, start=1):
         stage = memory["stage_peaks"].get(f"request-{index}", {})
         sample["vram_peak_process_mib"] = stage.get("process_used_mb")

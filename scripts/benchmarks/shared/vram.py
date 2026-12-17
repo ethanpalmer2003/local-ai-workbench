@@ -1,6 +1,7 @@
 """Automatic VRAM evidence for live benchmark backend sessions."""
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, TypedDict
@@ -42,7 +43,7 @@ def snapshot_dict(pid: int | None = None) -> dict[str, Any] | None:
     return None if snapshot is None else asdict(snapshot)
 
 
-def process_evidence(
+def _process_evidence(
     monitor: GpuMemoryMonitor,
     baseline: dict[str, Any] | None,
     resident: dict[str, Any] | None,
@@ -53,17 +54,31 @@ def process_evidence(
     return {**monitor.summary(), "baseline": baseline, "resident": resident, "trace": str(trace), "source": source}
 
 
+SnapshotProvider = Callable[..., Any]
+MonitorFactory = Callable[..., Any]
+
+
 class BenchmarkVram:
-    def __init__(self, run: RunPaths, context: dict[str, Any], fast_adapter_sampling: bool = False) -> None:
+    def __init__(
+        self,
+        run: RunPaths,
+        context: dict[str, Any],
+        fast_adapter_sampling: bool = False,
+        *,
+        snapshot_provider: SnapshotProvider | None = None,
+        monitor_factory: MonitorFactory | None = None,
+    ) -> None:
         self.run = run
         self.context = context
-        self.adapter = GpuMemoryMonitor(None, run.logs / "vram-adapter.jsonl", fast_adapter=fast_adapter_sampling)
+        self._snapshot = get_gpu_memory_snapshot if snapshot_provider is None else snapshot_provider
+        self._monitor = GpuMemoryMonitor if monitor_factory is None else monitor_factory
+        self.adapter = self._monitor(None, run.logs / "vram-adapter.jsonl", fast_adapter=fast_adapter_sampling)
         self.adapter.stage = "startup"
         self.processes: dict[str, list[tuple[int, GpuMemoryMonitor, object]]] = {}
         self.baseline: dict[str, Any] | None = None
 
     def __enter__(self) -> "BenchmarkVram":
-        snapshot = get_gpu_memory_snapshot()
+        snapshot = self._snapshot()
         self.baseline = None if snapshot is None else asdict(snapshot)
         self.adapter.__enter__()
         return self
@@ -85,8 +100,8 @@ class BenchmarkVram:
             monitor.__exit__()
         self.processes[name] = []
         for pid in pids:
-            snapshot = get_gpu_memory_snapshot(pid)
-            monitor = GpuMemoryMonitor(pid, self.run.logs / f"vram-{name}-{pid}.jsonl")
+            snapshot = self._snapshot(pid)
+            monitor = self._monitor(pid, self.run.logs / f"vram-{name}-{pid}.jsonl")
             monitor.stage = "ready"
             self.processes[name].append((pid, monitor, None if snapshot is None else asdict(snapshot)))
             monitor.__enter__()
