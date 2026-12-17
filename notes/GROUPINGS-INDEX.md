@@ -50,7 +50,7 @@ The families fall into three scopes. Each family answers one question, and its o
 
 | Family | Decides | Owner |
 | --- | --- | --- |
-| Engine status | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
+| Engine status | Where an engine stands here: serving, measured behind, faulted, unsupported, or queued | `EngineStatus` and `EngineWait` in [inference_engines.py](../scripts/config/shared/inference_engines.py). The records are in [inference_engines.yaml](../scripts/config/shared/inference_engines.yaml) |
 | Workflow profile | Which speech, inference and media parts a framework must provide | `PROFILE_REQUIREMENTS` in [launcher_profiles.py](../scripts/config/launcher_profiles.py) |
 | Delivery mode | How text arrives at a speech client: incremental, per segment, or once | [speech_delivery.py](../scripts/config/shared/speech_delivery.py) |
 
@@ -61,7 +61,8 @@ The families fall into three scopes. Each family answers one question, and its o
 | Run outcome | Whether saved evidence counts as a decision | [paths.py](../scripts/benchmarks/shared/paths.py) |
 | Test readiness | What evidence a profile under test already has | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
 | Test runner | Which harness would test a profile | [coverage.py](../scripts/benchmarks/asr/coverage.py) |
-| Deferred | What kind of thing is parked, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind` and `DeferredCause` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
+| Deferred | What kind of thing is parked, why this host parks it (`capacity`, `os`, `vendor`, `performance`, `unplanned`), and what would unpark it | `DeferredKind`, `DeferredCause` and `DeferredWait` in [deferred.py](../scripts/config/shared/deferred.py). The records are in [deferred.yaml](../scripts/config/shared/deferred.yaml) |
+| Fix state | Whether a local HRX fix is applied, needed, drifted or missing | `FixState` in [fixes.py](../scripts/download/frameworks/llamacpp/hrx/fixes.py) |
 
 ## Specifics today
 
@@ -79,6 +80,9 @@ family directly at its owner.
 
 A new family adds a row to its scope group above and a constant beside its owner, and the
 [vocabulary test](../scripts/tests/cases/shared/gate/test_label_vocabulary.py) keeps both honest.
+The [taxonomy gate](../scripts/review/registries/taxonomies.py) discovers module-level slug collections and string
+enums under `scripts/` outside tests. Each must match a registered owner taxonomy or a named non-label exception,
+so a new vocabulary cannot skip the overlap check.
 
 ## Work queues
 
