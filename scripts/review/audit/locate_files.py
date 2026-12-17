@@ -2,12 +2,13 @@
 
 `python -m scripts.review.audit.locate_files .gguf` answers "where are the weights" in a bounded depth, so no
 caller needs a recursive scan of `data/` or `frameworks/`.
-`--max-files N` removes the depth limit and fails when the roots hold more than `N` files.
+`--max-files N` removes the depth limit, counts the target roots, and fails above `N` files with the count.
 deep enough for the Hugging Face cache layout (root/models--owner--repo/snapshots/<rev>/file)
 the roots that hold installs and weights, in the order a caller usually wants them
 """
 
 import argparse
+import os
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
@@ -23,7 +24,7 @@ class FileLimitError(Exception):
     def __init__(self, limit: int, count: int) -> None:
         self.limit = limit
         self.count = count
-        super().__init__(f"more than {limit} files")
+        super().__init__(f"{count} files exceed the limit of {limit}")
 
 
 def _walk(root: Path, suffixes: tuple[str, ...], depth: int | None) -> list[Path]:
@@ -41,21 +42,28 @@ def _walk(root: Path, suffixes: tuple[str, ...], depth: int | None) -> list[Path
     return found
 
 
-def _all_files(roots: Iterable[Path], max_files: int) -> list[Path]:
-    """Collect every visible file under `roots`, raising as soon as the budget is exceeded."""
-    files: list[Path] = []
-    stack = [root for root in reversed(list(roots)) if root.is_dir()]
-    while stack:
-        for entry in stack.pop().iterdir():
-            if entry.name.startswith("."):
-                continue
-            if entry.is_dir():
-                stack.append(entry)
-            else:
-                if len(files) >= max_files:
-                    raise FileLimitError(max_files, max_files + 1)
-                files.append(entry)
-    return files
+def _scan_files(roots: Iterable[Path], suffixes: tuple[str, ...], max_files: int) -> list[Path]:
+    """Count every visible file under `roots`, keeping suffix matches only while the budget holds."""
+    matches: list[Path] = []
+    count = 0
+    over_limit = False
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for directory, folders, files in os.walk(root):
+            folders[:] = [name for name in folders if not name.startswith(".")]
+            for name in files:
+                if name.startswith("."):
+                    continue
+                count += 1
+                if count == max_files + 1:
+                    matches.clear()
+                    over_limit = True
+                elif not over_limit and name.lower().endswith(suffixes):
+                    matches.append(Path(directory) / name)
+    if over_limit:
+        raise FileLimitError(max_files, count)
+    return sorted(matches)
 
 
 def _locate(
@@ -74,7 +82,7 @@ def _locate(
         raise ValueError("max_files must be at least 1")
     wanted = tuple(suffix.lower() for suffix in suffixes)
     if max_files is not None:
-        return sorted(path for path in _all_files(roots, max_files) if path.name.lower().endswith(wanted))
+        return _scan_files(roots, wanted, max_files)
     found: list[Path] = []
     for root in roots:
         if root.is_dir():
@@ -91,7 +99,9 @@ def main(arguments: Sequence[str] | None = None, *, locator: Callable[..., list[
     parser.add_argument("suffixes", nargs="+", help="file suffixes such as .gguf or .safetensors")
     bounds = parser.add_mutually_exclusive_group()
     bounds.add_argument("--depth", type=int, help=f"levels to descend, default {DEFAULT_DEPTH}")
-    bounds.add_argument("--max-files", type=int, help="fail when the roots hold more than N files, with no depth limit")
+    bounds.add_argument(
+        "--max-files", type=int, help="fail above N files in the target roots, reporting the count, with no depth limit"
+    )
     options = parser.parse_args(arguments)
     if options.depth is not None and options.depth < 0:
         parser.error("--depth must be zero or more")
@@ -106,7 +116,7 @@ def main(arguments: Sequence[str] | None = None, *, locator: Callable[..., list[
         else:
             matches = locator(options.suffixes, depth=depth, max_files=options.max_files)
     except FileLimitError as error:
-        print(f"[FAIL] too_many_files limit={error.limit} counted=at_least_{error.count}")
+        print(f"[FAIL] too_many_files limit={error.limit} files={error.count}")
         print("[NEXT] raise --max-files or use --depth")
         return 1
     for path in matches:

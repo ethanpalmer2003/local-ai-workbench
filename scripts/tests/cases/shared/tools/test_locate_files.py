@@ -40,28 +40,28 @@ class LocateTests(unittest.TestCase):
             self.assertEqual(locate_files._locate([".gguf"], [root]), [])
             self.assertEqual(locate_files._locate([".gguf"], [root], max_files=10), [deep])
 
-    def test_file_budget_fails_above_the_target_file_count(self):
+    def test_file_budget_fails_with_the_exact_target_file_count(self):
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)
-            for name in ("one.gguf", "two.gguf", "three.txt"):
+            for name in ("one.gguf", "two.gguf", "three.txt", "four.txt"):
                 (root / name).write_bytes(b"x")
             with self.assertRaises(locate_files.FileLimitError) as caught:
                 locate_files._search([".gguf"], [root], max_files=2)
-            self.assertEqual((caught.exception.limit, caught.exception.count), (2, 3))
+            self.assertEqual((caught.exception.limit, caught.exception.count), (2, 4))
             self.assertEqual(
-                sorted(path.name for path in locate_files._search([".gguf"], [root], max_files=3)),
+                sorted(path.name for path in locate_files._search([".gguf"], [root], max_files=4)),
                 ["one.gguf", "two.gguf"],
             )
 
     def test_the_cli_fails_without_matches_when_the_file_budget_is_exceeded(self):
         def locator(_suffixes: list[str], *, depth: int | None, max_files: int | None) -> list[Path]:
-            raise locate_files.FileLimitError(max_files or 0, (max_files or 0) + 1)
+            raise locate_files.FileLimitError(max_files or 0, 5)
 
         output = io.StringIO()
         with redirect_stdout(output):
             status = locate_files.main([".gguf", "--max-files", "2"], locator=locator)
         self.assertEqual(status, 1)
-        self.assertIn("[FAIL] too_many_files limit=2 counted=at_least_3", output.getvalue())
+        self.assertIn("[FAIL] too_many_files limit=2 files=5", output.getvalue())
         self.assertNotIn("MB", output.getvalue())
 
     def test_the_cli_chooses_one_bound_and_forwards_the_file_budget(self):
