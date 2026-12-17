@@ -9,7 +9,7 @@ import os
 import platform
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -226,16 +226,23 @@ def invalidate_caches() -> None:
         _cache.pop(key, None)
 
 
-def model_rows() -> list[ModelRow]:
+def model_rows(
+    *,
+    models: Sequence[Any] | None = None,
+    packages: Sequence[Any] | None = None,
+    measured_reader: Callable[[], dict[str, float]] | None = None,
+) -> list[ModelRow]:
     """Every catalog entry with its local install, size and VRAM estimates (cached 5 minutes)."""
+    model_entries = model_cfg.MODELS if models is None else models
+    package_entries = PACKAGES if packages is None else packages
     key = "models:" + repr(
         (
-            tuple((model.label, str(model.path)) for model in model_cfg.MODELS),
-            tuple((package.id, package.members) for package in PACKAGES),
+            tuple((model.label, str(model.path)) for model in model_entries),
+            tuple((package.id, package.members) for package in package_entries),
         )
     )
-    rows = _cached(key, 300, _model_rows)
-    measured = read_measured_vram()
+    rows = _cached(key, 300, lambda: _model_rows(model_entries, package_entries))
+    measured = read_measured_vram() if measured_reader is None else measured_reader()
     return [
         {
             "id": row["id"],
@@ -253,10 +260,14 @@ def model_rows() -> list[ModelRow]:
     ]
 
 
-def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
-    packages: list[ModelRow] = []
-    models = {model.label: model for model in model_cfg.MODELS}
-    for package in PACKAGES:
+def _package_rows(
+    by_id: dict[str, ModelRow], models: Sequence[Any] | None = None, packages: Sequence[Any] | None = None
+) -> list[ModelRow]:
+    package_rows: list[ModelRow] = []
+    model_entries = model_cfg.MODELS if models is None else models
+    package_entries = PACKAGES if packages is None else packages
+    models_by_label = {model.label: model for model in model_entries}
+    for package in package_entries:
         members = [by_id.get(label) for label in package.members]
         if not all(member is not None for member in members):
             continue
@@ -265,7 +276,7 @@ def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
         known_sizes = [size for size in sizes if size is not None]
         estimate_for = {member["id"]: member["estimated_vram_mb"] for member in present}
         for label, n_cpu_moe in package.vram_cpu_moe:
-            model = models.get(label)
+            model = models_by_label.get(label)
             if model is None:
                 continue
             try:
@@ -289,7 +300,7 @@ def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
         else:
             labels = tuple(label for label in package.members if label not in package.vram_ignore)
             estimated = total(labels) if labels else None
-        packages.append(
+        package_rows.append(
             {
                 "id": package.id,
                 "category": package.category,
@@ -303,12 +314,14 @@ def _package_rows(by_id: dict[str, ModelRow]) -> list[ModelRow]:
                 "notes": package.notes,
             }
         )
-    return packages
+    return package_rows
 
 
-def _model_rows() -> list[ModelRow]:
+def _model_rows(models: Sequence[Any] | None = None, packages: Sequence[Any] | None = None) -> list[ModelRow]:
+    model_entries = model_cfg.MODELS if models is None else models
+    package_entries = PACKAGES if packages is None else packages
     entries: list[tuple[tuple[str, str, bool, str], ModelRow]] = []
-    for model in model_cfg.MODELS:
+    for model in model_entries:
         installed = model.path.is_file()
         try:
             size = model.path.stat().st_size if installed else None
@@ -336,9 +349,9 @@ def _model_rows() -> list[ModelRow]:
         entries.append((key, row))
     entries.sort(key=lambda item: item[0])
     rows = [row for _key, row in entries]
-    packages = _package_rows({row["id"]: row for row in rows})
-    covered = {member for package in packages for member in package["merged_from"] or []}
-    return [*[row for row in rows if row["id"] not in covered], *packages]
+    package_rows = _package_rows({row["id"]: row for row in rows}, model_entries, package_entries)
+    covered = {member for package in package_rows for member in package["merged_from"] or []}
+    return [*[row for row in rows if row["id"] not in covered], *package_rows]
 
 
 def _ready(item: tuple[str, ServiceEndpoint]) -> bool:

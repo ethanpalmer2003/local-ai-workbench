@@ -4,7 +4,6 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from scripts.launchers.workbench import api
 
@@ -21,18 +20,13 @@ class WorkbenchModelTests(unittest.TestCase):
             model = SimpleNamespace(
                 label="z/measured", group="z", category="llm-chat", path=weights, filename="weights.gguf", notes=""
             )
-            with (
-                patch.object(api.model_cfg, "MODELS", [model]),
-                patch.object(api, "read_measured_vram", return_value={"z/measured": 1234.5}),
-            ):
-                rows = api.model_rows()
+            rows = api.model_rows(models=[model], packages=(), measured_reader=lambda: {"z/measured": 1234.5})
             self.assertEqual(rows[0]["estimated_vram_mb"], 400.0)
             self.assertEqual(rows[0]["real_vram_mb"], 1234.5)
             measurements = Path(folder) / "measurements.json"
-            with patch.object(vram_estimate, "_measured_vram_path", return_value=measurements):
-                vram_estimate.record_measured_vram("z/one", 123.46, stage="llm")
-                vram_estimate.record_measured_vram("z/two", 67.89)
-                self.assertEqual(vram_estimate.read_measured_vram(), {"z/one": 123.5, "z/two": 67.9})
+            vram_estimate.record_measured_vram("z/one", 123.46, stage="llm", path=measurements)
+            vram_estimate.record_measured_vram("z/two", 67.89, path=measurements)
+            self.assertEqual(vram_estimate.read_measured_vram(path=measurements), {"z/one": 123.5, "z/two": 67.9})
 
     def test_models_merge_package_members_and_keep_singles_unmerged(self):
         from scripts.config.models.packages import ModelPackage
@@ -55,12 +49,7 @@ class WorkbenchModelTests(unittest.TestCase):
                 ),
             ]
             package = ModelPackage("z/bundle", "image", ("z/first", "z/second"))
-            with (
-                patch.object(api.model_cfg, "MODELS", models),
-                patch.object(api, "PACKAGES", (package,)),
-                patch.object(api, "read_measured_vram", return_value={"z/bundle": 500.0}),
-            ):
-                rows = api.model_rows()
+            rows = api.model_rows(models=models, packages=(package,), measured_reader=lambda: {"z/bundle": 500.0})
             merged = [row for row in rows if row["merged_from"] is not None]
             unmerged = [row for row in rows if row["merged_from"] is None]
             self.assertEqual([row["id"] for row in merged], ["z/bundle"])
@@ -75,12 +64,7 @@ class WorkbenchModelTests(unittest.TestCase):
             phased = ModelPackage(
                 "z/phased", "image", ("z/first", "z/second"), vram_phases=(("z/first",), ("z/second",))
             )
-            with (
-                patch.object(api.model_cfg, "MODELS", models),
-                patch.object(api, "PACKAGES", (ignored, phased)),
-                patch.object(api, "read_measured_vram", return_value={}),
-            ):
-                rows = api.model_rows()
+            rows = api.model_rows(models=models, packages=(ignored, phased), measured_reader=lambda: {})
             by_id = {row["id"]: row for row in rows}
             self.assertEqual(by_id["z/ignored"]["estimated_vram_mb"], 0.3)
             self.assertEqual(by_id["z/phased"]["estimated_vram_mb"], 0.5)
@@ -126,12 +110,7 @@ class WorkbenchModelTests(unittest.TestCase):
             model = SimpleNamespace(
                 label="z/lora", group="z", category="image", path=weights, filename="lora/lora.bin", notes=""
             )
-            with (
-                patch.object(api.model_cfg, "MODELS", [model]),
-                patch.object(api, "PACKAGES", ()),
-                patch.object(api, "read_measured_vram", return_value={}),
-            ):
-                rows = api.model_rows()
+            rows = api.model_rows(models=[model], packages=(), measured_reader=lambda: {})
         self.assertTrue(rows[0]["modifier"])
         self.assertIsNone(rows[0]["merged_from"])
 

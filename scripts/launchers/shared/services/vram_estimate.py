@@ -114,10 +114,11 @@ def _measured_vram_path() -> Path:
     return project_cfg.component("asr/shared").state_dir / "vram_measurements.json"
 
 
-def read_measured_vram() -> dict[str, float]:
+def read_measured_vram(path: Path | None = None) -> dict[str, float]:
     """Catalog id to last measured load VRAM in MiB."""
+    source = _measured_vram_path() if path is None else path
     try:
-        payload = json.loads(_measured_vram_path().read_text(encoding="utf-8"))
+        payload = json.loads(source.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     if not isinstance(payload, dict):
@@ -130,17 +131,17 @@ def read_measured_vram() -> dict[str, float]:
     return measured
 
 
-def record_measured_vram(model_id: str, vram_mb: float, stage: str = "") -> None:
+def record_measured_vram(model_id: str, vram_mb: float, stage: str = "", *, path: Path | None = None) -> None:
     """Keep the latest measured load VRAM for one catalog model."""
-    path = _measured_vram_path()
+    target = _measured_vram_path() if path is None else path
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json.loads(target.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         payload = {}
     if not isinstance(payload, dict):
         payload = {}
     payload[model_id] = {"vram_mb": round(float(vram_mb), 1), "stage": stage}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(".tmp")
     temporary.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
-    temporary.replace(path)
+    temporary.replace(target)
