@@ -28,7 +28,7 @@ class PushSchedule:
     head: str
 
 
-def state_path() -> Path:
+def _state_path() -> Path:
     return project_cfg.SHARED_STATE_DIR / STATE_NAME
 
 
@@ -62,10 +62,10 @@ def _write(path: Path, state: dict[str, object]) -> None:
     atomic.write_text(path, json.dumps(state, indent=1) + "\n")
 
 
-def begin_push(now: float | None = None) -> PushSchedule:
+def _begin_push(now: float | None = None, *, state_file: Path | None = None, head: str | None = None) -> PushSchedule:
     """Count one push for its HEAD and report whether the full gate and suite are due."""
-    path = state_path()
-    head = _head()
+    path = _state_path() if state_file is None else state_file
+    head = _head() if head is None else head
     current = time.time() if now is None else now
     state = _read(path)
     pushes = _saved_count(state.get("pushes"))
@@ -82,9 +82,9 @@ def begin_push(now: float | None = None) -> PushSchedule:
     return PushSchedule(due, pushes, last, head)
 
 
-def complete_full_run(now: float | None = None) -> None:
+def _complete_full_run(now: float | None = None, *, state_file: Path | None = None) -> None:
     """Reset the full-run window after the due full gate and full suite both pass."""
-    path = state_path()
+    path = _state_path() if state_file is None else state_file
     state = _read(path)
     if not state:
         return
@@ -93,7 +93,7 @@ def complete_full_run(now: float | None = None) -> None:
     _write(path, state)
 
 
-def describe(schedule: PushSchedule, now: float | None = None) -> str:
+def _describe(schedule: PushSchedule, now: float | None = None) -> str:
     current = time.time() if now is None else now
     if schedule.last_full_at is None:
         age = "none recorded"
@@ -102,10 +102,10 @@ def describe(schedule: PushSchedule, now: float | None = None) -> str:
     return f"push {schedule.pushes}/{FULL_RUN_PUSHES}, last full run {age}"
 
 
-def hook_due(label: str, now: float | None = None) -> bool:
+def hook_due(label: str, now: float | None = None, *, schedule: PushSchedule | None = None) -> bool:
     """Print the schedule decision for a pre-push hook and say whether its full check runs."""
-    schedule = begin_push(now)
-    detail = describe(schedule, now)
+    schedule = _begin_push(now) if schedule is None else schedule
+    detail = _describe(schedule, now)
     if schedule.due:
         print(f"[PUSH] {label} due at {detail}: running the full run", flush=True)
         return True

@@ -628,8 +628,23 @@ def full_gate(
     return report_sections(printed)
 
 
-def main(argv: list[str] | None = None) -> int:
+@dataclass(frozen=True)
+class EntrySeams:
+    changed: Callable[[], list[str]] | None = None
+    staged: Callable[[], list[str]] | None = None
+    full: Callable[..., int] | None = None
+    touched: Callable[..., int] | None = None
+    hook_due: Callable[..., bool] | None = None
+
+
+def main(argv: list[str] | None = None, *, seams: EntrySeams | None = None) -> int:
     """Scope the gate to the change by default. `--all`, `--prune` or a clean tree run every section."""
+    active = EntrySeams() if seams is None else seams
+    read_changed = changed_since_upstream if active.changed is None else active.changed
+    read_staged = staged_since_head if active.staged is None else active.staged
+    run_full = full_gate if active.full is None else active.full
+    run_touched = touched_gate if active.touched is None else active.touched
+    due = push_schedule.hook_due if active.hook_due is None else active.hook_due
     argv = list(sys.argv[1:] if argv is None else argv)
     global _started_at, _stage, _checked
     TIMES.clear()
@@ -640,15 +655,15 @@ def main(argv: list[str] | None = None) -> int:
     _stage = "local" if local else ("push" if pushing else ("commit" if committing else "manual"))
     argv = [argument for argument in argv if argument not in ("--push", "--commit")]
     if local:
-        return full_gate(argv)
+        return run_full(argv)
     if pushing and not _flag(argv, "--all") and not _flag(argv, "--prune"):
-        if not push_schedule.hook_due("full review gate"):
+        if not due("full review gate"):
             return 0
         _checked = []
-        return full_gate(argv, pushing=True, changed=None)
+        return run_full(argv, pushing=True, changed=None)
     baseline = True
     try:
-        changed = staged_since_head() if committing else changed_since_upstream()
+        changed = read_staged() if committing else read_changed()
     except GitError as error:
         print(f"[FAIL] git could not report the change: {error}")
         return 1
@@ -662,14 +677,14 @@ def main(argv: list[str] | None = None) -> int:
         if baseline:
             print("[GATE] nothing is uncommitted or unpushed; nothing to check, and --all runs every section")
             return 0
-        return full_gate(argv, pushing=pushing)
+        return run_full(argv, pushing=pushing)
     prose_only = pushing and not any(path.endswith(".py") for path in changed)
     if prose_only:
         print("[PUSH] no Python change since upstream; prose sections only", flush=True)
     reuse = committed_sections(changed) if pushing else None
     if prose_only or (not pushing and not forced and changed):
-        return touched_gate(argv, changed, pushing=pushing, reuse=reuse)
-    return full_gate(argv, reuse=reuse, pushing=pushing, changed=changed if baseline else None)
+        return run_touched(argv, changed, pushing=pushing, reuse=reuse)
+    return run_full(argv, reuse=reuse, pushing=pushing, changed=changed if baseline else None)
 
 
 if __name__ == "__main__":

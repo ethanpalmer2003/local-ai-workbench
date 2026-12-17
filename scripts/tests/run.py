@@ -221,7 +221,7 @@ if __name__ == "__main__":
             print(buffer.getvalue(), end="", flush=True)
             print(errors.getvalue(), end="", flush=True)
         if status == 0 and due_run:
-            push_schedule.complete_full_run()
+            push_schedule._complete_full_run()
             print("[PUSH] full suite complete; next at push 20 or 24h", flush=True)
         if status == 0 and committing and mode == "staged":
             write_suite_stamp(kept, stamp_changed)

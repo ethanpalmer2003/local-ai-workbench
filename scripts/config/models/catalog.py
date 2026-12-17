@@ -257,7 +257,10 @@ def entry_home(label: str, *, catalog_path: Path | None = None, overlay: Path | 
 
 
 def _save_entries(entries: list[dict[str, Any]], target: Path) -> None:
-    save_catalog(entries, target)
+    if target == CATALOG_PATH:
+        save_catalog(entries)
+    else:
+        save_catalog(entries, target)
 
 
 def upsert_entry(
