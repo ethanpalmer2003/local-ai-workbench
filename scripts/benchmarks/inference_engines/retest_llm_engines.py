@@ -188,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
         "--set",
         choices=("broken", "working", "all"),
         default="broken",
-        help="Which engines to retest; broken is the default.",
+        help="Which engines to retest. Broken is the default.",
     )
     parser.add_argument("--check", action="store_true", help="Print the plan and exit without running it.")
     args = parser.parse_args(argv)

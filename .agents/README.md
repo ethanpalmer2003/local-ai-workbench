@@ -27,7 +27,5 @@ the private audit rules, the publish order and the local inputs. The gate still 
 | Running under Codex | [windows/CODEX-HARNESS.md](windows/CODEX-HARNESS.md) |
 | Electron renders blank under a low integrity label | [windows/ELECTRON-LOW-INTEGRITY-CRASH.md](windows/ELECTRON-LOW-INTEGRITY-CRASH.md) |
 
-- A refused call names its guide instead of leaving a dead end: the deep-scan guard prints this index and
-  [code search](CODE-SEARCH.md), so a scan into `data/`, `frameworks/`, `trash/` or `state/` reaches the
-  bounded alternative rather than a retry.
+- A refused call names its guide instead of leaving a dead end. The deep-scan guard prints this index and [code search](CODE-SEARCH.md), so a scan into `data/`, `frameworks/`, `trash/` or `state/` reaches the bounded alternative rather than a retry.
 - Skills sit under [skills](skills/), one `SKILL.md` each. [SKILLS.md](SKILLS.md) is their catalog.

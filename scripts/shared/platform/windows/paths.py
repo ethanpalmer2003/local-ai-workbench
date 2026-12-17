@@ -60,7 +60,7 @@ def rocm_root(data_dir: Path, env: Mapping[str, str] | None = None) -> Path:
 
 
 def rocm_program_root(env: Mapping[str, str] | None = None) -> Path:
-    """The system AMD ROCm install root, or its configured override."""
+    """The installed system AMD ROCm root, or the environment's configured override."""
     values = os.environ if env is None else env
     return Path(values.get("AMD_ROCM_ROOT") or ROCM_PROGRAM_ROOT)
 

@@ -491,8 +491,7 @@ def main() -> None:
         nargs="+",
         choices=sorted(base_cfg.LLAMACPP_BUILDS),
         default=None,
-        help="llama.cpp build(s) to benchmark (default: the active build). "
-        "Runs the cross product with --profiles, so one run can A/B builds.",
+        help="llama.cpp builds to benchmark. Default: the active build. Runs the cross product with --profiles.",
     )
     parser.add_argument(
         "--prompt-set",
@@ -508,17 +507,15 @@ def main() -> None:
         "--ctx-fill",
         type=int,
         default=0,
-        help="Approximate tokens of filler prepended to every prompt, so decode "
-        "is measured at that context depth (0 = off). Use this to test "
-        "long-context effects like adaptive MTP.",
+        help="Filler tokens prepended to every prompt (0 = off). Test long-context effects like adaptive MTP.",
     )
     parser.add_argument("--startup-timeout", type=float, default=180)
     parser.add_argument("--request-timeout", type=float, default=300)
     parser.add_argument(
         "--overthink",
         action="store_true",
-        help="Behavior probe instead of speed benchmark: one chat request per "
-        "profile with reasoning-bait prompts; reports thinking vs answer share.",
+        help="Behavior probe instead of a speed benchmark. Sends one reasoning-bait chat "
+        "request per profile and reports thinking share.",
     )
     args = parser.parse_args()
     context = require_native_execution("llama.cpp benchmark")

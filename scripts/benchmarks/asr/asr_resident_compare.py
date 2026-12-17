@@ -195,7 +195,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--group", choices=["leaderboard-high-ranking"])
     parser.add_argument("--resources", action="store_true", help="Sample owned server CPU/RAM/GPU after readiness")
     parser.add_argument(
-        "--language", help="Explicit corpus language for every engine; omit to retain manifest language"
+        "--language", help="Explicit corpus language for every engine. Omit to keep the manifest language."
     )
     parser.add_argument("--repeats", type=int, choices=range(1, 5), default=2)
     parser.add_argument("--clips", type=int, choices=range(1, 21), default=2)

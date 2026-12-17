@@ -1,8 +1,14 @@
 # Review questions
 
-Two lists. The first is answered by a command: if the section fails, the change is not done, and no one has to remember to look. The second needs a reader, and the move beside each question is what that reader does.
+Two lists. The first is answered by a command: if the section fails, the change is not done, and no one has to
+remember to look. The second needs a reader, and the move beside each question is what that reader does.
 
-Fixing before failing: a check that can repair its own finding deterministically (formatting, lint fixes, dictionary spelling, regenerated pages) fixes and re-stages it in the hook instead of aborting the commit. A commit stops only on findings that need judgment: choosing code structure, splitting prose, deleting the dead, resolving references. When a check gains a deterministic fix, it moves from failing to fixing in the same change that adopts it for every existing instance. [format_staged.py](../scripts/review/tools/format_staged.py) is that fixer for the staged set today.
+Fixing before failing: a check that can repair its own finding deterministically (formatting, lint fixes,
+dictionary spelling, regenerated pages) fixes and re-stages it in the hook instead of aborting the commit. A
+commit stops only on findings that need judgment: choosing code structure, splitting prose, deleting the dead,
+resolving references. When a check gains a deterministic fix, it moves from failing to fixing in the same
+change that adopts it for every existing instance.
+[format_staged.py](../scripts/review/tools/format_staged.py) is that fixer for the staged set today.
 
 ## A check answers these
 
@@ -41,6 +47,10 @@ Fixing before failing: a check that can repair its own finding deterministically
 
 ## When a question keeps needing a reader
 
-A question that returns in review after review becomes a check, and leaves the second table. Dead code was one: the search took minutes and found eleven definitions, so the dead-code section answers it in under a second. Detection moved to vulture once a measurement showed this repository's own mention count missing the two real findings among 463 files. [dead_code.py](../scripts/review/checks/dead_code.py) keeps the policy that decides which of vulture's findings are actionable.
+A question that returns in review after review becomes a check, and leaves the second table. Dead code was
+one: the search took minutes and found eleven definitions, so the dead-code section answers it in under a
+second. Detection moved to vulture once a measurement showed this repository's own mention count missing the
+two real findings among 463 files. [dead_code.py](../scripts/review/checks/dead_code.py) keeps the policy that
+decides which of vulture's findings are actionable.
 
 Report a finding with the file, the line and the move that fixes it.

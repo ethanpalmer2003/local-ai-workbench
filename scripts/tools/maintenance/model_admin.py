@@ -691,7 +691,7 @@ def main(argv: list[str] | None = None) -> int:
     remove.add_argument("label")
     remove.add_argument("--to", metavar="NEW", help="Replace the old model with this label (default mode)")
     remove.add_argument(
-        "--delete-only", action="store_true", help="Delete without a replacement; rewrite or report references"
+        "--delete-only", action="store_true", help="Delete without a replacement. Rewrite or report references."
     )
     remove.add_argument("--strip-references", action="store_true", help="Delete standalone reference lines in code")
     remove.add_argument(

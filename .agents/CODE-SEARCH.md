@@ -19,16 +19,20 @@ at depth 2 reported 11, so Codebase Memory is the better caller tool and Graphif
 
 ## Keeping the indexes current
 
-All three are snapshots taken when a command runs. Nothing watches this repository: the plugin never constructs the
-`RepositoryWatcher` it ships, a probe file added mid-session was still absent from `cbm_search` afterwards, and
-`index_status` reported `watched: false` with the timestamp unchanged. A stale index answers confidently about
-code that has moved, so a commit refreshes them: `scripts/tools/refresh_index.py` is a `post-commit` hook, and
-all rebuilds start detached so the commit returns first. The call graph takes 2 to 5 s, Graphify 15-25 s
-whatever changed including the wiki export, and QMD update plus embed seconds to about a minute. and each writes its `[OK]` line to
-`runs/state/logs/shared/index-refresh.log`. A docs-only commit skips Graphify, and a second refresh prints
-`[SKIP]` while the relevant lock is held (`index-refresh.lock`, `codebase-memory-refresh.lock`, or `qmd-refresh.lock`).
-Run it by hand with `python -m scripts.tools.refresh_index --paths ...`. `pre-commit install --hook-type
-post-commit` writes the hook into a fresh clone.
+All three are snapshots taken when a command runs. Nothing watches this repository: the plugin never
+constructs the `RepositoryWatcher` it ships, and a probe file added mid-session was still absent from
+`cbm_search` afterwards. `index_status` reported `watched: false` with the timestamp unchanged.
+
+A stale index answers confidently about code that has moved, so a commit refreshes them.
+`scripts/tools/refresh_index.py` is a `post-commit` hook, and all rebuilds start detached so the commit
+returns first. The call graph takes 2 to 5 s, Graphify 15-25 s whatever changed including the wiki export, and
+QMD update plus embed seconds to about a minute. Each writes its `[OK]` line to
+`runs/state/logs/shared/index-refresh.log` .
+
+A docs-only commit skips Graphify, and a second refresh prints `[SKIP]` while the relevant lock is held
+(`index-refresh.lock`, `codebase-memory-refresh.lock` , or `qmd-refresh.lock` ). Run it by hand with
+`python -m scripts.tools.refresh_index --paths ...` . `pre-commit install --hook-type post-commit` writes the
+hook into a fresh clone.
 
 1. Codebase Memory: `codebase-memory-mcp cli index_repository --repo-path <repo> --mode fast` rewrites
    `~/.cache/codebase-memory-mcp/C-AI.db` (21 tables: `nodes`, `edges`, `nodes_fts`, `node_vectors`,

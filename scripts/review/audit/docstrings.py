@@ -1,9 +1,7 @@
-"""Reject docstrings over 99 words or with orphan single-line paragraphs.
+"""Reject docstrings over 99 words, long sentences or orphan single-line paragraphs.
 
-A docstring stays under 100 words, so 99 words is the ceiling. After the first paragraph, a
-single-line paragraph is an orphan when it is not a structural line (list, heading, table, fence
-or rule) and not a complete sentence, because that shape means a stray fragment was split out and
-belongs merged into a neighbor.
+A docstring stays at 99 words or fewer. After the first paragraph, a single-line fragment is
+an orphan unless it is structural or a complete sentence. A sentence stays at 35 words or fewer.
 """
 
 import ast
@@ -12,13 +10,16 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
 
+from scripts.review.core import prose
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.review.core.sources import check_parser, check_targets
 from scripts.shared.section_output import emit_findings
 
 MAX_WORDS = 99
+MAX_SENTENCE_WORDS = 35
 STRUCTURAL = re.compile(r"^(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|\||```|={3,}|-{3,})")
+SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+")
 
 
 class Docstring(NamedTuple):
@@ -56,6 +57,16 @@ def _orphan_paragraphs(text: str) -> list[str]:
     return found
 
 
+def _long_sentences(text: str) -> list[str]:
+    """Sentences above the sentence word limit."""
+    found: list[str] = []
+    for _offset, unit in prose.docstring_units(text):
+        for sentence in SENTENCE_BOUNDARY.split(unit):
+            if _word_count(sentence) > MAX_SENTENCE_WORDS:
+                found.append(sentence)
+    return found
+
+
 def _label(node: ast.AST) -> str:
     if isinstance(node, ast.Module):
         return "module"
@@ -88,6 +99,13 @@ def _findings(docstring: Docstring) -> list[str]:
     for line in _orphan_paragraphs(docstring.text):
         preview = line if len(line) <= 60 else line[:57] + "..."
         found.append(f"{docstring.relative}:{docstring.line}: {docstring.label} docstring orphan paragraph: {preview}")
+    for sentence in _long_sentences(docstring.text):
+        count = _word_count(sentence)
+        preview = sentence if len(sentence) <= 60 else sentence[:57] + "..."
+        found.append(
+            f"{docstring.relative}:{docstring.line}: {docstring.label} docstring sentence has "
+            f"{count} words, limit {MAX_SENTENCE_WORDS}: {preview}"
+        )
     return found
 
 

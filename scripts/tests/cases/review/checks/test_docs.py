@@ -113,6 +113,23 @@ class RoleTests(unittest.TestCase):
         self.assertTrue(any("McCabe" in issue for issue in issues), issues)
         self.assertEqual(docs.policy_number_issues(".agents/CODE.md", "McCabe complexity 10"), [])
 
+    def test_uncapped_entries_and_cells_are_capped_at_thirty_words(self):
+        long_entry = "- " + " ".join(["word"] * 31) + "\n"
+        issues = docs._entry_issues("notes/TODO.md", long_entry)
+        self.assertEqual(len(issues), 1)
+        self.assertIn("entry has 31 words, limit 30", issues[0])
+        self.assertEqual(docs._entry_issues("notes/OTHER.md", long_entry), [])
+        row = "| A | " + " ".join(["word"] * 31) + " |\n"
+        cell_issues = docs._entry_issues(".agents/FAILURES.md", row)
+        self.assertTrue(any("table cell has 31 words, limit 30" in issue for issue in cell_issues), cell_issues)
+
+    def test_near_cap_detection_covers_ninety_percent_and_excludes_over_cap(self):
+        self.assertTrue(docs._near_cap(630, 700))
+        self.assertFalse(docs._near_cap(629, 700))
+        self.assertTrue(docs._near_cap(700, 700))
+        self.assertFalse(docs._near_cap(701, 700))
+        self.assertFalse(docs._near_cap(10, None))
+
     def test_documented_caps_match_the_gate(self):
         self.assertEqual(docs.cap_table_issues(), [])
 

@@ -296,7 +296,7 @@ def main() -> None:
         "--temperature",
         type=float,
         default=None,
-        help="override the profile's sampling temperature; default uses the profile's .ini",
+        help="Override the profile's sampling temperature. Default uses the profile's .ini.",
     )
     parser.add_argument("--seed", type=int, default=42, help="sampling seed recorded in every request")
     args = parser.parse_args()

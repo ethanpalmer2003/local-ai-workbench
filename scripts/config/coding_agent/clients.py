@@ -1,15 +1,13 @@
 """Coding client settings: Pi, the smaller harnesses, DeepSeek, and the Strata service they drive.
 
-The one named coding-agent default model. The profile file records which saved runtime it names.
+The one named coding-agent default model is stored here. The profile file records which saved
+runtime it names. DeepSeek Harness ships @deepseek-ai/dsh-llm-pi-ai mounted dormant: it registers no
+provider routes until a `providers` section names them.
 
---- DeepSeek Harness (optional coding client) ---
-
-The harness ships @deepseek-ai/dsh-llm-pi-ai mounted dormant: it registers
-  no provider routes until a `providers` section names them. DSH_* below is
-  the local llama.cpp route that makes the running llama-server selectable
-  from the harness model picker, alongside the DeepSeek routes
-default_context_window is the shared quick size (scripts/config/shared/contexts.py), the ctx-size the
-  active LLAMACPP_PROFILES entries launch with
+`DSH_*` below is the local llama.cpp route that makes a running llama-server selectable from the
+harness model picker, alongside the DeepSeek routes. `default_context_window` is the shared quick
+size in `scripts/config/shared/contexts.py`, the `ctx-size` active `LLAMACPP_PROFILES` entries
+launch with.
 """
 
 import shutil

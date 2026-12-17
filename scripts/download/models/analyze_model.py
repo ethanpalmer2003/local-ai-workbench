@@ -155,9 +155,13 @@ def main(argv: list[str] | None = None) -> int:
     """Relocated catalog files keep source/evidence identity. Old snapshots remain in trash."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--group", nargs="+", help="Canonical group prefixes: asr, audiocpp, tts, llamacpp, ...")
-    parser.add_argument("--model", nargs="+", help="Canonical ID/name substring; unselected saved records are retained")
+    parser.add_argument(
+        "--model", nargs="+", help="Canonical ID or name substring. Unselected saved records are retained."
+    )
     parser.add_argument("--path", nargs="+", type=Path, default=[], help="Additional file/directory to inspect")
-    parser.add_argument("--hub", action="store_true", help="Refresh public model cards/configs; no weight downloads")
+    parser.add_argument(
+        "--hub", action="store_true", help="Refresh public model cards and configs. No weight downloads."
+    )
     parser.add_argument(
         "--native", action="store_true", help="Use verified metadata-only runtime inspectors (native context)"
     )
@@ -166,10 +170,10 @@ def main(argv: list[str] | None = None) -> int:
         "--measurements",
         nargs="*",
         type=Path,
-        help="Import saved report.json evidence; no arguments scans test outputs; never runs tests",
+        help="Import saved report.json evidence. No arguments scans test outputs. Never runs tests.",
     )
     parser.add_argument(
-        "--full-arrays", action="store_true", help="Retain full vocab/metadata arrays; output may be very large"
+        "--full-arrays", action="store_true", help="Retain full vocab and metadata arrays. Output may be very large."
     )
     parser.add_argument(
         "--tensor-index", action="store_true", help="Include tensor names/shapes/types/offsets, never payloads"

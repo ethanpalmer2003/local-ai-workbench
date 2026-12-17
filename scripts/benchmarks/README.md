@@ -12,9 +12,14 @@ Benchmark runners and their timing support live here, separate from correctness 
 - Language practice vs Lemonade (`bat/windows/benchmarks/benchmark_framework_compare.bat`): chat, speech and recognition on the pinned corpus, one stack at a time, with an extra arm for the practice recogniser's Whisper build. Every long run records [provenance](shared/provenance.py) so a later run can tell what changed. Long runners print a [PLAN] estimate from measured rates before starting and offer a mini mode at smoke settings, so cost and config errors surface in seconds.
 - The llama.cpp build sweep (`benchmark_llm_inference`) is retired and deleted.
 
-New runs go under `data/benchmarks`, inside a `YYYY-MM-DD` folder for their date. Media-generation areas (`sdcpp`, `comfyui`) nest under `media_inputs/`. `asr` and `koboldcpp` stay at the root because the same engines serve language practice. Existing evidence stays at its historical path.
+New runs go under `data/benchmarks` , inside a `YYYY-MM-DD` folder for their date. Media-generation areas
+(`sdcpp`, `comfyui` ) nest under `media_inputs/` . `asr` and `koboldcpp` stay at the root because the same
+engines serve language practice. Existing evidence stays at its historical path.
 
-`shared/benchmark.py` owns timing across ASR, TTS, language models and images. Adapters own loading, request protocols and task-owned cleanup. Runners that alternate arm order call `scripts.shared.alternation.measured_order`, which rotates the starting arm each round. Fixed-order runners stay fixed.
+`shared/benchmark.py` owns timing across ASR, TTS, language models and images. Adapters own loading, request
+protocols and task-owned cleanup. Runners that alternate arm order call
+`scripts.shared.alternation.measured_order` , which rotates the starting arm each round. Fixed-order runners
+stay fixed.
 
 The [model inventory](../download/models/METADATA.md) can index existing reports
 as measured metadata, separately from declared capabilities and published quality.
@@ -25,11 +30,7 @@ resource-counter scope. Never replace missing memory counters with file size.
 2. `prepare(startup, load)` records separate phases when observable. Use `combined=True`
    when startup and loading cannot be separated. `adopt_prepared` imports a measured
    setup interval from an existing runner. Never estimate or subtract loading costs.
-3. Run `warmup`. For lazy loading use `includes_model_load=True`. That phase is
-   explicitly loading plus first inference, never pure loading. Treat warmup as the probe:
-   the shared server and CLI arm runners abort before measured repetitions when the warmup
-   blows its budget, because a settings pathology such as missing flash attention shows
-   there first and costs minutes, not a full run.
+- Run `warmup`. For lazy loading use `includes_model_load=True`. That phase is explicitly loading plus first inference, never pure loading. Treat warmup as the probe: shared server and CLI arm runners abort before measured repetitions when warmup blows its budget. A settings pathology such as missing flash attention shows there first and costs minutes, not a full run.
 4. Wrap requests with `measure` or `request`. Keep input preparation and artifact
    writing outside the timed callback where possible. Record the boundary when an
    adapter includes serialization, decoding or saving.
@@ -60,5 +61,6 @@ inference fields remain null. It never qualifies as resident speed.
 `workflow_timing` similarly records pipeline totals when runtime offloading/loading
 cannot be isolated, rather than claiming resident inference.
 
-Run `python -m scripts.benchmarks.audit_timing` to review timed sources. Model-free correctness and functional smoke tests stay in `scripts/tests`. They do not belong to performance rankings.
-Historical evidence is immutable. Cold CLI probes remain useful compatibility checks, but cannot establish resident speed rankings.
+Run `python -m scripts.benchmarks.audit_timing` to review timed sources. Model-free correctness and functional
+smoke tests stay in `scripts/tests` . They do not belong to performance rankings. Historical evidence is
+immutable. Cold CLI probes remain useful compatibility checks, but cannot establish resident speed rankings.

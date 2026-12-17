@@ -667,7 +667,7 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar=("SECONDS", "FPS", "RESOLUTION"),
         help="Override clip duration, FPS and square-equivalent resolution",
     )
-    parser.add_argument("--repeat", type=int, help="Clips per fresh process (default: 1; validation: 2)")
+    parser.add_argument("--repeat", type=int, help="Clips per fresh process. Default 1, validation 2.")
     parser.add_argument(
         "--vae",
         choices=("saved", "diffusion", "untiled"),

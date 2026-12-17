@@ -12,10 +12,19 @@ def _issues(text: str, label: str = "module") -> list[str]:
 
 
 class DocstringAuditTests(unittest.TestCase):
-    def test_ninety_nine_words_pass_and_one_hundred_fail(self):
-        allowed = " ".join(["word"] * 99)
+    def test_long_sentences_match_the_docstring_limit(self):
+        allowed = " ".join(["word"] * 35) + "."
         self.assertEqual(_issues(allowed), [])
-        found = _issues(" ".join(["word"] * 100))
+        found = _issues(" ".join(["word"] * 36) + ".")
+        self.assertEqual(len(found), 1)
+        self.assertIn("docstring sentence has 36 words, limit 35", found[0])
+
+    def test_ninety_nine_words_pass_and_one_hundred_fail(self):
+        sentences = [" ".join(["word"] * 10) + "." for _ in range(9)] + [" ".join(["word"] * 9) + "."]
+        allowed = " ".join(sentences)
+        self.assertEqual(_issues(allowed), [])
+        sentences[-1] = " ".join(["word"] * 10) + "."
+        found = _issues(" ".join(sentences))
         self.assertEqual(len(found), 1)
         self.assertIn("has 100 words, limit 99", found[0])
 

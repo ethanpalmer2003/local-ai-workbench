@@ -103,7 +103,7 @@ def require(expected_seconds: float, what: str = "") -> None:
 def flag(parser: argparse.ArgumentParser) -> None:
     """Add the `--yes` that lets an unattended long run or an irreversible action start."""
     parser.add_argument(
-        FLAG, action="store_true", help="confirm a run that takes minutes or stops something; otherwise ask"
+        FLAG, action="store_true", help="Confirm a run that takes minutes or stops something. Otherwise ask."
     )
 
 

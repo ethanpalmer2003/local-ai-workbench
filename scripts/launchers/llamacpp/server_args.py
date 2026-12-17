@@ -70,7 +70,7 @@ def _report(profile: str, build: str | None) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", help="llama.cpp profile name")
-    parser.add_argument("--build", help="build name; default is the rolling one")
+    parser.add_argument("--build", help="Build name. Default is the rolling one.")
     args = parser.parse_args(argv)
     if args.profile not in ALL_LLAMACPP_PROFILES:
         parser.error(f"unknown profile {args.profile}; known: {', '.join(sorted(ALL_LLAMACPP_PROFILES))}")

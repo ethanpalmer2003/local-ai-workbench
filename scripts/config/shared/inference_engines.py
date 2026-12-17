@@ -28,7 +28,7 @@ class EngineStatus(str, Enum):
 
 
 class EngineWait(str, Enum):
-    """What must change first upstream: a fix, or support for this host's model or route."""
+    """What upstream must change first: a fix, or support for this host's model or route."""
 
     BROKEN = "broken"
     SUPPORT = "support"

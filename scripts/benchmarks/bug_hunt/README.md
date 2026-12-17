@@ -4,7 +4,9 @@ One local model, one injected defect, one hidden repair check. The runner copies
 directory, applies an exact source edit, captures the failure, gives the model only that failure, and grades the
 result with a check the model never sees. Deleting the copy is the revert.
 
-The sandbox, agent run and grading machinery is shared with [feature implementation](../feature_impl/README.md) in [exercise](../exercise/sandbox.py). This folder owns only the defect catalog and its CLI.
+The sandbox, agent run and grading machinery is shared with
+[feature implementation](../feature_impl/README.md) in [exercise](../exercise/sandbox.py) . This folder owns
+only the defect catalog and its CLI.
 
 ```sh
 uv run --no-sync python -m scripts.benchmarks.bug_hunt.runner --list
@@ -12,9 +14,10 @@ uv run --no-sync python -m scripts.benchmarks.bug_hunt.runner --bug staleness-la
 uv run --no-sync python -m scripts.benchmarks.bug_hunt.runner --bug staleness-large --base-url http://127.0.0.1:8091/v1 --model qwen4-35b-a3b --yes
 ```
 
-`--base-url` names an already running OpenAI-compatible server. The runner does not start or stop a model. Pass
-`--api-key` when the server requires one. `--timeout` is the agent budget in seconds (900 by default), and long runs need approval first ([AGENTS.md](../../../AGENTS.md)). `--prepare-only` builds and reproduces without an
-endpoint and keeps the copy for inspection. `--keep-sandbox` keeps the copy after grading.
+`--base-url` names an already running OpenAI-compatible server. The runner does not start or stop a model.
+Pass `--api-key` when the server requires one. `--timeout` is the agent budget in seconds (900 by default),
+and long runs need approval first ([AGENTS.md](../../../AGENTS.md)). `--prepare-only` builds and reproduces
+without an endpoint and keeps the copy for inspection. `--keep-sandbox` keeps the copy after grading.
 
 Bug hunt is whole-repo work, not a toy-file check. `--context-window` defaults to `contexts.REPO_WORK` (128K) in
 [contexts](../../config/shared/contexts.py) and refuses a lower value. The runner asks `/v1/models` what the
@@ -48,12 +51,14 @@ checkout.
 
 Three demos form a difficulty ladder. `staleness-size` (low) hashes file size instead of file bytes, so every
 same-length edit is invisible. `staleness-large` (medium) reads files under 4 KiB but hashes only the size of
-larger ones, so the small-file tests still pass and only a large same-length edit fails. It is the default, and
-Pi on Strata Qwen4 solved it in 58.2 s on 2026-12-10. `lifecycle-poison` (hard) marks a stage resident before
-its model load runs, so a failed first load is never retried and later requests run against a model that never
-loaded. The existing suite passes on all three, the repro fails with `AssertionError`, and all are pure Python,
-fast and unrelated to the coding-LLM stack, so the heavy model keeps the machine. A 58-second solve on the
-medium rung is the current calibration point: timing the hard rung against it is what gauges headroom.
+larger ones. The small-file tests still pass and only a large same-length edit fails. It is the default, and
+Pi on Strata Qwen4 solved it in 58.2 s on 2026-12-10.
+
+`lifecycle-poison` (hard) marks a stage resident before its model load runs, so a failed first load is never
+retried. Later requests run against a model that never loaded. The existing suite passes on all three, the
+repro fails with `AssertionError` , and all are pure Python. They are fast and unrelated to the coding-LLM
+stack, so the heavy model keeps the machine. A 58-second solve on the medium rung is the current calibration
+point. Timing the hard rung against it gauges headroom.
 
 To add a bug, choose a model-free behavior with a natural failure, write the repro and the check, and prove both
 directions before adding it: the repro fails with `old` and passes with `new`. The check passes with `new` and

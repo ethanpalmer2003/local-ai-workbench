@@ -22,7 +22,7 @@ learner accents or multilingual accuracy.
 
 | Model/setup | Decision and reason |
 | --- | --- |
-| Cohere Transcribe 2.0 (AudioCpp Q8) | Default practice ASR since 2026-12-09. Full pinned corpus 2026-12-10 (20 clips per language en/es/fr/ja, 2 repeats, FLEURS revision 70bb2e84): pooled WER/CER en 2.4/1.8%, es 2.1/0.5%, fr 4.4/1.6%, ja CER 3.8% (ja WER 46% is word-segmentation bound, CER is the comparable rate). Resident p50 0.16-0.24 s by language. The earlier 3-clip screen beat Qwen1.7B resident on every language at similar or better pooled error. |
+| Cohere Transcribe 2.0 (AudioCpp Q8) | Default practice ASR since 2026-12-09. Full pinned corpus 2026-12-10 (20 clips per language en/es/fr/ja, 2 repeats, FLEURS revision 70bb2e84). Pooled WER/CER: en 2.4/1.8%, es 2.1/0.5%, fr 4.4/1.6%, ja CER 3.8%. Japanese WER 46% is word-segmentation bound, so CER is the comparable rate. Resident p50 0.16-0.24 s by language. The earlier 3-clip screen beat Qwen1.7B resident on every language at similar or better pooled error. |
 | Qwen3-ASR 0.6B / speech.cpp | Keep: fast multilingual completed-turn option. Quality versus Nemotron ungraded. |
 | Parakeet v3 0.6B | Keep: fast multilingual European-language comparator. Current practice path decodes completed VAD segments. |
 | Gemma E4B audio | Lower priority: shares chat weights but is slow on the short screen. No incremental adapter. The 512-token budget stays: it loops on a short utterance rather than the 30 s stress clip, so that clip is recorded as failed instead of extending the limit. |
@@ -32,7 +32,8 @@ Promote alternatives only after matched learner recordings compare accuracy,
 latency and resources. Separate CPU/GPU, loading, first partial and final text
 label failures, unsupported languages and untested quality distinctly.
 
-Evidence: Cohere resident check (../../runs/tests/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/report.json),
-[capabilities](../../scripts/launchers/asr/CAPABILITIES.md),
-[language coverage](../../scripts/config/notes/MODEL-LANGUAGES.md).
-TTS framework selection is separate: AudioCpp is the choice ([overview](../../scripts/launchers/audiocpp/README.md)).
+Evidence: Cohere resident check
+(../../runs/tests/asr/shared/resident_compare/unreviewed/1793254500105109300/artifacts/report.json),
+[capabilities](../../scripts/launchers/asr/CAPABILITIES.md) ,
+[language coverage](../../scripts/config/notes/MODEL-LANGUAGES.md) . TTS framework selection is separate:
+AudioCpp is the choice ([overview](../../scripts/launchers/audiocpp/README.md)).

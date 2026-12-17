@@ -208,7 +208,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--non-agents",
         action="store_true",
-        help="stop non-agent services only; keep coding agents, llama.cpp and Strata running",
+        help="Stop non-agent services only. Keep coding agents, llama.cpp and Strata running.",
     )
     consent.flag(parser)
     return parser.parse_args()

@@ -383,11 +383,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--pi-extensions",
         action="store_true",
-        help="Enable configured Pi extensions; default: disable optional extensions on both backends",
+        help="Enable configured Pi extensions. Default: disable optional extensions on both backends.",
     )
     parser.add_argument("--backends", nargs="+", choices=("llamacpp", "strata", "avalon"), default=["llamacpp"])
     parser.add_argument(
-        "--strata-config", type=Path, help="Prepared Strata model configuration; default: tracked Strata profile"
+        "--strata-config", type=Path, help="Prepared Strata model configuration. Default: the tracked Strata profile."
     )
     parser.add_argument("--profile", choices=sorted(PROFILES), default="inkling")
     parser.add_argument("--build", choices=sorted(base_cfg.LLAMACPP_BUILDS))
@@ -403,20 +403,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "--temperature",
         type=float,
         default=None,
-        help="Override the profile's sampling temperature; omitted uses the profile preset",
+        help="Override the profile's sampling temperature. Omitted uses the profile preset.",
     )
-    parser.add_argument("--top-p", type=float, default=None, help="Sampling cutoff; omitted leaves the server default")
-    parser.add_argument("--top-k", type=int, default=None, help="Sampling cutoff; 0 disables it")
-    parser.add_argument("--min-p", type=float, default=None, help="Sampling floor; omitted leaves the server default")
+    parser.add_argument("--top-p", type=float, default=None, help="Sampling cutoff. Omitted leaves the server default.")
+    parser.add_argument("--top-k", type=int, default=None, help="Sampling cutoff. Zero disables it.")
+    parser.add_argument("--min-p", type=float, default=None, help="Sampling floor. Omitted leaves the server default.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--suite", choices=("polyglot", "local"), default="polyglot")
     parser.add_argument("--tasks", nargs="+")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--thinking", choices=("default", "medium", "low", "off"), default=BENCHMARK_REASONING_EFFORT)
-    parser.add_argument("--timeout", type=float, help="Optional wall-clock timeout; disabled by default")
+    parser.add_argument("--timeout", type=float, help="Optional wall-clock timeout. Disabled by default.")
     parser.add_argument("--max-turns", type=int, default=12)
     parser.add_argument("--reasoning-budget", type=int, default=2048, help="Thinking tokens per response")
-    parser.add_argument("--server-verbosity", type=int, help="Native server log verbosity; 4 records GPU allocations")
+    parser.add_argument(
+        "--server-verbosity", type=int, help="Native server log verbosity. Four records GPU allocations."
+    )
     parser.add_argument("--list", action="store_true", help="list tasks without starting models")
     return parser
 

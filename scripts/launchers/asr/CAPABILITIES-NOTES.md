@@ -12,6 +12,6 @@ is different. VAD detects speech/silence. Endpointing decides when a turn ends.
 Neither implies streaming recognition. Any offline ASR can receive speech segments
 from a shared external VAD. That integration is not automatically present.
 
-Paced English checks cover AudioCpp/NeMo/Qwen
-Parakeet CPU Nemotron now has a paced practice adapter. Physical microphone latency remains unverified. Upstream features may exceed
-installed releases. Optional features require version/asset checks before use.
+Paced English checks cover AudioCpp/NeMo/Qwen Parakeet CPU Nemotron now has a paced practice adapter. Physical
+microphone latency remains unverified. Upstream features may exceed installed releases. Optional features
+require version/asset checks before use.

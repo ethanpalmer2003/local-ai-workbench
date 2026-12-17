@@ -143,7 +143,7 @@ def sync_comfyui(apply: bool = False) -> list[Path]:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=("pi", "audiocpp", "comfyui"))
-    parser.add_argument("--apply", action="store_true", help="Write changes; default is preview only")
+    parser.add_argument("--apply", action="store_true", help="Write changes. Default is preview only.")
     args = parser.parse_args(argv)
     if args.only in (None, "pi"):
         print(f"[OK] Pi extension settings: {packages.MANIFEST}; Lens uses editable config/pi/lens.json.")

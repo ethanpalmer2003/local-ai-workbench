@@ -1,6 +1,7 @@
 ---
-name: strata-tuning
-description: Use when the user wants Strata faster, asks which Strata settings or profile to use, or wants a decode/prefill comparison on this machine. Covers the Inkling 32K profile, the reference harness and the safe order of knob changes.
+name: strata-tuning description: Use when the user wants Strata faster, asks which Strata settings or profile
+to use, or wants a decode/prefill comparison on this machine. Covers the Inkling 32K profile, the reference
+harness and the safe order of knob changes.
 ---
 
 # Tuning Strata on this box
@@ -34,4 +35,6 @@ Both run the shared preflight and free their own ports.
 3. `--draft off|on`: speculation is off in the delivered profile. Measure before enabling it.
 4. `--kv fp16|int8|q4_0`: smaller KV can buy context or expert room, at a quality cost.
 
-Change one knob per run. Matched offload, KV type and context or the comparison means nothing. Details: [llm guide](../../../scripts/benchmarks/inference_engines/README.md), [config guide](../../../scripts/config/strata/README.md).
+Change one knob per run. Matched offload, KV type and context or the comparison means nothing. Details:
+[llm guide](../../../scripts/benchmarks/inference_engines/README.md) ,
+[config guide](../../../scripts/config/strata/README.md) .

@@ -46,6 +46,14 @@ class FindingsTests(unittest.TestCase):
         found = technical_writing._findings("bat/x.bat", "rem Keep it etc.\n")
         self.assertEqual([(line, kind) for line, kind, _text in found], [(1, "etc")])
 
+    def test_yaml_scalars_and_cli_help_literals_are_prose(self):
+        yaml = technical_writing._findings("scripts/config/x.yaml", "description: simply easy\n")
+        self.assertEqual([(line, kind) for line, kind, _text in yaml], [(1, "vague-word")] * 2)
+        cli = technical_writing._findings(
+            "scripts/x.py", 'parser.add_argument("--x", help="Use etc. inline.")\nVALUE = "etc."\n'
+        )
+        self.assertEqual([(line, kind) for line, kind, _text in cli], [(1, "etc")])
+
     def test_clean_prose_has_no_finding(self):
         self.assertEqual(technical_writing._findings("notes/x.md", "# Title\n\nThe launcher starts one service.\n"), [])
 

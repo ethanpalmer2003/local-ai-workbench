@@ -1,6 +1,7 @@
 # AudioCpp TTS delivery and text processing
 
-Streaming trade-offs and tone/text handling for the AudioCpp TTS runtime. Setup, install and the shared page contract live in [README.md](README.md).
+Streaming trade-offs and tone/text handling for the AudioCpp TTS runtime. Setup, install and the shared page
+contract live in [README.md](README.md) .
 
 ## Text requests versus audio streaming
 

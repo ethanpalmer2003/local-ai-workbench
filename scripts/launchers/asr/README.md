@@ -17,7 +17,8 @@
 <repo>/bat/windows/browser/launch_language_kobold.bat
 ```
 
-Speech practice starts from the workbench Services tab (hosted in the workbench process). Its test UI is the Tests row, not a standalone launcher.
+Speech practice starts from the workbench Services tab (hosted in the workbench process). Its test UI is the
+Tests row, not a standalone launcher.
 
 - Select any recognizer on the Full stack test tab using the [generated inventory](GENERATED-ASR-ENGINES.md#startup-choices). The practice TTS stays Vulkan. The practice page and `ASR_SERVICE` both default to Cohere Transcribe 2.0 (`audiocpp-cohere2` resident profile).
 - Direct llama.cpp Gemma can share one server for chat/audio.

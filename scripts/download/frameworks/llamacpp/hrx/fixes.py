@@ -1,9 +1,9 @@
 """Reapply the local HRX fixes, and say which upstream has already made unnecessary.
 
-Each fix is a small patch against one HRX checkout plus a marker that proves the fix is present. After an
-upstream merge the check reports one of three states: `applied` when the marker is in the tree, `needed` when
-the patch still applies, and `drifted` when the code moved and a person has to decide whether the fix is still
-required. `ensure()` runs inside the build so an update reapplies what is still needed without a reminder.
+Each fix is a small patch against one HRX checkout plus a marker that proves the fix is present.
+After an upstream merge the check reports `applied` when the marker is in the tree, `needed` when
+the patch still applies, and `drifted` when the code moved. A person then decides whether the fix
+still applies. `ensure()` runs inside the build so an update reapplies what is still needed.
 """
 
 import argparse

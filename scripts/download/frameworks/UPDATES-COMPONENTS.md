@@ -1,6 +1,8 @@
 # Component maintenance
 
-Per-component install and update specifics. Commands, categories and the HRX note stay in [UPDATES.md](UPDATES.md), applied under the shared check/apply, verification and logging rules described there. What each family targets, and what this machine ran, is the [platform matrix](PLATFORMS.md).
+Per-component install and update specifics. Commands, categories and the HRX note stay in
+[UPDATES.md](UPDATES.md) , applied under the shared check/apply, verification and logging rules described
+there. What each family targets, and what this machine ran, is the [platform matrix](PLATFORMS.md) .
 
 | Component | Maintenance |
 | --- | --- |
@@ -41,7 +43,8 @@ Three catalog rows are review utilities rather than engines. They install under
 
 ## Routes that never update here
 
-Only a compile is left. These entries are `in_use=False`, so no routine run fetches them and a merge lands only when the tree is built. Every other catalog entry updates from its own release.
+Only a compile is left. These entries are `in_use=False` , so no routine run fetches them and a merge lands
+only when the tree is built. Every other catalog entry updates from its own release.
 
 | Cause | Entries |
 | --- | --- |

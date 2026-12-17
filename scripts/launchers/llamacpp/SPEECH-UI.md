@@ -12,4 +12,6 @@
 
 ## Validation
 
-`python -m unittest scripts.tests.cases.llamacpp.test_speech_ui scripts.tests.cases.asr.shared.test_practice` covers shared transport and native bridge contracts without devices/models. Native check and build validate the Svelte bindings. Live microphone/inference checks remain opt-in.
+`python -m unittest scripts.tests.cases.llamacpp.test_speech_ui scripts.tests.cases.asr.shared.test_practice`
+covers shared transport and native bridge contracts without devices/models. Native check and build validate
+the Svelte bindings. Live microphone/inference checks remain opt-in.

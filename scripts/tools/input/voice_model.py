@@ -309,12 +309,12 @@ def accumulate(
     target: float,
     start_total: float = 0.0,
 ) -> tuple[list[Path], float, bool]:
-    """Walk candidates in order, summing duration until the min/max target is satisfied.
+    """Walk candidates in order, summing duration until the min or max target is satisfied.
 
-    - "min": keep adding until the running total is >= target (the clip that crosses the line is included) - "max":
-    stop at the first clip that would push the total over the target (no skipping ahead to shorter clips, so order is
-    preserved and the result may end below the target) Returns (picked, total, cut) where cut is True if max mode
-    stopped because of overflow.
+    For `min`, keep adding until the running total reaches the target. The clip that crosses the
+    line is included. For `max`, stop at the first clip that would push the total over the target.
+    No skipping ahead to shorter clips, so order is preserved and the result may end below the
+    target. Returns `(picked, total, cut)`, where `cut` is True when max mode stopped on overflow.
     """
     picked = []
     total = start_total

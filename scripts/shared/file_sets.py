@@ -71,8 +71,8 @@ def git_text(*args: str, root: Path | None = None) -> str:
     """The command's stdout, raising `GitError` when git fails.
 
     The bytes are decoded as UTF-8 here rather than by the locale, because `git show` returns file
-    content: a source file with an accented name or letter is not decodable by every console codec, and
-    a reader thread that raises leaves the caller with None instead of text.
+    content. A source file with an accented name or letter is not decodable by every console codec.
+    A reader thread that raises leaves the caller with None instead of text.
     """
     return git_run(*args, root=root).stdout.decode("utf-8", errors="replace")
 

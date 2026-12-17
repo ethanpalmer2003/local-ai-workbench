@@ -257,7 +257,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--image-on-demand",
         action="store_true",
         default=profile_cfg.KOBOLD_CHAT.image == "on-demand",
-        help="Keep Kobold loaded; swap TTS/Nova through native APIs (default from the overlay's chat.image)",
+        help="Keep Kobold loaded. Swap TTS/Nova through native APIs (default from the overlay's chat.image).",
     )
     parser.add_argument(
         "--no-image", action="store_true", help="Start without image generation whatever the overlay says"

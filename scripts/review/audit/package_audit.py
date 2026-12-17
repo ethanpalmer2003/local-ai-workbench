@@ -199,7 +199,7 @@ def _uninstall(names: list[str]) -> int:
 
 
 def declaration_check() -> int:
-    """deptry: every import is covered by a declared dependency, and no declaration is unused."""
+    """Run deptry so imports and declarations match."""
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("deptry")
     result = subprocess.run(
         [str(checker), "scripts"], cwd=project_cfg.BASE_DIR, capture_output=True, text=True, check=False

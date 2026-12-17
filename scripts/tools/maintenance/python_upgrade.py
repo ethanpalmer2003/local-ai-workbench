@@ -46,10 +46,11 @@ def _resolves(version: str) -> tuple[bool, str]:
 
 
 def _installs(version: str) -> tuple[bool, str]:
-    """Whether a scratch copy of the project installs on this version, which proves the wheels exist.
+    """Whether a scratch copy of the project installs on this version, proving the wheels exist.
 
-    The copy exists so the check cannot rewrite this repository's own `.venv`: `uv sync` acts on the project
-    directory it is given, and the lock traveling with the copy keeps the pins the real environment uses.
+    The copy exists so the check cannot rewrite this repository's own `.venv`. `uv sync` acts on the
+    project directory it is given, and the lock traveling with the copy keeps the real environment's
+    pins.
     """
     with tempfile.TemporaryDirectory() as folder:
         scratch = Path(folder) / "project"

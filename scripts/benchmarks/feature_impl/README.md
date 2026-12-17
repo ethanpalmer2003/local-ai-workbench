@@ -21,17 +21,16 @@ uv run --no-sync python -m scripts.benchmarks.feature_impl.runner --case speech-
 - `tests-removed`: the tests leave too. The prompt carries a written specification instead, and the
   tests are restored into the copy only after the agent stops, purely for grading.
 
-Each run's evidence (`artifacts/summary.json`) records the mode, elapsed seconds, the hidden check
-result, the test counts (`run`, `passed`, `failed`, `errors`, `skipped` from the pytest junit report),
-and the paths the agent changed, with the changed files preserved under `artifacts/changed/`. The pass
-counts are the score. Implementation quality beyond them is judged from that preserved diff, not by a
-second model.
+Each run's evidence (`artifacts/summary.json`) records the mode, elapsed seconds, the hidden check result, the
+test counts (`run`, `passed` , `failed` , `errors` , `skipped` from the pytest junit report), and the paths
+the agent changed. The changed files are preserved under `artifacts/changed/` . The pass counts are the score.
+Implementation quality beyond them is judged from that preserved diff, not by a second model.
 
 ## Cases
 
-`cases.py` owns one `FeatureCase` per task: the exact implementation block to remove, the exact test
-block to remove in `tests-removed` mode, the written specification, a probe/check script that passes
-on the original and fails on the removal, and the test paths grading runs.
+`cases.py` owns one `FeatureCase` per task. It names the exact implementation block to remove and the exact
+test block to remove in `tests-removed` mode. It also names the written specification, a probe/check script
+that passes on the original and fails on the removal, and the test paths grading runs.
 
 To add a case, choose a model-free feature with a small, exact implementation block and tests that
 exercise it without native work. Prove both directions before adding it: the check passes on the

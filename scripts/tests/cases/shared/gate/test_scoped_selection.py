@@ -453,7 +453,7 @@ class TestSelection(unittest.TestCase):
         self.assertIn("batch edit runs the launcher test", chosen.reason)
 
     def test_a_bug_target_edit_selects_the_bug_hunt_test(self):
-        """a class standing in for that module, because importing it here would add an edge to the graph."""
+        """A BugHunt double names its module without importing the real test graph."""
         target = type("BugHunt", (unittest.TestCase,), {"__module__": scoped_selection.BUG_HUNT_TEST})
         with (
             patch.object(code_changes, "_code_changed_since_upstream", return_value=True),
@@ -464,7 +464,7 @@ class TestSelection(unittest.TestCase):
         self.assertIn("bug target change runs the bug-hunt test", chosen.reason)
 
     def test_an_entry_edit_selects_the_entry_help_test(self):
-        """a class standing in for that module, because importing it here would add an edge to the graph."""
+        """An EntryHelp double names its module without importing the real test graph."""
         target = type("EntryHelp", (unittest.TestCase,), {"__module__": scoped_selection.ENTRY_HELP_TEST})
         with (
             patch.object(code_changes, "_code_changed_since_upstream", return_value=True),

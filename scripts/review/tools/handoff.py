@@ -320,8 +320,8 @@ def _stale_note(evidence: SimilarityEvidence) -> str | None:
     """Why a similarity screen no longer describes the tree, or None when it still does.
 
     A reader judges what the report shows, so a screen older than the working tree answers the wrong
-    question: a pair naming a removed symbol proves the tree moved, the manifest count measures how far,
-    and age catches a tree that moved in ways the report could not count.
+    question. A pair naming a removed symbol proves the tree moved. The manifest count measures how
+    far, and age catches movement the report could not count.
     """
     if evidence.dropped:
         return (
@@ -432,11 +432,12 @@ def _last_full_run(directory: Path | None = None) -> FullRun | None:
 
 
 def _full_run_issues(run: FullRun | None, current: dict[str, str] | None = None) -> list[str]:
-    """Why this bundle may not be handed off yet: no run, a failed stage, or a stage whose inputs moved.
+    """Why this bundle may not be handed off: no run, a failed stage or moved inputs.
 
-    Comparison is by content, not by clock: a stage whose recorded fingerprint still matches what it reads is
-    covered even when a later commit touched a document the stage does not read, which is what the cache is
-    for. The gate reads every maintained file, so a documentation change shows up there and only there.
+    Comparison is by content, not by clock. A stage whose recorded fingerprint still matches what it
+    reads stays covered even when a later commit touched a document the stage does not read. That is
+    what the cache is for. The gate reads every maintained file, so a documentation change shows up
+    there alone.
     """
     if run is None:
         return ["No recorded full validation; run `bat/windows/checks/test_full.bat` before handing off"]

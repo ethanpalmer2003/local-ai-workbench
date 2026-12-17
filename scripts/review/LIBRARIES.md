@@ -1,6 +1,7 @@
 # Libraries behind the gate
 
-Which checks run through a maintained tool, which are this repository's own vocabulary, and the library each hand-rolled check was compared against.
+Which checks run through a maintained tool, which are this repository's own vocabulary, and the library each
+hand-rolled check was compared against.
 
 ## Delegated
 
@@ -16,7 +17,9 @@ Which checks run through a maintained tool, which are this repository's own voca
 | Lock versus `pyproject.toml` | uv |
 | The model-free suite | pytest |
 
-`package_audit.py` wraps the dependency tools and `__main__.py` wraps the rest. Nothing else runs a subprocess for a job a library already does. The private scan of the tree runs through the overlay, so the tree holds no subprocess wrapper for it.
+`package_audit.py` wraps the dependency tools and `__main__.py` wraps the rest. Nothing else runs a subprocess
+for a job a library already does. The private scan of the tree runs through the overlay, so the tree holds no
+subprocess wrapper for it.
 
 ## Policy
 
@@ -32,7 +35,7 @@ A library cannot know this repository's vocabulary, so these read the tree direc
 
 | Check | Library | Why the check stays |
 | --- | --- | --- |
-| a definition scan of its own | vulture | Replaced. A hand-rolled mention count reported 0 findings on 463 files, while vulture at 60% found the two that were real (`live.capable`, `SdcppProxyRequestLora`), flagged only because a comment or a docstring named them. What stays this repository's is the policy in `dead_code.py`: `unused function`, `unused class` and unreachable code are findings, and the other 177 lines are not, because protocol attributes (`close_connection`, `daemon_threads`, `LimitFlags`), method overrides (`do_GET`, `log_message`) and exported catalog constants are read by a library or another process rather than by a call this scan can see. |
+| a definition scan of its own | vulture | Replaced. A hand-rolled mention count reported 0 findings on 463 files, while vulture at 60% found the two that were real (`live.capable`, `SdcppProxyRequestLora`), flagged only because a comment or docstring named them. Policy in `dead_code.py`: `unused function`, `unused class` and unreachable code are findings. The other 177 lines are not, because protocol attributes, method overrides and exported catalog constants are read by a library or another process rather than a call this scan sees. |
 | `comments.py` | eradicate | Measured: 0 findings on the maintained files, because `comments.py` rejects every Python comment except a first-line shebang. Nothing to adopt. |
 | the overlay's private audit | detect-secrets, gitleaks | The terms come from the overlay, and the scan covers history. Both tools read a baseline stored in the tree. |
 | `docs.py` links | a Markdown parser | Resolving a link is about forty lines. The work is role, budget and pointer policy. |

@@ -27,8 +27,7 @@
 - A table that restates the tree (batches, tests, modules, generated pages) is generated into its own
   `GENERATED-` page and linked from the hub. A table that records a decision (ownership, label families,
   check purposes) stays beside that decision, because no generator can produce the judgment.
-- Inline code may cite a repo path: the docs check resolves it from the repository root or the document's
-  folder and fails a path that no longer exists, so a citation cannot outlive the file it names.
+- Inline code may cite a repo path. The docs check resolves it from the repository root or the document's folder and fails a path that no longer exists. A citation cannot outlive the file it names.
 - A component with measured settings has a `TUNING.md` its README links instead of repeating.
 - `TODO.md` holds pending work. Completed evidence belongs in test status/results.
 - Test notes group by component when they belong together.

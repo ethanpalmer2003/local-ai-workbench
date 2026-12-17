@@ -19,6 +19,9 @@ from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 
 WORD_TIERS = {"long": 1400, "large": 1000, "medium": 700}
+NEAR_CAP_PERCENT = 90
+ENTRY_WORD_LIMIT = 30
+LIST_ENTRY = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.*)$")
 UNCAPPED = frozenset({".agents/FAILURES.md", ".agents/RESTRICTIONS.md"})
 ROLE_TIERS = {
     "hub": "large",
@@ -241,7 +244,12 @@ def print_word_counts(files: list[Path]) -> int:
         print(
             render_table(
                 [
-                    [str(words), str(budget), "over" if exceeded else "", relative]
+                    [
+                        str(words),
+                        str(budget),
+                        "over" if exceeded else "near" if _near_cap(words, budget or None) else "",
+                        relative,
+                    ]
                     for words, budget, relative, exceeded in rows
                 ],
                 ("words", "budget", "mark", "document"),
@@ -249,6 +257,63 @@ def print_word_counts(files: list[Path]) -> int:
         )
     print(f"[INFO] {len(rows)} documents, {over} over budget")
     return int(bool(over))
+
+
+def _near_cap_documents(files: list[Path]) -> list[tuple[int, int, str]]:
+    """Capped documents at or above the near-cap fraction, largest first."""
+    near: list[tuple[int, int, str]] = []
+    for path in files:
+        if path.suffix != ".md":
+            continue
+        relative = path.relative_to(project_cfg.BASE_DIR).as_posix()
+        budget = markdown_budget(relative)
+        if budget is None:
+            continue
+        words = prose_words(cached_text(path))
+        if _near_cap(words, budget):
+            near.append((words, budget, relative))
+    return sorted(near, reverse=True)
+
+
+def _near_cap(words: int, budget: int | None) -> bool:
+    """Whether a capped document sits at or above the near-cap fraction."""
+    return bool(budget) and words <= budget and words * 100 >= budget * NEAR_CAP_PERCENT
+
+
+def _entry_line_issues(relative: str, number: int, line: str) -> list[str]:
+    """Word-cap findings for one table row or list entry line."""
+    if line.startswith("|"):
+        if set(line) <= set("|-: "):
+            return []
+        found: list[str] = []
+        for cell in line.strip("|").split("|"):
+            count = prose_words(cell)
+            if count > ENTRY_WORD_LIMIT:
+                found.append(f"{relative}:{number}: table cell has {count} words, limit {ENTRY_WORD_LIMIT}")
+        return found
+    match = LIST_ENTRY.match(line)
+    if match is None:
+        return []
+    count = prose_words(match.group(1))
+    if count <= ENTRY_WORD_LIMIT:
+        return []
+    return [f"{relative}:{number}: entry has {count} words, limit {ENTRY_WORD_LIMIT}"]
+
+
+def _entry_issues(relative: str, text: str) -> list[str]:
+    """Long table cells and list entries in uncapped lists and registers."""
+    if markdown_budget(relative) is not None:
+        return []
+    issues: list[str] = []
+    fence = False
+    for number, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith(("```", "~~~")):
+            fence = not fence
+            continue
+        if not fence and stripped:
+            issues.extend(_entry_line_issues(relative, number, stripped))
+    return issues
 
 
 def pointer_stats(files: list[Path]) -> dict[str, Any]:
@@ -544,6 +609,7 @@ def markdown_issues(path: Path, text: str) -> list[str]:
     issues.extend(policy_number_issues(relative, text))
     issues.extend(generated_page_issues(relative, text))
     issues.extend(table_issues(relative, text))
+    issues.extend(_entry_issues(relative, text))
     if document_role(relative) == "running list":
         issues.extend(running_list_issues(relative, text))
     return issues
@@ -701,6 +767,9 @@ def main(argv: list[str] | None = None) -> int:
     duplicates = list(pointer_stats(files)["duplicates"])[:MAX_REPORTED]
     if duplicates:
         print(render_table([list(pair) for pair in duplicates], ("source", "target")))
+    near = _near_cap_documents(files)
+    if near:
+        print(f"[WARN] {len(near)} document(s) at {NEAR_CAP_PERCENT}% or more of their word cap; run --words")
     print(f"[{'FAIL' if issues else 'OK'}] Docs: {len(files)} files, {len(issues)} issues")
     return int(bool(issues))
 

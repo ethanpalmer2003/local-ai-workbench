@@ -17,7 +17,7 @@ from scripts.tests.shared.paths import CasePaths
 
 class StackProbeTests(unittest.TestCase):
     def setUp(self) -> None:
-        """Model-free report and command building must not probe a native device list."""
+        """Stack VRAM checks keep report and command building away from native device probes."""
         for patcher in (
             patch(
                 "scripts.launchers.runtime.shared_gpu.image_args",

@@ -11,27 +11,10 @@ Model selection, residency and saved UI state for the [speech workspace](PRACTIC
   the registered weights. Conversions remain separate files.
 - LLM and TTS choices retain their registered model identities.
 - Breeze TTS 2 has two selectable rows over the same weights: `Breeze TTS 2: voices` clones a reference voice, and `Breeze TTS 2: voice design` follows the instruction.
-- Opening the page starts only the gateway. Each stage header select is Preload,
-  Load on first, Per request, Evictable, or Unloaded, with Video defaulting to Unloaded.
-  Preload loads now and stays resident. Load on first loads on first request and stays
-  resident until unloaded or set to Unloaded. Per request loads for one request and
-  unloads after it finishes. Evictable loads on first request and stays resident until
-  another load needs VRAM, then unloads itself. Unloaded refuses requests. Requests start
-  required services typed messages skip ASR. Load all enabled stages preloads them.
-  Send and Listen apply pending choices for enabled stages first. The full stack test
-  header toggles TTS and LLM for normal requests and has one Image button cycling Off,
-  User and LLM (default LLM). Each message keeps Generate TTS and Generate image icons
-  available independently of the active toggles. Normal User image generation uses the
-  user message text. LLM image generation uses the full LLM reply and is skipped while
-  LLM is off. Either source adds the selected speaker's visual description first and
-  passes installed LoRA files with weights, whose tags the proxy prepends to the prompt.
-  The speaker selector links each clone voice to its private overlay description and
-  LoRAs. The default speaker selects the default voice and its optional description and
-  LoRAs. There is no separate default voice option. Message image actions use that
-  message's text with the same speaker visuals.
-  The full stack test labels the assistant with the selected speaker name, or Speaker when
-  none is available. Changes stop capture and unload the previous owned setup. Conversation
-  history stays.
+- Opening the page starts only the gateway. Each stage header select is Preload, Load on first, Per request, Evictable, or Unloaded, with Video defaulting to Unloaded. Preload loads now and stays resident. Load on first loads on first request and stays resident until unloaded or set to Unloaded. Per request loads for one request and unloads after it finishes. Evictable loads on first request and stays resident until another load needs VRAM, then unloads itself. Unloaded refuses requests and typed messages skip ASR.
+- Load all enabled stages preloads them, and Send and Listen apply pending choices for enabled stages first. The full stack test header toggles TTS and LLM for normal requests and has one Image button cycling Off, User and LLM (default LLM). Each message keeps Generate TTS and Generate image icons available independently of the active toggles.
+- Normal User image generation uses the user message text. LLM image generation uses the full LLM reply and is skipped while LLM is off. Either source adds the selected speaker's visual description first and passes installed LoRA files with weights, whose tags the proxy prepends to the prompt. The speaker selector links each clone voice to its private overlay description and LoRAs. The default speaker selects the default voice and its optional description and LoRAs. There is no separate default voice option. Message image actions use that message's text with the same speaker visuals.
+- The full stack test labels the assistant with the selected speaker name, or Speaker when none is available. Changes stop capture and unload the previous owned setup. Conversation history stays.
 - Workbench defaults are plain picks: `DEFAULT_ASR`, `DEFAULT_TTS` and `DEFAULT_LLM`.
   The standalone `/practice` page defaults to the multilingual picks
   (`DEFAULT_ASR`, `DEFAULT_MULTILINGUAL_TTS`, `DEFAULT_MULTILINGUAL_LLM`) independently.

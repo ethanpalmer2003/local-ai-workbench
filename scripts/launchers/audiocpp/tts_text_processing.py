@@ -89,14 +89,11 @@ class BreezeParenMode(str, Enum):
 
 @dataclass
 class BreezeVocalEventSettings:
-    """what happens to parentheticals that aren't known vocal events.
+    """Behavior for parentheticals that are not known vocal events.
 
-    parenthetical containing a vocal event plus extra words is reduced to
-    the bare event
-    "(giggle softly)" -> "(giggle)"
-    "(giggles)" -> "(giggle)"
-    applies in all parentheticals modes
-    parentheticals kept in the spoken text (Breeze vocal events), from the vendor's tag table
+    A parenthetical containing a vocal event plus extra words is reduced to the bare event, so
+    "(giggle softly)" becomes "(giggle)" and "(giggles)" becomes "(giggle)". The rule applies in all
+    parenthetical modes. Parentheticals kept in the spoken text come from the vendor's tag table.
     """
 
     enabled: bool = True

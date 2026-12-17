@@ -698,7 +698,7 @@ def _install_missing_source(
 
 
 def _checkout_ahead(tool: cfg.ToolSpec, command: list[str], dest_dir: Path) -> bool:
-    """Local commits on top of upstream make a --ff-only pull impossible."""
+    """Check whether local commits above upstream block a --ff-only pull."""
     if SOURCE_AHEAD_CHECK and SOURCE_AHEAD_CHECK(tool, dest_dir):
         return True
     return source_ahead(command, tool.branch)

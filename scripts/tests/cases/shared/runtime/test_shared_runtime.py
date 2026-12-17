@@ -290,7 +290,7 @@ class ReadinessRouteTests(unittest.TestCase):
 
 class SharedRuntimeTests(unittest.TestCase):
     def setUp(self) -> None:
-        """Model-free command building uses a fixed device id instead of a native probe."""
+        """Shared runtime checks mock the device id so command building runs model-free."""
         patcher = patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0")
         patcher.start()
         self.addCleanup(patcher.stop)

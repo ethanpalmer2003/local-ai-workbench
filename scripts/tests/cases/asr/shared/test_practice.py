@@ -30,7 +30,7 @@ from scripts.tests.shared.process_fixtures import running_process
 
 class PracticeTests(unittest.TestCase):
     def setUp(self) -> None:
-        """Model-free command building uses a fixed device id instead of a native probe."""
+        """A fixed device id keeps practice command checks off native GPU probes."""
         patcher = patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0")
         patcher.start()
         self.addCleanup(patcher.stop)

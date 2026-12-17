@@ -29,7 +29,7 @@
 - Never create or edit issues, pull requests or discussions outside this account.
 - Respect explicit test deferrals. A TODO or saved result never authorizes a live test.
 - Fix a defect in code already being touched, then and there. Record a larger unrelated fix as a TODO entry.
-- A failed step names its root cause and the guard that stops it repeating. A routine operation needing hand edits across layers is a failure, not a long task. Process failures: [failure modes](.agents/FAILURES.md).
+- A failed step names its cause and the guard that prevents a repeat. A routine operation needing hand edits across layers is a failure, not a long task. Process failures: [failure modes](.agents/FAILURES.md).
 - A convoluted command that will run again becomes a repo tool, with a test and a README line. One-off commands stay in `runs/state/temp` and are deleted.
 - A published artifact is downloaded, not rebuilt. Check the published pack for the tensor or quant before writing a converter.
 - A broken or blocked claim names date and version or commit measured on, so a reader can tell live faults from stale ones.

@@ -58,12 +58,7 @@ new rule.
 - Converted in part: `typescript-best-practices` gates `tsconfig.json` checkJs and TypeScript casts,
   logging and `any` in [typescript.py](checks/typescript.py), with Python analogues in type_casts and
   json_boundaries. `show-me-your-work` still needs a tracked decision log.
-- Workflow or response prose, with no tracked-tree rule: `architect`, `arena`, `automate-me`,
-  `blast-radius`, `bro`, `correct`, `create-formal-verification-skill`,
-  `create-verification-skill`, `figure-it-out`, `how`, `in-your-own-words`, `interrogate`,
-  `ketchup`, `ketchup-video`, `maintain-formal-verification-skill`,
-  `maintain-verification-skill`, `make-bot-ui`, `poteto-help`, `poteto-mode`, `recall`, `reflect`,
-  `reframe`, `setup-pstack`, `sharpen`, `statechart`, `swarm`, `tdd`, `teach` and `why`.
+- Workflow or response prose, with no tracked-tree rule: `architect`, `arena`, `automate-me`, `blast-radius`, `bro`, `correct`, `create-formal-verification-skill`, `create-verification-skill`, `figure-it-out`, `how`, `in-your-own-words`, `interrogate`, `ketchup`, `ketchup-video`, `maintain-formal-verification-skill`. Also `maintain-verification-skill`, `make-bot-ui`, `poteto-help`, `poteto-mode`, `recall`, `reflect`, `reframe`, `setup-pstack`, `sharpen`, `statechart`, `swarm`, `tdd`, `teach` and `why`.
 - Principles, prose only: `principle-attack-the-premise`, `principle-boundary-discipline`,
   `principle-build-the-lever`, `principle-encode-lessons-in-structure`,
   `principle-exhaust-the-design-space`, `principle-experience-first`, `principle-explain-the-number`,

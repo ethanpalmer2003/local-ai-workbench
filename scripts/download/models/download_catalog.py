@@ -67,11 +67,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", nargs="+", choices=[model.label for model in MODELS])
     groups = {part for model in MODELS for part in (model.group, model.group.split("/")[0])}
     parser.add_argument("--group", choices=sorted(groups))
-    parser.add_argument("--download", action="store_true", help="Download selected entries; otherwise only list")
+    parser.add_argument("--download", action="store_true", help="Download selected entries. Otherwise only list.")
     parser.add_argument(
         "--verify",
         action="store_true",
-        help="Hash every installed entry that records a digest and report a mismatch; nothing moves",
+        help="Hash every installed entry with a digest and report a mismatch. Nothing moves.",
     )
     parser.add_argument(
         "--range-download",
@@ -79,7 +79,7 @@ def _parser() -> argparse.ArgumentParser:
         help="Use authenticated, verified HTTP ranges instead of Hub cache transfer",
     )
     parser.add_argument(
-        "--resume-file", type=Path, help="Existing contiguous partial file; requires --range-download and one model"
+        "--resume-file", type=Path, help="Existing contiguous partial file. Requires --range-download and one model."
     )
     consent.flag(parser)
     return parser

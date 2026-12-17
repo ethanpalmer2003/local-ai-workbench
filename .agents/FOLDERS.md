@@ -20,7 +20,9 @@
 
 ## Local only
 
-Two ignore files split the untracked tree: the root file holds the heavyweight trees, [`scripts/.gitignore`](../scripts/.gitignore) the folders its code writes. None of it ships, and all of it is rebuildable except the local overlay and `trash/`.
+Two ignore files split the untracked tree: the root file holds the heavyweight trees,
+[`scripts/.gitignore`](../scripts/.gitignore) the folders its code writes. None of it ships, and all of it is
+rebuildable except the local overlay and `trash/` .
 
 | Path | Holds |
 | --- | --- |
@@ -38,7 +40,15 @@ Two ignore files split the untracked tree: the root file holds the heavyweight t
 
 ## Generated data
 
-Generated files split by owner. Ours is everything derived from this tree by our runs: tracked generated pages, run evidence, state, workspace output, trash, and tool output from our sources (indexes, bytecode, caches). App is state a third-party program writes for itself here, such as the relocated Strata desktop state. `python -m scripts.review.audit.generated_files` counts both. Keep numbers live in [retention.py](../scripts/shared/retention.py). Writers replace superseded runs as they land, the push gate prunes the rest, [cleanup.py](../scripts/tools/maintenance/cleanup.py) owns evidence retention and [state_cleanup.py](../scripts/tools/maintenance/state_cleanup.py) regenerable state. Trash is the only removal path for nonempty data, emptied after two days. Facts are generated or cited to a run. Prose carries decisions.
+Generated files split by owner. Ours is everything derived from this tree by our runs: tracked generated
+pages, run evidence, state, workspace output, trash, and tool output from our sources (indexes, bytecode,
+caches). App is state a third-party program writes for itself here, such as the relocated Strata desktop
+state. `python -m scripts.review.audit.generated_files` counts both. Keep numbers live in
+[retention.py](../scripts/shared/retention.py) . Writers replace superseded runs as they land, the push gate
+prunes the rest, [cleanup.py](../scripts/tools/maintenance/cleanup.py) owns evidence retention and
+[state_cleanup.py](../scripts/tools/maintenance/state_cleanup.py) regenerable state. Trash is the only removal
+path for nonempty data, emptied after two days. Facts are generated or cited to a run. Prose carries
+decisions.
 
 ## Naming and grouping
 

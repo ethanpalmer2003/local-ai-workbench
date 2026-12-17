@@ -28,6 +28,15 @@ class UnslopTests(unittest.TestCase):
             [rule for _line, rule, _name, _text in unslop._findings("bat/x.sh", "# Experts believe this.\n")], [5]
         )
 
+    def test_yaml_scalar_lines_are_prose(self):
+        found = unslop._findings("scripts/config/x.yaml", "description: This is crucial.\nkey: plain\n")
+        self.assertEqual([(line, rule) for line, rule, _name, _text in found], [(1, 7)])
+
+    def test_argparse_help_literals_are_prose_but_other_strings_are_not(self):
+        text = 'parser.add_argument("--x", help="Leverage the existing helper.")\nVALUE = "leverage"\n'
+        found = unslop._findings("scripts/x.py", text)
+        self.assertEqual([(line, rule) for line, rule, _name, _text in found], [(1, 31)])
+
     def test_each_rule_has_a_matching_sample(self):
         samples = (
             (5, "Experts believe the answer."),

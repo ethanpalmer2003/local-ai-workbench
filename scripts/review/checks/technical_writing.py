@@ -33,12 +33,17 @@ def _heading_findings(path: str, text: str) -> list[tuple[int, str, str]]:
     return [(number, "single-h1", line.strip()[:80]) for number, line in headings[1:]]
 
 
+def prose_findings(path: str, text: str) -> list[tuple[int, str, str]]:
+    """Line, rule kind and matched text for the deterministic prose rules alone."""
+    matched = prose.rule_findings(path, text, ((kind, kind, pattern) for kind, pattern in RULES))
+    return [(number, kind, found) for number, kind, _name, found in matched]
+
+
 def _findings(path: str, text: str) -> list[tuple[int, str, str]]:
     """Line, rule kind and matched text for every deterministic finding in one file."""
     text = text.removeprefix("\ufeff")
     found = _heading_findings(path, text)
-    matched = prose.rule_findings(path, text, ((kind, kind, pattern) for kind, pattern in RULES))
-    found.extend((number, kind, text) for number, kind, _name, text in matched)
+    found.extend(prose_findings(path, text))
     return sorted(found)
 
 

@@ -291,7 +291,7 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--controls-only", action="store_true", help="Native passthrough and failed-load recovery; no image generation"
+        "--controls-only", action="store_true", help="Native passthrough and failed-load recovery. No image generation."
     )
     args = parser.parse_args()
     NativeSessionProbe(args.controls_only).run()

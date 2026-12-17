@@ -1,8 +1,8 @@
 """Check and update the local toolchains: npm, bun, uv and pip.
 
-Kept separate from the framework catalog because they live outside the checkout (global npm, the uv
-binary, the scripts venv), but they are versioned the same way: report what is installed
-against what the registry offers, then update only what is behind.
+They live outside the checkout, so they stay separate from the framework catalog (global npm, the uv
+binary, the scripts venv). They are versioned the same way: report what is installed against what
+the registry offers, then update only what is behind.
 """
 
 import re

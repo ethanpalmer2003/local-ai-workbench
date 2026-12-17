@@ -91,8 +91,7 @@ def _python_sources(paths: list[Path] | None) -> list[Path]:
 def _parsed_relative(path: Path, errors: str) -> tuple[ast.Module, str] | None:
     """Parse one file and name it relative to the repository when possible.
 
-    a caller can hand in a scratch file, and the
-    report still has to name it
+    A caller can pass a scratch file and the report still names its path.
     """
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors=errors))

@@ -46,7 +46,7 @@ def _render(entries: list[dict[str, Any]], requested: list[str] | None = None, f
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path, help="YAML file holding a list of mappings")
-    parser.add_argument("--columns", help="comma-separated keys in print order; default is every key seen")
+    parser.add_argument("--columns", help="Comma-separated keys in print order. Default is every key seen.")
     parser.add_argument("--markdown", action="store_true", help="emit a Markdown table instead of plain text")
     args = parser.parse_args(argv)
     requested = [name.strip() for name in args.columns.split(",")] if args.columns else None

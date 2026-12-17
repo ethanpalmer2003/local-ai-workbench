@@ -1,6 +1,7 @@
 # Streaming integration
 
-Companion to [ASR-VAD.md](ASR-VAD.md), which owns the Silero model, settings and launcher command. This page covers the browser page loop, engine alternatives, gateway session and generated configs.
+Companion to [ASR-VAD.md](ASR-VAD.md) , which owns the Silero model, settings and launcher command. This page
+covers the browser page loop, engine alternatives, gateway session and generated configs.
 
 Both language-practice batches open `/practice` with the shared Silero language-practice controller
 and AudioCpp Cohere 2.0 by default. Press **Start listening** and grant microphone access. Continuous 16 kHz PCM feeds

@@ -171,7 +171,7 @@ def launch_detached_build(name: str, command_text: str, argv: list[str], cwd: Pa
 
 
 def gpu_memory_snapshot(pid: int | None = None) -> "GpuMemorySnapshot | None":
-    """The target snapshot of adapter and optional process GPU memory."""
+    """Snapshot adapter and optional process GPU memory for the chosen target."""
     return target_module("scripts.launchers.runtime", "gpu_memory").gpu_memory_snapshot(pid)
 
 
@@ -186,7 +186,7 @@ def adapter_counter() -> "GpuAdapterCounter":
 
 
 def parse_adapter_counter(counter: "GpuAdapterCounter") -> "GpuMemorySnapshot | None":
-    """Read one persistent-counter sample into the shared snapshot shape."""
+    """Read a persistent-counter adapter sample into the shared snapshot shape."""
     return target_module("scripts.launchers.runtime", "gpu_memory").parse_adapter_counter(counter)
 
 

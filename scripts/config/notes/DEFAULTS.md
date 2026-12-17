@@ -1,6 +1,7 @@
 # Defaults
 
-Every default has one owner in the repository. The local overlay overrides only local values. Paths, environment names and the overlay layout live in [inputs](INPUTS.md). The overlay is never tracked.
+Every default has one owner in the repository. The local overlay overrides only local values. Paths,
+environment names and the overlay layout live in [inputs](INPUTS.md) . The overlay is never tracked.
 
 | Default | Repository owner | Overlay override |
 | --- | --- | --- |

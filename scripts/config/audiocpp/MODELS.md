@@ -32,7 +32,10 @@ through the AudioCpp proxy, which strips `voice` for preset-voice models.
 
 ## Backends
 
-Vulkan is the default backend, and both release arms are installed from their zips. The ROCm release arm runs only when asked with `--backend rocm-release`. Its zip is `audiocpp/rocm`, the `-rocblas-test` asset in `frameworks/audiocpp/rocm`. The third arm, a local build against the installed ROCm 10.2, is parked as a later test: `bat/windows/build_frameworks.bat --only audiocpp` compiles it when that test starts.
+Vulkan is the default backend, and both release arms are installed from their zips. The ROCm release arm runs
+only when asked with `--backend rocm-release` . Its zip is `audiocpp/rocm` , the `-rocblas-test` asset in
+`frameworks/audiocpp/rocm` . The third arm, a local build against the installed ROCm 10.2, is parked as a
+later test: `bat/windows/build_frameworks.bat --only audiocpp` compiles it when that test starts.
 
 ## Test page
 

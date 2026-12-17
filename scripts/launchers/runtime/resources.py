@@ -1,9 +1,9 @@
 """Sample task-owned process resources and system activity on the benchmark clock.
 
-Sampling only records. Runs are never aborted for RAM or VRAM levels, because applications
-  greedily expand into free RAM yet still work under pressure, and memory caps belong inside
-  the frameworks themselves (offload, tiling, DynamicVRAM), not in an external watcher. The
-  whole-run deadline is the one abort that remains.
+Sampling only records. Runs are never aborted for RAM or VRAM levels, because applications greedily
+expand into free RAM yet still work under pressure. Memory caps belong inside the frameworks
+themselves (offload, tiling, DynamicVRAM), not in an external watcher. The whole-run deadline is the
+one abort that remains.
 """
 
 import statistics

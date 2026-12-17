@@ -97,8 +97,8 @@ def main() -> None:
         nargs="?",
         default="stability",
     )
-    parser.add_argument("--repeat", type=int, default=2, help="Clips per fresh server; default 2")
-    parser.add_argument("--only", help="Comma-separated case names to run from the group; default runs the whole group")
+    parser.add_argument("--repeat", type=int, default=2, help="Clips per fresh server. Default 2.")
+    parser.add_argument("--only", help="Comma-separated case names from the group. Default runs the whole group.")
     parser.add_argument("--reverse", action="store_true", help="Reverse case order for a confirmation pass")
     parser.add_argument("--dry-run", action="store_true", help="Save commands and graphs without launching ComfyUI")
     args = parser.parse_args()

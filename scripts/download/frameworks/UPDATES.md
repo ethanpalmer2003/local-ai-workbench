@@ -40,7 +40,9 @@ python -m scripts.download.frameworks.build_frameworks --check
 
 ## HRX
 
-The three HRX repositories update like any source row: a clean checkout fast-forwards, reports `BUILD REQUIRED`, and never applies the local fix registry. The registry is separate and deferred `hrx/build.py` builds upstream alone unless `--with-fixes` is passed.
+The three HRX repositories update like any source row: a clean checkout fast-forwards, reports
+`BUILD REQUIRED` , and never applies the local fix registry. The registry is separate and deferred
+`hrx/build.py` builds upstream alone unless `--with-fixes` is passed.
 
 ```text
 python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install
@@ -53,4 +55,6 @@ python -m scripts.download.frameworks.llamacpp.hrx.build --merge --install --wit
 - Restore checkpoints with `scripts.download.frameworks.llamacpp.hrx.prepare`. [evidence/limits](../../config/llamacpp/windows/HRX.md).
 - AMD ROCm nightly index: https://nightly.repo.amd.com/rocm/core/tarball/ . No automatic SDK install.
 
-ASR-only catalog: [asr/updates.py](asr/updates.py), selected with `--category asr` or `--only asr`. NeMo-Speech.cpp, speech.cpp, CrispASR and FunASR use official stable Windows Vulkan releases under `frameworks/asr/<runtime>/vulkan/`. [Installed versions and limits](../../../notes/asr/ASR-DOWNLOADS.md).
+ASR-only catalog: [asr/updates.py](asr/updates.py) , selected with `--category asr` or `--only asr` .
+NeMo-Speech.cpp, speech.cpp, CrispASR and FunASR use official stable Windows Vulkan releases under
+`frameworks/asr/<runtime>/vulkan/` . [Installed versions and limits](../../../notes/asr/ASR-DOWNLOADS.md) .

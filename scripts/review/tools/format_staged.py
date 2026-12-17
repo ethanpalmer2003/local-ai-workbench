@@ -1,11 +1,10 @@
 """Fix and format the staged files, regenerate pages, then re-stage them.
 
-Pre-commit's default behavior aborts the commit when a fixer rewrites a file, which only
-forces a re-stage of content the gate and suite in the same hook run already validated. This
-runner applies every deterministic fix there is today (lint fixes, formatting, dictionary
-spelling, regenerated navigation pages) to exactly the staged set, re-stages the same paths,
-and exits clean, so the commit records what was tested. Anything left needs judgment and
-still fails the commit: unfixable lint, unknown spellings, and every finding no fixer owns.
+Pre-commit aborts when a fixer rewrites a file, forcing a re-stage of content the same hook run
+already validated. This runner applies every deterministic fix available: lint fixes, formatting,
+dictionary spelling and regenerated navigation pages. It works on exactly the staged set, re-stages
+the same paths, and exits clean so the commit records what was tested. Anything left needs judgment
+and still fails: unfixable lint, unknown spellings and findings no fixer owns.
 """
 
 import shutil

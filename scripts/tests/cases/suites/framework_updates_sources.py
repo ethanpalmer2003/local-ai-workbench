@@ -41,8 +41,8 @@ class FrameworkUpdateSources(unittest.TestCase):
     def setUp(self):
         """Toolchain checks run real executables. The model-free suite forbids starting processes.
 
-        a mocked check writes nothing, so its log directory
-        must not land in the real logs folder
+        A mocked toolchain writes no logs, so no output
+        reaches the real logs folder.
         """
         check = patch.object(entry.toolchains, "check", return_value=[])
         check.start()

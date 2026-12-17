@@ -14,7 +14,7 @@ from scripts.launchers.runtime import gpu_selection
 
 class FileProfiles(unittest.TestCase):
     def setUp(self) -> None:
-        """Model-free command building uses a fixed device id instead of a native probe."""
+        """Fixed Vulkan device keeps file-profile command building off native GPU probes."""
         patcher = patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0")
         patcher.start()
         self.addCleanup(patcher.stop)

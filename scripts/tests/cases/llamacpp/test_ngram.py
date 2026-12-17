@@ -32,7 +32,7 @@ class NgramWorkloads(unittest.TestCase):
         self.assertGreater(rewrite.output_tokens or 128, 128)
 
     def setUp(self) -> None:
-        """Model-free report and command building must not probe a native device list."""
+        """N-gram tests mock device discovery to keep command building model-free."""
         for patcher in (patch("scripts.launchers.runtime.gpu_selection.resolve_env", side_effect=lambda env: env),):
             patcher.start()
             self.addCleanup(patcher.stop)

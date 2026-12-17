@@ -1,9 +1,9 @@
 """Build a disposable checkout for one exercise, prove the starting state, and refuse a leaking copy.
 
-Shared by bug hunt and feature implementation: the caller names the edits that create the starting
-state, a probe script that must fail in that state, the needles that must not reach the copy, and
-the prompt the agent receives. Deleting the copy is the revert for every change the agent made.
-every exercise copy hides the review records and all exercise harnesses, whichever sibling runs it
+Bug hunt and feature implementation share this sandbox. The caller names the edits that create the
+starting state, a probe script that must fail there, the needles that must not reach the copy, and
+the prompt the agent receives. Deleting the copy reverts every agent change. Each exercise copy also
+hides review records and all exercise harnesses from whichever sibling runs it.
 """
 
 import hashlib
@@ -65,7 +65,7 @@ class Workspace:
         return self.prompt_text
 
     def remove(self) -> None:
-        """Delete the copy, which is the revert for every change the agent made."""
+        """Remove the workspace, reverting every agent change."""
         shutil.rmtree(self.home, ignore_errors=True)
 
 

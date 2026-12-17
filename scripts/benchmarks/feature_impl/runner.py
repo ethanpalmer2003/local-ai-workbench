@@ -31,7 +31,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--mode",
         choices=MODES,
         default="code-only",
-        help="code-only leaves the feature tests in the copy; tests-removed restores them only for grading",
+        help="Code-only leaves feature tests in the copy. Tests-removed restores them only for grading.",
     )
     add_agent_arguments(parser, partial(context_floor, floor=contexts.REPO_WORK, label="feature implementation"))
     parser.add_argument("--list", action="store_true", help="List the available cases")

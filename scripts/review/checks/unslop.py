@@ -87,6 +87,11 @@ def _findings(path: str, text: str) -> list[tuple[int, int, str, str]]:
     return prose.rule_findings(path, text, ((rule.number, rule.name, rule.pattern) for rule in RULES))
 
 
+def findings(path: str, text: str) -> list[tuple[int, int, str, str]]:
+    """Return deterministic prose rule findings for one file."""
+    return _findings(path, text)
+
+
 def _check(root: Path, paths: list[str]) -> int:
     found: list[tuple[str, int, int, str, str]] = []
     for path, text in text_files.iter_text(root, paths):

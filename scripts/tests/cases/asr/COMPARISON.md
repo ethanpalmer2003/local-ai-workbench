@@ -21,15 +21,17 @@ python -m scripts.benchmarks.asr.coverage
 ```
 
 Preview does not start native code. The default engine set is every configured resident profile in the
-[generated engine inventory](../../../launchers/asr/GENERATED-ASR-ENGINES.md#coverage-and-capabilities).
+[generated engine inventory](../../../launchers/asr/GENERATED-ASR-ENGINES.md#coverage-and-capabilities) .
 Qwen3-ASR is measured once per framework, and llama.cpp keeps serving it. Cohere has a saved check on two
-synthetic English clips, three repeats each. This does not establish multilingual/noisy quality.
-`--engines` selects a subset `--budget` bounds the whole inference sequence.
-The default corpus is saved synthetic English Kokoro audio from the retained comparison runs the Kokoro TTS arm produced before it was parked. `--corpus` accepts the
-shared JSON manifest. Inputs are prepared before timing. Response transfer and JSON
-parsing are included. Reports retain commands, model SHA256, corpus references,
-actual execution context, Unicode WER/CER, failures, lifecycle phases and request
-summaries. Missing assets/failures remain visible. Servers are task-owned and
+synthetic English clips, three repeats each. This does not establish multilingual or noisy quality.
+
+`--engines` selects a subset and `--budget` bounds the whole inference sequence. The default corpus is saved
+synthetic English Kokoro audio from the retained comparison runs the Kokoro TTS arm produced before it was
+parked. `--corpus` accepts the shared JSON manifest. Inputs are prepared before timing. Response transfer and
+JSON parsing are included.
+
+Reports retain commands, model SHA256, corpus references, actual execution context, Unicode WER/CER, failures,
+lifecycle phases and request summaries. Missing assets or failures remain visible. Servers are task-owned and
 occupied ports are refused.
 
 The [coverage ledger](../../../benchmarks/asr/coverage.py) explicitly lists every current ASR option,
@@ -44,7 +46,9 @@ The old cold CLI runner and leaderboard were archived under `<repo>/trash/benchm
 Its process-inclusive results are [historical evidence](../../../../notes/asr/ASR-COMPARISON.md),
 not resident latency. Existing resource/smoke probes remain useful functional checks.
 
-Initial resident validation: all eleven adapters passed one clip and one measured
-request on 2026-10-28, in bounded subsets. This verifies persistent operation, not quality or reliable comparative speed. Evidence (../../output/asr/shared/resident_compare/unreviewed/1793214073218879900/artifacts/report.json).
+Initial resident validation: all eleven adapters passed one clip and one measured request on 2026-10-28, in
+bounded subsets. This verifies persistent operation, not quality or reliable comparative speed. Evidence
+(../../output/asr/shared/resident_compare/unreviewed/1793214073218879900/artifacts/report.json).
 
-Additional three-profile checks pass. All resident comparisons use complete clips. Nemotron's CPU streaming-file check is separate from its Vulkan offline HTTP timing.
+Additional three-profile checks pass. All resident comparisons use complete clips. Nemotron's CPU
+streaming-file check is separate from its Vulkan offline HTTP timing.

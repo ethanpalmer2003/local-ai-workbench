@@ -22,7 +22,7 @@ ADAPTERS = ((whisper, "WHISPERCPP_ASR"), (qwen3_asr, "QWEN3_ASR"), (gemma_audio,
 
 class StartupContracts(unittest.TestCase):
     def setUp(self) -> None:
-        """Model-free command building uses a fixed device id instead of a native probe."""
+        """Startup contract checks build model-free commands with one fixed device id."""
         patcher = patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0")
         patcher.start()
         self.addCleanup(patcher.stop)

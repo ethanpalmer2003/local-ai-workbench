@@ -12,15 +12,14 @@ from scripts.launchers.llamacpp import chat_models
 
 class Selection:
     def __init__(self, engine: profile_cfg.AsrStartupEngine | None = None, tts: str | None = None, llm=None):
-        """llm stays bare because the chat catalog declares an id as `str | bool`, so no single.
+        """One saved speech selection, validated against the current catalog.
 
-          annotation fits both that caller and the plain-id callers. A missing pick falls back to
-          the plain workbench defaults.
-
-        A saved selection can name a model the catalog no longer carries (a renamed quant, say).
-          Refresh it from the current catalog defaults, loudly: the correction rides in `error`
-          to the page catalog and the launcher logs it, and startup persists the corrected
-          values so the stale ids do not survive to the next launch.
+        `llm` stays bare because the chat catalog declares an id as `str | bool`, so no single
+        annotation fits both that caller and plain-id callers. A missing pick falls back to the
+        plain workbench defaults. A saved selection can name a model the catalog no longer carries,
+        such as a renamed quant. Refresh it from current catalog defaults and record the correction
+        in `error` for the page and launcher log. Startup persists the corrected values so stale ids
+        do not survive.
         """
         self.engine = engine or profile_cfg.DEFAULT_ASR
         self.tts = tts or profile_cfg.DEFAULT_TTS

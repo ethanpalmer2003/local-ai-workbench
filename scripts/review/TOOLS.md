@@ -4,7 +4,8 @@ What runs today.
 
 ## Levels
 
-Measured on this machine. The periodic, live and measure levels can open a model or service. When to run which is [checks policy](../../.agents/CHECKS.md).
+Measured on this machine. The periodic, live and measure levels can open a model or service. When to run which
+is [checks policy](../../.agents/CHECKS.md) .
 
 | Level | Scope | Typical time |
 | --- | --- | --- |
@@ -19,7 +20,8 @@ Measured on this machine. The periodic, live and measure levels can open a model
 
 ## Periodic audits
 
-Informational audits that never join the commit or push gate. Their findings are a review list, not a verdict, so they run by hand when a redundancy or staleness pass is wanted.
+Informational audits that never join the commit or push gate. Their findings are a review list, not a verdict,
+so they run by hand when a redundancy or staleness pass is wanted.
 
 - `bat/windows/checks/review_code_similarity.bat`: semantic duplicate pairs across Python sources. Needs the embedding model.
 - `bat/windows/checks/review_document_similarity.bat`: semantic duplicate pairs across Markdown.
@@ -29,7 +31,8 @@ Informational audits that never join the commit or push gate. Their findings are
 - `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
 - `scripts.review.tools`: atomic_writes, payload_boundaries, platform_audit, test_coupling, wrapper_audit.
 
-Not periodic: jscpd duplicates and dead code stay gated, at commit and push respectively, because both are fast token or reference scans. Handoff bundles and server-args reports are on-demand actions.
+Not periodic: jscpd duplicates and dead code stay gated, at commit and push respectively, because both are
+fast token or reference scans. Handoff bundles and server-args reports are on-demand actions.
 
 ## Entry points
 
@@ -72,9 +75,13 @@ Not periodic: jscpd duplicates and dead code stay gated, at commit and push resp
 | `package_audit.py` | leftovers no import or manifest declares `--prune [--remove]` `uv lock --check` |
 | `coverage.py`, `pip-audit` | coverage. Advisories in the gate (unreachable feed warns) |
 
-Both ruff modes cover the repository root, `*.py`/`*.pyi` only, excluding `.venv`, `frameworks`, `data`, `trash`, `state`, run outputs and `ids.py`. Codespell reads tracked Python and Markdown.
+Both ruff modes cover the repository root, `*.py` /`*.pyi` only, excluding `.venv` , `frameworks` , `data` ,
+`trash` , `state` , run outputs and `ids.py` . Codespell reads tracked Python and Markdown.
 
-Lint gates at the [McCabe limit](../../.agents/CODE.md). Anything above it is listed in `registries/GENERATED-COMPLEXITY-DEBT.md` and has to be split. The ledger is the only place debt is recorded. The table is currently empty. `S101` is ignored under `scripts/tests` `S603/S606/S607/S310` repo-wide because known local executables and curated URLs are intended.
+Lint gates at the [McCabe limit](../../.agents/CODE.md) . Anything above it is listed in
+`registries/GENERATED-COMPLEXITY-DEBT.md` and has to be split. The ledger is the only place debt is recorded.
+The table is currently empty. `S101` is ignored under `scripts/tests` `S603/S606/S607/S310` repo-wide because
+known local executables and curated URLs are intended.
 
 ## Deliberately absent
 

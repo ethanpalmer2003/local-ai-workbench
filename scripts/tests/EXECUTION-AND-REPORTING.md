@@ -1,6 +1,7 @@
 # Execution and reporting conventions
 
-Companion to the [test suite index](README.md). It holds the execution rules, evidence conventions and report/status categories for the tests here.
+Companion to the [test suite index](README.md) . It holds the execution rules, evidence conventions and
+report/status categories for the tests here.
 
 ## Execution and evidence
 

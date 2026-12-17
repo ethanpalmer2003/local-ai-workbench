@@ -5,13 +5,12 @@
 | PR | [lite-oai-audio-streaming.diff](lite-oai-audio-streaming.diff) | One Media **Stream audio** checkbox, off by default. Native text grouping |
 | Local | [kobold-lite-audio-streaming.diff](kobold-lite-audio-streaming.diff) | Detailed top-menu panel, text grouping, tone tags and backend tuning |
 
-Both use identical `pcm_audio.js` and `kobold_audio.js` sources from `launchers/`.
-The standalone audio test page loads that same PCM player directly. Generated
-diffs contain copies for distribution. Edit the canonical JavaScript, then
-regenerate both patches. The Python serving proxy is local tooling, not in the PR.
-The proxy patches Lite HTML at request time. Exported diffs are separate patch artifacts, so no compiled UI directory is needed.
-See the [audio delivery guide](../../audiocpp/TTS-DELIVERY.md) for transport support,
-defaults and limitations.
+Both use identical `pcm_audio.js` and `kobold_audio.js` sources from `launchers/` . The standalone audio test
+page loads that same PCM player directly. Generated diffs contain copies for distribution. Edit the canonical
+JavaScript, then regenerate both patches. The Python serving proxy is local tooling, not in the PR. The proxy
+patches Lite HTML at request time. Exported diffs are separate patch artifacts, so no compiled UI directory is
+needed. See the [audio delivery guide](../../audiocpp/TTS-DELIVERY.md) for transport support, defaults and
+limitations.
 
 From `<repo>`, regenerate the minimal patch:
 

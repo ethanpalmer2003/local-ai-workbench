@@ -23,7 +23,7 @@ __all__ = [
 
 
 def set_console_title(title: str) -> None:
-    """Keep a shared-console title stable when child servers change it."""
+    """Set the shared console title once and ignore later server changes."""
     if hasattr(ctypes, "windll"):
         ctypes.windll.kernel32.SetConsoleTitleW(title)
 

@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         action="append",
         default=[],
         metavar="FILE:NAME",
-        help="definition to copy in after the module; repeats from one file share a header",
+        help="Definition to copy in after the module. Repeats from one file share a header.",
     )
     parser.add_argument("--title", default="", help="one line above the code, for a reader or an attachment")
     parser.add_argument("--out", required=True, help="text file to write, repo-relative")

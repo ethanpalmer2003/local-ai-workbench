@@ -193,12 +193,12 @@ def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binar
 
 
 def _run_commands(commands: Sequence[Sequence[str]], cwd: str | None) -> tuple[int, str]:
-    """Run commands in order, stopping at the first failure. The exit code and its last output line.
+    """Run commands in order, stopping at the first failure. Return the exit code and last output line.
 
-    graphify copies a curated graph into a dated folder before each overwrite. That is 11 MB a day
-      of duplicate graph, and the git baseline plus the graph itself already cover a bad write
-    QMD_TRUST_LOCAL_CONFIG: post-commit runs have no terminal to approve this checkout's config, and
-      skipping it silently embeds with default models instead of the configured ones
+    Graphify copies a curated graph into a dated folder before each overwrite. That is 11 MB a day
+    of duplicate graph, and the git baseline plus the graph itself already cover a bad write.
+    `QMD_TRUST_LOCAL_CONFIG`: post-commit runs have no terminal to approve this checkout's config.
+    Skipping it silently embeds with default models instead of the configured ones.
     """
     environment = {**os.environ, "GRAPHIFY_NO_BACKUP": "1", "QMD_TRUST_LOCAL_CONFIG": "1"}
     code, tail = 0, ""
@@ -509,7 +509,7 @@ def label_graph(root: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--paths", nargs="*", help="change set to judge; default is HEAD's commit plus the tree")
+    parser.add_argument("--paths", nargs="*", help="Change set to judge. Default is HEAD's commit plus the tree.")
     parser.add_argument("--graphify-only", action="store_true", help="run the architecture rebuild here")
     parser.add_argument("--memory-only", action="store_true", help="run the call graph rebuild here")
     parser.add_argument("--qmd-only", action="store_true", help="run the embedding rebuild here")
@@ -518,7 +518,7 @@ def main(argv: list[str] | None = None) -> int:
         "--force", action="store_true", help="run every rebuild regardless of changed files or recent starts"
     )
     parser.add_argument("--lock", help="lock file this process removes when the rebuild ends")
-    parser.add_argument("root", nargs="?", help="repository root; defaults to this checkout")
+    parser.add_argument("root", nargs="?", help="Repository root. Defaults to this checkout.")
     args = parser.parse_args(argv)
     root = Path(args.root).resolve() if args.root else None
     if args.labels:

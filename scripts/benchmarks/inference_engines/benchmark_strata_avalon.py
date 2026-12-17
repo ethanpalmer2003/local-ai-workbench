@@ -265,7 +265,7 @@ def _avalon_arm(output: RunPaths, args: argparse.Namespace) -> tuple[dict[str, A
 
 
 def main() -> None:
-    """A benchmark run owns the host: whatever holds its ports is stopped, not reported."""
+    """Benchmarks own their host and stop any process holding a target port."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument(
@@ -281,13 +281,13 @@ def main() -> None:
         nargs="+",
         choices=("strata", "avalon"),
         default=["strata", "avalon"],
-        help="Arms to run; default both.",
+        help="Arms to run. Default both.",
     )
     parser.add_argument(
         "--strata-cache-floor-mib",
         type=int,
         default=None,
-        help="Strata --conversation-cache-min-free-mib; omit to keep the engine default (2560).",
+        help="Strata --conversation-cache-min-free-mib. Omit to keep the engine default (2560).",
     )
     parser.add_argument(
         "--strata-resident-experts",

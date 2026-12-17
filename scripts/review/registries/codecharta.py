@@ -351,7 +351,7 @@ def _roll_up(folder: dict[str, Any], attributes: dict[str, dict[str, Any]]) -> N
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="write cc.json; without it, print the summary")
+    parser.add_argument("--write", action="store_true", help="Write cc.json. Without it, print the summary.")
     parser.add_argument(
         "--local-complexity",
         action="store_true",

@@ -8,13 +8,15 @@ the next harness start, not the running one.
 
 ## What is excluded
 
-The names come from the ignore files that already decide what is local, read once when the plugin loads:
-`/data/`, `/frameworks/`, `/trash/`, `/.venv*/`, `/runs/`, `/.zed/`, `graphify-out/`,
-`__pycache__/` and `.ruff_cache/` from the root ignore file, plus `__pycache__/` and `.ruff_cache/`
-inside `scripts/`. A folder named
-at the workspace root is heavy only there, which is why `scripts/download/frameworks` is readable source, while
-a cache that repeats inside packages (`.git`, `.venv*`, `node_modules`, `__pycache__`, `.ruff_cache`) is heavy
-wherever it appears. One hand-written list remains for that reason, and nothing else is copied.
+The names come from the ignore files that already decide what is local, read once when the plugin loads. From
+the root ignore file they are `/data/` , `/frameworks/` , `/trash/` , `/.venv*/` , `/runs/` , `/.zed/` ,
+`graphify-out/` , `__pycache__/` and `.ruff_cache/` . `__pycache__/` and `.ruff_cache/` also come from inside
+`scripts/` .
+
+A folder named at the workspace root is heavy only there. That is why `scripts/download/frameworks` is
+readable source, while a cache that repeats inside packages (`.git`, `.venv*` , `node_modules` , `__pycache__`
+, `.ruff_cache` ) is heavy wherever it appears. One hand-written list remains for that reason, and nothing
+else is copied.
 
 ## What is denied
 
@@ -34,10 +36,11 @@ than a tree.
 
 ## What the denial says
 
-The reason names the replacement and the guides: `python -m scripts.review.audit.locate_files SUFFIX` walks only the
-configured roots to a fixed depth and answers in under a second, [code search](CODE-SEARCH.md)
-lists the tool per question, and [the rules index](README.md) lists every agent document. Which trees the guard
-treats as heavy, and whether anything else is as expensive, is `python -m scripts.review.tools.tree_sizes --measure`.
+The reason names the replacement and the guides. `python -m scripts.review.audit.locate_files SUFFIX` walks
+only the configured roots to a fixed depth and answers in under a second. [Code search](CODE-SEARCH.md) lists
+the tool per question, and [the rules index](README.md) lists every agent document. Which trees the guard
+treats as heavy, and whether anything else is as expensive, is
+`python -m scripts.review.tools.tree_sizes --measure` .
 
 ## Limits
 

@@ -74,9 +74,10 @@ def identifiers(tree: ast.Module) -> Counter[str]:
 def verdict_cannot_change(paths: list[str], root: Path | None = None) -> bool:
     """Whether every changed file names the same identifiers as its upstream copy.
 
-    A definition becomes dead only when a reference to it disappears, and a new one becomes dead only
-    when it arrives without a reference, so an unchanged identifier multiset means vulture has nothing
-    new to say. An unreadable file, a missing upstream copy or an empty change set answers False.
+    A definition becomes dead only when a reference to it disappears. A new one becomes dead only
+    when it arrives without a reference, so an unchanged identifier multiset means vulture has
+    nothing new to say. An unreadable file, a missing upstream copy or an empty change set answers
+    False.
     """
     base = project_cfg.BASE_DIR if root is None else root
     if not paths:
@@ -157,13 +158,13 @@ def scoped(python_files: list[str], root: Path | None = None, data_changed: bool
 
 
 def main(argv: list[str] | None = None) -> int:
-    """the orphan half needs the tracked list, which starts a git process. It is opt-in for that reason.
+    """Report dead code from vulture, bounded to the change at commit.
 
-    an explicit list still chunks, because the Windows command-line limit caps one invocation
-    the whole tree goes as one directory argument: per-file chunks hide cross-file readers from
-    vulture, and one argument per file crosses the Windows command-line limit
-    vulture: 0 nothing found, 3 dead code found, 1 invalid input, 2 bad arguments
-    the orphan half warns only. A data file with no reader never fails the section
+    The orphan half needs the tracked list, which starts a git process, so it is opt-in. An explicit
+    list still chunks because the Windows command-line limit caps one invocation. The whole tree
+    goes as one directory argument. Per-file chunks would hide cross-file readers from vulture. Exit
+    codes are 0 for clean, 3 for dead code, 1 for invalid input and 2 for bad arguments. The orphan
+    half only warns, and a data file with no reader never fails the section.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="files to scan (default: every maintained Python file)")

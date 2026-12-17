@@ -1,6 +1,7 @@
 ---
-name: code-review
-description: Use when a heavier model reviews finished work before it is presented or merged. Vendors the reviewer prompt from obra/superpowers and fixes the output shape every review here answers in.
+name: code-review description: Use when a heavier model reviews finished work before it is presented or
+merged. Vendors the reviewer prompt from obra/superpowers and fixes the output shape every review here answers
+in.
 ---
 
 # Ask for a code review

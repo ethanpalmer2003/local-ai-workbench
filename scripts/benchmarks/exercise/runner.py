@@ -1,9 +1,8 @@
 """Run one local model against one prepared exercise workspace, then grade it.
 
-Shared by bug hunt and feature implementation: the Pi guard that jails the agent in the copy, the
-endpoint context floor, the timed agent process, and grading (a hidden check script and/or test
-counts from pytest) with the agent's changes preserved as evidence. The caller owns the task, the
-prompt and the report shape.
+Bug hunt and feature implementation share this runner. The caller names the task, prompt and report
+shape. The runner applies the Pi guard, endpoint context floor, timed agent process and grading with
+the agent's changes preserved.
 """
 
 import argparse

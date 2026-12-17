@@ -133,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--device", default="amdgpu", help="loom-serve device URI, e.g. amdgpu, rdna://1, vulkan")
     parser.add_argument("--model", type=Path, default=MODEL, help="model card to register")
     parser.add_argument("--seconds", type=float, default=WAIT_SECONDS, help="longest wait for a registration")
-    parser.add_argument("--serve", type=Path, default=None, help="loom-serve executable; defaults to the wheel's")
+    parser.add_argument("--serve", type=Path, default=None, help="loom-serve executable. Defaults to the wheel's.")
     args = parser.parse_args(argv)
     started = time.perf_counter()
     try:

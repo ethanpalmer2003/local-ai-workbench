@@ -4,10 +4,10 @@
 `inference_engines.yaml` owns those facts. This page owns only what a table cannot say.
 
 Statuses are `working` (serves here), `parked` (measured behind what is selected), `broken` (a fault in a
-moving engine or its device layer), `blocked` (the GPU vendor or the OS excludes it), `untested` (a route
-exists but this host has not run it on a GPU) and `trial` (queued, not installed). A broken status names
-the date and version of its last failing run, so a retest that passes moves the row instead of leaving a
-claim that reads as current.
+moving engine or its device layer) and `blocked` (the GPU vendor or the OS excludes it). Other statuses are
+`untested` (a route exists but this host has not run it on a GPU) and `trial` (queued, not installed). A
+broken status names the date and version of its last failing run. A passing retest then moves the row instead
+of leaving a claim that reads as current.
 
 ## Retesting
 

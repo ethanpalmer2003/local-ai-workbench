@@ -410,11 +410,12 @@ def run(
 ) -> list[Result]:
     """Run every stage in order behind one bar and print a per-stage summary.
 
-    `stream` keeps every child line (progress lines excepted) instead of only the tagged ones.
-    `fingerprint_after` re-reads a stage's inputs once it has run, so a stage that changes what a later stage
-    reads (a framework update changes installed builds) records the state it left instead of the one it found.
-    `manifest_after` re-reads the per-file digests the same way. A stage that runs because its fingerprint
-    moved names the inputs that changed against the manifest the last run recorded.
+    `stream` keeps every child line, progress lines excepted, instead of only the tagged ones.
+    `fingerprint_after` re-reads a stage's inputs after it runs. A stage that changes what a later
+    stage reads, such as a framework update changing installed builds, records the state it left
+    instead of the one it found. `manifest_after` re-reads the per-file digests the same way. A
+    stage that runs because its fingerprint moved names the changed inputs against the previous
+    manifest.
     """
     if not stages:
         return []

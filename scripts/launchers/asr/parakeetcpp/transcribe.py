@@ -17,7 +17,7 @@ def _parser(settings: speech_cfg.ParakeetcppAsrStartupRequestSettings) -> argpar
     parser.add_argument("--build", choices=("vulkan", "cpu"), default=settings.build)
     parser.add_argument("--profile", choices=("110m", "v3", "nemotron"), default="110m")
     parser.add_argument("--model", type=Path)
-    parser.add_argument("--stream", action="store_true", help="Stateful Nemotron file streaming; disables offline VAD")
+    parser.add_argument("--stream", action="store_true", help="Stateful Nemotron file streaming. Disables offline VAD.")
     parser.add_argument("--language", default="auto", help="Nemotron language prompt")
     parser.add_argument("--vad-model", type=Path, default=settings.vad_model)
     parser.add_argument("--no-vad", action="store_true")

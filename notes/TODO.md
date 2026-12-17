@@ -8,28 +8,28 @@
 ## Measure engines and models
 Engines, models and tools already in the set that still need live measurement or end-to-end validation.
 
-- [ ] One live microphone session: finish live voice-practice on both chat consumers (pipelining, capture, playback, echo), and measure microphone latency in the same sitting. [Scenario matrix](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live with you
+- [ ] One live microphone session: finish live voice-practice on both chat consumers and measure microphone latency. [Scenarios](../scripts/launchers/asr/MULTIUSE-SCENARIOS.md). ~2 h live
 
 ## Add or screen engines and models
 New engines and models entering the set, screened before they earn a place.
 
-- [ ] Add a comparison row for RustingStrata and LexiEngine. Neither is installed: RustingStrata needs a Vulkan 1.3 driver with subgroup 32 (or fixed 64), device-coherent memory for CPU-resident experts, and tunable `STRATA_VK_*` switches. LexiEngine ships as a USB image or a Linux/WSL install, so Windows means WSL2 with GPU passthrough. Both speak an OpenAI-compatible API, so the `--engine endpoint` arm of `benchmark_coding_engines` is the one to point at them. Their caveats are in [the engine notes](../scripts/benchmarks/inference_engines/README.md). ~2 h
+- [ ] Add comparison rows for RustingStrata and LexiEngine. Both need Linux or WSL2 and accept `--engine endpoint` in `benchmark_coding_engines`. [Engine notes](../scripts/benchmarks/inference_engines/README.md). ~2 h
 
-- [ ] Try a decision model that grades answers for both setups: locally beside Pi on Qwen4, which keeps the loop offline but shares the GPU, and remotely under OpenChamber with a non-local model, which costs a network call per decision and no VRAM. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h to screen
+- [ ] Try a decision model that grades both setups: local beside Pi on Qwen4, or remote under OpenChamber. [Coding agents](../scripts/benchmarks/coding_agent/README.md). ~1-2 h
 
-- [ ] Screen Open WebUI as the chat frontend over the existing `/v1` links (KoboldCpp/llama.cpp chat, AudioCpp speech and transcription, sd.cpp images): the install decides Docker or pip, point its OpenAI-compatible engines at the local ports, keep it local-only with no cloud providers and its data directory on this PC, and check phone dictation, which needs HTTPS or localhost for the microphone. The workbench stays the management layer. [Workbench](../scripts/launchers/workbench/README.md). ~1-2 h to screen
+- [ ] Screen Open WebUI over the local `/v1` links, local-only with data on this PC. Check phone dictation over HTTPS. [Workbench](../scripts/launchers/workbench/README.md). ~1-2 h
 
-- [ ] Execute an INT8-Fast-ROCM workflow: the Triton backend matched baseline at 480 with no gain on 2026-12-10 ([TUNING](../scripts/config/comfyui/TUNING.md)), but the INT8 loader needs a safetensors LTX UNET and only the GGUF UNET is local. ~1-2 h once a safetensors UNET is local
+- [ ] Execute an INT8-Fast-ROCM workflow once a local safetensors LTX UNET exists. Triton matched baseline with no gain on 2026-12-10. [TUNING](../scripts/config/comfyui/TUNING.md). ~1-2 h
 
 ## Work on my own code
 This repo's own tooling, checks, and screens.
 
 - [ ] Deferred: Live Linux validation on Mint 22.3: run the checklist in [Linux setup and validation](linux/SETUP-AND-VALIDATION.md) and record results in the owners it names. ~half day live
 
-- [ ] Deferred: give the deep-scan rule an operating-system backstop. The profile guard binds only harnesses that load it, so another harness can still walk `data/` and `frameworks/`. Options are an ACL denying the agent process read access there, or one allowing only named subpaths, each proved in a fresh shell as the agent user. [Deep scan guard](../harness/policies/deep_scan.js). ~2 h plus the decision
+- [ ] Deferred: give the deep-scan rule an OS backstop, since other harnesses can still walk `data/` and `frameworks/`. Prove an ACL option in a shell. [Deep scan](../harness/policies/deep_scan.js). ~2 h
 
 - [ ] Deferred: decide whether to split `handoff._brief`, a 75-line markdown assembler whose long-function trade-off is not settled. [Handoff](../scripts/review/tools/handoff.py). ~30 min
 
-- [ ] Review the pstack poteto-mode skill as a candidate core domain rule for [AGENTS.md](../AGENTS.md): check its dependencies and decide whether AGENTS.md should include it or link to it. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
+- [ ] Review the pstack poteto-mode skill as a candidate [AGENTS.md](../AGENTS.md) rule. Source: https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md. ~30 min
 
 

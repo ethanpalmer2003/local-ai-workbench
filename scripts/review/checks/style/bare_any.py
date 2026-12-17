@@ -1,8 +1,8 @@
-"""A maintained signature may not be a bare `Any`: name the real type, or `object` when it is opaque.
+"""A maintained signature may not be a bare `Any`: name the real type, or `object` when opaque.
 
-`dict[str, Any]` is the accepted JSON idiom and is not flagged. A parameter or return annotated exactly
-`Any` switches type checking off at a boundary and lets the value flow onward unchecked, so the tests
-tree is the only exemption and only because fixtures double for arbitrary doubles.
+`dict[str, Any]` is the accepted JSON idiom and is not flagged. A parameter or return annotated
+exactly `Any` switches type checking off at a boundary and lets the value flow onward unchecked. The
+tests tree is the only exemption, because its fixtures double for arbitrary values.
 """
 
 import ast

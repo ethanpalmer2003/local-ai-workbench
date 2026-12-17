@@ -2,7 +2,7 @@
 
 - Runner: `scripts.benchmarks.inference_engines.benchmark_strata_avalon`. Entry `<repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat`.
 - Answers "which engine is faster, and in which phase". The [coding-agent benchmark](../coding_agent/README.md) answers "does the agent finish the task".
-- Generic cross-engine runner: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs one coding corpus (two tasks, one fresh generation and one rewrite of given code) with cold and warm requests against `--engine llamacpp` (a configured profile/build) or `--engine endpoint` (any OpenAI-compatible server, including Strata, Avalon, Lemonade and KoboldCpp). It reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings, which makes it the comparable row across engines.
+- Generic cross-engine runner: `scripts.benchmarks.inference_engines.benchmark_coding_engines` runs one coding corpus with cold and warm requests. It targets `--engine llamacpp` (a configured profile/build) or `--engine endpoint` (any OpenAI-compatible server, including Strata, Avalon, Lemonade and KoboldCpp). It reports cold prefill, warm prefill, decode, TTFT and draft acceptance from each server's own timings, making it the comparable row across engines.
 
 ```text
 <repo>/bat/windows/benchmarks/benchmark_strata_avalon.bat
@@ -11,7 +11,11 @@
 python -m scripts.benchmarks.inference_engines.benchmark_coding_engines --engine llamacpp --profile inkling
 ```
 
-Both arms serve the same Strata Swift IQ2_XS weights with the `strata_profiles` contract (long Python prefix, 128 tokens, temperature 0, seed 42), so their medians share one scope. The first sample per arm is discarded (`--warmup-samples`) because it pays the cold expert pages. Arms run sequentially. Whatever holds a chosen port is stopped first, so a run never waits on a session. `--draft-n-max` sets Avalon's MTP depth `--strata-resident-experts` and `--strata-cache-floor-mib` alter the Strata arm only.
+Both arms serve the same Strata Swift IQ2_XS weights with the `strata_profiles` contract (long Python prefix,
+128 tokens, temperature 0, seed 42), so their medians share one scope. The first sample per arm is discarded
+(`--warmup-samples`) because it pays the cold expert pages. Arms run sequentially. Whatever holds a chosen
+port is stopped first, so a run never waits on a session. `--draft-n-max` sets Avalon's MTP depth
+`--strata-resident-experts` and `--strata-cache-floor-mib` alter the Strata arm only.
 
 ## Engines here
 
@@ -20,7 +24,10 @@ and per-engine owners: [LLM engines](LLM-ENGINES.md).
 
 ## Loom probe
 
-`python -m scripts.benchmarks.inference_engines.loom_probe --device <uri>` starts `loom-serve` with the cached 0.5B card, waits for its ready event, then reads `/v1/status`. A failed registration returns at once with the compiler error it carries, so a broken port costs a second rather than a timeout. The broken retest uses it, and a Loom pass means a model registered, not just a server that stayed up.
+`python -m scripts.benchmarks.inference_engines.loom_probe --device <uri>` starts `loom-serve` with the cached
+0.5B card, waits for its ready event, then reads `/v1/status` . A failed registration returns at once with the
+compiler error it carries, so a broken port costs a second rather than a timeout. The broken retest uses it,
+and a Loom pass means a model registered, not just a server that stayed up.
 
 ## Engines to try
 
@@ -39,10 +46,13 @@ Queued, neither installed: [trial engines](TRIAL-ENGINES.md).
 
 ## Measured
 
-Dated per-build numbers live in run artifacts under `data/benchmarks/llm/` and in the [roster](GENERATED-LLM-ENGINES.md) evidence fields. Re-run the paired screen instead of quoting a stale row.
+Dated per-build numbers live in run artifacts under `data/benchmarks/llm/` and in the
+[roster](GENERATED-LLM-ENGINES.md) evidence fields. Re-run the paired screen instead of quoting a stale row.
 
 ## Metric scope
 
-Both arms report native server `timings`: prefill tok/s, decode tok/s and TTFT, plus parsed prompt-cache reuse per arm. HTTP request time is not decode throughput, and this is a paired screen, not a ranking. Every run records startup, warmup, samples, settings, failures and logs under `data/benchmarks/llm/`.
+Both arms report native server `timings` : prefill tok/s, decode tok/s and TTFT, plus parsed prompt-cache
+reuse per arm. HTTP request time is not decode throughput, and this is a paired screen, not a ranking. Every
+run records startup, warmup, samples, settings, failures and logs under `data/benchmarks/llm/` .
 
 The retired llama.cpp build sweep was deleted with its sources.

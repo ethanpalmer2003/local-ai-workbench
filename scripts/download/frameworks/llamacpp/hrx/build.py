@@ -419,7 +419,7 @@ def _prebuilt_main(paths: RunPaths, args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, help="Evidence directory; defaults to a fresh HRX update run")
+    parser.add_argument("--run-dir", type=Path, help="Evidence directory. Defaults to a fresh HRX update run.")
     parser.add_argument(
         "--validate-only", action="store_true", help="Stage and fully validate the existing build outputs"
     )
@@ -429,7 +429,7 @@ def main() -> None:
     parser.add_argument(
         "--with-fixes",
         action="store_true",
-        help="Apply the local HRX fix registry after merging; the default builds upstream alone.",
+        help="Apply the local HRX fix registry after merging. Default builds upstream alone.",
     )
     parser.add_argument("--install", action="store_true", help="Run full correctness checks and install with rollback")
     parser.add_argument("--jobs", type=int, default=8)

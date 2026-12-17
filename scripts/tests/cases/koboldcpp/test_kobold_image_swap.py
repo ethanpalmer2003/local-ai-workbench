@@ -11,7 +11,7 @@ from scripts.tests.shared.process_fixtures import running_process
 
 class SwapTests(unittest.TestCase):
     def setUp(self) -> None:
-        """Model-free report and command building must not probe a native device list."""
+        """Image swap checks stub device discovery so report and command building stay offline."""
         for patcher in (
             patch(
                 "scripts.launchers.runtime.shared_gpu.image_args",

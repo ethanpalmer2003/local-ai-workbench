@@ -445,7 +445,7 @@ def main() -> int:
     parser.add_argument(
         "--clear-extractions",
         action="store_true",
-        help="Remove every launch extraction now, including one a young child may still own; stop the services first.",
+        help="Remove every launch extraction now, including one a young child may still own. Stop the services first.",
     )
     parser.add_argument("--dry-run", action="store_true", help="Report what would be removed.")
     parser.add_argument("--scratch", action="store_true", help="Only prune loose scratch files.")

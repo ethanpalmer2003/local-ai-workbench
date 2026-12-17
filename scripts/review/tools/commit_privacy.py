@@ -1,10 +1,10 @@
 """Commit-message privacy: the local overlay and env secrets never enter tracked history.
 
-A commit message is tracked forever. This hook runs at commit-msg time, before the commit
-exists, and refuses a message that names anything only the local overlay or the env file
-knows: overlay model labels and filenames, the name and media tokens inside them and
-their source pages, env secret values, or absolute home paths. Findings name the offending
-overlay term, and only the key name for env secrets.
+A commit message is tracked forever. This hook runs at commit-msg time, before the commit exists,
+and refuses a message naming anything only the local overlay or env file knows. That covers overlay
+model labels and filenames, their name and media tokens and source pages, env secret values, and
+absolute home paths. Findings name the offending overlay term, and only the key name for env
+secrets.
 """
 
 import argparse

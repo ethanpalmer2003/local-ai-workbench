@@ -1,6 +1,6 @@
 """Schedule the periodic full review gate and model-free suite on the pre-push hooks.
 
-Commit hooks stay scoped to the staged change. Normal pushes skip the pre-push gate and suite.
+Commit hooks stay scoped to the staged change. Normal pushes bypass the pre-push gate and suite.
 When 20 pushes have passed or 24h have elapsed since the last completed full run, both pre-push
 hooks run their full checks once for that pushed HEAD. State is keyed by HEAD so the two hooks count
 one push once, and a failed full run stays due for the next attempt.

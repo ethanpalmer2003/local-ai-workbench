@@ -8,19 +8,19 @@ and [failures](../FAILURES.md) records what happens when it is missed.
 
 ## Denials and the sandbox
 
-- A denial is a policy, not a bug: escalate that exact operation once, then report it. A retry, a wrapper or a
-  second shell is not a fix, and the denial stays in force.
+- A policy denial is not a bug: escalate that exact operation once, then report it. A retry, wrapper or
+  second shell never fixes it, and the denial stays in force.
 - The sandbox is per invocation. `python -m scripts.shared.execution_context` names it. Under
   `workspace-write` or AppContainer a piped child process, a loopback socket or a `0700` temp directory can fail
-  while the same work succeeds outside. Say which context a result came from. A sandboxed socket error is
-  inconclusive, not a service that is down.
+  while the same work succeeds outside. Say which context a result came from. A socket failure inside the sandbox
+  proves nothing about whether the service is down.
 
 ## Shell
 
 - No multi-line Python through `pwsh -Command`, and no `python -c` carrying quotes, braces or newlines: heredocs
   break, PowerShell rewrites the quoting, and a bad edit corrupts files. Use a scratch script or the edit tool.
-- Stage explicit paths. `git add -A` stages whatever the tree holds, including app-written state. The layout
-  check catches an ignored path after the fact, never the intent.
+- Stage explicit paths. Running `git add -A` records everything in the tree, including app-written state. The
+  layout check finds an ignored path afterwards, but not the intent.
 - PowerShell has no `tail`, `grep`, `head` or `cut`: page with `Select-Object -First/-Last N` and search with
   `Select-String`. `@(@('a','b'))` flattens to two strings, so build pair lists in Python.
 - A long run piped through `Select-Object -Last N` prints nothing until it exits, so progress looks stalled.
@@ -39,6 +39,5 @@ and [failures](../FAILURES.md) records what happens when it is missed.
 
 ## Time
 
-- The harness promotes a foreground call that runs too long to a background job, and the vendor page names its
-  cap. Start anything known to run minutes in the background and poll a state document, not a success-only
-  condition.
+- Long foreground calls become background jobs under the vendor cap. Start known multi-minute work detached
+  and poll a state document instead of one success condition.

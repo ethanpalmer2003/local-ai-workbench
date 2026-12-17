@@ -1,4 +1,4 @@
-"""A Markdown table row has as many cells as its header, so a merged row cannot hide an entry."""
+"""Table row cell counts must match the header, so entries do not vanish."""
 
 import unittest
 

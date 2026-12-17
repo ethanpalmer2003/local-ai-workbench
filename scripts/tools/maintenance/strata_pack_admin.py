@@ -333,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     remove.add_argument("--include", action="append", type=Path, default=[], help="Extra file or folder to move")
     check = sub.add_parser("mtp-check", help="Compare the built drafter with the app's pin and the Hub's latest")
     check.add_argument("name")
-    refresh = sub.add_parser("refresh", help="Rebuild the MTP drafter from a source revision; a dry run by default")
+    refresh = sub.add_parser("refresh", help="Rebuild the MTP drafter from a source revision. Dry run by default.")
     refresh.add_argument("name")
     refresh.add_argument("--revision", default="latest", help="A revision sha, 'latest' (default) or 'pinned'")
     refresh.add_argument("--apply", action="store_true", help="Build the runtime and swap it in")

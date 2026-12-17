@@ -17,6 +17,7 @@ from scripts.review.checks import (
     dynamic_imports,
     json_boundaries,
     network_timeouts,
+    prose_economy,
     spellings,
     technical_writing,
     type_casts,
@@ -275,8 +276,8 @@ def dead_code_targets(changed: list[str]) -> list[str]:
     """The dead-code verdict reads the change set with deletions kept.
 
     Every other code check reads a file that still exists, so a deleted path gives it nothing. The
-    dead-code verdict is the opposite: deleting a module is how a definition in a surviving file loses
-    its last reader, and the scan may be skipped only if every path it is given still has its upstream
+    dead-code verdict is the opposite: deleting a module is how a definition in a surviving file
+    loses its last reader. The scan may be skipped only if every given path still has its upstream
     names, which a deleted path never does.
     """
     return [path for path in changed if path.endswith(".py")]
@@ -420,6 +421,7 @@ def _late_sections(context: _GateContext) -> list[Section]:
         Section("semicolons", "\n=== PROSE SEMICOLONS ===", lambda: semicolons.main(text_paths)),
         Section("unslop", "\n=== UNSLOP ===", lambda: unslop.main(text_paths)),
         Section("technical writing", "\n=== TECHNICAL WRITING ===", lambda: technical_writing.main(text_paths)),
+        Section("prose economy", "\n=== PROSE ECONOMY ===", lambda: prose_economy.main([])),
         Section("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
         Section("comments", "\n=== COMMENTS ===", lambda: comments.main(python_paths)),
         Section("docstrings", "\n=== DOCSTRINGS ===", lambda: docstrings.main(python_paths)),
@@ -572,7 +574,7 @@ def full_gate(
     parser.add_argument(
         "--all",
         action="store_true",
-        help="run every section in both gates; without it the content gate runs only what changed",
+        help="Run every section in both gates. Without it the content gate runs only what changed.",
     )
     parser.add_argument(
         "--local",

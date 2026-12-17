@@ -238,10 +238,9 @@ def _moved_forms(moves: dict[str, str]) -> list[DottedPair]:
 def _pairs(moves: dict[str, str], root: Path = ROOT) -> tuple[list[tuple[str, str]], LocalForms]:
     """Path pairs, and the bare basenames each move may repoint, with the directories for each.
 
-    A basename the tree holds once (the moved file itself before the move, none after it, so zero
-    or one) can only mean the moved file wherever a text file spells it bare, as a
-    parent README does for the files in its subfolders. A shared basename is repointed only beside
-    the moved file, where it cannot mean another file.
+    A basename the tree holds once can only mean the moved file wherever a text file spells it bare.
+    A parent README may do that for files in its subfolders. A shared basename is repointed only
+    beside the moved file, where it cannot mean another file.
     """
     pairs = [pair for move, target in moves.items() for pair in reference_forms(move, target, bare=False)]
     local: dict[Path, list[tuple[str, str]]] = {}
@@ -446,8 +445,8 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PACKAGE=MODULE.py",
         help="Fold a package holding one module into that module path, deleting its __init__.py",
     )
-    parser.add_argument("--apply", action="store_true", help="Move the paths and rewrite; without it, preview only")
-    parser.add_argument("--dry-run", action="store_true", help="Preview only, which is the default; kept for habit")
+    parser.add_argument("--apply", action="store_true", help="Move the paths and rewrite. Without it, preview only.")
+    parser.add_argument("--dry-run", action="store_true", help="Preview only, which is the default. Kept for habit.")
     consent.flag(parser)
     args = parser.parse_args(argv)
     try:

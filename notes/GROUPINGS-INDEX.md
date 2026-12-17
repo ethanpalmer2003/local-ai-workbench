@@ -14,13 +14,13 @@ registry. What makes either a family is that another file would otherwise restat
 ## Choosing where a label lives
 
 Four mechanisms carry labels here, and the choice follows what the label does rather than where it is
-convenient to write it. This matches the established split between folders and faceted metadata: a folder
-holds one exclusive value and can drive settings inheritance, while independent facets belong in fields
-with controlled vocabularies so items can be described along several dimensions at once.
+convenient to write it. This matches the established split between folders and faceted metadata. A folder
+holds one exclusive value and can drive settings inheritance. Independent facets belong in fields with
+controlled vocabularies, so items can be described along several dimensions at once.
 
 | Mechanism | Use it when |
 | --- | --- |
-| Folder structure | The value is exclusive (one per item), stable, and placement or settings ride on it, such as retention per outcome or component ownership. Keep the tree shallow and give the top levels to the most stable facets only. |
+| Folder structure | Exclusive values stay stable, such as retention per outcome or component ownership. Keep the tree shallow with stable top facets |
 | Field with a controlled vocabulary | The label describes the item and facets combine independently, or the record travels between owners. One preferred term per concept, enforced by the owner enum. |
 | Registry mapping | The label joins two owners, such as a section heading classified by what starting it needs, where neither side should restate the other. |
 | Filename or discovery convention | Tooling finds items by scanning names, as with `test_*.py` discovery and `GENERATED-` pages. The name is the lookup, so no second record may restate it. |
@@ -98,10 +98,7 @@ external condition.
 - **Placement**: a component key picks the folder, a folder role says what may sit there, and a document role picks
   a page's home and word cap. One meaning per path, so no per-file label set exists.
   [folder rules](../.agents/FOLDERS.md), [document roles](../.agents/NOTES-CONVENTIONS.md).
-- **Check and run**: a check level says how much a stage costs and when it runs, a suite and its live targets say
-  what a test may start, and a capability row's budget class and section say how long its runner gets and which half
-  of the matrix it belongs to. [checks](../.agents/CHECKS.md), `SUITES` in
-  [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/reporting/capability_matrix.py).
+- **Check and run**: check levels give stage cost and timing, suites give what tests may start, capability rows give runner time and matrix half. [checks](../.agents/CHECKS.md), [native_suites.py](../scripts/tests/shared/native_suites.py), [capability_matrix.py](../scripts/tools/reporting/capability_matrix.py).
 - **Selection**: a service mode, an engine or model choice, a service policy and the launcher's `--usage-profile` say
   how one session runs. Their values appear only where they are defined and imported, so no second file restates
   them. [launcher_base.py](../scripts/config/launcher_base.py), [launcher_profiles.py](../scripts/config/launcher_profiles.py), [launcher_speech.py](../scripts/config/launcher_speech.py), `USAGE_PROFILES` in `launcher_profiles.py`.
@@ -117,8 +114,7 @@ external condition.
 
 - A budget class is not a suite: capability rows are opt-in work with recorded evidence, while every test belongs to
   a suite by what it is allowed to start. Both are check/run, not labels.
-- A page carries a role, not a label list: the role follows from its folder and basename, and the gate rejects a home,
-  so the role table is shared from placement instead of being a family.
+- A page carries a role, not a label list. Role follows folder and basename, and the gate rejects forbidden homes, so placement shares the role table.
 - A profile requirement is not a default: requirements say what a framework must offer, the shipped stacks say which
   models this workspace runs.
 - Values stay in their owner: a constant when the set is fixed, a data file when the rows carry the value themselves

@@ -1,8 +1,8 @@
 # Handoff to a heavier model
 
-`python -m scripts.review.tools.handoff` writes a bundle under `runs/state/generated/shared/handoff/<run>/` for a
-model that should not read the tree: mechanical findings already fail the gate, so they are not worth its
-attention, and the remaining questions need judgment rather than a diff.
+`python -m scripts.review.tools.handoff` writes a bundle under `runs/state/generated/shared/handoff/<run>/`
+for a model that should not read the tree. Mechanical findings already fail the gate, so they are not worth
+its attention. The remaining questions need judgment rather than a diff.
 
 ## A passing full test comes first
 
@@ -28,11 +28,11 @@ Two files:
 
 - Only the newest two bundles stay: a bundle describes one tree, so the current review and the one it replaced are the whole history. `HANDOFF_KEEP` owns the number, and writing a third moves the oldest to trash. A bundle holding a file the builder did not write is kept.
 
-The similarity block warns when the screen no longer describes the tree: past 25 changed files, older than
-seven days (`STALE_CHANGES`, `STALE_DAYS`), or one pair naming a file or symbol the tree has since dropped.
-The change count is recomputed from the manifest the report stored, because the report's own `changed_since_last`
-counts what moved before that run instead. Either number is a reason to rerun that check rather than to trust
-a pair count from another day.
+The similarity block warns when the screen no longer describes the tree. It triggers past 25 changed files,
+older than seven days (`STALE_CHANGES`, `STALE_DAYS` ), or one pair naming a file or symbol the tree has since
+dropped. The change count is recomputed from the manifest the report stored, because the report's own
+`changed_since_last` counts what moved before that run instead. Either number is a reason to rerun that check
+rather than to trust a pair count from another day.
 
 The measurements are prompts, never findings: a silent `except` may be deliberate and a long function may be
 one switch. How to answer them is in `REVIEW-REQUEST.md`.

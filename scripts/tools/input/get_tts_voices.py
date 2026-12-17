@@ -36,9 +36,7 @@ def _argument_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--cleanup",
         action="store_true",
-        help="Only clean subtitles.json for the chosen voices (normalize keys, clean text, fill filename "
-        "transcripts). "
-        "Backs up the original once as subtitles.json.bak. Nothing is downloaded or transcribed.",
+        help="Clean subtitles.json for chosen voices and back it up once. Nothing is downloaded or transcribed.",
     )
     p.add_argument(
         "--drop-orphans", action="store_true", help="With --cleanup: also delete transcripts that match no audio file."
@@ -72,8 +70,7 @@ def _argument_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--force",
         action="store_true",
-        help="Recreate output even if the target wav already exists. Without this, any (voice, variant) whose wav "
-        "is already on disk is skipped entirely - no re-download, re-transcribe, or re-selection.",
+        help="Recreate output even if the target wav exists. Otherwise skip existing clips entirely.",
     )
 
     dur = p.add_mutually_exclusive_group()
@@ -82,16 +79,15 @@ def _argument_parser() -> argparse.ArgumentParser:
         type=float,
         default=None,
         metavar="SECONDS",
-        help="Ignore --count; add clips in --selection/--fallback order until the total is at least this many seconds "
-        "(the clip that crosses the line is kept).",
+        help="Ignore --count. Add clips in order until the total reaches this many seconds. Keep the crossing clip.",
     )
     dur.add_argument(
         "--max-duration",
         type=float,
         default=None,
         metavar="SECONDS",
-        help="Ignore --count; add clips in --selection/--fallback order and stop before the total would exceed this "
-        "many seconds (the clip that would push it over is dropped).",
+        help="Ignore --count. Add clips in order and stop before the total exceeds this many "
+        "seconds. The crossing clip is dropped.",
     )
 
     return p

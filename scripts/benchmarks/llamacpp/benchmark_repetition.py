@@ -1,9 +1,9 @@
-"""Repetition-loop check for a chat model behind an OpenAI-compatible endpoint.
+"""Check a chat model for repetition loops behind an OpenAI-compatible endpoint.
 
-Sends repetition-prone prompts across a small sampler matrix, then flags the failure modes a
-review cannot see from scores: an exact line or sentence repeating, a word stuck in a run, and
-thinking that never resolves into an answer. Exits 1 when any case loops, so a validation run
-fails loudly instead of printing a wall of text.
+Sends repetition-prone prompts across a small sampler matrix, then flags failure modes a score
+cannot show: a repeated line or sentence, a word stuck in a run, and thinking that never resolves
+into an answer. Exits 1 when any case loops, so a validation run fails loudly instead of printing a
+wall of text.
 
 Example:
     python -m scripts.benchmarks.llamacpp.benchmark_repetition --url http://127.0.0.1:8080

@@ -1,9 +1,9 @@
 # Failure modes
 
-- Two kinds of blocker. A content failure (written code, a document, a generated file) is caught by the suite and the gate, so it blocks a commit or a push. A process failure (how a step is run, read or moved around the repo with) has no natural check, so it is recorded here with the symptom and its replacement.
+- Two kinds: content failures are caught by the suite and gate, while process failures have no natural check and live here.
 - When a step fails, name its root cause before continuing, and add a deterministic guard when one exists. A rule alone is the fallback, never the first answer.
-- A routine operation that needs hand edits across more than one layer is a process failure even when it finishes. The tooling gap is the root cause, so it gets a row here and a TODO for the guard. A model swap, rename or move that should be one command is the common case.
-- Rows live under one of two sections. **Guarded** means a check, policy, gate section or shared helper refuses the mistake without anyone remembering the rule. **Unguarded** names why no deterministic check exists, so it can still be repeated. A row moves up the day a guard lands, and links the file that holds it.
+- A routine step needing hand edits across layers is a process failure even when it finishes. Record its guard gap here.
+- **Guarded** rows name a deterministic guard. **Unguarded** rows name the missing guard and the repeated risk.
 
 ## Guarded
 
@@ -35,7 +35,7 @@
 | A rule was adopted for future cases while existing cases kept the old form | The change treated the new rule as advice, and effort decided the split | [hardcoded_paths.py](../scripts/review/registries/hardcoded_paths.py) refuses segmented joins off config roots with no baseline, so adopting the config-path rule converted every existing instance in the same change |
 | A generated page drifted, or landed somewhere else, with nothing comparing it | The generator wrote its page and returned success without a `--check` mode, so a stale page was never read | [generated_page.py](../scripts/shared/generated_page.py) is the one comparison step every writer calls |
 | A tracked file was rendered from a set that included the local overlay | A writer trusted the models a caller passed, so overlay labels reached the tracked catalog and were staged for a public push | [catalog.py](../scripts/config/models/catalog.py) raises on an overlay label before the temp file is written |
-| A `python -c` search over the parsed tree ran for minutes and answered nothing | A brute-force sweep (2,048 subsets times 2,139 functions) was written to settle a question two named cases would have decided, and inline `python -c` also mangles its quoting in a shell | [inline_python.js](../harness/policies/inline_python.js) refuses inline Python carrying a newline or nested quotes, and refuses a program that parses the tree and then loops over combinations or a range. Write the measurement to `runs/state/temp/` when one is really needed |
+| A `python -c` search over the parsed tree ran for minutes and answered nothing | A brute-force sweep (2,048 subsets times 2,139 functions) was written to settle a question two named cases would have decided, and inline `python -c` also mangles its quoting in a shell | [inline_python.js](../harness/policies/inline_python.js) refuses inline Python with newlines or tree-parsing combination loops |
 | Two table rows were written on one line | A missing newline merged them, so one entry rendered as an unreadable row and the second vanished from the scan | [docs.py](../scripts/review/checks/docs.py) refuses a row whose cell count differs from its header |
 | A routine model swap took hand edits in the launcher, a report tool, tests and docs | `model_admin` rewrote label strings, but a llama.cpp profile stored a basename and assumed `coding_models`, so a cross-owner move could not resolve its weights | [profiles.py](../scripts/config/llamacpp/profiles.py) stores a catalog label, and [model_sync.py](../scripts/download/models/model_sync.py) resolves it, so `remove --to` rewrites one label |
 | A commit that a hook refused still reads as a success, and verification piled into the same shell string buries which step failed | `git commit` chained with `git log` reports the exit code of the last command in the chain, and a `ruff; pytest; git add && git commit` wall hides every step but the last | [commit_chain.js](../harness/policies/commit_chain.js) refuses a commit chained with anything on either side. Verification runs as its own command. `git add ... && git commit` is the one allowed chain |
@@ -51,7 +51,11 @@
 
 ## Unguarded
 
-A deterministic check cannot answer these, so the `Why no check` column keeps what blocks one. `agent process` spans calls or a conclusion about a result, `judgment` needs user intent or reasoning, `conversation` lives in reply text no hook reads, `overlay history` belongs to untracked publish tooling and private history, and `external artifact` depends on a remote pack. A row moves to `Guarded` when a deterministic guard lands, linked to the file that holds it.
+A deterministic check cannot answer these, so the `Why no check` column keeps what blocks one. `agent process`
+spans calls or a conclusion about a result, `judgment` needs user intent or reasoning, `conversation` lives in
+reply text no hook reads, `overlay history` belongs to untracked publish tooling and private history, and
+`external artifact` depends on a remote pack. A row moves to `Guarded` when a deterministic guard lands,
+linked to the file that holds it.
 
 | Symptom | Root cause | Replacement | Why no check |
 | --- | --- | --- | --- |
@@ -66,5 +70,5 @@ A deterministic check cannot answer these, so the `Why no check` column keeps wh
 | A published Q8 PLE was about to be rebuilt with a custom split quantizer | The Q8 pack already carried the PLE as shard 2, but a converter was written before checking the pack | Check the published pack's shards first. [AGENTS.md](../AGENTS.md) says download the published artifact | `external artifact`: pack shards depend on the model host |
 | Commits were declared lost after reading three lines of `git log` and the reflog | A truncated log view was mistaken for full ancestry, and reflog order was read as parentage | Check the full log depth and `git merge-base --is-ancestor <commit> HEAD` before declaring any commit lost | `agent process`: conclusion depends on how the result was read |
 
-- A failing call is not a repository defect: look for its class above before retrying, and add a row when none fits. A retry of the same command is not a fix.
-- Harness-specific symptoms stay in [the harness page](HARNESS.md) and the [Windows host notes](windows/HARNESS.md), which own how a host behaves rather than how a step went wrong. The vendor mechanics stay in [DeepSeek Harness](windows/DEEPSEEK-HARNESS.md) and [Codex](windows/CODEX-HARNESS.md).
+- A failing call is not a repository defect: find its class above, then add a row when none fits.
+- Harness symptoms stay in [the harness page](HARNESS.md) and [Windows host notes](windows/HARNESS.md). Vendor mechanics stay in [DeepSeek Harness](windows/DEEPSEEK-HARNESS.md) and [Codex](windows/CODEX-HARNESS.md).
