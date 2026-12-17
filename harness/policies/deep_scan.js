@@ -17,8 +17,6 @@ export const SCAN_TREES = [
   'data/videogen',
   'data/voices',
   'data/windows',
-  'frameworks/asr/whispercpp',
-  'frameworks/audiocpp/additions',
   'frameworks/coding_agent',
   'frameworks/comfyui',
   'frameworks/llm/llamacpp',

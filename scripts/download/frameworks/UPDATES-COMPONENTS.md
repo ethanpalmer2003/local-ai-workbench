@@ -7,7 +7,7 @@ there. What each family targets, and what this machine ran, is the [platform mat
 | Component | Maintenance |
 | --- | --- |
 | Parakeet CPU/Vulkan | Official Windows releases `--only asr/parakeetcpp`. The streaming library is the release's `lib-win-cpu` asset installed into `cpu-stream/`, so no local build is pinned. [models/commands](../../launchers/asr/PARAKEET.md) |
-| Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`. Source build with the normal check/apply plan, and `bat/windows/build_frameworks.bat --only whisper` recompiles the newest checkout without checking upstream |
+| Whisper current Vulkan | `--only asr/whispercpp/vulkan-build`. Source build with the normal check/apply plan, and `bat/windows/build_frameworks.bat --only whisper` recompiles the newest checkout without checking upstream. Older source and build trees move to trash after a successful install |
 | llama.cpp Vulkan | Official assets. ASR and coding share one install. Build ids `vulkan`, `rocm-lemonade`, `rocm-rdna` and `vulkan-stable` update from their releases. `vulkan-stable` follows the latest stable tag's linked nightly build, so no fixed pin replaces it |
 | rdna-boosts | The patch set comes from `patches.tar.gz` on the newest release of `stew675/llama-cpp-rdna-boosts`, tag recorded in its `release.json`, so [the build](llamacpp/windows/rdna_build.py) applies a named patch set instead of whatever `origin/main` held. It checks out that release's `base` commit first, so a new patch release names its own llama.cpp commit |
 | Loom | `ROCm/hrx-system` releases: the release-profile `hrx-loom` wheel into `frameworks/llm/loom/sdk` (instrumented `+debug`/`+tracy`/`+asan` wheels are not selected), plus the standalone `loom-serve` and `amdf-info` executables |

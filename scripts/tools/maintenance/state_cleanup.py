@@ -64,6 +64,10 @@ KEEP_LOG_ENTRIES = 2
 KEEP_EXTRACTIONS = 2
 MIN_EXTRACTION_AGE_HOURS = 24
 SPECIAL_LOG_AREAS = frozenset({"shared/review", "shared/framework_updates"})
+FRAMEWORK_CACHE_DIRS = (
+    project_cfg.LLAMACPP_FRAMEWORK_DIR / "additions/sccache/cache",
+    project_cfg.COMFYUI_ROCM_DIR / "triton-cache",
+)
 
 
 def _remove_paths(paths: list[Path], dry_run: bool) -> tuple[int, int]:
@@ -402,6 +406,46 @@ def _prune_graphify(cache_cutoff: float, dry_run: bool) -> tuple[int, float]:
     return (count, freed)
 
 
+def _prune_cache_tree(root: Path, cache_cutoff: float, dry_run: bool) -> tuple[int, float]:
+    """Delete stale files in one cache tree and empty the folders they leave."""
+    count = 0
+    freed = 0.0
+    for path in sorted(root.rglob("*")):
+        try:
+            if not path.is_file() or path.stat().st_mtime >= cache_cutoff:
+                continue
+            size = path.stat().st_size
+        except OSError:
+            continue
+        if not dry_run and not _remove(path):
+            continue
+        count += 1
+        freed += size
+    if not dry_run:
+        for folder in sorted((item for item in root.rglob("*") if item.is_dir()), reverse=True):
+            try:
+                if not any(folder.iterdir()):
+                    folder.rmdir()
+            except OSError:
+                continue
+    return count, freed
+
+
+def _prune_framework_caches(
+    cache_cutoff: float, dry_run: bool, *, roots: Sequence[Path] | None = None
+) -> tuple[int, float]:
+    """Delete stale files in framework compiler caches and any folders they empty."""
+    count = 0
+    freed = 0.0
+    for root in FRAMEWORK_CACHE_DIRS if roots is None else roots:
+        if not root.is_dir():
+            continue
+        root_count, root_freed = _prune_cache_tree(root, cache_cutoff, dry_run)
+        count += root_count
+        freed += root_freed
+    return count, freed
+
+
 def _prune_run_temps(cutoff: float, dry_run: bool, *, roots: Sequence[Path] | None = None) -> tuple[int, float]:
     """Staging folders inside old evidence runs.
 
@@ -459,6 +503,7 @@ def prune_generated(
         ),
         ("old cache entries", _prune_cache_root(cache_cutoff, dry_run)),
         ("stale graphify cache", _prune_graphify(cache_cutoff, dry_run)),
+        ("stale framework caches", _prune_framework_caches(cache_cutoff, dry_run)),
         ("stale run staging", _prune_run_temps(cutoff, dry_run)),
         ("old framework updates", _prune_update_logs(dry_run)),
     )

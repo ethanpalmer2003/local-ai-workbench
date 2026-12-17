@@ -51,6 +51,33 @@ class FrameworkBuilds(unittest.TestCase):
             os.utime(newer, (1_000_100, 1_000_100))
             self.assertEqual(whisper_build.newest_checkout(tool, additions), newer)
 
+    def test_old_whisper_build_trees_are_retired_after_the_new_install(self):
+        tool = whisper_build.build_tool()
+        with CasePaths(__file__).temporary_directory() as folder:
+            additions = Path(folder) / "additions"
+            archive = Path(folder) / "archive"
+            additions.mkdir()
+            archive.mkdir()
+            for name in ("source-b100", "build-b100-vulkan", "source-b200", "build-b200-vulkan"):
+                (additions / name).mkdir()
+            (additions / "unrelated.txt").write_text("keep", encoding="utf-8")
+            saved: list[str] = []
+
+            def move(path: Path, _root: Path, _reason: str) -> Path:
+                target = archive / path.name
+                path.rename(target)
+                saved.append(path.name)
+                return target
+
+            retired = whisper_build._retire_old_build_trees(tool, "b200", additions=additions, archive=move)
+            self.assertEqual([path.name for path in retired], ["build-b100-vulkan", "source-b100"])
+            self.assertEqual(saved, ["build-b100-vulkan", "source-b100"])
+            self.assertTrue((additions / "source-b200").is_dir())
+            self.assertTrue((additions / "build-b200-vulkan").is_dir())
+            self.assertTrue((additions / "unrelated.txt").is_file())
+            self.assertFalse((additions / "source-b100").exists())
+            self.assertFalse((additions / "build-b100-vulkan").exists())
+
     def test_the_whisper_linux_toolchain_takes_the_sdk_from_the_environment(self):
         with tempfile.TemporaryDirectory() as folder:
             sdk = Path(folder)

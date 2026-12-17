@@ -238,6 +238,20 @@ class StateCleanupTests(unittest.TestCase):
         self.assertTrue(new_entry.exists())
         self.assertTrue(live.exists())
 
+    def test_stale_framework_cache_files_are_pruned_and_fresh_ones_stay(self):
+        root = self.root()
+        old = root / "cache" / "old.bin"
+        fresh = root / "cache" / "new.bin"
+        old.parent.mkdir(parents=True)
+        old.write_bytes(b"x")
+        fresh.write_bytes(b"y")
+        self.age(old, 40)
+        count, freed = state_cleanup._prune_framework_caches(time.time() - 30 * 86400, False, roots=(root / "cache",))
+        self.assertEqual(count, 1)
+        self.assertGreater(freed, 0)
+        self.assertFalse(old.exists())
+        self.assertTrue(fresh.exists())
+
     def test_the_clear_flag_drops_both_extraction_bounds(self):
         self.assertEqual(state_cleanup._extraction_limits(False), {"keep": 2, "min_age_hours": 24})
         self.assertEqual(state_cleanup._extraction_limits(True), {"keep": 0, "min_age_hours": 0})

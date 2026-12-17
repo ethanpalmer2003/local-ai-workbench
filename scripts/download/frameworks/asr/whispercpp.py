@@ -12,6 +12,7 @@ from pathlib import Path
 
 from scripts.benchmarks.shared.paths import dated_run
 from scripts.config import project_config as project_cfg
+from scripts.config.trash import archive_path
 from scripts.download.frameworks import github
 from scripts.download.frameworks.update_shared import UpdateError, replace_installation, staging_scope
 from scripts.download.frameworks.update_types import ReleaseType, ToolSpec
@@ -102,6 +103,30 @@ def _staged_package(build: Path, temporary: Path, logs: Path) -> Path:
     return staged
 
 
+def _retire_old_build_trees(
+    tool: ToolSpec,
+    tag: str,
+    *,
+    additions: Path | None = None,
+    archive: Callable[[Path, Path, str], Path | None] | None = None,
+) -> list[Path]:
+    """Move superseded `source-*` and `build-*-vulkan` trees under Whisper's additions to trash."""
+    root = project_cfg.framework_install_dir(tool.source_checkout or "") if additions is None else additions
+    save = archive_path if archive is None else archive
+    keep = {f"source-{tag}", f"build-{tag}-vulkan"}
+    retired: list[Path] = []
+    if not root.is_dir():
+        return retired
+    for path in sorted(root.iterdir()):
+        if not path.is_dir() or path.name in keep:
+            continue
+        if path.name.startswith("source-") or (path.name.startswith("build-") and path.name.endswith("-vulkan")):
+            archived = save(path, root, f"superseded Whisper build tree; current tag {tag}")
+            if archived is not None:
+                retired.append(archived)
+    return retired
+
+
 def process(tool: ToolSpec, destination: Path, temporary: Path, check_only: bool, force: bool = False) -> bool:
     tag = _latest_source_tag(tool)
     commit = github.get_json(f"{github.API}/repos/{tool.repo}/commits/{tag}")["sha"]
@@ -154,6 +179,9 @@ def _compile_and_install(
     }
     manifest["logs"] = str(logs)
     (destination / ".build_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    retired = _retire_old_build_trees(tool, tag)
+    if retired:
+        print(f"[INFO] Retired {len(retired)} old Whisper build tree(s) to trash", flush=True)
     print(f"[OK] {destination}", flush=True)
 
 
