@@ -17,7 +17,6 @@
     "scripts/tests/cases/coding_agent/shared/framework_clients.py": 13,
     "scripts/tests/cases/coding_agent/shared/test_benchmark_matrix.py": 10,
     "scripts/tests/cases/koboldcpp/kobold_streaming.cjs": 3,
-    "scripts/tests/cases/koboldcpp/test_kobold_image_swap.py": 11,
     "scripts/tests/cases/llamacpp/hrx/test_hrx_build.py": 20,
     "scripts/tests/cases/llamacpp/speech_ui.cjs": 4,
     "scripts/tests/cases/llamacpp/test_ngram.py": 13,

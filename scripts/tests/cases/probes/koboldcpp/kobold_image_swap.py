@@ -4,6 +4,7 @@ import argparse
 import json
 import subprocess
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from threading import Event, Thread
@@ -26,7 +27,17 @@ RUN_SECONDS = 600
 
 
 class SwapProbe:
-    def __init__(self, paths: RunPaths, context: dict[str, Any]):
+    def __init__(
+        self,
+        paths: RunPaths,
+        context: dict[str, Any],
+        *,
+        image_args_fn: Callable[[], tuple[str, ...]] | None = None,
+        kill_fn: Callable[[int], object] | None = None,
+        listening_fn: Callable[[int], bool] | None = None,
+        sleep_fn: Callable[[float], None] | None = None,
+        memory: GpuMemoryMonitor | None = None,
+    ):
         self.paths = paths
         self.started = time.monotonic()
         self.stop = Event()
@@ -34,7 +45,11 @@ class SwapProbe:
         self.active: dict[str, subprocess.Popen[Any]] = {}
         self.watchers: list[Thread] = []
         self.samples: dict[str, list[dict[str, Any]]] = {}
-        self.memory = GpuMemoryMonitor(None, paths.logs / "vram.jsonl", fast_adapter=True)
+        self.memory = GpuMemoryMonitor(None, paths.logs / "vram.jsonl", fast_adapter=True) if memory is None else memory
+        self._kill = launch_util.kill_process_tree if kill_fn is None else kill_fn
+        self._listening = backends.listening if listening_fn is None else listening_fn
+        self._sleep = time.sleep if sleep_fn is None else sleep_fn
+        image_args = shared_gpu.image_args if image_args_fn is None else image_args_fn
         self.report: dict[str, Any] = {
             "name": "Kobold resident / Breeze-Nova swap",
             "category": "probes",
@@ -47,7 +62,7 @@ class SwapProbe:
                 "kobold_usage_profile": "standalone",
                 "audio_model": speech_cfg.AUDIOCPP_SERVICE.model,
                 "image_model": base_cfg.SDCPP_SERVICE.model,
-                "image_args": shared_gpu.image_args(),
+                "image_args": image_args(),
                 "speech_text": SPEECH,
                 "swap_method": "stop/restart owned native server and proxy worker; no model downloads",
                 "limits": "Explicit prototype transitions, not yet automatic production request routing; OS caches not "
@@ -105,17 +120,17 @@ class SwapProbe:
 
         def stop():
             if process.poll() is None:
-                launch_util.kill_process_tree(process.pid)
+                self._kill(process.pid)
                 process.wait(timeout=10)
             deadline = time.monotonic() + 10
-            while any(backends.listening(port) for port in backends.ports(backend)):
+            while any(self._listening(port) for port in backends.ports(backend)):
                 if time.monotonic() > deadline:
                     raise TimeoutError(f"{backend} owned ports did not close")
-                time.sleep(0.1)
+                self._sleep(0.1)
 
         self.record(label, stop)
         self.memory.stage = label + "-vram-settle"
-        time.sleep(2)
+        self._sleep(2)
 
     def guard(self) -> None:
         import psutil
@@ -126,7 +141,7 @@ class SwapProbe:
                 self.report["guard_abort"] = "Free-RAM floor or whole-run deadline reached"
                 for process in reversed(self.owned):
                     if process.poll() is None:
-                        launch_util.kill_process_tree(process.pid)
+                        self._kill(process.pid)
                 return
 
     def speech(self, label: str) -> None:
@@ -157,7 +172,7 @@ class SwapProbe:
         self.stop.set()
         for process in reversed(self.owned):
             if process.poll() is None:
-                launch_util.kill_process_tree(process.pid)
+                self._kill(process.pid)
                 process.wait(timeout=10)
         for watcher in self.watchers:
             watcher.join(timeout=3)
@@ -165,12 +180,12 @@ class SwapProbe:
         (self.paths.logs / "resources.json").write_text(json.dumps(self.samples, indent=2) + "\n")
         (self.paths.artifacts / "vram.json").write_text(json.dumps(self.memory.summary(), indent=2) + "\n")
         deadline = time.monotonic() + 5
-        while any(backends.listening(port) for name in ("kobold", "audio", "image") for port in backends.ports(name)):
+        while any(self._listening(port) for name in ("kobold", "audio", "image") for port in backends.ports(name)):
             if time.monotonic() >= deadline:
                 break
-            time.sleep(0.1)
+            self._sleep(0.1)
         self.report["remaining_ports"] = {
-            name: [port for port in backends.ports(name) if backends.listening(port)]
+            name: [port for port in backends.ports(name) if self._listening(port)]
             for name in ("kobold", "audio", "image")
         }
         self.save()
@@ -184,7 +199,7 @@ class SwapProbe:
             Thread(target=self.guard, daemon=True).start()
             with self.memory:
                 self.memory.stage = "desktop-baseline"
-                time.sleep(3)
+                self._sleep(3)
                 self.start_backend("kobold", "kobold-start")
                 kobold_pid = self.report["native_pids"]["kobold-start"]
                 self.start_backend("audio", "audio-initial-start")
