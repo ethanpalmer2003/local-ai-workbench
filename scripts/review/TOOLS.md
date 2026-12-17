@@ -29,6 +29,7 @@ Informational audits that never join the commit or push gate. Their findings are
 - `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
 - `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
 - `python -m scripts.review.audit.specific_regressions`: tests pinning a concrete config path or identity literal.
+- `python -m scripts.review.audit.windows.external_assets`: external paths.
 - `scripts.review.tools`: atomic_writes, payload_boundaries, wrapper_audit.
 
 Not periodic: jscpd duplicates, test coupling, uncited numbers, the general-specific audit and dead code stay

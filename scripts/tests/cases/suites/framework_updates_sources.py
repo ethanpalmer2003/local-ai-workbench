@@ -23,6 +23,8 @@ from scripts.download.frameworks.shared import other_updates
 from scripts.tests.shared.http_fixtures import http_response
 from scripts.tests.shared.paths import CasePaths
 
+SELF_UPDATING_ROOTS = frozenset({"Strata", "coding_agents"})
+
 
 class FakeResult:
     def __init__(self, stdout: Any = "", returncode: int = 0, stderr: Any = ""):
@@ -257,7 +259,7 @@ class FrameworkUpdateSources(unittest.TestCase):
             self.assertIsNone(other_updates.installed_desktop_version(tool, dest))
 
     def test_catalog_covers_installed_frameworks(self):
-        """Strata updates only inside its own app, so this updater deliberately has no entry for it."""
+        """Strata and Command Code update inside their own apps, so this updater deliberately has no entry."""
         if not project_cfg.FRAMEWORKS_DIR.is_dir():
             self.skipTest("frameworks are not installed in this checkout")
         covered = {
@@ -265,7 +267,7 @@ class FrameworkUpdateSources(unittest.TestCase):
             for tool in cfg.TOOLS
         }
         installed = {path.name for path in project_cfg.FRAMEWORKS_DIR.iterdir() if path.is_dir()}
-        self.assertFalse(installed - covered - {"Strata"})
+        self.assertFalse(installed - covered - SELF_UPDATING_ROOTS)
         self.assertEqual(
             {tool.name for tool in cfg.TOOLS if not tool.in_use},
             {

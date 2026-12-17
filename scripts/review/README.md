@@ -86,7 +86,8 @@ Data is local only, so its audits report and prune instead of blocking.
 - **Code**: the gate sections (lint, types and dead code at push, layout, taxonomy, hardcoded paths, option sprawl, visibility, platform boundaries, test coupling, duplicates) plus the general-specific audit and the kind and minimality audits under `scripts/review/audit/`. These check domain ownership, tests, benchmarks and probes alignment, runner repetition counts and import-checking probe entry scripts. `audit/visibility_audit.py` checks module functions whose visibility disagrees with cross-module production callers. `audit/specific_regressions.py` reports tests pinning a concrete config path or identity literal. `tools/engineering_balance.py` reports over- and under-engineering candidates in the change set (`--all` for the tree) with a possible pro and con. `tools/atomic_writes.py`, `tools/payload_boundaries.py` and `tools/wrapper_audit.py` report persistence, boundary and wrapper prompts against reviewed baselines. The reader makes the call.
 - **Documentation**: the docs sections (roles, budgets, links, spelling, typography, unslop, technical writing) plus
   the docs-gated `uncited_numbers.py`, which requires measured component guide bullets to cite their run.
-- **Data**: `generated_files.py` counts by owner, cleanup and state_cleanup retention (write-time
+- **Data**: `generated_files.py` counts by owner, `audit/windows/external_assets.py` lists harness and tool
+  paths outside the workspace, cleanup and state_cleanup retention (write-time
   replacement, push-time pruning, trash expiry), and `duplicate_tests.py` queues test dedup. The
   decisions these facts support stay human prose. Their evidence goes stale visibly through the
   capability matrix instead of being silently restated.

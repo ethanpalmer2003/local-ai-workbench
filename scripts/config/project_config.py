@@ -160,6 +160,7 @@ COMPONENTS = {
         "coding_agent/littlecoder",
         "coding_agent/nanocoder",
         "coding_agent/shared",
+        "coding_agent/commandcode",
         "shared",
         "workbench",
         "coding_agent/gaiacpp",
@@ -189,6 +190,9 @@ COMPONENTS.update(
         "embeddings": ComponentPaths("embeddings", models_override="huggingface/models/embedding"),
         "benchmarks": ComponentPaths("benchmarks", models_override="benchmarks"),
         "strata": ComponentPaths("strata", framework_override="llm/strata"),
+        "coding_agent/commandcode": ComponentPaths(
+            "coding_agent/commandcode", framework_override="coding_agents/commandcode"
+        ),
     }
 )
 MODEL_DISCOVERY_SUBDIRS = {"strata": "models"}
