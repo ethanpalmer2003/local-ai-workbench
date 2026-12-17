@@ -3,8 +3,7 @@
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from typing import cast
-from unittest.mock import Mock, patch
+from typing import Any, cast
 
 from scripts.benchmarks.llamacpp import trial
 from scripts.config.llamacpp.profiles import INKLING_BASE
@@ -12,10 +11,19 @@ from scripts.launchers.llamacpp.llamacpp import LlamaConfig
 from scripts.tests.shared.process_fixtures import running_process
 
 
-def _config() -> Mock:
-    config = Mock(port=9931, build_dir=Path("."), build_env={})
-    config.build_cmd.return_value = ["llama-server", "--alias", "active"]
-    return config
+def _config() -> LlamaConfig:
+    return cast(
+        LlamaConfig,
+        cast(
+            object,
+            SimpleNamespace(
+                port=9931,
+                build_dir=Path("."),
+                build_env={},
+                build_cmd=lambda _log: ["llama-server", "--alias", "active"],
+            ),
+        ),
+    )
 
 
 class TrialConfigTests(unittest.TestCase):
@@ -37,61 +45,77 @@ class TrialConfigTests(unittest.TestCase):
         self.assertEqual(trial_config.profile.extra_args["spec-draft-n-max"], "4")
 
     def test_native_guard_runs_before_a_trial_process_is_launched(self):
-        config = Mock(port=9931, build_dir=Path("build"), build_env={})
-        config.build_cmd.return_value = ["llama-server"]
+        launches: list[tuple[object, ...]] = []
+
+        def fail(_label: str) -> None:
+            raise RuntimeError("sandbox")
+
+        def launch(*args: object, **_kwargs: object) -> Any:
+            launches.append(args)
+            return None
+
+        seams = trial.RunSeams(require_native=fail, launch=launch)
         with (
-            patch.object(trial, "require_native_execution", side_effect=RuntimeError("sandbox")),
-            patch.object(trial.launch_util, "launch_process") as launch,
             self.assertRaisesRegex(RuntimeError, "sandbox"),
-            trial.running_server(config, Path("unused.log"), title="test"),
+            trial.running_server(_config(), Path("unused.log"), title="test", seams=seams),
         ):
             pass
-        launch.assert_not_called()
+        self.assertEqual(launches, [])
 
 
 class RunningServerTests(unittest.TestCase):
     def _launched(self, wait: bool):
         process = running_process(pid=123)
-        for patcher in (
-            patch.object(trial.launch_util, "llama_server_running", return_value=False),
-            patch.object(trial, "require_native_execution", return_value={}),
-            patch.object(trial.launch_util, "port_listening", return_value=False),
-            patch.object(trial.launch_util, "launch_process", return_value=process),
-            patch.object(trial.gpu_selection, "resolve_env", side_effect=lambda env: env),
-        ):
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        ready = patch.object(trial, "await_http").start()
-        stop = patch.object(trial, "stop_server").start()
-        self.addCleanup(patch.stopall)
-        with trial.running_server(_config(), Path("log.txt"), title="test", wait=wait) as server:
+        ready: list[tuple[object, ...]] = []
+        stopped: list[Any] = []
+
+        def mark_ready(base: str, target: object, timeout: float) -> None:
+            ready.append((base, target, timeout))
+
+        def stop(target: Any) -> None:
+            stopped.append(target)
+
+        seams = trial.RunSeams(
+            require_native=lambda _label: None,
+            llama_running=lambda: False,
+            port_open=lambda _port: False,
+            launch=lambda *_args, **_kwargs: process,
+            wait=mark_ready,
+            stop=stop,
+        )
+        with trial.running_server(_config(), Path("log.txt"), title="test", wait=wait, seams=seams) as server:
             self.assertEqual(server.base_url, "http://127.0.0.1:9931")
             self.assertEqual(server.command, ["llama-server", "--alias", "active"])
-        return ready, stop, process
+        return ready, stopped, process
 
     def test_a_ready_server_waits_before_the_caller_sees_it(self):
-        ready, stop, process = self._launched(wait=True)
-        ready.assert_called_once()
-        stop.assert_called_once_with(process)
+        ready, stopped, process = self._launched(wait=True)
+        self.assertEqual(len(ready), 1)
+        self.assertEqual(stopped, [process])
 
     def test_an_unready_handover_skips_the_wait_and_still_stops(self):
-        ready, stop, process = self._launched(wait=False)
-        ready.assert_not_called()
-        stop.assert_called_once_with(process)
+        ready, stopped, process = self._launched(wait=False)
+        self.assertEqual(ready, [])
+        self.assertEqual(stopped, [process])
 
     def test_an_alias_rewrite_replaces_the_configured_name(self):
-        with (
-            patch.object(trial.launch_util, "llama_server_running", return_value=False),
-            patch.object(trial, "require_native_execution", return_value={}),
-            patch.object(trial.launch_util, "port_listening", return_value=False),
-            patch.object(trial.launch_util, "launch_process", return_value=running_process(pid=1)) as launched,
-            patch.object(trial.gpu_selection, "resolve_env", side_effect=lambda env: env),
-            patch.object(trial, "await_http"),
-            patch.object(trial, "stop_server"),
-            trial.running_server(_config(), Path("log.txt"), title="test", alias="other"),
-        ):
+        launched: list[list[str]] = []
+
+        def launch(_conf: object, command: list[str], _log: Path, **_kwargs: object) -> Any:
+            launched.append(list(command))
+            return running_process(pid=1)
+
+        seams = trial.RunSeams(
+            require_native=lambda _label: None,
+            llama_running=lambda: False,
+            port_open=lambda _port: False,
+            launch=launch,
+            wait=lambda *_args, **_kwargs: None,
+            stop=lambda _process: None,
+        )
+        with trial.running_server(_config(), Path("log.txt"), title="test", alias="other", seams=seams):
             pass
-        self.assertEqual(launched.call_args.args[0][-1], "other")
+        self.assertEqual(launched[0][-1], "other")
 
 
 if __name__ == "__main__":

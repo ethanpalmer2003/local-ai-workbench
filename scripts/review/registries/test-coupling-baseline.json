@@ -9,7 +9,6 @@
     "scripts/tests/cases/audiocpp/pcm_audio.cjs": 1,
     "scripts/tests/cases/koboldcpp/kobold_streaming.cjs": 3,
     "scripts/tests/cases/llamacpp/speech_ui.cjs": 4,
-    "scripts/tests/cases/llamacpp/test_trial.py": 21,
     "scripts/tests/cases/probes/asr/practice_smoke.py": 11,
     "scripts/tests/cases/review/gate/test_review_gate.py": 123,
     "scripts/tests/cases/shared/gate/test_gate_entry.py": 43,
