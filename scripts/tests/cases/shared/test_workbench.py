@@ -11,7 +11,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from typing import Any, cast
-from unittest.mock import patch
 
 import requests
 
@@ -19,6 +18,12 @@ from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.launchers.asr.shared import stages as speech_stages
 from scripts.launchers.workbench import actions, api, server
+
+
+def _handler(seams: server.ServerSeams | None = None) -> type[server.WorkbenchHandler]:
+    return type(
+        "TestWorkbenchHandler", (server.WorkbenchHandler,), {"seams": server.ServerSeams() if seams is None else seams}
+    )
 
 
 class WorkbenchApiTests(unittest.TestCase):
@@ -39,8 +44,7 @@ class WorkbenchApiTests(unittest.TestCase):
                     notes="",
                 ),
             ]
-            with patch.object(api.model_cfg, "MODELS", models):
-                rows = api.model_rows()
+            rows = api.model_rows(models=models)
         self.assertEqual([row["id"] for row in rows], ["a/missing", "z/active"])
         self.assertTrue(rows[1]["installed"])
         self.assertEqual(rows[1]["size_bytes"], 16)
@@ -64,8 +68,7 @@ class WorkbenchApiTests(unittest.TestCase):
             model("audiocpp/asr-one", "audiocpp", "asr"),
             model("zeta/llm-one", "zeta", "llm-coding"),
         ]
-        with patch.object(api.model_cfg, "MODELS", models):
-            rows = api.model_rows()
+        rows = api.model_rows(models=models)
         self.assertEqual([row["id"] for row in rows], ["audiocpp/asr-one", "zeta/llm-one", "audiocpp/tts-one"])
 
     def test_recent_runs_filter_image_and_video_views(self):
@@ -83,10 +86,9 @@ class WorkbenchApiTests(unittest.TestCase):
             run("media_inputs/comfyui", "1795578000000000001", "ComfyUI LTX 2.5 video benchmark")
             run("media_inputs/sdcpp", "1795578000000000002", "sd.cpp image screen")
             run("shared/reports", "1795578000000000003", "model-free suite")
-            with patch.object(api, "RUN_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
-                rows = api.recent_runs()
-                video = api.recent_runs(view="video")
-                images = api.recent_runs(view="images")
+            rows = api.recent_runs(roots=(root,), base_dir=base)
+            video = api.recent_runs(view="video", roots=(root,), base_dir=base)
+            images = api.recent_runs(view="images", roots=(root,), base_dir=base)
         self.assertEqual({row["name"] for row in video}, {"ComfyUI LTX 2.5 video benchmark"})
         self.assertEqual({row["name"] for row in images}, {"sd.cpp image screen"})
         self.assertTrue(all("views" not in row and "case" not in row for row in rows))
@@ -99,11 +101,7 @@ class WorkbenchApiTests(unittest.TestCase):
     def test_service_rows_use_their_ids_without_a_separate_label(self):
         from scripts.config.models.catalog import CATEGORIES
 
-        with (
-            patch.object(api.launch_util, "listening_pids_by_port", return_value={}),
-            patch.object(api, "_ready", return_value=False),
-        ):
-            rows = api._service_rows()
+        rows = api._service_rows(listening=lambda *_args: {}, ready_probe=lambda _item: False)
         self.assertEqual([row["id"] for row in rows], list(api.SERVICE_ENDPOINTS))
         self.assertTrue(all("label" not in row and "role" not in row for row in rows))
         categories = {row["id"]: row["category"] for row in rows}
@@ -150,8 +148,7 @@ class WorkbenchApiTests(unittest.TestCase):
             (artifacts / "report.json").write_text(
                 json.dumps({"name": "case", "status": "completed", "outcome": "unreviewed"}), encoding="utf-8"
             )
-            with patch.object(api, "RUN_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
-                rows = api.recent_runs()
+            rows = api.recent_runs(roots=(root,), base_dir=base)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["status"], "completed")
         self.assertEqual(rows[0]["area"], "case/unreviewed")
@@ -170,8 +167,7 @@ class WorkbenchApiTests(unittest.TestCase):
             run("1795578000000000001", {"name": "done", "results": [{"status": "completed"}]})
             run("1795578000000000002", {"name": "empty", "results": []})
             run("1795578000000000003", None)
-            with patch.object(api, "RUN_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
-                rows = api.recent_runs()
+            rows = api.recent_runs(roots=(root,), base_dir=base)
         by_id = {row["run_id"]: row["status"] for row in rows}
         self.assertEqual(by_id["1795578000000000001"], "completed")
         self.assertEqual(by_id["1795578000000000002"], "recorded")
@@ -189,8 +185,7 @@ class WorkbenchApiTests(unittest.TestCase):
                 )
                 stamp = 1_700_000_000 + index * 100
                 os.utime(root / "case" / "unreviewed" / name, (stamp, stamp))
-            with patch.object(api, "RUN_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
-                rows = api.recent_runs(2)
+            rows = api.recent_runs(2, roots=(root,), base_dir=base)
         self.assertEqual([row["run_id"] for row in rows], ["1795578000000000003", "1795578000000000002"])
 
     def test_log_tail_is_bounded_to_allowlisted_roots(self):
@@ -200,22 +195,17 @@ class WorkbenchApiTests(unittest.TestCase):
             root.mkdir()
             path = root / "one.log"
             path.write_text("first\nsecond\nthird\n", encoding="utf-8")
-            with patch.object(api, "LOG_ROOTS", (root,)), patch.object(api.project_cfg, "BASE_DIR", base):
-                text = api.log_tail("logs/one.log", 2)
-                rows = api._log_rows()
-                with self.assertRaises(ValueError):
-                    api.log_tail("../outside.log")
+            text = api.log_tail("logs/one.log", 2, roots=(root,), base_dir=base)
+            rows = api._log_rows(roots=(root,), base_dir=base)
+            with self.assertRaises(ValueError):
+                api.log_tail("../outside.log", roots=(root,), base_dir=base)
         self.assertEqual(text, "second\nthird")
         self.assertEqual(set(rows[0]), {"path", "modified"})
 
     def test_status_uses_the_existing_sections(self):
-        with (
-            patch.object(api, "service_rows", return_value=[]),
-            patch.object(api, "model_rows", return_value=[{"id": "a", "installed": True}]),
-            patch.object(api, "recent_runs", return_value=[]),
-            patch.object(api, "_gpu_row", return_value=None),
-        ):
-            payload = api.status()
+        row = cast(api.ModelRow, cast(object, {"id": "a", "installed": True}))
+        seams = api.StatusSeams(services=lambda: [], models=lambda: [row], gpu=lambda: None)
+        payload = api.status(seams=seams)
         self.assertEqual(payload["models"], {"total": 1, "installed": 1})
         self.assertEqual(payload["services"], [])
         self.assertIn("workbench", payload)
@@ -234,8 +224,7 @@ class WorkbenchActionTests(unittest.TestCase):
         launches = launch_all.service_launches(include_disabled=True, include_kobold=True)
         self.assertIn("koboldcpp", launches)
         self.assertNotIn("koboldcpp", launch_all.service_launches(include_disabled=True))
-        with patch.object(actions.launch_all, "service_launches", return_value=launches):
-            rows = actions.snapshot()
+        rows = actions.snapshot(seams=actions.ActionSeams(launches=lambda **_kwargs: launches))
         row = next(item for item in rows if item["id"] == "koboldcpp")
         self.assertEqual(row["actions"], ["start", "stop"])
         self.assertFalse(row["owned"])
@@ -248,13 +237,13 @@ class WorkbenchActionTests(unittest.TestCase):
             launched.append(True)
             return process
 
-        with (
-            patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", launch)}),
-            patch.object(actions.launch_util, "port_listening", return_value=False),
-            patch.object(actions, "wait_ready"),
-            patch.object(actions, "http_ready", return_value=True),
-        ):
-            state = actions.start("sdcpp")
+        seams = actions.ActionSeams(
+            launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", launch)},
+            port_listening=lambda _port: False,
+            wait_ready=lambda *_args, **_kwargs: None,
+            http_ready=lambda *_args, **_kwargs: True,
+        )
+        state = actions.start("sdcpp", seams=seams)
         self.assertTrue(state["owned"])
         self.assertEqual(state["pid"], 4321)
         self.assertEqual(len(launched), 1)
@@ -263,15 +252,14 @@ class WorkbenchActionTests(unittest.TestCase):
         def launch():
             raise AssertionError("a listening service must not be launched again")
 
-        with (
-            patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", launch)}),
-            patch.object(actions.launch_util, "port_listening", return_value=True),
-            self.assertRaises(RuntimeError),
-        ):
-            actions.start("sdcpp")
+        seams = actions.ActionSeams(
+            launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", launch)}, port_listening=lambda _port: True
+        )
+        with self.assertRaises(RuntimeError):
+            actions.start("sdcpp", seams=seams)
 
     def test_practice_autostart_hosts_the_workspace_in_this_process(self):
-        from scripts.launchers.asr.shared import workspace
+        closed: list[str] = []
 
         class FakeHandler:
             pass
@@ -283,64 +271,72 @@ class WorkbenchActionTests(unittest.TestCase):
             close=lambda: closed.append("runtime"),
         )
         sessions = SimpleNamespace(close=lambda: closed.append("sessions"))
-        closed: list[str] = []
-
+        seams = actions.ActionSeams(
+            saved_controls=lambda: SimpleNamespace(engine="engine"),
+            practice_runtime=lambda *_args: runtime,
+            make_handler=lambda *_args: (FakeHandler, sessions),
+        )
         try:
-            with (
-                patch.object(workspace, "saved_controls", return_value=SimpleNamespace(engine="engine")),
-                patch.object(actions, "PracticeRuntime", return_value=runtime),
-                patch.object(actions, "make_handler", return_value=(FakeHandler, sessions)),
-            ):
-                actions.autostart_practice()
-                self.assertTrue(actions.practice_hosted())
-                hosted = actions.practice_handler()
-                assert hosted is not None
-                self.assertIs(hosted[0], FakeHandler)
-                actions._teardown_practice()
-                self.assertFalse(actions.practice_hosted())
-                self.assertEqual(closed, ["sessions", "runtime"])
+            actions.autostart_practice(seams=seams)
+            self.assertTrue(actions.practice_hosted())
+            hosted = actions.practice_handler()
+            assert hosted is not None
+            self.assertIs(hosted[0], FakeHandler)
+            actions._teardown_practice()
+            self.assertFalse(actions.practice_hosted())
+            self.assertEqual(closed, ["sessions", "runtime"])
         finally:
             actions._teardown_practice()
 
     def test_stop_refuses_a_process_it_does_not_own(self):
-        with (
-            patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", lambda: None)}),
-            self.assertRaises(RuntimeError),
-        ):
-            actions.stop("sdcpp")
+        seams = actions.ActionSeams(launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", lambda: None)})
+        with self.assertRaises(RuntimeError):
+            actions.stop("sdcpp", seams=seams)
 
     def test_stop_stops_only_the_owned_process(self):
         process = SimpleNamespace(pid=4321, poll=lambda: None)
         actions._owned["sdcpp"] = cast(Any, process)
-        with (
-            patch.object(actions.launch_all, "service_launches", return_value={"sdcpp": ("sd.cpp", lambda: None)}),
-            patch.object(actions, "stop_owned") as stop,
-            patch.object(actions, "MODEL_ACTIONS", {}),
-        ):
-            state = actions.stop("sdcpp")
-        stop.assert_called_once_with(process, title="sd.cpp")
+        stopped: list[tuple[object, str]] = []
+
+        def stop_owned(item: object, *, title: str) -> None:
+            stopped.append((item, title))
+
+        seams = actions.ActionSeams(
+            launches=lambda **_kwargs: {"sdcpp": ("sd.cpp", lambda: None)}, stop_owned=stop_owned, model_actions={}
+        )
+        state = actions.stop("sdcpp", seams=seams)
+        self.assertEqual(stopped, [(process, "sd.cpp")])
         self.assertFalse(state["owned"])
         self.assertNotIn("sdcpp", actions._owned)
 
     def test_load_uses_the_owning_service_route(self):
-        with (
-            patch.object(actions.launch_all, "service_launches", return_value={"audiocpp": ("AudioCpp", lambda: None)}),
-            patch.object(actions, "_audio_model", return_value={"id": "tts"}),
-            patch.object(actions, "_post", return_value={}) as post,
-        ):
-            actions.load("audiocpp")
-        self.assertEqual(post.call_args.args[1], "/v1/models/load")
-        self.assertEqual(post.call_args.args[2], {"id": "tts"})
+        calls: list[tuple[str, str, dict[str, Any]]] = []
+
+        def post(url: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+            calls.append((url, path, payload))
+            return {}
+
+        seams = actions.ActionSeams(
+            launches=lambda **_kwargs: {"audiocpp": ("AudioCpp", lambda: None)},
+            audio_model=lambda: {"id": "tts"},
+            post=post,
+        )
+        actions.load("audiocpp", seams=seams)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][1], "/v1/models/load")
+        self.assertEqual(calls[0][2], {"id": "tts"})
 
     def test_start_many_starts_each_and_reports_failures(self):
-        def fake_start(service_id):
+        calls: list[str] = []
+
+        def fake_start(service_id: str) -> dict[str, Any]:
+            calls.append(service_id)
             if service_id == "b":
                 raise RuntimeError("busy")
             return {"id": service_id, "owned": True}
 
-        with patch.object(actions, "start", side_effect=fake_start) as start:
-            payload = actions.start_many(["a", "b", "a"])
-        self.assertEqual(start.call_count, 2)
+        payload = actions.start_many(["a", "b", "a"], seams=actions.ActionSeams(start=fake_start))
+        self.assertEqual(calls, ["a", "b"])
         self.assertEqual(payload["results"][0]["id"], "a")
         self.assertTrue(payload["results"][0]["state"]["owned"])
         self.assertEqual(payload["results"][1]["id"], "b")
@@ -397,21 +393,20 @@ class WorkbenchServerTests(unittest.TestCase):
             def log_message(self, format: str, *args: object) -> None:
                 return None
 
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        seams = server.ServerSeams(
+            token=lambda: "test-token", practice_handler=lambda: (StreamingHandler, SimpleNamespace())
+        )
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler(seams))
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            with (
-                patch.object(server, "_workbench_token", return_value="test-token"),
-                patch.object(actions, "practice_handler", return_value=(StreamingHandler, SimpleNamespace())),
-            ):
-                response = requests.post(
-                    base + "/gateway/practice/v1/chat/completions",
-                    json={"messages": []},
-                    headers={"X-Workbench-Token": "test-token"},
-                    timeout=5,
-                )
+            response = requests.post(
+                base + "/gateway/practice/v1/chat/completions",
+                json={"messages": []},
+                headers={"X-Workbench-Token": "test-token"},
+                timeout=5,
+            )
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -420,16 +415,17 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(response.text, "data: one\n\ndata: two\n\n")
 
     def test_the_server_serves_the_shell_and_gates_health_with_the_token(self):
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        httpd = server.ExclusiveThreadingHTTPServer(
+            ("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: "test-token"))
+        )
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            with patch.object(server, "_workbench_token", return_value="test-token"):
-                page = requests.get(base + "/", timeout=2)
-                allowed = requests.get(base + "/", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-                refused = requests.get(base + "/api/health", timeout=2)
-                health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+            page = requests.get(base + "/", timeout=2)
+            allowed = requests.get(base + "/", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+            refused = requests.get(base + "/api/health", timeout=2)
+            health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -443,21 +439,22 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(health.json(), {"ok": True})
 
     def test_conditional_requests_skip_unchanged_api_and_asset_bodies(self):
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        httpd = server.ExclusiveThreadingHTTPServer(
+            ("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: "test-token"))
+        )
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
             token = {"X-Workbench-Token": "test-token"}
-            with patch.object(server, "_workbench_token", return_value="test-token"):
-                health = requests.get(base + "/api/health", headers=token, timeout=2)
-                health_again = requests.get(
-                    base + "/api/health", headers={**token, "If-None-Match": health.headers["ETag"]}, timeout=2
-                )
-                asset = requests.get(base + "/app.js", headers=token, timeout=2)
-                asset_again = requests.get(
-                    base + "/app.js", headers={**token, "If-None-Match": asset.headers["ETag"]}, timeout=2
-                )
+            health = requests.get(base + "/api/health", headers=token, timeout=2)
+            health_again = requests.get(
+                base + "/api/health", headers={**token, "If-None-Match": health.headers["ETag"]}, timeout=2
+            )
+            asset = requests.get(base + "/app.js", headers=token, timeout=2)
+            asset_again = requests.get(
+                base + "/app.js", headers={**token, "If-None-Match": asset.headers["ETag"]}, timeout=2
+            )
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -472,24 +469,25 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(asset_again.content, b"")
 
     def test_the_action_route_refuses_bad_input_and_foreign_origins(self):
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        httpd = server.ExclusiveThreadingHTTPServer(
+            ("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: "test-token"))
+        )
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
             token = {"X-Workbench-Token": "test-token"}
-            with patch.object(server, "_workbench_token", return_value="test-token"):
-                unknown = requests.post(
-                    base + "/api/action", json={"service": "nope", "action": "start"}, headers=token, timeout=2
-                )
-                foreign = requests.post(
-                    base + "/api/action",
-                    json={"service": "sdcpp", "action": "start"},
-                    headers={**token, "Origin": "http://evil.example"},
-                    timeout=2,
-                )
-                wrong_type = requests.post(base + "/api/action", data="service=sdcpp", headers=token, timeout=2)
-                listed = requests.get(base + "/api/actions", headers=token, timeout=2)
+            unknown = requests.post(
+                base + "/api/action", json={"service": "nope", "action": "start"}, headers=token, timeout=2
+            )
+            foreign = requests.post(
+                base + "/api/action",
+                json={"service": "sdcpp", "action": "start"},
+                headers={**token, "Origin": "http://evil.example"},
+                timeout=2,
+            )
+            wrong_type = requests.post(base + "/api/action", data="service=sdcpp", headers=token, timeout=2)
+            listed = requests.get(base + "/api/actions", headers=token, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -502,19 +500,20 @@ class WorkbenchServerTests(unittest.TestCase):
 
     def test_a_lan_bind_refuses_requests_without_the_token(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
-        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
+        httpd = server.ExclusiveThreadingHTTPServer(
+            (lan_ip, 0), _handler(server.ServerSeams(token=lambda: "test-token"))
+        )
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://{lan_ip}:{httpd.server_port}"
-            with patch.object(server, "_workbench_token", return_value="test-token"):
-                refused = requests.get(base + "/api/actions", timeout=2)
-                refused_ui = requests.get(base + "/api/ui", timeout=2)
-                refused_post = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
-                allowed = requests.get(base + "/api/actions", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-                allowed_ui = requests.get(base + "/api/ui", headers={"X-Workbench-Token": "test-token"}, timeout=2)
-                refused_health = requests.get(base + "/api/health", timeout=2)
-                health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+            refused = requests.get(base + "/api/actions", timeout=2)
+            refused_ui = requests.get(base + "/api/ui", timeout=2)
+            refused_post = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, timeout=2)
+            allowed = requests.get(base + "/api/actions", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+            allowed_ui = requests.get(base + "/api/ui", headers={"X-Workbench-Token": "test-token"}, timeout=2)
+            refused_health = requests.get(base + "/api/health", timeout=2)
+            health = requests.get(base + "/api/health", headers={"X-Workbench-Token": "test-token"}, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -529,42 +528,44 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(health.status_code, 200)
 
     def test_gateway_proxies_to_the_loopback_backend(self):
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
         fake = SimpleNamespace(
             status_code=200,
             headers={"Content-Type": "text/plain"},
             iter_content=lambda chunk_size=8192: iter([b"alpha-", b"beta"]),
             close=lambda: None,
         )
+        requests_made: list[tuple[str, str]] = []
+
+        def request(method: str, url: str, **_kwargs: object) -> object:
+            requests_made.append((method, url))
+            return fake
+
+        seams = server.ServerSeams(token=lambda: "test-token", request=cast(Any, request))
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler(seams))
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
             token = {"X-Workbench-Token": "test-token"}
-            with (
-                patch.object(server, "_workbench_token", return_value="test-token"),
-                patch.object(server.requests, "request", return_value=fake) as proxied,
-            ):
-                response = requests.get(base + "/gateway/sdcpp/v1/models?x=1", headers=token, timeout=2)
-                missing = requests.get(base + "/gateway/nope/x", headers=token, timeout=2)
+            response = requests.get(base + "/gateway/sdcpp/v1/models?x=1", headers=token, timeout=2)
+            missing = requests.get(base + "/gateway/nope/x", headers=token, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.text, "alpha-beta")
-        called_url = proxied.call_args_list[0].args[1]
+        called_url = requests_made[0][1]
         self.assertEqual(called_url, f"http://127.0.0.1:{api.SERVICE_ENDPOINTS['sdcpp'].port}/v1/models?x=1")
         self.assertEqual(missing.status_code, 404)
 
     def test_gateway_down_upstream_reports_the_service_not_running(self):
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler())
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            with patch.object(server.requests, "request", side_effect=requests.ConnectionError("refused")):
-                response = requests.get(base + "/gateway/practice/practice", timeout=2)
+            response = requests.get(base + "/gateway/practice/practice", timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -576,24 +577,27 @@ class WorkbenchServerTests(unittest.TestCase):
     def test_a_lan_bind_gates_the_data_and_exchanges_the_token_for_a_cookie(self):
         """sd.cpp is not running in the test, so the gateway reaches the loopback backend and reports 502."""
         lan_ip = socket.gethostbyname(socket.gethostname())
-        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
+        good = "test-token"
+        bad = "nope"
+
+        def request(*_args: object, **_kwargs: object) -> object:
+            raise requests.ConnectionError("down")
+
+        seams = server.ServerSeams(token=lambda: good, request=cast(Any, request))
+        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), _handler(seams))
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://{lan_ip}:{httpd.server_port}"
-            good = "test-token"
-            bad = "nope"
-            with patch.object(server, "_workbench_token", return_value=good):
-                shell = requests.get(base + "/", timeout=2)
-                asset = requests.get(base + "/app.js", timeout=2)
-                cookie = {"Cookie": "wb_token=test-token"}
-                shell_allowed = requests.get(base + "/", headers=cookie, timeout=2)
-                asset_allowed = requests.get(base + "/app.js", headers=cookie, timeout=2)
-                wrong = requests.post(base + "/api/token", json={"token": bad}, timeout=2)
-                login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
-                cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
-                with patch.object(server.requests, "request", side_effect=requests.ConnectionError("down")):
-                    gateway = requests.get(base + "/gateway/sdcpp/v1/models", headers=cookie, timeout=2)
+            shell = requests.get(base + "/", timeout=2)
+            asset = requests.get(base + "/app.js", timeout=2)
+            cookie = {"Cookie": "wb_token=test-token"}
+            shell_allowed = requests.get(base + "/", headers=cookie, timeout=2)
+            asset_allowed = requests.get(base + "/app.js", headers=cookie, timeout=2)
+            wrong = requests.post(base + "/api/token", json={"token": bad}, timeout=2)
+            login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
+            cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
+            gateway = requests.get(base + "/gateway/sdcpp/v1/models", headers=cookie, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -622,34 +626,35 @@ class WorkbenchServerTests(unittest.TestCase):
         from scripts.launchers.asr.shared import practice_models
 
         lan_ip = socket.gethostbyname(socket.gethostname())
-        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        thread.start()
         fake = SimpleNamespace(
             status_code=200,
             headers={"Content-Type": "text/plain"},
             iter_content=lambda chunk_size=8192: iter([b"alpha-", b"beta"]),
             close=lambda: None,
         )
+        proxied: list[str] = []
+
+        def request(_method: str, url: str, **_kwargs: object) -> object:
+            proxied.append(url)
+            return fake
+
+        seams = server.ServerSeams(token=lambda: "test-token", request=cast(Any, request))
+        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), _handler(seams))
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
         try:
             base = f"http://{lan_ip}:{httpd.server_port}"
-            with (
-                patch.object(server, "_workbench_token", return_value="test-token"),
-                patch.object(server.requests, "request", return_value=fake) as proxied,
-            ):
-                shell = requests.get(base + "/", timeout=2)
-                page = requests.get(base + "/gateway/practice/practice", timeout=2)
-                test_page = requests.get(base + "/gateway/practice/test/", timeout=2)
-                models = requests.get(base + "/gateway/practice/practice/models", timeout=2)
-                named = requests.post(
-                    base + "/gateway/practice/v1/audio/speech", json={"model": "some-other-model"}, timeout=2
-                )
-                selected = requests.post(
-                    base + "/gateway/practice/v1/audio/speech",
-                    json={"model": practice_models.tts_spec()["id"]},
-                    timeout=2,
-                )
-                other_service = requests.get(base + "/gateway/sdcpp/v1/models", timeout=2)
+            shell = requests.get(base + "/", timeout=2)
+            page = requests.get(base + "/gateway/practice/practice", timeout=2)
+            test_page = requests.get(base + "/gateway/practice/test/", timeout=2)
+            models = requests.get(base + "/gateway/practice/practice/models", timeout=2)
+            named = requests.post(
+                base + "/gateway/practice/v1/audio/speech", json={"model": "some-other-model"}, timeout=2
+            )
+            selected = requests.post(
+                base + "/gateway/practice/v1/audio/speech", json={"model": practice_models.tts_spec()["id"]}, timeout=2
+            )
+            other_service = requests.get(base + "/gateway/sdcpp/v1/models", timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -662,63 +667,87 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(named.status_code, 401)
         self.assertEqual(selected.status_code, 502)
         self.assertEqual(other_service.status_code, 401)
-        self.assertEqual(proxied.call_count, 0)
+        self.assertEqual(proxied, [])
 
     def test_speech_settings_routes_are_token_gated_on_a_lan_bind(self):
         lan_ip = socket.gethostbyname(socket.gethostname())
-        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), server.WorkbenchHandler)
+        stage_calls: list[tuple[str, str]] = []
+        priority_calls: list[list[str]] = []
+        combination_calls: list[str] = []
+        load_calls: list[str] = []
+        default_calls: list[bool] = []
+
+        def stage(mode: str, name: str) -> dict[str, object]:
+            stage_calls.append((mode, name))
+            return {"loaded": True}
+
+        def priority(order: list[str]) -> dict[str, object]:
+            priority_calls.append(order)
+            return {"loaded": True}
+
+        def combination(name: str) -> dict[str, object]:
+            combination_calls.append(name)
+            return {"loaded": True}
+
+        def load_combination(name: str) -> dict[str, object]:
+            load_calls.append(name)
+            return {"loaded": True}
+
+        def default() -> dict[str, object]:
+            default_calls.append(True)
+            return {"loaded": True}
+
+        seams = server.ServerSeams(
+            token=lambda: "test-token",
+            practice_stage=cast(Any, stage),
+            practice_priority_order=cast(Any, priority),
+            practice_combination=cast(Any, combination),
+            practice_load_combination=cast(Any, load_combination),
+            practice_default=cast(Any, default),
+        )
+        httpd = server.ExclusiveThreadingHTTPServer((lan_ip, 0), _handler(seams))
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://{lan_ip}:{httpd.server_port}"
-            with (
-                patch.object(server, "_workbench_token", return_value="test-token"),
-                patch.object(server.actions, "practice_stage", return_value={"loaded": True}) as stage,
-                patch.object(server.actions, "practice_priority_order", return_value={"loaded": True}) as priority,
-                patch.object(server.actions, "practice_combination", return_value={"loaded": True}) as combination,
-                patch.object(
-                    server.actions, "practice_load_combination", return_value={"loaded": True}
-                ) as load_combination,
-                patch.object(server.actions, "practice_default", return_value={"loaded": True}) as default,
-            ):
-                refused_models = requests.get(base + "/api/speech-models", timeout=2)
-                refused_stage = requests.post(
-                    base + "/api/speech-stage", json={"stage": "tts", "mode": "preload"}, timeout=2
-                )
-                refused_combination = requests.post(
-                    base + "/api/speech-combination", json={"combination": "llm_tts"}, timeout=2
-                )
-                refused_load_combination = requests.post(
-                    base + "/api/speech-load-combination", json={"combination": "llm_tts"}, timeout=2
-                )
-                refused_default = requests.post(base + "/api/speech-default", json={}, timeout=2)
-                allowed_stage = requests.post(
-                    base + "/api/speech-stage",
-                    json={"stage": "tts", "mode": "preload"},
-                    headers={"Cookie": "wb_token=test-token"},
-                    timeout=2,
-                )
-                allowed_priority = requests.post(
-                    base + "/api/speech-stage",
-                    json={"order": ["video", "image", "asr", "tts", "llm"]},
-                    headers={"Cookie": "wb_token=test-token"},
-                    timeout=2,
-                )
-                allowed_combination = requests.post(
-                    base + "/api/speech-combination",
-                    json={"combination": "llm_tts"},
-                    headers={"Cookie": "wb_token=test-token"},
-                    timeout=2,
-                )
-                allowed_load_combination = requests.post(
-                    base + "/api/speech-load-combination",
-                    json={"combination": "llm_tts"},
-                    headers={"Cookie": "wb_token=test-token"},
-                    timeout=2,
-                )
-                allowed_default = requests.post(
-                    base + "/api/speech-default", json={}, headers={"Cookie": "wb_token=test-token"}, timeout=2
-                )
+            refused_models = requests.get(base + "/api/speech-models", timeout=2)
+            refused_stage = requests.post(
+                base + "/api/speech-stage", json={"stage": "tts", "mode": "preload"}, timeout=2
+            )
+            refused_combination = requests.post(
+                base + "/api/speech-combination", json={"combination": "llm_tts"}, timeout=2
+            )
+            refused_load_combination = requests.post(
+                base + "/api/speech-load-combination", json={"combination": "llm_tts"}, timeout=2
+            )
+            refused_default = requests.post(base + "/api/speech-default", json={}, timeout=2)
+            allowed_stage = requests.post(
+                base + "/api/speech-stage",
+                json={"stage": "tts", "mode": "preload"},
+                headers={"Cookie": "wb_token=test-token"},
+                timeout=2,
+            )
+            allowed_priority = requests.post(
+                base + "/api/speech-stage",
+                json={"order": ["video", "image", "asr", "tts", "llm"]},
+                headers={"Cookie": "wb_token=test-token"},
+                timeout=2,
+            )
+            allowed_combination = requests.post(
+                base + "/api/speech-combination",
+                json={"combination": "llm_tts"},
+                headers={"Cookie": "wb_token=test-token"},
+                timeout=2,
+            )
+            allowed_load_combination = requests.post(
+                base + "/api/speech-load-combination",
+                json={"combination": "llm_tts"},
+                headers={"Cookie": "wb_token=test-token"},
+                timeout=2,
+            )
+            allowed_default = requests.post(
+                base + "/api/speech-default", json={}, headers={"Cookie": "wb_token=test-token"}, timeout=2
+            )
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -728,11 +757,11 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(refused_combination.status_code, 401)
         self.assertEqual(refused_load_combination.status_code, 401)
         self.assertEqual(refused_default.status_code, 401)
-        stage.assert_called_once_with("preload", "tts")
-        priority.assert_called_once_with(["video", "image", "asr", "tts", "llm"])
-        combination.assert_called_once_with("llm_tts")
-        load_combination.assert_called_once_with("llm_tts")
-        default.assert_called_once_with()
+        self.assertEqual(stage_calls, [("preload", "tts")])
+        self.assertEqual(priority_calls, [["video", "image", "asr", "tts", "llm"]])
+        self.assertEqual(combination_calls, ["llm_tts"])
+        self.assertEqual(load_calls, ["llm_tts"])
+        self.assertEqual(default_calls, [True])
         self.assertEqual(allowed_stage.status_code, 200)
         self.assertEqual(allowed_priority.status_code, 200)
         self.assertEqual(allowed_combination.status_code, 200)
@@ -740,22 +769,21 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(allowed_default.status_code, 200)
 
     def test_loopback_gates_the_workbench_and_keeps_only_practice_public(self):
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        good = "test-token"
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler(server.ServerSeams(token=lambda: good)))
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
-            good = "test-token"
-            with patch.object(server, "_workbench_token", return_value=good):
-                refused = requests.get(base + "/api/status", timeout=2)
-                refused_health = requests.get(base + "/api/health", timeout=2)
-                allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": good}, timeout=2)
-                practice = requests.get(base + "/practice", timeout=2)
-                models = requests.get(base + "/practice/models", timeout=2)
-                test_page = requests.get(base + "/test/", timeout=2)
-                login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
-                cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
-                after_clear = requests.get(base + "/api/health", timeout=2)
+            refused = requests.get(base + "/api/status", timeout=2)
+            refused_health = requests.get(base + "/api/health", timeout=2)
+            allowed = requests.get(base + "/api/health", headers={"X-Workbench-Token": good}, timeout=2)
+            practice = requests.get(base + "/practice", timeout=2)
+            models = requests.get(base + "/practice/models", timeout=2)
+            test_page = requests.get(base + "/test/", timeout=2)
+            login = requests.post(base + "/api/token", json={"token": good}, timeout=2)
+            cleared = requests.post(base + "/api/token/clear", json={}, timeout=2)
+            after_clear = requests.get(base + "/api/health", timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -771,24 +799,25 @@ class WorkbenchServerTests(unittest.TestCase):
         self.assertEqual(after_clear.status_code, 401)
 
     def test_start_many_route_starts_the_named_services(self):
-        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler)
+        calls: list[list[str]] = []
+
+        def start_many(services: list[str]) -> dict[str, object]:
+            calls.append(services)
+            return {"results": [{"id": "sdcpp"}]}
+
+        seams = server.ServerSeams(token=lambda: "test-token", start_many=cast(Any, start_many))
+        httpd = server.ExclusiveThreadingHTTPServer(("127.0.0.1", 0), _handler(seams))
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{httpd.server_port}"
             token = {"X-Workbench-Token": "test-token"}
-            with (
-                patch.object(server, "_workbench_token", return_value="test-token"),
-                patch.object(server.actions, "start_many", return_value={"results": [{"id": "sdcpp"}]}) as start_many,
-            ):
-                started = requests.post(
-                    base + "/api/start-many", json={"services": ["sdcpp"]}, headers=token, timeout=2
-                )
-                bad = requests.post(base + "/api/start-many", json={"services": "sdcpp"}, headers=token, timeout=2)
+            started = requests.post(base + "/api/start-many", json={"services": ["sdcpp"]}, headers=token, timeout=2)
+            bad = requests.post(base + "/api/start-many", json={"services": "sdcpp"}, headers=token, timeout=2)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=2)
         self.assertEqual(started.status_code, 200)
-        start_many.assert_called_once_with(["sdcpp"])
+        self.assertEqual(calls, [["sdcpp"]])
         self.assertEqual(bad.status_code, 400)

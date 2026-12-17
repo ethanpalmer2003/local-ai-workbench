@@ -60,6 +60,11 @@ class ServiceEndpoint:
             raise ValueError(f"Unknown model catalog categories for service: {', '.join(unknown)}")
 
 
+ListenerMap = dict[int, list[int]]
+ListenerFinder = Callable[..., ListenerMap]
+ReadyProbe = Callable[[tuple[str, ServiceEndpoint]], bool]
+
+
 COMFYUI_BAT = "bat/windows/browser/comfyui/launch_comfyui.bat"
 SERVICE_ENDPOINTS: dict[str, ServiceEndpoint] = {
     "llamacpp": ServiceEndpoint(
@@ -199,6 +204,15 @@ def _gpu_row() -> GpuRow | None:
         }
     _gpu_cache = (now, row)
     return row
+
+
+@dataclass(frozen=True)
+class StatusSeams:
+    """Dashboard section providers for one status read."""
+
+    models: Callable[[], list[ModelRow]] | None = None
+    services: Callable[[], list[ServiceRow]] | None = None
+    gpu: Callable[[], GpuRow | None] | None = None
 
 
 _cache: dict[str, tuple[float, Any]] = {}
@@ -378,10 +392,14 @@ def service_rows() -> list[ServiceRow]:
     return _cached("services", 15, _service_rows)
 
 
-def _service_rows() -> list[ServiceRow]:
-    listeners = launch_util.listening_pids_by_port(endpoint.port for endpoint in SERVICE_ENDPOINTS.values())
+def _service_rows(
+    *, listening: ListenerFinder | None = None, ready_probe: ReadyProbe | None = None
+) -> list[ServiceRow]:
+    finder = launch_util.listening_pids_by_port if listening is None else listening
+    probe = _ready if ready_probe is None else ready_probe
+    listeners = finder(endpoint.port for endpoint in SERVICE_ENDPOINTS.values())
     with ThreadPoolExecutor(max_workers=len(SERVICE_ENDPOINTS)) as pool:
-        ready = dict(zip(SERVICE_ENDPOINTS, pool.map(_ready, SERVICE_ENDPOINTS.items()), strict=True))
+        ready = dict(zip(SERVICE_ENDPOINTS, pool.map(probe, SERVICE_ENDPOINTS.items()), strict=True))
     return [
         {
             "id": service_id,
@@ -442,7 +460,8 @@ def _run_views(area: str, name: str) -> list[str]:
     return ["video"] if VIDEO_RUN_NAME.search(text) else ["images"]
 
 
-def _run_row(path: Path, root: Path, view: str | None = None) -> RunRow | None:
+def _run_row(path: Path, root: Path, view: str | None = None, *, base_dir: Path | None = None) -> RunRow | None:
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
     try:
         relative = path.relative_to(root)
         modified = path.stat().st_mtime
@@ -467,14 +486,17 @@ def _run_row(path: Path, root: Path, view: str | None = None) -> RunRow | None:
         "status": _report_status(payload, report),
         "outcome": str(payload.get("outcome") or path.parent.name),
         "modified": modified,
-        "report": report.relative_to(project_cfg.BASE_DIR).as_posix() if report.is_file() else "",
+        "report": report.relative_to(base).as_posix() if report.is_file() else "",
     }
 
 
-def recent_runs(limit: int = MAX_RUNS, view: str | None = None) -> list[RunRow]:
+def recent_runs(
+    limit: int = MAX_RUNS, view: str | None = None, *, roots: Sequence[Path] | None = None, base_dir: Path | None = None
+) -> list[RunRow]:
     """The newest run folders under the configured evidence roots (cached 30 seconds)."""
-    key = f"runs:{limit}:{view or ''}:{RUN_ROOTS}"
-    return _cached(key, 30, lambda: _recent_runs(limit, view))
+    active_roots = RUN_ROOTS if roots is None else tuple(roots)
+    key = f"runs:{limit}:{view or ''}:{active_roots}:{base_dir}"
+    return _cached(key, 30, lambda: _recent_runs(limit, view, roots=active_roots, base_dir=base_dir))
 
 
 RUN_DISCOVERY_DEPTH = 7
@@ -505,13 +527,13 @@ def _run_candidates(current: Path, depth: int, found: list[Path]) -> None:
         _run_candidates(entry, depth - 1, found)
 
 
-def _recent_runs(limit: int = MAX_RUNS, view: str | None = None) -> list[RunRow]:
+def _recent_runs(limit: int, view: str | None, roots: Sequence[Path], base_dir: Path | None) -> list[RunRow]:
     """Newest runs first: shortlist by folder time before reading any report, so older runs cost a stat, not a parse."""
     if limit <= 0:
         return []
     seen: set[Path] = set()
     candidates: list[tuple[float, Path, Path]] = []
-    for root in RUN_ROOTS:
+    for root in roots:
         if not root.is_dir():
             continue
         found: list[Path] = []
@@ -529,7 +551,7 @@ def _recent_runs(limit: int = MAX_RUNS, view: str | None = None) -> list[RunRow]
     candidates.sort(key=lambda item: item[0], reverse=True)
     rows: list[RunRow] = []
     for _modified, path, root in candidates:
-        row = _run_row(path, root, view)
+        row = _run_row(path, root, view, base_dir=base_dir)
         if row is not None:
             rows.append(row)
             if len(rows) >= limit:
@@ -556,43 +578,46 @@ def _walk_files(root: Path, depth: int = 0) -> list[Path]:
     return found
 
 
-def log_rows() -> list[LogRow]:
+def log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> list[LogRow]:
     """Recent log and generated files inside the allowlisted roots (cached 30 seconds)."""
-    return _cached(f"logs:{LOG_ROOTS}", 30, _log_rows)
+    active_roots = LOG_ROOTS if roots is None else tuple(roots)
+    return _cached(f"logs:{active_roots}:{base_dir}", 30, lambda: _log_rows(roots=active_roots, base_dir=base_dir))
 
 
-def _log_rows() -> list[LogRow]:
+def _log_rows(*, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> list[LogRow]:
     rows: list[LogRow] = []
     seen: set[Path] = set()
-    for root in LOG_ROOTS:
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
+    for root in LOG_ROOTS if roots is None else roots:
         for path in _walk_files(root):
             try:
                 resolved = path.resolve()
                 if resolved in seen:
                     continue
                 seen.add(resolved)
-                rows.append(
-                    {"path": path.relative_to(project_cfg.BASE_DIR).as_posix(), "modified": path.stat().st_mtime}
-                )
+                rows.append({"path": path.relative_to(base).as_posix(), "modified": path.stat().st_mtime})
             except OSError:
                 continue
     rows.sort(key=lambda row: row["modified"], reverse=True)
     return rows[:MAX_LOGS]
 
 
-def _allowed_log(relative: str) -> Path:
-    path = (project_cfg.BASE_DIR / relative).resolve()
-    roots = tuple(root.resolve() for root in LOG_ROOTS)
-    if not any(path.is_relative_to(root) for root in roots):
+def _allowed_log(relative: str, *, roots: Sequence[Path] | None = None, base_dir: Path | None = None) -> Path:
+    base = project_cfg.BASE_DIR if base_dir is None else base_dir
+    path = (base / relative).resolve()
+    allowed = tuple(root.resolve() for root in (LOG_ROOTS if roots is None else roots))
+    if not any(path.is_relative_to(root) for root in allowed):
         raise ValueError("log path is outside the allowlisted roots")
     if not path.is_file():
         raise FileNotFoundError(relative)
     return path
 
 
-def log_tail(relative: str, lines: int = 200) -> str:
+def log_tail(
+    relative: str, lines: int = 200, *, roots: Sequence[Path] | None = None, base_dir: Path | None = None
+) -> str:
     """The last few lines of one allowlisted file, bounded before it is decoded."""
-    path = _allowed_log(relative)
+    path = _allowed_log(relative, roots=roots, base_dir=base_dir)
     with path.open("rb") as stream:
         stream.seek(0, os.SEEK_END)
         size = stream.tell()
@@ -630,17 +655,23 @@ def ui_metadata() -> dict[str, object]:
     }
 
 
-def status() -> dict[str, object]:
+def status(*, seams: StatusSeams | None = None) -> dict[str, object]:
     """One dashboard response, with no write and no model start (cached 15 seconds)."""
+    if seams is not None:
+        return _status(seams)
     return _cached("status", 15, _status)
 
 
-def _status() -> dict[str, object]:
+def _status(seams: StatusSeams | None = None) -> dict[str, object]:
     """Every section beside the others: the GPU sampler and readiness probes no longer queue in series."""
+    active = StatusSeams() if seams is None else seams
+    model_provider = model_rows if active.models is None else active.models
+    service_provider = service_rows if active.services is None else active.services
+    gpu_provider = _gpu_row if active.gpu is None else active.gpu
     with ThreadPoolExecutor(max_workers=3) as pool:
-        models_future = pool.submit(model_rows)
-        gpu_future = pool.submit(_gpu_row)
-        services_future = pool.submit(service_rows)
+        models_future = pool.submit(model_provider)
+        gpu_future = pool.submit(gpu_provider)
+        services_future = pool.submit(service_provider)
         models = models_future.result()
         gpu = gpu_future.result()
         services = services_future.result()

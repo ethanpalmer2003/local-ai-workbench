@@ -6,6 +6,7 @@ Only processes this workbench started are stopped here. One started by a batch o
 
 import threading
 from collections.abc import Callable
+from dataclasses import dataclass
 from subprocess import Popen
 from typing import Any
 
@@ -35,10 +36,41 @@ _practice_runtime: Any = None
 _practice_sessions: Any = None
 
 SERVICE_ACTIONS = ("start", "stop", "load", "unload")
+LaunchMap = dict[str, tuple[str, Callable[[], Any]]]
+LaunchLookup = Callable[..., LaunchMap]
+ModelActionMap = dict[str, tuple[Callable[[], None], Callable[[], None]]]
+PostJson = Callable[[str, str, dict[str, Any]], dict[str, Any]]
+AudioModel = Callable[[], dict[str, Any]]
 
 
-def _managed(service_id: str) -> tuple[str, Callable[[], Any]]:
-    launches = launch_all.service_launches(include_disabled=True, include_kobold=True)
+@dataclass(frozen=True)
+class ActionSeams:
+    """Optional launcher, runtime and action collaborators for one workbench action."""
+
+    launches: LaunchLookup | None = None
+    port_listening: Callable[[int], bool] | None = None
+    wait_ready: Callable[..., Any] | None = None
+    http_ready: Callable[..., bool] | None = None
+    stop_owned: Callable[..., Any] | None = None
+    model_actions: ModelActionMap | None = None
+    post: PostJson | None = None
+    audio_model: AudioModel | None = None
+    saved_controls: Callable[[], Any] | None = None
+    practice_runtime: Callable[..., Any] | None = None
+    make_handler: Callable[..., Any] | None = None
+    start: Callable[[str], dict[str, Any]] | None = None
+
+
+def _seams(seams: ActionSeams | None) -> ActionSeams:
+    return ActionSeams() if seams is None else seams
+
+
+def _launches(active: ActionSeams) -> LaunchLookup:
+    return launch_all.service_launches if active.launches is None else active.launches
+
+
+def _managed(service_id: str, active: ActionSeams) -> tuple[str, Callable[[], Any]]:
+    launches = _launches(active)(include_disabled=True, include_kobold=True)
     if service_id not in launches:
         raise ValueError(f"{service_id} is not started by the stack launcher")
     return launches[service_id]
@@ -64,30 +96,42 @@ def _audio_model() -> dict[str, Any]:
     return next(model for model in models if model["id"] == speech_cfg.AUDIOCPP_SERVICE.model)
 
 
-def _audio_load() -> None:
-    _post(_url("audiocpp", internal=True), "/v1/models/load", _audio_model())
+def _audio_dependencies(active: ActionSeams) -> tuple[PostJson, AudioModel]:
+    post = _post if active.post is None else active.post
+    model = _audio_model if active.audio_model is None else active.audio_model
+    return post, model
 
 
-def _audio_unload() -> None:
-    _post(_url("audiocpp", internal=True), "/v1/models/unload", {"id": _audio_model()["id"]})
+def _audio_load(active: ActionSeams) -> None:
+    post, model = _audio_dependencies(active)
+    post(_url("audiocpp", internal=True), "/v1/models/load", model())
+
+
+def _audio_unload(active: ActionSeams) -> None:
+    post, model = _audio_dependencies(active)
+    post(_url("audiocpp", internal=True), "/v1/models/unload", {"id": model()["id"]})
 
 
 def _sd_load() -> None:
     sdcpp_proxy.load_model()
 
 
-def _sd_unload() -> None:
-    _post(_url("sdcpp", internal=True), "/sdcpp/v1/models/unload", {})
+def _sd_unload(active: ActionSeams) -> None:
+    post = _post if active.post is None else active.post
+    post(_url("sdcpp", internal=True), "/sdcpp/v1/models/unload", {})
 
 
-MODEL_ACTIONS: dict[str, tuple[Callable[[], None], Callable[[], None]]] = {
-    "audiocpp": (_audio_load, _audio_unload),
-    "sdcpp": (_sd_load, _sd_unload),
-}
+def _model_actions(active: ActionSeams) -> ModelActionMap:
+    if active.model_actions is not None:
+        return active.model_actions
+    return {
+        "audiocpp": (lambda: _audio_load(active), lambda: _audio_unload(active)),
+        "sdcpp": (_sd_load, lambda: _sd_unload(active)),
+    }
 
 
-def _state(service_id: str) -> dict[str, Any]:
-    _managed(service_id)
+def _state(service_id: str, active: ActionSeams) -> dict[str, Any]:
+    _managed(service_id, active)
     with _state_lock:
         process = _owned.get(service_id)
         if process is not None and process.poll() is not None:
@@ -95,15 +139,15 @@ def _state(service_id: str) -> dict[str, Any]:
         owned = process is not None
         pid = process.pid if process is not None else None
     supported = ["start", "stop"]
-    if service_id in MODEL_ACTIONS:
+    if service_id in _model_actions(active):
         supported += ["load", "unload"]
     return {"id": service_id, "owned": owned, "pid": pid, "actions": supported}
 
 
-def snapshot() -> list[dict[str, Any]]:
-    return [
-        _state(service_id) for service_id in launch_all.service_launches(include_disabled=True, include_kobold=True)
-    ]
+def snapshot(*, seams: ActionSeams | None = None) -> list[dict[str, Any]]:
+    active = _seams(seams)
+    launches = _launches(active)(include_disabled=True, include_kobold=True)
+    return [_state(service_id, active) for service_id in launches]
 
 
 def _teardown_practice() -> None:
@@ -121,14 +165,18 @@ def _teardown_practice() -> None:
         runtime.close()
 
 
-def _ensure_practice() -> None:
+def _ensure_practice(seams: ActionSeams | None = None) -> None:
     """Build the hosted speech workspace once, in this process. Selection restarts rebuild it on next use."""
     global _practice_dispatch_server, _practice_handler_class, _practice_runtime, _practice_sessions
+    active = _seams(seams)
+    controls_fn = speech_workspace.saved_controls if active.saved_controls is None else active.saved_controls
+    runtime_cls = PracticeRuntime if active.practice_runtime is None else active.practice_runtime
+    handler_fn = make_handler if active.make_handler is None else active.make_handler
     with _state_lock:
         if _practice_handler_class is not None:
             return
-        controls = speech_workspace.saved_controls()
-        runtime = PracticeRuntime(
+        controls = controls_fn()
+        runtime = runtime_cls(
             controls,
             language_practice.start_chat,
             execution_context(),
@@ -137,9 +185,7 @@ def _ensure_practice() -> None:
             language_practice.start_comfyui,
         )
         try:
-            handler, sessions = make_handler(
-                controls.engine, runtime.chat_url(), runtime.speech_url(), controls, runtime
-            )
+            handler, sessions = handler_fn(controls.engine, runtime.chat_url(), runtime.speech_url(), controls, runtime)
             runtime.persist()
         except BaseException:
             runtime.close()
@@ -216,25 +262,29 @@ def practice_handler() -> tuple[type, DispatchServer] | None:
     return _practice_handler_class, _practice_dispatch_server
 
 
-def autostart_practice() -> None:
+def autostart_practice(*, seams: ActionSeams | None = None) -> None:
     """Build the hosted speech workspace at workbench startup. It is part of the workbench, not a managed service."""
     try:
-        _ensure_practice()
+        _ensure_practice(seams)
     except Exception as error:
         print(f"[FAIL] speech workspace autostart failed: {error}", flush=True)
 
 
-def start(service_id: str) -> dict[str, Any]:
-    title, launch = _managed(service_id)
+def start(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+    active = _seams(seams)
+    title, launch = _managed(service_id, active)
     endpoint = api.SERVICE_ENDPOINTS[service_id]
+    listening = launch_util.port_listening if active.port_listening is None else active.port_listening
+    waiter = wait_ready if active.wait_ready is None else active.wait_ready
+    ready = http_ready if active.http_ready is None else active.http_ready
     with _state_lock:
         process = _owned.get(service_id)
         if process is not None and process.poll() is None:
-            return _state(service_id)
+            return _state(service_id, active)
         ports = [endpoint.port]
         if endpoint.internal_port is not None:
             ports.append(endpoint.internal_port)
-        busy = next((port for port in ports if launch_util.port_listening(port)), None)
+        busy = next((port for port in ports if listening(port)), None)
         if busy is not None:
             raise RuntimeError(
                 f"{service_id} is already listening on port {busy}; "
@@ -245,29 +295,31 @@ def start(service_id: str) -> dict[str, Any]:
             raise RuntimeError(f"{title} was reused by its launcher and is not owned by the workbench")
         _owned[service_id] = process
     try:
-        wait_ready(
-            lambda: http_ready(api.service_endpoint(service_id), strict=True),
+        waiter(
+            lambda: ready(api.service_endpoint(service_id), strict=True),
             120,
             label=title,
             process=process,
             interval=0.5,
         )
     except BaseException:
-        _stop_process(service_id)
+        _stop_process(service_id, active)
         raise
-    return _state(service_id)
+    return _state(service_id, active)
 
 
-def _stop_process(service_id: str) -> None:
+def _stop_process(service_id: str, active: ActionSeams) -> None:
     with _state_lock:
         process = _owned.pop(service_id, None)
     if process is not None:
-        title, _launch = _managed(service_id)
-        stop_owned(process, title=title)
+        title, _launch = _managed(service_id, active)
+        stop = stop_owned if active.stop_owned is None else active.stop_owned
+        stop(process, title=title)
 
 
-def _unload_quietly(service_id: str) -> None:
-    actions = MODEL_ACTIONS.get(service_id)
+def _unload_quietly(service_id: str, active: ActionSeams) -> None:
+    action_map = _model_actions(active)
+    actions = action_map.get(service_id)
     if actions is None:
         return
     try:
@@ -276,38 +328,39 @@ def _unload_quietly(service_id: str) -> None:
         print(f"[workbench] {service_id} unload before stop failed: {error}")
 
 
-def stop(service_id: str) -> dict[str, Any]:
-    _managed(service_id)
+def stop(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+    active = _seams(seams)
+    _managed(service_id, active)
     with _state_lock:
         process = _owned.get(service_id)
         if process is None or process.poll() is not None:
             _owned.pop(service_id, None)
             raise RuntimeError(f"{service_id} is not owned by the workbench; it was left running")
-    _unload_quietly(service_id)
-    _stop_process(service_id)
-    return _state(service_id)
+    _unload_quietly(service_id, active)
+    _stop_process(service_id, active)
+    return _state(service_id, active)
 
 
-def load(service_id: str) -> dict[str, Any]:
-    _managed(service_id)
-    actions = MODEL_ACTIONS.get(service_id)
+def _model_route(service_id: str, active: ActionSeams, index: int, missing: str) -> dict[str, Any]:
+    _managed(service_id, active)
+    actions = _model_actions(active).get(service_id)
     if actions is None:
-        raise ValueError(f"{service_id} has no model load route; start or stop it instead")
-    actions[0]()
-    return _state(service_id)
+        raise ValueError(f"{service_id} {missing}")
+    actions[index]()
+    return _state(service_id, active)
 
 
-def unload(service_id: str) -> dict[str, Any]:
-    _managed(service_id)
-    actions = MODEL_ACTIONS.get(service_id)
-    if actions is None:
-        raise ValueError(f"{service_id} has no model unload route; stop it instead")
-    actions[1]()
-    return _state(service_id)
+def load(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+    return _model_route(service_id, _seams(seams), 0, "has no model load route; start or stop it instead")
 
 
-def start_many(service_ids: list[str]) -> dict[str, Any]:
+def unload(service_id: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
+    return _model_route(service_id, _seams(seams), 1, "has no model unload route; stop it instead")
+
+
+def start_many(service_ids: list[str], *, seams: ActionSeams | None = None) -> dict[str, Any]:
     """Start several managed services one after another. One failure does not stop the rest."""
+    active = _seams(seams)
     selected = list(dict.fromkeys(service_ids))
     if not selected:
         raise ValueError("No services selected")
@@ -318,7 +371,8 @@ def start_many(service_ids: list[str]) -> dict[str, Any]:
         results: list[dict[str, Any]] = []
         for service_id in selected:
             try:
-                results.append({"id": service_id, "state": start(service_id)})
+                state = active.start(service_id) if active.start is not None else start(service_id, seams=active)
+                results.append({"id": service_id, "state": state})
             except Exception as error:
                 results.append({"id": service_id, "error": str(error)})
         api.invalidate_caches()
@@ -327,16 +381,17 @@ def start_many(service_ids: list[str]) -> dict[str, Any]:
         _action_lock.release()
 
 
-def perform(service_id: str, action: str) -> dict[str, Any]:
+def perform(service_id: str, action: str, *, seams: ActionSeams | None = None) -> dict[str, Any]:
     """Run one allowlisted action. A second action while one runs is refused."""
-    runners: dict[str, Callable[[str], dict[str, Any]]] = {"start": start, "stop": stop, "load": load, "unload": unload}
+    active = _seams(seams)
+    runners: dict[str, Callable[..., dict[str, Any]]] = {"start": start, "stop": stop, "load": load, "unload": unload}
     if action not in runners:
         raise ValueError(f"Unknown action: {action}")
     if not _action_lock.acquire(blocking=False):
         raise BlockingIOError("Another workbench action is running")
     try:
         print(f"[workbench] {action} {service_id}", flush=True)
-        result = runners[action](service_id)
+        result = runners[action](service_id, seams=active)
         api.invalidate_caches()
         return result
     finally:

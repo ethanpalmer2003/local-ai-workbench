@@ -13,6 +13,7 @@ import secrets
 import socket
 import threading
 from collections.abc import Callable
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
@@ -164,8 +165,28 @@ API_ROUTES: dict[str, Callable[[], object]] = {
 }
 
 
+@dataclass(frozen=True)
+class ServerSeams:
+    """Optional token, gateway and action collaborators for one workbench handler."""
+
+    token: Callable[[], str] | None = None
+    request: Callable[..., requests.Response] | None = None
+    practice_handler: Callable[[], tuple[Any, Any] | None] | None = None
+    practice_stage: Callable[[str, str], dict[str, Any]] | None = None
+    practice_priority_order: Callable[[list[str]], dict[str, Any]] | None = None
+    practice_combination: Callable[[str], dict[str, Any]] | None = None
+    practice_load_combination: Callable[[str], dict[str, Any]] | None = None
+    practice_default: Callable[[], dict[str, Any]] | None = None
+    start_many: Callable[[list[str]], dict[str, Any]] | None = None
+
+
 class WorkbenchHandler(BaseHTTPRequestHandler):
     """Serve the dashboard shell and its read-only API."""
+
+    seams: ServerSeams = ServerSeams()
+
+    def _token(self) -> str:
+        return _workbench_token() if self.seams.token is None else self.seams.token()
 
     def _authorized(self) -> bool:
         """Every workbench route requires the token. Only public language-practice routes bypass it."""
@@ -178,7 +199,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             ),
             "",
         )
-        return hmac.compare_digest(header or cookie, _workbench_token())
+        return hmac.compare_digest(header or cookie, self._token())
 
     def _gateway_authorized(self, path: str) -> bool:
         """Gateway access: speech use is public, everything else needs the token."""
@@ -348,7 +369,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if self._speech_model_refused(method, mount_path, body):
             send_json_error(self, 401, "Workbench token required", "unauthorized")
             return
-        hosted = actions.practice_handler()
+        handler_fn = actions.practice_handler if self.seams.practice_handler is None else self.seams.practice_handler
+        hosted = handler_fn()
         if hosted is None:
             send_json_error(self, 502, "practice is not running. Start it from the Services tab.", "bad_gateway")
             return
@@ -400,8 +422,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             key: self.headers[key] for key in ("Content-Type", "Accept", "Authorization") if self.headers.get(key)
         }
         url = f"http://127.0.0.1:{port}/{tail}" + (f"?{query}" if query else "")
+        request_fn = requests.request if self.seams.request is None else self.seams.request
         try:
-            upstream = requests.request(method, url, data=body, headers=headers, stream=True, timeout=120)
+            upstream = request_fn(method, url, data=body, headers=headers, stream=True, timeout=120)
         except requests.RequestException as error:
             self._proxy_unavailable(service_id, port, error)
             return
@@ -420,14 +443,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     def _token_login(self) -> None:
         """Exchange a posted token for an HttpOnly cookie so top-level gateway navigation authenticates."""
         token = self._json_body().get("token")
-        if not isinstance(token, str) or not hmac.compare_digest(token.strip(), _workbench_token()):
+        expected = self._token()
+        if not isinstance(token, str) or not hmac.compare_digest(token.strip(), expected):
             send_json_error(self, 401, "Workbench token required", "unauthorized")
             return
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
-        self.send_header(
-            "Set-Cookie", f"wb_token={_workbench_token()}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly"
-        )
+        self.send_header("Set-Cookie", f"wb_token={expected}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly")
         self.end_headers()
         self.wfile.write(b'{"ok": true}')
 
@@ -448,7 +470,12 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             order = body.get("order")
             if not isinstance(order, list) or any(not isinstance(stage, str) for stage in order):
                 raise ValueError("Expected an order list of stage strings")
-            payload = actions.practice_priority_order(order)
+            order_fn = (
+                actions.practice_priority_order
+                if self.seams.practice_priority_order is None
+                else self.seams.practice_priority_order
+            )
+            payload = order_fn(order)
             send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
             return
         stage = body.get("stage")
@@ -458,7 +485,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             mode = body.get("mode")
             if not isinstance(mode, str):
                 raise ValueError("Expected a string mode field")
-            payload = actions.practice_stage(mode, stage)
+            stage_fn = actions.practice_stage if self.seams.practice_stage is None else self.seams.practice_stage
+            payload = stage_fn(mode, stage)
         elif "priority" in body:
             priority = body.get("priority")
             if isinstance(priority, bool) or not isinstance(priority, int):
@@ -472,19 +500,28 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         name = self._json_body().get("combination")
         if not isinstance(name, str):
             raise ValueError("Expected a string combination field")
-        payload = actions.practice_combination(name)
+        combination = (
+            actions.practice_combination if self.seams.practice_combination is None else self.seams.practice_combination
+        )
+        payload = combination(name)
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _speech_load_combination(self) -> None:
         name = self._json_body().get("combination")
         if not isinstance(name, str):
             raise ValueError("Expected a string combination field")
-        payload = actions.practice_load_combination(name)
+        load = (
+            actions.practice_load_combination
+            if self.seams.practice_load_combination is None
+            else self.seams.practice_load_combination
+        )
+        payload = load(name)
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _speech_default(self) -> None:
         self._json_body()
-        payload = actions.practice_default()
+        default_fn = actions.practice_default if self.seams.practice_default is None else self.seams.practice_default
+        payload = default_fn()
         send_bytes(self, 200, json.dumps(payload).encode("utf-8"), "application/json")
 
     def _dispatch(self, path: str) -> None:
@@ -493,7 +530,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             services = body.get("services")
             if not isinstance(services, list) or not services or not all(isinstance(s, str) for s in services):
                 raise ValueError("Expected a non-empty services list")
-            payload = actions.start_many(services)
+            start_many = actions.start_many if self.seams.start_many is None else self.seams.start_many
+            payload = start_many(services)
         else:
             service_id, action = body.get("service"), body.get("action")
             if not isinstance(service_id, str) or not isinstance(action, str):
