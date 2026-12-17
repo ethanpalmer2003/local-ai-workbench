@@ -25,7 +25,9 @@ const HEAVY = { roots: ['data', 'frameworks', 'trash'], trees: [] };
 
 test('a recursive shell scan of an ignored tree is refused', () => {
   assert.equal(unboundedScan('Get-ChildItem D:\\work\\repo\\data -Recurse -Filter *.gguf', WORKSPACE, HEAVY), 'it names a local ignored tree');
-  assert.equal(scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem data -Recurse' } }, WORKSPACE, HEAVY).startsWith('Scan of a local ignored tree'), true);
+  const refusal = scanRefusal({ tool: POWERSHELL_TOOL, input: { command: 'Get-ChildItem data -Recurse' } }, WORKSPACE, HEAVY);
+  assert.equal(refusal.startsWith('Scan of a local ignored tree'), true);
+  assert.match(refusal, /--max-files 2000 \(or --depth 4\)/);
 });
 
 test('a recursive scan rooted above the ignored trees is refused', () => {

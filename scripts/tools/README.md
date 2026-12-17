@@ -15,7 +15,7 @@ Small one-shot tools, grouped by the job they do. Each runs from `<repo>` as
 
 ## diagnostics/
 
-- `low_integrity.py` checks the low integrity label in Python, reporting only unless `--fix` `local_work.py` lists the saved HRX fixes, patches and local-only commits `strata_profile.py` keeps Strata's profile folders as junctions into `runs/state/strata` `locate_files.py` lists a suffix under the model and framework roots.
+- `low_integrity.py` checks the low integrity label in Python, reporting only unless `--fix` `local_work.py` lists the saved HRX fixes, patches and local-only commits `strata_profile.py` keeps Strata's profile folders as junctions into `runs/state/strata`. `locate_files.py` lists a suffix under the model and framework roots, bounded by `--depth` or `--max-files`.
 - `fix_low_integrity.ps1` repairs a Low mandatory integrity label, which crashes Electron apps at launch while the DACL still looks permissive. `-Mode Check` reports only. The cause is in [ELECTRON-LOW-INTEGRITY-CRASH.md](../../.agents/windows/ELECTRON-LOW-INTEGRITY-CRASH.md).
 - `rocm_inventory.py` lists every ROCm install (AMD folder, data runtime, framework `rocm` folders, AudioCpp additions) with kind, version, size, PATH state and consumer. `--json`, `--no-sizes`. `trash_inventory.py` lists what trash holds, its source and deletion day.
 
