@@ -9,8 +9,10 @@ import yaml
 from scripts.config import project_config as project_cfg
 
 
-def overlay_dir() -> Path:
+def overlay_dir(root: Path | None = None) -> Path:
     """Root of the local overlay. AI_LOCAL_OVERLAY_DIR lets another checkout supply the same tree."""
+    if root is not None:
+        return root
     return Path(os.environ.get("AI_LOCAL_OVERLAY_DIR") or project_cfg.LOCAL_OVERLAY_DIR)
 
 
@@ -27,19 +29,19 @@ def prompts_dir() -> Path:
     return overlay_dir() / "prompts"
 
 
-def voice_sources_path() -> Path:
+def voice_sources_path(root: Path | None = None) -> Path:
     """Manifest of downloadable voice sources. Absent means no voice pipeline entries."""
-    return overlay_dir() / "voice_sources.yaml"
+    return overlay_dir(root) / "voice_sources.yaml"
 
 
-def speakers_path() -> Path:
+def speakers_path(root: Path | None = None) -> Path:
     """Private speaker profiles linking clone voices, visual descriptions and image LoRAs."""
-    return overlay_dir() / "speakers.yaml"
+    return overlay_dir(root) / "speakers.yaml"
 
 
-def speakers() -> dict[str, object]:
+def speakers(root: Path | None = None) -> dict[str, object]:
     """Speaker entries from the overlay manifest. Malformed or absent entries are empty."""
-    path = speakers_path()
+    path = speakers_path(root)
     if not path.is_file():
         return {}
     payload = _manifest(path)
@@ -75,17 +77,17 @@ def _manifest(path: Path) -> dict[str, Any]:
     return _yaml_mapping(path)
 
 
-def voice_ids() -> tuple[str, ...]:
+def voice_ids(root: Path | None = None) -> tuple[str, ...]:
     """Ids from the manifest, else the folders already present under the input tree.
 
     A superseded id sorts last, so the first voice a picker offers is a current one.
     """
-    manifest = voice_sources_path()
+    manifest = voice_sources_path(root)
     if manifest.is_file():
         payload = _manifest(manifest)
         voices = payload.get("voices") or {}
         if voices:
-            superseded = superseded_voices()
+            superseded = superseded_voices(root)
             return tuple(sorted(voices, key=lambda name: (name in superseded, name)))
     folder = voices_dir()
     if folder.is_dir():
@@ -93,9 +95,9 @@ def voice_ids() -> tuple[str, ...]:
     return ()
 
 
-def superseded_voices() -> dict[str, str]:
+def superseded_voices(root: Path | None = None) -> dict[str, str]:
     """Voice ids replaced by another id: `superseded_by` keeps the old clips usable but secondary."""
-    manifest = voice_sources_path()
+    manifest = voice_sources_path(root)
     if not manifest.is_file():
         return {}
     payload = _manifest(manifest)
@@ -107,24 +109,24 @@ def superseded_voices() -> dict[str, str]:
     return pairs
 
 
-def default_speaker() -> str:
+def default_speaker(root: Path | None = None) -> str:
     """The speaker entry named by `default` in speakers.yaml, else the first entry, else empty."""
-    entries = speakers()
+    entries = speakers(root)
     if not entries:
         return ""
-    chosen = _manifest(speakers_path()).get("default")
+    chosen = _manifest(speakers_path(root)).get("default")
     if isinstance(chosen, str) and chosen in entries:
         return chosen
     return next(iter(entries))
 
 
-def default_voice() -> str:
+def default_voice(root: Path | None = None) -> str:
     """The default speaker's voice, else the first discovered voice id, else empty."""
-    ids = voice_ids()
+    ids = voice_ids(root)
     fallback = ids[0] if ids else ""
-    speaker = default_speaker()
+    speaker = default_speaker(root)
     if speaker:
-        raw = speakers().get(speaker)
+        raw = speakers(root).get(speaker)
         voice = raw.get("voice") if isinstance(raw, dict) else None
         chosen = voice if isinstance(voice, str) and voice else speaker
         if chosen and (not ids or chosen in ids):

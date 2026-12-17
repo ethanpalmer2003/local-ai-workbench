@@ -2,10 +2,8 @@
 
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import launcher_base as base_cfg
-from scripts.config import local_overlay, speaker_profiles
+from scripts.config import speaker_profiles
 from scripts.tests.shared.paths import CasePaths
 
 
@@ -39,14 +37,10 @@ class SpeakerProfileTests(unittest.TestCase):
                 "        weight: true\n",
                 encoding="utf-8",
             )
-            with (
-                patch.object(local_overlay, "overlay_dir", return_value=overlay),
-                patch.object(base_cfg, "SDCPP_LORA_DIR", loras),
-            ):
-                self.assertEqual(
-                    speaker_profiles.installed_loras(), ["alpha-style.safetensors", "beta-style.safetensors"]
-                )
-                rows = speaker_profiles.profiles()
+            self.assertEqual(
+                speaker_profiles.installed_loras(loras), ["alpha-style.safetensors", "beta-style.safetensors"]
+            )
+            rows = speaker_profiles.profiles(overlay=overlay, loras=loras)
         self.assertEqual([row["id"] for row in rows], ["alpha", "beta", "gamma"])
         self.assertEqual(rows[0]["label"], "Alpha")
         self.assertEqual(rows[0]["voice"], "alpha")
@@ -57,28 +51,29 @@ class SpeakerProfileTests(unittest.TestCase):
         self.assertEqual(rows[2], {"id": "gamma", "label": "gamma", "voice": "gamma", "description": "", "loras": []})
 
     def test_the_default_speaker_comes_from_the_overlay_choice(self):
-        with (
-            patch.object(local_overlay, "voice_ids", return_value=("alpha", "beta")),
-            patch.object(local_overlay, "speakers", return_value={"alpha": {}, "beta": {}}),
-            patch.object(local_overlay, "default_speaker", return_value="beta"),
-            patch.object(speaker_profiles, "installed_loras", return_value=[]),
-        ):
-            self.assertEqual(speaker_profiles.default_speaker(), "beta")
-        with (
-            patch.object(local_overlay, "voice_ids", return_value=("alpha", "beta")),
-            patch.object(local_overlay, "speakers", return_value={"alpha": {}, "beta": {}}),
-            patch.object(local_overlay, "default_speaker", return_value=""),
-            patch.object(speaker_profiles, "installed_loras", return_value=[]),
-        ):
-            self.assertEqual(speaker_profiles.default_speaker(), "alpha")
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            overlay = root / "overlay"
+            overlay.mkdir()
+            loras = root / "loras"
+            loras.mkdir()
+            (overlay / "voice_sources.yaml").write_text("voices:\n  alpha: {}\n  beta: {}\n", encoding="utf-8")
+            (overlay / "speakers.yaml").write_text(
+                "default: beta\nspeakers:\n  alpha: {}\n  beta: {}\n", encoding="utf-8"
+            )
+            self.assertEqual(speaker_profiles.default_speaker(overlay=overlay, loras=loras), "beta")
+            (overlay / "speakers.yaml").write_text("speakers:\n  alpha: {}\n  beta: {}\n", encoding="utf-8")
+            self.assertEqual(speaker_profiles.default_speaker(overlay=overlay, loras=loras), "alpha")
 
     def test_every_clone_voice_appears_without_a_speaker_file(self):
-        with (
-            patch.object(local_overlay, "voice_ids", return_value=("alpha", "beta")),
-            patch.object(local_overlay, "speakers", return_value={}),
-            patch.object(speaker_profiles, "installed_loras", return_value=[]),
-        ):
-            rows = speaker_profiles.profiles()
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            overlay = root / "overlay"
+            overlay.mkdir()
+            loras = root / "loras"
+            loras.mkdir()
+            (overlay / "voice_sources.yaml").write_text("voices:\n  alpha: {}\n  beta: {}\n", encoding="utf-8")
+            rows = speaker_profiles.profiles(overlay=overlay, loras=loras)
         self.assertEqual([row["id"] for row in rows], ["alpha", "beta"])
         self.assertTrue(all(row["description"] == "" and row["loras"] == [] for row in rows))
 
