@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 import psutil
@@ -10,6 +10,9 @@ import requests
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers import launch_util
+
+Listener = Callable[[int], Iterable[int]]
+ProcessFactory = Callable[[int], Any]
 
 
 def _audio_model_token(config: dict[str, Any]) -> str:
@@ -20,19 +23,25 @@ def _audio_model_token(config: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(selected, sort_keys=True).encode()).hexdigest()
 
 
-def _process_identities(pids: Iterable[int]) -> list[tuple[int, float]]:
+def _process_identities(
+    pids: Iterable[int], process_factory: ProcessFactory = psutil.Process
+) -> list[tuple[int, float]]:
     """Each listening pid with its start time. One that exits mid-check is left out, not guessed."""
     pairs: list[tuple[int, float]] = []
     for pid in sorted(pids):
         try:
-            pairs.append((pid, psutil.Process(pid).create_time()))
+            pairs.append((pid, process_factory(pid).create_time()))
         except (psutil.Error, OSError):
             continue
     return pairs
 
 
-def endpoint_identity(port: int, model: str) -> str:
-    identities = _process_identities(launch_util.listening_process_ids(port))
+def endpoint_identity(
+    port: int, model: str, *, listening: Listener | None = None, process_factory: ProcessFactory | None = None
+) -> str:
+    finder = launch_util.listening_process_ids if listening is None else listening
+    factory = psutil.Process if process_factory is None else process_factory
+    identities = _process_identities(finder(port), factory)
     return f"{model}:{identities}" if identities else ""
 
 

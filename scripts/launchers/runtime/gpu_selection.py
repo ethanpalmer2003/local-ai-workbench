@@ -3,7 +3,7 @@
 import argparse
 import re
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -26,6 +26,10 @@ class Device:
     id: str
     name: str
     index: int
+
+
+ListingRunner = Callable[..., subprocess.CompletedProcess[str]]
+DeviceResolver = Callable[[Path], Device]
 
 
 def _device_index(device_id: str) -> int:
@@ -57,8 +61,9 @@ def discrete_from_listing(text: str) -> Device:
 
 
 @lru_cache(maxsize=32)
-def _listing(binary: Path) -> str:
-    result = subprocess.run(
+def _listing(binary: Path, runner: ListingRunner | None = None) -> str:
+    execute = subprocess.run if runner is None else runner
+    result = execute(
         [str(binary), "--list-devices"],
         capture_output=True,
         text=True,
@@ -72,14 +77,14 @@ def _listing(binary: Path) -> str:
     return result.stdout
 
 
-def device_for_binary(binary: Path) -> Device:
+def device_for_binary(binary: Path, *, runner: ListingRunner | None = None) -> Device:
     """The device this binary must be told to use, resolved from its own `--list-devices`."""
-    return discrete_from_listing(_listing(binary))
+    return discrete_from_listing(_listing(binary, runner))
 
 
-def discrete_device_id(binary: Path) -> str:
+def discrete_device_id(binary: Path, *, runner: ListingRunner | None = None) -> str:
     """The device id (VulkanN or ROCmN) for the tracked discrete adapter."""
-    return device_for_binary(binary).id
+    return device_for_binary(binary, runner=runner).id
 
 
 def discrete_index(binary: Path) -> int:
@@ -123,7 +128,7 @@ def resolve_env(env: Mapping[str, str | None]) -> dict[str, str]:
     return resolved
 
 
-def main(arguments: list[str] | None = None) -> int:
+def main(arguments: list[str] | None = None, *, resolver: DeviceResolver | None = None) -> int:
     """Print the resolved device per engine binary. Exit 1 when one cannot find the discrete adapter."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binaries", nargs="+", help="engine executables that support --list-devices")
@@ -131,7 +136,7 @@ def main(arguments: list[str] | None = None) -> int:
     failed = False
     for name in options.binaries:
         try:
-            device = device_for_binary(Path(name))
+            device = resolver(Path(name)) if resolver is not None else device_for_binary(Path(name))
         except (OSError, RuntimeError) as error:
             print(f"[FAIL] {name}: {error}")
             failed = True

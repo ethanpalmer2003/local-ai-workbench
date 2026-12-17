@@ -9,7 +9,6 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.benchmarks.shared import provenance
 from scripts.config import project_config
@@ -28,8 +27,7 @@ def fake_git(command, **_kwargs):
 
 class WorkspaceTests(unittest.TestCase):
     def test_the_workspace_records_a_commit_and_a_dirty_flag(self):
-        with patch.object(provenance.subprocess, "run", side_effect=fake_git):
-            state = provenance._workspace_state()
+        state = provenance._workspace_state(run=fake_git)
         self.assertEqual(state["path"], str(project_config.BASE_DIR))
         self.assertEqual(state["commit"], COMMIT)
         self.assertFalse(state["dirty"])
@@ -41,8 +39,7 @@ class WorkspaceTests(unittest.TestCase):
             output = f"{COMMIT}\n" if "rev-parse" in command else " M scripts/x.py\n"
             return subprocess.CompletedProcess(command, 0, stdout=output)
 
-        with patch.object(provenance.subprocess, "run", side_effect=dirty_git):
-            self.assertTrue(provenance._git_state(project_config.BASE_DIR)["dirty"])
+        self.assertTrue(provenance._git_state(project_config.BASE_DIR, run=dirty_git)["dirty"])
 
     def test_a_folder_inside_the_workspace_does_not_borrow_its_commit(self):
         def nested_git(command, **_kwargs):
@@ -50,18 +47,19 @@ class WorkspaceTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, stdout=top + "\n")
 
         install = project_config.component("llamacpp").framework_dir
-        with patch.object(provenance.subprocess, "run", side_effect=nested_git):
-            self.assertEqual(provenance._git_state(install), {"commit": None, "dirty": None})
+        self.assertEqual(provenance._git_state(install, run=nested_git), {"commit": None, "dirty": None})
 
     def test_a_folder_outside_a_checkout_records_no_commit_instead_of_failing(self):
         failed = subprocess.CalledProcessError(128, "git")
-        with patch.object(provenance.subprocess, "run", side_effect=failed):
-            state = provenance._git_state(Path("not-a-repo"))
+
+        def raise_failure(_command: list[str], **_kwargs: object):
+            raise failed
+
+        state = provenance._git_state(Path("not-a-repo"), run=raise_failure)
         self.assertEqual(state, {"commit": None, "dirty": None})
 
     def test_a_framework_identity_names_its_install_folder(self):
-        with patch.object(provenance.subprocess, "run", side_effect=fake_git):
-            state = provenance.framework_state("lemonade_server")
+        state = provenance.framework_state("lemonade_server", run=fake_git)
         self.assertEqual(state["key"], "lemonade_server")
         self.assertEqual(state["dir"], str(project_config.component("lemonade_server").framework_dir))
         self.assertEqual(state["commit"], COMMIT)
@@ -100,14 +98,14 @@ class CorpusTests(unittest.TestCase):
 
 class BlockTests(unittest.TestCase):
     def test_the_block_carries_every_part_a_later_run_needs_to_compare(self):
-        with patch.object(provenance.subprocess, "run", side_effect=fake_git):
-            block = provenance.block(
-                subject="example",
-                config={"tokens": 8},
-                frameworks=[provenance.framework_state("llamacpp")],
-                models=[provenance.file_identity("chat", Path("missing.gguf"))],
-                corpus={"corpus": "google/fleurs", "manifest_sha256": "ff"},
-            )
+        block = provenance.block(
+            subject="example",
+            config={"tokens": 8},
+            frameworks=[provenance.framework_state("llamacpp", run=fake_git)],
+            models=[provenance.file_identity("chat", Path("missing.gguf"))],
+            corpus={"corpus": "google/fleurs", "manifest_sha256": "ff"},
+            run=fake_git,
+        )
         self.assertEqual(block["subject"], "example")
         self.assertIn("recorded_at", block)
         self.assertIn("execution_context", block)
@@ -123,8 +121,7 @@ class BlockTests(unittest.TestCase):
 
 class ProducerTests(unittest.TestCase):
     def test_the_block_names_the_script_that_produced_the_run(self):
-        with patch.object(provenance.subprocess, "run", side_effect=fake_git):
-            block = provenance.block(subject="example", config={}, frameworks=[], models=[])
+        block = provenance.block(subject="example", config={}, frameworks=[], models=[], run=fake_git)
         recorded = Path(__file__).resolve().relative_to(project_config.BASE_DIR).as_posix()
         self.assertEqual(list(block["producer"]), [recorded])
 

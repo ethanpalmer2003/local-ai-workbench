@@ -181,10 +181,18 @@ def _terminate_process(pid: int) -> None:
             _kernel32.CloseHandle(handle)
 
 
-def kill_process_tree(pid: int, known: set[int], sweep: Callable[[], None], alive: Callable[[int], bool]) -> None:
+def kill_process_tree(
+    pid: int,
+    known: set[int],
+    sweep: Callable[[], None],
+    alive: Callable[[int], bool],
+    *,
+    run: Callable[..., Any] | None = None,
+) -> None:
     """Force-kill pid and its full Windows process tree, with a handle fallback."""
     del known
-    result = subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, text=True, check=False)
+    runner = subprocess.run if run is None else run
+    result = runner(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, text=True, check=False)
     detail = f"{result.stdout or ''}{result.stderr or ''}".strip()
     if alive(pid):
         _terminate_process(pid)

@@ -1,7 +1,6 @@
 import subprocess
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.config.shared import hardware
 from scripts.launchers.runtime import gpu_selection
@@ -43,23 +42,21 @@ class GpuSelectionTests(unittest.TestCase):
         gpu_selection._listing.cache_clear()
 
     def test_the_discrete_adapter_is_the_listed_device(self):
-        with patch.object(gpu_selection.subprocess, "run", return_value=_listing()):
-            self.assertEqual(gpu_selection.discrete_device_id(Path("llama-server.exe")), "Vulkan0")
+        device = gpu_selection.discrete_device_id(Path("llama-server.exe"), runner=lambda *_args, **_kwargs: _listing())
+        self.assertEqual(device, "Vulkan0")
 
     def test_a_missing_discrete_adapter_is_an_error(self):
         listing = "Available devices:\n  Vulkan0: AMD Radeon(TM) Graphics (16171 MiB, 15362 MiB free)\n"
-        with (
-            patch.object(gpu_selection.subprocess, "run", return_value=_listing(listing)),
-            self.assertRaises(RuntimeError),
-        ):
-            gpu_selection.discrete_device_id(Path("llama-server.exe"))
+        with self.assertRaises(RuntimeError):
+            gpu_selection.discrete_device_id(
+                Path("llama-server.exe"), runner=lambda *_args, **_kwargs: _listing(listing)
+            )
 
     def test_a_failed_listing_is_an_error(self):
-        with (
-            patch.object(gpu_selection.subprocess, "run", return_value=_listing("", code=1)),
-            self.assertRaises(RuntimeError),
-        ):
-            gpu_selection.discrete_device_id(Path("llama-server.exe"))
+        with self.assertRaises(RuntimeError):
+            gpu_selection.discrete_device_id(
+                Path("llama-server.exe"), runner=lambda *_args, **_kwargs: _listing("", code=1)
+            )
 
     def test_the_tracked_names_come_from_one_file(self):
         self.assertEqual(hardware.discrete_gpu(), hardware._read()["discrete_gpu"])
@@ -86,16 +83,20 @@ class GpuSelectionTests(unittest.TestCase):
             gpu_selection.discrete_from_listing('Vulkan:1 "AMD Radeon(TM) Graphics" [IGPU]\n')
 
     def test_a_rocm_listing_resolves_the_same_adapter(self):
-        with patch.object(gpu_selection.subprocess, "run", return_value=_listing(ROCM_LISTING)):
-            self.assertEqual(gpu_selection.discrete_device_id(Path("llama-server.exe")), "ROCm0")
-        self.assertEqual([device.index for device in gpu_selection.devices(ROCM_LISTING)], [0, 1])
+        device = gpu_selection.discrete_device_id(
+            Path("llama-server.exe"), runner=lambda *_args, **_kwargs: _listing(ROCM_LISTING)
+        )
+        self.assertEqual(device, "ROCm0")
+        self.assertEqual([item.index for item in gpu_selection.devices(ROCM_LISTING)], [0, 1])
 
     def test_the_cli_reports_the_resolved_device(self):
-        with patch.object(
-            gpu_selection, "device_for_binary", return_value=gpu_selection.Device("Vulkan0", hardware.discrete_gpu(), 0)
-        ):
-            self.assertEqual(gpu_selection.main(["sd-server.exe"]), 0)
+        def resolve(_binary: Path) -> gpu_selection.Device:
+            return gpu_selection.Device("Vulkan0", hardware.discrete_gpu(), 0)
+
+        self.assertEqual(gpu_selection.main(["sd-server.exe"], resolver=resolve), 0)
 
     def test_the_cli_fails_when_a_binary_cannot_find_it(self):
-        with patch.object(gpu_selection, "device_for_binary", side_effect=RuntimeError("not listed")):
-            self.assertEqual(gpu_selection.main(["sd-server.exe"]), 1)
+        def missing(_binary: Path) -> gpu_selection.Device:
+            raise RuntimeError("not listed")
+
+        self.assertEqual(gpu_selection.main(["sd-server.exe"], resolver=missing), 1)

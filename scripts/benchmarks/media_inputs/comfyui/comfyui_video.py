@@ -15,7 +15,7 @@ import socket
 import subprocess
 import time
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, BinaryIO, NamedTuple, TextIO
@@ -196,9 +196,14 @@ def _isolated_launch_options(case: str) -> tuple[list[str], dict[str, str]]:
     return flags, env
 
 
-def _check_ports(port: int) -> None:
+SocketFactory = Callable[[], Any]
+ProgressFactory = Callable[..., Any]
+
+
+def _check_ports(port: int, *, socket_factory: SocketFactory | None = None) -> None:
+    make_socket = socket.socket if socket_factory is None else socket_factory
     for candidate in {base_cfg.COMFYUI_PORT, port}:
-        with socket.socket() as connection:
+        with make_socket() as connection:
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
                 connection.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             try:
@@ -326,9 +331,12 @@ async def _generate(
     label: str,
     timeout: float,
     monitor: gpu_memory.GpuMemoryMonitor | None = None,
+    *,
+    progress_factory: ProgressFactory | None = None,
 ) -> dict[str, Any]:
     from tqdm import tqdm
 
+    make_progress = tqdm if progress_factory is None else progress_factory
     client = uuid.uuid4().hex
     events = paths.logs / f"{label}-events.jsonl"
     started = time.monotonic()
@@ -336,7 +344,7 @@ async def _generate(
         prompt_id = await _submit_prompt(session, base, graph, client)
         with (
             events.open("w", encoding="utf-8") as log,
-            tqdm(total=8, desc="Sampling", ascii=True, unit="step", position=1, leave=False) as bar,
+            make_progress(total=8, desc="Sampling", ascii=True, unit="step", position=1, leave=False) as bar,
         ):
             stages = await _consume_events(ws, log, bar, graph, prompt_id, timeout, started, monitor)
     history = await _fetch_history(session, base, prompt_id)

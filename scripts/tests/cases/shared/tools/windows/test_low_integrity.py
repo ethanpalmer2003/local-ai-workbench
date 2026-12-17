@@ -3,9 +3,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from scripts.config import project_config as project_cfg
 from scripts.review.audit.windows import low_integrity
 
 
@@ -18,24 +16,25 @@ def icacls_output(text: str):
 class LowIntegrityTests(unittest.TestCase):
     def test_a_low_label_line_is_detected(self):
         output = icacls_output("path Mandatory Label\\Low Mandatory Level:(OI)(CI)(NW)\n")
-        with patch.object(low_integrity.subprocess, "run", return_value=output):
-            self.assertTrue(low_integrity._is_low(low_integrity._label(Path("path"))))
+        self.assertTrue(low_integrity._is_low(low_integrity._label(Path("path"), run=lambda *_args, **_kwargs: output)))
 
     def test_medium_is_not_reported_as_low(self):
         output = icacls_output("path Mandatory Label\\Medium Mandatory Level:(NW)\n")
-        with patch.object(low_integrity.subprocess, "run", return_value=output):
-            self.assertFalse(low_integrity._is_low(low_integrity._label(Path("path"))))
+        self.assertFalse(
+            low_integrity._is_low(low_integrity._label(Path("path"), run=lambda *_args, **_kwargs: output))
+        )
 
     def test_fix_sets_medium_on_the_root_and_existing_subtrees(self):
+        commands: list[list[str]] = []
+
+        def run(command: list[str], **_kwargs: object):
+            commands.append(command)
+            return icacls_output("")
+
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "bat").mkdir()
-            with (
-                patch.object(project_cfg, "BASE_DIR", root),
-                patch.object(low_integrity.subprocess, "run", return_value=icacls_output("")) as run,
-            ):
-                self.assertEqual(low_integrity._fix(), 0)
-        commands = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(low_integrity._fix(base=root, run=run), 0)
         self.assertTrue(any("(OI)(CI)Medium" in " ".join(command) for command in commands))
         self.assertTrue(any("/T" in command for command in commands))
 
@@ -43,8 +42,8 @@ class LowIntegrityTests(unittest.TestCase):
         from subprocess import CompletedProcess
 
         refused = CompletedProcess(["icacls"], 5, stdout="", stderr="Access is denied.\n")
-        with patch.object(low_integrity.subprocess, "run", return_value=refused):
-            self.assertEqual(low_integrity._fix(), 1)
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(low_integrity._fix(base=Path(folder), run=lambda *_args, **_kwargs: refused), 1)
 
 
 if __name__ == "__main__":

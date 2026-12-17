@@ -3,35 +3,37 @@
 import unittest
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.review import __main__ as gate
-from scripts.review.core.config import REVIEW
+from scripts.review.core.config import REVIEW, ReviewConfig
 
 
-def _run(argv: list[str], pushing: bool = False) -> tuple[list[str], bool]:
+def _run(argv: list[str], pushing: bool = False, *, config: ReviewConfig | None = None) -> tuple[list[str], bool]:
     """Section names a gate run selects, and whether it pruned afterwards."""
     captured: dict[str, object] = {}
 
-    def record(names: list[str]) -> None:
-        captured["n"] = names
+    def record(sections: list[gate.Section], _summary: bool) -> dict[str, str] | None:
+        captured["n"] = [section.name for section in sections]
+        return None
 
     def prune() -> None:
         captured["pruned"] = True
 
-    with (
-        patch.object(gate, "run_and_report", lambda sections, summary: record([s.name for s in sections])),
-        patch.object(gate, "_package_summary", lambda: {}),
-        patch.object(gate, "_prune_after_run", prune),
-        patch.object(gate, "write_timings", lambda: Path("timings.json")),
-    ):
-        gate.full_gate(argv, pushing=pushing)
+    gate.full_gate(
+        argv,
+        pushing=pushing,
+        report=record,
+        package_summary=lambda: {},
+        prune=prune,
+        timings=lambda: Path("timings.json"),
+        config=config,
+    )
     names = captured.get("n")
     return (names if isinstance(names, list) else []), bool(captured.get("pruned"))
 
 
-def _names(argv: list[str], pushing: bool = False) -> list[str]:
-    return _run(argv, pushing)[0]
+def _names(argv: list[str], pushing: bool = False, *, config: ReviewConfig | None = None) -> list[str]:
+    return _run(argv, pushing, config=config)[0]
 
 
 class GateScopeTests(unittest.TestCase):
@@ -63,8 +65,7 @@ class GateScopeTests(unittest.TestCase):
 
     def test_a_generic_profile_drops_ai_sections_and_keeps_generic_text_checks(self):
         generic = replace(REVIEW, groups=frozenset({"generic"}))
-        with patch.object(gate, "REVIEW", generic):
-            names = set(_names(["--summary"]))
+        names = set(_names(["--summary"], config=generic))
         self.assertNotIn("layout", names)
         self.assertNotIn("docs", names)
         self.assertIn("unslop", names)

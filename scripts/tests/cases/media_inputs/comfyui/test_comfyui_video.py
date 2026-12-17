@@ -41,6 +41,52 @@ def response_context(payload: object) -> AsyncMock:
     return context
 
 
+class _Socket:
+    def __init__(self, bind_error: OSError | None = None) -> None:
+        self.bind_error = bind_error
+        self.binds: list[tuple[str, int]] = []
+        self.connects = 0
+
+    def __enter__(self) -> "_Socket":
+        return self
+
+    def __exit__(self, *_args: object) -> bool:
+        return False
+
+    def setsockopt(self, *_args: object) -> None:
+        pass
+
+    def bind(self, address: tuple[str, int]) -> None:
+        self.binds.append(address)
+        if self.bind_error is not None:
+            raise self.bind_error
+
+    def connect(self, *_args: object) -> None:
+        self.connects += 1
+        raise TimeoutError("filtered localhost connect")
+
+
+class _Progress:
+    def __init__(self, **options: object) -> None:
+        self.total = options.get("total")
+        self.n = 0
+        self.updates: list[int] = []
+        self.descriptions: list[str] = []
+
+    def __enter__(self) -> "_Progress":
+        return self
+
+    def __exit__(self, *_args: object) -> bool:
+        return False
+
+    def update(self, value: int) -> None:
+        self.updates.append(value)
+        self.n += value
+
+    def set_description(self, value: str) -> None:
+        self.descriptions.append(value)
+
+
 class WorkflowTests(unittest.TestCase):
     def test_setting_screen_fixes_workload_and_keeps_reverse_order(self) -> None:
         self.assertEqual(
@@ -252,19 +298,21 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("FLASH_ATTENTION_TRITON_AMD_AUTOTUNE", env)
 
     def test_free_ports_do_not_require_a_connect_response(self) -> None:
-        with patch("scripts.benchmarks.media_inputs.comfyui.comfyui_video.socket.socket") as socket_factory:
-            connection = socket_factory.return_value.__enter__.return_value
-            connection.connect.side_effect = TimeoutError("filtered localhost connect")
-            _check_ports(8190)
-            self.assertEqual(connection.bind.call_count, 2)
-            connection.connect.assert_not_called()
+        sockets: list[_Socket] = []
+
+        def make_socket() -> _Socket:
+            socket = _Socket()
+            sockets.append(socket)
+            return socket
+
+        _check_ports(8190, socket_factory=make_socket)
+        self.assertEqual(sum(len(socket.binds) for socket in sockets), 2)
+        self.assertEqual(sum(socket.connects for socket in sockets), 0)
 
     def test_unavailable_port_prevents_launch(self) -> None:
-        with patch("scripts.benchmarks.media_inputs.comfyui.comfyui_video.socket.socket") as socket_factory:
-            connection = socket_factory.return_value.__enter__.return_value
-            connection.bind.side_effect = OSError("address already in use")
-            with self.assertRaisesRegex(RuntimeError, "Cannot reserve localhost port"):
-                _check_ports(8190)
+        socket = _Socket(bind_error=OSError("address already in use"))
+        with self.assertRaisesRegex(RuntimeError, "Cannot reserve localhost port"):
+            _check_ports(8190, socket_factory=lambda: socket)
 
     def test_a_dead_server_ends_the_startup_wait_at_once(self) -> None:
         import subprocess
@@ -373,12 +421,23 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
             "p": {"status": {"status_str": "success"}, "outputs": {"23": {"images": [{"filename": "test.mp4"}]}}}
         }
         session.get.return_value = response_context(history)
-        with patch("tqdm.tqdm") as progress:
-            progress.return_value.__enter__.return_value.n = 0
-            result = await _generate(
-                session, "http://test", {"18": {"class_type": "SamplerCustomAdvanced"}}, paths, "mock", 5
-            )
-            progress.return_value.__enter__.return_value.update.assert_called_once_with(8)
+        created: list[_Progress] = []
+
+        def make_progress(**options: object) -> _Progress:
+            bar = _Progress(**options)
+            created.append(bar)
+            return bar
+
+        result = await _generate(
+            session,
+            "http://test",
+            {"18": {"class_type": "SamplerCustomAdvanced"}},
+            paths,
+            "mock",
+            5,
+            progress_factory=make_progress,
+        )
+        self.assertEqual(created[0].updates, [8])
         self.assertIsNotNone(result["sampler_seconds"])
         self.assertEqual(result["outputs"], history["p"]["outputs"])
 
@@ -400,9 +459,16 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
         context.__aenter__.return_value = ws
         session.ws_connect.return_value = context
         session.post.return_value = response_context({"prompt_id": "p"})
+        history_requests: list[object] = []
+
+        def get(*args: object, **_kwargs: object) -> AsyncMock:
+            history_requests.append(args)
+            return response_context({})
+
+        session.get = get
         with patch("tqdm.tqdm"), self.assertRaisesRegex(RuntimeError, "out of memory"):
             await _generate(session, "http://test", {}, paths, "mock-error", 5)
-        session.get.assert_not_called()
+        self.assertEqual(history_requests, [])
 
 
 if __name__ == "__main__":

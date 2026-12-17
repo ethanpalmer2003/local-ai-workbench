@@ -3,7 +3,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.shared.io import atomic
 
@@ -29,6 +28,7 @@ class AtomicWriteTests(unittest.TestCase):
             target.write_text("old", encoding="utf-8")
             replace = atomic.os.replace
             calls = []
+            delays: list[float] = []
 
             def flaky(source: Path, destination: Path) -> None:
                 calls.append(source)
@@ -36,35 +36,35 @@ class AtomicWriteTests(unittest.TestCase):
                     raise PermissionError("sharing violation")
                 replace(source, destination)
 
-            with patch.object(atomic.os, "replace", side_effect=flaky), patch.object(atomic.time, "sleep") as sleep:
-                atomic.write_text(target, "new")
+            atomic.write_text(target, "new", replace=flaky, sleep=delays.append)
             self.assertEqual(target.read_text(encoding="utf-8"), "new")
             self.assertEqual(len(calls), 2)
-            sleep.assert_called_once_with(atomic.REPLACE_BACKOFF_S)
+            self.assertEqual(delays, [atomic.REPLACE_BACKOFF_S])
 
     def test_a_persistent_permission_error_keeps_the_old_file(self):
+        delays: list[float] = []
+
+        def locked(_source: Path, _destination: Path) -> None:
+            raise PermissionError("locked")
+
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "state.json"
             target.write_text("old", encoding="utf-8")
-            with (
-                patch.object(atomic.os, "replace", side_effect=PermissionError("locked")),
-                patch.object(atomic.time, "sleep") as sleep,
-                self.assertRaisesRegex(PermissionError, "locked"),
-            ):
-                atomic.write_text(target, "new")
+            with self.assertRaisesRegex(PermissionError, "locked"):
+                atomic.write_text(target, "new", replace=locked, sleep=delays.append)
             self.assertEqual(target.read_text(encoding="utf-8"), "old")
             self.assertEqual(list(Path(folder).glob(".state.json.*.tmp")), [])
-            self.assertEqual(sleep.call_count, atomic.REPLACE_ATTEMPTS - 1)
+            self.assertEqual(len(delays), atomic.REPLACE_ATTEMPTS - 1)
 
     def test_a_failed_replace_preserves_the_old_file_and_removes_the_temporary(self):
+        def failed(_source: Path, _destination: Path) -> None:
+            raise OSError("replace failed")
+
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "state.json"
             target.write_text("old", encoding="utf-8")
-            with (
-                patch.object(atomic.os, "replace", side_effect=OSError("replace failed")),
-                self.assertRaisesRegex(OSError, "replace failed"),
-            ):
-                atomic.write_text(target, "new")
+            with self.assertRaisesRegex(OSError, "replace failed"):
+                atomic.write_text(target, "new", replace=failed)
             self.assertEqual(target.read_text(encoding="utf-8"), "old")
             self.assertEqual(list(Path(folder).glob(".state.json.*.tmp")), [])
 

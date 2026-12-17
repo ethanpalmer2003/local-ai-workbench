@@ -8,17 +8,20 @@ data/ holds model weights and needs no launch. The rest can carry executables
 
 import argparse
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared.section_output import emit_findings
 
 SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")
+CommandRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
-def _label(path: Path) -> str:
+def _label(path: Path, *, run: CommandRunner | None = None) -> str:
     """The mandatory-label line for one object, or an empty string when it has none."""
-    result = subprocess.run(["icacls", str(path)], capture_output=True, text=True, check=False)
+    runner = subprocess.run if run is None else run
+    result = runner(["icacls", str(path)], capture_output=True, text=True, check=False)
     for line in result.stdout.splitlines():
         if "Mandatory Label" in line:
             return line.strip()
@@ -46,18 +49,19 @@ def _check() -> int:
     return 0
 
 
-def _fix() -> int:
-    base = project_cfg.BASE_DIR
+def _fix(*, base: Path | None = None, run: CommandRunner | None = None) -> int:
+    root = project_cfg.BASE_DIR if base is None else base
+    runner = subprocess.run if run is None else run
     failures = []
     for path, arguments in (
-        (base, ["/setintegritylevel", "(OI)(CI)Medium"]),
+        (root, ["/setintegritylevel", "(OI)(CI)Medium"]),
         *(
-            (base / name, ["/setintegritylevel", "(OI)(CI)Medium", "/T", "/C"])
+            (root / name, ["/setintegritylevel", "(OI)(CI)Medium", "/T", "/C"])
             for name in SUBTREES
-            if (base / name).is_dir()
+            if (root / name).is_dir()
         ),
     ):
-        result = subprocess.run(["icacls", str(path), *arguments], check=False, capture_output=True, text=True)
+        result = runner(["icacls", str(path), *arguments], check=False, capture_output=True, text=True)
         print(f"[{'FIX' if not result.returncode else 'FAIL'}] {path}")
         if result.returncode:
             detail = (result.stderr or result.stdout).strip().splitlines()

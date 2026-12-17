@@ -10,6 +10,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NotRequired, TypedDict
@@ -72,16 +73,18 @@ class ProvenanceBlock(TypedDict):
 ENGINE_BINARIES = tuple(
     project_cfg.exe_name(name) for name in ("llama-server", "llama-bench", "audiocpp_server", "sd-server")
 )
+GitRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
-def _git_state(path: Path) -> GitState:
+def _git_state(path: Path, *, run: GitRunner | None = None) -> GitState:
     """Commit and dirty flag for a checkout, or nulls when the folder is not its own repository.
 
     a plain folder inside the workspace checkout must
     not borrow the workspace commit
     """
+    execute = subprocess.run if run is None else run
     try:
-        top = subprocess.run(
+        top = execute(
             ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
             capture_output=True,
             text=True,
@@ -90,10 +93,10 @@ def _git_state(path: Path) -> GitState:
         ).stdout.strip()
         if not top or Path(top).resolve() != Path(path).resolve():
             return {"commit": None, "dirty": None}
-        commit = subprocess.run(
+        commit = execute(
             ["git", "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30, check=True
         ).stdout.strip()
-        status = subprocess.run(
+        status = execute(
             ["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True, timeout=60, check=True
         ).stdout
     except (OSError, subprocess.SubprocessError):
@@ -101,8 +104,8 @@ def _git_state(path: Path) -> GitState:
     return {"commit": commit or None, "dirty": bool(status.strip())}
 
 
-def _workspace_state() -> WorkspaceState:
-    return {"path": str(project_cfg.BASE_DIR), **_git_state(project_cfg.BASE_DIR)}
+def _workspace_state(*, run: GitRunner | None = None) -> WorkspaceState:
+    return {"path": str(project_cfg.BASE_DIR), **_git_state(project_cfg.BASE_DIR, run=run)}
 
 
 def _engine_binaries(directory: Path) -> dict[str, BinaryState]:
@@ -130,10 +133,15 @@ def _engine_binaries(directory: Path) -> dict[str, BinaryState]:
     return found
 
 
-def framework_state(key: str) -> FrameworkState:
+def framework_state(key: str, *, run: GitRunner | None = None) -> FrameworkState:
     """Identity of one installed framework: its commit when it has one, and its engine binaries."""
     directory = project_cfg.component(key).framework_dir
-    return {"key": key, "dir": str(directory), **_git_state(directory), "binaries": _engine_binaries(directory)}
+    return {
+        "key": key,
+        "dir": str(directory),
+        **_git_state(directory, run=run),
+        "binaries": _engine_binaries(directory),
+    }
 
 
 def changed_binaries(recorded: dict[str, BinaryState], current: dict[str, BinaryState]) -> list[str]:
@@ -211,13 +219,15 @@ def block(
     models: list[ModelIdentity],
     corpus: dict[str, Any] | None = None,
     workspace: WorkspaceState | None = None,
+    *,
+    run: GitRunner | None = None,
 ) -> ProvenanceBlock:
     """The provenance every long run writes. Keys stay stable so a later run can be compared."""
     return {
         "subject": subject,
         "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "execution_context": execution_context(),
-        "workspace": _workspace_state() if workspace is None else workspace,
+        "workspace": _workspace_state(run=run) if workspace is None else workspace,
         "producer": _producer_state(),
         "frameworks": frameworks,
         "models": models,

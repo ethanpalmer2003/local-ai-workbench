@@ -1,6 +1,6 @@
 """Process ownership, listener inspection and backend readiness shared by every role."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 import psutil
 
@@ -126,15 +126,23 @@ def kill_processes_on_ports(ports: int | list[int]) -> None:
             print(f"[launcher] cleared port {port}", flush=True)
 
 
-def kill_owned_processes_on_ports(ports: int | list[int], owned_pids: set[int] | list[int]) -> None:
+def kill_owned_processes_on_ports(
+    ports: int | list[int],
+    owned_pids: set[int] | list[int],
+    *,
+    listening: Callable[[int], list[int]] | None = None,
+    kill: Callable[..., None] | None = None,
+) -> None:
     """Stop listeners only when this run spawned them, and refuse unowned ones by name."""
     owned = {int(pid) for pid in owned_pids}
     targets = [ports] if isinstance(ports, int) else list(ports)
+    finder = listening_process_ids if listening is None else listening
+    stop = kill_process_tree if kill is None else kill
     refused: list[str] = []
     for port in targets:
-        for pid in listening_process_ids(port):
+        for pid in finder(port):
             if pid in owned:
-                kill_process_tree(pid, ports=port)
+                stop(pid, ports=port)
             else:
                 refused.append(f"port {port} pid {pid} ({describe_process(pid)})")
     if refused:

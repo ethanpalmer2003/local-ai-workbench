@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,7 +36,7 @@ from scripts.review.checks.style import (
     semicolons,
     walrus,
 )
-from scripts.review.core.config import REVIEW
+from scripts.review.core.config import REVIEW, ReviewConfig
 from scripts.review.core.reuse import (
     ENV_SECTIONS,
     LOCAL_SECTIONS,
@@ -462,10 +463,10 @@ def _all_sections(context: _GateContext) -> list[Section]:
     return [*_early_sections(context), *_late_sections(context)]
 
 
-def _report_timings() -> None:
+def _report_timings(writer: Callable[[], Path] | None = None) -> None:
     slowest = sorted(TIMES, key=lambda item: float(str(item["seconds"])), reverse=True)[:3]
     summary = ", ".join(f"{item['section']} {item['seconds']}s" for item in slowest)
-    timings = write_timings()
+    timings = (write_timings if writer is None else writer)()
     if any(item["status"] for item in TIMES):
         print(f"\n[TIME] {timings} (slowest: {summary})")
 
@@ -558,11 +559,20 @@ def _by_gate(sections: list[Section], local: bool, every: bool, pushing: bool) -
     return [section for section in sections if section.name not in hidden]
 
 
+ReportFn = Callable[..., dict[str, str] | None]
+
+
 def full_gate(
     argv: list[str] | None = None,
     reuse: set[str] | None = None,
     pushing: bool = False,
     changed: list[str] | None = None,
+    *,
+    report: ReportFn | None = None,
+    package_summary: Callable[[], dict[str, int] | None] | None = None,
+    prune: Callable[[], None] | None = None,
+    timings: Callable[[], Path] | None = None,
+    config: ReviewConfig | None = None,
 ) -> int:
     """Run every section. --all and an empty change set both land here.
 
@@ -589,7 +599,8 @@ def full_gate(
     if args.prune:
         return package_audit.main(remove=args.remove)
 
-    counts = _package_summary() if (args.local or args.all or pushing) else {}
+    summary_reader = _package_summary if package_summary is None else package_summary
+    counts = summary_reader() if (args.local or args.all or pushing) else {}
     scoped_push = pushing and bool(changed) and not args.all and not args.local
     python_changed = [path for path in (changed or []) if path.endswith(".py")]
     live_python = [path for path in python_changed if (project_cfg.BASE_DIR / path).is_file()]
@@ -606,12 +617,14 @@ def full_gate(
         counts=counts or {},
         no_format_check=args.no_format_check,
     )
-    sections = [section for section in _all_sections(context) if REVIEW.section_enabled(section.name)]
+    settings = REVIEW if config is None else config
+    sections = [section for section in _all_sections(context) if settings.section_enabled(section.name)]
     sections = _by_gate(sections, args.local, args.all, pushing)
-    printed = run_and_report(_without_reused(sections, reuse), args.summary)
-    _report_timings()
+    reporter = run_and_report if report is None else report
+    printed = reporter(_without_reused(sections, reuse), args.summary)
+    _report_timings(timings)
     if args.local or args.all or pushing:
-        _prune_after_run()
+        (_prune_after_run if prune is None else prune)()
     return report_sections(printed)
 
 
