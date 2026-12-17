@@ -1,6 +1,7 @@
 """TTS HTTP relay: shared text preparation, streamed audio or complete response bytes.
 
-Synthesis of a long reply can outlast a normal request. The bound is an idle wait, not total time
+Synthesis of a long reply can outlast a normal request.
+The bound is an idle wait, not total time
 """
 
 import contextlib
@@ -205,7 +206,8 @@ class _Prepared:
 def _wav_duration(data: bytes) -> float:
     """Seconds of audio in a WAV body, or zero when the body is not one. This is telemetry, not the reply.
 
-    a truncated or mislabelled body still goes to the client. Only the duration is unknown
+    a truncated or mislabelled body still goes to the
+    client. Only the duration is unknown
     """
     if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         return 0.0
@@ -409,7 +411,8 @@ def run_tts_json_proxy(
 ):
     """Relay TTS requests. Serialize stateful text preparation, leaving playback to clients.
 
-    a plain function attribute would bind as a method and receive self
+    a plain function attribute would bind as a
+    method and receive self
     """
     audio_service = service if isinstance(service, speech_cfg.AudiocppStartupRequestServiceSettings) else None
     attributes: dict[str, object] = {

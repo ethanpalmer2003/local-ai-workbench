@@ -1,7 +1,6 @@
 """Shared AudioCpp speech server lifecycle and file transcription adapter.
 
 The practice server hosts one ASR model plus TTS. The profile picks which recognizer
-
 the practice page names the engine it runs. The file profile names the recognizer behind it
 """
 

@@ -1,19 +1,4 @@
-"""The file sets the review checks read, from one listing mechanism.
-
-One `git ls-files` helper answers every listing, so the four sets cannot drift apart: the tracked
-set holds every file git lists, the maintained set holds the Python, Markdown and batch sources a
-check reads, the text set holds every tracked file carrying prose or config we write, and the changed
-set holds the working tree against `HEAD` plus the commits the upstream branch lacks.
-
-The check-specific entry wrappers stay with their checks: `sources.check_targets` and
-`text_files.text_check_targets` narrow these sets to one run's arguments.
-
-parked trees hold code kept for reference: not maintained, not imported, not checked
-
-one gate run calls a walker about twenty times. A run holds the listing and each file's text so the
-  tree is walked and read once instead of per section. Cache is opt-in: a caller that writes then
-  re-reads (a test, a tool) sees the new tree, because nothing caches outside `cached()`
-"""
+"""The file sets the review checks read, from one listing mechanism."""
 
 import contextlib
 import subprocess
@@ -183,7 +168,8 @@ def files_under(
 def maintained_files() -> list[Path]:
     """Every Python, Markdown and batch source the checks read, parked trees excluded.
 
-    root documents are included so document placement can reject them
+    root documents are included so document
+    placement can reject them
     """
     held = _CACHE.get("maintained")
     if isinstance(held, list):
@@ -210,7 +196,8 @@ def is_text(path: str) -> bool:
 def tracked_text_files(root: Path, skip: set[str] | frozenset[str] = frozenset()) -> list[str]:
     """Every tracked file whose content is text we write, minus the check's own fixtures.
 
-    a deletion is still in the index until it is committed. Skip files the tree no longer has
+    a deletion is still in the index until it is
+    committed. Skip files the tree no longer has
     """
     return [path for path in git_ls_files(root) if is_text(path) and path not in skip and (root / path).is_file()]
 

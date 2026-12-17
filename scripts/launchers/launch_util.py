@@ -104,7 +104,6 @@ def describe_exit(code: int | None) -> str:
 
     Windows hands Python the unsigned status for a crash (3221225477), and other call sites pass the
     signed form, so both are normalized before the hint lookup.
-
     a stub process in a test reports a mock here. A diagnostic never raises on that
     """
     if code is None:
@@ -137,7 +136,6 @@ def stop_process(
 
     The two cases carry different meaning: a status after our kill is the kill's, while a process that
     was already gone carries whatever fault ended it.
-
     wait() reaps the handle even when the status is already known
     """
     if process.poll() is not None:
@@ -266,24 +264,7 @@ def launch_process(
     env: Mapping[str, str | None] | None = None,
     bind_job: bool = False,
 ) -> subprocess.Popen[Any]:
-    """Prepare the service ports for a new process.
-
-    - kill_ports: service ports are prepared according to the configured
-      existing-service policy before the new process starts
-    - log_file: capture stdout+stderr directly in MERGE mode. Other target
-      terminal modes route their log through the target shell wrapper
-    - the child's TEMP/TMP/TMPDIR point inside the project, so a sandboxed
-      shell that denies the system temp directory cannot abort the child
-    - bind_job: an owned launch is bound to the launcher even in
-      SPLIT_INDEPENDENT, so it is stopped with the launcher's services. Leave
-      it off for services the user starts and expects to outlive the launcher.
-      On POSIX a bound launch dies with the launcher through a parent-death
-      signal set at spawn, matching the Windows job. Independent launches
-      carry no such signal on either OS
-
-    the POSIX counterpart of a new console: split modes lead their own session
-      and process group, which is also what the group kill later targets
-    """
+    """Prepare the service ports for a new process."""
     resolved = _launch_mode(mode)
     full_cmd = [*cmd, *(extra_args or [])]
     _clear_requested_ports(kill_ports, title)

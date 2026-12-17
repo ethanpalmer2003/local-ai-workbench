@@ -1,7 +1,6 @@
 """Pi is the only coding client this repository benchmarks by default. The other three keep their.
 
   wiring so a screen can name one with --clients, but a run without that flag measures Pi alone.
-
 launcher profiles, so a screen can name any registered profile directly
 """
 

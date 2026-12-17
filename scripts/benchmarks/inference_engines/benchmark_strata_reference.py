@@ -56,7 +56,8 @@ def _run_arm(
 ) -> dict[str, Any]:
     """the driver frees the previous engine's VRAM asynchronously. Starting at once loses the expert cache.
 
-    the issue discards its first 200-token run: cold expert pages dominate it
+    the issue discards its first 200-token run:
+    cold expert pages dominate it
     """
     launch_util.kill_processes_on_ports(coding_clients.STRATA_SERVICE.port)
     time.sleep(8)

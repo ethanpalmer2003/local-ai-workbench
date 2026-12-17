@@ -18,7 +18,6 @@ class WorkflowDefaultsTests(unittest.TestCase):
         """the overlay may replace the model, voice and instruction. The wiring must not change.
 
         the proxy derives its default voice from this stack. A resolved clip reference means cloning
-
         the chat never transcribes, so its stack starts with no engine and no Whisper
         """
         self.assertEqual(profile_cfg.KOBOLD_CHAT.framework, "koboldcpp")

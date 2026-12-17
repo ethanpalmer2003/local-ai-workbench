@@ -1,6 +1,7 @@
 """Run bounded native smoke probes sequentially, preserving failures and owned-process cleanup.
 
-these probes reach consent.require, so the answer this stage already has must travel with the command
+these probes reach consent.require, so the answer this stage
+already has must travel with the command
 """
 
 import argparse

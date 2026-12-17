@@ -1,23 +1,4 @@
-"""Run the test classes the change reaches, or every class with `--all`.
-
-an explicit mode flag wins over the hook stage mapping. --all keeps its whole-suite meaning
-
-the suite's own parser must not see the stage or mode flags
-
---push is the pre-push stage: the classes the unpushed change reaches, none when only
-  comments, docstrings or prose are, through the same filter the commit stage applies
-
-No baseline is no evidence, so the push stage runs every class rather than none
-
-the scope follows the mode. The commit hook maps to staged, push to the unpushed range, and a
-  manifest change or deletion still runs every class inside the selector
-
-the stamp records the staged set the commit run judged, captured before anything runs
-
-a change set with no Python module runs nothing. Pytest with no node ids would collect all
-
-commit and due pre-push runs are normal operations. Only an explicit full run asks
-"""
+"""Run the test classes the change reaches, or every class with `--all`."""
 
 import contextlib
 import io
@@ -73,7 +54,8 @@ def _stamp_path() -> Path:
 def _read_stamps() -> list[dict[str, Any]]:
     """Every readable commit-stage suite record, oldest first.
 
-    the earlier single-record format is still readable after the move to a history
+    the earlier single-record format is still
+    readable after the move to a history
     """
     try:
         payload = json.loads(_stamp_path().read_text(encoding="utf-8"))

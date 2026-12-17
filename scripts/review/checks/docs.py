@@ -1,37 +1,4 @@
-"""Check maintained Markdown: placement, roles, budgets, links and model-name policy.
-
-three caps only. Each document role picks one, so a new kind needs no new number
-
-a list grows between decisions rather than stating one, so its length is not a finding: every
-  running list is uncapped by role, and these two agent documents are tables of entries rather than prose
-
-names tooling requires keep their spelling. Every other Markdown basename is uppercase
-
-only these sit at the workspace root. Every other document lives under notes/
-
-the catalog documents itself, dated evidence keeps its instances, and native layouts name vendor files
-
-evidence and retired trees are not maintained documents, so a pointer into them will not survive a clone
-
-one home per role: the table is the whole taxonomy, so an unlisted kind fails instead of drifting in
-
-indexes that grow with every decision are lists and take no cap. They are read for one row, not one rule
-
-a generated page says so in its name and in its first lines: the name warns a browser, the header the reader
-
-a policy number is stated once. Every other document links to its owner instead of repeating it
-
-inline code may point at a file instead of restating what it says. The path has to exist, which is the
-  only way a document can cite an owner and stay current as that owner changes
-
-only tracked trees are validated. Run output, weights and installs are cited as plain paths and may be pruned
-
-a guarded row proves its guard by linking the file that holds it, so the link itself is the evidence
-
-notes/TODO.md groups work under `##` sections only. A deeper heading there is a merge artifact
-
-the categories are deliberate: a new one edits this list, and a stray heading never lands silently
-"""
+"""Check maintained Markdown: placement, roles, budgets, links and model-name policy."""
 
 import argparse
 import importlib.util
@@ -491,7 +458,6 @@ def path_span_issues(relative: str, text: str) -> list[str]:
     """A repo path written as inline code must exist, so a citation cannot drift from the tree.
 
     examples name placeholders or a pattern, not one file. A drive and a URL are not repo paths
-
     a document may write a path from the repository root or from its own folder. Both owners are checked
     """
     issues = []

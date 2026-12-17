@@ -41,7 +41,8 @@ class FrameworkUpdateSources(unittest.TestCase):
     def setUp(self):
         """Toolchain checks run real executables. The model-free suite forbids starting processes.
 
-        a mocked check writes nothing, so its log directory must not land in the real logs folder
+        a mocked check writes nothing, so its log directory
+        must not land in the real logs folder
         """
         check = patch.object(entry.toolchains, "check", return_value=[])
         check.start()
@@ -546,7 +547,8 @@ class FrameworkUpdateSources(unittest.TestCase):
     def test_merge_and_build_only_sources_are_reported_separately(self):
         """rdna carries local patches, so upstream changes need a merge. The rest only have to.
 
-        be recompiled after an update, which is why they report the source kind plus build.
+        be recompiled after an update, which is why they
+        report the source kind plus build.
         """
         self.assertEqual([tool.name for tool in cfg.TOOLS if tool.manual_merge], ["llamacpp/source"])
         self.assertEqual(

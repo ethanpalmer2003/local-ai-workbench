@@ -506,7 +506,6 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
         drain the body before any check: a kept-alive socket with unread data
           aborts the connection and the caller never reads the refusal
-
         a browser sends Origin on a cross-site POST. Refuse anything that is not this page
         """
         length = int(self.headers.get("Content-Length", "0") or 0)

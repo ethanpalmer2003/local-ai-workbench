@@ -616,7 +616,8 @@ class WorkbenchServerTests(unittest.TestCase):
     def test_speech_use_is_public_but_the_shell_and_speech_management_are_token_gated(self):
         """No workspace is hosted in this test: public speech routes reach dispatch and report not running.
 
-        management routes refuse first, and nothing is proxied over a socket.
+        management routes refuse first, and nothing
+        is proxied over a socket.
         """
         from scripts.launchers.asr.shared import practice_models
 

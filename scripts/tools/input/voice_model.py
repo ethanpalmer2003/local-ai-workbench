@@ -1,7 +1,6 @@
 """Voice source settings, workspace paths, loading and duration bookkeeping.
 
 single source: launcher_speech
-
 Audio files stream for minutes, so the bound is a stalled connection rather than total transfer time
 """
 
@@ -183,7 +182,6 @@ def load_json(path: Path, default=None):
 
     `default` stays bare because the callers pass a dict for a cache and a list for the empty-transcript
     set, so a single annotation would widen the return type for every caller.
-
     utf-8-sig: an editor may save a transcript cache with a BOM
     """
     if default is None:
@@ -250,7 +248,8 @@ def roots(downloaded):
 def _get_files(roots):
     """a manual voice often arrives as mp3. Ffmpeg converts it like the other containers.
 
-    "[old]" files are superseded versions of the same clip (same id, sometimes different text)
+    "[old]" files are superseded versions of the same clip
+    (same id, sometimes different text)
     """
     for ext in ("*.ogg", "*.wav", "*.mp3"):
         files = [f for r in roots for f in r.rglob(ext)]

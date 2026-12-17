@@ -47,7 +47,8 @@ class TimingMark(Protocol):
 def _request_settings(body: dict[str, Any], endpoint: BenchmarkEndpoint, settings: dict[str, Any]) -> dict[str, Any]:
     """a model's own sampling recommendation is sent only when the caller names it, so an arm that.
 
-    never sets these keeps the server default it was measured with.
+    never sets these keeps the server default
+    it was measured with.
     """
     requested = body.get("max_tokens", body.get("max_completion_tokens"))
     cap = min(requested, endpoint.max_tokens) if isinstance(requested, int) and requested > 0 else endpoint.max_tokens

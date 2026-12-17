@@ -4,9 +4,7 @@
 - Both spellings are correct English, so this is a convention check rather than a typo check
   the point is that one spelling is used everywhere instead of drifting by author or by file
 - A word in the pinned corpus is third-party text and stays as written
-
 British form -> American form. Each entry is matched as a whole word, case preserved
-
 the checker and its fixtures quote British forms on purpose
 """
 

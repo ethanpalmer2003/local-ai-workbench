@@ -23,7 +23,6 @@ def main(argv: list[str] | None = None) -> int:
     """ruff exits non-zero only for a syntax error or an unwritable file. A pre-commit run never sees.
 
       "files were modified" from it, because pre-commit re-stages a file a hook rewrote.
-
     ruff names each rewritten file, which is the one signal that work was applied on the way to a commit
     """
     parser = argparse.ArgumentParser(description=__doc__)

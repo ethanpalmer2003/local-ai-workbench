@@ -1,6 +1,7 @@
 """Serve the installed Kobold Lite with optional streaming audio playback.
 
-the branch that offers the external API when nothing is loaded. A future Lite may rename it
+the branch that offers the external API when nothing is
+loaded. A future Lite may rename it
 """
 
 import argparse
@@ -377,7 +378,8 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
     def _serve_page(self) -> None:
         """the page runs in the client's browser, so loopback would point at the phone.
 
-        a page this build no longer knows is a named 503, not a dropped connection
+        a page this build no longer knows is a named
+        503, not a dropped connection
         """
         try:
             response = requests.get(self.upstream + self.path, timeout=10)
@@ -403,7 +405,8 @@ class _KoboldLiteHandler(ProxyHandlerMixin):
     def _relay(self, method: str, path: str) -> None:
         """the embedded page posts here even with an OpenAI provider configured.
 
-        the no-model arm answers OpenAI requests from llama.cpp, on this same origin
+        the no-model arm answers OpenAI requests from
+        llama.cpp, on this same origin
         """
         body = read_request_body(self)
         if method == "POST" and self.external is not None and path in external_bridge.GENERATE_PATHS:

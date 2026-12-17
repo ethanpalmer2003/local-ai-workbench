@@ -1,14 +1,4 @@
-"""Count generated files by owner: ours, and app-written state.
-
-Generated means written by running something, not authored. Two owners stay separate so buildup is
-judged against the right pruner. `ours` is everything derived from this repository and its runs:
-content our code writes (tracked generated pages, run evidence, state, workspace output, whatever
-our tools moved to trash) plus tool output derived from our tree (graph indexes, bytecode, caches),
-whose classes keep a tool label so their regenerable nature stays visible. `app` is state a
-third-party program writes for itself into our tree (the relocated Strata desktop state and
-coding-client sessions). Weights, installs and the venv are downloads and third-party trees, not
-generated files.
-"""
+"""Count generated files by owner: ours, and app-written state."""
 
 import argparse
 import os

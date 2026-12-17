@@ -1,7 +1,6 @@
 """Editable Pi packages, CLI flags, environment and extension settings.
 
 Visual
-
 Nonvisual
 """
 

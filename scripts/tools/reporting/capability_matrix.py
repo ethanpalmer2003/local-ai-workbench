@@ -1,20 +1,4 @@
-"""Generate the last-run capability matrix from recorded run evidence.
-
-Only work worth scheduling appears: the live suites and benchmarks that start native services and
-take minutes. Each row keeps the numbers the last run recorded, links its evidence, and is marked
-stale when the build, weights, corpus or producing script it recorded no longer match what is
-installed. A check that never ran is listed as never run instead of being hidden.
-
-Test evidence roots. Benchmark runs use the same report layout under a second root
-
-Long opt-in work: subject under the test output tree, then the label a reader recognizes
-
-how much work one row is, which decides the runner budget: smoke 90 s, probe 300 s, benchmark 900 s
-
-which question the row answers: does the shipped default still work, or is an alternative better
-
-one table per section, same columns
-"""
+"""Generate the last-run capability matrix from recorded run evidence."""
 
 import argparse
 import json

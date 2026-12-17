@@ -91,7 +91,8 @@ class ProxyHTTP(unittest.TestCase):
     def test_test_page_reads_current_proxy_defaults(self):
         """this route once walked the voice tree per voice and took 5.5 s. A generous bound still.
 
-        catches that returning, without making the check a stopwatch.
+        catches that returning, without making
+        the check a stopwatch.
         """
         started = time.perf_counter()
         status, body, _ = request(self.audio_url + "/proxy/config")

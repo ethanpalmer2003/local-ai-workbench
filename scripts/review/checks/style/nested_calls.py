@@ -5,7 +5,6 @@ fix is naming an intermediate, so the gate fails on a chain instead of listing i
 for review. Only direct argument nesting counts, idiomatic wrappers such as
 `print` and `str` never count toward depth, and at least two calls in the chain must
 resolve to functions defined or imported here.
-
 wrappers every Python codebase nests idiomatically, so they never count toward a chain
 """
 

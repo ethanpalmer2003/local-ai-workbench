@@ -1,16 +1,4 @@
-"""Select the test classes a local change can affect through a bounded reverse import walk.
-
-A class is kept when its module changed or imports a changed module within the allowed hop depth.
-The walk adds hops while the classes in reach stay under `HOP_CLASS_CAP`. A clean tree, a
-prose-only edit and a non-module path select nothing. `--all`, a manifest change, a deleted Python
-file and a missing upstream run every class.
-
-The baseline is the stage's: a commit compares the index to `HEAD`, while manual and push runs
-compare the working tree to the upstream branch. The graph is a static AST scan of `scripts/`
-modules, so dynamic and path-only dependencies stay invisible. Batch edits select the batch
-launcher test, bug-hunt path edits select the bug-hunt test, and launcher or download entry edits
-select the entry-help census.
-"""
+"""Select the test classes a local change can affect through a bounded reverse import walk."""
 
 import unittest
 from collections.abc import Sequence
@@ -55,33 +43,7 @@ def select_test_classes(
     staged: bool = False,
     mode: str | None = None,
 ) -> Selection:
-    """Partition `test_classes` into kept and dropped test classes for the current change set.
-
-    `mode` names the broadness explicitly and resolves its own change set when none is passed. The hooks
-    map `--commit` to `staged` and `--push` to `unpushed` at the runner, so the stage flags stay the
-    contract and the modes stay the selector's.
-
-    Empty list means a clean tree. A missing upstream was handled by the mode resolution.
-
-    Two questions, kept apart. `python_code_changes` answers whether any Python tree changed, judged by
-    `paths_with_code_changes` over the Python paths alone. Batch paths are routed from the change set
-    itself, because a batch or shell mirror edit names its module in text and the graph cannot see it. A document or
-    config path answers neither question and runs nothing on its own. A commit compares `HEAD` against
-    the index, so an unstaged edit to the same file cannot change the verdict.
-
-    Checked after `paths_with_code_changes`, so a comment edit inside `run.py` still runs nothing.
-
-    A deleted file is absent from the graph, so nothing links its importers to it and they would be missed.
-
-    Non-Python files (docs, configs) and `.py` files outside `scripts/` do not map to modules. The
-    module check stays the owner of that question: `module_names` drops every path it cannot name.
-
-    Any batch edit also selects the test that imports every module a batch names and asks each one for `--help`.
-
-    Any bug-hunt target edit also selects the bug-hunt test, whose targets the graph cannot see.
-
-    One pass over the tree: every module name mapped to the modules it imports, parsed from source.
-    """
+    """Partition `test_classes` into kept and dropped test classes for the current change set."""
     initial = _initial_set(test_classes, full=full, change_set=change_set, root=root, staged=staged, mode=mode)
     if isinstance(initial, Selection):
         return initial
@@ -171,7 +133,8 @@ def _change_set_for_mode(mode: str, root: Path | None) -> tuple[list[str] | None
 def _nothing_ran(changed: list[str], python_paths: list[str], test_classes: Sequence[TestClass]) -> Selection:
     """The empty selection for a change with no Python code change and no batch edit.
 
-    a pure Python set whose trees did not move is a prose edit. Anything beside it is a non-module path
+    a pure Python set whose trees did not move is a prose edit.
+    Anything beside it is a non-module path
     """
     if python_paths and len(python_paths) == len(changed):
         return Selection((), test_classes, "Python prose change only, nothing ran")

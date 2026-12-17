@@ -1,9 +1,7 @@
 """The examples page covers every check the review README names, and its templates still exist.
 
 row name -> module that emits the quoted template, or None when the message belongs to a tool
-
 jscpd's message lives in the lists wrapper, not under checks/
-
 a row with no module must name where its message comes from, so nobody reads a paraphrase as a quote
 """
 
@@ -39,6 +37,7 @@ CHECKS: dict[str, str | None] = {
     "unslop": "unslop",
     "technical_writing": "technical_writing",
     "comments": "style/comments",
+    "docstrings": "docstrings",
     "spellings": "spellings",
     "dead_code": None,
     "package_audit": None,

@@ -1,6 +1,7 @@
 """Vulkan CPU offload and VAE tile trade-offs at matched generation settings.
 
-the variant names only the text-encoder switch and its flags. The device is resolved per run
+the variant names only the text-encoder switch and its
+flags. The device is resolved per run
 """
 
 import argparse

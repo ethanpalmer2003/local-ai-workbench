@@ -1,6 +1,7 @@
 """Check that selected and native runtime models resolve to the model catalog.
 
-code that consumes a model asks the catalog. A literal file link here would be a second owner
+code that consumes a model asks the catalog. A literal
+file link here would be a second owner
 """
 
 import json

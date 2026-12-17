@@ -104,7 +104,8 @@ class ReferenceRewriteTests(unittest.TestCase):
     def test_a_unique_bare_basename_is_rewritten_beyond_its_directory(self):
         """a parent README lists a subdirectory's files by bare name. When the tree holds one file.
 
-        by that name, the bare spelling can only mean the moved one, wherever it appears.
+        by that name, the bare spelling can only mean the
+        moved one, wherever it appears.
         """
         with CasePaths(__file__).temporary_directory() as folder:
             root = Path(folder)

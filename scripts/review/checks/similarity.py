@@ -141,7 +141,6 @@ def _neighbors(vectors: np.ndarray, threshold: float, top: int = NEIGHBORS) -> l
     """Cosine pairs above the threshold, each pair once, as (score, lower, higher).
 
     a small tree has fewer pairs than the neighbor budget, and argpartition rejects a larger k
-
     both rows see each other, so the pair is kept once and cannot pose as two matches
     """
     count = len(vectors)
@@ -166,7 +165,8 @@ def _findings(
 ) -> list[dict[str, Any]]:
     """Group unit pairs into section pairs. One lucky sentence is not a finding.
 
-    a pair can arrive from either side, so count distinct pairs rather than arrivals
+    a pair can arrive from either side, so count
+    distinct pairs rather than arrivals
     """
     grouped: dict[tuple[str, str], list[tuple[float, int, int]]] = defaultdict(list)
     for score, left, right in pairs:

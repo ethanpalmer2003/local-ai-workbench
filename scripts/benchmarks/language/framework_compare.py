@@ -1,35 +1,4 @@
-"""Compare the language-practice stack with Lemonade on chat, speech and recognition.
-
-Each backend is started and stopped in turn so one stack holds the GPU at a time. Practice means
-this repository's language profile: llama.cpp chat, AudioCpp Supertonic speech and Qwen3-ASR recognition
-behind the practice gateway. Lemonade answers the same three legs on its own port with its kokoro and
-whisper.cpp backends. A leg a stack cannot serve is recorded as
-unavailable with the reason the server gave, never dropped.
-
-speech-rate plausibility bands, in characters per second
-
-One sentence per language the practice profile speaks. Lemonade asks for its own Kokoro voice
-  the practice arm uses the preset of whichever TTS model it serves.
-
-"whisper" is the practice stack with its other installed recogniser, kept as a third arm so
-  the recognition choice stays measured instead of being re-probed by hand
-
-the Lemonade server is parked (`inference_engines.yaml`), so a run measures the practice stack and whisper.cpp
-  unless Lemonade is named. `--backend all` stays the explicit way to include it
-
-Ports are taken from the OS per run: a stack left in TIME_WAIT must not fail the next run
-
-A sentence spoken far too fast or far too slowly is broken speech, not a speed result
-  the corpus manifest owns the bands, so a new corpus can state its own speaking rate
-
---- CHAT LEG ---
-
---- SPEECH LEG ---
-
---- RECOGNITION LEG ---
-
---- RUN AND REPORT ---
-"""
+"""Compare the language-practice stack with Lemonade on chat, speech and recognition."""
 
 import argparse
 import json
@@ -342,7 +311,8 @@ def _pooled(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _asr_leg(served: Served, clips: list[dict[str, Any]]) -> dict[str, Any]:
     """Japanese is expected to fail on the practice Nemotron backend (see notes/TODO.md). The row.
 
-    keeps the upstream reason so the gap stays visible instead of turning into a missing line.
+    keeps the upstream reason so the gap stays visible
+    instead of turning into a missing line.
     """
     rows = [_asr_row(served, clip) for clip in clips]
     return _leg_result(rows, languages=True)
@@ -377,10 +347,7 @@ def _percent(value: float | None) -> str:
 
 
 def _chat_summary(results: list[dict[str, Any]]) -> list[str]:
-    """A thinking model spends the measured budget before it speaks. That is the answer.
-
-    not a missing measurement.
-    """
+    """A thinking model spends the measured budget before it speaks. That is the answer. not a missing measurement."""
     lines = ["| backend | model | startup s | TTFT s | chunks/s |", "| --- | --- | ---: | ---: | ---: |"]
     for result in results:
         leg = result["legs"].get("chat")

@@ -3,9 +3,7 @@
 The default pass is instant: it lists every top-level tree plus the large sub-trees and asks git which ones it
 ignores, which is the same answer the guard derives from `.gitignore` and `scripts/.gitignore`. `--measure`
 adds sizes and file counts from the inventory's one-pass walk, so both tools report the same figures.
-
 sub-trees a single top-level row would hide
-
 below this a tree costs a scan nothing, so leaving it uncovered is not a finding
 """
 
@@ -24,7 +22,8 @@ EXPENSIVE_FILES = 20_000
 def ignored(paths: list[Path]) -> set[Path]:
     """Ask git which of these paths it ignores, in one call.
 
-    NUL separators, because text-mode input would turn LF into CRLF and change every path
+    NUL separators, because text-mode input would turn
+    LF into CRLF and change every path
     """
     if not paths:
         return set()
@@ -47,7 +46,8 @@ def measure(root: Path) -> tuple[int, int]:
 def main(arguments: list[str] | None = None) -> int:
     """Print one row per tree: whether git ignores it always, sizes when asked. Exit 1 on a large unignored tree.
 
-    `scripts` itself is tracked, but three ignored run trees sit inside it, so it is covered
+    `scripts` itself is tracked, but three ignored run
+    trees sit inside it, so it is covered
     """
     parser = argparse.ArgumentParser(description="List local trees and check their exclusions.")
     parser.add_argument("--measure", action="store_true", help="add sizes and file counts, which takes a pass")

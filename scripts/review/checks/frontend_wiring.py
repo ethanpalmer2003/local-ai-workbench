@@ -1,16 +1,4 @@
-"""Check front-end wiring: HTML/JS asset paths, DOM ids, launcher settings keys and workbench data.
-
-Static and literal-only: paths composed of `__dirname` (or a base variable derived from it)
-plus string literals, and loop variables bound to a literal array, are resolved and must exist.
-Computed or templated paths are skipped rather than guessed.
-
-Each entry pairs a launcher that injects `window.<object>` with the scripts that read it and
-the test fixture that must stand in for it. Add a row per injected settings object.
-
-The workbench UI fetches backend-owned combinations, model labels, service ids, commands and
-gateway links from `/api/ui`. Copying those literals into UI source or rendering view tabs in
-HTML fails the check.
-"""
+"""Check front-end wiring: HTML/JS asset paths, DOM ids, launcher settings keys and workbench data."""
 
 import ast
 import os

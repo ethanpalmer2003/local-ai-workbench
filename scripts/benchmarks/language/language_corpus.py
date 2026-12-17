@@ -3,7 +3,6 @@
 The audio itself is downloaded (`scripts.download.benchmarks`). This module turns the
 tracked manifest plus the downloaded clips into run artifacts and the provenance a long run
 records, so a changed corpus revision is visible instead of silently mixed.
-
 Characters per second a real speaker produces. The manifest may tune it per corpus
 """
 

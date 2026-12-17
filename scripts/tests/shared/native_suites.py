@@ -1,6 +1,7 @@
 """Shared guard for native (VRAM) suites: refuse existing sessions and pin the policy.
 
-every test belongs to one suite: the model-free run, or a native one that starts real processes
+every test belongs to one suite: the model-free run, or a
+native one that starts real processes
 """
 
 import os

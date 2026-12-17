@@ -2,7 +2,6 @@
 
 Can be run standalone:
     python -m scripts.download.frameworks.llamacpp.windows.rdna_build
-
 or imported by another CLI.
 """
 
@@ -56,7 +55,7 @@ class UpdateError(Exception):
 class ExtraPR:
     """A GitHub PR to layer on top, e.g. jadidbourbaki/llama.cpp#7.
 
-    repo: "owner/repo"
+    The repository is named "owner/repo".
     """
 
     repo: str
@@ -155,7 +154,8 @@ def _setup_rdna_source(
 ) -> list[tuple[str, str]]:
     """the patch set comes from a release tarball, so a build records the tag it applied instead of.
 
-    whatever the branch held when it ran.
+    whatever the branch held
+    when it ran.
     """
     boosts_dir = source.boosts_dir
 

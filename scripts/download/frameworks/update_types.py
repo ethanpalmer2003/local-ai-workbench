@@ -1,6 +1,7 @@
 """Shared catalog types. No installation side effects.
 
-how an update replaces files on disk. The summary nests status under these, in this order
+how an update replaces files on disk. The summary
+nests status under these, in this order
 """
 
 from dataclasses import dataclass
@@ -66,24 +67,7 @@ def update_kind(tool: "ToolSpec") -> str:
 
 @dataclass
 class ToolSpec:
-    """per-tool local-version regex, applied to the exe's --version output.
-
-    update coverage only. Does not disable manual launchers
-
-    why a parked entry is parked: a deferred entry is skipped like an unused one, but says so
-
-    a GUI app that opens a window instead of answering --version: trust the release recorded at install
-
-    one local patch commit is replayed with `pull --rebase` instead of blocking the update
-
-    Electron "generic" feed. `channel` names <channel>.yml under it
-
-    argv recompiled by hand in the install directory after a source update
-
-    summary line this entry is reported under. Empty means its own name
-
-    folder whose direct child git checkouts are compared with their own origin
-    """
+    """per-tool local-version regex, applied to the exe's --version output."""
 
     name: str
     exe: str

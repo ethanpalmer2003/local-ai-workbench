@@ -1,12 +1,4 @@
-"""Stage fingerprints, then run long stages one at a time behind a single progress bar.
-
-Shared by the full validation runner and by any job that wants visible progress instead of a silent
-wait: each stage is a module command with an expected duration, the bar is sized by those durations,
-and a stage that ends above its high mark is reported as slow. Child output goes to a per-stage log
-tagged lines (`[OK]`, `[FAIL]`, `[SKIP]`, `[TIME]`, ...) are shown as they happen.
-
-a stage that exceeds this multiple of its high mark is killed, so a frozen child ends the run
-"""
+"""Stage fingerprints, then run long stages one at a time behind a single progress bar."""
 
 import json
 import os
@@ -52,7 +44,8 @@ def _stage_files() -> dict[str, list[Path]]:
 def stage_fingerprints() -> dict[str, str]:
     """What each stage reads, hashed: a stage whose digest still matches is skipped.
 
-    a requested build is explicit, so it is never skipped for an unchanged fingerprint
+    a requested build is explicit, so it is never
+    skipped for an unchanged fingerprint
     """
     digests = {key: staleness.fingerprint(paths, project_cfg.BASE_DIR) for key, paths in _stage_files().items()}
     digests["build"] = ""
@@ -81,7 +74,8 @@ MINIMUM_LIMIT = 120.0
 class Stage:
     """digest of what the stage reads. With it, a stage whose inputs are unchanged is skipped.
 
-    per-file digests behind the fingerprint, so a stale verdict can name the files that moved
+    per-file digests behind the fingerprint, so a stale
+    verdict can name the files that moved
     """
 
     key: str

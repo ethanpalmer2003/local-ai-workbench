@@ -125,7 +125,8 @@ def _summarize_evidence(evidence: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     """a failed trial leaves its entry without requests, so a pair is compared only when both measured.
 
-    a crashed round still writes its status, so the capability matrix does not read a previous run
+    a crashed round still writes its status, so the
+    capability matrix does not read a previous run
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=2)

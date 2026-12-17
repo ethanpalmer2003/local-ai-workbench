@@ -1,15 +1,4 @@
-"""Report domain specifics sitting in general docs and general code, for the general-before-specific rule.
-
-General documents and the shared code roots should name no domain. A hit is a prompt to move the
-specific sentence or import down to its domain owner, or to record why it belongs here. Markdown
-link targets do not count: a pointer to a domain owner is navigation, not prose. An unclassified
-hit, or a recorded exemption that no longer fires, fails the audit. Classify a hit by moving it to
-its domain owner, or by adding it to the known exemptions below with the reason it belongs here.
-
-(path, term) -> why the mention belongs in a general document. An entry that stops firing is stale.
-
-(path, module) -> why the import belongs in a general code root. An entry that stops firing is stale.
-"""
+"""Report domain specifics sitting in general docs and general code, for the general-before-specific rule."""
 
 import argparse
 import ast

@@ -54,7 +54,8 @@ def prepare_ohmypi(
 ) -> LaunchResult:
     """OMP joins this directory name to homedir, even for an absolute value.
 
-    the compiled native loader uses XDG_DATA_HOME independently of PI_CONFIG_DIR
+    the compiled native loader uses XDG_DATA_HOME
+    independently of PI_CONFIG_DIR
     """
     client = coding_clients.OHMYPI_CLIENT if client is None else client
     provider, env = _client_setup(conf, provider, client)

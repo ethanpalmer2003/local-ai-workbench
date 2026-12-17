@@ -39,7 +39,6 @@ def run_config(models_dir: Path, port: int | None = None) -> Iterator[None]:
     """Serve this run's weights on this run's port, then restore the user's settings.
 
     our GGUF tree, so a comparison loads the same weights every backend does
-
     one server per run: a fixed websocket port would collide with an existing one
     """
     path = speech_cfg.LEMONADE_SERVICE.config

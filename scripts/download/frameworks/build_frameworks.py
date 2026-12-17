@@ -1,9 +1,7 @@
 """Check and recompile every framework that has to be built by hand.
 
 a source build is minutes of compiler work, so it asks before it starts
-
 a foreground build that outlives this bound is a hang, not a slow compiler
-
 what each target last built, so a source update can be told apart from a current binary
 """
 
@@ -42,7 +40,6 @@ class BuildTarget:
     """a deferred build only runs when it is named, so a plain build never starts a test arm.
 
     a target whose checkout is chosen at build time names its own commit instead of a fixed path
-
     the build command clones its own checkout, so a missing source is a starting point, not a fault
     """
 

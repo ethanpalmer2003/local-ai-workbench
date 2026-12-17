@@ -31,7 +31,8 @@ def monitor_process(
 ):
     """Reuse CPU/RSS and GPU samplers for one owned process. Absent counters stay unknown.
 
-    a guard kill is the run's outcome, so the summary names it rather than leaving it in one sample
+    a guard kill is the run's outcome, so the summary names
+    it rather than leaving it in one sample
     """
 
     launcher_pid = process.pid

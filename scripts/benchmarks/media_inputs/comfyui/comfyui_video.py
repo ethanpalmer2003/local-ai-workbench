@@ -1,6 +1,7 @@
 """Measure ComfyUI launcher settings and the local LTX 2.5 model with the saved I2V workflow.
 
-one wrapper carries the launch settings. Its `set "NAME=value"` lines decide the flags
+one wrapper carries the launch settings. Its `set
+"NAME=value"` lines decide the flags
 """
 
 import argparse

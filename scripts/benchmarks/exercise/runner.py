@@ -270,7 +270,8 @@ def grade_check(
 ) -> dict[str, Any]:
     """Grade the finished copy: preserve the diff, restore hidden files, then run check and tests.
 
-    restored files arrive after the diff is taken, so restoring a test file is not an agent edit
+    restored files arrive after the diff is taken, so
+    restoring a test file is not an agent edit
     """
     changes = changed_paths(before, tree_manifest(workspace.root))
     changed_dir = output.artifacts / "changed"

@@ -1,6 +1,7 @@
 """Default model-free regressions. `--suite` selects native launcher or backend checks.
 
-at or over this a class total is named at the end of the suite run as a potential bottleneck
+at or over this a class total is named at the end of the
+suite run as a potential bottleneck
 """
 
 import argparse
@@ -588,7 +589,8 @@ DEFAULT_CLASSES: tuple[type[unittest.TestCase], ...] = (
 def main(extra_classes: tuple[type[unittest.TestCase], ...] = (), reason: str = "") -> int:
     """the caller's classes are the whole run when it has some. A direct call keeps the default block.
 
-    guard the tests themselves against accidental process/port side effects
+    guard the tests themselves against accidental
+    process/port side effects
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=SUITES, help="native suite to run: launcher wiring, backend probes, or both")
@@ -657,7 +659,8 @@ def _run_regressions(
 ) -> int:
     """Run the registered classes through pytest, inside the model-free process guards.
 
-    one file states the outcome, so nobody has to re-run the suite to read a count that scrolled past
+    one file states the outcome, so nobody has to re-run the
+    suite to read a count that scrolled past
     """
     import pytest
 

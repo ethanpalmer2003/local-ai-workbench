@@ -18,7 +18,6 @@ def _kv_cache_mib(meta: dict[str, Any], ctx: int, bytes_per_elem: float) -> floa
 
     SWA models (gemma family): most layers only cache the sliding window
       gemma pattern is 5 SWA layers : 1 full-attention layer
-
     K + V across all layers
     """
     arch = str(meta.get("general.architecture", "llama"))

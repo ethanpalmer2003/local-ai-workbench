@@ -2,9 +2,7 @@
 
 `python -m scripts.review.audit.locate_files .gguf` answers "where are the weights" in a bounded depth, so no
 caller needs a recursive scan of `data/` or `frameworks/`.
-
 deep enough for the Hugging Face cache layout (root/models--owner--repo/snapshots/<rev>/file)
-
 the roots that hold installs and weights, in the order a caller usually wants them
 """
 

@@ -2,7 +2,6 @@
 
 The embedded Lite keeps posting to its own origin even when an OpenAI provider is configured, so the
 proxy answers those two paths itself instead of forwarding a payload the no-model Kobold cannot serve.
-
 Kobold field -> OpenAI completion field. Unknown keys stay out of the upstream request
 """
 
@@ -64,7 +63,8 @@ def _frame(token: str) -> bytes:
 def _streamed_token(line: bytes) -> str:
     """Text carried by one llama.cpp server-sent event, or an empty string.
 
-    a chat stream carries deltas. A completion stream carries text
+    a chat stream carries deltas. A
+    completion stream carries text
     """
     line = line.strip()
     if not line.startswith(b"data:"):

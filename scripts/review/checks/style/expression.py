@@ -1,22 +1,4 @@
-"""A condition nests operators to three levels: its root, at most two inside it.
-
-`a or (b and (c or (d and e)))` reads as one sentence with a hinge a reader has to hold in working
-memory, and the fix is the same every time: extract `blocked = b and c` and the condition becomes a
-short list of named facts. A chain inside one operator node (`a or b or c`) stays allowed, because it
-is read in one pass. What the check counts is how deep operator nodes nest. A call or comprehension is
-one fact whatever it contains, so its inside is not counted.
-
-The same check also refuses a physical line carrying more than thirty AST nodes once f-string
-interpolations are excluded. Table-row f-strings are formatting, not logic, and counting their
-interpolated expressions is what got this measure rejected when it was first counted.
-
-the first nesting depth the rule refuses: root plus two inside it is the allowance
-
-AST nodes on one physical line outside f-string interpolations: past this the line is doing
-several things at once and named parts read better than the count
-
-a call or comprehension is one fact whatever it does inside. The rule is about the condition's own hooks
-"""
+"""A condition nests operators to three levels: its root, at most two inside it."""
 
 import ast
 from collections import Counter

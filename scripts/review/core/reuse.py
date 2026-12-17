@@ -1,23 +1,4 @@
-"""Reuse green commit-stage gate runs at push, composing them across unpushed commits.
-
-The commit hook stashes unstaged edits, so its run saw the index that became that commit. A section green
-at one unpushed commit stays valid at the pushed tree unless a later commit touched its inputs, judged by
-`touched_sections` over the later commits' paths. Sections that read only machine state are never reused:
-`local state` judges this machine now, not at commit time, and push-only sections never ran at commit.
-
-jscpd reads scripts/ in about 0.1 s, so a pasted block is caught at commit
-
-slow or network-bound, and a few local commits of delay cannot land them in a push: a type error,
-  an over-cap file, a dead definition or a new CVE is caught when the branch is pushed. A commit runs
-  the sections whose findings are cheap to fix where they were made
-
-environment sections read the installed venv, so they join the push gate, where a network check is
-  already allowed. `local state` is 0.1 s and belongs on every commit. --local and --all run both sets
-
-one bound for every check's console output, so a broken tree stays readable
-
-judged against the machine as it stands at push time, so a verdict from commit time is never carried
-"""
+"""Reuse green commit-stage gate runs at push, composing them across unpushed commits."""
 
 import json
 from pathlib import Path
@@ -37,6 +18,7 @@ PYTHON_SECTIONS = frozenset(
         "types",
         "formatting",
         "comments",
+        "docstrings",
         "dead code",
         "duplicates",
         "dynamic imports",

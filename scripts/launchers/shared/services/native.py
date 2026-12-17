@@ -52,7 +52,6 @@ def start_server(
 
       refuse. Port clearing belongs to explicit launcher opt-in, not a
       health-checked startup path (which tests and Pi sessions share).
-
     the exit status is the only evidence a server that died before answering leaves
     """
     if ready():

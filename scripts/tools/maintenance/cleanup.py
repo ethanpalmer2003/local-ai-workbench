@@ -1,24 +1,4 @@
-"""Clean the local trees: run evidence, the state logs the runner writes, and the trash itself.
-
-`python -m scripts.tools.maintenance.cleanup --dry-run` says what would move. `--apply` moves it. Run evidence keeps the
-newest run per case and outcome and anything a tracked file cites, so a superseded run leaves while the
-evidence behind a written decision stays. Judgment generations keep the newest two per case, because
-a clip waiting on a viewing call must survive run pruning while older generations trash out instead
-of accumulating. Output and state move under `trash_root()`. `empty_trash` here is the
-one owner of deleting what the trash holds, and the gate calls it with `TRASH_DAYS`.
-
-the two evidence roots, and the run-directory name shape they both use
-
-a run that took minutes to produce keeps more history than one that took seconds: a benchmark or a
-  live probe is expensive to repeat, while a fast suite run is cheap
-
-a judgment case keeps its newest and second newest generation, so a regeneration replaces history
-  instead of accumulating, and the pair on hand always includes the previous take for comparison
-
-a suite writes a run per invocation, so an area needs a ceiling of its own
-
-a moved item stays recoverable for two days before the next cleanup deletes it
-"""
+"""Clean the local trees: run evidence, the state logs the runner writes, and the trash itself."""
 
 import argparse
 import os
@@ -147,7 +127,8 @@ def _age_days(path: Path) -> int:
 def move_to_trash(paths: list[Path], stamp: str, dry_run: bool) -> int:
     """Move each path under its `trash_dir()` folder, keeping its relative place. Return how many moved.
 
-    a suite may be writing or removing a run while cleanup works
+    a suite may be writing or removing a run
+    while cleanup works
     """
     moved = 0
     for path in paths:

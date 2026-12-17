@@ -1,16 +1,4 @@
-"""Which changed paths carry a code change, answered from source rather than from text.
-
-The commit-stage selector and the pre-push stage both ask this, so it lives here instead of inside either
-caller. A `.py` edit that only touches comments, docstrings or layout is not a code change: `ast.parse`
-drops comments and `_dump_without_docstrings` drops docstrings, so matching dumps mean no test can observe
-the edit.
-
-The two stages compare against different baselines, so the comparison source is a parameter. A push reads
-the working copy against the upstream copy. A commit reads the index against `HEAD`, which is what it is
-about to record: an unstaged edit to the same file cannot change the verdict.
-
-The single pair of trees behind the answer: the earlier copy against the current one.
-"""
+"""Which changed paths carry a code change, answered from source rather than from text."""
 
 import ast
 from pathlib import Path
@@ -33,20 +21,7 @@ def python_code_changed(paths: list[str], root: Path | None = None) -> bool:
 
 
 def paths_with_code_changes(paths: list[str], root: Path | None = None, staged: bool = False) -> list[str]:
-    """The changed Python paths that carry a code change. A Python prose-only edit is left out.
-
-    Only Python is judged here. A document, config or batch path is never returned, however it changed, so
-    callers route those separately instead of reading a returned path as proof a test can see it. `staged`
-    reads the index against `HEAD`, which is what a commit records. Without it the working copy is read
-    against the upstream copy, which is what a push reviews.
-
-    A path that is gone from the tree cannot be compared against, and it is a change by definition.
-
-    The upstream copies come from one git call for the whole set. A read that fails is no evidence, so
-    every path counts as a change then, which is the same answer a missing copy gives.
-
-    One comparison per path. `previous.get(path)` is None for a path git had nothing to show for.
-    """
+    """The changed Python paths that carry a code change. A Python prose-only edit is left out."""
     python_paths = [path for path in paths if path.endswith(".py")]
     if not python_paths:
         return []
@@ -85,30 +60,7 @@ def _staged_code_changes(paths: list[str], readable: list[str], root: Path | Non
 def _code_changed_since_upstream(
     path: str, previous_source: str | None, root: Path | None = None, current_source: str | None = None
 ) -> bool:
-    """Return whether a file's code differs from `previous_source`, comments, docstrings and layout aside.
-
-    `current_source` is the text to compare against, or None to read the working copy from disk, which is
-    the push-stage answer. True means a test can see the difference, which is how the selector reads it.
-    Callers pass only Python paths. Anything else answers True here, and so does a file whose earlier copy
-    is missing or empty: those count as real changes rather than invisible ones.
-
-    Only Python source can be compared as a tree. Every other file is a real change by default.
-
-    `root` exists so a test can point this at a temporary repository. Production passes nothing.
-
-    A working copy that is no longer on disk cannot be compared, so it counts as a real change.
-
-    Nothing to compare against: None when git answered nothing, "" when the earlier file is empty.
-
-    The earlier copy as a tree: source text from git, or None when it is empty or unparsable.
-
-    The current copy as a tree, parsed the same way, so the comparison is tree against tree.
-
-    A copy that will not parse is a real change as well, since nothing can be ruled out.
-
-    `ast.parse` drops comments and `_dump_without_docstrings` drops docstrings, so the two dumps hold only
-    code, and different dumps mean a test can observe the edit.
-    """
+    """Return whether a file's code differs from `previous_source`, comments, docstrings and layout aside."""
     if not path.endswith(".py"):
         return True
     current = current_source if current_source is not None else (root or project_cfg.BASE_DIR) / path
@@ -124,21 +76,7 @@ def _code_changed_since_upstream(
 
 
 def _dump_without_docstrings(tree: ast.Module) -> str:
-    """Return the AST dump of `tree` with its docstrings removed, mutating `tree` in place.
-
-    The four node kinds that can own a docstring: the module, a class, a def and an async def.
-
-    `ast.walk` yields every node, including the ones nested inside functions and classes.
-
-    Skip other node kinds, and skip an empty body, which cannot begin with a string.
-
-    A docstring is always the first statement of its body, never the second.
-
-    Substitute `pass` when it was the only statement, so a docstring-only body compares equal to one
-    holding `pass`.
-
-    `ast.dump` leaves out line and column numbers, which is why moving or reformatting code compares equal.
-    """
+    """Return the AST dump of `tree` with its docstrings removed, mutating `tree` in place."""
     scopes = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
     for node in ast.walk(tree):
         if not isinstance(node, scopes) or not node.body:

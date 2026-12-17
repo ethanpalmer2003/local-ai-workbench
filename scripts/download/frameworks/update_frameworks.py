@@ -1,6 +1,7 @@
 """Update framework categories. Check every selected tool before applying changes.
 
-a check plus the installs it decides on is minutes of network and unpacking
+a check plus the installs it decides on is
+minutes of network and unpacking
 """
 
 import argparse
@@ -45,7 +46,6 @@ def main() -> int:
     """Inactive entries are ignored outright: no check, no network call, no listing.
 
     asked here, before the first check, so no phase stops the progress for an answer
-
     line buffered: a window closed mid-update must not leave the plan lost in a buffer
     """
     parser = argparse.ArgumentParser(description=__doc__)

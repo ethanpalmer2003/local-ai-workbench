@@ -1,18 +1,4 @@
-"""Check the installed ComfyUI node loads and keeps the contract its workflow relies on.
-
-ComfyUI's interpreter owns the node's runtime dependencies, so the startup batch runs this
-check instead of the scripts suite. The scripts suite still checks the contract offline.
-
-lazy evaluation is what keeps a cache hit from loading the text encoder at all
-
-imported inside the node's methods, so a missing module only fails mid-workflow
-
-<installation>/custom_nodes/<node>/__init__.py
-
-node types the tracked workflows queue, and the custom-node folder that must register them. A
-  type is matched where it is spelled as a NODE_CLASS_MAPPINGS key, since importing the other
-  providers needs ComfyUI's own runtime
-"""
+"""Check the installed ComfyUI node loads and keeps the contract its workflow relies on."""
 
 import argparse
 import importlib.util

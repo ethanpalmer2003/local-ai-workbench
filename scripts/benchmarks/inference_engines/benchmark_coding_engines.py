@@ -1,23 +1,4 @@
-"""Coding-engine benchmark: prefill, decode and time to first token on one prompt set.
-
-- One task corpus and one request contract for every engine, so a row from one
-  engine means the same thing as a row from another
-- Each task is sent once cold (a unique nonce defeats the prompt cache, which is
-  the real prefill measurement), then once unmeasured to warm the prefix and the
-  draft model, then `--repeats` times warm (cache reuse)
-- Decode and TTFT report the median of the per-task medians with the observed
-  range. Pooling the raw samples mixed the ramp into the rate, which is what made
-  one task read 31 and 67 tok/s in the same run
-- Prefill, decode and TTFT come from the server's own `timings` block through
-  the shared `stream_metrics`, so no wall-clock proxy is mixed in
-- Engines: `--engine llamacpp` starts a configured profile and build locally
-  `--engine endpoint` dials any OpenAI-compatible server (Strata, Avalon,
-  Lemonade, KoboldCpp, vLLM) that is already running
-- A run stops only the server it started. An endpoint run starts nothing
-
-one task per workload class: fresh generation decodes without help from the prompt, while a
-  rewrite of given code is the copy-friendly case the draft model accelerates best
-"""
+"""Coding-engine benchmark: prefill, decode and time to first token on one prompt set."""
 
 import argparse
 import contextlib
@@ -155,7 +136,6 @@ def _task_rows(session: EngineSession, args: argparse.Namespace, context: str) -
     """the nonce leads the context, not the task: a tail-only change leaves the shared.
 
       prefix cached, so tasks after the first would report a cache hit as cold prefill.
-
     one unmeasured request warms the shared prefix and the draft model. Without it the
       first measured sample carries the ramp and pulls the reported rate down
     """
@@ -215,7 +195,8 @@ def _sample_spread(samples: list[dict[str, Any]]) -> dict[str, Any]:
 def _summarize(rows: dict[str, Any]) -> dict[str, Any]:
     """only the cold request fills the whole prompt. A warm sample prefills the cache miss.
 
-    alone, so a warm prefill rate would report a four-token latency as throughput.
+    alone, so a warm prefill rate would report a
+    four-token latency as throughput.
     """
     cold = stream_metrics(list(rows["cold"].values()))
     warm = stream_metrics([row for samples in rows["warm"].values() for row in samples])

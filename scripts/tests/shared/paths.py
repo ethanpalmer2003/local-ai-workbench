@@ -1,7 +1,6 @@
 """Test source/output mapping and temporary workspaces.
 
 a path whose folder is already gone. Reading it after a `with` block is the mistake this names
-
 folders whose block has exited. A child path is a separate object, so the flag lives beside the path
 
 test evidence is temp-only by design: every category's runs land in the pruned temp tree, except

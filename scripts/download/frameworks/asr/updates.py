@@ -1,7 +1,6 @@
 """ASR-only catalog. Component keys match `FRAMEWORKS_DIR/asr` and the model owners.
 
 the streaming adapter loads the platform native library in-process from the matching target asset
-
 Official prebuilt packages. Preserve NeMo's bin/lib layout.
 """
 

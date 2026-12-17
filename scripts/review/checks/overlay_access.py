@@ -1,6 +1,7 @@
 """Only the overlay module resolves local input paths. A direct read anywhere else fails the gate.
 
-the check names the patterns it looks for, and the overlay test sets the variables on purpose
+the check names the patterns it looks for, and the
+overlay test sets the variables on purpose
 """
 
 import ast

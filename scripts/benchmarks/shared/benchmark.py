@@ -1,7 +1,6 @@
 """Domain-neutral benchmark lifecycle: setup and warmup never enter request timing.
 
 a benchmark is minutes of resident work, so consent asks before one starts whatever its repetitions
-
 One timing owner for every domain. Adapters must not estimate/subtract hidden loading costs.
 """
 
@@ -304,7 +303,8 @@ class BenchmarkLifecycle:
 def summarize_requests(rows: Sequence[RequestRow]) -> RequestSummary:
     """Pool completed resident requests. Rows may come from a report, so each is checked, not trusted.
 
-    bool is an int, and a flag is not a duration
+    bool is an int, and a flag is
+    not a duration
     """
     eligible: list[float] = []
     for row in rows:
@@ -333,7 +333,8 @@ def summarize_requests(rows: Sequence[RequestRow]) -> RequestSummary:
 def summarize_report(value: object) -> RequestSummary:
     """Collect lifecycle records once. Never promote arbitrary elapsed-time fields.
 
-    rows come from a report on disk, so the record shape is trusted, not validated
+    rows come from a report on disk, so the record
+    shape is trusted, not validated
     """
     rows: list[RequestRecord | dict[str, Any]] = []
 

@@ -29,7 +29,8 @@ class ModelStream(Protocol):
 class _StreamingHandler(BaseHTTPRequestHandler):
     """One active stream at a time. Live requests emit SSE deltas, uploads answer JSON.
 
-    set by serve on the per-run subclass
+    set by serve on the per-run
+    subclass
     """
 
     protocol_version = "HTTP/1.1"

@@ -289,7 +289,6 @@ def configured_models() -> list[dict[str, object]]:
     """a reference-driven checkpoint clones. The light Ming checkpoint also speaks named voices.
 
       which `voice_data` reports as both, so the two capabilities are recorded separately.
-
     a checkpoint with a small context refuses a long reference. The launcher states its cap
     """
     source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
@@ -372,7 +371,8 @@ def voice_data(
 ) -> dict[str, object]:
     """the light Ming checkpoint takes a preset speaker or a cloned reference, so both lists apply.
 
-    and the page marks which names are references rather than packaged speakers.
+    and the page marks which names are references
+    rather than packaged speakers.
     """
     clone = next((row["clone"] for row in configured_models() if row["id"] == model), False)
     references: list[dict[str, object]] | None = voices

@@ -50,7 +50,8 @@ def _first_frame(target: Path) -> Path:
 def _comfy_i2v_graph(prompt: str, seed: int) -> dict[str, Any]:
     """The saved LTX workflow as image-to-video with the benchmark first frame patched in.
 
-    the saved mode decodes all 121 frames in one temporal tile, which spikes RAM past the guard
+    the saved mode decodes all 121 frames in one temporal
+    tile, which spikes RAM past the guard
     """
     saved = json.loads(comfyui_generation.DEFAULT_WORKFLOW.read_text(encoding="utf-8"))
     patch_image(saved, INPUT_NAME)
@@ -68,7 +69,6 @@ def _sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Pa
 
     flash attention matches the server launches
     without it ROCm sampling runs about 6x slower
-
     sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
     """
     directory = sdcpp_server.build_dir(build)
@@ -117,7 +117,8 @@ def _sdcli_command(build: str, seed: int, output: Path, frame: Path) -> tuple[Pa
 def _cli_arm(build: str, output: RunPaths, context: dict[str, Any], deadline: float, frame: Path) -> dict[str, Any]:
     """One sd.cpp build through sd-cli vid_gen: a fresh process per repetition, load included.
 
-    ROCm sampling measured about 55 s per step at this size, so its probe budget is honestly larger
+    ROCm sampling measured about 55 s per step at this size,
+    so its probe budget is honestly larger
     """
 
     def run_once(seed: int, path: Path, vram: BenchmarkVram) -> dict[str, Any]:
@@ -169,7 +170,8 @@ def _comfy_arm(output: RunPaths, context: dict[str, Any], deadline: float, frame
     def measured(index: int) -> dict[str, Any]:
         """one constant prompt: the LTX conditioning cache then hits after warmup instead of.
 
-        reloading the text encoder between repetitions.
+        reloading the text encoder
+        between repetitions.
         """
         row = _comfy_video_request(PROMPT, 42 + index, output.artifacts / f"video-{index}.mp4")
         row["request"] = _comfy_request(PROMPT, 42 + index)

@@ -1,33 +1,4 @@
-"""Dead definitions and unreachable blocks, detected by vulture under this repository's policy.
-
-Vulture owns detection. This module owns what counts as a finding, because its raw output on this
-tree is 182 lines and almost none of them can be deleted:
-
-- `unused method` and `unused attribute` are read outside the scan. `http.server` calls
-  `close_connection` and `daemon_threads`, Win32 reads `LimitFlags`, and the speech servers read
-  `length_scale` and `noise_scale` from a JSON body, so none of those names appears in a call this
-  scan can see.
-- `unused variable` is either an exported catalog constant (`config/models/ids.py`), which its
-  importer names, or a local, which ruff already owns as F841.
-- An `unused function` or `unused class` has no reader anywhere, and deleting it is the action this
-  section exists to prompt. The exception is a class in a `test_*.py` file: `registry.py` discovers it from
-  the file, so deleting it would silently remove coverage rather than dead weight. Unreachable blocks keep
-  vulture's own full-confidence report.
-
-A commit is a different question from a push: a definition can only become dead when a reference to
-it disappears, so a change that names the same identifiers as its upstream copy cannot move vulture's
-verdict, and the scan is skipped.
-
-A data file is the same question as a definition: a tracked config under `scripts/config` exists to be
-read, so one whose name appears in no tracked reader is weight too. That half warns instead of failing,
-because a loader that walks a folder reads real files no caller names, and nothing here deletes a file.
-
-data files, not prose: a config under the config tree that a reader would have to name
-
-a file a loader finds by walking its folder, so no caller ever names it
-
-the text that can name a file: code, batch files and docs, never another data file's contents
-"""
+"""Dead definitions and unreachable blocks, detected by vulture under this repository's policy."""
 
 import argparse
 import ast
@@ -69,7 +40,8 @@ def is_discovered_test(path: str) -> bool:
 def findings(output: str) -> list[str]:
     """Vulture findings whose name has no reader anywhere, or whose block no path reaches.
 
-    a discovered test class is read by the suite, even though no import statement names it
+    a discovered test class is read by the suite, even
+    though no import statement names it
     """
     kept = []
     for raw in output.splitlines():
@@ -188,12 +160,9 @@ def main(argv: list[str] | None = None) -> int:
     """the orphan half needs the tracked list, which starts a git process. It is opt-in for that reason.
 
     an explicit list still chunks, because the Windows command-line limit caps one invocation
-
     the whole tree goes as one directory argument: per-file chunks hide cross-file readers from
     vulture, and one argument per file crosses the Windows command-line limit
-
     vulture: 0 nothing found, 3 dead code found, 1 invalid input, 2 bad arguments
-
     the orphan half warns only. A data file with no reader never fails the section
     """
     parser = argparse.ArgumentParser(description=__doc__)

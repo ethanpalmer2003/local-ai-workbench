@@ -44,7 +44,8 @@ def _configuration(path: Path | None = None) -> Configuration:
 def _inline(paths: list[Path] | None = None) -> list[str]:
     """Files that carry an inline `noqa`. Every suppression belongs in pyproject instead.
 
-    a caller can hand in a scratch file outside the repository
+    a caller can hand in a scratch file
+    outside the repository
     """
     found: list[str] = []
     for path in sorted((project_cfg.BASE_DIR / "scripts").rglob("*.py")) if paths is None else paths:

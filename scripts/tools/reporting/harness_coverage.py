@@ -2,7 +2,6 @@
 
 The active target is the harness this checkout is configured for, not something the adapter files can
 tell. Command Code, dsh and Codex are deferred and not updated here. The table records what each one imports.
-
 status is a fact about this host and the adapter, not something a source read can prove
 """
 

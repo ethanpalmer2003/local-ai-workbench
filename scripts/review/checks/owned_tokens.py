@@ -93,7 +93,8 @@ def _text_lines(path) -> list[tuple[str, int]]:
 def _findings(paths: list[Path] | None = None, rules: tuple[Rule, ...] = RULES) -> list[tuple[str, str, int]]:
     """Every mention of a single-owner token outside its owners, as (token, path, line).
 
-    a test spells the token to assert what the owner does. That is not a second copy
+    a test spells the token to assert what the owner
+    does. That is not a second copy
     """
     found: list[tuple[str, str, int]] = []
     for path in maintained_files() if paths is None else paths:

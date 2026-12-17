@@ -1,6 +1,7 @@
 """ComfyUI video and image generation for the speech workspace, over its HTTP API.
 
-Nova3D SDXL components as ComfyUI lists them through the sdxl extra_model_paths section
+Nova3D SDXL components as ComfyUI lists them through
+the sdxl extra_model_paths section
 """
 
 import base64

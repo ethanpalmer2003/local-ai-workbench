@@ -11,11 +11,8 @@ class ModelDownload:
     """destination: Relative to project_cfg.DATA_DIR.
 
     source_page: Provenance page. May not be a direct downloadable file.
-
     filename: Destination relative to the component's models_dir.
-
     category: Catalog category, including the specific llm and tts families.
-
     speech_class: Declared TTS capability: none, fast-multilingual or voice-design.
     """
 

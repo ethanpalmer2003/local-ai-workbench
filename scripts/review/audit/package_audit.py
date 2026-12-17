@@ -2,7 +2,6 @@
 
 deptry owns the declared side: whether every import is covered and every declaration is used. This
 module owns the leftovers, packages a past install left behind, and delegates the lock to uv.
-
 tools the workflow runs but no module imports
 """
 

@@ -42,7 +42,8 @@ def _build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     """tests-removed restores the feature tests only now, after the agent is done, so the.
 
-    diff evidence above still names only what the agent wrote.
+    diff evidence above still names only
+    what the agent wrote.
     """
     parser = _build_parser()
     args = parser.parse_args()

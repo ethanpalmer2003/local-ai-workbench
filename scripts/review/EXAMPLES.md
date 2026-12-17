@@ -29,6 +29,7 @@ template has its message in that tool.
 | unslop | a deterministic AI prose tell | `deterministic prose tell` | rewrite the line with the concrete word or fact |
 | technical_writing | two h1 headings, a missing h1, or `etc.`, `(s)`, `simply`, `easy` or `quickly` in prose | `technical-writing ...` | use one h1 and rewrite the line |
 | comments | any Python comment except a first-line shebang | `... comment (...)` | put the rationale in a docstring or a name |
+| docstrings | a docstring over 99 words or with an orphan single-line paragraph | `docstring has ... words, limit` ... `orphan paragraph` | shorten it to 99 words or fewer, or merge the paragraph into a neighbor |
 | spellings | a British spelling | `... -> ...` | use the American form |
 | dead_code | a function nothing references | vulture names the definition, its line and the confidence | delete it |
 | package_audit | an import with no declaration, or a stale lock | deptry names the package and the rule | declare it and run `uv lock` |

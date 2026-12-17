@@ -1,6 +1,7 @@
 """KoboldCpp chat, selected transcription engine, and configured audio/image proxies.
 
-a backend this stack started: its label and the process it owns
+a backend this stack started: its label
+and the process it owns
 """
 
 import argparse
@@ -159,7 +160,8 @@ def print_summary(log_path: Path, usage_profile: str = "standalone") -> None:
 def open_streaming_ui(process: subprocess.Popen[Any] | None = None) -> None:
     """Keep the original browser-storage origin. Wait for the proxied page.
 
-    since the proxy health endpoint can answer before Kobold has loaded.
+    since the proxy health endpoint can answer
+    before Kobold has loaded.
     """
     url = f"http://localhost:{speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port}{speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_path}"
     backend_url = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"

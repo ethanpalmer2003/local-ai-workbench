@@ -1,15 +1,4 @@
-"""Static import graph for Python modules under `scripts/`.
-
-Parses tracked and non-ignored untracked `.py` files with `ast` without importing them. Each
-module's dependencies are its resolved imports and its existing parent packages. Unreadable or
-unparsable files yield no edges and are caught separately by `ruff` and `pyright`.
-
-A directed graph of module names, one edge per import and per parent package.
-
-The deepest hop that is still much cheaper than a full run: depth 0 would miss the direct importers, and
-depth 2 costs close to a full run for a widely imported module, so everything past here may as well be
-the full push run.
-"""
+"""Static import graph for Python modules under `scripts/`."""
 
 import ast
 import json

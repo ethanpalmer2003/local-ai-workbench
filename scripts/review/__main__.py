@@ -1,18 +1,4 @@
-"""Run the repository structure, type and size/complexity reviews.
-
-installed trees, weights, trash and run evidence hold no prose the spelling check owns
-
-basedpyright threads on the whole project: six measured fastest on this 12-core box at 7.7 s whole-project,
-  against 12.3 s at two threads measured 2026-12-09
-
-wall clock from the first section to the last, since concurrent sections sum to more than the wait
-
-which stage wrote this run: a section costs more over every unpushed change than over one commit
-
-the paths this run judged, recorded so the push stage can reuse a green commit run for the same set
-
-sections that share nothing and mostly wait rather than compute, so they run together and print in order
-"""
+"""Run the repository structure, type and size/complexity reviews."""
 
 import argparse
 import json
@@ -25,7 +11,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.config import trash
 from scripts.review import ai_workspace, output_lines
-from scripts.review.audit import option_sprawl, package_audit, package_markers, yaml_style
+from scripts.review.audit import docstrings, option_sprawl, package_audit, package_markers, yaml_style
 from scripts.review.checks import (
     dead_code,
     dynamic_imports,
@@ -114,7 +100,6 @@ def _spelling_check(paths: list[str] | None = None) -> int:
     """Codespell over the change at edit time and the whole tree at push.
 
     the same suffix vocabulary as the text checks: an imported patch keeps the upstream spelling
-
     captured: --count prints one bare total per batch, which is noise on a clean run
     """
     checker = project_cfg.VENV_BIN_DIR / project_cfg.exe_name("codespell")
@@ -257,7 +242,8 @@ def _advisory_check() -> int:
 def write_timings() -> Path:
     """One file per gate run under the prunable logs folder. A run's own sections sit inside it.
 
-    a rewritten history has no upstream to compare against yet, and that is not a failed run
+    a rewritten history has no upstream to compare against
+    yet, and that is not a failed run
     """
     folder = project_cfg.REVIEW_LOGS_DIR
     folder.mkdir(parents=True, exist_ok=True)
@@ -436,6 +422,7 @@ def _late_sections(context: _GateContext) -> list[Section]:
         Section("technical writing", "\n=== TECHNICAL WRITING ===", lambda: technical_writing.main(text_paths)),
         Section("import floors", "\n=== IMPORT FLOORS ===", ai_workspace.import_floors_main),
         Section("comments", "\n=== COMMENTS ===", lambda: comments.main(python_paths)),
+        Section("docstrings", "\n=== DOCSTRINGS ===", lambda: docstrings.main(python_paths)),
         Section("annotations", "\n=== ANNOTATION COMPLEXITY ===", lambda: annotations.main(python_paths)),
         Section("line length", "\n=== LINE LENGTH ===", lambda: line_length.main(python_paths)),
         Section("bare any", "\n=== BARE ANY ===", lambda: bare_any.main(python_paths)),
@@ -483,22 +470,7 @@ def touched_gate(
     pushing: bool = False,
     reuse: set[str] | None = None,
 ) -> int:
-    """Run only the sections the change reaches, cheapest first.
-
-    At the commit stage the push-only sections are dropped, so a local commit stays cheap. The push
-    stage runs every section and is where a type error, an over-cap file or a dead definition lands.
-
-    a rename leaves the old name in the change set, and a deleted file has nothing to read
-
-    the orphan half reads the tracked file list, so it is worth running only when data moved
-
-    the section runs the scan with no argv: the gate's own flags are not jscpd's
-
-    a benchmark that measures time without the shared contract must say why in one place. This
-      runs in the gate so a new one cannot land unreviewed and surface on an unrelated push
-
-    one walk and one read per file for the whole run: twenty sections call the walkers otherwise
-    """
+    """Run only the sections the change reaches, cheapest first."""
     argv = list(sys.argv[1:] if argv is None else argv)
     changed = changed_since_upstream() if changed is None else changed
     existing = [path for path in changed if (project_cfg.BASE_DIR / path).is_file()]
@@ -538,7 +510,8 @@ def touched_gate(
 def _prune_after_run() -> None:
     """Keep every regenerable tree two deep, so the log this run wrote never becomes a backlog.
 
-    imported here because the pruners belong to the tools role, not to the gate
+    imported here because the pruners belong to the
+    tools role, not to the gate
     """
 
     for line in prune_generated(7, 30, 30, dry_run=False):
@@ -589,7 +562,6 @@ def full_gate(
 
     At push with a known change set, types, dead code, inventory and private data scope to that range.
     Unchanged files keep their commit-stage verdict. A manual --all keeps the whole-tree answers.
-
     the push backstop scopes to the unpushed range when one is known. Everything else stays whole-tree
     """
     parser = argparse.ArgumentParser(description=__doc__)
@@ -638,21 +610,7 @@ def full_gate(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Scope the gate to the change by default. `--all`, `--prune` or a clean tree run every section.
-
-    `--commit` is the pre-commit stage, which judges what it is about to record: the index against `HEAD`,
-    so an unstaged edit cannot widen the set and earlier unpushed commits do not run again. `--push` is the
-    pre-push stage: every section when the unpushed commits touch Python, and only the prose sections when
-    they do not, since no Python behavior changed and the last push was green.
-
-    a run's status comes from its own sections, so no earlier run in this process can fail it
-
-    the local gate judges this machine, not the change set, so git has nothing to say about it
-
-    Nothing to compare against, so no section can be narrowed on evidence. Every one runs.
-
-    a clean tree is evidence that nothing needs checking, unless a flag asked for the whole gate
-    """
+    """Scope the gate to the change by default. `--all`, `--prune` or a clean tree run every section."""
     argv = list(sys.argv[1:] if argv is None else argv)
     global _started_at, _stage, _checked
     TIMES.clear()

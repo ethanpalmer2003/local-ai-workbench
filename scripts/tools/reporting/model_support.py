@@ -135,9 +135,7 @@ def _gguf_architecture(path: Path) -> str:
     """The `general.architecture` a GGUF declares, read from its header only.
 
     magic, already checked
-
     version
-
     tensor count
     """
     with path.open("rb") as handle:

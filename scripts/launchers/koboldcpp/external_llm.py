@@ -85,7 +85,6 @@ def _command(build: str | None = None) -> list[str]:
     """KoboldCpp's quantkv applies to K and V alike.
 
     carries the client's sampling and chat template, so Lite's settings still apply
-
     Chat turns rewrite early context. Checkpoint reuse keeps most of the prefix
     """
     options = _matching_options()

@@ -1,7 +1,6 @@
 """Starting, probing and stopping a backend for the framework comparison.
 
 "whisper" is the practice stack with its other installed recogniser, kept as a third arm
-
 Lemonade names these by its own catalog: kokoro-v1 for speech, whisper.cpp models for recognition
 
 --- SERVING ---
@@ -126,7 +125,6 @@ def _serve_practice(
 
     The launcher path merges the console instead of wrapping it in PowerShell, which
       would strip the quotes out of the JSON-valued server arguments
-
     The profile's recogniser is its own backend. AudioCpp still provides the speech leg
     """
     errors: list[str] = []

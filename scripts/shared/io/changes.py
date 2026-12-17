@@ -1,14 +1,4 @@
-"""One revision's copy of a change set, read in one git call for the whole set.
-
-The change sets themselves live in `shared/file_sets.py` beside the other file sets. This module keeps
-the copy readers the code-change judges ask for. `upstream_texts` answers every path from the upstream
-branch and `index_texts` answers what is staged, each from one `git cat-file --batch` call. They are the
-two baselines the stages compare against: a commit judges the index against `HEAD`, a push judges the
-working tree against the upstream branch. `committed_paths` answers what `HEAD` touched for the
-post-commit hook. A git command that fails raises `GitError`, because a broken read is not the same
-answer as an empty one. The callers that deliberately read failure as no evidence use
-`git_text_or_none`, which answers None.
-"""
+"""One revision's copy of a change set, read in one git call for the whole set."""
 
 from pathlib import Path
 

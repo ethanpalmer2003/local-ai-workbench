@@ -4,9 +4,7 @@ upstream published Windows release assets only through the releases checked on 2
   A Linux AudioCpp needs a source build path, so both entries defer off Windows
 
 If the default Vulkan build fails on this CPU, switch to the portable asset pattern.
-
 the rocblas variant bundles the rocBLAS kernels this GPU needs. The plain -test zip omits them
-
 the project publishes one Windows package. Msiexec unpacks it without installing anything
 """
 

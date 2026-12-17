@@ -1,92 +1,4 @@
-"""Speech and ASR settings, and the workflow defaults built on them.
-
---- SHARED TTS REQUEST SETTINGS (AUDIOCPP, KOBOLD LITE, TEST UI) ---
-
---- KOBOLDCPP SETTINGS ---
-
-Each TTS family takes its own request fields: Kokoro negotiates a locale frontend per request,
-  while Supertonic reads the language from the text and takes only a preset voice id.
-a model that ships named voices speaks one of them. Only the reference families clone, and the light
-  Ming checkpoint offers both a preset speaker and a cloned reference
-Ming's packaged spec declares four speakers and no default, so the recorded benchmark arm's pick stands
-
-Admin password stays out of the tracked config and out of service snapshots. Set
-  KOBOLD_ADMIN_PASSWORD in the environment file.
-
-Native Kobold process/model configuration.
-
-The port the server listens on. Typed so callers need not narrow the kcpps mapping
-
-KoboldCpp chat allowlist: the tracked default plus every koboldcpp registry label.
-  Personal weights stay in the overlay, so the allowlist follows the registry instead of naming models.
-
-Per-model KoboldCpp arguments live in the overlay (`chat.koboldcpp.args`). The shared GPU
-  profile adds `chat.koboldcpp.shared_args` on top of them.
-
-Per-model sampler defaults for the external llama.cpp arm come from the overlay's `chat.sampler`:
-  keys are catalog labels, values are llama-server flags applied when a request omits them, so an
-  explicit UI value still wins. The native KoboldCpp arm has no server-side sampler knob.
-
-AudioCpp model sampler/limit facts the vendor config does not state. Ming's TTS checkpoint has a
-  512-position context: a 13.6 s reference passes and 27.9 s fails with "Ming prompt exhausts the
-  512-position context", so 20 s is the cap the comparison and the proxy both read.
-
-AUDIOCPP (AUDIOCPP TTS + STT) SETTINGS
-
---- core: applies in both "server" and "proxy" mode ---
-
-"server" = audiocpp_server.exe only (no wrapping)
-"proxy"  = audiocpp_server.exe + model/voice-validating proxy (audiocpp_proxy.py)
-
-Both entries load the same weights. Only the default task differs.
-
-Voice ids come from the local overlay (`scripts/config/local_overlay.py`). The repo ships none.
-  A VoiceId keeps the old `.value` call sites working now that the enum is gone.
-
-Which selectable TTS models a live arm actually exercises: the AudioCpp launcher arm speaks with
-  Breeze, the practice arms and the Gemma probe speak with Supertonic, and the `ming3-audio` backend
-  probe speaks with Ming. Every other selectable model is listed as untested, so a selection screen
-  can separate them. Adding a live arm means adding its model here in the same change.
-
-voice samples. The accessor honours AI_VOICES_DIR
-
---- proxy only: model presets ---
-
-Optional per-model request behavior. Models without a preset pass through
-Tone tags and the optional default instruction live in tts_text_processing.py.
-Breeze chunk modes: "default" uses word-based splitting. "tag_aware" keeps tags intact.
-  The preset selects the proxy default, and request options can override it with either mode.
-
---- shared proxy behavior: text cleanup (streaming + buffered) ---
-
-Warmup makes model VRAM usage visible before the first request
-Uses the same clone reference as normal requests
-
-SDCPP (image gen) SETTINGS
-
---- core: applies in both "server" and "proxy" mode ---
-
-sd-server startup settings live beside the llama.cpp ones in launcher_base
-
-Optional: when set, every generated image is written here in both proxy
-  and standalone server mode (server mode runs a pass-through proxy to do it)
-Set SDCPP_SAVE_OUTPUTS=False to disable
-
-Raw args passed straight to sd-server.exe on startup. The table lives in launcher_base
-
-Generation parameters injected by the proxy into the API request
-Keys are the exact JSON field names sd-server.exe accepts (verified
-  against the binary: negative_prompt, clip_skip, cfg_scale, sampler_name)
-Generation defaults, overridden by explicit incoming values.
-
---- proxy only: request validation & prompt building ---
-
-Allowed incoming "model" values. Anything else falls back to
-  ACTIVE_SDCPP_MODEL
-Only enforced when SDCPP_MODE == "proxy"
-
---- LEMONADE SERVER SETTINGS ---
-"""
+"""Speech and ASR settings, and the workflow defaults built on them."""
 
 from dataclasses import dataclass, field
 from enum import Enum
@@ -150,7 +62,8 @@ class SharedTtsStreamingRequestSettings:
 class SharedAsrStartupServiceSettings:
     """Transcription gateway default: AudioCpp Cohere Transcribe 2.0 resident, measured 2026-12-09.
 
-    ahead of Qwen3-ASR resident medians on the same clips in every language.
+    ahead of Qwen3-ASR resident medians on the
+    same clips in every language.
     """
 
     engine: AsrStartupEngine = DEFAULT_ASR

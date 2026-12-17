@@ -4,7 +4,6 @@ Frameworks update first so the checks and live stages describe the state the mac
 `--models` adds a read-only source check for the catalog. The model-free gate and suite follow, then
 both live suites, which skip themselves when their sources and installations are unchanged. Expected
 ranges live in `scripts/config/shared/stage_times.py`.
-
 ComfyUI is vendor-managed and updated by hand, so it stays out of the automatic preflight
 """
 
@@ -95,9 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     """an explicit `--only frameworks` with `--no-update` names nothing to run. Say that instead of.
 
       falling back to the default plan, which would quietly run every other stage.
-
     the preflight updated the frameworks, so the model and install checks are the point of this run
-
     a stage that installs or updates what a later stage reads records the state it left behind
     """
     args = _arguments(argv)

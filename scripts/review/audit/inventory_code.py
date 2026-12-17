@@ -1,27 +1,4 @@
-"""Review repository structure, source-file sizes and Python function complexity.
-
-`--measure` adds the whole-workspace table of file counts and bytes per tree, which needs one walk of every
-tree and is therefore not part of a gate run.
-
-a folder is validated at both ends: below the minimum it is a merge candidate, above the maximum it
-  needs another level, and a folder holding one file and nothing else is neither, so it fails
-
-layouts an external loader dictates, where a one-file folder is the required shape
-
-a Python file is validated at both ends too: past the warning it wants splitting, past the cap it fails
-
-the files already over the cap when the rule landed, with the length that allowed them. Growth fails
-
-function size is reported for context. The one gate is ruff's McCabe complexity
-
-how the workspace root splits: our source, installed engines, weights, the interpreter, run evidence,
-  trash and git history. A tree measured as evidence is subtracted from the source tree it sits in.
-
-a section header marks a stage, so a file past this many is a prompt to split, never a failure: the
-  two files over it hold their groups by subject, and a hard cap would only move them around
-
-one record shape for a folder row and one for a source-file row, named once instead of repeated
-"""
+"""Review repository structure, source-file sizes and Python function complexity."""
 
 import ast
 import io

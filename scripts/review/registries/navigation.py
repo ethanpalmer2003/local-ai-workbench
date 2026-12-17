@@ -3,7 +3,6 @@
 Both pages answer "what is here and what does it run", which the tree already states in each batch's
 `rem` line and `RUN_TITLE`, and in each test area's guide. Hand-keeping the same lists let engine and
 batch names drift from the files, so the pages are derived instead.
-
 Usage: `python -m scripts.review.registries.navigation --write`
 """
 

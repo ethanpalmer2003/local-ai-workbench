@@ -1,50 +1,4 @@
-"""Speech workflow profiles: which speech, inference and media parts a framework must provide.
-
-Each row answers the question a launcher asks before it starts a stack: does this framework carry the
-parts this profile needs. Serving stacks, their ports and their engines stay with their launcher.
-
-Engines whose recognizer runs inside the practice AudioCpp server beside TTS
-
-The six profiles this repository runs. The llm_tts profile needs voice-design speech, llm_tts_asr needs
-  ASR plus fast multilingual speech, coding needs an agent in front of the inference engine, tool covers the
-  non-user-facing helpers, and the media profiles carry image and video generation.
-
-one closed set for the flag every launcher accepts: a session either takes the GPU alone or
-  shares it with another running service
-
-Speech output each framework can actually provide. Lemonade pins its own kokoro-v1 in the
-  comparison. Its catalog also lists MOSS TTS, including a voice-design variant, which no
-  workflow here has exercised yet.
-
-A default may be replaced from the overlay, so the shipped stacks are checked against their profile's
-  speech requirement by the label vocabulary test, not on every dataclass change.
-
-Supertonic 3: one self-contained GGUF, 31 languages, preset voices M1-M5/F1-F5, no cloning.
-
-Kokoro's multilingual package stays selectable but is not probed or benchmarked any more. The
-  compact and Q4 conversions and the PyTorch checkpoint are gone.
-
-The languages this workspace targets. The pinned corpus covers en/es/fr/ja. German was added from
-  live synthesis only. Speech lists put these first and keep the model's own order after them.
-
-The tracked multilingual chat model: the profile falls back to it and it heads the KoboldCpp allowlist, so a
-  clone with no overlay resolves a model it can download.
-
-Named defaults: one value per pick, referenced by every stack and service that needs it, so the
-  same pick cannot drift between owners. A pick whose weights live only in the local overlay
-  resolves through its setting here: the public fallback stays downloadable and the overlay wins.
-
-KOBOLD_CHAT: Gemma E4B chat on the tracked catalog. The overlay's `chat.llm` names the heavier
-  personal weights. Breeze voice-design TTS goes through the AudioCpp proxy, and there is no
-  external ASR. Design needs no reference clip, so the default voice comes from the tone instruction.
-A voice id from the overlay's defaults.yaml enables cloning. Without one, Breeze uses its own default.
-`chat.image` in that file attaches image generation to this stack without editing code.
-
-Language practice: Gemma chat, Supertonic TTS without cloning, and Cohere ASR. The practice page
-  uses automatic microphone turns through the shared Silero controller. Streaming engines add
-  interim captions. This stack is the single practice default: runtime selection falls back to it
-  when nothing is saved.
-"""
+"""Speech workflow profiles: which speech, inference and media parts a framework must provide."""
 
 from dataclasses import dataclass
 from enum import Enum
@@ -116,7 +70,8 @@ def model_fits_profile(profile: str, tts_model: str) -> bool:
 class SpeechWorkflowDefaults:
     """One workspace workflow's default speech stack, declared in a single place.
 
-    Image generation this stack starts with: off, with (loaded alongside) or on-demand (swapped in)
+    Image generation this stack starts with: off, with
+    (loaded alongside) or on-demand (swapped in)
     """
 
     profile: str

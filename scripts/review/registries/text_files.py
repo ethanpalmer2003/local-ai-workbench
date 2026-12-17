@@ -1,6 +1,7 @@
 """One vocabulary for the text files the review checks read. A new suffix is added here.
 
-the pinned corpus quotes third-party transcript text verbatim, so its references are data, not our prose
+the pinned corpus quotes third-party transcript text verbatim,
+so its references are data, not our prose
 """
 
 import argparse
@@ -32,7 +33,6 @@ def text_check_targets(
 
     The two text checks read the same arguments and the same default set, so their entry point is owned
     once. A file a check must not scan itself is dropped whether it was named or discovered.
-
     an imported patch keeps the upstream prose it carries, so only our own text suffixes are read
     """
     parser = argparse.ArgumentParser(description=description)

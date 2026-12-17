@@ -37,7 +37,8 @@ class LabelVocabularyTests(unittest.TestCase):
     def test_every_suite_and_live_target_comes_from_its_owner(self):
         """a worker is a launcher target plus the desktop client the headless one drives.
 
-        launchers and backend probes must stay disjoint, or one test would own two names
+        launchers and backend probes must stay disjoint,
+        or one test would own two names
         """
         self.assertEqual(SUITES, ("launchers", "backends", "all"))
         self.assertLessEqual(set(live_frameworks.WORKER_TARGETS) - {"dsh"}, set(live_frameworks.LAUNCHER_TARGETS))

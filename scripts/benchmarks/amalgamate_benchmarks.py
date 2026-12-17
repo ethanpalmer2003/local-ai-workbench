@@ -51,7 +51,6 @@ def parse_summary(path: Path) -> list[Row]:
     """Parse one summary txt into normalized rows (both formats).
 
     skip the header row and any non-data line
-
     new format: build/profile  prompt  tokens  ctx_depth  avg_s  tok_s
     old format: profile  prompt  tokens  avg_seconds  tokens_per_second
     """

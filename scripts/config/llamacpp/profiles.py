@@ -1,35 +1,4 @@
-"""--- common bases ------------------------------------------------------.
-
-MTP draft depth plus the n-gram drafter, shared by every profile that turns speculation on.
-  `spec-draft-n-max` is the MTP depth and the only MTP knob: the head count comes from the GGUF's
-  nextn layers. The three `spec-ngram-mod-*` values are the engine's own defaults, pinned here so an
-  upstream default change cannot move them silently. Only `spec-type` is what turns the drafter on.
-
---- Inkling 2 Mini ----------------------------------------------------
-looped MoE: no MTP or ngram speculation, and Unsloth's guide asks for temperature 1.0, top-p 1.0,
-  top-k 0 and min-p 0.0, which the INI carries as the server default
-
---- Qwen4 35B-A3B ------------------------------------------------------
-36.2 GB over 16 GB VRAM: the profile loads the same Unsloth UD-Q4_K_XL pack Strata runs, keeps the
-  per-layer token embedding on CPU and mmaps the weights from SSD (`--load-mode mmap --lazy-mode on
-  -ot per_layer_token_embd=CPU`), at 1.0/0.95/20/0.0
-the 23.6 GB main shard cannot fit the 16 GB card, so `--n-cpu-moe 20` leaves about 14.9 GB of
-  weights on the GPU and the first 20 layers' experts on the CPU. The value is a fit estimate, with a
-  sweep pending before any speed row
-the GGUF carries blk.40.nextn MTP heads, so the same profile enables draft-mtp and ngram-mod
-its chat template rejects the server-wide `reasoning-effort medium`, and rejects thinking on with
-  effort off, so this profile states both: high effort with thinking enabled, the pair the template
-  checks against each other
-
-the global table sets --load-mode none. This model mmaps its 36.2 GB from SSD
-
-the same recipe at the whole-repo value in use. The heavier tiers (256K, 512K) need
-  `--n-cpu-moe 28` on this card, where 256K gives 36.2 against 22.7 at 20
-
---- selected ----------------------------------------------------------
-
-benchmarks and the reporting tools read one map, whether or not a profile is on the launcher menu
-"""
+"""--- common bases ------------------------------------------------------."""
 
 from dataclasses import dataclass, field, replace
 
@@ -41,7 +10,6 @@ class LLMProfile:
     """a catalog label. `LlamaConfig` resolves it to the installed file, so a model moved to another.
 
       owner group is one label rewrite for `model_admin`.
-
     bare switches with no value, rendered after the flags the INI and extra_args produce
     """
 

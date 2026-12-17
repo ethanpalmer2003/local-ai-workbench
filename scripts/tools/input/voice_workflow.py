@@ -192,7 +192,6 @@ def ensure_sources(config: VoiceConfig, workspace: VoiceWorkspace) -> Path:
 
     - if there's no source audio yet and a url is configured, fetch the zip and extract it into a subfolder named
     after the zip, same as a manual extract.
-
     the unpacked tree is the source. Source.json pins the archive bytes, so the download is not kept
     """
     directory = workspace.directory
@@ -398,10 +397,7 @@ def prepare(
 
 
 def duration_targets_for_args(args):
-    """explicit --count with no duration flag: old count-based single file.
-
-    no options at all: build both defaults
-    """
+    """explicit --count with no duration flag: old count-based single file. no options at all: build both defaults."""
     if args.min_duration is not None:
         return [DurationTarget(args.min_duration, "min")]
     if args.max_duration is not None:
@@ -672,7 +668,8 @@ def _validation_status(row) -> str:
 def validate_voice(char: str):
     """Read-only health check for one voice.
 
-    never downloads, transcribes or writes anything. Returns a dict describing key-matching / transcript problems.
+    never downloads, transcribes or writes anything. Returns a dict
+    describing key-matching / transcript problems.
     """
     config = VOICE_CONFIGS[char]
     name = char

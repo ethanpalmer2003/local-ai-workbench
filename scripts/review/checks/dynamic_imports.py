@@ -3,7 +3,6 @@
 The suite's scope follows the import graph, and that graph is parsed from source, so a module name
 built at runtime is invisible to it and the class that should have run is not selected. Nine places
 earn an exception, each listed with the reason it cannot be written as an import statement.
-
 repo-relative path to the reason importing it would not say the same thing
 """
 

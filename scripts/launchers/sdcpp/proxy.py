@@ -23,7 +23,6 @@ def transform(payload: dict[str, object]) -> dict[str, object]:
     """internal marker, never forwarded upstream.
 
     fill in any generation params the request left out (or left null)
-
     OpenAI image requests only accept size. Sampling controls use the native extension.
     """
     payload.pop("_skip_save", None)

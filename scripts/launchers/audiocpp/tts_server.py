@@ -14,7 +14,8 @@ from scripts.shared.io import atomic
 def audio_command(port: int, spec: dict[str, Any], config_path: Path | None = None, backend: str = "cpu") -> list[str]:
     """Start AudioCpp for one TTS model. The caller owns which model that is.
 
-    the native server takes an ordinal, resolved from the tracked adapter name at launch
+    the native server takes an ordinal, resolved from
+    the tracked adapter name at launch
     """
     path = config_path or project_cfg.component("audiocpp").generated_dir / (
         f"tts-{port}.json" if backend == "cpu" else f"tts-{backend}-{port}.json"

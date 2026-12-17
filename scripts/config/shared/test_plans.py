@@ -1,9 +1,7 @@
 """Suite and probe vocabulary the test runners and the gate taxonomy share.
 
 native suite names: model-free, native launcher/proxy, both
-
 launcher targets the live suite can start
-
 bounded native probes: module, arguments, seconds
 """
 

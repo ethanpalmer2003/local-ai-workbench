@@ -1,6 +1,7 @@
 """Move a workspace path into a day folder under trash instead of deleting it.
 
-origin records live in one hidden folder per day, so entry listings and globs never see them
+origin records live in one hidden folder per day, so
+entry listings and globs never see them
 """
 
 import json
@@ -71,7 +72,6 @@ def archive_path(path: Path, root: Path, reason: str = "") -> Path | None:
     Returns where it put the path, for a caller that may have to move it back. None when there was
     nothing to keep, because the path was absent or empty and is gone. `reason` is the one line a
     later reader sees in `trash_inventory`, so name what replaced it rather than restating the move.
-
     an empty directory holds nothing worth keeping, so it is removed rather than archived
     """
     path = path.resolve()

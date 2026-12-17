@@ -74,7 +74,8 @@ def _whisper_command(engine: str, port: int) -> list[str]:
 def profiles(port: int) -> dict[str, tuple[list[str], Path]]:
     """Gemma audio measured 2.53 s against Qwen's 0.19 s and has its own capability row, so it is.
 
-    not re-measured here.
+    not re-measured
+    here.
     """
     result = {
         name: (build_server_command(name, port), model_cfg.path(ASR_FILE_PROFILES[name].models[0]))

@@ -2,7 +2,6 @@
 
 Status and membership come from `inference_engines.yaml`. This page is the reading of that file, never
 a second copy of the facts. Every claim in a row is one the data file already makes.
-
 Status order is the reading order: what serves, then what was measured behind, then faults and gaps
 """
 

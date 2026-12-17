@@ -1,39 +1,4 @@
-"""Console output is one line or a table: a print may not emit two content lines.
-
-`print("a\\nb")` makes the number of console lines a property of prose rather than data, and the
-reader cannot tell how long a run will be. Reports belong in `scripts/shared/tables.render_table`,
-which builds every row from the data. A leading blank line before a heading stays allowed, because it
-is a separator rather than a second line of output.
-
-`--census` counts every print by the number of content lines it can emit, which is how a decision to
-widen or narrow the rule starts.
-
-`--lists` classifies printed lists: a newline-joined dump or a loop whose body only prints and
-accumulates lines is a listing, and a listing is either a table (`render_table`, or at least two
-width-padded fields so the columns line up) or grouped (built with `groupby`/`defaultdict`, nested
-loops, or a join over `.items()`). A print beside real work in a loop is progress, not a listing, and
-stays exempt. Listings that are neither fail the check: a print is one line, or it renders through a
-table, grouped by category where the list has categories.
-
-Progress is a bar, not a print per item. A print inside a finite work loop that references only the
-loop target, its index, the iterable, or the enclosing parameters announces progress and fails the
-check: wrap the loop in `scripts.shared.progress.progress` instead. A print interpolating a value
-the loop body computed is a result and stays a print, as does a passthrough of a producer call's
-lines (a log tail streams in its own order). While loops are unbounded waits, not progress over a
-total, and stay exempt.
-
-Authored lines carry a bracket tag. A print whose literal text does not start with `[` (dynamic
-`[{tag}]` included) fails the check, so log lines stay greppable by tag. Table renders, heading
-separators (`===`, `---`), blank separators, single-interpolation passthroughs, and variable or
-JSON output stay exempt: a tag there would corrupt the table, the stream, or the machine-readable
-line.
-
-Output is data, not prose. A sentence-like literal in a print (eight or more words and no data
-structure, the line-length check's own definition) is reported as prose: verdicts belong in tables
-or short tagged lines, and the one place full sentences stay is an instruction to whoever must act
-next, tagged `[NEXT]`. Prose findings are report-only until the census reaches zero, then they fail
-like every other shape here.
-"""
+"""Console output is one line or a table: a print may not emit two content lines."""
 
 import ast
 from collections import Counter
@@ -184,9 +149,7 @@ def _listing_loop(node: ast.For | ast.AsyncFor) -> bool:
 
     A loop over a call streams its producer's lines live (a subprocess tail, visible output), so
     delaying them into a table would hide the stream. That shape stays exempt.
-
     an assignment that calls real work is progress beside that work, not a listing
-
     nested calls count too: append(measure(...)) is work progressing, not a line accumulating
     """
     if not node.body or (isinstance(node.iter, ast.Call) and _call_name(node.iter) not in FINITE_CALLS):

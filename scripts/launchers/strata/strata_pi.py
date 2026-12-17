@@ -87,7 +87,8 @@ def start_backend(
 ) -> subprocess.Popen[Any]:
     """the config's own engine switches (WMMA, PREFILL_MMQ, ...) reach the engine.
 
-    the config's `gpu` is an ordinal. Hiding the iGPU makes the discrete card the only HIP device
+    the config's `gpu` is an ordinal. Hiding the iGPU makes
+    the discrete card the only HIP device
     """
     control = agent_clients.STRATA_SERVICE.control_dir
     python = control / "python" / project_cfg.exe_name("python")

@@ -1,28 +1,4 @@
-"""Write a CodeCharta `cc.json` of this repository's source tree, for the tree and dependency views.
-
-CodeCharta reads one JSON file: a hierarchy of folders and files, each with metrics. `rloc` is a file's
-real line count, which drives the tree-map area. `incoming` is how many tracked modules import it, which
-drives the edge arrows in the dependency view.
-
-The map is display only. The one complexity number anyone judges by is per function, and ruff owns it:
-`max_complexity_per_function` is read from `ruff check --select C901`, so the map cannot disagree with
-the gate. The file-level `complexity` and `logic_complexity` have no ruff aggregate, so they count the
-gate's own nodes locally and rank files by heat. `--local-complexity` keeps the map's own per-function
-walk as the alternative. The smell metrics (`long_method`, `long_parameter_list`,
-`excessive_comments`), `comment_lines`, `number_of_functions` and `comment_ratio` are display too.
-
-Import edges come from the same scan the type check uses.
-
-Usage: `python -m scripts.review.registries.codecharta --write`, then load the reported path in the app.
-
-evidence, vendors and caches are not source anyone reviews, so they stay out of the map
-
-the nodes ruff's McCabe rule counts, so the file total and the gate agree on what a decision is.
-`elif` needs no node of its own: it is `If` inside `orelse`. ruff ignores `IfExp`, comprehensions,
-`BoolOp`, `Assert` and `With`, so the map does too.
-
-the parser's own smell thresholds, so a file this marks smells the same way in the app
-"""
+"""Write a CodeCharta `cc.json` of this repository's source tree, for the tree and dependency views."""
 
 import argparse
 import ast
@@ -126,7 +102,8 @@ def _real_lines(source: str, comments: set[int]) -> int:
 def _comment_line_numbers(source: str, tree: ast.Module) -> set[int]:
     """Every line the parser calls a comment: a `#` comment or an unassigned string used as one.
 
-    the parser's Python rule: a docstring counts as a comment line, every line of it
+    the parser's Python rule: a docstring counts as a
+    comment line, every line of it
     """
     lines: set[int] = set()
     with contextlib.suppress(tokenize.TokenError, IndentationError):
@@ -209,18 +186,7 @@ def _function_spans(tree: ast.Module) -> list[ast.FunctionDef | ast.AsyncFunctio
 
 
 def _complexity_metrics(source: str, tree: ast.Module, max_function_complexity: int) -> dict[str, Any]:
-    """The per-file metrics the map carries, with the per-function peak supplied by its owner.
-
-    `complexity` counts every path through the file, a function definition included. `logic_complexity`
-    is the same count with the definitions left out. The three smell metrics use CodeCharta's thresholds,
-    so a file this marks smells the same way in the app. Nothing reads them as a judgment.
-
-    a definition is one more path into the file, so it lifts `complexity` and not `logic_complexity`
-
-    the parser counts a lambda bound to a name as a function. A bare one adds only to complexity
-
-    the app's Code Smells scenario reads one count, so the three smells above are summed here
-    """
+    """The per-file metrics the map carries, with the per-function peak supplied by its owner."""
     decisions = _decisions_in(tree)
     definitions = len(_function_spans(tree))
     comments = _comment_line_numbers(source, tree)
@@ -275,17 +241,7 @@ def _node_id(relative: str) -> str:
 
 
 def _build(local_complexity: bool = False) -> dict[str, Any]:
-    """The tree, the metric lens, the incoming count per module, and the import edges.
-
-    The app speaks `apiVersion 2.0`: `meta`, `files` with ids, and `lenses.metrics.attributes` keyed by
-    that id. A 1.3 map loads its tree and drops every metric, so the version and the keying both matter.
-
-    the parser's metrics carry `loc` and `rloc` too, so a Python file has one definition
-
-    a document or a batch file no parser reads has only the line counts, so the tree map keeps it
-
-    a folder's numbers are the sum of what it holds, which is what sizes a collapsed tree map
-    """
+    """The tree, the metric lens, the incoming count per module, and the import edges."""
     peaks = {} if local_complexity else _ruff_max_complexity()
     files = [
         path
@@ -381,7 +337,8 @@ def _sum_into(total: dict[str, Any], values: dict[str, Any]) -> None:
 def _roll_up(folder: dict[str, Any], attributes: dict[str, dict[str, Any]]) -> None:
     """Every folder gets the sum of what it holds, because the app reads metrics per node, not per leaf.
 
-    a folder's own entry is the sum, added after its children so nothing is counted twice
+    a folder's own entry is the sum, added after its
+    children so nothing is counted twice
     """
     total: dict[str, Any] = {}
     for child in folder.get("children") or []:

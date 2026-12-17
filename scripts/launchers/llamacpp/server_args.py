@@ -30,7 +30,8 @@ def _layers(conf: LlamaConfig) -> list[tuple[str, dict[str, object]]]:
 def _report(profile: str, build: str | None) -> str:
     """The layered view plus the duplicates and their winner.
 
-    a flag is only a duplicate of an exact name: `--reasoning` is not `--reasoning-preserve`
+    a flag is only a duplicate of an exact name:
+    `--reasoning` is not `--reasoning-preserve`
     """
     conf = LlamaConfig(profile_name=profile, build_name=build, profiles=ALL_LLAMACPP_PROFILES)
     lines = [

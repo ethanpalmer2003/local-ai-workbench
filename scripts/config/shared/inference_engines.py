@@ -2,7 +2,6 @@
 
 One record per engine project, so membership and status are read from here instead of being restated
 on a benchmark page. A record is either selected and serving, or it is not, and the status says which.
-
 a status that parks an engine must say why and what would change it. A serving one has neither
 """
 

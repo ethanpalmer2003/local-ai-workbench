@@ -112,9 +112,7 @@ def _apply_voice_ref_fallback(payload: Payload) -> None:
 
     - The voice name must match a clone voice exactly, so use one name everywhere
     - Unknown names fall back to the default, annotated in the request log line.
-
     surfaced in the request log line
-
     with no local voice references at all, the model's own voice is the intended default
     """
     default_voice = speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value
@@ -144,7 +142,6 @@ def _apply_request_options(
     """the packaged spec is the authority: a client option the model does not declare fails the whole.
 
       request upstream, so it is dropped here with one line naming what went (Breeze has no `language`).
-
     a model with named voices speaks its own default. Only a reference-driven model takes `voice`
     """
     options = payload.setdefault("options", {})

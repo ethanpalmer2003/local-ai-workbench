@@ -1,14 +1,4 @@
-"""Report measured numbers in component guides that cite no evidence run.
-
-Facts in this repository are generated or cited. Prose carries decisions. A guide bullet that
-states a measured value (throughput, sizes, percentages, seconds) without naming the run folder
-that produced it is a fact only prose vouches for, and it drifts silently when the run is pruned
-or the number was misremembered. This report lists those bullets so each gets its run id cited,
-or the number removed. It only reports.
-
-a measurement is a decimal with any unit, or an integer carrying an explicit unit word.
-  settings (a clip length, a context size) carry neither and stay decision prose
-"""
+"""Report measured numbers in component guides that cite no evidence run."""
 
 import re
 from pathlib import Path

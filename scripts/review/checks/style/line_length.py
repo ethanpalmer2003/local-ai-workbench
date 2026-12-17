@@ -1,16 +1,4 @@
-"""No source line over 120 characters. Template content and token-like literals are the only exemptions.
-
-Ruff's formatter wraps code but cannot split a literal. The rule therefore flags a line in three cases -
-code that could be wrapped, a prose sentence written as one literal, and a long token that is not prose -
-and exempts only the two groups where wrapping would change meaning or add noise: lines inside a multi-line
-template or docstring, and single-line literals that carry no sentence (URLs, ids, encoded values).
-
-the one number this rule owns. Ruff's formatter uses the same width
-
-a literal with this many words is a sentence: it can be wrapped without changing a byte
-
-structure that marks a literal as data, a command or a template rather than a sentence
-"""
+"""No source line over 120 characters. Template content and token-like literals are the only exemptions."""
 
 import argparse
 import io
@@ -79,7 +67,6 @@ def _audit(paths: list[Path] | None = None) -> list[tuple[str, int, int, str]]:
     """(path, line, length, kind) for every line over the limit.
 
     tokenizing every file is the slow part. Only a file with a long line needs the classification
-
     a caller can hand in a scratch file, and the report still has to name it
     """
     found = []

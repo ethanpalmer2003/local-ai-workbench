@@ -205,7 +205,8 @@ class _AsrProxyHandler(ProxyHandlerMixin):
     def _relay_speech(self, method: str, body: bytes, speech_url: str) -> None:
         """a named model or a comparison is the test view's direct request. The practice defaults.
 
-        would rewrite its model and delivery, so it is relayed untouched.
+        would rewrite its model and delivery, so
+        it is relayed untouched.
         """
         try:
             payload = json.loads(body)

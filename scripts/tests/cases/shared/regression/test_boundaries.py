@@ -152,7 +152,8 @@ class TestBoundaries(unittest.TestCase):
     def test_every_test_case_class_is_registered(self):
         """Discovery is by a `TestCase` base in the source, so a class it misses is dead coverage.
 
-        what an import finds, against what the source scan in registry.py found
+        what an import finds, against what the source
+        scan in registry.py found
         """
         from scripts.tests.registry import TEST_CLASSES
 

@@ -3,7 +3,6 @@
 Shared by bug hunt and feature implementation: the caller names the edits that create the starting
 state, a probe script that must fail in that state, the needles that must not reach the copy, and
 the prompt the agent receives. Deleting the copy is the revert for every change the agent made.
-
 every exercise copy hides the review records and all exercise harnesses, whichever sibling runs it
 """
 

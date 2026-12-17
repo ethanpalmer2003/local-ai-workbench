@@ -1,39 +1,4 @@
-"""Rebuild the code indexes and the QMD embedding index, which nothing else refreshes.
-
-All three are snapshots taken by a command: the desktop profile installs no file watcher, so a
-symbol added after the last run reads as missing and an answer about moved code is confidently
-wrong, and the embedding server does not notice deleted documents by itself. The commit that
-moves code is what refreshes them, and the rebuilds start detached so the commit returns first:
-the call graph takes 2 to 5 s, the architecture graph about 25 s, and QMD update plus embed
-seconds to about a minute depending on the change. A commit with no extracted or indexed file skips
-the rebuilds it cannot affect, and starts inside three minutes coalesce into the one already running.
-A commit is never failed by an indexer: a missing binary prints `[SKIP]`, and each
-background run writes its exit code to the run log.
-
-`--labels` names the graph's communities from the folder taxonomy instead of an LLM, which is the
-only route when no model backend is reachable. It rewrites the labels sidecar and regenerates the
-report and wiki without touching the graph's code content.
-
-The procedure and its measured cost are in [CODE-SEARCH](../../.agents/CODE-SEARCH.md).
-
-one display name per role folder. FOLDERS.md owns the roles themselves
-
-a file directly in a role folder is plumbing, not the role's whole area. These name that root group
-
-engines and areas whose display spelling differs from their folder key
-
-a community this dominant in one name takes that name alone. Otherwise the second name joins it
-
-what graphify extracts. A Markdown or YAML commit leaves its graph identical
-
-the shims the two installers write, before PATH is consulted
-
-a background run that outlives this bound was killed, so the next refresh may take the lock
-
-commits landing inside this window share one rebuild: the last start already covers their inputs
-
-the background run needs no console at all, and its own process group so a Ctrl-C misses it
-"""
+"""Rebuild the code indexes and the QMD embedding index, which nothing else refreshes."""
 
 import argparse
 import json
@@ -267,7 +232,8 @@ def log_path(root: Path) -> Path:
 def acquire(lock: Path) -> bool:
     """Whether this process owns the lock. A lock older than the bound was abandoned by a killed run.
 
-    the run that held it removed it between the failed touch and the read
+    the run that held it removed it between the
+    failed touch and the read
     """
     lock.parent.mkdir(parents=True, exist_ok=True)
     for _ in range(2):
@@ -323,7 +289,8 @@ def _record_start(name: str, root: Path) -> None:
 def start_background(name: str, flags: Sequence[str], root: Path, lock: Path) -> str:
     """Start one rebuild detached, so the commit returns first. Returns the run log path.
 
-    the run says what it is in its own log, because the window it runs in has no text
+    the run says what it is in its own log, because
+    the window it runs in has no text
     """
     log = log_path(root)
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -467,9 +434,7 @@ def name_for_path(source: str) -> str:
     """The taxonomy name of one source file's folder.
 
     the longest role prefix wins, so scripts/tests beats scripts and scripts/review/checks uses review
-
     two folder levels after the role keep sibling engines apart. Structural buckets are skipped
-
     a tracked file at the root has no role folder above it
     """
     if not source:
@@ -510,7 +475,8 @@ def community_names(nodes: list[dict[str, Any]]) -> dict[int, str]:
 def label_graph(root: Path) -> int:
     """Name the graph's communities from the folder taxonomy, then regenerate report and wiki.
 
-    the membership signature describes the previous labels. Cluster-only would call them stale
+    the membership signature describes the previous labels.
+    Cluster-only would call them stale
     """
     graph_path = (
         project_cfg.GRAPHIFY_GRAPH

@@ -102,7 +102,8 @@ def _print_harness(start: int = 1) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Render the restriction table, and with `--all` the failure and harness rules too.
 
-    a redirected console is not UTF-8 by default, and the owner prose carries an arrow
+    a redirected console is not UTF-8 by default, and
+    the owner prose carries an arrow
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="add the process-failure rows and the harness rules")

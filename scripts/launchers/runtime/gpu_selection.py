@@ -1,18 +1,4 @@
-"""Which GPU an engine may use: resolve the tracked discrete adapter from the engine's own device list.
-
-The standard is the same for every launcher: no tracked file stores a device ordinal, which is only a
-position in one runtime's enumeration order. A launcher asks its own binary for the list, matches the name
-from `config/shared/hardware.py`, and passes the returned id or index. A missing adapter fails the launch
-falling back to index 0 would silently select the integrated GPU.
-
-llama.cpp on Vulkan: `  Vulkan0: AMD Radeon RX 7800 XT (16368 MiB, 15408 MiB free)`
-
-llama.cpp on ROCm/HIP: `  ROCm0: AMD Radeon RX 7800 XT (16368 MiB, 16222 MiB free)`
-
-sd.cpp: `Vulkan0\\tAMD Radeon RX 7800 XT`, printed after its `ggml_vulkan: Found n devices` block
-
-audio.cpp: `Vulkan:0 "AMD Radeon RX 7800 XT" [GPU]`
-"""
+"""Which GPU an engine may use: resolve the tracked discrete adapter from the engine's own device list."""
 
 import argparse
 import re

@@ -3,7 +3,6 @@
 A timing without this cannot be compared later or marked stale, so every opt-in run records the
 workspace commit, each framework revision, each model file, the effective settings and the corpus
 revision plus manifest hash.
-
 The executable each engine actually runs. A release zip replaces these first
 """
 
@@ -78,7 +77,8 @@ ENGINE_BINARIES = tuple(
 def _git_state(path: Path) -> GitState:
     """Commit and dirty flag for a checkout, or nulls when the folder is not its own repository.
 
-    a plain folder inside the workspace checkout must not borrow the workspace commit
+    a plain folder inside the workspace checkout must
+    not borrow the workspace commit
     """
     try:
         top = subprocess.run(
@@ -110,7 +110,6 @@ def _engine_binaries(directory: Path) -> dict[str, BinaryState]:
 
     Releases are zips unpacked over the install folder, and none of them is a git checkout, so size
     and modification time are the only evidence that the build behind a number changed.
-
     a binary replaced between the glob and the read is the change this records
     """
     if not directory.is_dir():
@@ -145,7 +144,8 @@ def changed_binaries(recorded: dict[str, BinaryState], current: dict[str, Binary
 def file_identity(label: str, path: Path) -> ModelIdentity:
     """Weight identity that survives a rename: exact size and modification time.
 
-    absent, or removed between the caller naming it and this read. Either way there is no weight
+    absent, or removed between the caller naming it and this
+    read. Either way there is no weight
     """
     try:
         stat = path.stat()

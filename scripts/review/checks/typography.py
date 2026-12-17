@@ -1,19 +1,4 @@
-"""Reject typographic substitutes in text that ships, so every pushed file stays plain ASCII punctuation.
-
-- Dashes, curly quotes, the ellipsis and no-break spaces are what editors and chat interfaces
-  insert by default. They read as prose flourishes and survive copy-paste into code
-- The same flourish in ASCII is a spaced dash between two words, so a Python docstring or comment
-  is refused for it as well. A list bullet and the `# -` comment marker put the dash at the start
-- A control character is an escape a shell expanded on the way in: BEL stands where an `a` was, VT
-  where a `v` was, a tab where a `t` was. The line endings and an indent tab stay legal, and a
-  patch keeps whatever the upstream file already contained
-- The pinned corpus quotes third-party transcript text verbatim, so its reference values are
-  masked before scanning: the quoted sentences are data, not our prose
-
-character -> readable kind. Every one has a plain ASCII replacement
-
-every control character except tab, line feed and carriage return. A generic escape corrupts a word
-"""
+"""Reject typographic substitutes in text that ships, so every pushed file stays plain ASCII punctuation."""
 
 import re
 from pathlib import Path

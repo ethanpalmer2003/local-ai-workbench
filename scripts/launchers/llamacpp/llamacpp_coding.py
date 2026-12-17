@@ -147,7 +147,8 @@ def pi_command(
 def main(default_client: str = "pi"):
     """the proxy owns the model, so this only has to make sure it is up.
 
-    the client's first request pulls the model in.
+    the client's first request pulls
+    the model in.
     """
     parser = argparse.ArgumentParser(description="Launch llama-server + coding client")
     parser.add_argument(

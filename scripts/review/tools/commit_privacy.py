@@ -132,7 +132,8 @@ def _term_matches(term: str, message: str, lowered: str) -> bool:
 def _find_leaks(message: str, terms: list[str], secrets: list[tuple[str, str]]) -> list[str]:
     """Privacy findings for one commit message text.
 
-    a label match already covers its basename and tokens: report the longest matches only
+    a label match already covers its basename and
+    tokens: report the longest matches only
     """
     found = []
     lowered = message.lower()

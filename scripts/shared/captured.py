@@ -1,6 +1,7 @@
 """Print a captured subprocess result only when it failed, without expected-warning noise.
 
-warnings a healthy run produces on this stack, named once: CRLF-to-LF conversion notices on git add
+warnings a healthy run produces on this stack, named once:
+CRLF-to-LF conversion notices on git add
 """
 
 import re

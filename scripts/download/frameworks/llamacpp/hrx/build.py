@@ -133,7 +133,8 @@ def configured(cache: Path) -> bool:
 def configure_llamacpp(cmake: str, paths: RunPaths) -> None:
     """Configure the HRX-backed llama.cpp tree against the staged runtime, without the web UI.
 
-    the API benchmark serves no web UI, and the asset check needs files this checkout lacks
+    the API benchmark serves no web UI, and the asset
+    check needs files this checkout lacks
     """
     staged = HRX_ROOT / "install" / "hrx"
     run_step(

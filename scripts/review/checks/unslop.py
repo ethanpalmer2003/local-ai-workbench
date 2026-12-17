@@ -1,14 +1,4 @@
-"""Reject deterministic AI-writing tells in prose: vocabulary, filler, vagueness and metaphor.
-
-The semicolon and typography checks own punctuation. This check owns the word and phrase rules that
-can be decided from one prose line: a bare AI vocabulary word, an unnamed authority, a phrase that
-says "is" in three words, a chatbot offer, a praise opener, filler, a metaphor noun, or a plain-word
-substitution. Rule numbers are stable ids, so a later TODO can name one without repeating it.
-
-Fenced code, inline code, link targets, Python string literals and generated headers are structure or
-data, not our prose, so they are not scanned. Markdown, Python docstrings and comments, batch comments
-and shell comments are prose.
-"""
+"""Reject deterministic AI-writing tells in prose: vocabulary, filler, vagueness and metaphor."""
 
 import re
 from pathlib import Path

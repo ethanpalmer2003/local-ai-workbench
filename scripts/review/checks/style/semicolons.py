@@ -1,17 +1,4 @@
-"""Reject a semicolon in prose: it stacks two clauses on one line instead of writing two sentences.
-
-A semicolon in Markdown prose, a Python docstring or a comment is the same habit a chat interface has:
-one line carrying two thoughts, which the next edit reads as one. A semicolon inside code is the
-language's own syntax and stays legal, so the scan reads prose only: Markdown outside its fences and
-inline code, and a Python file's docstrings and comments. A string literal is data (a shell command, a
-SQL statement, a template), not prose, so it is left to the code that owns it.
-
-The rule reaches hundreds of documents that already carry the habit, so the count per file is a
-reviewed baseline: a file may keep what it has and may not grow. `--update` accepts today's counts,
-which is how cleaning a file locks the improvement in.
-
-the header of a generated file is a contract its reader and `docs.py` parse, so its separator stays
-"""
+"""Reject a semicolon in prose: it stacks two clauses on one line instead of writing two sentences."""
 
 import argparse
 import json

@@ -1,18 +1,4 @@
-"""Other framework catalog and delegated/package update handlers.
-
-Avalon is an unmodified llama.cpp fork cloned and compiled by hand with cmake.
-  The catalog records the upstream so the install is covered. A newer commit is
-  fast-forwarded with its local commit replayed, then reported as still needing
-  a build. Compiling stays manual: the updater pulls and reports, never builds.
-
-These four harnesses were retired after the coding benchmark compared them with Pi, which is
-  the only client this host launches. Their launchers stay live so any of them starts by hand
-  only the update rows and benchmark arms are parked, and `in_use=True` restores the updates.
-
-Lemonade Server is installed with its own launcher. LocalAI and Text generation WebUI are not.
-  All three stay unmanaged: each ships its own launcher, and [inference_engines.yaml] records why.
-The standalone gaiacpp binary is a release zip. The GAIA desktop installer is larger and updates itself.
-"""
+"""Other framework catalog and delegated/package update handlers."""
 
 import ast
 import base64
@@ -321,17 +307,7 @@ def _pull_drift(folder: Path, drift: list[tuple[str, str, str, bool]]) -> None:
 
 
 def _run_updater(exe: Path, dest_dir: Path) -> int:
-    """Run the vendor updater attached, under the name that suppresses its self-relaunch.
-
-    When the vendor script itself changed, it copies the new one to `_updater_relaunch.bat`, starts it
-    in a second console and exits. That window does the work outside this run's output and stops at
-    `pause`, so a captured run waits forever. Running our copy under that same name takes the branch
-    away: the update runs in this process, robocopy still installs the new script from the clone, and
-    stdin is closed so the trailing `pause` cannot wait for a keypress nobody will press.
-
-    a hidden console keeps the vendor's title and banner out of this run. Its output
-      goes to the captured log, and only a failure tail reaches the terminal
-    """
+    """Run the vendor updater attached, under the name that suppresses its self-relaunch."""
     environment = os.environ.copy()
     environment["PIP_REQUIRE_VIRTUALENV"] = "false"
     guard = exe if exe.name == RELAUNCH_NAME else dest_dir / RELAUNCH_NAME
@@ -401,7 +377,8 @@ def process_bat(
 ) -> None:
     """Compare the checkout's commit when the entry names its repo, then run its updater.
 
-    the check recorded an available update. Its outcome replaces that line
+    the check recorded an available update. Its
+    outcome replaces that line
     """
     if _vendor_batch_state(tool, dest_dir, exe, check_only, summary):
         return
@@ -420,7 +397,8 @@ def process_bat(
 def installed_desktop_version(tool: ToolSpec, dest_dir: Path) -> str | None:
     """Packaged builds keep package.json inside app.asar, so read the version the.
 
-    executable carries instead of launching the app.
+    executable carries instead of
+    launching the app.
     """
     manifest = dest_dir / "resources" / "app" / "package.json"
     if manifest.is_file():

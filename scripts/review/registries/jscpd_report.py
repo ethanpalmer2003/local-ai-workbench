@@ -1,23 +1,4 @@
-"""Verbatim duplicate blocks through jscpd, with no accepted baseline.
-
-pylint's `duplicate-code` needed about forty seconds over `scripts`, so it never ran in the gate and
-its dependency was never installed. jscpd finds the same pasted blocks in about 0.1 s, which is what
-makes a real check possible instead of an opt-in one.
-
-The floor is deliberately loose: 40 tokens over 3 lines reports a copied helper rather than only a
-copied class. Test files are ignored, because a fixture repeating a setup shape is not a block worth
-extracting. That one decision removes 121 of 193 findings.
-
-Every duplicated logic block fails: a file pair plus how many blocks that pair shares is reported
-worst first and must be folded into one owner.
-
-the wrapper owns the pattern, so a moved install is a one-line change
-
-Python only, and tests excluded: workflow JSON repeats a node block by design, and a test fixture
-  repeats a setup shape by design. Neither is a copy anyone should extract
-
-Import-only blocks are skipped: shared imports are normal module setup, not duplicated logic.
-"""
+"""Verbatim duplicate blocks through jscpd, with no accepted baseline."""
 
 import argparse
 import ast

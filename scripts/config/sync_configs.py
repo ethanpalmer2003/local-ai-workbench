@@ -1,6 +1,7 @@
 """Validate native configuration and preview or apply ComfyUI installation copies.
 
-<installation>/custom_nodes/<node>/__init__.py, loaded by ComfyUI at startup
+<installation>/custom_nodes/<node>/__init__.py,
+loaded by ComfyUI at startup
 """
 
 import argparse

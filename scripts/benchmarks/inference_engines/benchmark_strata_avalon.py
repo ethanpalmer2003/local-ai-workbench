@@ -1,18 +1,4 @@
-"""Paired Strata vs Avalon screen on the same Strata Swift IQ2_XS weights.
-
-- Both arms use the `strata_profiles` request contract: 100-function Python
-  prefix, 128 output tokens, temperature 0, seed 42, reasoning off
-- Strata keeps its configured features (MTP spec 4, expert cache, int8 KV)
-  Avalon runs its own shared MTP head (`draft-mtp`) and expert cache, with
-  q8_0 KV to match int8
-- Native timings only (`timings.predicted_per_second` from each server), so
-  the two decode numbers share one scope. Feature differences stay explicit
-- The first measured-prompt sample per arm is discarded: it pays the cold
-  expert pages and is not comparable to the rest
-
-a fixed stand-in for the model's earlier answers, so each turn's prompt is a
-  byte-exact prefix of the next. The content only has to be stable, not real
-"""
+"""Paired Strata vs Avalon screen on the same Strata Swift IQ2_XS weights."""
 
 import argparse
 import json
@@ -122,7 +108,8 @@ def _measure(
 ) -> dict[str, Any]:
     """in conversation mode the warmup already sent turn 0, so measured turns.
 
-    continue from it: the earlier turns are a byte-exact prefix of this one.
+    continue from it: the earlier turns are a
+    byte-exact prefix of this one.
     """
     conversation = args.conversation
     warmup_msgs = _conversation_messages(0) if conversation else _plain(WARMUP)

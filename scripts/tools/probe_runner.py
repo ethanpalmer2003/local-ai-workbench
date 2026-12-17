@@ -3,9 +3,7 @@
 Capability rows are not all probes. A smoke check answers one request, a probe starts an engine and
 sends a few, and a benchmark measures many runs across profiles or builds. Each category gets its own
 budget, so a hung engine is killed at its deadline instead of waiting out its inner timeouts.
-
 category -> whole-run budget in seconds. The matrix owns which category a row is
-
 module names carry the same last segment as their capability subject
 """
 
@@ -33,7 +31,8 @@ def _category_for(module: str) -> str:
 def _run(command: list[str], seconds: float) -> int:
     """Run a command and kill it when the deadline passes. `TIMEOUT_STATUS` means it fired.
 
-    the probe's own child holds the ports and VRAM, so the whole tree has to go, not just the launcher
+    the probe's own child holds the ports and VRAM, so the
+    whole tree has to go, not just the launcher
     """
     started = time.perf_counter()
     process = subprocess.Popen(command, cwd=str(project_cfg.BASE_DIR), stdin=subprocess.DEVNULL)

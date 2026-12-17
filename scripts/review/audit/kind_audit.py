@@ -1,16 +1,4 @@
-"""Audit whether code, labels, folders and data tell the same tests/benchmarks/probes story.
-
-The three kinds: tests assert correctness model-free and write disposable temp output, benchmarks
-measure for comparison and write permanent evidence under the benchmark root, probes run live
-native checks whose last results are the record. This report flags mismatches in both directions:
-benchmark writers inside the test tree, test writers inside the benchmark tree, live-by-nature
-probe code filed under ordinary test categories (so its evidence goes to temp), unit-shaped files
-inside the probes category, and capability-matrix subjects that no case or runner backs any more.
-It only reports. Moving code to match its kind stays a reviewed change.
-
-suite drivers run live targets but their own output is suite evidence by design: the probes they
-  drive live under cases/probes, the drivers stay with the suites that schedule them
-"""
+"""Audit whether code, labels, folders and data tell the same tests/benchmarks/probes story."""
 
 import importlib
 import subprocess

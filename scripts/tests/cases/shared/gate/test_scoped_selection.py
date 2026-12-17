@@ -28,7 +28,8 @@ class TestSelection(unittest.TestCase):
     def test_a_module_name_maps_files_and_packages(self):
         """runtime state lives at the repository root now, so it is not a module path.
 
-        a data or template file under scripts/ is not a module, so it is an unmodelled path
+        a data or template file under scripts/ is not a
+        module, so it is an unmodelled path
         """
         cases = (
             ("scripts/tools/maintenance/model_admin.py", "scripts.tools.maintenance.model_admin"),

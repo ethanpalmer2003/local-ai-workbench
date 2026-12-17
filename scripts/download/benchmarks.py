@@ -3,7 +3,6 @@
 The tracked manifest (`scripts/config/benchmarks/language_corpus.json`) records the corpus
 revision, the split, each selected clip member and its reference text. This module fetches the
 pinned archives and extracts only those clips, so a run never depends on a moving corpus.
-
 the pinned archives are a few hundred megabytes, so fetching them is minutes
 """
 

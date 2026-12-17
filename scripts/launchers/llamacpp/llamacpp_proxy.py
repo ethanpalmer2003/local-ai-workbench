@@ -6,7 +6,6 @@
   port, waits for readiness, then streams the reply through untouched
 - Stops llama-server again after `idle-timeout-s` with nothing in flight, which
   is what gives the VRAM back
-
 what another launcher names to run this proxy as its own process
 """
 
@@ -132,7 +131,8 @@ class Backend:
 class Handler(ProxyHandlerMixin):
     """re-chunked replies need HTTP/1.1. The buffering proxies stay on 1.0.
 
-    the mixin prints `[tag]`. This module's tag names the backend in the log
+    the mixin prints `[tag]`. This module's tag
+    names the backend in the log
     """
 
     protocol_version = "HTTP/1.1"
@@ -143,7 +143,8 @@ class Handler(ProxyHandlerMixin):
     def _forward(self, method: str) -> None:
         """the caller hung up mid-stream (a canceled request). There is.
 
-        nothing to report and this connection cannot be reused.
+        nothing to report and this connection
+        cannot be reused.
         """
         path = self.path.split("?", 1)[0]
 

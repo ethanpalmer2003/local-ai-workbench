@@ -1,38 +1,4 @@
-"""Paths that a config module owns must not be spelled by hand somewhere else.
-
-`project_config` owns where runtime data lives, and every reader imports it. A literal copy of a
-config-owned path is how the same move had to be repeated across five files: the write stayed correct
-until the owner changed, then silently kept writing the old place. The check reads joined path literals
-(`root / "scripts" / "state"`) as well as plain and Windows-spelled strings, so both separators fail.
-It also refuses segmented joins off a config root (`SCRIPTS_DIR / "review" / "lists" / "x.json"`),
-so a folder rename touches the config module instead of every consumer.
-Test cases are scanned like any other file, except the named scenario subjects whose literals are inputs.
-
-config-owned trees: a literal naming one of these, at any depth, belongs in project_config
-
-a literal that BEGINS with a config-owned tree and a path segment: a component name that merely
-  contains one (`download/frameworks/...`) is not a repo path. Both separators count, because a
-  Windows-spelled copy is the same hand-spelled path
-
-in a comment or a data file the path sits mid-line, so any token boundary counts, but a longer
-  component name that merely contains one (`download/frameworks/...`) still does not
-
-a checkout's absolute root, or a home directory, spelled inside code: the scripts read these from
-  project_config, and the JavaScript adapters derive them from their own file location
-
-a code literal that IS a machine path: a drive root, a home directory, or the checkout's own root
-
-a file that may name the paths: the owner itself, and this check's own fixtures
-
-a data file whose rows ARE paths, and a test that asserts a resolved path: both spell one on purpose.
-The jscpd report names the trees it ignores, which is its subject.
-
-scenario subjects: these tests build fake trees under temp roots or feed a scanner the very strings
-it scans. Their literals are inputs, not copies of an owner path, so each file is named on purpose
-instead of every test case being exempt at once.
-
-dated evidence records spell paths as they were recorded, so a later move does not rewrite history
-"""
+"""Paths that a config module owns must not be spelled by hand somewhere else."""
 
 import argparse
 import ast
@@ -210,7 +176,8 @@ def _joined_lines(relative: str, tree: ast.AST, reported: set[int]) -> list[Find
 def _findings(paths: list[Path] | None = None) -> list[Finding]:
     """Every hand-spelled config-owned or machine path outside its owner.
 
-    a guard's own test spells the hostile path it proves is refused. That is the subject, not a copy
+    a guard's own test spells the hostile path it proves is
+    refused. That is the subject, not a copy
     """
     checked: list[Finding] = []
     for path in maintained_files() + _code_files() if paths is None else paths:

@@ -3,9 +3,7 @@
 One repeat is what `quick_validation.PROBES` asks for. A benchmark run defaults to two. A target whose
 request count is not a fixed number is listed in `STREAMED` with the reason, because a streamed scenario
 cannot be counted without instrumenting it.
-
 one warmup per arm is included: it pays the model load and is excluded from the timings
-
 a streamed gateway pass posts one block per 4096 bytes and polls until the transcript closes
 """
 

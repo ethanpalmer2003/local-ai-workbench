@@ -1,18 +1,4 @@
-"""Shared release/source operations and check-first update planning.
-
-these name the exact entry. Collapsing them would hide which one broke
-
-the status column tells the reader what to do. The group title is the long internal name
-
-a release whose unpacking is specific to one entry, keyed by catalog name
-
-per-tool post-install steps. They also run on apply when the download is already current.
-
-a post-install step also runs on apply when its tool has no update, but only while
-  this predicate says the step still has work. Otherwise a no-update run stays silent.
-
-an upstream .gitmodules can list a submodule twice. Git warns about their checkout on every pull
-"""
+"""Shared release/source operations and check-first update planning."""
 
 import contextlib
 import hashlib
@@ -477,7 +463,8 @@ def update_tool(asset: Asset, dest_dir: Path, tmp_dir: Path, exe_name: str) -> N
 def replace_installation(staged: Path, dest_dir: Path) -> None:
     """new files inherit installation permissions instead of cache integrity labels.
 
-    the previous install is in trash. Put it back rather than leave a half-copied one
+    the previous install is in trash. Put it back
+    rather than leave a half-copied one
     """
     dest_dir = dest_dir.resolve()
     dest_dir.relative_to(project_cfg.FRAMEWORKS_DIR.resolve())
@@ -751,7 +738,8 @@ def _replay_local_commit(
 def _fast_forward(tool: cfg.ToolSpec, command: list[str], summary: UpdateSummary | None, check_only: bool) -> None:
     """clean checkout: fast-forward is safe, but the binary stays stale until.
 
-    someone recompiles, so this is not reported as a finished update.
+    someone recompiles, so this is not
+    reported as a finished update.
     """
     if tool.rebuild_required:
         report_source_build(tool, summary)
@@ -844,7 +832,8 @@ def process_managed_tool(
 def _needs_update(tool: cfg.ToolSpec, release: Release, asset: Asset, dest_dir: Path, exe: Path) -> bool:
     """Compare against the release timestamp recorded at install time.
 
-    not the exe's mtime (zip extraction can preserve old file dates).
+    not the exe's mtime (zip extraction can
+    preserve old file dates).
     """
     remote_stamp = release["published_at"]
     if tool.marker_version or tool.release_type in (cfg.ReleaseType.DATE, cfg.ReleaseType.WHEEL, cfg.ReleaseType.SDK):
@@ -879,7 +868,8 @@ def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: 
 def process_tool(tool: cfg.ToolSpec, tmp_dir: Path, check_only: bool, summary: UpdateSummary | None = None) -> bool:
     """a deferred entry is parked on purpose, so it names why instead of reading as absent.
 
-    expected per-tool failures may continue. Keep the captured reason visible
+    expected per-tool failures may continue. Keep
+    the captured reason visible
     """
     dest_dir = project_cfg.framework_install_dir(tool.name) / tool.install_subdir
     exe = dest_dir / tool.exe

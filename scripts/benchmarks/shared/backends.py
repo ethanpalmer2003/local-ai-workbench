@@ -142,7 +142,6 @@ def owned_backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missi
     """Lifecycle primitive for probes that supply their own mandatory resource monitor.
 
     Refuse occupied unhealthy services before starting anything. Never clear user ports.
-
     one stubborn process must not leave the rest of the owned set running
     """
     owned: list[subprocess.Popen[Any]] = []

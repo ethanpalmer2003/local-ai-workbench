@@ -112,7 +112,8 @@ def _watch(process: subprocess.Popen[bytes], log_path: Path, spec: RunSpec, fail
 def run(spec: RunSpec) -> int:
     """a run that cannot be bound to the kill-on-close job must not be left running unowned.
 
-    a signal or an out-of-range status still has to leave a normal nonzero exit here
+    a signal or an out-of-range status still has to
+    leave a normal nonzero exit here
     """
     problems = check(spec)
     if problems:

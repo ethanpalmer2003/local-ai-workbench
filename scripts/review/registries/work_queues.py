@@ -1,23 +1,4 @@
-"""Every place pending work is recorded, and the state vocabulary each place uses.
-
-Three documents a person reads (decided work, process failures, upstream
-symptoms) and two data files code joins (the parked registry the capability
-matrix reads by subject, the engine roster). The vocabulary is read from each owner:
-section headings for the documents, the enums for the data files. Nothing here
-restates a value another module owns, and GROUPINGS-INDEX names this module as the
-registry owner.
-
-One vocabulary this module does own: what each section needs before work can start.
-`self` runs unattended here, `authorization` needs the user's go-ahead for a live
-test, install, or long run, `decision` is an open choice only the user settles, and
-`external condition` waits on an OS, vendor, capacity, or upstream change. The
-mapping is per section, because one file mixes kinds.
-
-per document section. The test holds this mapping to the headings each file carries,
-  so a renamed or new section fails until it is classified here
-
-the two data files park on a revisit condition, never on a request made to the user
-"""
+"""Every place pending work is recorded, and the state vocabulary each place uses."""
 
 from dataclasses import dataclass
 from pathlib import Path

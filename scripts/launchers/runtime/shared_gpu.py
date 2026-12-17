@@ -30,7 +30,8 @@ def image_args(binary: Path | None = None) -> tuple[str, ...]:
 def audio_config(source: Path, port: int) -> Path:
     """Derive a native server config because its CLI has no session-option override.
 
-    the native JSON names a default index. The tracked adapter decides the one this launch uses
+    the native JSON names a default index. The tracked
+    adapter decides the one this launch uses
     """
     config = audio_cfg.read(source)
     config["device"] = gpu_selection.discrete_index(project_cfg.AUDIOCPP_SERVER_EXE)

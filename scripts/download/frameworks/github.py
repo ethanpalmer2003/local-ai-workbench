@@ -1,7 +1,6 @@
 """Single GitHub API entry point: one token, one header set, one JSON helper.
 
 importing the config loads the environment file before the token is read
-
 GITHUB_TOKEN is optional. It only lifts the anonymous 60 requests/hour API limit
 """
 

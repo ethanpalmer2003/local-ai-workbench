@@ -1,35 +1,4 @@
-"""One place that decides whether a run is long enough to need the user's agreement.
-
-A run expected to pass `LONG_RUN_SECONDS` asks the person at the terminal. An agent or a scheduled
-job has nobody to answer, so silence is a refusal and `--yes` is only for a run the user asked for.
-Shorter runs never ask, because a scoped gate and the suite finish in seconds and asking there only
-trains the reader to answer without looking.
-
-Two kinds of entry point stay out of the duration rule. A launcher starts a service the person then
-uses, so a prompt would land in a double-clicked window that nobody watches. And a tool that only
-reads or reports has nothing to agree to. Destructive tools carry their own `--apply` or `--dry-run`
-default instead, which is a better question than a duration, and an irreversible stop uses
-`confirm`, which asks every time.
-
-A third rule is about occasion, not duration: the content gate and the suite run at commit and push
-through their hooks. Their entry points refuse anything without `--commit` or `--push`, so no
-by-hand flag can unlock a full content run. The local gate, the both-gates run and the suite's scoped
-modes are the exceptions: they judge this machine or a scoped change, take seconds, and run by hand.
-
-the repository's approval bound for a single run, in seconds
-
-the one spelling of the flag a caller passes instead of answering the prompt
-
-hooks have no command-line arguments to carry the flag, so an explicit environment value confirms them
-
-hook stage flags: pre-commit runs with --commit, pre-push with --push. Anything else is by hand
-
-the gates a person runs by hand at these entry points: the machine gate, both gates together, and
-  the suite's scoped modes, which run seconds and never the whole suite
-
-entry points where --yes is deliberately not a bypass yet. Derived from MANUAL_ENTRIES so the
-  two tables cannot drift apart: a hand mode and the --yes block are one decision, stated once
-"""
+"""One place that decides whether a run is long enough to need the user's agreement."""
 
 import argparse
 import os
@@ -60,7 +29,8 @@ def _minutes(expected_seconds: float) -> str:
 def _agree(prompt: str, refusal: str) -> bool:
     """The one prompt: a person types yes, and anything else, including a closed stdin, refuses.
 
-    readline, not input: a captured or closed stdin answers nothing, which is a refusal
+    readline, not input: a captured or closed stdin
+    answers nothing, which is a refusal
     """
     if sys.stdin.isatty():
         print(flush=True)

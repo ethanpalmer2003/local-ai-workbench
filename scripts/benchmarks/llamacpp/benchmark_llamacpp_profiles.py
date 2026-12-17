@@ -1,35 +1,4 @@
-"""Tokens-per-second and prefill benchmark for configured llama.cpp profiles.
-
-- Run from the repository root: `python -m scripts.benchmarks.llamacpp.benchmark_llamacpp_profiles`
-- Per profile: launch server once, then per prompt send one cold request whose
-  prompt is processed from scratch (that request measures prefill), then time
-  several decode requests that reuse the prompt cache
-- Uses llama.cpp's own `timings` from the native /completion endpoint:
-  `prompt_per_second` for prefill, `predicted_per_second` for decode, and
-  `cache_n` to show how much of the prompt was reused rather than re-read
-- Prefill dominates a coding agent's first turn, so it is reported next to decode
-- Multiple repeats matter for speculative decoding (MTP)
-  - Throughput depends on how often drafts get accepted, which varies with
-    the sampled text
-  - A single request is not a reliable signal for those profiles
-- `ignore_eos` forces every timed request to generate exactly `--max-tokens`
-  - Run lengths (and accept-rate exposure) comparable across profiles
-
-Two short, fixed prompts covering the two workloads these profiles
-  actually get used for (general chat/reasoning vs. coding)
-Short on purpose: the cold request still measures a real prefill, and a
-  short prompt keeps the whole sweep quick
-
-Deliberately tricky little questions that tempt a reasoning model into
-  long thinking traces for a one-line answer
-
-Simon Willison's Qwen3.8 xhigh overthinking baits: trivial generation
-  tasks that spiral into huge thinking traces at high effort
-
-Filler for --ctx-fill: prepended to every prompt so decode is measured at a
-  given context depth. ~4 chars/token is a rough English approximation. The
-  server reports the exact depth as prompt_n, which the summary prints.
-"""
+"""Tokens-per-second and prefill benchmark for configured llama.cpp profiles."""
 
 import argparse
 import csv
@@ -87,7 +56,8 @@ def build_filler(target_tokens: int) -> str:
 class Sample:
     """prompt_tokens: - actual context depth the server processed.
 
-    cached_tokens: - prompt tokens reused instead of re-read
+    cached_tokens: - prompt tokens reused
+    instead of re-read
     """
 
     tokens: int
@@ -157,7 +127,8 @@ def run_profile(
 ) -> ProfileRun:
     """wait=False hands over the process, so the monitor samples the startup it would otherwise miss.
 
-    cache_prompt=False: the warmup is also the prefill measurement
+    cache_prompt=False: the warmup is also
+    the prefill measurement
     """
     context = require_native_execution("llama.cpp benchmark")
 
@@ -272,7 +243,6 @@ def overthink_profile(
     - No max_tokens cap, so runaways get unlimited room
     - Single request, no repeats, no ignore_eos: this is a behavior probe,
       not a speed benchmark
-
     Write all transcripts as a single JSON file
     """
     config = LlamaConfig(

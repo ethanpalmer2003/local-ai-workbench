@@ -79,7 +79,6 @@ class BreezeParenMode(str, Enum):
     """non-vocal parentheticals removed entirely.
 
     non-vocal parentheticals lose their parens, text kept
-
     parentheticals untouched
     """
 
@@ -97,7 +96,6 @@ class BreezeVocalEventSettings:
     "(giggle softly)" -> "(giggle)"
     "(giggles)" -> "(giggle)"
     applies in all parentheticals modes
-
     parentheticals kept in the spoken text (Breeze vocal events), from the vendor's tag table
     """
 
@@ -119,7 +117,6 @@ def _vendor_vocal_event(content: str) -> str | None:
     - a known event, singular or plural: "giggle" and "giggles" both become "(giggles)"
     - one plus extra words: "giggle softly" and "giggles softly" also become "(giggles)"
     - None when no event fills the parenthetical, so the caller's parenthetical rule decides
-
     longest event first, so "clears throat softly" prefers "clears throat" over a partial "clears"
     """
     normalized = content.strip().lower()

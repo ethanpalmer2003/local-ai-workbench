@@ -82,7 +82,8 @@ class LlamaConfig:
     ) -> None:
         """a run's context choice wins over the profile's own default and is recorded by the caller.
 
-        the profile names a catalog label. A CLI override may still pass a basename or a raw path
+        the profile names a catalog label. A CLI override may
+        still pass a basename or a raw path
         """
         build = self._resolve_build(build_name, build_dir)
         self.name: str = profile_name or build.default_profile or base_cfg.LLAMACPP_ACTIVE_CODING_AGENT_PROFILE
@@ -131,7 +132,8 @@ class LlamaConfig:
     def get_ini(self) -> dict[str, str]:
         """the shared INI holds every flag each model would otherwise repeat. A profile INI carries only its.
 
-        own overrides, and llama.cpp's own defaults cover the rest.
+        own overrides, and llama.cpp's own
+        defaults cover the rest.
         """
         if self.skip_ini:
             return {}
@@ -143,7 +145,8 @@ class LlamaConfig:
     def build_cmd(self, log_file: Path) -> list[str]:
         """profiles override shared INI defaults, including MTP and context settings. A key the.
 
-        caller set with --ini-set stays the single source, so the command never carries both.
+        caller set with --ini-set stays the single source,
+        so the command never carries both.
         """
         args = ["-m", str(self.model), "--alias", self.alias]
         args += build_cli_args(

@@ -1,13 +1,4 @@
-"""Every outbound HTTP call carries an explicit timeout.
-
-A request without one waits for the peer forever: a stopped service, a half-open socket or a
-proxy that never answers turns a bug into a hung run. The scan parses the source, so a call is
-judged by its real keyword arguments: a URL or header mentioning "timeout" is not a bound, and
-`timeout=None` is the same defect as spelling none. Socket probes that already call `settimeout`
-are not HTTP calls and stay out of scope. Raw `http.client` connections count too: without
-`timeout=` the connect and every later read wait forever, which is the same defect in a different
-wrapper.
-"""
+"""Every outbound HTTP call carries an explicit timeout."""
 
 import ast
 import re
@@ -55,7 +46,8 @@ def _is_http_call(name: str, local_wrapper: bool) -> bool:
 def _unbounded_reason(node: ast.Call, local_wrapper: bool) -> str | None:
     """Why this call has no usable bound, or None when its timeout argument is real.
 
-    `timeout=None` waits forever, which is the defect this check exists for
+    `timeout=None` waits forever, which is the
+    defect this check exists for
     """
     if not _is_http_call(_call_name(node), local_wrapper):
         return None

@@ -1,10 +1,8 @@
 """How many runs of one case stay on disk: the retention numbers every pruner and writer shares.
 
 benchmark evidence is expensive to repeat, so a case keeps a short ladder of recent runs
-
 probes keep the latest run and the one before it: current state plus one fallback to compare
 against when a probe turns. Ordinary test evidence is cheap to repeat
-
 suite runs land in the temp tree on every invocation, so only the newest few per case stay
 """
 

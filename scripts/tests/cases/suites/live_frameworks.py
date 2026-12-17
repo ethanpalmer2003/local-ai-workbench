@@ -5,7 +5,6 @@ One target per user-facing launch entry. Backend probes cover engines/models
 
 the processes a launcher target may need in its own console. `dsh` is the desktop client the
   headless target drives, and `practice` runs in this process instead of spawning a worker
-
 the installed tree each target launches from, so a moved build marks the row stale
 """
 
@@ -167,7 +166,8 @@ class LiveFrameworks(unittest.TestCase):
     def test_kobold_lite_patches_the_installed_page(self):
         """the page ships inside the exe, so only a live fetch proves its anchors survived an update.
 
-        and the proxy must serve the patched page, not the raw one, on its own port
+        and the proxy must serve the patched page, not
+        the raw one, on its own port
         """
         backend = f"http://127.0.0.1:{kobold_port()}/"
         status, body, _ = request(backend, timeout=live_timeout)
@@ -236,7 +236,8 @@ def launch_worker(framework: str, ini_set: list[str] | None = None) -> None:
 def worker_main(framework: str, ini_set: list[str] | None = None) -> int:
     """the worker owns the existing kill-on-close job before creating any descendants.
 
-    --client none returns with llama-server running. Retain the worker's job handle
+    --client none returns with llama-server running.
+    Retain the worker's job handle
     """
     launch_util.assign_process_to_job(os.getpid())
     processes: list[subprocess.Popen[Any]] = []

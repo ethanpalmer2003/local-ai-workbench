@@ -1,23 +1,4 @@
-"""Estimate VRAM usage for configured GGUF models without launching them.
-
-- Weights VRAM: GGUF file size (full GPU offload)
-- KV cache: computed from each GGUF's own metadata (layers, kv heads, key/value
-  lengths) at the launcher's context size
-  - SWA models (gemma family): sliding-window layers only cache the window
-    (5 SWA : 1 full layer pattern)
-  - quantkv q8_0 (kobold) -> ~1 byte per element. F16 -> 2
-- Compute buffer: rough flat allowance (batch-size dependent)
-- These are CALCULATIONS from file size + header metadata, except the compute
-  allowance which is an ESTIMATE
-- Run from the repository root: python -m scripts.tests.cases.koboldcpp.kobold_vram_estimate
-
-audio.cpp has no LLM-style ctx. Breeze's model_spec (read from the GGUF)
-  defines session memory as graph_arena_mb=1024 MiB default + reference
-  cache. Generation is capped by max_tokens=1500 acoustic frames, not a
-  KV window
-
-graph_arena_mb default from model_spec
-"""
+"""Estimate VRAM usage for configured GGUF models without launching them."""
 
 import json
 import sys

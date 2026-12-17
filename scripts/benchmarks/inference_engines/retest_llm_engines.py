@@ -92,7 +92,8 @@ def _free_port() -> int:
 def _run_loom(retest: Retest, run_dir: Path) -> dict[str, object]:
     """a cached model makes the retest read a registration, which is what a failed lowering shows in.
 
-    the server exits when the AMD device cannot open. Staying up is the fix
+    the server exits when the AMD device cannot
+    open. Staying up is the fix
     """
     started = time.perf_counter()
     logs = run_dir / "logs"

@@ -1,6 +1,7 @@
 """Matched warmed decode traces at short or genuinely populated long context.
 
-benchmark profiles live beside the launcher ones, so a comparison such as swift15-nospec is reachable
+benchmark profiles live beside the launcher ones, so a
+comparison such as swift15-nospec is reachable
 """
 
 import argparse

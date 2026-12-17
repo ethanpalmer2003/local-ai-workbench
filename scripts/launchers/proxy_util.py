@@ -1,9 +1,7 @@
 """Generic JSON-rewriting HTTP proxy plumbing, shared by the service proxies.
 
 - The AUDIOCPP-specific TTS variant lives in tts_proxy.py.
-
 A streaming reply binds each read. A long generation keeps the socket busy, so the bound is idle time
-
 a browser page served from this gateway may use either loopback name for it
 """
 
@@ -264,7 +262,8 @@ def _pump_stream(
 ) -> None:
     """read1 returns what has arrived instead of waiting for a full chunk, so a token stream.
 
-    reaches the client as it is produced.
+    reaches the client as it is
+    produced.
     """
     first_chunk = True
     while True:
@@ -442,7 +441,8 @@ def serve_proxy(
 class _JsonProxyHandler(ProxyHandlerMixin):
     """Relay JSON bodies, optionally transforming the request and observing the response.
 
-    set by run_json_proxy on the per-run subclass
+    set by run_json_proxy on the
+    per-run subclass
     """
 
     upstream_url: ClassVar[str] = ""
@@ -555,7 +555,6 @@ def run_json_proxy(
       successful JSON upstream response, with the request as the CLIENT sent
       it (pre-transform)
     - Hook errors are logged, never break the relay.
-
     plain function attributes would bind as methods and receive self
     """
     attributes: dict[str, object] = {

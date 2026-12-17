@@ -398,7 +398,8 @@ def _collect_backends(
 def _write_samples_csv(run: RunPaths, result: dict[str, Any]) -> None:
     """Samples carry lifecycle fields (status, request_seconds, marks, error).
 
-    from BenchmarkLifecycle. Keep them instead of failing the CSV write.
+    from BenchmarkLifecycle. Keep them instead
+    of failing the CSV write.
     """
     sample_columns: tuple[str, ...] = (
         "backend",

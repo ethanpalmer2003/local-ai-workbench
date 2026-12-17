@@ -6,7 +6,6 @@ builds a throwaway environment and installs into it, which is the only answer th
 dependencies such as torch and onnxruntime.
 
 Run from the repository root. Nothing here edits the project environment.
-
 a resolution that fails usually names the package in one of these forms
 """
 

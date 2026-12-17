@@ -1,25 +1,4 @@
-"""Check component ownership, install roots, root folders, folder naming and batch references.
-
-the host refuses a file past 100 MiB, so this sits below it and leaves room to act
-
-root folders that hold runtime data or tool state live in scripts/review/local_state.py
-
-role trees apply to every folder inside them, not only their root
-
-test areas group by purpose rather than by component: media inputs, repository review, suite entry points
-
-names a future sweep must find stay specific, so the generic word is refused as an area
-
-every batch lives in the entry-point tree. These two wrappers sit beside the review guide that owns them
-
-every batch in the entry-point tree hands its run to the shared runner, which owns the venv path,
-  working directory, title, pause and exit code. These five start something the runner cannot:
-  the runner itself, the shared root check it calls, the environment it installs into, and ComfyUI's
-  own interpreter.
-
-every batch resolves its root through one check. The runner and the ComfyUI bootstrap already call
-  it, so a batch only needs to name the check when it skips both
-"""
+"""Check component ownership, install roots, root folders, folder naming and batch references."""
 
 import ast
 import re
@@ -204,7 +183,8 @@ def _exempt_area(path: Path) -> bool:
 def _owner_issue(path: Path) -> list[str]:
     """repository tools group by purpose, like the review tree: the module is the owner, not a component.
 
-    routine batches may sit directly under an operation folder (flattened layout)
+    routine batches may sit directly under an
+    operation folder (flattened layout)
     """
     for root in OWNER_ROOTS:
         if not path.is_relative_to(root):
@@ -566,7 +546,6 @@ def trash_path_issues() -> list[str]:
 
     A second module that joins a `trash` segment can delete or prune what the owner decides to keep. Both
     owners then need the same edit, and the one nobody remembers is the one that loses data.
-
     a fixture builds its own `trash` folder inside a temporary root, which is not this workspace's
     """
     issues: list[str] = []

@@ -1,7 +1,6 @@
 """Brief paced ASR screen: incremental text and explicit/automatic end-of-turn delay.
 
 One paced replay per engine. Automatic adds the speech.cpp VAD pass to the offline run
-
 Paced-audio transport per engine. Streaming request options come from the ASR profiles
 """
 

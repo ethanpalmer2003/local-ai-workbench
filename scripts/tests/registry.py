@@ -1,23 +1,4 @@
-"""The test classes the suite runs: test files are discovered, suite classes are listed.
-
-A `test_*.py` file is discovered by parsing it for a top-level class whose base names `TestCase`, then
-importing that module under the name its own path gives. Importing by a name built from a file path is
-what `unittest` discovery does, and this repository bans that shape because the scope graph cannot see it
-the difference here is that the path is the input, so every discovered module is still a file the graph
-knows.
-
-A class in a module that is not `test_*.py` is part of a suite that also runs as a worker, so no file name
-marks it as a test: those are listed in `SUITE_CLASSES`, where the choice is reviewed.
-
-`TEST_CLASSES` is what the runner counts against and what the selector picks from.
-
-directories under `cases/` that hold no runnable classes
-
-modules that are not `test_*.py`: a class here is a suite beside its worker, so it is named, not scanned
-
-the launcher and proxy block is scoped like everything else: a change to that wiring keeps it,
-  a change elsewhere leaves it to the push, so no class sits outside the graph
-"""
+"""The test classes the suite runs: test files are discovered, suite classes are listed."""
 
 import ast
 import importlib

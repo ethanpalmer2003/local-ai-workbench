@@ -1,16 +1,4 @@
-"""One vocabulary for "has this changed since a run recorded it".
-
-The repository asks that question in three shapes, and each shape has one owner:
-
-1. Which files a gate or suite should read, and what moved since upstream: `changes.py`, git only.
-2. Whether a set of inputs is the same as when a run last passed: `fingerprint` and `tree_fingerprint` here,
-   content only, so a rewrite that changes nothing does not buy a rerun.
-3. How old a piece of evidence is: the age rule beside that evidence, because age is not content. The handoff
-   brief owns it for the similarity screen.
-
-A stamp is always a digest recorded next to the run it describes. `matched` is the one comparison, so a
-caller never compares a timestamp to a digest and calls the result staleness.
-"""
+"""One vocabulary for "has this changed since a run recorded it"."""
 
 import hashlib
 from collections.abc import Iterable
@@ -43,7 +31,6 @@ def tree_fingerprint(
     """Digest of every matching file under the given roots, plus anything the caller adds.
 
     `extra` carries facts a file walk cannot see, such as which models and frameworks are installed.
-
     a file removed between the walk and the read moved as surely as an edited one
     """
     digest = hashlib.sha256()

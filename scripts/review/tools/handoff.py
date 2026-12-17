@@ -1,24 +1,4 @@
-"""One bundle a heavier model reads instead of the whole repository.
-
-The gate already settles what a light model can fix itself: formatting, lint, spelling, duplicate blocks and
-folder caps all fail there, so this bundle carries only what needs judgment: the shape of the tree, the
-rules that decide quality, and the exact places where no check looks. A reader starts at `HANDOFF.md`, opens
-the ranked files in full, and answers the questions the bundle names. Nothing else in the repository is
-needed to judge those files.
-
-The measurements here are prompts, never findings: a silent `except` may be deliberate, and a long function
-may be one switch. They exist so a reader spends its time on the few places that deserve it.
-
-a function past this many lines carries more than one idea, which a reader has to judge rather than fix
-
-"too many entry points" is a shape question, not a count: a module past this needs a second look
-
-a screen older than this, or one that predates this many changed files, no longer describes the tree
-
-the current bundle and the one it replaced. Anything older describes a tree nobody reads
-
-the stage runner titles its full-validation run, and its summary is the only record of that verdict
-"""
+"""One bundle a heavier model reads instead of the whole repository."""
 
 import argparse
 import ast
@@ -126,7 +106,8 @@ def _broad_kind(kind: ast.expr | None) -> bool:
 def _silent_except(node: ast.ExceptHandler) -> bool:
     """Whether a handler does nothing at all, which is where a real failure disappears.
 
-    identity, not equality: `0 == False` would make a real return value look like a swallow
+    identity, not equality: `0 == False` would make a
+    real return value look like a swallow
     """
     if len(node.body) != 1:
         return False
@@ -312,7 +293,7 @@ def _symbols(path: Path) -> frozenset[str]:
 def _pair_exists(label: str, root: Path) -> bool:
     """Whether the tree still has the file a pair names, and the symbol when the label names one.
 
-    a code pair names the line as `name:line`, so a same-named method still resolves to its name
+    A code pair names the line as `name:line`, so a same-named method still resolves to its name.
     """
     relative, _, symbol = label.partition(" :: ")
     symbol = symbol.split(":")[0]

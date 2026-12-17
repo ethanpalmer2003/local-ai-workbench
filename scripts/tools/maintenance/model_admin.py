@@ -1,22 +1,4 @@
-"""Inspect, locate, add, replace and safely retire model-catalog weights.
-
-- `where LABEL` lists catalog/runtime/workflow/Strata references and source mentions.
-- `remove LABEL --to NEW` is the default replacement: rewrites active references,
-  removes the old catalog entry, and moves the old weights to trash. `replace OLD NEW`
-  is the same operation under its older name. Strata native configs are a boundary.
-- `remove LABEL --delete-only` removes without a replacement. `--strip-references`
-  deletes standalone label/path lines, while anything left blocks `--apply` unless
-  `--force` is given. `--apply` edits catalog.json and regenerates ids.py.
-- `remove LABEL --delete-only --retire-profiles` also moves the matching
-  `LLAMACPP_PROFILES` entries and their assignments to `retired/profiles.py` and their
-  INI to `retired/`, reporting the helper functions and docs it leaves behind.
-- `digests --apply` records a missing sha256 from the Hub's LFS oid, but only where
-  the installed file hashes to it. A mismatch is reported and nothing is written.
-- Evidence separation: an applied `remove` also moves evidence runs that name only the removed
-  model under each evidence root's `removed/` segment, mirroring the run's original path. Runs
-  that also name another catalog model stay put: comparative evidence for a catalog model stays.
-  `evidence LABEL [--apply]` performs the same sweep for a model that is already gone.
-"""
+"""Inspect, locate, add, replace and safely retire model-catalog weights."""
 
 import argparse
 import json
@@ -359,7 +341,8 @@ def _removal_plan(
 ) -> tuple[list[str], list[tuple[Path, str]], list[Path]]:
     """the profile references this move handles are not blockers, and neither are the.
 
-    mentions on the lines the retirement itself removes from the profiles file.
+    mentions on the lines the retirement itself
+    removes from the profiles file.
     """
     refs, _ = references(model)
     found = mentions(model)

@@ -1,23 +1,4 @@
-"""Prune regenerable state: orphaned temp extractions, aborted downloads, old logs.
-
-Everything here is an artifact a run rewrites from a source of truth, so it is deleted rather than moved to
-trash. Evidence a tracked file cites, and anything moved out of a tree, belongs to
-[cleanup](cleanup.py), which moves it and owns deleting the trash.
-
-the current update and the last working one are all a repair needs
-
-the same shape for the gate history: the latest run and the one before it
-
-every other log area keeps the latest entry and the one before it
-
-a PyInstaller extraction lasts one launch, so the count bound matters more than its age. A young one is
-  never touched because a running child may still own it. Each copy is ~200 MiB here, so twenty was four GiB.
-
-handled by their own rules above
-
-a suite test that builds paths writes a run folder, so the count bound, not the age window, keeps the root small
-KEEP_SUITE_RUNS is imported from shared.retention, the one owner of the keep numbers
-"""
+"""Prune regenerable state: orphaned temp extractions, aborted downloads, old logs."""
 
 import argparse
 import json
@@ -57,7 +38,8 @@ def _clear_read_only(function, target, _error) -> None:
 def _remove(path: Path) -> bool:
     """Remove one artifact. A locked or vanished entry never counts as freed space.
 
-    a running service can keep its log open. Leave it for the next prune and say why
+    a running service can keep its log open. Leave it
+    for the next prune and say why
     """
     try:
         if path.is_dir():
@@ -131,7 +113,8 @@ def prune_extractions(
 ) -> tuple[int, int]:
     """Keep the newest few `_MEI*` extractions: one belongs to a launch, and the rest are debris.
 
-    ties break by name: extraction folders created in one second keep a stable order
+    ties break by name: extraction folders created in
+    one second keep a stable order
     """
     if not root.is_dir():
         return 0, 0
@@ -319,9 +302,7 @@ def _prune_suite_runs(dry_run: bool) -> tuple[int, int]:
 
     Keep the newest few per case, because a test that builds paths writes a run folder of its own and an age window
     alone let 62,000 of them accumulate.
-
     a run sits under its case's outcome and a date. Grouping by the outcome bounds it across days
-
     a date folder that lost its last run would otherwise stay behind as an empty level
     """
     run_root = project_cfg.TEMP_RUNS_DIR

@@ -1,6 +1,7 @@
 """Conservative summaries with independent source claims. Absence never proves non-support.
 
-where a config came from, then the config itself. Each source keeps its own scope
+where a config came from, then the config itself.
+Each source keeps its own scope
 """
 
 import json

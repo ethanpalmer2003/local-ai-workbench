@@ -39,7 +39,8 @@ def _defines(node: ast.stmt, name: str) -> bool:
 def _build(module: Path, includes: list[tuple[Path, str]], title: str = "") -> str:
     """The whole sample: an optional title line, the module, then one comment and block per owner.
 
-    a comment, so the sample stays valid Python even with a title for an attachment above it
+    a comment, so the sample stays valid Python even with
+    a title for an attachment above it
     """
     text = module.read_text(encoding="utf-8")
     grouped: dict[Path, list[tuple[str, str]]] = {}

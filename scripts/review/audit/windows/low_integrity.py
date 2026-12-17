@@ -3,7 +3,6 @@
 The label lives on disk and survives the session, so a normal launch of an `.exe` inside the
 workspace runs Low and cannot write Medium locations. Default is a read-only check. `--fix`
 restores Medium on the root and the executable-bearing subtrees.
-
 data/ holds model weights and needs no launch. The rest can carry executables
 """
 

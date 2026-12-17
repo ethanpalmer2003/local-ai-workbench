@@ -1,6 +1,7 @@
 """Reference-clip quality for the clone voices: sound annotations, scene text and broken characters.
 
-a clone speaks the reference clip, so a transcript naming a sound teaches the model that sound
+a clone speaks the reference clip, so a transcript naming
+a sound teaches the model that sound
 """
 
 from typing import TypedDict

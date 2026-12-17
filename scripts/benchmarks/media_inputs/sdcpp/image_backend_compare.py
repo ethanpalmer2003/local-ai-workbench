@@ -27,7 +27,8 @@ PROMPT = backend_compare.PROMPT
 def _comfy_request(prompt: str, seed: int) -> dict[str, Any]:
     """The shared defaults as a workspace image request, so all three arms sample identically.
 
-    sd.cpp spells the ancestral sampler euler_a while ComfyUI calls it euler_ancestral
+    sd.cpp spells the ancestral sampler euler_a while
+    ComfyUI calls it euler_ancestral
     """
     defaults = speech_cfg.SDCPP_REQUEST_DEFAULTS
     sampler = str(defaults["sampler_name"])

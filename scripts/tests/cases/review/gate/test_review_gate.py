@@ -1,6 +1,7 @@
 """Gate scoping: an empty change set runs every section, a change runs only what it reaches.
 
-one unpushed commit as the reuse tests script it: sha, tree, changed paths
+one unpushed commit as the reuse tests script
+it: sha, tree, changed paths
 """
 
 import contextlib
@@ -103,7 +104,8 @@ class CommitReuseTests(unittest.TestCase):
     def test_two_unpushed_commits_compose_and_later_paths_invalidate(self):
         """the Python commit reaches duplicates and layout, so only spelling survives from the first.
 
-        commit, and local state is never carried to push.
+        commit, and local state is never
+        carried to push.
         """
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)

@@ -2,7 +2,6 @@
 
 AudioCpp's fastest Qwen session settings. The spec's cuda_perf preset is CUDA-gated, so the
 equivalent Vulkan options are selected explicitly. Faster on both corpus clips with unchanged text.
-
 3 s streaming windows are the first that keep a clause boundary intact. 2 s fragments sentences
 """
 

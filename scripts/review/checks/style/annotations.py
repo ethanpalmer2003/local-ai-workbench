@@ -1,29 +1,4 @@
-"""Signature shape: a nested tuple hides the record it means, and a computed default hides what it holds.
-
-`dict[int, list[tuple[int, str, bool, set[tuple[str, int]], bool]]]` says five things at once and names
-none of them. A dataclass or `NamedTuple` says the same and reads. No maintained tool checks that -
-ruff, basedpyright, pylint and vulture all stop at whether a type exists, not at whether it is legible -
-so the score is spelled out here: one point per atom, two per level of nesting, two per union member.
-Between `WARN_SCORE` and `MAX_SCORE` the finding is a prompt. Above `MAX_SCORE` it fails the gate.
-
-The second rule is about the default beside the annotation. A default may be a literal, a tuple of
-literals, `None`, or an empty `frozenset`. It may not be a mutable container, a call, or a read of a
-settings object, because every one of those is evaluated once when the module is imported. Pass `None`
-and resolve it in the body instead, where a test can replace it.
-
-A `None` default means "not supplied", and the annotation's `| None` says the same thing, so the two agree
-and no sentinel is needed. The 240 carried and 90 derived defaults were audited: none of them has to tell
-"not supplied" from a real `None`, because a caller cannot express that difference in the first place, and
-a sentinel earns its place only when one must. `argv` keeps the argparse convention, and a derived default
-stays a default, because the body resolving `None` is the documented behavior rather than a hidden
-argument.
-
-the two ends of one rule: at WARN_SCORE the finding is a prompt, above MAX_SCORE it fails
-
-a chain deeper than three subscripts fails on its own, the one signal the flat score can dilute
-
-config modules here are imported by name and read as attributes, so a default naming one freezes it
-"""
+"""Signature shape: a nested tuple hides the record it means, and a computed default hides what it holds."""
 
 import ast
 from collections import Counter
@@ -116,7 +91,8 @@ def _python_sources(paths: list[Path] | None) -> list[Path]:
 def _parsed_relative(path: Path, errors: str) -> tuple[ast.Module, str] | None:
     """Parse one file and name it relative to the repository when possible.
 
-    a caller can hand in a scratch file, and the report still has to name it
+    a caller can hand in a scratch file, and the
+    report still has to name it
     """
     try:
         tree = ast.parse(path.read_text(encoding="utf-8", errors=errors))
@@ -177,7 +153,8 @@ def _alias_annotations(path: Path) -> Iterable[Annotation]:
 def findings(paths: list[Path] | None = None) -> list[Annotation]:
     """Annotations and type aliases at or above the warning score, worst first.
 
-    one function with four heavy parameters is one thing to fix, not four findings
+    one function with four heavy parameters is one
+    thing to fix, not four findings
     """
     sources = _python_sources(paths)
     scored = [
@@ -225,7 +202,8 @@ def _config_read(node: ast.expr) -> str | None:
 def _default_problem(node: ast.expr) -> str | None:
     """Why a default cannot be evaluated once at import, or None when it can.
 
-    a lookup in a module-level table is a constant, like the name beside it
+    a lookup in a module-level table is a
+    constant, like the name beside it
     """
     if isinstance(node, ast.Constant | ast.Name | ast.Lambda | ast.BinOp):
         return None

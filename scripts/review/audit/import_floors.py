@@ -1,15 +1,4 @@
-"""Ban imports that point the wrong way between top-level areas under `scripts/`.
-
-Areas sit in layers. `config` and `shared` are the floor: they may import each other and
-third-party code, never a production area or the tests. Production areas (`launchers`,
-`download`, `benchmarks`, `tools`, `review`) may import the floor and each other where the
-work needs it, never the tests. `download` never imports a launcher: settings live in
-`config` and shared process helpers in `shared`. `tools` sits below `review`, so the
-maintenance tools never import the reviewer that judges them.
-
-Most areas predate this rule, so the edges that already cross it are a reviewed baseline.
-A new crossing fails, and moving an edge out means deleting it from the baseline.
-"""
+"""Ban imports that point the wrong way between top-level areas under `scripts/`."""
 
 import argparse
 import json

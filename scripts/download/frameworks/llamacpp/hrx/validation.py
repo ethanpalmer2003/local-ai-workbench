@@ -28,7 +28,8 @@ PERFORMANCE_REFERENCE = (
 def build_operator_probe(paths: RunPaths) -> Path:
     """the generated project is local build output: read the three setting fields as text.
 
-    instead of parsing XML, the same posture as the junit counter in the exercise runner.
+    instead of parsing XML, the same posture as the
+    junit counter in the exercise runner.
     """
     source = (probe.LLAMA_SOURCE / "tests/test-backend-ops.cpp").read_text(encoding="utf-8")
     start = source.index("static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {")

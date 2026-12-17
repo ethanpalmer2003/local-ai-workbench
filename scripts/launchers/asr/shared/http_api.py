@@ -106,7 +106,8 @@ def static_get(
 def _workspace_defaults(model: str | None = None) -> dict[str, object]:
     """Expose selected weights and the common delivery policy. A named model answers with its own.
 
-    the practice model answers with its own configured spec. Another model answers with its config entry
+    the practice model answers with its own configured spec.
+    Another model answers with its config entry
     """
 
     plan = tts_plan()

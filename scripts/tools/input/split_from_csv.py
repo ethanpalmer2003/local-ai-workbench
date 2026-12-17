@@ -1,22 +1,4 @@
-"""
-Split a full-length mp3 into per-line clips using a Start,Duration,Text CSV.
-
-- Clips named by ID only (0000.wav, 0001.wav, ...)
-- Full transcripts go into subtitles.json instead of the filename
-  - Windows' ~260 char path limit makes long merged sentences unsafe in a filename
-- get_tts_voices.py's load_map() reads subtitles.json first, falls back to
-  filename-derived text for missing IDs
-  - Drop-in fit for the existing pipeline, no changes needed there
-- This caption format's Start/Duration values overlap almost everywhere
-  ("Duration" is an estimate, not a measured end)
-  - No usable gap in the CSV itself to detect real pauses
-  - Instead: run ffmpeg's silencedetect on the mp3 once, cache results,
-    use actual detected silence to decide where a merged "sentence" ends
-- MAX_MERGED_DUR is a hard cap so a spot with no detected silence at all
-  can't turn into one giant clip
-- Usage: `python -m scripts.tools.input.split_from_csv --voice <id>`. The source recording,
-  CSV and outputs live under `<input>/audio/<id>/source`
-"""
+"""Split a full-length mp3 into per-line clips using a Start,Duration,Text CSV."""
 
 import argparse
 import contextlib

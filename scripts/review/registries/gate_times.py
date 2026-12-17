@@ -4,7 +4,6 @@ Each gate run writes its per-section seconds beside the report. `runs` is how ma
 rests on, and it is lower for a section the commit stage defers, because only a push runs those
 `thin` marks a figure from fewer than `ENOUGH_RUNS`, which is one observation rather than a typical
 time and moves with whatever that run happened to do.
-
 below this a median is one or two observations, so the figure is printed but not relied on alone
 """
 

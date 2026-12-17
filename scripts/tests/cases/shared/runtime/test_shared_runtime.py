@@ -243,7 +243,6 @@ class ExitReportTests(unittest.TestCase):
         """the one real-process test in this file: descendant cleanup is the behavior under test.
 
           and a mock tree cannot prove a grandchild actually died.
-
         the scope covers stop_process too: its tree kill spawns a real subprocess
         """
         from scripts.launchers import launch_util

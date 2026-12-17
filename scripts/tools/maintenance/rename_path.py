@@ -1,24 +1,4 @@
-"""Rename a tracked file or folder and repoint every reference in the same change.
-
-Run from the repository root:
-  python -m scripts.tools.maintenance.rename_path --move notes/OLD.md=notes/NEW.md
-  python -m scripts.tools.maintenance.rename_path --move notes/OLD.md=notes/NEW.md --apply
-
-The move is `git mv`, so history follows the path. References are the basenames, repo-relative
-paths, dotted module names and `from package import module` imports that appear in Markdown,
-Python, batch, YAML and JSON sources. The tool always previews the count and the files first: a
-rename rewrites many files, and a count read after the fact is too late to stop one that went wide.
-Writing needs `--apply` and the consent flag, so an unattended run cannot move anything by accident.
-Afterwards the docs and layout checks fail on any link or rule the rewrite missed, so a move ends
-with `python -m scripts.review`.
-
-Workspace trees this repository does not own, pruned only at the scan root: a source folder that
-  merely shares a name deeper in the tree (scripts/download/frameworks) is still scanned source.
-
-one planned rewrite, and the bare basenames a move may repoint beside it
-
-`from package import module` names the module by its last component, so it needs its own rewrite
-"""
+"""Rename a tracked file or folder and repoint every reference in the same change."""
 
 import argparse
 import ast
@@ -68,7 +48,8 @@ ROOT = Path(__file__).resolve().parents[3]
 def parse_moves(values: list[str]) -> dict[str, str]:
     """Repo-relative OLD=NEW pairs, refusing anything that escapes the workspace.
 
-    a drive letter is absolute on Windows even though PurePosixPath does not say so
+    a drive letter is absolute on Windows even though
+    PurePosixPath does not say so
     """
     moves: dict[str, str] = {}
     for value in values:
@@ -225,16 +206,7 @@ def rewrite_text(
     collapsed: list[CollapsedRename] | None = None,
     local: list[PathPair] | None = None,
 ) -> tuple[str, int]:
-    """Apply every reference form to one file's text, and count the references that changed.
-
-    `local` holds the bare basenames of the moved files, for the directories listed in it: the moved
-    file's own directory always, and every text directory when the tree holds one file by that name.
-    A shared name like `README.md` matched elsewhere is a different file.
-    Python takes its imports from `rewrite_imports`, the one owner of that syntax, so a module that moved
-    to another package is written with the new package rather than the old one and a new name.
-
-    the package is gone, so a collapsed import moves before the dotted rule would read its head
-    """
+    """Apply every reference form to one file's text, and count the references that changed."""
     updated = text
     changes = 0
     for old, new in pairs:
@@ -371,7 +343,8 @@ class Collapse(NamedTuple):
 def collapse_plan(package: str, target: str, root: Path = ROOT) -> Collapse:
     """Validate that `package` holds one module and one docstring `__init__`, then plan the fold.
 
-    the package disappears, so its one module is imported from the parent under the new name
+    the package disappears, so its one module is imported
+    from the parent under the new name
     """
     directory = root / package
     init = directory / "__init__.py"
@@ -408,7 +381,8 @@ def collapse_plan(package: str, target: str, root: Path = ROOT) -> Collapse:
 def collapse(package: str, target: str, dry_run: bool, root: Path = ROOT) -> list[Path]:
     """Fold a one-module package into `target` and repoint every reference to it.
 
-    only the excluded caches can remain, since the package held one module and nothing else
+    only the excluded caches can remain, since the
+    package held one module and nothing else
     """
     plan = collapse_plan(package, target, root=root)
     if not dry_run:

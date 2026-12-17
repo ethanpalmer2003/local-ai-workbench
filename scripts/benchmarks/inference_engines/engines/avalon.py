@@ -1,22 +1,4 @@
-"""Avalon llama-server fork serving the Strata app's own GGUF weights.
-
-- The Strata IQ2_XS pack is a standard split GGUF (arch `qwen4exp`) with the
-  tokenizer and chat template embedded, so Avalon's fork loads it unmodified
-- The MTP draft head is a separate 1.4 GiB file (`mtp/mtp-...gguf`), not part of
-  the 89 GiB pack: it is an appended NextN block for the same base model, so it
-  drives the Strata weights directly
-- The expert cache needs `GGML_CUDA_MOE_CACHE_MIN_EXPERT_KB=1`: the default
-  floor (1 MiB here) rejects these ~512 KiB experts, and the fork aborts
-  instead of falling back to the CPU when nothing is pooled
-- `--cache-ram` must be set explicitly: its default is 0 whenever the model is
-  larger than RAM, which disables prompt caching and re-prefills every request
-- Same prompt contract and native timing source as the llama.cpp sweep
-
-the cache's default expert-size floor is 1 MiB on this GPU. These experts are ~512 KiB
-
---cache-ram defaults to 0 when the model exceeds RAM, so prompt caching is off
-  unless it is passed. 1024 MiB covers the ~3025-token prompts plus decoded tails
-"""
+"""Avalon llama-server fork serving the Strata app's own GGUF weights."""
 
 import os
 import statistics

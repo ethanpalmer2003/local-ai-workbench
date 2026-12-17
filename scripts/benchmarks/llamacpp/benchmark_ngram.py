@@ -171,7 +171,8 @@ def workload_context(base: str, settings: Settings, cache: dict[int, str]) -> st
 def workloads(base: str, settings: Settings, round_index: int, cache: dict[int, str]) -> list[Workload]:
     """the function to edit comes last, because a raw completion continues whatever the prompt ends.
 
-    with: the model carried on writing the reference file instead of editing the function.
+    with: the model carried on writing the reference file
+    instead of editing the function.
     """
     context = workload_context(base, settings, cache)
     target = source_block(9000 + round_index)
@@ -346,7 +347,8 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
 def main() -> None:
     """163 tok/s is the measured prefill rate on this machine at 130k depth (2026-12-10 server log).
 
-    and 134 tokens is the measured prompt overhead beyond the context slice.
+    and 134 tokens is the measured prompt overhead
+    beyond the context slice.
     """
     parser = _build_parser()
     args = parser.parse_args()

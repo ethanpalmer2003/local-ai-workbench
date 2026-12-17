@@ -47,7 +47,8 @@ class DeliveryTests(unittest.TestCase):
     def test_tts_capability_and_request_format_are_preserved(self):
         """Supertonic's packaged spec declares no locale field, so a client `language` is dropped and.
 
-        the model's own voice option stands. The language comes from the text.
+        the model's own voice option stands. The
+        language comes from the text.
         """
         spec = {
             "id": profile_cfg.LANGUAGE_PRACTICE.tts_model,

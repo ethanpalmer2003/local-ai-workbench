@@ -16,7 +16,8 @@ from scripts.launchers import launch_util
 def owned_module_worker(process, module: str):
     """Resolve a Python redirector's real worker only within its owned descendants.
 
-    a worker that exited between the tree walk and the read is not a candidate
+    a worker that exited between the tree walk and
+    the read is not a candidate
     """
 
     root = psutil.Process(process.pid)
