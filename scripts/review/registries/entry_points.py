@@ -52,6 +52,7 @@ ALL: dict[str, str] = {
     "scripts.review.registries.limits": "report",
     "scripts.review.registries.codecharta": "report",
     "scripts.review.registries.entry_points": "report",
+    "scripts.review.registries.exceptions": "report",
     "scripts.review.registries.index_status": "report",
     "scripts.review.registries.jscpd_report": "check",
     "scripts.review.registries.manual_gates": "report",

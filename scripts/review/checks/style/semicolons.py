@@ -86,7 +86,7 @@ def _census(root: Path, paths: list[str]) -> dict[str, int]:
     return counts
 
 
-def _load_baseline() -> dict[str, int]:
+def load_baseline() -> dict[str, int]:
     """The accepted count per file, so a file the baseline does not hold may carry none."""
     if not BASELINE.is_file():
         return {}
@@ -103,7 +103,7 @@ def _save_baseline(counts: dict[str, int]) -> None:
 def _check(root: Path, paths: list[str]) -> int:
     """Report every file carrying more semicolons than the reviewed baseline accepts."""
     counts = _census(root, paths)
-    known = _load_baseline()
+    known = load_baseline()
     over = [(path, count, known.get(path, 0)) for path, count in counts.items() if count > known.get(path, 0)]
     for path, count, accepted in sorted(over, key=lambda item: (-(item[1] - item[2]), item[0]))[:MAX_REPORTED]:
         print(f"[FAIL] {path}: {count} prose semicolon line(s), baseline {accepted}")

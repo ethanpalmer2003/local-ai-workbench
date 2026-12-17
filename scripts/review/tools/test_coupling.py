@@ -44,7 +44,7 @@ def _current() -> dict[str, int]:
     return dict(sorted(found.items()))
 
 
-def _load_baseline() -> dict[str, int]:
+def load_baseline() -> dict[str, int]:
     """Accepted test-coupling totals per file, or an empty baseline when none was written."""
     if not BASELINE.is_file():
         return {}
@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[OK] test coupling baseline: {len(current)} file(s)")
         return 0
     try:
-        baseline = _load_baseline()
+        baseline = load_baseline()
     except (OSError, ValueError, TypeError) as error:
         print(f"[FAIL] test coupling baseline unreadable: {error}")
         return 1
