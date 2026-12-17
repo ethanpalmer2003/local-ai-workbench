@@ -36,6 +36,9 @@ class ReviewConfigTests(unittest.TestCase):
         config = ReviewConfig.for_root(Path("root"))
         self.assertFalse(config.section_enabled("layout"))
         self.assertFalse(config.section_enabled("docs"))
+        self.assertFalse(config.section_enabled("general specific"))
+        self.assertFalse(config.section_enabled("test coupling"))
+        self.assertFalse(config.section_enabled("uncited numbers"))
         self.assertTrue(config.section_enabled("unslop"))
         self.assertTrue(config.section_enabled("technical writing"))
         self.assertTrue(config.section_enabled("line length"))
@@ -71,6 +74,9 @@ class ReviewConfigTests(unittest.TestCase):
             "scripts.review.audit.import_floors",
             "scripts.review.audit.inventory_code",
             "scripts.review.audit.private_scan",
+            "scripts.review.audit.general_specific_audit",
+            "scripts.review.audit.uncited_numbers",
+            "scripts.review.tools.test_coupling",
             "scripts.review.registries.taxonomies",
         )
         code = (

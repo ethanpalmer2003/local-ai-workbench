@@ -38,10 +38,22 @@ PYTHON_SECTIONS = frozenset(
         "visibility",
         "prose economy",
         "skip policy",
+        "general specific",
+        "test coupling",
     }
 )
 MARKDOWN_SECTIONS = frozenset(
-    {"typography", "semicolons", "unslop", "technical writing", "spelling variants", "spelling", "prose economy"}
+    {
+        "typography",
+        "semicolons",
+        "unslop",
+        "technical writing",
+        "spelling variants",
+        "spelling",
+        "prose economy",
+        "general specific",
+        "uncited numbers",
+    }
 )
 FRONTEND_SUFFIXES = frozenset({".js", ".css", ".html", ".cjs", ".ts"})
 PUSH_ONLY_SECTIONS = frozenset({"types", "dead code"})
@@ -49,6 +61,15 @@ ENV_SECTIONS = frozenset({"inventory", "advisories", "deptry", "lock check"})
 LOCAL_SECTIONS = frozenset({"local state"}) | ENV_SECTIONS
 MAX_REPORTED = 40
 NEVER_REUSED = frozenset({"local state"}) | PUSH_ONLY_SECTIONS | ENV_SECTIONS
+
+
+def _test_coupling_sections(paths: list[str], suffixes: set[str]) -> set[str]:
+    """Sections added when the change touches test-coupling sources or their baseline."""
+    if "scripts/review/registries/test-coupling-baseline.json" in paths:
+        return {"test coupling"}
+    if not suffixes & {".js", ".cjs", ".mjs"}:
+        return set()
+    return {"test coupling"} if any(path.startswith("scripts/tests/") for path in paths) else set()
 
 
 def touched_sections(paths: list[str]) -> set[str]:
@@ -72,6 +93,7 @@ def touched_sections(paths: list[str]) -> set[str]:
         sections.add("prose economy")
     if suffixes & {".bat", ".sh"}:
         sections.update({"unslop", "technical writing"})
+    sections |= _test_coupling_sections(paths, suffixes)
     if any(path.startswith("scripts/config/comfyui/") and path.endswith(".json") for path in paths) or suffixes & {
         ".jinja",
         ".bat",

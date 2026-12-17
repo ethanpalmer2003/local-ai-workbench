@@ -29,10 +29,10 @@ so they run by hand when a redundancy or staleness pass is wanted.
 - `bat/windows/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
 - `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
 - `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
-- `scripts.review.tools`: atomic_writes, payload_boundaries, platform_audit, test_coupling, wrapper_audit.
+- `scripts.review.tools`: atomic_writes, payload_boundaries, wrapper_audit.
 
-Not periodic: jscpd duplicates and dead code stay gated, at commit and push respectively, because both are
-fast token or reference scans. Handoff bundles and server-args reports are on-demand actions.
+Not periodic: jscpd duplicates, test coupling, uncited numbers, the general-specific audit and dead code stay
+gated because each is a fast scan. Handoff bundles and server-args reports are on-demand actions.
 
 ## Entry points
 

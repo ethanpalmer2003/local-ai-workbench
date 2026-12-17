@@ -1,8 +1,11 @@
 """A measured tuning bullet without a run citation is reported. A cited one is not."""
 
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.review.audit import uncited_numbers
 
@@ -32,6 +35,15 @@ class UncitedNumbersTests(unittest.TestCase):
             path.write_text("- Decode measured 45.7 tok/s.\n", encoding="utf-8")
             found = uncited_numbers._scan_paths([path])
         self.assertEqual(found, [f"{path.as_posix()}: - Decode measured 45.7 tok/s."])
+
+    def test_main_fails_on_an_uncited_bullet_and_passes_clean(self):
+        stream = io.StringIO()
+        with patch.object(uncited_numbers, "_scan", return_value=["doc.md: - 45.7 tok/s"]), redirect_stdout(stream):
+            status = uncited_numbers.main()
+        self.assertEqual(status, 1)
+        self.assertIn("[FAIL] Uncited numbers", stream.getvalue())
+        with patch.object(uncited_numbers, "_scan", return_value=[]), redirect_stdout(io.StringIO()):
+            self.assertEqual(uncited_numbers.main(), 0)
 
 
 if __name__ == "__main__":

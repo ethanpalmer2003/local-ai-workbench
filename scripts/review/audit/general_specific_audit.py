@@ -1,4 +1,9 @@
-"""Report domain specifics sitting in general docs and general code, for the general-before-specific rule."""
+"""Enforce domain specifics stay in their domain owners, not general docs or shared code.
+
+The check reads general documents and general code roots for domain terms and domain imports. A
+hit must be classified in KNOWN_DOC_EXEMPTIONS or KNOWN_CODE_EXEMPTIONS, and a stale exemption
+fails too.
+"""
 
 import argparse
 import ast
@@ -80,6 +85,18 @@ KNOWN_CODE_EXEMPTIONS: dict[tuple[str, str], str] = {
         "scripts/review/checks/model_references.py",
         "scripts.config.audiocpp",
     ): "the check resolves the audiocpp server's selected models against the catalog",
+    (
+        "scripts/review/checks/frontend_wiring.py",
+        "scripts.launchers.asr.shared",
+    ): "the check reads the stage combinations it verifies the workbench UI against",
+    (
+        "scripts/benchmarks/shared/strata.py",
+        "scripts.config.coding_agent",
+    ): "the shared Strata benchmark runtime reads the coding client service port",
+    (
+        "scripts/benchmarks/shared/strata.py",
+        "scripts.config.strata",
+    ): "the shared Strata benchmark runtime copies the Strata connection type",
     (
         "scripts/review/checks/overlay_access.py",
         "scripts.config.comfyui.workflow_overrides",
@@ -203,10 +220,11 @@ def main(argv: list[str] | None = None) -> int:
         )
     if unknown or stale:
         print(
-            f"[INFO] {unknown} unclassified, {known} known, {len(stale)} stale; move each to its domain owner or record why"
+            f"[FAIL] General-specific audit: {unknown} unclassified, {len(stale)} stale; "
+            "move each to its domain owner or record why"
         )
         return 1
-    print(f"[INFO] clean: 0 unclassified, {known} known")
+    print(f"[OK] General-specific audit: 0 unclassified, {known} known")
     return 0
 
 

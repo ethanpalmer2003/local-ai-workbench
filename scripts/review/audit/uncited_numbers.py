@@ -1,11 +1,16 @@
-"""Report measured numbers in component guides that cite no evidence run."""
+"""Require measured numbers in component guides to cite their evidence run.
+
+A measured bullet states what a run measured, so it names the run id. Tables are out of scope
+because their rows carry their own citation columns.
+"""
 
 import re
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
-from scripts.shared.cli import report_scan
+from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.file_sets import maintained_files
+from scripts.shared.section_output import emit_findings
 
 MEASURED = re.compile(r"\d+\.\d+\s*(?:tok/s|MiB|GB|%|s\b|seconds?\b)|\d+\s*(?:tok/s|MiB|GB|%|seconds?\b)")
 RUN_ID = re.compile(r"\b1\d{16,19}\b")
@@ -74,7 +79,15 @@ def _scan() -> list[str]:
 
 
 def main() -> int:
-    return report_scan(__doc__, _scan)
+    found = _scan()
+    emit_findings(found[:MAX_REPORTED])
+    if len(found) > MAX_REPORTED:
+        print(f"[WARN] {len(found) - MAX_REPORTED} further uncited bullet(s); output bounded at {MAX_REPORTED}")
+    if found:
+        print(f"[FAIL] Uncited numbers: {len(found)} measured bullet(s) without a run id")
+        return 1
+    print("[OK] Uncited numbers: 0 measured bullets without a run id")
+    return 0
 
 
 if __name__ == "__main__":

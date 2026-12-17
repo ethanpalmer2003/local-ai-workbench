@@ -1,5 +1,7 @@
-"""Test coupling report: mock-call assertions, patched internals and VM helper calls."""
+"""Test coupling check: mock-call assertions, patched internals and VM helper calls."""
 
+import contextlib
+import io
 import unittest
 
 from scripts.review.tools import test_coupling
@@ -24,6 +26,11 @@ class TestCouplingTests(unittest.TestCase):
 
     def test_a_file_within_the_baseline_is_clean(self):
         self.assertEqual(test_coupling._findings({"scripts/tests/x.py": 2}, {"scripts/tests/x.py": 2}), [])
+
+    def test_the_live_tree_matches_the_reviewed_baseline(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(test_coupling.main([]), 0, output.getvalue())
+        self.assertIn("[OK] test coupling", output.getvalue())
 
 
 if __name__ == "__main__":

@@ -187,8 +187,16 @@ class GateScopeTests(unittest.TestCase):
         from scripts.review.__main__ import touched_sections
 
         sections = touched_sections(["scripts/tools/example.py"])
-        self.assertTrue({"layout", "docs", "lint", "types", "dead code"} <= sections)
+        self.assertTrue(
+            {"layout", "docs", "lint", "types", "dead code", "general specific", "test coupling"} <= sections
+        )
         self.assertNotIn("spelling", sections)
+
+    def test_a_markdown_edit_adds_the_docs_audits(self):
+        from scripts.review.__main__ import touched_sections
+
+        sections = touched_sections(["notes/TODO.md"])
+        self.assertTrue({"general specific", "uncited numbers"} <= sections)
 
     def test_dead_code_reads_a_deleted_module_in_the_change_set(self):
         from scripts.review import __main__ as gate

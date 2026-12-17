@@ -1,7 +1,7 @@
-"""Report implementation-pinned patterns in tests against a reviewed baseline.
+"""Fail when implementation-pinned patterns in tests exceed the reviewed baseline.
 
 A test that asserts internal mock call arguments or reaches into private VM helpers is easier to
-break than an observable behavior test. This report counts three signals per test file and fails only
+break than an observable behavior test. This check counts three signals per test file and fails
 when a file exceeds the committed reviewed baseline. Run `--update` to accept a reviewed change.
 """
 

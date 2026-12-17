@@ -3,16 +3,14 @@
 Windows 11 and Linux Ubuntu/Mint are the supported targets. OS-specific helpers belong under
 `scripts/shared/platform/windows/` or `scripts/shared/platform/linux/`, and OS-specific domain
 areas live under path segments named `windows` or `linux`. Every other tracked authored text file
-must carry no OS-specific markers. Run without flags to audit the tree.
+must carry no OS-specific markers. The platform boundaries check reads this module.
 """
 
-import argparse
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
 from scripts.shared.platform import audit_markers
-from scripts.shared.tables import render_table
 
 PLATFORM_ROOT = "scripts/shared/platform/"
 OS_DIRS = frozenset({"windows", "linux"})
@@ -124,21 +122,3 @@ def findings(current: dict[str, int]) -> list[str]:
         f"{relative}: OS-specific text ({count} match(es)); move it under windows/ or linux/"
         for relative, count in sorted(current.items())
     ]
-
-
-def main(argv: list[str] | None = None) -> int:
-    """Print every file carrying OS-specific text outside the platform areas."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args(argv)
-    scanned = current()
-    problems = findings(scanned)
-    if problems:
-        print(render_table([[item] for item in problems], ("finding",)))
-        print(f"[FAIL] Platform audit: findings={len(problems)}")
-        return 1
-    print(f"[OK] Platform audit: findings=0 scanned={len(scanned)}")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

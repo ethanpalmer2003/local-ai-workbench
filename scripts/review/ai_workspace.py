@@ -95,3 +95,15 @@ def local_state_main() -> int:
 
 def visibility_main() -> int:
     return _load("scripts.review.audit.visibility_audit").main([])
+
+
+def general_specific_audit_main() -> int:
+    return _load("scripts.review.audit.general_specific_audit").main([])
+
+
+def uncited_numbers_main() -> int:
+    return _load("scripts.review.audit.uncited_numbers").main()
+
+
+def test_coupling_main() -> int:
+    return _load("scripts.review.tools.test_coupling").main([])

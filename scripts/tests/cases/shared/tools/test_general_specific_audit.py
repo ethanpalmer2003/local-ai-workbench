@@ -1,6 +1,8 @@
-"""The general-versus-specific audit flags domain terms in general docs and domain imports in shared code."""
+"""Domain-specific wording belongs in its owner, not in general docs or shared code."""
 
 import ast
+import contextlib
+import io
 import unittest
 from pathlib import Path
 
@@ -30,6 +32,11 @@ class GeneralSpecificAuditTests(unittest.TestCase):
     def test_a_domain_import_is_a_hit_and_a_shared_import_is_not(self):
         tree = ast.parse("from scripts.launchers.asr.shared import runtime\nfrom scripts.shared import wait\n")
         self.assertEqual(audit._import_hits(tree), ["scripts.launchers.asr.shared"])
+
+    def test_the_live_tree_has_no_unclassified_or_stale_hits(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(audit.main([]), 0, output.getvalue())
+        self.assertIn("[OK] General-specific audit", output.getvalue())
 
 
 if __name__ == "__main__":

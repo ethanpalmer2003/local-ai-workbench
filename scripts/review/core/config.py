@@ -40,6 +40,9 @@ AI_SECTIONS = frozenset(
         "hardcoded paths",
         "taxonomy",
         "timing contract",
+        "general specific",
+        "test coupling",
+        "uncited numbers",
     }
 )
 
