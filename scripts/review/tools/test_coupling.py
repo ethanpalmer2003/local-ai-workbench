@@ -30,12 +30,12 @@ def _counts(text: str) -> dict[str, int]:
 
 
 def _current() -> dict[str, int]:
-    """Reviewed-baseline totals for every test file carrying at least one signal."""
+    """Reviewed-baseline totals for every tracked test file carrying at least one signal."""
     found: dict[str, int] = {}
     test_prefix = project_cfg.TESTS_DIR.relative_to(project_cfg.BASE_DIR).as_posix() + "/"
-    for path in file_sets.maintained_files():
+    for path in file_sets.files_under(project_cfg.TESTS_DIR, TEST_SUFFIXES):
         relative = display_path(path)
-        if path.suffix not in TEST_SUFFIXES or not relative.startswith(test_prefix):
+        if not relative.startswith(test_prefix) or not path.is_file():
             continue
         counts = _counts(path.read_text(encoding="utf-8", errors="replace"))
         total = sum(counts.values())
