@@ -1,5 +1,6 @@
 """Shared download, startup, and memory contracts. No downloads or model launches."""
 
+import argparse
 import hashlib
 import json
 import subprocess
@@ -8,6 +9,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.download.models import cli_download
@@ -213,10 +215,11 @@ class SharedContracts(unittest.TestCase):
     def test_proxy_start_forwards_custom_port(self):
         calls: list[tuple[str, str, list[str] | None]] = []
 
-        def launch(module: str, title: str, *, extra_args: list[str] | None = None):
+        def launch(module: str, title: str, *, extra_args: list[str] | None = None) -> Any:
             calls.append((module, title, extra_args))
+            return None
 
-        llamacpp_proxy.start(object(), port=9988, config_argv=lambda _args: [], launch=launch)
+        llamacpp_proxy.start(argparse.Namespace(), port=9988, config_argv=lambda _args: [], launch=launch)
         self.assertEqual(
             calls, [("scripts.launchers.llamacpp.llamacpp_proxy", llamacpp_proxy.TITLE, ["--port", "9988"])]
         )
@@ -246,7 +249,7 @@ class SharedContracts(unittest.TestCase):
         launched: list[tuple[list[str], dict[str, object]]] = []
         stopped: list[int] = []
 
-        def launch(command: list[str], **kwargs: object):
+        def launch(command: list[str], **kwargs: object) -> Any:
             launched.append((command, kwargs))
             return process
 
@@ -281,7 +284,7 @@ class SharedContracts(unittest.TestCase):
             self.assertEqual(len(calls), 2)
 
     def test_proxy_closes_listener_when_serving_fails(self):
-        servers: list[object] = []
+        servers: list[Any] = []
 
         class FakeServer:
             def __init__(self, _address: tuple[str, int], _handler: object):

@@ -5,6 +5,8 @@ import os
 import subprocess
 from collections.abc import Callable
 from ctypes import wintypes
+from dataclasses import dataclass
+from typing import Any
 
 __all__ = [
     "assign_current_process_to_job",
@@ -22,7 +24,19 @@ _PROCESS_TERMINATE = 0x0001
 _PROCESS_QUERY_LIMITED = 0x1000
 _job_handle = None
 _DEFAULT_HANDLE = object()
-_kernel32 = None
+_kernel32: Any = None
+
+
+@dataclass(frozen=True)
+class JobKernelHooks:
+    """Win32 job-object calls a test can substitute for kernel32."""
+
+    create_job: Callable[..., object] | None = None
+    configure_job: Callable[..., object] | None = None
+    open_process: Callable[..., object] | None = None
+    assign_job: Callable[..., object] | None = None
+    close_handle: Callable[..., object] | None = None
+
 
 if ctypes is not None and hasattr(ctypes, "WinDLL"):
     _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -75,39 +89,50 @@ if ctypes is not None and hasattr(ctypes, "WinDLL"):
         ]
 
 
-def _ensure_job(*, kernel: object | None = None, handle: object = _DEFAULT_HANDLE):
+def _ensure_job(*, hooks: JobKernelHooks | None = None, handle: object = _DEFAULT_HANDLE):
     global _job_handle
-    k = _kernel32 if kernel is None else kernel
+    selected = JobKernelHooks() if hooks is None else hooks
+    k: Any = _kernel32
+    create_job = k.CreateJobObjectW if selected.create_job is None else selected.create_job
+    configure_job = k.SetInformationJobObject if selected.configure_job is None else selected.configure_job
+    close_handle = k.CloseHandle if selected.close_handle is None else selected.close_handle
     current = _job_handle if handle is _DEFAULT_HANDLE else handle
     if current is None:
-        job = k.CreateJobObjectW(None, None)
+        job = create_job(None, None)
         if not job:
             raise ctypes.WinError(ctypes.get_last_error())
         info = _JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
         info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        if not k.SetInformationJobObject(job, _JOB_OBJECT_EXTENDED_LIMIT_INFO, ctypes.byref(info), ctypes.sizeof(info)):
+        if not configure_job(job, _JOB_OBJECT_EXTENDED_LIMIT_INFO, ctypes.byref(info), ctypes.sizeof(info)):
             error = ctypes.WinError(ctypes.get_last_error())
-            k.CloseHandle(job)
+            close_handle(job)
             raise error
         _job_handle = job
         return job
     return current
 
 
-def assign_process_to_job(pid: int, *, kernel: object | None = None, ensure_job=None) -> None:
+def assign_process_to_job(
+    pid: int, *, hooks: JobKernelHooks | None = None, ensure_job: Callable[[], object] | None = None
+) -> None:
     """Attach pid to the launcher's kill-on-close job object."""
-    k = _kernel32 if kernel is None else kernel
-    handle = k.OpenProcess(_PROCESS_JOB_ACCESS, False, pid)
+    selected = JobKernelHooks() if hooks is None else hooks
+    k: Any = _kernel32
+    open_process = k.OpenProcess if selected.open_process is None else selected.open_process
+    assign_job = k.AssignProcessToJobObject if selected.assign_job is None else selected.assign_job
+    close_handle = k.CloseHandle if selected.close_handle is None else selected.close_handle
+    handle = open_process(_PROCESS_JOB_ACCESS, False, pid)
     if not handle:
         error = ctypes.get_last_error()
         if error == 87:
             return
         raise ctypes.WinError(error)
     try:
-        if not k.AssignProcessToJobObject((_ensure_job if ensure_job is None else ensure_job)(), handle):
+        job = ensure_job() if ensure_job is not None else _ensure_job(hooks=selected)
+        if not assign_job(job, handle):
             raise ctypes.WinError(ctypes.get_last_error())
     finally:
-        k.CloseHandle(handle)
+        close_handle(handle)
 
 
 def assign_current_process_to_job() -> bool:

@@ -15,10 +15,10 @@ def result(code: int) -> subprocess.CompletedProcess[str]:
 class FakeGit:
     def __init__(self, codes: list[int]):
         self.codes = list(codes)
-        self.calls: list[tuple[Path, str, ...]] = []
+        self.calls: list[tuple[Path, tuple[str, ...]]] = []
 
     def __call__(self, root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-        self.calls.append((root, *args))
+        self.calls.append((root, args))
         return result(self.codes.pop(0))
 
 
@@ -38,7 +38,7 @@ class FixStateTests(unittest.TestCase):
             env = fixes.FixEnvironment({"llama.cpp": root}, git)
             self.assertIs(fixes._state(record, env), fixes.FixState.NEEDED)
             fixes._apply(record, env)
-            self.assertEqual(git.calls[-1], (root, "apply", str(record.patch)))
+            self.assertEqual(git.calls[-1], (root, ("apply", str(record.patch))))
             (root / "file.txt").write_text("fixed\n", encoding="utf-8")
             self.assertIs(fixes._state(record, env), fixes.FixState.APPLIED)
 

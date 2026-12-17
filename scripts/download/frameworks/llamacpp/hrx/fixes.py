@@ -45,7 +45,7 @@ class Fix:
 class FixEnvironment:
     """Checkouts and the git command the state checks run against."""
 
-    _roots: Mapping[str, Path]
+    roots: Mapping[str, Path]
     git: GitRunner
 
 
@@ -84,7 +84,7 @@ def _environment(root_map: Mapping[str, Path] | None = None, git: GitRunner = _g
 def _state(fix: Fix, env: FixEnvironment | None = None) -> FixState:
     """`applied` by marker, else `needed` when the patch applies, else `drifted`."""
     resolved = _environment() if env is None else env
-    root = resolved._roots.get(fix.repository)
+    root = resolved.roots.get(fix.repository)
     if root is None:
         raise updater.UpdateError(f"Fix {fix.identity} names an unknown repository: {fix.repository}")
     if not root.is_dir():
@@ -99,7 +99,7 @@ def _state(fix: Fix, env: FixEnvironment | None = None) -> FixState:
 
 def _apply(fix: Fix, env: FixEnvironment | None = None) -> None:
     resolved = _environment() if env is None else env
-    root = resolved._roots[fix.repository]
+    root = resolved.roots[fix.repository]
     result = resolved.git(root, "apply", str(fix.patch))
     if result.returncode != 0:
         raise updater.UpdateError(f"Fix {fix.identity} failed to apply: {result.stderr.strip()}")
@@ -150,7 +150,7 @@ def main() -> int:
     args = parser.parse_args()
     for identity, repository, current, reason in table():
         print(f"[INFO] {identity}\t{repository}\t{current}\t{reason}")
-    if not args._apply:
+    if not args.apply:
         return 0
     return 1 if ensure() else 0
 

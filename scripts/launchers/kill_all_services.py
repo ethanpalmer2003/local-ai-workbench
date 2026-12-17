@@ -11,7 +11,7 @@ import socket
 from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import psutil
 
@@ -175,7 +175,7 @@ class ProcessIdentity(NamedTuple):
     info: dict[str, object]
 
 
-def _process_identity(pid: int, *, process_factory: Callable[[int], object] | None = None) -> ProcessIdentity:
+def _process_identity(pid: int, *, process_factory: Callable[[int], Any] | None = None) -> ProcessIdentity:
     """Third-party apps can carry a checkout document argument, or even cwd there.
 
     Only interpreter/runtime wrappers are project-owned outside the workspace.
@@ -194,7 +194,7 @@ def _process_identity(pid: int, *, process_factory: Callable[[int], object] | No
     return ProcessIdentity(name, related, info)
 
 
-def _process_details(pid: int, *, process_factory: Callable[[int], object] | None = None) -> tuple[str, bool | None]:
+def _process_details(pid: int, *, process_factory: Callable[[int], Any] | None = None) -> tuple[str, bool | None]:
     name, related, _ = _process_identity(pid, process_factory=process_factory)
     return name, related
 
@@ -211,7 +211,7 @@ def _parse_args() -> argparse.Namespace:
         help="Stop non-agent services only. Keep coding agents, llama.cpp and Strata running.",
     )
     consent.flag(parser)
-    return parser._parse_args()
+    return parser.parse_args()
 
 
 def _report_context() -> int | None:

@@ -142,7 +142,7 @@ def _source_commit(target: BuildTarget) -> str | None:
         if not source.is_dir():
             return None
         result = subprocess.run(
-            ["git", "-C", str(source), "rev-parse", "HEAD"], capture_output=True, text=True, _check=False
+            ["git", "-C", str(source), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
         )
         if result.returncode != 0:
             return None
@@ -166,15 +166,15 @@ def _status(target: BuildTarget, state_path: Path | None = None) -> tuple[str, s
     return "current", commit, built
 
 
-def _check(_targets: list[BuildTarget]) -> None:
+def _check(targets: list[BuildTarget]) -> None:
     rows = []
-    for target in _targets:
+    for target in targets:
         state, commit, built = _status(target)
         rows.append(
             (target.name, state, (commit or "-")[:12], "yes" if target.binary.is_file() else "no", built or "-")
         )
     print(render_table(rows, ("target", "status", "source", "binary", "last build")))
-    deferred = [target for target in _targets if target.deferred]
+    deferred = [target for target in targets if target.deferred]
     if deferred:
         print(
             render_table(
@@ -209,7 +209,7 @@ def _build_env() -> dict[str, str]:
 
 
 def _run_builds(
-    _targets: list[BuildTarget],
+    targets: list[BuildTarget],
     foreground: bool = True,
     dry_run: bool = False,
     *,
@@ -219,7 +219,7 @@ def _run_builds(
     """Build each target where its source exists. Returns how many failed."""
     failed = 0
     rows: list[tuple[str, str, str]] = []
-    for target in _targets:
+    for target in targets:
         command = subprocess.list2cmdline(list(target.command))
         if dry_run:
             print(f"[INFO] {target.name}: {command}  (cwd {target.cwd})", flush=True)
@@ -241,7 +241,7 @@ def _run_builds(
         started = time.perf_counter()
         env = _build_env()
         try:
-            runner(list(target.command), cwd=target.cwd, _check=True, timeout=BUILD_LIMIT_SECONDS, env=env)
+            runner(list(target.command), cwd=target.cwd, check=True, timeout=BUILD_LIMIT_SECONDS, env=env)
         except subprocess.TimeoutExpired:
             print(f"[FAIL] {target.name}: build still running after {BUILD_LIMIT_SECONDS} s; stopped it", flush=True)
             failed += 1
@@ -277,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="print the resolved commands and stop")
     consent.flag(parser)
     args = parser.parse_args(argv)
-    if args._check and args.build:
+    if args.check and args.build:
         parser.error("--check and --build are exclusive")
     selected = _targets(args.only)
     if not selected:

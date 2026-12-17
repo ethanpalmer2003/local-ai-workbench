@@ -45,6 +45,15 @@ class FakeKernel:
         self.closed.append(handle)
         return True
 
+    def hooks(self) -> windows_processes.JobKernelHooks:
+        return windows_processes.JobKernelHooks(
+            create_job=self.CreateJobObjectW,
+            configure_job=self.SetInformationJobObject,
+            open_process=self.OpenProcess,
+            assign_job=self.AssignProcessToJobObject,
+            close_handle=self.CloseHandle,
+        )
+
 
 class WindowsLauncherBehaviors(unittest.TestCase):
     def test_windows_console_launch_options_choose_powershell_and_console_flag(self):
@@ -162,10 +171,10 @@ class WindowsLauncherBehaviors(unittest.TestCase):
             with self.subTest(succeeds=succeeds):
                 kernel = FakeKernel(assign=succeeds)
                 if succeeds:
-                    windows_processes.assign_process_to_job(42, kernel=kernel, ensure_job=lambda: 456)
+                    windows_processes.assign_process_to_job(42, hooks=kernel.hooks(), ensure_job=lambda: 456)
                 else:
                     with self.assertRaises(OSError):
-                        windows_processes.assign_process_to_job(42, kernel=kernel, ensure_job=lambda: 456)
+                        windows_processes.assign_process_to_job(42, hooks=kernel.hooks(), ensure_job=lambda: 456)
                 self.assertEqual(kernel.closed, [123])
 
     @unittest.skipUnless(platform_api.TARGET == "windows", "Windows job objects")
@@ -173,7 +182,7 @@ class WindowsLauncherBehaviors(unittest.TestCase):
         kernel = FakeKernel(set_information=False)
         before = windows_processes._job_handle
         with self.assertRaises(OSError):
-            windows_processes._ensure_job(kernel=kernel, handle=None)
+            windows_processes._ensure_job(hooks=kernel.hooks(), handle=None)
         self.assertIs(windows_processes._job_handle, before)
         self.assertEqual(kernel.closed, [456])
 

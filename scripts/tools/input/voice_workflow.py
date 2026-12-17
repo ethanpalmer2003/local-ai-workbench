@@ -90,7 +90,7 @@ def _transcribe_file(f, mapping, tmp):
         stderr=subprocess.DEVNULL,
     )
     body, content_type = audio_upload(audio.read_bytes(), {"response_format": "json", "language": "auto"})
-    result, response_type = qwen3_asr._transcribe(body, content_type)
+    result, response_type = qwen3_asr.transcribe(body, content_type)
     if "application/json" in response_type:
         payload = json.loads(result)
         transcript = payload.get("text") if isinstance(payload, dict) else None
@@ -479,7 +479,7 @@ def _transcribe_top(files, mapping, cache, durations, excluded, n, empty_path):
     return mapping, len(done)
 
 
-def _source_files(char: str):
+def _voice_source_files(char: str):
     """(workspace, config, files) for a voice without downloading anything. Files is None if no audio."""
     config = VOICE_CONFIGS[char]
     workspace = VoiceWorkspace(DATA, char, config.category)
@@ -491,7 +491,7 @@ def cleanup_voice(char: str, drop_orphans: bool = False) -> dict[str, Any]:
 
     normalized keys, cleaned text, filename transcripts filled in. Original is kept once as subtitles.json.bak.
     Orphans are kept unless drop_orphans."""
-    workspace, config, files = _source_files(char)
+    workspace, config, files = _voice_source_files(char)
     result: dict[str, Any] = {"voice": char, "status": "NO SOURCES", "keys": 0, "texts": 0, "orphans": 0, "dropped": 0}
     if files is None:
         return result
@@ -557,7 +557,7 @@ def print_cleanup(rows):
 
 def plan_voice(char: str, preferred, fallback, count, targets, top_n):
     """Dry run for one voice: what --transcribe / --transcribe-top would transcribe. Writes nothing."""
-    workspace, config, files = _source_files(char)
+    workspace, config, files = _voice_source_files(char)
     plan: dict[str, Any] = {
         "voice": char,
         "status": "OK",

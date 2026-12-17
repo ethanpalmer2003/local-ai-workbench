@@ -22,7 +22,7 @@ from scripts.shared.platform import api as platform_api
 
 
 def _visual_studio_environment() -> dict[str, str]:
-    return native_build._visual_studio_environment("asr/whispercpp")
+    return native_build.visual_studio_environment("asr/whispercpp")
 
 
 def _latest_source_tag(tool: ToolSpec) -> str:

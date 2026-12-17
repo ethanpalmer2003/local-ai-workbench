@@ -7,6 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 from scripts.config import project_config as project_cfg
@@ -28,14 +29,13 @@ def fake_options(command, _title, _log_file, **_kwargs):
 
 @contextlib.contextmanager
 def environment(overrides):
-    missing = object()
-    original = {key: os.environ.get(key, missing) for key in overrides}
+    original = {key: os.environ.get(key) for key in overrides}
     os.environ.update(overrides)
     try:
         yield
     finally:
         for key, value in original.items():
-            if value is missing:
+            if value is None:
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
@@ -46,7 +46,7 @@ class FakeSpawn:
         self.process = process
         self.calls: list[tuple[object, dict[str, object]]] = []
 
-    def __call__(self, command, **kwargs):
+    def __call__(self, command, **kwargs) -> Any:
         self.calls.append((command, kwargs))
         return self.process
 
@@ -54,19 +54,20 @@ class FakeSpawn:
 class LauncherBehaviors(unittest.TestCase):
     def test_a_console_entry_point_launches_in_the_merged_terminal_and_waits(self):
         started = object()
-        calls: list[tuple[str, object]] = []
+        launches: list[dict[str, Any]] = []
+        waits: list[object] = []
 
-        def launch(**kwargs):
-            calls.append(("launch", kwargs))
+        def launch(**kwargs) -> Any:
+            launches.append(kwargs)
             return started
 
-        def wait(process):
-            calls.append(("wait", process))
+        def wait(process) -> None:
+            waits.append(process)
 
         launch_util.run_console_launcher(launch, arguments=["--flag"], waiter=wait)
-        self.assertEqual(calls[0][1]["extra_args"], ["--flag"])
-        self.assertEqual(calls[0][1]["mode"], launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE)
-        self.assertEqual(calls[1], ("wait", started))
+        self.assertEqual(launches[0]["extra_args"], ["--flag"])
+        self.assertEqual(launches[0]["mode"], launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE)
+        self.assertEqual(waits, [started])
 
     def test_console_launch_values_control_process_ownership(self):
         for value, dependent in (("split-independent", False), ("split-dependent", True), ("merge", True)):
@@ -176,9 +177,9 @@ class LauncherBehaviors(unittest.TestCase):
             self.assertTrue(fresh.exists())
 
     def test_child_environment_removes_arch_override_without_mutating_parent(self):
-        calls: list[dict[str, object]] = []
+        calls: list[dict[str, Any]] = []
 
-        def spawn(command, **kwargs):
+        def spawn(command, **kwargs) -> Any:
             calls.append(kwargs)
             return SimpleNamespace(pid=42)
 
@@ -216,6 +217,9 @@ class LauncherBehaviors(unittest.TestCase):
         def fail_assignment(_pid: int) -> None:
             raise OSError("assignment failed")
 
+        def spawn(_command, **_kwargs) -> Any:
+            return FakeProcess()
+
         with CasePaths(__file__).temporary_directory() as folder, self.assertRaises(OSError):
             launch_util.launch_process(
                 ["unused"],
@@ -223,7 +227,7 @@ class LauncherBehaviors(unittest.TestCase):
                 mode=launch_util.base_cfg.ConsoleTerminalLaunchMode.MERGE,
                 report_vram=False,
                 hooks=launch_util.LaunchHooks(
-                    spawn=lambda _command, **_kwargs: FakeProcess(),
+                    spawn=spawn,
                     assign_job=fail_assignment,
                     kill_tree=stopped.append,
                     launch_options=fake_options,
