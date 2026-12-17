@@ -3,6 +3,9 @@
 import argparse
 import json
 import shutil
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
 from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent.pi import packages
@@ -12,8 +15,9 @@ from scripts.download.frameworks.js_installs import remove as remove_packages
 from scripts.shared.tables import render_grouped_table
 
 
-def installed_packages() -> set[str]:
-    manifest = packages.INSTALL_DIR / "package.json"
+def _installed_packages(install_dir: Path | None = None) -> set[str]:
+    root = packages.INSTALL_DIR if install_dir is None else install_dir
+    manifest = root / "package.json"
     if not manifest.is_file():
         return set()
     payload = json.loads(manifest.read_text(encoding="utf-8"))
@@ -22,22 +26,27 @@ def installed_packages() -> set[str]:
     return set(payload.get("dependencies", {}))
 
 
-def sync_plan() -> tuple[list[str], list[str]]:
-    desired = {extension.package for extension in packages.extensions()}
-    installed = installed_packages()
+def sync_plan(
+    *, config: dict[str, Any] | None = None, install_dir: Path | None = None, state_file: Path | None = None
+) -> tuple[list[str], list[str]]:
+    desired = {extension.package for extension in packages.extensions(config=config)}
+    installed = _installed_packages(install_dir)
     additions = sorted(
         name
         for name in desired
-        if name not in installed or not (packages.package_path(name) / "package.json").is_file()
+        if name not in installed
+        or not (packages.package_path(name, install_dir=install_dir) / "package.json").is_file()
     )
-    removals = sorted((packages.managed_names() - desired) & installed)
+    removals = sorted((packages.managed_names(config=config, state_file=state_file) - desired) & installed)
     return additions, removals
 
 
-def sync_local_extensions() -> None:
-    root = project_cfg.component("coding_agent/pi").state_dir / "agent/extensions"
+def _sync_local_extensions(*, state_dir: Path | None = None, state_file: Path | None = None) -> None:
+    agent_root = project_cfg.component("coding_agent/pi").state_dir if state_dir is None else state_dir
+    root = agent_root / "agent/extensions"
     root.mkdir(parents=True, exist_ok=True)
-    previous = json.loads(packages.STATE_FILE.read_text(encoding="utf-8")) if packages.STATE_FILE.is_file() else {}
+    source_state = packages.STATE_FILE if state_file is None else state_file
+    previous = json.loads(source_state.read_text(encoding="utf-8")) if source_state.is_file() else {}
     if not isinstance(previous, dict):
         raise ValueError("Expected a JSON object")
     sources = packages.local_extensions()
@@ -49,11 +58,21 @@ def sync_local_extensions() -> None:
         shutil.copy2(source, root / source.name)
 
 
-def sync(apply: bool = False) -> None:
-    additions, removals = sync_plan()
+def sync(
+    apply: bool = False,
+    *,
+    config: dict[str, Any] | None = None,
+    install_dir: Path | None = None,
+    state_file: Path | None = None,
+    installer: Callable[..., None] | None = None,
+    remover: Callable[..., None] | None = None,
+) -> None:
+    additions, removals = sync_plan(config=config, install_dir=install_dir, state_file=state_file)
+    directory = packages.INSTALL_DIR if install_dir is None else install_dir
+    state = packages.STATE_FILE if state_file is None else state_file
     print("Pi extension manifest: " + str(packages.MANIFEST))
     groups = [
-        (group.capitalize(), [[item.package] for item in packages.extensions() if item.group == group])
+        (group.capitalize(), [[item.package] for item in packages.extensions(config=config) if item.group == group])
         for group in ("visual", "nonvisual")
     ]
     print(render_grouped_table(groups, ("package",)))
@@ -62,22 +81,24 @@ def sync(apply: bool = False) -> None:
     if not apply:
         print("[NEXT] --sync applies package + settings")
         return
+    install = install_exact if installer is None else installer
+    remove = remove_packages if remover is None else remover
     if additions:
-        install_exact(packages.INSTALL_DIR, *additions)
+        install(directory, *additions)
     if removals:
-        remove_packages(packages.INSTALL_DIR, *removals)
-    selected = packages.package_paths()
+        remove(directory, *removals)
+    selected = packages.package_paths(config=config, install_dir=directory)
     for settings in (
         project_cfg.component("coding_agent/pi").state_dir / "agent/settings.json",
-        packages.INSTALL_DIR / "settings.json",
+        directory / "settings.json",
     ):
-        packages.sync_settings(settings, selected)
-    sync_local_extensions()
-    packages.STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    packages.STATE_FILE.write_text(
+        packages.sync_settings(settings, selected, config=config, state_file=state)
+    _sync_local_extensions(state_file=state)
+    state.parent.mkdir(parents=True, exist_ok=True)
+    state.write_text(
         json.dumps(
             {
-                "managed": [item.package for item in packages.extensions()],
+                "managed": [item.package for item in packages.extensions(config=config)],
                 "local_extensions": [source.name for source in packages.local_extensions()],
             },
             indent=2,

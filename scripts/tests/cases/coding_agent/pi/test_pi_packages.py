@@ -1,11 +1,12 @@
 """Single-source Pi package inventory and safe add/remove synchronization."""
 
+import io
 import json
 import unittest
-from contextlib import ExitStack
+from contextlib import redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.coding_agent.pi import packages
@@ -16,42 +17,47 @@ from scripts.tests.shared.paths import CasePaths
 
 
 class PiPackageTests(unittest.TestCase):
-    def fixture(self, stack: ExitStack, entries: list[dict[str, Any]]) -> Path:
-        root = Path(stack.enter_context(CasePaths(__file__).temporary_directory()))
-        config = {"core_package": "pi-core", "extensions": entries, "local_extensions": [], "default_tools": []}
-        stack.enter_context(patch.object(packages.inventory, "CONFIG", config))
-        stack.enter_context(patch.object(packages, "INSTALL_DIR", root / "install"))
-        stack.enter_context(patch.object(packages, "STATE_FILE", root / "state/packages.json"))
-        stack.enter_context(patch.object(manager.project_cfg, "STATE_DIR", root / "state"))
-        stack.enter_context(patch.object(packages.project_cfg, "GENERATED_DIR", root / "runs/state/generated"))
-        return root
+    @staticmethod
+    def config(entries: list[dict[str, Any]]) -> dict[str, Any]:
+        return {"core_package": "pi-core", "extensions": entries, "local_extensions": [], "default_tools": []}
 
     def test_manifest_drives_loading_flags_environment_and_update_inventory(self):
-        with ExitStack() as stack:
-            self.fixture(
-                stack,
-                [
-                    {"package": "new-lens", "cli_args": ["--quiet-context"], "environment": {"TEST_FLAG": "1"}},
-                    {"package": "disabled-extension", "enabled": False},
-                ],
+        config = self.config(
+            [
+                {"package": "new-lens", "cli_args": ["--quiet-context"], "environment": {"TEST_FLAG": "1"}},
+                {"package": "disabled-extension", "enabled": False},
+            ]
+        )
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            install_dir = root / "install"
+            selected = packages.package_paths(config=config, install_dir=install_dir)
+            self.assertEqual([path.name for path in selected], ["new-lens"])
+            self.assertEqual(packages.cli_args(config=config), ("--quiet-context",))
+            self.assertEqual(
+                packages.environment(selected, {}, config=config, install_dir=install_dir, state_dir=root / "state"),
+                {"TEST_FLAG": "1"},
             )
-            self.assertEqual([path.name for path in packages.package_paths()], ["new-lens"])
-            self.assertEqual(packages.cli_args(), ("--quiet-context",))
-            self.assertEqual(packages.environment(packages.package_paths(), {}), {"TEST_FLAG": "1"})
-            tools = update_config.pi_tools()
-            self.assertEqual([tool.package for tool in tools], ["pi-core", "new-lens", "disabled-extension"])
-            self.assertEqual([tool.in_use for tool in tools], [True, True, False])
+        tools = update_config.pi_tools(config)
+        self.assertEqual([tool.package for tool in tools], ["pi-core", "new-lens", "disabled-extension"])
+        self.assertEqual([tool.in_use for tool in tools], [True, True, False])
 
     def test_removal_plan_keeps_core_and_unrelated_dependencies(self):
-        with ExitStack() as stack:
-            root = self.fixture(stack, [{"package": "new-lens"}])
-            packages.INSTALL_DIR.mkdir()
-            (packages.INSTALL_DIR / "package.json").write_text(
+        config = self.config([{"package": "new-lens"}])
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            install_dir = root / "install"
+            state_file = root / "state/packages.json"
+            install_dir.mkdir()
+            (install_dir / "package.json").write_text(
                 json.dumps({"dependencies": {"pi-core": "1", "old-extension": "1", "unrelated": "1"}}), encoding="utf-8"
             )
-            packages.STATE_FILE.parent.mkdir()
-            packages.STATE_FILE.write_text(json.dumps({"managed": ["old-extension", "pi-core"]}), encoding="utf-8")
-            self.assertEqual(manager.sync_plan(), (["new-lens"], ["old-extension"]))
+            state_file.parent.mkdir()
+            state_file.write_text(json.dumps({"managed": ["old-extension", "pi-core"]}), encoding="utf-8")
+            self.assertEqual(
+                manager.sync_plan(config=config, install_dir=install_dir, state_file=state_file),
+                (["new-lens"], ["old-extension"]),
+            )
             settings = root / "settings.json"
             settings.write_text(
                 json.dumps(
@@ -59,10 +65,18 @@ class PiPackageTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            packages.sync_settings(settings, packages.package_paths())
+            packages.sync_settings(
+                settings,
+                packages.package_paths(config=config, install_dir=install_dir),
+                config=config,
+                state_file=state_file,
+            )
             data = json.loads(settings.read_text())
             self.assertEqual(data["theme"], "dark")
-            self.assertEqual(data["packages"], ["npm:unrelated", packages.package_path("new-lens").as_posix()])
+            self.assertEqual(
+                data["packages"],
+                ["npm:unrelated", packages.package_path("new-lens", install_dir=install_dir).as_posix()],
+            )
 
     def test_duplicate_names_and_path_escape_are_rejected(self):
         for entries in (
@@ -70,27 +84,39 @@ class PiPackageTests(unittest.TestCase):
             [{"package": "same"}, {"package": "same"}],
             [{"package": "pi-core"}],
         ):
-            with self.subTest(entries=entries), ExitStack() as stack:
-                self.fixture(stack, entries)
+            with self.subTest(entries=entries):
+                config = self.config(entries)
                 with self.assertRaises(ValueError):
-                    packages.extensions()
+                    packages.extensions(config=config)
 
     def test_sync_preview_never_installs_or_writes_settings(self):
-        with ExitStack() as stack:
-            root = self.fixture(stack, [{"package": "new-lens"}])
-            install = stack.enter_context(patch.object(manager, "install_exact"))
-            remove = stack.enter_context(patch.object(manager, "remove_packages"))
-            stack.enter_context(patch("builtins.print"))
-            manager.sync(False)
-            install.assert_not_called()
-            remove.assert_not_called()
-            self.assertFalse(packages.STATE_FILE.exists())
+        config = self.config([{"package": "new-lens"}])
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder)
+            install_dir = root / "install"
+            state_file = root / "state/packages.json"
+            calls: list[tuple[object, ...]] = []
+
+            def unexpected(*args: object) -> None:
+                calls.append(args)
+
+            with redirect_stdout(io.StringIO()):
+                manager.sync(
+                    False,
+                    config=config,
+                    install_dir=install_dir,
+                    state_file=state_file,
+                    installer=unexpected,
+                    remover=unexpected,
+                )
+            self.assertEqual(calls, [])
+            self.assertFalse(state_file.exists())
             self.assertFalse((root / "state/pi/agent/settings.json").exists())
 
     def test_normal_pi_launcher_has_the_manifest_flags(self):
         with CasePaths(__file__).temporary_directory() as folder:
-            with patch.object(coding_clients.PI_CLIENT, "agent_dir", Path(folder)):
-                command = llamacpp_coding.pi_command(llamacpp.LlamaConfig())
+            client = replace(coding_clients.PI_CLIENT, agent_dir=Path(folder))
+            command = llamacpp_coding.pi_command(llamacpp.LlamaConfig(), client)
             for argument in packages.cli_args():
                 self.assertIn(argument, command)
             environment = packages.environment(coding_clients.PI_CLIENT.packages, {"PATH": "original"})

@@ -11,6 +11,7 @@ import subprocess
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import psutil
 import requests
@@ -49,12 +50,12 @@ __all__ = [
 _SPEC = platform_api.target_module("scripts.download.frameworks", "download_specs").OTHER
 
 
-def pi_tools() -> tuple[ToolSpec, ...]:
+def pi_tools(config: dict[str, Any] | None = None) -> tuple[ToolSpec, ...]:
     return (
-        ToolSpec(pi_packages.INSTALL_NAME, "", ReleaseType.NPM, package=pi_packages.manifest()["core_package"]),
+        ToolSpec(pi_packages.INSTALL_NAME, "", ReleaseType.NPM, package=pi_packages.manifest(config)["core_package"]),
         *(
             ToolSpec(pi_packages.INSTALL_NAME, "", ReleaseType.NPM, package=item.package, in_use=item.enabled)
-            for item in pi_packages.extensions(include_disabled=True)
+            for item in pi_packages.extensions(include_disabled=True, config=config)
         ),
     )
 
