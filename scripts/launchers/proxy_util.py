@@ -549,6 +549,8 @@ def run_json_proxy(
     transform_paths: frozenset[str] | None = None,
     request_scope: RequestScope | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
+    *,
+    serve: Callable[..., None] | None = None,
 ):
     """Blocks forever.
 
@@ -574,7 +576,8 @@ def run_json_proxy(
         attributes["on_response"] = staticmethod(on_response)
     handler = type("ProxyHandler", (_JsonProxyHandler,), attributes)
     print(f"[{tag}] service: {service}")
-    serve_proxy(handler, service.listen_ip, service.port, upstream_url, tag, on_server)
+    serve_fn = serve_proxy if serve is None else serve
+    serve_fn(handler, service.listen_ip, service.port, upstream_url, tag, on_server)
 
 
 def handle_restart(handler: BaseHTTPRequestHandler, method: str, controller: ProxyRestartController | None) -> bool:

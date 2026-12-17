@@ -20,7 +20,7 @@ import threading
 import time
 import unittest
 import wave
-from collections.abc import Generator
+from collections.abc import Callable, Generator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -217,20 +217,22 @@ def workflow_ports(framework: str) -> list[int]:
     return [service.port, service.internal_port]
 
 
-def launch_worker(framework: str, ini_set: list[str] | None = None) -> None:
+def launch_worker(
+    framework: str, ini_set: list[str] | None = None, *, launchers: Mapping[str, Callable[[], None]] | None = None
+) -> None:
     """use existing launchers for ports, commands, config, warmup and proxy wiring."""
     base_cfg.LAUNCH.console_terminal_mode = base_cfg.ConsoleTerminalLaunchMode.MERGE
     sys.argv = ["framework-test-worker", *(["--client", "none"] if framework == "llamacpp" else [])]
     for setting in ini_set or []:
         sys.argv.extend(["--ini-set", setting])
-    if framework == "sdcpp":
-        sdcpp_proxy.main()
-    elif framework == "audiocpp":
-        audiocpp_proxy.main()
-    elif framework == "llamacpp":
-        llamacpp_coding.main()
-    else:
-        kobold.main()
+    defaults: dict[str, Callable[[], None]] = {
+        "sdcpp": sdcpp_proxy.main,
+        "audiocpp": audiocpp_proxy.main,
+        "llamacpp": llamacpp_coding.main,
+        "kobold": kobold.main,
+    }
+    targets = defaults if launchers is None else launchers
+    targets[framework]()
 
 
 def worker_main(framework: str, ini_set: list[str] | None = None) -> int:

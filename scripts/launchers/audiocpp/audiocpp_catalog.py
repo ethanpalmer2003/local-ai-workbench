@@ -11,6 +11,7 @@ import json
 import os
 import wave
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
@@ -432,8 +433,9 @@ def model_default_voice(model: str, spec: dict[str, Any] | None) -> str:
     return str(option.get("default") or next(iter(option.get("values") or []), ""))
 
 
-def supports_clone(model: str) -> bool:
-    return any(row["id"] == model and row["clone"] for row in configured_models())
+def supports_clone(model: str, *, models: list[dict[str, object]] | None = None) -> bool:
+    available = configured_models() if models is None else models
+    return any(row["id"] == model and row["clone"] for row in available)
 
 
 class ComparisonCatalog(TypedDict):
@@ -456,12 +458,20 @@ def comparison_catalog() -> ComparisonCatalog:
     return {"voices": voices, "models": configured_models(), "variants": variants}
 
 
-def validate_comparison(payload: Payload) -> None:
-    models = configured_models()
-    if not any(model["id"] == payload.get("model") and model["installed"] and model["clone"] for model in models):
+def validate_comparison(
+    payload: Payload,
+    *,
+    models: list[dict[str, object]] | None = None,
+    clone_voices: tuple[str, ...] | None = None,
+    resolve_reference: Callable[..., tuple[str, str] | None] | None = None,
+) -> None:
+    available = configured_models() if models is None else models
+    if not any(model["id"] == payload.get("model") and model["installed"] and model["clone"] for model in available):
         raise ComparisonSelectionError(
             "Comparison requires an installed, configured clone-capable model; no fallback was used"
         )
     voice = str(payload.get("voice", ""))
-    if voice not in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES or resolve_voice_ref(voice) is None:
+    voices = speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES if clone_voices is None else clone_voices
+    reference = resolve_voice_ref if resolve_reference is None else resolve_reference
+    if voice not in voices or reference(voice) is None:
         raise ComparisonSelectionError(f"Comparison voice {voice!r} has no usable reference; no fallback was used")

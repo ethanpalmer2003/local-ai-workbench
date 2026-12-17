@@ -11,8 +11,9 @@ from scripts.launchers.audiocpp.tts_server import audio_environment as audio_env
 from scripts.launchers.shared.media.text_processing import clean_speech_payload
 
 
-def selected() -> bool:
-    return speech_cfg.KOBOLDCPP_SERVICE.speech_engine != profile_cfg.KoboldcppSpeechStartupEngine.CONFIGURED
+def selected(service: speech_cfg.KoboldcppStartupServiceSettings | None = None) -> bool:
+    current = speech_cfg.KOBOLDCPP_SERVICE if service is None else service
+    return current.speech_engine != profile_cfg.KoboldcppSpeechStartupEngine.CONFIGURED
 
 
 def _practice_spec() -> dict[str, object]:

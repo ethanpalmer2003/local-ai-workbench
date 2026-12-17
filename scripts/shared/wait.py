@@ -19,15 +19,18 @@ def backend_unavailable(status: int) -> bool:
     return status in UNAVAILABLE_STATUSES
 
 
-def http_ready(url: str, timeout: float = 1, strict: bool = False) -> bool:
+def http_ready(
+    url: str, timeout: float = 1, strict: bool = False, *, get: Callable[..., requests.Response] | None = None
+) -> bool:
     """Readiness probe. The two callers differ only in what an unexpected answer means.
 
     - default, for polling: a connection problem or any error status is "not ready yet"
     - strict, for a reuse decision: only a gateway saying its backend is unavailable reads as not
       ready, so a wrong readiness route or a broken server raises instead of polling to the deadline
     """
+    fetch = requests.get if get is None else get
     try:
-        response = requests.get(url, timeout=timeout)
+        response = fetch(url, timeout=timeout)
     except (requests.ConnectionError, requests.Timeout):
         return False
     if response.ok:
@@ -46,6 +49,8 @@ def wait_ready(
     interval: float = 0.2,
     heartbeat_seconds: float = 10,
     fail: Callable[[], str | None] | None = None,
+    *,
+    sleep: Callable[[float], None] | None = None,
 ) -> None:
     """Wait until ready. Raise TimeoutError at the budget, RuntimeError when the wait is doomed.
 
@@ -55,6 +60,7 @@ def wait_ready(
     """
     if timeout < 0 or interval < 0:
         raise ValueError("Readiness timeout and polling interval cannot be negative")
+    sleeper = time.sleep if sleep is None else sleep
     started = time.monotonic()
     deadline = started + timeout
     announced = started
@@ -72,4 +78,4 @@ def wait_ready(
         remaining = deadline - now
         if remaining <= 0:
             raise TimeoutError(f"{label} did not become ready within {timeout:g} seconds")
-        time.sleep(min(interval, remaining))
+        sleeper(min(interval, remaining))

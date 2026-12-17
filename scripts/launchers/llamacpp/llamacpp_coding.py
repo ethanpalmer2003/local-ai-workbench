@@ -4,7 +4,9 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
@@ -110,11 +112,15 @@ def _export_env(
 
 
 def prepare_pi_env(
-    client: agent_settings.SharedStartupRequestCodingClientSettings | None = None, seed_dir: Path | None = None
+    client: agent_settings.SharedStartupRequestCodingClientSettings | None = None,
+    seed_dir: Path | None = None,
+    *,
+    env: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     client = agent_settings.PI_CLIENT if client is None else client
-    env = os.environ.copy()
-    previous_dir = _previous_agent_dir(client, seed_dir, env)
+    source_env = os.environ if env is None else env
+    child_env = dict(source_env)
+    previous_dir = _previous_agent_dir(client, seed_dir, child_env)
     agent_dir = client.agent_dir
     agent_dir.mkdir(parents=True, exist_ok=True)
     if previous_dir.resolve() != agent_dir.resolve():
@@ -127,7 +133,7 @@ def prepare_pi_env(
     if client.packages or client.additional_tools:
         _merge_settings(agent_dir, client)
     _probe_writes(agent_dir, sessions_dir)
-    return _export_env(client, agent_dir, env)
+    return _export_env(client, agent_dir, child_env)
 
 
 def pi_command(
@@ -144,7 +150,14 @@ def pi_command(
     return [client.runtime_cmd, str(client.entry), *client.cli_args, "--provider", "llamacpp", "--model", conf.alias]
 
 
-def main(default_client: str = "pi"):
+def main(
+    default_client: str = "pi",
+    *,
+    argv: list[str] | None = None,
+    clients: Mapping[str, agent_settings.SharedStartupRequestCodingClientSettings] | None = None,
+    launch_fn: Callable[..., Any] | None = None,
+    run_cmd: Callable[..., Any] | None = None,
+):
     """the proxy owns the model, so this only has to make sure it is up.
 
     the client's first request pulls
@@ -160,7 +173,7 @@ def main(default_client: str = "pi"):
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("client_args", nargs=argparse.REMAINDER, help="Client options after --.")
     llamacpp.add_config_args(parser)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     tag = f"[{args.client}]"
 
     conf = llamacpp.config_from_args(args)
@@ -169,11 +182,16 @@ def main(default_client: str = "pi"):
         print(" ".join(f'"{a}"' for a in conf.build_cmd(llamacpp.DRY_RUN_LOG_FILE)))
         return
 
-    client = {
-        "little-coder": agent_settings.LITTLECODER_CLIENT,
-        "ohmypi": agent_settings.OHMYPI_CLIENT,
-        "nanocoder": agent_settings.NANOCODER_CLIENT,
-    }.get(args.client, agent_settings.PI_CLIENT)
+    available_clients = (
+        {
+            "little-coder": agent_settings.LITTLECODER_CLIENT,
+            "ohmypi": agent_settings.OHMYPI_CLIENT,
+            "nanocoder": agent_settings.NANOCODER_CLIENT,
+        }
+        if clients is None
+        else clients
+    )
+    client = available_clients.get(args.client, agent_settings.PI_CLIENT)
     cmd = None
     if args.client == "ohmypi":
         cmd, env = coding_clients.prepare_ohmypi(conf)
@@ -190,7 +208,8 @@ def main(default_client: str = "pi"):
         else:
             llamacpp_proxy.start(args)
     else:
-        llamacpp.launch(conf=conf)
+        launch = llamacpp.launch if launch_fn is None else launch_fn
+        launch(conf=conf)
 
     if args.client == "none":
         print("\n[pi] --client none: server left running.")
@@ -201,13 +220,14 @@ def main(default_client: str = "pi"):
     print(f"[INFO] {tag} client model ID: {model}")
     if cmd is None:
         if args.client == "pi":
-            cmd = pi_command(conf)
+            cmd = pi_command(conf, client)
         else:
             agents_md = project_cfg.BASE_DIR / "AGENTS.md"
             cmd = [*pi_command(conf, client), "--append-system-prompt", str(agents_md)]
 
     client_args = args.client_args[1:] if args.client_args[:1] == ["--"] else args.client_args
-    subprocess.run([*cmd, *client_args], shell=False, cwd=project_cfg.BASE_DIR, env=env, check=True)
+    run = subprocess.run if run_cmd is None else run_cmd
+    run([*cmd, *client_args], shell=False, cwd=project_cfg.BASE_DIR, env=env, check=True)
 
 
 if __name__ == "__main__":

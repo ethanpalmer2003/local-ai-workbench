@@ -18,7 +18,8 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -31,14 +32,14 @@ from scripts.config import project_config as project_cfg
 from scripts.launchers.runtime.gpu_memory import get_gpu_memory_snapshot, report_vram_usage_async
 from scripts.shared.platform import api as platform_api
 from scripts.shared.processes import assign_current_process_to_job as assign_current_process_to_job
-from scripts.shared.processes import assign_process_to_job as assign_process_to_job
+from scripts.shared.processes import assign_process_to_job as _assign_process_to_job
 from scripts.shared.processes import backend_for_port as backend_for_port
 from scripts.shared.processes import backend_running as backend_running
 from scripts.shared.processes import descendant_pids as descendant_pids
 from scripts.shared.processes import describe_process as describe_process
 from scripts.shared.processes import kill_owned_processes_on_ports as kill_owned_processes_on_ports
 from scripts.shared.processes import kill_process_tree as kill_process_tree
-from scripts.shared.processes import kill_processes_on_ports as kill_processes_on_ports
+from scripts.shared.processes import kill_processes_on_ports as _kill_processes_on_ports
 from scripts.shared.processes import listening_pids_by_port as listening_pids_by_port
 from scripts.shared.processes import listening_process_ids as listening_process_ids
 from scripts.shared.processes import llama_server_running as llama_server_running
@@ -51,6 +52,33 @@ from scripts.shared.wait import backend_unavailable, http_ready, wait_ready
 def set_console_title(title: str) -> None:
     """Keep a shared-console title stable when child servers change it."""
     platform_api.set_console_title(title)
+
+
+_PROCESS_ACTION_BLOCK: ContextVar[str | None] = ContextVar("process_action_block", default=None)
+
+
+@contextlib.contextmanager
+def _forbid_process_actions() -> Iterator[None]:
+    token = _PROCESS_ACTION_BLOCK.set("unmocked process action")
+    try:
+        yield
+    finally:
+        _PROCESS_ACTION_BLOCK.reset(token)
+
+
+def _check_process_action(action: str) -> None:
+    if reason := _PROCESS_ACTION_BLOCK.get():
+        raise AssertionError(f"{reason}: {action}")
+
+
+def assign_process_to_job(pid: int) -> None:
+    _check_process_action("assign_process_to_job")
+    _assign_process_to_job(pid)
+
+
+def kill_processes_on_ports(ports: int | list[int]) -> None:
+    _check_process_action("kill_processes_on_ports")
+    _kill_processes_on_ports(ports)
 
 
 def port_listening(port: int) -> bool:
@@ -73,16 +101,24 @@ def prepare_service_port(port: int, title: str) -> None:
 
 
 def wait_for_backend(
-    port: int, timeout_s: float, process: subprocess.Popen[Any] | None, interval_s: float = 1.0
+    port: int,
+    timeout_s: float,
+    process: subprocess.Popen[Any] | None,
+    interval_s: float = 1.0,
+    *,
+    running: Callable[[int], bool] | None = None,
+    sleep: Callable[[float], None] | None = None,
 ) -> bool:
     """Bool form of wait_ready: the yes/no an adapter asks about a backend. A dead process ends the wait at once."""
+    probe = backend_running if running is None else running
     try:
         wait_ready(
-            lambda: backend_running(port),
+            lambda: probe(port),
             max(timeout_s, 0),
             label=f"{backend_for_port(port)} on port {port}",
             interval=interval_s,
             process=process,
+            sleep=sleep,
         )
         return True
     except (TimeoutError, RuntimeError):
@@ -323,10 +359,20 @@ def launch_process(
 
 
 def launch_module(
-    module: str, title: str, mode: base_cfg.ConsoleTerminalLaunchMode | None = None, extra_args: list[str] | None = None
+    module: str,
+    title: str,
+    mode: base_cfg.ConsoleTerminalLaunchMode | None = None,
+    extra_args: list[str] | None = None,
+    *,
+    hooks: LaunchHooks | None = None,
 ) -> subprocess.Popen[Any]:
     return launch_process(
-        [sys.executable, "-m", module], title=title, cwd=str(project_cfg.BASE_DIR), mode=mode, extra_args=extra_args
+        [sys.executable, "-m", module],
+        title=title,
+        cwd=str(project_cfg.BASE_DIR),
+        mode=mode,
+        extra_args=extra_args,
+        hooks=hooks,
     )
 
 
@@ -389,6 +435,15 @@ def print_settings(tag: str, label: str, settings: object, off: bool = False) ->
     print(f"[{tag}] {label}: {fields}")
 
 
+@dataclass(frozen=True)
+class PreloadHooks:
+    """Collaborators a test can inject into one warmup request without patching HTTP or sleep."""
+
+    post: Callable[..., requests.Response] | None = None
+    ready: Callable[..., bool] | None = None
+    sleep: Callable[[float], None] | None = None
+
+
 def trigger_preload(
     enabled: bool,
     tag: str,
@@ -397,9 +452,15 @@ def trigger_preload(
     on_success: Callable[[], None] | None = None,
     background: bool = True,
     ready_url: str | None = None,
+    *,
+    hooks: PreloadHooks | None = None,
 ) -> None:
     if not enabled:
         return
+    selected = PreloadHooks() if hooks is None else hooks
+    post = requests.post if selected.post is None else selected.post
+    ready = http_ready if selected.ready is None else selected.ready
+    sleep = time.sleep if selected.sleep is None else selected.sleep
 
     def _preload_task():
         headers = {"Content-Type": "application/json"}
@@ -407,16 +468,16 @@ def trigger_preload(
 
         for _ in range(base_cfg.LAUNCH.warmup_policy.attempts):
             try:
-                if ready_url and not http_ready(ready_url, timeout=budget, strict=True):
-                    time.sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
+                if ready_url and not ready(ready_url, timeout=budget, strict=True):
+                    sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
                     continue
-                response = requests.post(url, json=json.loads(json.dumps(payload)), headers=headers, timeout=budget)
+                response = post(url, json=json.loads(json.dumps(payload)), headers=headers, timeout=budget)
                 if backend_unavailable(response.status_code):
-                    time.sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
+                    sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
                     continue
                 response.raise_for_status()
             except (requests.ConnectionError, requests.Timeout):
-                time.sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
+                sleep(base_cfg.LAUNCH.warmup_policy.retry_interval_s)
                 continue
             if on_success:
                 on_success()

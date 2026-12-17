@@ -8,16 +8,15 @@ import threading
 import time
 import unittest
 import wave
+from collections.abc import Callable
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from unittest.mock import patch
 
 import requests
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
-from scripts.config import project_config as project_cfg
 from scripts.config.audiocpp import server as audio_cfg
 from scripts.launchers import proxy_util
 from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, audiocpp_proxy, tts_proxy, tts_text_processing
@@ -29,61 +28,79 @@ from scripts.tests.shared.media_fixtures import PLACEHOLDER_PNG, wav_fixture
 from scripts.tests.shared.paths import CasePaths
 
 
+def capture_handler(run: Callable[..., None], *args: object, **kwargs: object) -> type[BaseHTTPRequestHandler]:
+    """Run a proxy launcher with a serving collaborator that returns its handler class."""
+    captured: list[type[BaseHTTPRequestHandler]] = []
+
+    def serve(handler: type[BaseHTTPRequestHandler], *_args: object, **_kwargs: object) -> None:
+        captured.append(handler)
+
+    run(*args, serve=serve, **kwargs)
+    return captured[0]
+
+
 class ProxyHTTP(unittest.TestCase):
     def test_model_default_refresh_passes_selected_model_to_catalog(self):
-        snapshot = {
+        snapshot: dict[str, object] = {
             "selected_model": speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value,
             "packaged_defaults": {"request": {"temperature": 0.8}},
         }
-        with patch.object(audiocpp_catalog, "runtime_defaults", return_value=snapshot) as defaults:
-            status, body, _ = request(
-                self.audio_url + f"/proxy/config?model={speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value}"
-            )
+        calls: list[tuple[object, object]] = []
+
+        def runtime_defaults(service: object, model: object = None) -> dict[str, object]:
+            calls.append((service, model))
+            return snapshot
+
+        model = speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value
+        url = self._proxy_url(
+            tts_proxy.run_tts_json_proxy, self.service, self.upstream_url, runtime_defaults=runtime_defaults
+        )
+        status, body, _ = request(url + f"/proxy/config?model={model}")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), snapshot)
-        defaults.assert_called_once_with(speech_cfg.AUDIOCPP_SERVICE, speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value)
+        self.assertEqual(calls, [(self.service, model)])
 
     def test_comparison_catalog_is_served_locally(self):
         catalog = {"voices": [{"id": "voice-a", "available": True}], "models": []}
-        with patch.object(audiocpp_catalog, "comparison_catalog", return_value=catalog):
-            status, body, _ = request(self.audio_url + "/proxy/comparison-catalog")
+        url = self._proxy_url(
+            tts_proxy.run_tts_json_proxy, self.service, self.upstream_url, comparison_catalog=lambda: catalog
+        )
+        status, body, _ = request(url + "/proxy/comparison-catalog")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), catalog)
         self.assertEqual(self.requests, [])
 
     def test_invalid_comparison_returns_400_without_generating_a_default(self):
-        with patch.object(audiocpp_catalog, "configured_models", return_value=[]):
-            status, body, _ = request(
-                self.audio_url + "/v1/audio/speech",
-                {"input": "test", "model": "missing", "voice": "voice-a", "_comparison": True, "stream": False},
-            )
+        status, body, _ = request(
+            self.audio_url + "/v1/audio/speech",
+            {"input": "test", "model": "missing", "voice": "voice-a", "_comparison": True, "stream": False},
+        )
         self.assertEqual(status, 400)
         self.assertIn("no fallback was used", body.decode())
         self.assertEqual(self.requests, [])
 
     def test_comparison_generates_wav_with_exact_voice_and_model(self):
-        with (
-            patch.object(speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ("voice-a",)),
-            patch.object(
-                audiocpp_catalog,
-                "configured_models",
-                return_value=[{"id": speech_cfg.AudiocppModel.BREEZE_TTS.value, "installed": True, "clone": True}],
-            ),
-            patch.object(audiocpp_catalog, "resolve_voice_ref", return_value=("voice-a.wav", "reference")),
-        ):
-            status, body, _ = request(
-                self.audio_url + "/v1/audio/speech",
-                {
-                    "input": "Hello",
-                    "model": speech_cfg.AudiocppModel.BREEZE_TTS.value,
-                    "voice": "voice-a",
-                    "_comparison": True,
-                },
-            )
+        model = speech_cfg.AudiocppModel.BREEZE_TTS.value
+        hooks = audiocpp_proxy.TransformHooks(
+            service=self.service,
+            clone_voices=("voice-a",),
+            configured_models=lambda: [{"id": model, "installed": True, "clone": True}],
+            resolve_voice_ref=lambda *_args, **_kwargs: ("voice-a.wav", "reference"),
+            tone_state=self.tone_state,
+        )
+        url = self._proxy_url(
+            tts_proxy.run_tts_json_proxy,
+            self.service,
+            self.upstream_url,
+            transform=lambda payload: audiocpp_proxy.transform(payload, hooks=hooks),
+        )
+        status, body, _ = request(
+            url + "/v1/audio/speech", {"input": "Hello", "model": model, "voice": "voice-a", "_comparison": True}
+        )
         self.assertEqual(status, 200)
         self.assertTrue(body.startswith(b"RIFF"))
         forwarded = self.requests[-1]
-        self.assertEqual(forwarded["model"], speech_cfg.AudiocppModel.BREEZE_TTS.value)
+        self.assertEqual(forwarded["model"], model)
         self.assertEqual(forwarded["voice"], "voice-a")
         self.assertEqual(forwarded["voice_ref"], "voice-a.wav")
         self.assertNotIn("_comparison", forwarded)
@@ -119,12 +136,20 @@ class ProxyHTTP(unittest.TestCase):
         self.image_dir = Path()
         self.sd_url = ""
         self.audio_url = ""
+        self.upstream_url = ""
+        self.service = replace(speech_cfg.AUDIOCPP_SERVICE, streaming_enabled=False)
+        self.tone_state = tts_text_processing.ToneState()
+
+    def _proxy_url(self, run: Callable[..., None], *args: object, **kwargs: object) -> str:
+        handler = capture_handler(run, *args, **kwargs)
+        return self.stack.enter_context(_server(handler))
 
     def setUp(self):
         self.stack = contextlib.ExitStack()
         self.addCleanup(self.stack.close)
-        self.stack.enter_context(patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", False))
         self.requests = []
+        self.service = replace(speech_cfg.AUDIOCPP_SERVICE, streaming_enabled=False)
+        self.tone_state = tts_text_processing.ToneState()
         calls = self.requests
 
         class Backend(BaseHTTPRequestHandler):
@@ -145,22 +170,26 @@ class ProxyHTTP(unittest.TestCase):
             def log_message(self, format: str, *args: object):
                 pass
 
-        upstream = self.stack.enter_context(_server(Backend))
+        self.upstream_url = self.stack.enter_context(_server(Backend))
         folder = self.stack.enter_context(CasePaths(__file__).temporary_directory())
         self.image_dir = Path(folder) / "images"
-        self.stack.enter_context(patch.object(speech_cfg, "SDCPP_OUTPUT_DIR", str(self.image_dir)))
-        self.stack.enter_context(patch.object(tts_text_processing, "tone_state", tts_text_processing.ToneState()))
-        with patch.object(proxy_util, "serve_proxy", autospec=True) as serve:
-            proxy_util.run_json_proxy(
-                base_cfg.SDCPP_SERVICE,
-                upstream,
-                transform=sdcpp_proxy.transform,
-                on_response=sdcpp.save_generated_images,
-            )
-        self.sd_url = self.stack.enter_context(_server(serve.call_args.args[0]))
-        with patch.object(tts_proxy, "serve_proxy", autospec=True) as serve:
-            tts_proxy.run_tts_json_proxy(speech_cfg.AUDIOCPP_SERVICE, upstream, transform=audiocpp_proxy.transform)
-        self.audio_url = self.stack.enter_context(_server(serve.call_args.args[0]))
+        self.sd_url = self._proxy_url(
+            proxy_util.run_json_proxy,
+            base_cfg.SDCPP_SERVICE,
+            self.upstream_url,
+            transform=sdcpp_proxy.transform,
+            on_response=lambda response, raw: sdcpp.save_generated_images(
+                response, raw, output_dir=self.image_dir, save_outputs=True
+            ),
+        )
+        self.audio_url = self._proxy_url(
+            tts_proxy.run_tts_json_proxy,
+            self.service,
+            self.upstream_url,
+            transform=lambda payload: audiocpp_proxy.transform(
+                payload, hooks=audiocpp_proxy.TransformHooks(service=self.service, tone_state=self.tone_state)
+            ),
+        )
 
     def test_image_generation_forwarding_and_saving(self):
         status, body, _ = request(
@@ -226,13 +255,27 @@ class ProxyHTTP(unittest.TestCase):
         self.assertIn("\u4e16\u754c", str(self.requests[-1]["input"]))
 
     def test_audio_invalid_and_skipped_requests_do_not_stall_next_request(self):
-        with patch.object(tts_proxy, "read_request_body", side_effect=ValueError("invalid Content-Length")):
-            self.assertEqual(request(self.audio_url + "/v1/audio/speech", {"input": "bad read"})[0], 500)
-        self.assertEqual(request(self.audio_url + "/v1/audio/speech", b"{bad json")[0], 400)
-        self.assertEqual(request(self.audio_url + "/v1/audio/speech", {"input": ""})[0], 204)
-        self.assertEqual(
-            request(self.audio_url + "/v1/audio/speech", {"input": "This request should succeed."})[0], 200
+        failed = False
+
+        def read_body(handler: BaseHTTPRequestHandler) -> bytes:
+            nonlocal failed
+            if not failed:
+                failed = True
+                raise ValueError("invalid Content-Length")
+            return proxy_util.read_request_body(handler)
+
+        hooks = audiocpp_proxy.TransformHooks(service=self.service, tone_state=self.tone_state)
+        url = self._proxy_url(
+            tts_proxy.run_tts_json_proxy,
+            self.service,
+            self.upstream_url,
+            transform=lambda payload: audiocpp_proxy.transform(payload, hooks=hooks),
+            read_body=read_body,
         )
+        self.assertEqual(request(url + "/v1/audio/speech", {"input": "bad read"})[0], 500)
+        self.assertEqual(request(url + "/v1/audio/speech", b"{bad json")[0], 400)
+        self.assertEqual(request(url + "/v1/audio/speech", {"input": ""})[0], 204)
+        self.assertEqual(request(url + "/v1/audio/speech", {"input": "This request should succeed."})[0], 200)
 
     def test_health_get_passes_through_both_proxies(self):
         for url in (self.sd_url, self.audio_url):
@@ -265,9 +308,14 @@ class ProxyHTTP(unittest.TestCase):
                 pass
 
         with _server(StreamingBackend) as upstream:
-            with patch.object(tts_proxy, "serve_proxy") as serve:
-                tts_proxy.run_tts_json_proxy(speech_cfg.AUDIOCPP_SERVICE, upstream, transform=audiocpp_proxy.transform)
-            with _server(serve.call_args.args[0]) as proxy:
+            hooks = audiocpp_proxy.TransformHooks(service=self.service, tone_state=self.tone_state)
+            handler = capture_handler(
+                tts_proxy.run_tts_json_proxy,
+                self.service,
+                upstream,
+                transform=lambda payload: audiocpp_proxy.transform(payload, hooks=hooks),
+            )
+            with _server(handler) as proxy:
                 body = json.dumps({"input": "Hello", "stream": True}).encode()
                 try:
                     with requests.post(proxy + "/v1/audio/speech", data=body, timeout=2, stream=True) as response:
@@ -280,8 +328,9 @@ class ProxyHTTP(unittest.TestCase):
                     finish.set()
 
     def test_streaming_transform_sets_native_response_format(self):
-        with patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", True):
-            result = audiocpp_proxy.transform({"input": "Hello"})
+        service = replace(self.service, streaming_enabled=True)
+        hooks = audiocpp_proxy.TransformHooks(service=service, tone_state=self.tone_state)
+        result = audiocpp_proxy.transform({"input": "Hello"}, hooks=hooks)
         self.assertIsNotNone(result)
         assert result is not None
         payload = result
@@ -299,15 +348,14 @@ class ProxyHTTP(unittest.TestCase):
     def test_vocal_event_toggle_is_independent_of_tones_and_audio_streaming(self):
         for streaming in (False, True):
             for enabled in (False, True):
-                settings = replace(tts_text_processing.BREEZE_VOCAL_EVENTS, enabled=enabled)
+                vocal_events = replace(tts_text_processing.BREEZE_VOCAL_EVENTS, enabled=enabled)
                 tones = replace(tts_text_processing.BREEZE_TONES, tags_enabled=False, default_instruction="")
-                with (
-                    self.subTest(streaming=streaming, enabled=enabled),
-                    patch.object(tts_text_processing, "BREEZE_VOCAL_EVENTS", settings),
-                    patch.object(tts_text_processing, "BREEZE_TONES", tones),
-                ):
+                hooks = audiocpp_proxy.TransformHooks(
+                    service=self.service, tone_state=self.tone_state, vocal_events=vocal_events, tones=tones
+                )
+                with self.subTest(streaming=streaming, enabled=enabled):
                     result = audiocpp_proxy.transform(
-                        {"input": "(giggle softly) Hello. (waves hello)", "stream": streaming}
+                        {"input": "(giggle softly) Hello. (waves hello)", "stream": streaming}, hooks=hooks
                     )
                     assert result is not None
                     expected = "(giggles) Hello. waves hello" if enabled else "(giggle softly) Hello. (waves hello)"
@@ -321,21 +369,21 @@ class ProxyHTTP(unittest.TestCase):
             (tts_text_processing.BreezeParenMode.STRIP, "(laughs) (giggles) "),
         ):
             settings = replace(tts_text_processing.BREEZE_VOCAL_EVENTS, parentheticals=mode)
-            with patch.object(tts_text_processing, "BREEZE_VOCAL_EVENTS", settings):
-                self.assertEqual(
-                    tts_text_processing.filter_breeze_vocal_events("(laugh) (giggles) (waves hello)"), expected
-                )
+            self.assertEqual(
+                tts_text_processing.filter_breeze_vocal_events("(laugh) (giggles) (waves hello)", settings=settings),
+                expected,
+            )
         settings = replace(
             tts_text_processing.BREEZE_VOCAL_EVENTS, parentheticals=tts_text_processing.BreezeParenMode.STRIP
         )
-        with patch.object(tts_text_processing, "BREEZE_VOCAL_EVENTS", settings):
-            self.assertIsNone(
-                tts_text_processing.clean_text(
-                    {"input": "(waves hello)", "model": speech_cfg.AudiocppModel.BREEZE_TTS.value}
-                )[0]
-            )
+        self.assertIsNone(
+            tts_text_processing.clean_text(
+                {"input": "(waves hello)", "model": speech_cfg.AudiocppModel.BREEZE_TTS.value}, vocal_events=settings
+            )[0]
+        )
 
     def test_other_models_do_not_receive_breeze_text_rules(self):
+        hooks = audiocpp_proxy.TransformHooks(service=self.service, tone_state=self.tone_state)
         for streaming in (False, True):
             with self.subTest(streaming=streaming):
                 result = audiocpp_proxy.transform(
@@ -344,7 +392,8 @@ class ProxyHTTP(unittest.TestCase):
                         "model": speech_cfg.AudiocppModel.FISH_DRAMA3_Q2.value,
                         "stream": streaming,
                         "_tone_tag": "sad",
-                    }
+                    },
+                    hooks=hooks,
                 )
                 assert result is not None
                 payload = result
@@ -355,24 +404,25 @@ class ProxyHTTP(unittest.TestCase):
                 self.assertNotIn("instruction", options)
 
     def test_streaming_tones_extract_inherit_and_preserve_explicit_options(self):
-        with patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", True):
-            for text, options, expected in (
-                ("[Tone: cheerful] Hello!", {}, "cheerful"),
-                ("Still happy.", {}, "cheerful"),
-                ("[Tone: sad] Goodbye.", {"instruction": "whisper", "guidance_scale": 2}, "whisper"),
-                ("Quiet now.", {}, "whisper"),
-            ):
-                result = audiocpp_proxy.transform({"input": text, "options": options})
-                assert result is not None
-                payload = result
-                spoken = payload["input"]
-                request_options = payload["options"]
-                assert isinstance(spoken, str) and isinstance(request_options, dict)
-                self.assertNotIn("[Tone:", spoken)
-                self.assertEqual(request_options["instruction"], expected)
+        service = replace(self.service, streaming_enabled=True)
+        hooks = audiocpp_proxy.TransformHooks(service=service, tone_state=self.tone_state)
+        for text, options, expected in (
+            ("[Tone: cheerful] Hello!", {}, "cheerful"),
+            ("Still happy.", {}, "cheerful"),
+            ("[Tone: sad] Goodbye.", {"instruction": "whisper", "guidance_scale": 2}, "whisper"),
+            ("Quiet now.", {}, "whisper"),
+        ):
+            result = audiocpp_proxy.transform({"input": text, "options": options}, hooks=hooks)
+            assert result is not None
+            payload = result
+            spoken = payload["input"]
+            request_options = payload["options"]
+            assert isinstance(spoken, str) and isinstance(request_options, dict)
+            self.assertNotIn("[Tone:", spoken)
+            self.assertEqual(request_options["instruction"], expected)
 
-                if "guidance_scale" in options:
-                    self.assertEqual(request_options["guidance_scale"], 2)
+            if "guidance_scale" in options:
+                self.assertEqual(request_options["guidance_scale"], 2)
 
     def test_tone_switch_combinations_use_last_before_default(self):
         for tags in (True, False):
@@ -380,11 +430,8 @@ class ProxyHTTP(unittest.TestCase):
                 settings = replace(
                     tts_text_processing.BREEZE_TONES, tags_enabled=tags, default_instruction="calm" if default else ""
                 )
-                with (
-                    self.subTest(tags=tags, default=default),
-                    patch.object(tts_text_processing, "BREEZE_TONES", settings),
-                    patch.object(tts_text_processing, "tone_state", tts_text_processing.ToneState()),
-                ):
+                state = tts_text_processing.ToneState()
+                with self.subTest(tags=tags, default=default):
                     fallback = "calm" if default else ""
                     for text, expected in (
                         ("Hello.", fallback),
@@ -392,7 +439,7 @@ class ProxyHTTP(unittest.TestCase):
                         ("Again.", "happy" if tags else fallback),
                     ):
                         payload: dict[str, object] = {"input": text}
-                        tts_text_processing.apply_breeze_tone(payload)
+                        tts_text_processing.apply_breeze_tone(payload, tones=settings, state=state)
                         options = payload["options"]
                         spoken = payload["input"]
                         assert isinstance(options, dict) and isinstance(spoken, str)
@@ -403,50 +450,52 @@ class ProxyHTTP(unittest.TestCase):
                         "_tone_tag": "sad",
                         "options": {"instruction": "whisper", "guidance_scale": 3},
                     }
-                    tts_text_processing.apply_breeze_tone(payload)
+                    tts_text_processing.apply_breeze_tone(payload, tones=settings, state=state)
                     self.assertEqual(payload["options"], {"instruction": "whisper", "guidance_scale": 3})
                     self.assertNotIn("_tone_tag", payload)
 
     def test_forwarded_tone_is_ignored_when_tags_disabled(self):
         settings = replace(tts_text_processing.BREEZE_TONES, tags_enabled=False, default_instruction="calm")
-        with patch.object(tts_text_processing, "BREEZE_TONES", settings):
-            tts_text_processing.tone_state.last = "old tone"
-            payload: dict[str, object] = {"input": "Hello.", "_tone_tag": "happy"}
-            tts_text_processing.apply_breeze_tone(payload)
-            options = payload["options"]
-            assert isinstance(options, dict)
-            self.assertEqual(options["instruction"], "calm")
-            self.assertIsNone(tts_text_processing.tone_state.last)
+        state = tts_text_processing.ToneState()
+        state.last = "old tone"
+        payload: dict[str, object] = {"input": "Hello.", "_tone_tag": "happy"}
+        tts_text_processing.apply_breeze_tone(payload, tones=settings, state=state)
+        options = payload["options"]
+        assert isinstance(options, dict)
+        self.assertEqual(options["instruction"], "calm")
+        self.assertIsNone(state.last)
 
     def test_streaming_launch_reads_native_config_without_generating_a_copy(self):
         source = Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"])
-        original = json.dumps(audio_cfg.read(source)).encode("utf-8")
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(project_cfg, "GENERATED_DIR", Path(folder)),
-            patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", True),
-            patch.object(audiocpp, "launch_process") as launch,
-            patch.object(audiocpp, "print_ready"),
-        ):
-            audiocpp.launch(report_vram=False)
-            command = launch.call_args.args[0]
+        original = audio_cfg.read(source)
+        with CasePaths(__file__).temporary_directory() as folder:
+            launched: list[list[str]] = []
+
+            def launch_process(command: list[str], **_kwargs: object) -> object:
+                launched.append(command)
+                return object()
+
+            audiocpp.launch(
+                report_vram=False,
+                launch_process_fn=launch_process,
+                print_ready_fn=lambda *_args, **_kwargs: None,
+                generated_root=Path(folder),
+            )
+            command = launched[0]
             runtime_path = Path(command[command.index("--config") + 1])
             runtime = json.loads(runtime_path.read_text(encoding="utf-8"))
-            expected = json.loads(original)
-            self.assertEqual(runtime, expected)
+            self.assertEqual(runtime, original)
             self.assertEqual(runtime_path, Path(folder) / "shared" / "configs" / source.name)
             self.assertNotIn("{AI_ROOT}", runtime_path.read_text(encoding="utf-8"))
-            self.assertEqual(audio_cfg.read(source), json.loads(original))
+            self.assertEqual(audio_cfg.read(source), original)
 
     def test_streaming_defaults_preserve_explicit_request_options(self):
         settings = replace(
             speech_cfg.AUDIOCPP_SERVICE.streaming, stream_frames_per_event=16, stream_lookahead_margin=12
         )
-        with (
-            patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming", settings),
-            patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", True),
-        ):
-            result = audiocpp_proxy.transform({"input": "Hello", "options": {"stream_frames_per_event": 8}})
+        service = replace(self.service, streaming=settings, streaming_enabled=True)
+        hooks = audiocpp_proxy.TransformHooks(service=service, tone_state=self.tone_state)
+        result = audiocpp_proxy.transform({"input": "Hello", "options": {"stream_frames_per_event": 8}}, hooks=hooks)
         assert result is not None
         options = result["options"]
         assert isinstance(options, dict)
@@ -454,11 +503,11 @@ class ProxyHTTP(unittest.TestCase):
         self.assertEqual(options["stream_lookahead_margin"], 12)
 
     def test_explicit_buffered_request_overrides_streaming_default(self):
-        with (
-            patch.object(speech_cfg.AUDIOCPP_SERVICE, "streaming_enabled", True),
-            patch.object(tts_text_processing, "clean_text", return_value=("Hello", 0.0)),
-        ):
-            result = audiocpp_proxy.transform({"input": "Hello", "stream": False, "response_format": "wav"})
+        service = replace(self.service, streaming_enabled=True)
+        hooks = audiocpp_proxy.TransformHooks(
+            service=service, tone_state=self.tone_state, clean_text=lambda *_args, **_kwargs: ("Hello", 0.0)
+        )
+        result = audiocpp_proxy.transform({"input": "Hello", "stream": False, "response_format": "wav"}, hooks=hooks)
         assert result is not None
         payload = result
         self.assertIs(payload["stream"], False)

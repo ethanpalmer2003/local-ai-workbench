@@ -30,7 +30,7 @@ def load_json(path: Path) -> dict[str, Any]:
     return payload
 
 
-def materialize(source: Path, folder: str = "configs") -> Path:
+def materialize(source: Path, folder: str = "configs", *, root: Path | None = None) -> Path:
     """Write a resolved copy under `GENERATED_DIR`. Native programs cannot read a placeholder.
 
     A file with nothing to resolve is handed over as it is: copying it would add a second copy of the
@@ -39,7 +39,8 @@ def materialize(source: Path, folder: str = "configs") -> Path:
     text = load_text(source)
     if text == source.read_text(encoding="utf-8"):
         return source
-    target = project_cfg.component("shared").generated_dir / folder / source.name
+    generated = project_cfg.GENERATED_DIR if root is None else root
+    target = generated / "shared" / folder / source.name
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
         current = target.read_text(encoding="utf-8") if target.is_file() else None

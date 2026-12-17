@@ -43,35 +43,38 @@ class ToneState:
 tone_state = ToneState()
 
 
-def apply_breeze_tone(payload: dict[str, object]) -> None:
+def apply_breeze_tone(
+    payload: dict[str, object], *, tones: BreezeToneSettings | None = None, state: ToneState | None = None
+) -> None:
     """Explicit client instruction > current tag > last tag > enabled default.
 
     An empty instruction prevents backend defaults from re-enabling a disabled tone.
     """
+    settings = BREEZE_TONES if tones is None else tones
+    tone = tone_state if state is None else state
     forwarded_tag = payload.pop("_tone_tag", None)
     text = payload.get("input")
     if not isinstance(text, str):
         return
-    tones = BREEZE_TONES
-    match = re.search(tones.tag_pattern, text, re.IGNORECASE)
+    match = re.search(settings.tag_pattern, text, re.IGNORECASE)
     tag = forwarded_tag if isinstance(forwarded_tag, str) else match.group(1).strip() if match else None
-    payload["input"] = re.sub(tones.tag_pattern, "", text, flags=re.IGNORECASE)
+    payload["input"] = re.sub(settings.tag_pattern, "", text, flags=re.IGNORECASE)
     options = payload.get("options")
     options = dict(options) if isinstance(options, dict) else {}
-    if tones.tags_enabled:
+    if settings.tags_enabled:
         if tag:
-            tone_state.last = tag
+            tone.last = tag
         if isinstance(options.get("instruction"), str):
-            tone_state.last = options["instruction"]
-        inherited = tone_state.last
+            tone.last = options["instruction"]
+        inherited = tone.last
     else:
-        tone_state.last = None
+        tone.last = None
         inherited = None
     if options.get("instruction") is None:
-        instruction = inherited or tones.default_instruction or None
+        instruction = inherited or settings.default_instruction or None
         options["instruction"] = instruction or ""
     if options.get("guidance_scale") is None:
-        options["guidance_scale"] = tones.guidance_scale
+        options["guidance_scale"] = settings.guidance_scale
     payload["options"] = options
 
 
@@ -127,7 +130,7 @@ def _vendor_vocal_event(content: str) -> str | None:
     return None
 
 
-def filter_breeze_vocal_events(text: str) -> str:
+def filter_breeze_vocal_events(text: str, *, settings: BreezeVocalEventSettings | None = None) -> str:
     """A known event is sent as the vendor's tag: "(giggle)" and "(giggles)" both become "(giggles)".
 
     - trim_vocal_events: an event plus extra words or a plural is reduced to that tag
@@ -135,7 +138,7 @@ def filter_breeze_vocal_events(text: str) -> str:
     - Other parentheticals follow BREEZE_VOCAL_EVENTS.parentheticals:
       stripped entirely, unwrapped (parens removed, text kept), or left untouched.
     """
-    settings = BREEZE_VOCAL_EVENTS
+    settings = BREEZE_VOCAL_EVENTS if settings is None else settings
     if not settings.enabled:
         return text
 
@@ -153,14 +156,16 @@ def filter_breeze_vocal_events(text: str) -> str:
     return re.sub(r"\(([^)]+)\)", handle, text)
 
 
-def clean_text(payload: dict[str, object]) -> tuple[str | None, float]:
+def clean_text(
+    payload: dict[str, object], *, vocal_events: BreezeVocalEventSettings | None = None
+) -> tuple[str | None, float]:
     payload.pop("_tone_tag", None)
     text = payload.get("input")
     if not isinstance(text, str):
         return None, 0.0
     cleaned = text
     if payload.get("model") in speech_cfg.BREEZE_MODELS:
-        cleaned = filter_breeze_vocal_events(cleaned).replace('"', "")
+        cleaned = filter_breeze_vocal_events(cleaned, settings=vocal_events).replace('"', "")
     options = payload.get("options")
     language = options.get("language") if isinstance(options, dict) else None
     cleaned = text_processing.clean_text(cleaned, language=language if isinstance(language, str) else None)

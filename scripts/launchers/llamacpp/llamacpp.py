@@ -321,11 +321,12 @@ class LlamaMonitor:
             print(render_table([[line] for line in report.buffer_lines], ("native buffer",)))
 
 
-def warmup(conf: LlamaConfig) -> None:
+def warmup(conf: LlamaConfig, *, preload: Callable[..., None] | None = None) -> None:
     """finish before short-lived launchers exit and discard a daemon thread."""
     if base_cfg.LLAMACPP_SERVICE.warmup:
         print("[llm] warming up with a one-token request...")
-    trigger_preload(
+    trigger = trigger_preload if preload is None else preload
+    trigger(
         enabled=base_cfg.LLAMACPP_SERVICE.warmup,
         tag="llm",
         url=f"{base_cfg.llama_base_url(conf.port)}/chat/completions",
@@ -351,6 +352,7 @@ def launch(
     monitor_factory: Callable[[Path], Any] | None = None,
     kill_tree: Callable[..., None] | None = None,
     gpu_device_id: Callable[[Path], str] | None = None,
+    preload_fn: Callable[..., None] | None = None,
 ):
     """a Vulkan build would otherwise see the integrated adapter too. Naming the discrete one is the.
 
@@ -362,6 +364,7 @@ def launch(
     make_monitor = LlamaMonitor if monitor_factory is None else monitor_factory
     kill = kill_process_tree if kill_tree is None else kill_tree
     device_id = gpu_selection.discrete_device_id if gpu_device_id is None else gpu_device_id
+    preload = trigger_preload if preload_fn is None else preload_fn
     monitor_log = (log_dir or project_cfg.component("llamacpp").logs_dir) / f"llama_server_{time.time_ns()}.log"
     monitor_log.parent.mkdir(parents=True, exist_ok=True)
     monitor = make_monitor(monitor_log)
@@ -421,7 +424,7 @@ def launch(
                 raise RuntimeError(f"llama-server exited with code {code}; see {monitor.log_file}")
             raise TimeoutError(f"llama-server did not become ready on port {port}; see {monitor.log_file}")
 
-        warmup(conf)
+        warmup(conf, preload=preload)
         print_ready("llm", port=port, args=cmd, profile=conf.name, model=conf.model.name)
         startup_marker.touch()
     except BaseException:

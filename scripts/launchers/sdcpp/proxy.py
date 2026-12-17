@@ -2,6 +2,7 @@ import argparse
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from threading import Thread
 from typing import Any
@@ -15,6 +16,8 @@ from scripts.launchers.runtime.browser import open_browser
 from scripts.launchers.sdcpp import server as sdcpp
 from scripts.shared.processes import ready_url
 from scripts.shared.wait import http_ready, wait_ready
+
+__all__ = ["launch_proxy", "load_model", "main", "transform"]
 
 TRANSFORM_PATHS = frozenset({"/v1/images/generations"})
 
@@ -91,22 +94,34 @@ def _open_test_page(process: subprocess.Popen[Any] | None = None) -> None:
     open_browser(url)
 
 
-def launch_proxy(extra_args: list[str] | None = None, open_test: bool = False) -> None:
+def launch_proxy(
+    extra_args: list[str] | None = None,
+    open_test: bool = False,
+    *,
+    prepare_port: Callable[[int, str], None] | None = None,
+    launch_backend: Callable[..., Any] | None = None,
+    preload: Callable[[], None] | None = None,
+    run_proxy: Callable[..., None] | None = None,
+) -> None:
     port = base_cfg.SDCPP_SERVICE.port
     internal_port = base_cfg.SDCPP_SERVICE.internal_port
-    prepare_service_port(port, "SdCpp Proxy")
+    prepare = prepare_service_port if prepare_port is None else prepare_port
+    launch = sdcpp.launch if launch_backend is None else launch_backend
+    warmup = _trigger_sdcpp_preload if preload is None else preload
+    serve = run_json_proxy if run_proxy is None else run_proxy
+    prepare(port, "SdCpp Proxy")
     print_settings("sdcpp-proxy", "request defaults", speech_cfg.SDCPP_REQUEST_DEFAULTS)
     print_settings("sdcpp-proxy", "prompt", speech_cfg.SDCPP_PROXY_PROMPT)
     forwarded = list(sys.argv[1:] if extra_args is None else extra_args)
-    process = sdcpp.launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
+    process = launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE)
 
-    _trigger_sdcpp_preload()
+    warmup()
 
     upstream = f"http://127.0.0.1:{internal_port}"
     service = base_cfg.SDCPP_SERVICE
     lifecycle = OwnedBackendLifecycle(
         process,
-        lambda: sdcpp.launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE),
+        lambda: launch(port=internal_port, extra_args=forwarded, mode=base_cfg.ConsoleTerminalLaunchMode.MERGE),
         ready_url("sdcpp", internal_port),
         lambda: None,
     )
@@ -119,7 +134,7 @@ def launch_proxy(extra_args: list[str] | None = None, open_test: bool = False) -
     )
     if open_test:
         Thread(target=_open_test_page, args=(process,), daemon=True).start()
-    run_json_proxy(
+    serve(
         service,
         upstream,
         transform=transform,

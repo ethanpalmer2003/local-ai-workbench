@@ -287,13 +287,14 @@ KOBOLDCPP_MODEL_KCPPS_OVERRIDES = _model_settings("chat.koboldcpp.args")
 KOBOLDCPP_MODEL_SHARED_ARGS = _model_settings("chat.koboldcpp.shared_args")
 
 
-def kobold_chat_model_label() -> str:
+def kobold_chat_model_label(model: str | None = None) -> str:
     """The configured chat model, or the first allowed one when the overlay weights are absent."""
-    return KOBOLDCPP_SERVICE.model if KOBOLDCPP_SERVICE.model in KOBOLDCPP_MODELS else next(iter(KOBOLDCPP_MODELS))
+    selected = KOBOLDCPP_SERVICE.model if model is None else model
+    return selected if selected in KOBOLDCPP_MODELS else next(iter(KOBOLDCPP_MODELS))
 
 
-def kobold_chat_model_path() -> Path:
-    return KOBOLDCPP_MODELS[kobold_chat_model_label()]
+def kobold_chat_model_path(model: str | None = None) -> Path:
+    return KOBOLDCPP_MODELS[kobold_chat_model_label(model)]
 
 
 def _sampler_defaults() -> dict[str, dict[str, float]]:

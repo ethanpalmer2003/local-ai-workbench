@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from io import BytesIO
 from threading import Lock
+from typing import ClassVar
 from urllib.parse import parse_qs, urlsplit
 
 import requests
@@ -229,6 +230,13 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
     transform = None
     transform_lock = Lock()
     protocol_version = "HTTP/1.1"
+    runtime_defaults: ClassVar[Callable[..., dict[str, object]] | None] = None
+    comparison_catalog: ClassVar[Callable[..., object] | None] = None
+    read_body: ClassVar[Callable[..., bytes] | None] = None
+
+    def _read_body(self) -> bytes:
+        read = self.read_body
+        return read_request_body(self) if read is None else read(self)
 
     def _call_upstream(self, method: str, body: bytes):
         """POST/GET to the upstream server.
@@ -299,7 +307,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
 
     def _forward_stream(self, method: str) -> None:
         """Relay a request that is not speech. An upstream failure is JSON only before headers go out."""
-        body = read_request_body(self)
+        body = self._read_body()
         try:
             relay_stream(
                 self, method, self.upstream_url + self.path, build_forward_headers(self.headers, body), body, self.tag
@@ -318,17 +326,20 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
             send_bytes(self, 200, asset[0], asset[1])
             return
         if self.path == "/proxy/comparison-catalog" and self.audio_service is not None:
-            body = json.dumps(audiocpp_catalog.comparison_catalog()).encode("utf-8")
+            catalog = self.comparison_catalog
+            body = json.dumps((audiocpp_catalog.comparison_catalog if catalog is None else catalog)()).encode("utf-8")
             send_bytes(self, 200, body, "application/json")
             return
         if urlsplit(self.path).path == "/proxy/config" and self.audio_service is not None:
             model = parse_qs(urlsplit(self.path).query).get("model", [None])[0]
-            body = json.dumps(audiocpp_catalog.runtime_defaults(self.audio_service, model)).encode("utf-8")
+            defaults = self.runtime_defaults
+            payload = (audiocpp_catalog.runtime_defaults if defaults is None else defaults)(self.audio_service, model)
+            body = json.dumps(payload).encode("utf-8")
             send_bytes(self, 200, body, "application/json")
             return
         try:
             try:
-                response, body, _, _ = self._call_upstream(method, read_request_body(self))
+                response, body, _, _ = self._call_upstream(method, self._read_body())
                 self._send_audio(response, body)
             except requests.RequestException as error:
                 forward_upstream_error(self, self.tag, error)
@@ -341,7 +352,7 @@ class _TtsProxyHandler(QuietLog, ProxyHandlerMixin):
         - Returns None when the self.transform skipped the request (204 already sent).
         """
         with self.transform_lock:
-            body = read_request_body(self)
+            body = self._read_body()
             transform_start = time.perf_counter()
             payload: Payload = json.loads(body)
             if not isinstance(payload, dict):
@@ -410,6 +421,11 @@ def run_tts_json_proxy(
     restart_controller: ProxyRestartController | None = None,
     request_scope: RequestScope | None = None,
     on_server: Callable[[ThreadingHTTPServer], None] | None = None,
+    *,
+    runtime_defaults: Callable[..., dict[str, object]] | None = None,
+    comparison_catalog: Callable[..., object] | None = None,
+    read_body: Callable[..., bytes] | None = None,
+    serve: Callable[..., None] | None = None,
 ):
     """Relay TTS requests. Serialize stateful text preparation, leaving playback to clients.
 
@@ -427,6 +443,13 @@ def run_tts_json_proxy(
     }
     if transform is not None:
         attributes["transform"] = staticmethod(transform)
+    if runtime_defaults is not None:
+        attributes["runtime_defaults"] = staticmethod(runtime_defaults)
+    if comparison_catalog is not None:
+        attributes["comparison_catalog"] = staticmethod(comparison_catalog)
+    if read_body is not None:
+        attributes["read_body"] = staticmethod(read_body)
     handler = type("TTSProxyHandler", (_TtsProxyHandler,), attributes)
     print(f"[{tag}] service: {service}")
-    serve_proxy(handler, service.listen_ip, service.port, upstream_url, tag, on_server)
+    serve_fn = serve_proxy if serve is None else serve
+    serve_fn(handler, service.listen_ip, service.port, upstream_url, tag, on_server)

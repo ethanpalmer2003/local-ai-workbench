@@ -17,7 +17,8 @@ import tomllib
 import unittest
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import Mock, patch
+from types import SimpleNamespace
+from typing import Any
 
 import requests
 
@@ -32,10 +33,9 @@ from scripts.launchers import launch_util
 from scripts.launchers.audiocpp import audiocpp, audiocpp_catalog, audiocpp_proxy
 from scripts.launchers.koboldcpp import kobold
 from scripts.launchers.llamacpp import llamacpp, llamacpp_coding
-from scripts.launchers.runtime import gpu_selection
 from scripts.launchers.sdcpp import proxy as sdcpp_proxy
 from scripts.launchers.sdcpp import server as sdcpp
-from scripts.shared import consent, wait
+from scripts.shared import consent
 from scripts.shared.platform import api as platform_api
 from scripts.shared.timing import timed
 from scripts.shared.wait import http_ready
@@ -129,95 +129,184 @@ class DefaultPorts(unittest.TestCase):
 class LaunchCommands(unittest.TestCase):
     def test_llama_warmup_after_readiness(self):
         conf = llamacpp.LlamaConfig()
-        with (
-            patch.object(llamacpp, "launch_process", autospec=True) as spawn,
-            patch.object(llamacpp, "LlamaMonitor", autospec=True) as monitor,
-            patch.object(llamacpp, "trigger_preload", autospec=True) as preload,
-            patch.object(llamacpp, "kill_process_tree"),
-            patch.object(gpu_selection, "discrete_device_id", return_value="Vulkan0"),
-        ):
-            monitor.return_value.log_file = CasePaths(__file__).new_run().temp / "warmup-regression-unused.log"
-            monitor.return_value.wait_ready.return_value = True
-            spawn.return_value.poll.return_value = None
-            llamacpp.launch(conf=conf)
-            cmd = spawn.call_args.args[0]
+        with CasePaths(__file__).temporary_directory() as folder:
+            spawned: list[tuple[list[str], dict[str, object]]] = []
+            waits = [True, False]
+
+            def spawn(command: list[str], **kwargs: object) -> Any:
+                spawned.append((command, kwargs))
+                return running_process(pid=12345)
+
+            class Monitor:
+                def __init__(self, log_file: Path) -> None:
+                    self.log_file = log_file
+
+                def wait_ready(self, _port: int, _process: object) -> bool:
+                    return waits.pop(0)
+
+            preloads: list[dict[str, object]] = []
+
+            def preload(*_args: object, **kwargs: object) -> None:
+                preloads.append(kwargs)
+
+            killed: list[int] = []
+
+            def start() -> None:
+                llamacpp.launch(
+                    conf=conf,
+                    log_dir=Path(folder),
+                    launch_process_fn=spawn,
+                    monitor_factory=Monitor,
+                    kill_tree=killed.append,
+                    gpu_device_id=lambda _exe: "Vulkan0",
+                    preload_fn=preload,
+                )
+
+            start()
+            cmd = spawned[0][0]
             self.assertIn("scripts.launchers.llamacpp.llamacpp_terminal", cmd)
-            self.assertNotIn("report_vram", spawn.call_args.kwargs)
-            self.assertEqual(preload.call_args.kwargs["url"], base_cfg.llama_base_url(conf.port) + "/chat/completions")
-            self.assertEqual(preload.call_args.kwargs["payload"]["model"], conf.alias)
-            self.assertEqual(preload.call_args.kwargs["payload"]["max_tokens"], 1)
-            self.assertFalse(preload.call_args.kwargs["background"])
-            preload.reset_mock()
-            monitor.return_value.wait_ready.return_value = False
+            self.assertNotIn("report_vram", spawned[0][1])
+            payload = preloads[0]["payload"]
+            assert isinstance(payload, dict)
+            self.assertEqual(preloads[0]["url"], base_cfg.llama_base_url(conf.port) + "/chat/completions")
+            self.assertEqual(payload["model"], conf.alias)
+            self.assertEqual(payload["max_tokens"], 1)
+            self.assertFalse(preloads[0]["background"])
+            preloads.clear()
             with self.assertRaises(TimeoutError):
-                llamacpp.launch(conf=conf)
-            preload.assert_not_called()
+                start()
+            self.assertEqual(preloads, [])
+            self.assertEqual(killed, [12345])
+
+    def _sdcpp_command(
+        self,
+        *,
+        port: int | None = None,
+        extra_args: list[str] | None = None,
+        service: base_cfg.SdcppStartupRequestServiceSettings | None = None,
+    ) -> tuple[list[str], dict[str, object]]:
+        calls: list[tuple[list[str], dict[str, object]]] = []
+
+        def launch_process(command: list[str], **kwargs: object) -> Any:
+            calls.append((command, kwargs))
+            return object()
+
+        sdcpp.launch(port=port, extra_args=extra_args, service=service, launch_process_fn=launch_process)
+        return calls[0]
 
     def test_sdcpp_backend_port_and_extra_args(self):
-        with patch.object(sdcpp, "launch_process", autospec=True) as spawn:
-            sdcpp.launch(port=base_cfg.SDCPP_SERVICE.internal_port, extra_args=["--threads", "2"])
-        cmd = spawn.call_args.args[0]
+        cmd, kwargs = self._sdcpp_command(port=base_cfg.SDCPP_SERVICE.internal_port, extra_args=["--threads", "2"])
         self.assertEqual(cmd[0], str(sdcpp.build_dir() / "sd-server.exe"))
         self.assertEqual(cmd[cmd.index("--listen-port") + 1], str(base_cfg.SDCPP_SERVICE.internal_port))
         self.assertEqual(cmd[-2:], ["--threads", "2"])
-        self.assertTrue(spawn.call_args.kwargs["env"]["PATH"].startswith(str(sdcpp.build_dir())))
+        env = kwargs["env"]
+        assert isinstance(env, dict)
+        self.assertTrue(env["PATH"].startswith(str(sdcpp.build_dir())))
 
     def test_sdcpp_vulkan_selection_does_not_inject_rocm_runtime(self):
-        with patch.object(sdcpp, "launch_process", autospec=True) as spawn:
-            sdcpp.launch(extra_args=["--build", "vulkan", "--threads", "2"])
-        command = spawn.call_args.args[0]
+        command, kwargs = self._sdcpp_command(extra_args=["--build", "vulkan", "--threads", "2"])
         self.assertEqual(command[0], str(base_cfg.SDCPP_BUILDS["vulkan"] / "sd-server.exe"))
         self.assertNotIn("--build", command)
         self.assertEqual(command[-2:], ["--threads", "2"])
-        self.assertTrue(spawn.call_args.kwargs["env"]["PATH"].startswith(str(base_cfg.SDCPP_BUILDS["vulkan"])))
+        env = kwargs["env"]
+        assert isinstance(env, dict)
+        self.assertTrue(env["PATH"].startswith(str(base_cfg.SDCPP_BUILDS["vulkan"])))
 
     def test_sdcpp_q4_profile_selects_actual_file_and_runtime_label(self):
         original = base_cfg.SDCPP_SERVICE.model
-        with (
-            patch.object(base_cfg, "SDCPP_SERVICE", replace(base_cfg.SDCPP_SERVICE)),
-            patch.object(sdcpp, "launch_process", autospec=True) as spawn,
-        ):
-            sdcpp.launch(extra_args=["--model-profile", "nova3d-q4"])
-            command = spawn.call_args.args[0]
-            self.assertNotIn("--model-profile", command)
-            self.assertEqual(command[command.index("-m") + 1], base_cfg.SDCPP_MODELS["nova3d-q4"])
-            self.assertEqual(base_cfg.SDCPP_SERVICE.model, "nova3d-q4")
+        service = replace(base_cfg.SDCPP_SERVICE)
+        command, _ = self._sdcpp_command(extra_args=["--model-profile", "nova3d-q4"], service=service)
+        self.assertNotIn("--model-profile", command)
+        self.assertEqual(command[command.index("-m") + 1], base_cfg.SDCPP_MODELS["nova3d-q4"])
+        self.assertEqual(service.model, "nova3d-q4")
         self.assertEqual(base_cfg.SDCPP_SERVICE.model, original)
 
     def test_audio_backend_port_and_default_model(self):
-        with patch.object(audiocpp, "launch_process", autospec=True) as spawn:
-            audiocpp.launch(port=speech_cfg.AUDIOCPP_SERVICE.internal_port, report_vram=False)
-        cmd = spawn.call_args.args[0]
+        calls: list[tuple[list[str], dict[str, object]]] = []
+
+        def launch_process(command: list[str], **kwargs: object) -> object:
+            calls.append((command, kwargs))
+            return object()
+
+        audiocpp.launch(
+            port=speech_cfg.AUDIOCPP_SERVICE.internal_port,
+            report_vram=False,
+            launch_process_fn=launch_process,
+            print_ready_fn=lambda *_args, **_kwargs: None,
+        )
+        cmd, kwargs = calls[0]
         self.assertEqual(cmd[cmd.index("--port") + 1], str(speech_cfg.AUDIOCPP_SERVICE.internal_port))
         self.assertEqual(cmd[cmd.index("--model-id") + 1], speech_cfg.AUDIOCPP_SERVICE.model)
-        self.assertFalse(spawn.call_args.kwargs["report_vram"])
+        self.assertFalse(kwargs["report_vram"])
 
     def test_sdcpp_proxy_wiring(self):
-        with contextlib.ExitStack() as stack:
-            kill = stack.enter_context(patch.object(sdcpp_proxy, "prepare_service_port", autospec=True))
-            backend = stack.enter_context(patch.object(sdcpp, "launch", autospec=True))
-            stack.enter_context(patch.object(sdcpp_proxy, "_trigger_sdcpp_preload", autospec=True))
-            proxy = stack.enter_context(patch.object(sdcpp_proxy, "run_json_proxy", autospec=True))
-            stack.enter_context(patch.object(sys, "argv", ["sdcpp_proxy"]))
-            sdcpp_proxy.launch_proxy()
-        kill.assert_called_once_with(base_cfg.SDCPP_SERVICE.port, "SdCpp Proxy")
-        self.assertEqual(backend.call_args.kwargs["port"], base_cfg.SDCPP_SERVICE.internal_port)
-        self.assertEqual(proxy.call_args.args[1], f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}")
-        self.assertIs(proxy.call_args.kwargs["on_response"], sdcpp.save_generated_images)
+        prepared: list[tuple[int, str]] = []
+        backends: list[dict[str, object]] = []
+        preloads: list[str] = []
+        proxies: list[tuple[tuple[object, ...], dict[str, object]]] = []
+
+        def prepare(port: int, title: str) -> None:
+            prepared.append((port, title))
+
+        def launch_backend(**kwargs: object) -> object:
+            backends.append(kwargs)
+            return SimpleNamespace(pid=123)
+
+        def preload() -> None:
+            preloads.append("called")
+
+        def run_proxy(*args: object, **kwargs: object) -> None:
+            proxies.append((args, kwargs))
+
+        sdcpp_proxy.launch_proxy(
+            extra_args=[], prepare_port=prepare, launch_backend=launch_backend, preload=preload, run_proxy=run_proxy
+        )
+        self.assertEqual(prepared, [(base_cfg.SDCPP_SERVICE.port, "SdCpp Proxy")])
+        self.assertEqual(backends[0]["port"], base_cfg.SDCPP_SERVICE.internal_port)
+        self.assertEqual(preloads, ["called"])
+        proxy_args, proxy_kwargs = proxies[0]
+        self.assertEqual(proxy_args[1], f"http://127.0.0.1:{base_cfg.SDCPP_SERVICE.internal_port}")
+        self.assertIs(proxy_kwargs["on_response"], sdcpp.save_generated_images)
 
     def test_audio_proxy_wiring(self):
-        with contextlib.ExitStack() as stack:
-            kill = stack.enter_context(patch.object(audiocpp_proxy, "prepare_service_port", autospec=True))
-            backend = stack.enter_context(patch.object(audiocpp, "launch", autospec=True))
-            stack.enter_context(patch.object(audiocpp_proxy, "get_gpu_memory_snapshot", autospec=True))
-            stack.enter_context(patch.object(audiocpp_proxy, "trigger_audiocpp_preload", autospec=True))
-            proxy = stack.enter_context(patch.object(audiocpp_proxy, "run_tts_json_proxy", autospec=True))
-            stack.enter_context(patch.object(sys, "argv", ["audiocpp_proxy"]))
-            audiocpp_proxy.launch_proxy()
-        kill.assert_called_once_with(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")
-        self.assertEqual(backend.call_args.kwargs["port"], speech_cfg.AUDIOCPP_SERVICE.internal_port)
-        self.assertEqual(proxy.call_args.args[1], f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}")
-        self.assertIs(proxy.call_args.kwargs["transform"], audiocpp_proxy.transform)
+        prepared: list[tuple[int, str]] = []
+        backends: list[dict[str, object]] = []
+        snapshots: list[str] = []
+        preloads: list[object] = []
+        proxies: list[tuple[tuple[object, ...], dict[str, object]]] = []
+
+        def prepare(port: int, title: str) -> None:
+            prepared.append((port, title))
+
+        def launch_backend(**kwargs: object) -> object:
+            backends.append(kwargs)
+            return SimpleNamespace(pid=123)
+
+        def snapshot() -> object:
+            snapshots.append("sampled")
+            return object()
+
+        def preload(on_success: object = None) -> None:
+            preloads.append(on_success)
+
+        def run_proxy(*args: object, **kwargs: object) -> None:
+            proxies.append((args, kwargs))
+
+        audiocpp_proxy.launch_proxy(
+            extra_args=[],
+            prepare_port=prepare,
+            launch_backend=launch_backend,
+            gpu_snapshot=snapshot,
+            preload=preload,
+            run_proxy=run_proxy,
+        )
+        self.assertEqual(prepared, [(speech_cfg.AUDIOCPP_SERVICE.port, "AudioCpp Proxy")])
+        self.assertEqual(backends[0]["port"], speech_cfg.AUDIOCPP_SERVICE.internal_port)
+        self.assertEqual(snapshots, ["sampled"])
+        self.assertEqual(len(preloads), 1)
+        proxy_args, proxy_kwargs = proxies[0]
+        self.assertEqual(proxy_args[1], f"http://127.0.0.1:{speech_cfg.AUDIOCPP_SERVICE.internal_port}")
+        self.assertIs(proxy_kwargs["transform"], audiocpp_proxy.transform)
 
     def test_llama_ini_overrides_and_alias(self):
         conf = llamacpp.LlamaConfig(ini_overrides={"ctx-size": "4096", "temperature": "0.25"})
@@ -227,39 +316,45 @@ class LaunchCommands(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--ctx-size") + 1], "4096")
 
     def test_pi_default_client_command(self):
-        with CasePaths(__file__).temporary_directory() as folder, contextlib.ExitStack() as stack:
-            stack.enter_context(
-                patch.object(
-                    coding_clients, "PI_CLIENT", replace(coding_clients.PI_CLIENT, agent_dir=Path(folder) / "agent")
-                )
-            )
-            stack.enter_context(patch.object(llamacpp, "launch", autospec=True))
-            run = stack.enter_context(patch.object(llamacpp_coding.subprocess, "run", autospec=True))
-            stack.enter_context(patch.object(sys, "argv", ["llamacpp_coding"]))
-            llamacpp_coding.main()
-            cmd = run.call_args.args[0]
-            self.assertEqual(cmd[:2], [coding_clients.PI_CLIENT.runtime_cmd, str(coding_clients.PI_CLIENT.entry)])
+        with CasePaths(__file__).temporary_directory() as folder:
+            client = replace(coding_clients.PI_CLIENT, agent_dir=Path(folder) / "agent")
+            launched: list[dict[str, object]] = []
+            runs: list[tuple[list[str], dict[str, object]]] = []
+
+            def launch_fn(**kwargs: object) -> None:
+                launched.append(kwargs)
+
+            def run_cmd(command: list[str], **kwargs: object) -> None:
+                runs.append((command, kwargs))
+
+            llamacpp_coding.main(argv=[], clients={"pi": client}, launch_fn=launch_fn, run_cmd=run_cmd)
+            cmd, run_kwargs = runs[0]
+            self.assertEqual(cmd[:2], [client.runtime_cmd, str(client.entry)])
             self.assertEqual(cmd[cmd.index("--model") + 1], llamacpp.LlamaConfig().alias)
-            settings = json.loads((coding_clients.PI_CLIENT.agent_dir / "settings.json").read_text(encoding="utf-8"))
+            settings = json.loads((client.agent_dir / "settings.json").read_text(encoding="utf-8"))
             self.assertIn("+codemode", settings["defaultTools"])
-            self.assertIn(coding_clients.PI_CLIENT.packages[0].as_posix(), settings["packages"])
-            self.assertEqual(run.call_args.kwargs["cwd"], project_cfg.BASE_DIR)
-            self.assertEqual(
-                run.call_args.kwargs["env"]["PI_CODING_AGENT_DIR"], str(coding_clients.PI_CLIENT.agent_dir)
-            )
-            self.assertTrue(run.call_args.kwargs["check"])
+            self.assertIn(client.packages[0].as_posix(), settings["packages"])
+            self.assertEqual(run_kwargs["cwd"], project_cfg.BASE_DIR)
+            env = run_kwargs["env"]
+            assert isinstance(env, dict)
+            self.assertEqual(env["PI_CODING_AGENT_DIR"], str(client.agent_dir))
+            self.assertTrue(run_kwargs["check"])
+            self.assertEqual(len(launched), 1)
 
     def test_kobold_native_config_and_cli_launch(self):
         """the chat stack asks for no transcription, so the built-in Whisper weight stays off."""
         original = speech_cfg.KOBOLDCPP_SERVICE.config.read_bytes()
-        with (
-            CasePaths(__file__).temporary_directory() as folder,
-            patch.object(kobold, "LOG_DIR", Path(folder)),
-            patch.object(project_cfg, "GENERATED_DIR", Path(folder) / "generated"),
-            patch.object(kobold, "launch_process", autospec=True) as spawn,
-        ):
-            _, config_path, _ = kobold.start_kobold()
-            command = spawn.call_args.args[0]
+        with CasePaths(__file__).temporary_directory() as folder:
+            spawned: list[list[str]] = []
+
+            def launch_process(command: list[str], **_kwargs: object) -> object:
+                spawned.append(command)
+                return object()
+
+            _, config_path, _ = kobold.start_kobold(
+                log_dir=Path(folder), generated_root=Path(folder) / "generated", launch_process_fn=launch_process
+            )
+            command = spawned[0]
             self.assertEqual(config_path, speech_cfg.KOBOLDCPP_SERVICE.config)
             generated = Path(command[command.index("--config") + 1])
             self.assertEqual(
@@ -278,11 +373,10 @@ class LaunchCommands(unittest.TestCase):
         self.assertEqual(speech_cfg.KOBOLDCPP_SERVICE.config.read_bytes(), original)
 
     def test_kobold_admin_password_comes_from_environment(self):
-        with patch.object(speech_cfg, "KOBOLDCPP_ADMIN_PASSWORD", "local-secret"):
-            command = kobold.server_command()
-            self.assertEqual(command[command.index("--adminpassword") + 1], "local-secret")
-        with patch.object(speech_cfg, "KOBOLDCPP_ADMIN_PASSWORD", ""):
-            self.assertNotIn("--adminpassword", kobold.server_command())
+        command = kobold.server_command(admin_password="local-secret")
+        self.assertEqual(command[command.index("--adminpassword") + 1], "local-secret")
+        command = kobold.server_command(admin_password="")
+        self.assertNotIn("--adminpassword", command)
 
     def test_kobold_external_transcription_omits_whispermodel_flag(self):
         engines = (
@@ -293,36 +387,39 @@ class LaunchCommands(unittest.TestCase):
             profile_cfg.AsrStartupEngine.PARAKEET_V3,
         )
         for engine in engines:
-            with (
-                self.subTest(engine=engine),
-                patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", engine),
-            ):
-                command = kobold.server_command()
+            service = replace(speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=engine)
+            with self.subTest(engine=engine):
+                command = kobold.server_command(service=service)
                 self.assertNotIn("--whispermodel", command)
                 for index, token in enumerate(command):
                     if token.startswith("--") and index + 1 < len(command):
                         self.assertNotEqual(command[index + 1], "", f"{token} has an empty value")
 
     def test_kobold_without_a_transcription_engine_loads_no_whisper_model(self):
-        with patch.object(speech_cfg.KOBOLDCPP_SERVICE, "transcription_engine", None):
-            command = kobold.server_command()
+        service = replace(speech_cfg.KOBOLDCPP_SERVICE, transcription_engine=None)
+        command = kobold.server_command(service=service)
         self.assertNotIn("--whispermodel", command)
 
     def test_kobold_opens_localhost_proxy_only_after_page_is_ready(self):
-        with (
-            patch.object(kobold, "http_ready", side_effect=[False, True, True]) as probe,
-            patch.object(kobold.time, "sleep"),
-            patch.object(kobold, "open_browser") as browser,
-        ):
-            kobold.open_streaming_ui()
+        probes: list[str] = []
+        responses = iter([False, True, True])
+
+        def probe(url: str, **_kwargs: object) -> bool:
+            probes.append(url)
+            return next(responses)
+
+        opened: list[str] = []
+        sleeps: list[float] = []
+        kobold.open_streaming_ui(probe=probe, browser=opened.append, sleep_fn=sleeps.append)
         url = f"http://localhost:{speech_cfg.KOBOLDCPP_SERVICE.streaming_ui_port}"
         backend_url = f"http://127.0.0.1:{speech_cfg.KOBOLDCPP_KCPPS_ARGS['port']}/"
-        self.assertEqual([call.args[0] for call in probe.call_args_list], [backend_url, backend_url, url])
-        browser.assert_called_once_with(url)
+        self.assertEqual(probes, [backend_url, backend_url, url])
+        self.assertEqual(opened, [url])
+        self.assertEqual(len(sleeps), 1)
 
     def test_kobold_without_proxy_preserves_native_browser_setting(self):
-        with patch.object(speech_cfg.KOBOLDCPP_SERVICE, "streaming_ui", False):
-            command = kobold.server_command()
+        service = replace(speech_cfg.KOBOLDCPP_SERVICE, streaming_ui=False)
+        command = kobold.server_command(service=service)
         self.assertNotIn("--launch", command)
         self.assertNotIn("--cli", command)
 
@@ -331,77 +428,103 @@ class LaunchCommands(unittest.TestCase):
             path = Path(folder) / "base.kcpps"
             path.write_text("{}", encoding="utf-8")
             process = exited_process()
-            with (
-                patch.object(kobold, "start_kobold", return_value=(process, path, Path(folder) / "log")),
-                patch.object(kobold, "print_summary"),
-                patch.object(kobold.time, "sleep"),
-                patch.object(speech_cfg.KOBOLDCPP_SERVICE, "streaming_ui", False),
-                patch.object(speech_cfg.KOBOLDCPP_SERVICE, "model", speech_cfg.KOBOLDCPP_SERVICE.model),
-                patch.object(speech_cfg.AUDIOCPP_SERVICE, "enabled", False),
-                patch.object(base_cfg.SDCPP_SERVICE, "enabled", False),
-            ):
-                kobold.main(["--model", "llamacpp/gemma-4-E4B-it-IQ4_XS"])
-                command = kobold.server_command("shared")
-                self.assertEqual(
-                    command[command.index("--model") + 1],
-                    str(project_cfg.LLMS_MULTILINGUAL_MODELS_DIR / "gemma-4-E4B-it-IQ4_XS.gguf"),
-                )
-                self.assertNotIn("--whispermodel", command)
-            self.assertEqual(path.read_text(), "{}")
+            service = replace(speech_cfg.KOBOLDCPP_SERVICE, streaming_ui=False)
+            audio_service = replace(speech_cfg.AUDIOCPP_SERVICE, enabled=False)
+            image_service = replace(base_cfg.SDCPP_SERVICE, enabled=False)
+            started: list[tuple[object, object]] = []
+
+            def start_kobold_fn(*args: object, **kwargs: object) -> tuple[object, Path, Path]:
+                started.append((args, kwargs))
+                return process, path, Path(folder) / "log"
+
+            kobold.main(
+                ["--model", "llamacpp/gemma-4-E4B-it-IQ4_XS"],
+                service=service,
+                audio_service=audio_service,
+                image_service=image_service,
+                start_kobold_fn=start_kobold_fn,
+                print_summary_fn=lambda *_args, **_kwargs: None,
+                sleep_fn=lambda _seconds: None,
+            )
+            command = kobold.server_command("shared", service=service, generated_root=Path(folder) / "generated")
+            self.assertEqual(
+                command[command.index("--model") + 1],
+                str(project_cfg.LLMS_MULTILINGUAL_MODELS_DIR / "gemma-4-E4B-it-IQ4_XS.gguf"),
+            )
+            self.assertNotIn("--whispermodel", command)
+            self.assertEqual(len(started), 1)
+            self.assertEqual(path.read_text(encoding="utf-8"), "{}")
 
     def test_spawn_environment_and_extra_args(self):
-        process = running_process(pid=12345)
-        with patch.object(launch_util.subprocess, "Popen", autospec=True, return_value=process) as spawn:
+        spawned: list[tuple[list[str], dict[str, object]]] = []
+
+        def spawn(command: list[str], **kwargs: object) -> Any:
+            spawned.append((command, kwargs))
+            return running_process(pid=12345)
+
+        with CasePaths(__file__).temporary_directory() as folder:
             launch_util.launch_module(
                 "scripts.launchers.audiocpp.audiocpp_proxy",
                 "test",
                 mode=base_cfg.ConsoleTerminalLaunchMode.SPLIT_INDEPENDENT,
                 extra_args=["--threads", "2"],
+                hooks=launch_util.LaunchHooks(spawn=spawn, prune_temp=lambda: 0, temp_dir=Path(folder)),
             )
-        cmd = spawn.call_args.args[0]
-        if platform_api.TARGET == "windows":
-            self.assertTrue(cmd[-1].endswith("'--threads' '2'"))
-        else:
-            self.assertEqual(cmd[-2:], ["--threads", "2"])
-        for name in ("TEMP", "TMP", "TMPDIR"):
-            self.assertEqual(spawn.call_args.kwargs["env"][name], str(base_cfg.LAUNCH.temp_dir))
+            cmd, kwargs = spawned[0]
+            if platform_api.TARGET == "windows":
+                self.assertTrue(cmd[-1].endswith("'--threads' '2'"))
+            else:
+                self.assertEqual(cmd[-2:], ["--threads", "2"])
+            env = kwargs["env"]
+            assert isinstance(env, dict)
+            for name in ("TEMP", "TMP", "TMPDIR"):
+                self.assertEqual(env[name], str(Path(folder)))
 
     def test_live_worker_uses_existing_launchers(self):
-        for name, module in (
-            ("sdcpp", sdcpp_proxy),
-            ("audiocpp", audiocpp_proxy),
-            ("llamacpp", llamacpp_coding),
-            ("kobold", kobold),
-        ):
-            with (
-                self.subTest(framework=name),
-                patch.object(module, "main", autospec=True) as launch,
-                patch.object(base_cfg.LAUNCH, "console_terminal_mode"),
-                patch.object(sys, "argv", ["test"]),
-                patch.object(launch_util, "kill_processes_on_ports"),
-            ):
-                live_frameworks.launch_worker(name)
-                launch.assert_called_once_with()
-                self.assertEqual(base_cfg.LAUNCH.console_terminal_mode, base_cfg.ConsoleTerminalLaunchMode.MERGE)
-                self.assertEqual(sys.argv[1:], ["--client", "none"] if name == "llamacpp" else [])
+        original_mode = base_cfg.LAUNCH.console_terminal_mode
+        original_argv = list(sys.argv)
+        try:
+            for name in ("sdcpp", "audiocpp", "llamacpp", "kobold"):
+                with self.subTest(framework=name):
+                    launched: list[str] = []
+
+                    def fake_main(record: list[str] = launched) -> None:
+                        record.append("called")
+
+                    live_frameworks.launch_worker(name, launchers={name: fake_main})
+                    self.assertEqual(launched, ["called"])
+                    self.assertEqual(base_cfg.LAUNCH.console_terminal_mode, base_cfg.ConsoleTerminalLaunchMode.MERGE)
+                    self.assertEqual(sys.argv[1:], ["--client", "none"] if name == "llamacpp" else [])
+        finally:
+            base_cfg.LAUNCH.console_terminal_mode = original_mode
+            sys.argv = original_argv
 
     def test_merge_logging_launches_executable_directly(self):
         with CasePaths(__file__).temporary_directory() as folder:
             path = Path(folder) / "backend.log"
             process = running_process(pid=12345)
-            with (
-                patch.object(launch_util.subprocess, "Popen", autospec=True, return_value=process) as spawn,
-                patch.object(launch_util, "assign_process_to_job"),
-            ):
-                launch_util.launch_process(
-                    ["backend.exe", "--config", "test.json"],
-                    "test",
-                    mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
-                    log_file=str(path),
-                )
-            self.assertEqual(spawn.call_args.args[0], ["backend.exe", "--config", "test.json"])
-            self.assertEqual(spawn.call_args.kwargs["stdout"].name, str(path))
-            self.assertIs(spawn.call_args.kwargs["stdout"], spawn.call_args.kwargs["stderr"])
+            spawned: list[tuple[list[str], dict[str, object]]] = []
+
+            def spawn(command: list[str], **kwargs: object) -> Any:
+                spawned.append((command, kwargs))
+                return process
+
+            assigned: list[int] = []
+            launch_util.launch_process(
+                ["backend.exe", "--config", "test.json"],
+                "test",
+                mode=base_cfg.ConsoleTerminalLaunchMode.MERGE,
+                log_file=str(path),
+                hooks=launch_util.LaunchHooks(
+                    spawn=spawn, assign_job=assigned.append, prune_temp=lambda: 0, temp_dir=Path(folder)
+                ),
+            )
+            command, kwargs = spawned[0]
+            self.assertEqual(command, ["backend.exe", "--config", "test.json"])
+            stdout: Any = kwargs["stdout"]
+            self.assertEqual(stdout.name, str(path))
+            self.assertIs(stdout, kwargs["stderr"])
+            self.assertEqual(assigned, [12345])
 
     @unittest.skipUnless(platform_api.TARGET == "windows", "job-object lifecycle")
     @fixture_processes()
@@ -454,54 +577,75 @@ def answer(status: int) -> requests.Response:
 
 class StateAndReadiness(unittest.TestCase):
     def test_readiness_only_suppresses_expected_backend_unavailability(self):
+        def raise_error(error: Exception):
+            def fetch(*_args: object, **_kwargs: object) -> requests.Response:
+                raise error
+
+            return fetch
+
+        def fetch_status(status: int):
+            def fetch(*_args: object, **_kwargs: object) -> requests.Response:
+                return answer(status)
+
+            return fetch
+
         for error in (requests.ConnectionError("refused"), requests.Timeout("slow")):
-            with self.subTest(error=error), patch.object(wait.requests, "get", side_effect=error):
-                self.assertFalse(http_ready("http://backend/health", strict=True))
+            getter = raise_error(error)
+            with self.subTest(error=error):
+                self.assertFalse(http_ready("http://backend/health", strict=True, get=getter))
         for status in (502, 503, 504):
-            with self.subTest(status=status), patch.object(wait.requests, "get", return_value=answer(status)):
-                self.assertFalse(http_ready("http://backend/health", strict=True))
+            getter = fetch_status(status)
+            with self.subTest(status=status):
+                self.assertFalse(http_ready("http://backend/health", strict=True, get=getter))
         for status in (404, 500):
-            with (
-                self.subTest(status=status),
-                patch.object(wait.requests, "get", return_value=answer(status)),
-                self.assertRaises(requests.HTTPError),
-            ):
-                http_ready("http://backend/health", strict=True)
-        with patch.object(wait.requests, "get", return_value=answer(200)):
-            self.assertTrue(http_ready("http://backend/health", strict=True))
+            getter = fetch_status(status)
+            with self.subTest(status=status), self.assertRaises(requests.HTTPError):
+                http_ready("http://backend/health", strict=True, get=getter)
+        reachable = fetch_status(200)
+        self.assertTrue(http_ready("http://backend/health", strict=True, get=reachable))
 
     def test_warmup_unexpected_errors_propagate(self):
-        with (
-            patch.object(launch_util.requests, "post", side_effect=ValueError("bad request")),
-            self.assertRaisesRegex(ValueError, "bad request"),
-        ):
-            launch_util.trigger_preload(True, "test", "http://backend/speech", {}, background=False)
+        def fail(*_args: object, **_kwargs: object) -> requests.Response:
+            raise ValueError("bad request")
+
+        with self.assertRaisesRegex(ValueError, "bad request"):
+            launch_util.trigger_preload(
+                True, "test", "http://backend/speech", {}, background=False, hooks=launch_util.PreloadHooks(post=fail)
+            )
 
     def test_warmup_waits_for_backend_then_posts_the_payload(self):
-        health = Mock(status_code=200, ok=True)
-        audio = Mock(status_code=200, ok=True)
+        ready_results = iter([False, True])
+        ready_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
         seen: list[str] = []
+        posted: list[tuple[str, dict[str, object]]] = []
+        sleeps: list[float] = []
 
-        def completed():
+        def completed() -> None:
             seen.append("done")
 
-        with (
-            patch.object(wait.requests, "get", side_effect=[requests.ConnectionError("refused"), health, health]),
-            patch.object(launch_util.requests, "post", return_value=audio) as posted,
-            patch.object(launch_util.time, "sleep"),
-        ):
-            launch_util.trigger_preload(
-                True,
-                "test",
-                "http://proxy/speech",
-                {"text": "hi"},
-                completed,
-                background=False,
-                ready_url="http://backend/health",
-            )
+        def ready(*args: object, **kwargs: object) -> bool:
+            ready_calls.append((args, kwargs))
+            return next(ready_results)
+
+        def post(url: str, **kwargs: object) -> requests.Response:
+            posted.append((url, kwargs))
+            return answer(200)
+
+        launch_util.trigger_preload(
+            True,
+            "test",
+            "http://proxy/speech",
+            {"text": "hi"},
+            completed,
+            background=False,
+            ready_url="http://backend/health",
+            hooks=launch_util.PreloadHooks(ready=ready, post=post, sleep=sleeps.append),
+        )
         self.assertEqual(seen, ["done"])
-        self.assertEqual(posted.call_args.args[0], "http://proxy/speech")
-        self.assertEqual(posted.call_args.kwargs["json"], {"text": "hi"})
+        self.assertEqual(posted[0][0], "http://proxy/speech")
+        self.assertEqual(posted[0][1]["json"], {"text": "hi"})
+        self.assertEqual(len(ready_calls), 2)
+        self.assertEqual(len(sleeps), 1)
 
     def test_pi_migration_preserves_local_changes(self):
         with CasePaths(__file__).temporary_directory() as folder:
@@ -509,25 +653,33 @@ class StateAndReadiness(unittest.TestCase):
             (old / "sessions").mkdir(parents=True)
             (old / "settings.json").write_text('{"theme":"dark"}', encoding="utf-8")
             (old / "sessions" / "history.jsonl").write_text("history", encoding="utf-8")
-            with (
-                patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(old), "LITTLE_CODER_BASH_ALLOW": "custom-command"}),
-                patch.object(coding_clients, "PI_CLIENT", replace(coding_clients.PI_CLIENT, agent_dir=new)),
-            ):
-                env = llamacpp_coding.prepare_pi_env()
-                self.assertIn("custom-command", env["LITTLE_CODER_BASH_ALLOW"])
-                self.assertEqual((new / "sessions" / "history.jsonl").read_text(), "history")
-                (new / "settings.json").write_text('{"theme":"light"}', encoding="utf-8")
-                llamacpp_coding.prepare_pi_env()
-                self.assertEqual(json.loads((new / "settings.json").read_text())["theme"], "light")
-                self.assertEqual(os.environ["PI_CODING_AGENT_DIR"], str(old))
-                for extension in coding_clients.PI_CLIENT.extensions:
-                    self.assertEqual((new / "extensions" / extension.name).read_bytes(), extension.read_bytes())
+            client = replace(coding_clients.PI_CLIENT, agent_dir=new)
+            supplied_env = {"PI_CODING_AGENT_DIR": str(old), "LITTLE_CODER_BASH_ALLOW": "custom-command"}
+            env = llamacpp_coding.prepare_pi_env(client=client, env=supplied_env)
+            self.assertIn("custom-command", env["LITTLE_CODER_BASH_ALLOW"])
+            self.assertEqual((new / "sessions" / "history.jsonl").read_text(encoding="utf-8"), "history")
+            (new / "settings.json").write_text('{"theme":"light"}', encoding="utf-8")
+            llamacpp_coding.prepare_pi_env(client=client, env=supplied_env)
+            self.assertEqual(json.loads((new / "settings.json").read_text(encoding="utf-8"))["theme"], "light")
+            self.assertEqual(supplied_env["PI_CODING_AGENT_DIR"], str(old))
+            for extension in client.extensions:
+                self.assertEqual((new / "extensions" / extension.name).read_bytes(), extension.read_bytes())
 
     def test_health_polling_waits_for_real_success(self):
-        with patch.object(launch_util, "backend_running", side_effect=[False, False, True]) as health:
-            self.assertTrue(launch_util.wait_for_backend(12345, 1, interval_s=0, process=None))
-            self.assertEqual(health.call_count, 3)
-        self.assertFalse(launch_util.wait_for_backend(12345, 0, process=None))
+        probed: list[int] = []
+        results = iter([False, False, True])
+
+        def running(port: int) -> bool:
+            probed.append(port)
+            return next(results)
+
+        self.assertTrue(
+            launch_util.wait_for_backend(12345, 1, process=None, interval_s=0, running=running, sleep=lambda _s: None)
+        )
+        self.assertEqual(probed, [12345, 12345, 12345])
+        self.assertFalse(
+            launch_util.wait_for_backend(12345, 0, process=None, running=lambda _port: False, sleep=lambda _s: None)
+        )
 
 
 class RunTotals(unittest.TestCase):
@@ -689,10 +841,7 @@ def _run_regressions(
             model_free_boundary(),
             contextlib.redirect_stdout(tee_out),
             contextlib.redirect_stderr(tee_err),
-            patch.object(launch_util, "kill_processes_on_ports", side_effect=AssertionError("unmocked port kill")),
-            patch.object(
-                launch_util, "assign_process_to_job", side_effect=AssertionError("unmocked process assignment")
-            ),
+            launch_util._forbid_process_actions(),
         ):
             code = pytest.main(
                 ["-q", "-s", "-rs", "--no-header", "--tb=short", "-p", "no:cacheprovider", *_node_ids(classes)],

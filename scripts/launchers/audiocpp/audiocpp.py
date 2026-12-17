@@ -1,5 +1,7 @@
 import argparse
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -16,6 +18,10 @@ def launch(
     report_vram: bool = True,
     mode: base_cfg.ConsoleTerminalLaunchMode | None = None,
     log_file: str | None = None,
+    *,
+    launch_process_fn: Callable[..., Any] | None = None,
+    print_ready_fn: Callable[..., None] | None = None,
+    generated_root: Path | None = None,
 ):
     port = port if port is not None else speech_cfg.AUDIOCPP_SERVICE.port
     parser = argparse.ArgumentParser(add_help=False)
@@ -23,7 +29,7 @@ def launch(
     selection, native_args = parser.parse_known_args(extra_args or [])
     server_args = {
         **base_cfg.AUDIOCPP_SERVER_ARGS,
-        "config": str(paths.materialize(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]))),
+        "config": str(paths.materialize(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]), root=generated_root)),
         "port": port,
         "model-id": str(speech_cfg.AUDIOCPP_SERVICE.model),
     }
@@ -31,7 +37,8 @@ def launch(
         server_args["config"] = str(shared_gpu.audio_config(Path(base_cfg.AUDIOCPP_SERVER_ARGS["config"]), port))
     cmd = [str(project_cfg.AUDIOCPP_SERVER_EXE), *build_cli_args(server_args), *native_args]
 
-    proc = launch_process(
+    launch_fn = launch_process if launch_process_fn is None else launch_process_fn
+    proc = launch_fn(
         cmd,
         title="AudioCpp Server",
         cwd=str(project_cfg.AUDIOCPP_BIN_DIR),
@@ -40,7 +47,8 @@ def launch(
         mode=mode,
         log_file=log_file,
     )
-    print_ready("audiocpp", port=port, args=cmd, config=server_args["config"])
+    ready = print_ready if print_ready_fn is None else print_ready_fn
+    ready("audiocpp", port=port, args=cmd, config=server_args["config"])
     return proc
 
 

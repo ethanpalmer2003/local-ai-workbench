@@ -2,8 +2,10 @@ import argparse
 import base64
 import os
 import sys
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -40,20 +42,24 @@ def launch(
     mode: base_cfg.ConsoleTerminalLaunchMode | None = None,
     load_model_on_start: bool = True,
     log_file: str | None = None,
+    *,
+    launch_process_fn: Callable[..., Any] | None = None,
+    service: base_cfg.SdcppStartupRequestServiceSettings | None = None,
 ):
+    selected = base_cfg.SDCPP_SERVICE if service is None else service
     parser = argparse.ArgumentParser(add_help=False)
-    parser.add_argument("--build", choices=tuple(base_cfg.SDCPP_BUILDS), default=base_cfg.SDCPP_SERVICE.build)
-    parser.add_argument("--model-profile", choices=tuple(base_cfg.SDCPP_MODELS), default=base_cfg.SDCPP_SERVICE.model)
+    parser.add_argument("--build", choices=tuple(base_cfg.SDCPP_BUILDS), default=selected.build)
+    parser.add_argument("--model-profile", choices=tuple(base_cfg.SDCPP_MODELS), default=selected.model)
     parser.add_argument("--usage-profile", choices=profile_cfg.USAGE_PROFILES, default="standalone")
     selection, native_args = parser.parse_known_args(extra_args or [])
-    base_cfg.SDCPP_SERVICE.model = selection.model_profile
+    selected.model = selection.model_profile
     directory = build_dir(selection.build)
     server_exe = str(directory / project_cfg.exe_name("sd-server"))
     if selection.usage_profile == "shared":
         native_args = [*shared_gpu.image_args(Path(server_exe)), *native_args]
-    port = port if port is not None else base_cfg.SDCPP_SERVICE.port
+    port = port if port is not None else selected.port
 
-    server_opts = {**base_cfg.SDCPP_SERVER_ARGS, "listen-ip": base_cfg.SDCPP_SERVICE.listen_ip, "listen-port": port}
+    server_opts = {**base_cfg.SDCPP_SERVER_ARGS, "listen-ip": selected.listen_ip, "listen-port": port}
     if load_model_on_start:
         server_opts["m"] = base_cfg.SDCPP_MODELS[selection.model_profile]
     else:
@@ -62,7 +68,8 @@ def launch(
 
     cmd = [server_exe, *args, *native_args]
 
-    proc = launch_process(
+    launch_fn = launch_process if launch_process_fn is None else launch_process_fn
+    proc = launch_fn(
         cmd,
         title="SdCpp Server",
         cwd=str(directory),
@@ -77,19 +84,26 @@ def launch(
     return proc
 
 
-def save_generated_images(response: dict[str, object], request: dict[str, object]) -> None:
+def save_generated_images(
+    response: dict[str, object],
+    request: dict[str, object],
+    *,
+    output_dir: Path | str | None = None,
+    save_outputs: bool | None = None,
+) -> None:
     """Proxy on_response hook.
 
     - write returned images to speech_cfg.SDCPP_OUTPUT_DIR when SDCPP_SAVE_OUTPUTS is set. Saved files are converted
     to WebP.
     """
-    if not speech_cfg.SDCPP_SAVE_OUTPUTS or request.get("_skip_save"):
+    enabled = speech_cfg.SDCPP_SAVE_OUTPUTS if save_outputs is None else save_outputs
+    if not enabled or request.get("_skip_save"):
         return
     data = response.get("data")
     if not isinstance(data, list):
         return
 
-    out_dir = Path(speech_cfg.SDCPP_OUTPUT_DIR)
+    out_dir = Path(speech_cfg.SDCPP_OUTPUT_DIR if output_dir is None else output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
     for i, item in enumerate(data):
