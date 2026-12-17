@@ -7,6 +7,7 @@ overlay test sets the variables on purpose
 import ast
 import json
 import re
+from functools import cache
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
@@ -24,8 +25,62 @@ SELF_REFERENTIAL = {
     "scripts/tests/cases/shared/tools/test_local_overlay.py",
 }
 TEXT_SUFFIXES = frozenset({".bat", ".sh", ".yaml", ".yml", ".toml", ".ini", ".js", ".cjs", ".ts", ".txt", ".kcpps"})
-ENV_READS = ("AI_LOCAL_OVERLAY_DIR", "AI_VOICES_DIR")
-ATTRIBUTE_READS = (".LOCAL_OVERLAY_DIR", ".VOICES_DIR")
+
+
+def _owner_aliases(tree: ast.Module) -> set[str]:
+    """Local names the owner uses for project_config."""
+    aliases = {"project_cfg"}
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.module == "scripts.config":
+            aliases.update(alias.asname or alias.name for alias in node.names if alias.name == "project_config")
+        elif isinstance(node, ast.Import):
+            aliases.update(
+                alias.asname or alias.name.rsplit(".", 1)[-1]
+                for alias in node.names
+                if alias.name == "scripts.config.project_config"
+            )
+    return aliases
+
+
+def _env_name(node: ast.AST) -> str | None:
+    """Environment variable name read by one overlay owner AST node, if any."""
+    if isinstance(node, ast.Call) and node.args:
+        function = ast.unparse(node.func)
+        if function in {"os.environ.get", "environ.get", "os.environ.setdefault", "environ.setdefault", "os.getenv"}:
+            first = node.args[0]
+            if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                return first.value
+    elif isinstance(node, ast.Subscript) and ast.unparse(node.value) in {"os.environ", "environ"}:
+        key = node.slice
+        if isinstance(key, ast.Constant) and isinstance(key.value, str):
+            return key.value
+    return None
+
+
+def _owner_terms_from_text(text: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Overlay environment variables and project path attributes read by the owner source."""
+    tree = ast.parse(text)
+    aliases = _owner_aliases(tree)
+    env: set[str] = set()
+    attributes: set[str] = set()
+    for node in ast.walk(tree):
+        name = _env_name(node)
+        if name is not None:
+            env.add(name)
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id in aliases
+            and node.attr.isupper()
+        ):
+            attributes.add(node.attr)
+    return tuple(sorted(env)), tuple(f".{name}" for name in sorted(attributes))
+
+
+@cache
+def _owner_terms() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Overlay environment variables and project path attributes read by local_overlay."""
+    return _owner_terms_from_text((project_cfg.BASE_DIR / OWNER).read_text(encoding="utf-8"))
 
 
 def _workflow_files(paths: list[str]) -> list[str]:
@@ -64,13 +119,14 @@ def _workflow_issues(base: Path, path: str) -> list[str]:
 
 
 def _env_read_issues(base: Path, path: str, quoted_only: bool) -> list[str]:
+    env_reads, attribute_reads = _owner_terms()
     text = (base / path).read_text(encoding="utf-8", errors="ignore")
     found = []
-    for name in ENV_READS:
+    for name in env_reads:
         hit = (f'"{name}"' in text or f"'{name}'" in text) if quoted_only else (name in text)
         if hit:
             found.append(f"{path}: reads {name}. Call local_overlay instead")
-    for attribute in ATTRIBUTE_READS:
+    for attribute in attribute_reads:
         if attribute in text:
             found.append(f"{path}: reads {attribute} directly. Call local_overlay instead")
     return found

@@ -33,6 +33,13 @@ class SkipPolicyTests(unittest.TestCase):
         self.assertIn("skipTest needs a non-empty skip reason", found[0][2])
         self.assertIn("skipUnless needs a non-empty skip reason", found[1][2])
 
+    def test_raised_skip_test_requires_a_reason(self):
+        missing = "import unittest\nraise unittest.SkipTest()\n"
+        found = skip_policy._source_issues("sample.py", missing)
+        self.assertEqual(len(found), 1)
+        self.assertIn("SkipTest needs a non-empty skip reason", found[0][2])
+        self.assertEqual(skip_policy._source_issues("sample.py", "raise unittest.SkipTest('weights absent')\n"), [])
+
     def test_unrelated_skip_method_is_not_flagged(self):
         source = "class Queue:\n    def skip(self, item):\n        return item\n"
         self.assertEqual(skip_policy._source_issues("sample.py", source), [])

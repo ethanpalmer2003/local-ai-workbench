@@ -10,6 +10,24 @@ from scripts.review.audit import import_floors
 
 
 class ImportFloorTests(unittest.TestCase):
+    def test_unclassified_top_level_area_is_reported_and_fails_the_check(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("config", "new_area", "tests", "__pycache__"):
+                (root / name).mkdir()
+            self.assertEqual(import_floors.unclassified_areas(root), ["new_area"])
+            baseline = Path(folder) / "baseline.json"
+            baseline.write_text(json.dumps({"edges": []}), encoding="utf-8")
+            with (
+                patch.object(import_floors, "unclassified_areas", return_value=["new_area"]),
+                patch.object(import_floors, "census", return_value=set()),
+                patch.object(import_floors, "BASELINE", baseline),
+            ):
+                self.assertEqual(import_floors.check(), 1)
+
+    def test_every_live_top_level_area_is_classified(self):
+        self.assertEqual(import_floors.unclassified_areas(), [])
+
     def test_the_floor_never_imports_production_or_tests(self):
         self.assertTrue(import_floors.crossed("shared", "launchers"))
         self.assertTrue(import_floors.crossed("config", "review"))

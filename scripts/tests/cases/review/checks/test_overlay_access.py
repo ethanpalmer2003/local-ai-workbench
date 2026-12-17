@@ -17,6 +17,24 @@ class OverlayAccessTests(unittest.TestCase):
             target.write_text(text, encoding="utf-8")
             return overlay_access._issues(root, [Path(relative)])
 
+    def test_owner_terms_follow_new_overlay_environment_and_path_handles(self):
+        source = (
+            "import os\n"
+            "from scripts.config import project_config as cfg\n"
+            "def overlay():\n"
+            "    value = os.environ.get('AI_OVERLAY_NEW') or os.environ['AI_OVERLAY_EXTRA']\n"
+            "    return value or cfg.OVERLAY_NEW_DIR\n"
+        )
+        self.assertEqual(
+            overlay_access._owner_terms_from_text(source),
+            (("AI_OVERLAY_EXTRA", "AI_OVERLAY_NEW"), (".OVERLAY_NEW_DIR",)),
+        )
+
+    def test_live_owner_terms_include_the_current_overlay_handles(self):
+        env_reads, attribute_reads = overlay_access._owner_terms()
+        self.assertEqual(env_reads, ("AI_LOCAL_OVERLAY_DIR", "AI_VOICES_DIR"))
+        self.assertEqual(attribute_reads, (".LOCAL_OVERLAY_DIR", ".VOICES_DIR"))
+
     def test_direct_environment_read_is_reported(self):
         found = self._scan("scripts/launchers/example.py", 'root = os.environ.get("AI_LOCAL_OVERLAY_DIR")\n')
         self.assertEqual(len(found), 1)

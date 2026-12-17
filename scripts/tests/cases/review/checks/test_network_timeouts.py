@@ -37,6 +37,21 @@ class NetworkTimeoutTests(unittest.TestCase):
     def test_requests_without_a_timeout_is_rejected(self):
         self.assertTrue(self._issues("import requests\nrequests.get('https://example.invalid')\n"))
 
+    def test_aliased_requests_without_a_timeout_is_rejected(self):
+        found = self._issues("import requests as http\nhttp.post('https://example.invalid')\n")
+        self.assertTrue(any("without a timeout" in issue for issue in found), found)
+
+    def test_directly_imported_requests_call_without_a_timeout_is_rejected(self):
+        found = self._issues("from requests import get as fetch\nfetch('https://example.invalid')\n")
+        self.assertTrue(any("without a timeout" in issue for issue in found), found)
+
+    def test_aliased_requests_with_a_timeout_is_accepted(self):
+        self.assertEqual(self._issues("import requests as http\nhttp.post('https://example.invalid', timeout=5)\n"), [])
+
+    def test_aliased_urlopen_without_a_timeout_is_rejected(self):
+        found = self._issues("import urllib.request as net\nnet.urlopen(request)\n")
+        self.assertTrue(any("without a timeout" in issue for issue in found), found)
+
     def test_timeout_none_is_rejected_because_it_waits_forever(self):
         found = self._issues("import requests\nrequests.get('https://example.invalid', timeout=None)\n")
         self.assertTrue(any("timeout=None" in issue for issue in found), found)

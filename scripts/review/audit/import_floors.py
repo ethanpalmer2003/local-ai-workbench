@@ -1,9 +1,15 @@
-"""Ban imports that point the wrong way between top-level areas under `scripts/`."""
+"""Ban imports that point the wrong way between top-level areas under `scripts/`.
+
+Every top-level area is classified as foundation, production or tests. An unclassified area fails
+before its edges can bypass the floor.
+"""
 
 import argparse
 import json
 from collections.abc import Iterable
+from pathlib import Path
 
+from scripts.config import project_config as project_cfg
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
 from scripts.shared.import_graph import import_graph
@@ -11,7 +17,25 @@ from scripts.shared.section_output import emit_findings
 
 FOUNDATION = {"config", "shared"}
 PRODUCTION = {"launchers", "download", "benchmarks", "tools", "review"}
+TESTS = {"tests"}
 BASELINE = REVIEW.import_floors_baseline
+
+
+def areas(root: Path | None = None) -> set[str]:
+    """Top-level package areas under `scripts/`, from the tree."""
+    base = project_cfg.SCRIPTS_DIR if root is None else root
+    if not base.is_dir():
+        return set()
+    return {
+        path.name
+        for path in base.iterdir()
+        if path.is_dir() and path.name != "__pycache__" and not path.name.startswith(".")
+    }
+
+
+def unclassified_areas(root: Path | None = None) -> list[str]:
+    """Top-level areas that match no import-floor class."""
+    return sorted(areas(root) - FOUNDATION - PRODUCTION - TESTS)
 
 
 def area(module: str) -> str:
@@ -24,9 +48,9 @@ def crossed(source_area: str, target_area: str) -> bool:
     """True when an import from one area to another points the wrong way."""
     if not source_area or not target_area or source_area == target_area:
         return False
-    if source_area in FOUNDATION and target_area in PRODUCTION | {"tests"}:
+    if source_area in FOUNDATION and target_area in PRODUCTION | TESTS:
         return True
-    if source_area in PRODUCTION and target_area == "tests":
+    if source_area in PRODUCTION and target_area in TESTS:
         return True
     if source_area == "download" and target_area == "launchers":
         return True
@@ -59,6 +83,16 @@ def save_baseline(edges: set[str]) -> None:
 
 def check() -> int:
     """Fail on crossing edges the baseline does not accept, and report accepted ones it lost."""
+    unknown = unclassified_areas()
+    if unknown:
+        emit_findings(
+            [
+                f"scripts/{name}: add this top-level area to FOUNDATION or PRODUCTION in import_floors.py"
+                for name in unknown[:MAX_REPORTED]
+            ]
+        )
+        print(f"[FAIL] Import floors: {len(unknown)} unclassified top-level area(s)")
+        return 1
     current = census()
     accepted = load_baseline()
     new = sorted(current - accepted)

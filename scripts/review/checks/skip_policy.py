@@ -1,8 +1,8 @@
 """Require every test skip to carry an explicit non-empty reason.
 
 A skip without a reason hides why a test did not run. The gate reads test sources for `skipTest`,
-`skipUnless`, `skipIf` and `skip` calls and requires each reason argument to be a non-empty
-string literal. The skipped test's existing case category is reported by the suite summary.
+`skipUnless`, `skipIf`, `skip` and raised `SkipTest` calls and requires each reason argument to be a
+non-empty string literal. The skipped test's existing case category is reported by the suite summary.
 """
 
 import ast
@@ -58,6 +58,26 @@ def _skip_call(node: ast.Call) -> tuple[str, int] | None:
     return name, 0 if name == "skip" else 1
 
 
+def _skip_site(node: ast.AST) -> tuple[ast.Call, str, int] | None:
+    """Skip call or raised SkipTest call, with its name and reason argument index."""
+    if isinstance(node, ast.Call):
+        skip = _skip_call(node)
+        if skip is not None:
+            return node, skip[0], skip[1]
+    elif isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
+        function = node.exc.func
+        name = (
+            function.attr
+            if isinstance(function, ast.Attribute)
+            else function.id
+            if isinstance(function, ast.Name)
+            else ""
+        )
+        if name == "SkipTest":
+            return node.exc, name, 0
+    return None
+
+
 def _source_issues(relative: str, text: str) -> list[tuple[str, int, str]]:
     """Findings for every skip call without an explicit non-empty reason."""
     try:
@@ -66,13 +86,11 @@ def _source_issues(relative: str, text: str) -> list[tuple[str, int, str]]:
         return []
     issues: list[tuple[str, int, str]] = []
     for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
+        site = _skip_site(node)
+        if site is None:
             continue
-        skip = _skip_call(node)
-        if skip is None:
-            continue
-        name, index = skip
-        if not _has_reason(_reason_node(node, index)):
+        call, name, index = site
+        if not _has_reason(_reason_node(call, index)):
             issues.append((relative, node.lineno, f"{name} needs a non-empty skip reason"))
     return sorted(issues, key=lambda item: item[1])
 

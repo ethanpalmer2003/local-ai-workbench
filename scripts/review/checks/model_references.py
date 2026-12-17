@@ -17,27 +17,35 @@ from scripts.config.audiocpp import server as audiocpp_server
 from scripts.config.models import api as models
 from scripts.shared.section_output import emit_findings
 
-LINK_ROOTS = ("launchers", "benchmarks", "tools")
 MODEL_FILE_URL = re.compile(r"https://huggingface\.co/[\w.\-]+/[\w.\-]+/(?:resolve|blob)/")
+LINK_EXCLUDED_AREAS = frozenset({"download", "tests"})
 
 
 def _normalized(path: str | Path) -> str:
     return str(Path(path).resolve()).casefold()
 
 
+def _selected_models() -> dict[str, str]:
+    """Every string model field on every declared speech workflow stack."""
+    selected: dict[str, str] = {}
+    fields = [name for name in profile_cfg.SpeechWorkflowDefaults.__dataclass_fields__ if name.endswith("_model")]
+    for name, value in vars(profile_cfg).items():
+        if not isinstance(value, profile_cfg.SpeechWorkflowDefaults):
+            continue
+        for field in fields:
+            model_id = getattr(value, field)
+            if isinstance(model_id, str):
+                selected[f"{name}.{field}"] = model_id
+    return selected
+
+
 def _catalog_issues(catalog: dict[str, Any]) -> list[str]:
     labels = [model.label for model in models.MODELS]
     duplicates = sorted(label for label, count in Counter(labels).items() if count > 1)
     issues = [f"Duplicate catalog ID: {label}" for label in duplicates]
-    selected = {
-        "KOBOLD_CHAT.llm_model": profile_cfg.KOBOLD_CHAT.llm_model,
-        "KOBOLD_CHAT.tts_model": profile_cfg.KOBOLD_CHAT.tts_model,
-        "LANGUAGE_PRACTICE.llm_model": profile_cfg.LANGUAGE_PRACTICE.llm_model,
-        "LANGUAGE_PRACTICE.tts_model": profile_cfg.LANGUAGE_PRACTICE.tts_model,
-    }
     issues.extend(
         f"{owner} references unknown catalog ID: {model_id}"
-        for owner, model_id in selected.items()
+        for owner, model_id in _selected_models().items()
         if model_id not in catalog
     )
     return issues
@@ -100,22 +108,32 @@ def _provenance_issues(models_in_catalog: dict[str, Any]) -> list[str]:
     ]
 
 
-def _link_issues() -> list[str]:
+def _link_paths(root: Path | None = None) -> list[Path]:
+    """Production Python outside download builders and tests, across every area."""
+    base = project_cfg.SCRIPTS_DIR if root is None else root
+    found: list[Path] = []
+    for path in base.rglob("*.py"):
+        relative = path.relative_to(base)
+        if "__pycache__" in relative.parts or relative.parts[0] in LINK_EXCLUDED_AREAS:
+            continue
+        found.append(path)
+    return sorted(found)
+
+
+def _link_issues(paths: list[Path] | None = None) -> list[str]:
     """A model file link belongs to the catalog or the local overlay. Consumer code asks the catalog.
 
-    Docs and evidence may quote a link, and the download package builds URLs from parsed ones, so only
-    the code that resolves and serves models is scanned here.
+    Docs and evidence may quote a link, and the download package builds URLs from parsed ones, so
+    every other production Python source is scanned here.
     """
     issues = []
-    for root in LINK_ROOTS:
-        for path in (project_cfg.SCRIPTS_DIR / root).rglob("*.py"):
-            for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                if not MODEL_FILE_URL.search(line):
-                    continue
-                try:
-                    shown = path.relative_to(project_cfg.BASE_DIR).as_posix()
-                except ValueError:
-                    shown = path.as_posix()
+    for path in _link_paths() if paths is None else paths:
+        try:
+            shown = path.relative_to(project_cfg.BASE_DIR).as_posix()
+        except ValueError:
+            shown = path.as_posix()
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if MODEL_FILE_URL.search(line):
                 issues.append(f"Model file link outside the catalog: {shown}:{number}")
     return issues
 
