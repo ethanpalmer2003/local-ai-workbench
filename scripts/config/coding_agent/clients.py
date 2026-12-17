@@ -24,10 +24,12 @@ from scripts.config.shared import contexts
 def _runtime_command() -> str:
     """The Bun executable Pi and its helper scripts run under.
 
-    The npm install puts a `bun.cmd` shim on PATH, which a list-form Windows process cannot
-    start, so resolve the real `bun.exe` beside it. A standalone install keeps the same name
-    under the user profile.
+    Resolve the real `bun.exe` behind the Windows shim: workspace harness copy first, then the
+    user profile or npm sibling.
     """
+    workspace = project_cfg.OPENCODE_BIN_DIR / project_cfg.exe_name("bun")
+    if workspace.is_file():
+        return str(workspace)
     standalone = Path.home() / ".bun" / "bin" / project_cfg.exe_name("bun")
     if standalone.is_file():
         return str(standalone)

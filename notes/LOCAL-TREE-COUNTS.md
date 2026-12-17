@@ -2,21 +2,21 @@
 
 Measured 2026-12-17 after the first-pass framework prune with
 `python -m scripts.review.tools.tree_sizes --measure` plus one tree pass per top-level folder. Counts
-include hidden and ignored files and follow no links. The repository total is **584,406 files** across
-14 top-level trees and the root files. Trash holds the moved first-pass items until cleanup ages
+include hidden and ignored files and follow no links. The repository total is **611,247 files** across
+16 top-level trees and the root files. Trash holds the moved first-pass and retired app items until cleanup ages
 them out. Rerun the command before relying on a count as current.
 
 | Top-level path | Files | GB |
 | --- | ---: | ---: |
 | `frameworks/` | 276,962 | 24.27 |
-| `trash/` | 194,978 | 10.36 |
-| `runs/` | 54,214 | 5.17 |
+| `trash/` | 208,043 | 12.13 |
+| `runs/` | 67,750 | 7.55 |
 | `data/` | 28,286 | 263.82 |
-| `.venv/` | 20,038 | 0.62 |
-| `graphify-out/` | 7,449 | 0.37 |
-| `scripts/` | 2,164 | 0.02 |
-| `.git/` | 93 | 0.02 |
-| core tracked roots and root files | 218 | 0.04 |
+| `.venv/` | 20,038 | 0.63 |
+| `graphify-out/` | 7,508 | 0.38 |
+| `scripts/` | 2,181 | 0.02 |
+| `.git/` | 255 | 0.02 |
+| core tracked roots and root files | 220 | 0.04 |
 | `.commandcode/`, `.zed/` | 4 | 0.00 |
 
 The deep-scan blocklist is the measured hotspot set, not every ignored tree. These are the blocked
@@ -33,12 +33,12 @@ subtrees and their measured counts:
 | `data/voices` | 10,016 | 1.04 |
 | `data/output` | 152 | 2.27 |
 | `data/videogen` | 20 | 24.70 |
-| `runs/state/opencode` | 29,907 | 1.39 |
+| `runs/state/opencode` | 43,593 | 3.76 |
 | `runs/state/strata` | 11,285 | 2.76 |
 | `runs/state/coding_agent` | 6,443 | 0.30 |
 | `runs/state/cache` | 2,180 | 0.22 |
-| `graphify-out/cache` | 6,645 | 0.34 |
-| `trash` | 194,978 | 10.36 |
+| `graphify-out/cache` | 6,679 | 0.34 |
+| `trash` | 208,043 | 12.13 |
 
 ## Framework hotspots
 

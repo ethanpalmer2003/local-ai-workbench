@@ -108,12 +108,30 @@ class Plan:
     qmd_skip: str = ""
 
 
+WORKSPACE_INDEXERS = {
+    "codebase-memory-mcp": (project_cfg.OPENCODE_CODEBASE_MEMORY_PYTHON, "codebase_memory_mcp"),
+    "graphify": (project_cfg.OPENCODE_GRAPHIFY_PYTHON, "graphify"),
+}
+
+
 def binary(name: str) -> str:
-    """The executable for one indexer, preferring the shim the installer wrote."""
+    """The standalone executable for one indexer, when a home shim remains available."""
     shim = Path.home() / ".local" / "bin" / SHIMS[name]
     if shim.is_file():
         return str(shim)
     return shutil.which(name) or ""
+
+
+def _indexer_prefix(name: str, resolve: Callable[[str], str] | None = None) -> tuple[str, ...]:
+    """The command prefix for one indexer: workspace module first, then a resolver or shim."""
+    if resolve is not None and resolve is not binary:
+        tool = resolve(name)
+        return (tool,) if tool else ()
+    python, module = WORKSPACE_INDEXERS[name]
+    if python.is_file():
+        return (str(python), "-m", module)
+    tool = binary(name)
+    return (tool,) if tool else ()
 
 
 def needs_graphify(paths: Sequence[str]) -> bool:
@@ -121,7 +139,7 @@ def needs_graphify(paths: Sequence[str]) -> bool:
     return not paths or any(Path(path).suffix.lower() in GRAPHIFY_SUFFIXES for path in paths)
 
 
-def graphify_commands(tool: str, root: Path) -> tuple[tuple[str, ...], ...]:
+def graphify_commands(tool: str | Sequence[str], root: Path) -> tuple[tuple[str, ...], ...]:
     """What graphify needs.
 
     extract, then re-cluster so hubs and communities stay current, then re-export the wiki so the policy's
@@ -130,22 +148,27 @@ def graphify_commands(tool: str, root: Path) -> tuple[tuple[str, ...], ...]:
     The export is last because it reads the graph the first two passes just wrote. It costs about
     a second for ~350 articles.
     """
+    prefix = (tool,) if isinstance(tool, str) else tuple(tool)
     graph = project_cfg.GRAPHIFY_OUT_DIR / "graph.json"
     labels = project_cfg.GRAPHIFY_OUT_DIR / ".graphify_labels.json"
     return (
-        (tool, "update", root.as_posix(), "--no-cluster"),
-        (tool, "cluster-only", root.as_posix(), "--no-label", "--no-viz"),
-        (tool, "export", "wiki", "--graph", graph.as_posix(), "--labels", labels.as_posix()),
+        (*prefix, "update", root.as_posix(), "--no-cluster"),
+        (*prefix, "cluster-only", root.as_posix(), "--no-label", "--no-viz"),
+        (*prefix, "export", "wiki", "--graph", graph.as_posix(), "--labels", labels.as_posix()),
     )
 
 
-def memory_commands(tool: str, root: Path) -> tuple[tuple[str, ...], ...]:
+def memory_commands(tool: str | Sequence[str], root: Path) -> tuple[tuple[str, ...], ...]:
     """What the call graph needs: one repo index in fast mode."""
-    return ((tool, "--quiet", "cli", "index_repository", "--repo-path", root.as_posix(), "--mode", "fast"),)
+    prefix = (tool,) if isinstance(tool, str) else tuple(tool)
+    return ((*prefix, "--quiet", "cli", "index_repository", "--repo-path", root.as_posix(), "--mode", "fast"),)
 
 
 def bun_exe() -> str:
-    """The real Bun executable, preferring the layouts the installs write over the npm shim."""
+    """The real Bun executable, preferring the workspace copy over the user install."""
+    workspace = project_cfg.OPENCODE_BIN_DIR / project_cfg.exe_name("bun")
+    if workspace.is_file():
+        return str(workspace)
     home = Path.home()
     for candidate in (
         home / "AppData" / "Roaming" / "npm" / "node_modules" / "bun" / "bin" / project_cfg.exe_name("bun"),
@@ -159,9 +182,13 @@ def bun_exe() -> str:
 def qmd_tool() -> tuple[str, str]:
     """Bun and the QMD entry point. Either is empty when its install is missing."""
     bun = bun_exe()
-    entry = Path.home() / ".bun" / "install" / "global" / "node_modules" / "@tobilu" / "qmd"
-    entry = entry / "dist" / "cli" / "qmd.js"
-    return bun, str(entry) if entry.is_file() else ""
+    for entry in (
+        project_cfg.OPENCODE_QMD_ENTRY,
+        Path.home() / ".bun" / "install" / "global" / "node_modules" / "@tobilu" / "qmd" / "dist" / "cli" / "qmd.js",
+    ):
+        if entry.is_file():
+            return bun, str(entry)
+    return bun, ""
 
 
 def qmd_commands(bun: str, entry: str) -> tuple[tuple[str, ...], ...]:
@@ -171,7 +198,7 @@ def qmd_commands(bun: str, entry: str) -> tuple[tuple[str, ...], ...]:
 
 def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binary, force: bool = False) -> Plan:
     """The rebuilds this change set calls for. Force plans everything, for a manual test run."""
-    memory = resolve("codebase-memory-mcp")
+    memory = _indexer_prefix("codebase-memory-mcp", resolve)
     if not memory:
         step = Step("codebase-memory", (), "codebase-memory-mcp not installed", root.as_posix())
     elif not force and not needs_graphify(paths):
@@ -186,7 +213,7 @@ def plan(paths: Sequence[str], root: Path, resolve: Callable[[str], str] = binar
         qmd_skip = (
             "bun not installed" if not bun else "qmd not installed" if not entry else "no indexed file in this commit"
         )
-    tool = resolve("graphify")
+    tool = _indexer_prefix("graphify", resolve)
     if not tool:
         return Plan(step, (), "graphify not installed", qmd, qmd_skip)
     if not force and not needs_graphify(paths):
@@ -497,13 +524,13 @@ def label_graph(root: Path) -> int:
     body = json.dumps({str(k): v for k, v in sorted(labels.items())}, indent=2, ensure_ascii=False)
     labels_path.write_text(body + "\n", encoding="utf-8")
     labels_path.with_name(labels_path.name + ".sig").unlink(missing_ok=True)
-    tool = binary("graphify")
+    tool = _indexer_prefix("graphify")
     if not tool:
         print("[FAIL] graphify not installed")
         return 1
     commands = (
-        (tool, "cluster-only", root.as_posix(), "--no-label"),
-        (tool, "export", "wiki", "--graph", graph_path.as_posix(), "--labels", labels_path.as_posix()),
+        (*tool, "cluster-only", root.as_posix(), "--no-label"),
+        (*tool, "export", "wiki", "--graph", graph_path.as_posix(), "--labels", labels_path.as_posix()),
     )
     code, tail = _run_commands(commands, root.as_posix())
     print(f"[{'OK' if not code else 'FAIL'}] graphify labels: {len(labels)} communities {tail}")
@@ -528,11 +555,11 @@ def main(argv: list[str] | None = None) -> int:
         return label_graph(root or project_cfg.BASE_DIR)
     if args.graphify_only:
         base = root or project_cfg.BASE_DIR
-        commands = graphify_commands(binary("graphify"), base)
+        commands = graphify_commands(_indexer_prefix("graphify"), base)
         return run_graphify(commands, base, Path(args.lock) if args.lock else None)
     if args.memory_only:
         base = root or project_cfg.BASE_DIR
-        commands = memory_commands(binary("codebase-memory-mcp"), base)
+        commands = memory_commands(_indexer_prefix("codebase-memory-mcp"), base)
         return run_memory(commands, base, Path(args.lock) if args.lock else None)
     if args.qmd_only:
         base = root or project_cfg.BASE_DIR

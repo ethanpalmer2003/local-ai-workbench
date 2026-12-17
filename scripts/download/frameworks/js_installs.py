@@ -35,7 +35,10 @@ FIX_HINT = (
 
 
 def bun_exe() -> str:
-    """The real Bun executable: standalone install first, then the npm-layout sibling of the shim."""
+    """The real Bun executable: workspace copy, then standalone, then the npm-layout sibling."""
+    workspace = project_cfg.OPENCODE_BIN_DIR / project_cfg.exe_name("bun")
+    if workspace.is_file():
+        return str(workspace)
     standalone = Path.home() / ".bun" / "bin" / project_cfg.exe_name("bun")
     if standalone.is_file():
         return str(standalone)
