@@ -2,7 +2,6 @@
 
 import unittest
 from dataclasses import replace
-from unittest.mock import patch
 
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
@@ -37,8 +36,7 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.asr_engine, profile_cfg.AsrStartupEngine.COHERE)
         self.assertEqual(speech_cfg.ASR_SERVICE.engine, profile_cfg.AsrStartupEngine.COHERE)
         self.assertEqual(chat_models._default_id(), profile_cfg.LANGUAGE_PRACTICE.llm_model)
-        with patch.object(practice_models, "active_tts_id", None):
-            self.assertEqual(practice_models.tts_id(), profile_cfg.LANGUAGE_PRACTICE.tts_model)
+        self.assertEqual(practice_models.tts_id(active=None), profile_cfg.LANGUAGE_PRACTICE.tts_model)
         self.assertEqual(speech_cfg.SUPERTONIC_TTS.voice, profile_cfg.LANGUAGE_PRACTICE.tts_voice)
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.tts_model, profile_cfg.SUPERTONIC_MODEL)
         self.assertEqual(practice_models.tts_spec()["family"], "supertonic")
@@ -62,17 +60,10 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertTrue(profile_cfg.default_video_model().startswith("ltx-2.5"))
 
     def test_derived_defaults_read_the_profile_rather_than_each_other(self):
-        with patch.object(
-            profile_cfg, "LANGUAGE_PRACTICE", replace(profile_cfg.LANGUAGE_PRACTICE, llm_model="elsewhere/chat")
-        ):
-            self.assertEqual(chat_models._default_id(), "elsewhere/chat")
-        with (
-            patch.object(
-                profile_cfg, "LANGUAGE_PRACTICE", replace(profile_cfg.LANGUAGE_PRACTICE, tts_model="elsewhere/tts")
-            ),
-            patch.object(practice_models, "active_tts_id", None),
-        ):
-            self.assertEqual(practice_models.tts_id(), "elsewhere/tts")
+        chat = replace(profile_cfg.LANGUAGE_PRACTICE, llm_model="elsewhere/chat")
+        self.assertEqual(chat_models._default_id(chat), "elsewhere/chat")
+        speech = replace(profile_cfg.LANGUAGE_PRACTICE, tts_model="elsewhere/tts")
+        self.assertEqual(practice_models.tts_id(active=None, profile=speech), "elsewhere/tts")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,7 @@
 """Server-side sampler defaults for the external llama.cpp arm, per model."""
 
 import unittest
-from unittest.mock import patch
 
-from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.koboldcpp import external_llm
 
 CHAT_MODEL = "koboldcpp/test-chat"
@@ -11,12 +9,7 @@ CHAT_MODEL = "koboldcpp/test-chat"
 
 class SamplerDefaultTests(unittest.TestCase):
     def _command(self, model: str, defaults: dict[str, dict[str, float]]) -> list[str]:
-        with (
-            patch.object(speech_cfg, "MODEL_SAMPLER_DEFAULTS", defaults),
-            patch.object(speech_cfg, "KOBOLDCPP_SERVICE") as service,
-        ):
-            service.model = model
-            return external_llm._command()
+        return external_llm._command(model=model, sampler_defaults=defaults)
 
     def test_a_configured_model_emits_its_sampler_flags(self):
         command = self._command(CHAT_MODEL, {CHAT_MODEL: {"repeat_penalty": 1.18, "temperature": 0.9}})
@@ -35,17 +28,11 @@ class SamplerDefaultTests(unittest.TestCase):
 
     def test_reasoning_stays_off_unless_the_kobold_config_asks_for_it(self):
         """the no-model arm must not think more than a loaded one. The practice arm sends the same pair."""
-        with patch.object(
-            speech_cfg, "KOBOLDCPP_KCPPS_ARGS", {**speech_cfg.KOBOLDCPP_KCPPS_ARGS, "reasoningeffort": "none"}
-        ):
-            self.assertEqual(
-                external_llm._reasoning_defaults(),
-                ["--reasoning", "off", "--chat-template-kwargs", '{"enable_thinking":false}'],
-            )
-        with patch.object(
-            speech_cfg, "KOBOLDCPP_KCPPS_ARGS", {**speech_cfg.KOBOLDCPP_KCPPS_ARGS, "reasoningeffort": "medium"}
-        ):
-            self.assertEqual(external_llm._reasoning_defaults(), [])
+        self.assertEqual(
+            external_llm._reasoning_defaults({"reasoningeffort": "none"}),
+            ["--reasoning", "off", "--chat-template-kwargs", '{"enable_thinking":false}'],
+        )
+        self.assertEqual(external_llm._reasoning_defaults({"reasoningeffort": "medium"}), [])
 
 
 if __name__ == "__main__":

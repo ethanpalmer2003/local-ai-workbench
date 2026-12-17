@@ -1,7 +1,6 @@
 """Reference-clip quality checks for the clone voices."""
 
 import unittest
-from unittest.mock import patch
 
 from scripts.review import voice_references
 
@@ -14,19 +13,9 @@ class VoiceReferences(unittest.TestCase):
         self.assertEqual(voice_references._problems("Hello there."), [])
 
     def test_a_voice_without_a_reference_is_reported(self):
-        with (
-            patch.object(voice_references.speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ["2b"]),
-            patch.object(voice_references.audiocpp_catalog, "resolve_voice_ref", return_value=None),
-        ):
-            rows = voice_references._report()
+        rows = voice_references._report(["2b"], lambda _voice: None)
         self.assertEqual(rows, [{"voice": "2b", "clip": "", "problems": ["no reference clip"]}])
 
     def test_a_conforming_reference_reports_no_problems(self):
-        with (
-            patch.object(voice_references.speech_cfg, "AUDIOCPP_PROXY_CLONE_VOICES", ["2b"]),
-            patch.object(
-                voice_references.audiocpp_catalog, "resolve_voice_ref", return_value=("clip.wav", "Operator, come in.")
-            ),
-        ):
-            rows = voice_references._report()
+        rows = voice_references._report(["2b"], lambda _voice: ("clip.wav", "Operator, come in."))
         self.assertEqual(rows, [{"voice": "2b", "clip": "clip.wav", "problems": []}])

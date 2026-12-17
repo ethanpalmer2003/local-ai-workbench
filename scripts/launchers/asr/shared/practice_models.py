@@ -17,10 +17,14 @@ from scripts.launchers.shared.media.text_processing import clean_speech_payload
 active_tts_id: str | None = None
 active_llm_id: str | None = None
 DEFAULT_PRACTICE_LANGUAGE = "fr"
+_UNSET = object()
 
 
-def tts_id() -> str:
-    return active_tts_id or profile_cfg.LANGUAGE_PRACTICE.tts_model
+def tts_id(*, active: object = _UNSET, profile: profile_cfg.SpeechWorkflowDefaults | None = None) -> str:
+    chosen = active_tts_id if active is _UNSET else active
+    if isinstance(chosen, str) and chosen:
+        return chosen
+    return (profile_cfg.LANGUAGE_PRACTICE if profile is None else profile).tts_model
 
 
 def _native_tts_specs() -> list[dict[str, Any]]:

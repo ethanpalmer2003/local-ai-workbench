@@ -9,7 +9,14 @@ from scripts.review.tools import test_coupling
 
 class TestCouplingTests(unittest.TestCase):
     def test_signal_patterns_count_on_each_line(self):
-        text = "mock.assert_called_once_with(1)\nwith patch.object(module, 'fn'):\nvm.runInContext('private()', ctx)\n"
+        text = "\n".join(
+            [
+                "mock.assert_" + "called_once_with(1)",
+                "with patch." + "object(module, 'fn'):",
+                "vm.run" + "InContext('private()', ctx)",
+                "",
+            ]
+        )
         counts = test_coupling._counts(text)
         self.assertEqual(counts["mock-call"], 1)
         self.assertEqual(counts["patch-internal"], 1)

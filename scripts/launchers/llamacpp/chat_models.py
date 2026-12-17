@@ -6,8 +6,8 @@ from scripts.config import launcher_profiles as profile_cfg
 from scripts.config.models import api as models
 
 
-def _default_id() -> str:
-    return profile_cfg.LANGUAGE_PRACTICE.llm_model
+def _default_id(profile: profile_cfg.SpeechWorkflowDefaults | None = None) -> str:
+    return (profile_cfg.LANGUAGE_PRACTICE if profile is None else profile).llm_model
 
 
 def catalog():

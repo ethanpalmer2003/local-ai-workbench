@@ -86,18 +86,34 @@ class ConsentTests(unittest.TestCase):
             self.assertTrue(consent.confirm("Stop every checkout-owned service", given=True))
 
     def test_require_refuses_an_unattended_entry_point(self):
-        with (
-            patch("scripts.shared.consent.sys.stdin", Mock(isatty=lambda: False)),
-            patch.object(sys, "argv", ["benchmark"]),
-            contextlib.redirect_stdout(io.StringIO()),
-            self.assertRaises(SystemExit),
-        ):
-            consent.require(900)
+        original = sys.argv
+        sys.argv = ["benchmark"]
+        try:
+            with (
+                patch("scripts.shared.consent.sys.stdin", Mock(isatty=lambda: False)),
+                contextlib.redirect_stdout(io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                consent.require(900)
+        finally:
+            sys.argv = original
 
     def test_require_accepts_yes_anywhere_and_keeps_help_free(self):
-        with patch.object(sys, "argv", ["benchmark", "--yes", "--repeats", "1"]):
+        original = sys.argv
+        try:
+            sys.argv = ["benchmark", "--yes", "--repeats", "1"]
             consent.require(900)
             self.assertEqual(sys.argv[1:], ["--repeats", "1"])
-        with patch.object(sys, "argv", ["benchmark", "--help"]), patch("scripts.shared.consent.sys.stdin") as stdin:
-            consent.require(900)
-        stdin.isatty.assert_not_called()
+        finally:
+            sys.argv = original
+
+        class _UnusedStdin:
+            def isatty(self) -> bool:
+                raise AssertionError("--help must not inspect the terminal")
+
+        try:
+            sys.argv = ["benchmark", "--help"]
+            with patch("scripts.shared.consent.sys.stdin", _UnusedStdin()):
+                consent.require(900)
+        finally:
+            sys.argv = original

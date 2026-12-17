@@ -4,7 +4,8 @@ a clone speaks the reference clip, so a transcript naming
 a sound teaches the model that sound
 """
 
-from typing import TypedDict
+from collections.abc import Callable, Iterable
+from typing import Any, TypedDict
 
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.audiocpp import audiocpp_catalog
@@ -35,11 +36,13 @@ def _problems(transcript: str) -> list[str]:
     return found
 
 
-def _report() -> list[Row]:
+def _report(voices: Iterable[str] | None = None, resolve: Callable[..., Any] | None = None) -> list[Row]:
     """One row per configured clone voice: its chosen clip and what makes that clip unfit, if anything."""
     rows: list[Row] = []
-    for voice in speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES:
-        reference = audiocpp_catalog.resolve_voice_ref(voice)
+    selected_voices = speech_cfg.AUDIOCPP_PROXY_CLONE_VOICES if voices is None else voices
+    resolver = audiocpp_catalog.resolve_voice_ref if resolve is None else resolve
+    for voice in selected_voices:
+        reference = resolver(voice)
         if reference is None:
             rows.append({"voice": voice, "clip": "", "problems": ["no reference clip"]})
             continue
