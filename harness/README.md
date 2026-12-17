@@ -5,9 +5,10 @@ the harness discards and the scan guard refuses to walk.
 
 ## Active harness
 
-This host runs OpenChamber through the OpenCode adapter, and the blockers are built for it. Command Code, dsh
-and Codex are kept but deferred: no adapter of theirs is updated here. [COVERAGE.md](COVERAGE.md) lists what each
-adapter imports, [deferred.yaml](../scripts/config/shared/deferred.yaml) records why, and
+This host runs OpenCode through the OpenCode adapter, and the blockers are built for it. OpenChamber is removed.
+Command Code, dsh and Codex are kept but deferred: no adapter of theirs is updated here.
+[COVERAGE.md](COVERAGE.md) lists what each adapter imports,
+[deferred.yaml](../scripts/config/shared/deferred.yaml) records why, and
 `python -m scripts.tools.reporting.harness_coverage` regenerates it.
 
 ## Shared policies
@@ -40,14 +41,14 @@ start imports it. An edit reaches the next start, not the running one.
 ## OpenCode adapter
 
 [opencode/guards](opencode/guards/index.js) registers every shared policy through the OpenCode V2 hooks
-(`session.prompt`, `tool.execute.before`, `tool.execute.after`, `session.context`). OpenChamber runs the OpenCode
-server, so the one adapter covers both clients. Load it by path in `opencode.json(c)`:
+(`session.prompt`, `tool.execute.before`, `tool.execute.after`, `session.context`). Load it by path in `opencode.json(c)`:
 
 ```jsonc
 { "plugins": ["<repo>/harness/opencode/guards"] }
 ```
 
-The hook shapes follow the V2 plugin docs. The loaded plugin refuses a live scan and a live script write. The retrieval
+The hook shapes follow the V2 plugin docs. OpenCode Desktop and CLI share the server, so one adapter covers both
+clients. The loaded plugin refuses a live scan and a live script write. The retrieval
 gate needs an index tool: the graphify MCP server serves the same `graphify-out/graph.json` the dsh plugin uses,
 namespaced as `tools.graphify.*`. Code Mode reaches it through one `execute` call, so the adapter allows `execute` and
 checks each nested call, which still fires the hook. The machine's `opencode.json(c)` carries both entries:

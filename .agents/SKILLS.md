@@ -1,7 +1,7 @@
 # Project skills
 
 - Format: one `skills/<name>/SKILL.md` per skill, YAML frontmatter `name` + `description`, then the body. The description is the trigger: it is the only part loaded before a harness decides to read the body.
-- Loaded by: DeepSeek Harness (project root `.agents/skills`, rank 200 of `.dsh/skills`, custom dirs, `~/.dsh/skills`, `~/.agents/skills`).
+- Loaded by: OpenCode and DeepSeek Harness, from project `.agents/skills` and global `~/.agents/skills`. DeepSeek also ranks `.dsh/skills` and custom dirs.
 - Not loaded by harnesses without a skill loader. Codex is not installed here and shows no loader.
 - This file sits beside `skills/` rather than inside it, so the skills root holds only skill folders.
 - Put outcomes in the skill: a trigger, a decision order, and a link to its owner doc.

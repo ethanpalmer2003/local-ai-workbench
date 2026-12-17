@@ -160,6 +160,26 @@ class PointerTests(unittest.TestCase):
         self.assertIn(source.relative_to(BASE).as_posix(), stats["unlinked"])
 
 
+class SkillFrontmatterTests(unittest.TestCase):
+    def test_valid_skill_frontmatter_passes(self):
+        text = "---\nname: demo\ndescription: Use when testing a skill.\n---\n\n# Demo\n"
+        self.assertEqual(docs._skill_frontmatter_issues(".agents/skills/demo/SKILL.md", text), [])
+
+    def test_a_collapsed_name_and_description_is_reported(self):
+        text = "---\nname: demo description: Use when testing.\nfolded line\n---\n\n# Demo\n"
+        issues = docs._skill_frontmatter_issues(".agents/skills/demo/SKILL.md", text)
+        self.assertTrue(any("name line and description line" in issue for issue in issues), issues)
+        self.assertTrue(any("each key on its own line" in issue for issue in issues), issues)
+
+    def test_a_missing_description_is_reported(self):
+        text = "---\nname: demo\n---\n\n# Demo\n"
+        issues = docs._skill_frontmatter_issues(".agents/skills/demo/SKILL.md", text)
+        self.assertTrue(any("one description line" in issue for issue in issues), issues)
+
+    def test_other_markdown_files_are_not_checked_as_skills(self):
+        self.assertEqual(docs._skill_frontmatter_issues("notes/README.md", "# Notes\n"), [])
+
+
 class LinkTests(unittest.TestCase):
     def _fixture(self, body: str) -> Path:
         folder = project_cfg.TEST_OUTPUT_DIR / "link-fixture"

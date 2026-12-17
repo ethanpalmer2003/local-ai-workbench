@@ -1,7 +1,6 @@
 ---
-name: strata-tuning description: Use when the user wants Strata faster, asks which Strata settings or profile
-to use, or wants a decode/prefill comparison on this machine. Covers the Inkling 32K profile, the reference
-harness and the safe order of knob changes.
+name: strata-tuning
+description: Use when tuning Strata speed, choosing a profile, or comparing decode and prefill.
 ---
 
 # Tuning Strata on this box

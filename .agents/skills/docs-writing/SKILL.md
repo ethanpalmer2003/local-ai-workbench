@@ -1,7 +1,6 @@
 ---
-name: docs-writing description: Use when creating, editing, deleting or reviewing Markdown in this repository,
-when a fact seems to need a new document, or when doc checks flag links, budgets or duplicated rules. Covers
-owner selection, role placement and the checks to run.
+name: docs-writing
+description: Use when creating, editing or reviewing Markdown, or when doc checks flag links or budgets.
 ---
 
 # Write or change a document

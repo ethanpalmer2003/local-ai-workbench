@@ -436,6 +436,33 @@ def _markdown_hygiene(relative: str, text: str) -> list[str]:
     return issues
 
 
+SKILL_FRONTMATTER_KEYS = ("name:", "description:", "metadata:", "disable-model-invocation:")
+
+
+def _skill_frontmatter_issues(relative: str, text: str) -> list[str]:
+    """A skill's YAML frontmatter keeps each key on its own line, so loaders see the trigger."""
+    if not (relative.startswith(".agents/skills/") and relative.endswith("/SKILL.md")):
+        return []
+    lines = text.splitlines()
+    if not lines or lines[0] != "---":
+        return [f"{relative}: SKILL.md needs YAML frontmatter"]
+    try:
+        closing = lines.index("---", 1)
+    except ValueError:
+        return [f"{relative}: SKILL.md frontmatter has no closing delimiter"]
+    block = lines[1:closing]
+    issues = []
+    names = [line for line in block if line.startswith("name:")]
+    descriptions = [line for line in block if line.startswith("description:")]
+    if len(names) != 1 or not names[0][len("name:") :].strip() or " description:" in names[0]:
+        issues.append(f"{relative}: skill frontmatter needs one name line and description line")
+    if len(descriptions) != 1 or not descriptions[0][len("description:") :].strip():
+        issues.append(f"{relative}: skill frontmatter needs one description line")
+    if any(line and not line[0].isspace() and not line.startswith(SKILL_FRONTMATTER_KEYS) for line in block):
+        issues.append(f"{relative}: skill frontmatter keeps each key on its own line")
+    return issues
+
+
 def _link_problem(relative: str, raw: str, target: str) -> str | None:
     """Why a link target is unusable, or None when target checks can proceed."""
     if UNTRACKED_PARTS & set(target.split("/")):
@@ -605,6 +632,7 @@ def _markdown_issues(path: Path, text: str, *, tracked: Callable[[Path], bool] |
     if budget is not None and words > budget:
         issues.append(f"{relative}: {words} words exceeds {budget}; keep procedures in one owner guide")
     issues.extend(_markdown_hygiene(relative, text))
+    issues.extend(_skill_frontmatter_issues(relative, text))
     issues.extend(_link_issues(path, relative, text, tracked=tracked))
     issues.extend(_batch_reference_issues(relative, text))
     issues.extend(_module_reference_issues(relative, text))

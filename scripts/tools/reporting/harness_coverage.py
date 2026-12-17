@@ -13,9 +13,9 @@ from scripts.shared import generated_page
 HARNESS_DIR = project_cfg.BASE_DIR / "harness"
 POLICY_DIR = HARNESS_DIR / "policies"
 PAGE = HARNESS_DIR / "COVERAGE.md"
-ACTIVE = "OpenChamber"
+ACTIVE = "OpenCode"
 HARNESSES: dict[str, tuple[str, list[str]]] = {
-    "OpenChamber": ("active", ["opencode/guards/index.js"]),
+    "OpenCode": ("active", ["opencode/guards/index.js"]),
     "Command Code": ("wired", ["commandcode/guards/index.js"]),
     "dsh": ("partial", ["guard-deep-scan/index.js", "auto-rag/index.js", "guard-launcher-scripts/index.js"]),
     "Codex": ("none", []),
