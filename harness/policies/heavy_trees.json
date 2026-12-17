@@ -1,0 +1,20 @@
+{
+  "repeating": [".git", ".venv", "node_modules", "__pycache__", ".ruff_cache"],
+  "scan": [
+    "data/huggingface",
+    "data/output",
+    "data/videogen",
+    "data/voices",
+    "data/windows",
+    "frameworks/coding_agent",
+    "frameworks/comfyui",
+    "frameworks/llm/llamacpp",
+    "frameworks/llm/strata",
+    "graphify-out/cache",
+    "runs/state/cache",
+    "runs/state/coding_agent",
+    "runs/state/opencode",
+    "runs/state/strata",
+    "trash"
+  ]
+}

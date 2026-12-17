@@ -21,7 +21,7 @@
 ## Local only
 
 Two ignore files split the untracked tree: the root file holds the heavyweight trees,
-[`scripts/.gitignore`](../scripts/.gitignore) the folders its code writes. None of it ships, and all of it is
+[`scripts/.gitignore`](../scripts/.gitignore) the folders its code writes. All of it is
 rebuildable except the local overlay and `trash/` .
 
 | Path | Holds |
@@ -52,7 +52,7 @@ decisions.
 
 ## Naming and grouping
 
-- The layout check audits file types in the root and each role root.
+- The layout check audits file types in the root and each role root. The folder rule audits authored folders and framework layout containers.
 - Settings: component first `_SERVICE`, `_CLIENT` and `_ASR` state the role `_DIR` binds a `Path` and `_BIN_DIR` an executable.
 - Group by purpose. A folder holds at most 20 files, and one file alone fails: it belongs to the parent. `__init__.py` does not count. OS `windows` and `linux` folders may hold one file. Below four is a merge candidate unless it owns a purpose, layout or output identity.
 - A role that owns a module keeps it at that role's root even when another role calls it: a benchmark area owns its corpus, scoring and reporting modules. `scripts/shared/` is for modules no role owns, so no role tree needs its own `shared`.

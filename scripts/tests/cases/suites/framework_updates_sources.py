@@ -225,14 +225,6 @@ class FrameworkUpdateSources(unittest.TestCase):
             self.assertEqual(updater.process_source(cfg.hrx_tools()[1], Path(folder), False, hooks=hooks), "local")
         self.assertFalse(any("pull" in call[0] for call in run.calls))
 
-    def test_the_llamacpp_rocm_install_is_named_with_its_build_id(self):
-        tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/rocm-lemonade")
-        self.assertEqual(
-            project_cfg.framework_install_dir(tool.name), project_cfg.LLAMACPP_FRAMEWORK_DIR / "rocm-lemonade"
-        )
-        self.assertEqual(project_cfg.LLAMACPP_ROCM_LEMONADE_DIR, project_cfg.framework_install_dir(tool.name))
-        self.assertEqual(project_cfg.LLAMACPP_ROCM_LEMONADE_DIR.parent.name, "llamacpp")
-
     def test_lemonade_summary_reports_release_rocm_without_downloading(self):
         tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/rocm-lemonade")
         for body, expected in [("**ROCm Version**: 10.2.0a20261007", "10.2.0a20261007"), (None, "UNKNOWN")]:

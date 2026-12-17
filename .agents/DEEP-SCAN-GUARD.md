@@ -8,7 +8,7 @@ the next harness start, not the running one.
 
 ## What is excluded
 
-The scan blocklist is the explicit `SCAN_TREES` list in [deep_scan.js](../harness/policies/deep_scan.js), plus
+The scan blocklist is the explicit `scan` list in [heavy_trees.json](../harness/policies/heavy_trees.json), plus
 cache names heavy wherever they appear (`.git`, `.venv*`, `node_modules`, `__pycache__`, `.ruff_cache`). The
 broad roots in `.gitignore` still protect writes to installed code and data, but they do not decide scans.
 [Local tree counts](../notes/LOCAL-TREE-COUNTS.md) records the measured counts, the blocked subtrees and the

@@ -107,7 +107,7 @@ class LauncherBehaviors(unittest.TestCase):
         """an override naming a build the registry does not hold fails here, not as a KeyError later."""
         from scripts.config import launcher_base as base_cfg
 
-        self.assertEqual(base_cfg.LLAMACPP_DEFAULT_BUILD, "vulkan")
+        self.assertIn(base_cfg.LLAMACPP_DEFAULT_BUILD, base_cfg.LLAMACPP_BUILDS)
         self.assertEqual(base_cfg.llamacpp_build("coding"), base_cfg.LLAMACPP_DEFAULT_BUILD)
         self.assertEqual(base_cfg.llamacpp_build("embeddings"), base_cfg.LLAMACPP_DEFAULT_BUILD)
         with patch.dict(base_cfg._BUILD_OVERRIDES, {"embeddings": "rocm-lemonade"}):

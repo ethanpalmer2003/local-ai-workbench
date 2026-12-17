@@ -103,6 +103,31 @@ class FolderRuleTests(unittest.TestCase):
             self.assertEqual(rows["bat/checks"]["rule_files"], 13)
             self.assertEqual(inventory_code.folder_validation(list(rows.values())).crowded, [])
 
+    def test_framework_layout_containers_report_a_single_child_wrapper(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder) / "workspace"
+            wrapper = root / "frameworks" / "llm" / "llamacpp" / "rocm"
+            leaf = wrapper / "lemonade"
+            leaf.mkdir(parents=True)
+            (root / "frameworks" / "llm" / "llamacpp" / "source").mkdir()
+            (leaf / "llama-server.exe").write_bytes(b"exe")
+            rows = inventory_code._framework_layout_rows(root, ["llm/llamacpp/rocm/lemonade"])
+            by_directory = {row["directory"]: row for row in rows}
+            self.assertEqual(by_directory["frameworks/llm/llamacpp/rocm"]["subdirectories"], 1)
+            self.assertNotIn("frameworks/llm/llamacpp/rocm/lemonade", by_directory)
+            ends = inventory_code.folder_validation(rows)
+            self.assertIn("frameworks/llm/llamacpp/rocm", [row["directory"] for row in ends.chained])
+
+    def test_framework_layout_ignores_repeating_caches(self):
+        with CasePaths(__file__).temporary_directory() as folder:
+            root = Path(folder) / "workspace"
+            parent = root / "frameworks" / "llm"
+            (parent / "tool").mkdir(parents=True)
+            (parent / "node_modules").mkdir()
+            (parent / ".venv-old").mkdir()
+            rows = {row["directory"]: row for row in inventory_code._framework_layout_rows(root, ["llm/tool"])}
+            self.assertEqual(rows["frameworks/llm"]["subdirectories"], 1)
+
 
 class WorkspaceTotalTests(unittest.TestCase):
     def test_the_evidence_tree_is_named_apart_from_source(self):

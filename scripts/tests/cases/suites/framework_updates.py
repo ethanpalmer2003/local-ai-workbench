@@ -4,8 +4,6 @@ import tarfile
 import unittest
 from pathlib import Path
 
-from scripts.config import launcher_base as base_cfg
-from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
@@ -110,12 +108,11 @@ class FrameworkUpdates(unittest.TestCase):
             self.assertTrue((destination / "lib/onnxruntime.dll").is_file())
             self.assertTrue((destination / "share/espeak/data").is_file())
 
-    def test_official_audiocpp_rocm_asset_selection_and_install_path(self):
+    def test_official_audiocpp_rocm_asset_selection(self):
         """the release zip is the ROCm arm this host updates. The self-built HIP package is the parked one."""
         tool = next(tool for tool in cfg.TOOLS if tool.name == "audiocpp/rocm")
         self.assertTrue(tool.in_use)
         self.assertEqual(tool.release_type, cfg.ReleaseType.DATE)
-        self.assertEqual(project_cfg.framework_install_dir(tool.name), project_cfg.AUDIOCPP_FRAMEWORK_DIR / "rocm")
         plain = {
             "name": "audio-v0.9.7-bin-windows-x64-rocm10.0.0-test.zip",
             "browser_download_url": "https://example.test/plain.zip",
@@ -186,11 +183,6 @@ class FrameworkUpdates(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertIsNotNone(tool.version_regex)
         self.assertRegex("version: 1.2.0-dev (build 13368, commit 7b923e6)", tool.version_regex or "")
-        self.assertEqual(project_cfg.framework_install_dir(tool.name).name, "vulkan-stable")
-        self.assertEqual(
-            base_cfg.LLAMACPP_BUILDS["vulkan-stable"].bin_dir, project_cfg.framework_install_dir(tool.name)
-        )
-        self.assertNotIn("vulkan-1.1.0", base_cfg.LLAMACPP_BUILDS)
         self.assertIs(updater.RELEASE_RESOLVERS.get(tool.name), llamacpp_updates.stable_release)
 
     def test_the_native_whisper_build_is_the_only_whisper_entry(self):

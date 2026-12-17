@@ -20,8 +20,7 @@ is [checks policy](../../.agents/CHECKS.md) .
 
 ## Periodic audits
 
-Informational audits that never join the commit or push gate. Their findings are a review list, not a verdict,
-so they run by hand when a redundancy or staleness pass is wanted.
+Informational audits that never join the commit or push gate. Their findings are a review list, not a verdict.
 
 - `bat/windows/checks/review_code_similarity.bat`: semantic duplicate pairs across Python sources. Needs the embedding model.
 - `bat/windows/checks/review_document_similarity.bat`: semantic duplicate pairs across Markdown.
@@ -29,6 +28,7 @@ so they run by hand when a redundancy or staleness pass is wanted.
 - `bat/windows/checks/review_refresh_capability_matrix.bat`: regenerates the capability matrix reference view from run evidence.
 - `python -m scripts.benchmarks.audit_timing`: benchmark timing-contract inventory, printed rather than gated.
 - `python -m scripts.review.tools.engineering_balance`: over/under-engineering candidates with pros and cons.
+- `python -m scripts.review.audit.specific_regressions`: tests pinning a concrete config path or identity literal.
 - `scripts.review.tools`: atomic_writes, payload_boundaries, wrapper_audit.
 
 Not periodic: jscpd duplicates, test coupling, uncited numbers, the general-specific audit and dead code stay

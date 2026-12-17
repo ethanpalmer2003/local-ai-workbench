@@ -7,27 +7,13 @@ import { commandText } from './shell_command.js';
 
 export const PATH_TOOLS = new Set(['glob', 'grep']);
 
+const HEAVY = JSON.parse(readFileSync(new URL('./heavy_trees.json', import.meta.url), 'utf8'));
+
 // - a cache repeats inside packages, so it is heavy wherever it appears
-export const REPEATING = ['.git', '.venv', 'node_modules', '__pycache__', '.ruff_cache'];
+export const REPEATING = HEAVY.repeating;
 
 // - measured heavy trees only: the counts and the report command live in .agents/DEEP-SCAN-GUARD.md
-export const SCAN_TREES = [
-  'data/huggingface',
-  'data/output',
-  'data/videogen',
-  'data/voices',
-  'data/windows',
-  'frameworks/coding_agent',
-  'frameworks/comfyui',
-  'frameworks/llm/llamacpp',
-  'frameworks/llm/strata',
-  'graphify-out/cache',
-  'runs/state/cache',
-  'runs/state/coding_agent',
-  'runs/state/opencode',
-  'runs/state/strata',
-  'trash',
-];
+export const SCAN_TREES = HEAVY.scan;
 
 const RECURSIVE = /-rec(?:urse)?\b|--recurse|--recursive|-r\s+\S+\s+\.|\bfind\s+[^\s]+\s+-name|\bdu\s+-a/i;
 // - a call that names its root with one of these is bounded by that root, whatever the spelling

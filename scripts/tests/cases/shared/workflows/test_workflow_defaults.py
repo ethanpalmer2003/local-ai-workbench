@@ -6,6 +6,7 @@ from dataclasses import replace
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
+from scripts.config import project_config as project_cfg
 from scripts.config.coding_agent import clients as coding_clients
 from scripts.config.models import api as models
 from scripts.launchers.asr.shared import practice_models
@@ -13,13 +14,17 @@ from scripts.launchers.llamacpp import chat_models
 
 
 class WorkflowDefaultsTests(unittest.TestCase):
+    def test_every_workflow_profile_names_a_configured_framework(self):
+        for stack in (profile_cfg.KOBOLD_CHAT, profile_cfg.LANGUAGE_PRACTICE):
+            with self.subTest(stack=stack.profile):
+                self.assertIn(stack.framework, project_cfg.COMPONENTS)
+
     def test_chat_profile_owns_the_kobold_and_breeze_defaults(self):
         """the overlay may replace the model, voice and instruction. The wiring must not change.
 
         the proxy derives its default voice from this stack. A resolved clip reference means cloning
         the chat never transcribes, so its stack starts with no engine and no Whisper
         """
-        self.assertEqual(profile_cfg.KOBOLD_CHAT.framework, "koboldcpp")
         self.assertIsNone(profile_cfg.KOBOLD_CHAT.asr_engine)
         self.assertEqual(speech_cfg.DEFAULT_AUDIOCPP_PROXY_VOICE.value, profile_cfg.KOBOLD_CHAT.tts_voice)
         self.assertTrue(profile_cfg.KOBOLD_CHAT.llm_model.startswith("koboldcpp/"))
@@ -32,7 +37,6 @@ class WorkflowDefaultsTests(unittest.TestCase):
 
     def test_language_practice_profile_owns_the_gemma_supertonic_and_asr_defaults(self):
         """Practice needs microphone turns and captions, so its default engine streams."""
-        self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.framework, "llamacpp")
         self.assertEqual(profile_cfg.LANGUAGE_PRACTICE.asr_engine, profile_cfg.AsrStartupEngine.COHERE)
         self.assertEqual(speech_cfg.ASR_SERVICE.engine, profile_cfg.AsrStartupEngine.COHERE)
         self.assertEqual(chat_models._default_id(), profile_cfg.LANGUAGE_PRACTICE.llm_model)

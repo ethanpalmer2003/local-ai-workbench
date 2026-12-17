@@ -11,12 +11,15 @@ import time
 import tokenize
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
+from functools import cache
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from scripts.config import project_config as project_cfg
+from scripts.download.frameworks import framework_catalog
 from scripts.shared.file_sets import tracked_files
 from scripts.shared.io import sizes
+from scripts.shared.json_values import object_value
 from scripts.shared.section_output import emit_findings
 from scripts.shared.tables import render_table
 
@@ -40,6 +43,19 @@ DEBT_PREAMBLE = (
 )
 EXCLUDED = {".git", "state", "__pycache__", ".pytest_cache", ".ruff_cache"}
 SOURCE_SUFFIXES = frozenset({".py", ".md", ".js", ".cjs", ".mjs", ".ts", ".html", ".css"})
+
+
+@cache
+def _repeating_heavy_names() -> tuple[str, ...]:
+    payload = object_value(
+        json.loads(project_cfg.HEAVY_TREES_FILE.read_text(encoding="utf-8")), str(project_cfg.HEAVY_TREES_FILE)
+    )
+    repeating = payload.get("repeating")
+    return tuple(str(name) for name in repeating) if isinstance(repeating, list) else ()
+
+
+def _is_repeating_heavy(name: str) -> bool:
+    return any(name == item or name.startswith(item + "-") for item in _repeating_heavy_names())
 
 
 def _excluded(name: str) -> bool:
@@ -232,9 +248,79 @@ def repository_inventory(root: Path) -> FolderInventory:
                     "lines": line_count,
                 }
             )
+    folders.extend(_framework_layout_rows(root))
     folders.sort(key=lambda item: str(item["directory"]).casefold())
     source_files.sort(key=lambda item: (-int(item["lines"]), str(item["path"]).casefold()))
     return FolderInventory(folders, source_files)
+
+
+def _configured_framework_paths() -> list[str]:
+    """Configured component and tool install paths, relative to `frameworks/`."""
+    paths: set[str] = set()
+    for component in project_cfg.COMPONENTS.values():
+        relative = component.framework_dir.relative_to(project_cfg.FRAMEWORKS_DIR)
+        if relative.parts:
+            paths.add(relative.as_posix())
+    for tool in framework_catalog.TOOLS:
+        for name in (tool.name, tool.source_checkout):
+            if not name:
+                continue
+            relative = project_cfg.framework_install_dir(name).relative_to(project_cfg.FRAMEWORKS_DIR)
+            if relative.parts:
+                paths.add(relative.as_posix())
+    return sorted(paths)
+
+
+def _framework_layout_rows(root: Path, layout_paths: Iterable[str] | None = None) -> list[FolderRecord]:
+    """Folder rows for framework containers down to configured install roots, never their content."""
+    frameworks = root / "frameworks"
+    if not frameworks.is_dir():
+        return []
+    configured = {Path(path).as_posix().strip("/") for path in (layout_paths or _configured_framework_paths())}
+    layout = {
+        "/".join(parts[:index])
+        for path in configured
+        for parts in [Path(path).parts]
+        for index in range(1, len(parts) + 1)
+    }
+    containers = [
+        "",
+        *sorted(container for container in layout if any(other.startswith(container + "/") for other in configured)),
+    ]
+    rows: list[FolderRecord] = []
+    for container in containers:
+        folder = frameworks if not container else frameworks / container
+        if not folder.is_dir():
+            continue
+        try:
+            entries = list(os.scandir(folder))
+        except OSError:
+            continue
+        files = [
+            entry
+            for entry in entries
+            if entry.is_file(follow_symlinks=False) and entry.name not in {"Thumbs.db", ".DS_Store"}
+        ]
+        subdirectories = sum(
+            1
+            for entry in entries
+            if entry.is_dir(follow_symlinks=False) and not _excluded(entry.name) and not _is_repeating_heavy(entry.name)
+        )
+        rule_files = sum(entry.name != "__init__.py" for entry in files)
+        rows.append(
+            {
+                "directory": f"frameworks/{container}" if container else "frameworks",
+                "files": len(files),
+                "rule_files": rule_files,
+                "subdirectories": subdirectories,
+                "items": rule_files + subdirectories,
+                "markdown_files": sum(Path(entry.name).suffix.lower() == ".md" for entry in files),
+                "python_modules": sum(
+                    Path(entry.name).suffix.lower() == ".py" and entry.name.lower() != "__init__.py" for entry in files
+                ),
+            }
+        )
+    return rows
 
 
 class TreeTotal(NamedTuple):
@@ -570,9 +656,9 @@ def _report(
         "Function size is context, not a gate: ruff's McCabe rule fails a function above 10. Code lines exclude",
         "blank/comment/docstring lines; multiline signatures/data count. Nested bodies are measured independently.",
         "The function audit excludes the tests tree; benchmarks and probes are included. File/folder inventory excludes",
-        "third-party installs, model data, generated state, trash and caches. JavaScript/TypeScript line counts are "
-        "not",
-        "included. The whole-workspace section needs `--measure`, which walks every tree once.",
+        "third-party install contents, model data, generated state, trash and caches, while framework layout",
+        "containers remain audited. JavaScript/TypeScript line counts are not included. The whole-workspace",
+        "section needs `--measure`, which walks every tree once.",
         "",
         "## Largest Python and Markdown files",
         "",
