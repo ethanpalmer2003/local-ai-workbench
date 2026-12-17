@@ -13,6 +13,13 @@ def report_scan(description: str | None, scan: Callable[[], Iterable[str]], argv
     return 0
 
 
+def flag_parser(description: str | None, flag: str, help_text: str) -> argparse.ArgumentParser:
+    """An argument parser with one boolean switch."""
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument(flag, action="store_true", help=help_text)
+    return parser
+
+
 def inventory_parser(description: str | None, no_sizes_help: str) -> argparse.ArgumentParser:
     """An inventory CLI with the shared JSON and size-skipping flags."""
     parser = argparse.ArgumentParser(description=description)

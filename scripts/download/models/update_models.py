@@ -168,7 +168,7 @@ def _apply_refresh(action: Action, *, seams: RefreshSeams | None = None) -> bool
         return False
 
 
-def _arguments(argv: list[str] | None) -> argparse.Namespace:
+def _update_arguments(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", nargs="+", help="update only these catalog labels")
     parser.add_argument("--dry-run", action="store_true", help="Show the plan without downloading or replacing")
@@ -178,7 +178,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     """asked before the first network call: a question that arrives after a plan reads as a hung run."""
-    args = _arguments(argv)
+    args = _update_arguments(argv)
     if not args.dry_run and not consent.ask("Model update", DOWNLOAD_SECONDS, args.yes):
         return 1
 

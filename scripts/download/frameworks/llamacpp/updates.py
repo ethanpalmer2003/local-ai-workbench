@@ -65,6 +65,29 @@ def release_notes(release: shared.Release) -> None:
     print(f"[INFO] Latest ROCm: {rocm.group(1).strip() if rocm else 'UNKNOWN (release notes omit version)'}")
 
 
+def stable_release(tool: ToolSpec, hooks: shared.UpdateHooks | None = None) -> tuple[shared.Release, shared.Asset]:
+    """Resolve the latest stable llama.cpp tag to the official nightly build its release names."""
+    fetch_json = shared.json_fetcher(hooks)
+    stable = shared.decode_release(fetch_json(f"{shared.github.API}/repos/{tool.repo}/releases/latest"), tool.name)
+    linked = re.search(r"\*\*Nightly build:\*\*[^\n]*\[(b\d+)\]", stable.get("body") or "")
+    if linked is None:
+        raise shared.UpdateError(f"{tool.name}: stable release {stable['tag_name']} names no nightly build")
+    nightly = shared.decode_release(
+        fetch_json(f"{shared.github.API}/repos/{tool.repo}/releases/tags/{linked.group(1)}"), tool.name
+    )
+    asset = next((item for item in nightly["assets"] if re.search(tool.asset_pattern or "", item["name"])), None)
+    if asset is None:
+        raise shared.UpdateError(f"{tool.name}: {nightly['tag_name']} has no asset matching {tool.asset_pattern}")
+    print(f"[INFO] Stable build: {stable['tag_name']} -> {nightly['tag_name']}")
+    release: shared.Release = {
+        "assets": [asset],
+        "tag_name": stable["tag_name"],
+        "published_at": stable["published_at"],
+        "prerelease": stable["prerelease"],
+    }
+    return release, asset
+
+
 def hrx_tools() -> tuple[ToolSpec, ...]:
     """a source update is incomplete until the tree is compiled, so the kind is the build."""
     return (
@@ -121,6 +144,15 @@ TOOLS = [
         asset_pattern=_SPEC["vulkan"],
         version_regex=r"build (\d+)",
         version_prefix="b",
+    ),
+    ToolSpec(
+        "llamacpp/vulkan-stable",
+        project_cfg.exe_name("llama-cli"),
+        ReleaseType.RELEASE,
+        repo="ggml-org/llama.cpp",
+        asset_pattern=_SPEC["vulkan"],
+        version_regex=r"version: (\d+\.\d+\.\d+)",
+        version_prefix="v",
     ),
     *rdna_tools(),
     ToolSpec(

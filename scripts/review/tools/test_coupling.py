@@ -5,12 +5,12 @@ break than an observable behavior test. This check counts three signals per test
 when a file exceeds the committed reviewed baseline. Run `--update` to accept a reviewed change.
 """
 
-import argparse
 import json
 import re
 
 from scripts.config import project_config as project_cfg
 from scripts.shared import file_sets
+from scripts.shared.cli import flag_parser
 from scripts.shared.io import atomic
 from scripts.shared.io.paths import display_path
 from scripts.shared.tables import render_table
@@ -64,8 +64,7 @@ def _findings(current: dict[str, int], baseline: dict[str, int]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--update", action="store_true", help="write current totals as the reviewed baseline")
+    parser = flag_parser(__doc__, "--update", "write current totals as the reviewed baseline")
     args = parser.parse_args(argv)
     current = _current()
     if args.update:

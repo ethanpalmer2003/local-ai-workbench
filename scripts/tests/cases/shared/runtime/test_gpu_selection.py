@@ -42,8 +42,15 @@ class GpuSelectionTests(unittest.TestCase):
         gpu_selection._listing.cache_clear()
 
     def test_the_discrete_adapter_is_the_listed_device(self):
-        device = gpu_selection.discrete_device_id(Path("llama-server.exe"), runner=lambda *_args, **_kwargs: _listing())
+        commands: list[list[str]] = []
+
+        def runner(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            commands.append(command)
+            return _listing()
+
+        device = gpu_selection.discrete_device_id(Path("llama-server.exe"), runner=runner)
         self.assertEqual(device, "Vulkan0")
+        self.assertEqual(commands, [["llama-server.exe", "--list-devices"]])
 
     def test_a_missing_discrete_adapter_is_an_error(self):
         listing = "Available devices:\n  Vulkan0: AMD Radeon(TM) Graphics (16171 MiB, 15362 MiB free)\n"

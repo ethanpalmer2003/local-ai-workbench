@@ -97,6 +97,19 @@ class StageRunnerTests(unittest.TestCase):
     def test_an_empty_plan_runs_nothing(self) -> None:
         self.assertEqual(stage_runner._run(()), [])
 
+    def test_console_output_replaces_characters_the_active_codepage_lacks(self) -> None:
+        class Stream:
+            def __init__(self):
+                self.options: list[dict[str, object]] = []
+
+            def reconfigure(self, **kwargs: object) -> None:
+                self.options.append(kwargs)
+
+        out, err = Stream(), Stream()
+        stage_runner._safe_console((out, err))
+        self.assertEqual(out.options, [{"errors": "replace"}])
+        self.assertEqual(err.options, [{"errors": "replace"}])
+
     def test_a_stale_stage_names_its_changed_inputs(self) -> None:
         import contextlib
         import io

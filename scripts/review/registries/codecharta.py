@@ -1,6 +1,5 @@
 """Write a CodeCharta `cc.json` of this repository's source tree, for the tree and dependency views."""
 
-import argparse
 import ast
 import contextlib
 import hashlib
@@ -13,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.cli import flag_parser
 from scripts.shared.file_sets import tracked_files
 
 OUTPUT = project_cfg.CODECHARTA_JSON
@@ -350,8 +350,7 @@ def _roll_up(folder: dict[str, Any], attributes: dict[str, dict[str, Any]]) -> N
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="Write cc.json. Without it, print the summary.")
+    parser = flag_parser(__doc__, "--write", "Write cc.json. Without it, print the summary.")
     parser.add_argument(
         "--local-complexity",
         action="store_true",

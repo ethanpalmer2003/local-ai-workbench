@@ -45,3 +45,4 @@ update_shared.SOURCE_DIRTY_CHECK = llamacpp_updates.source_dirty
 update_shared.SOURCE_AHEAD_CHECK = llamacpp_updates.source_ahead
 update_shared.SNAPSHOT_MODIFIERS["benchmarks/specspeed"] = other_updates.modify_specspeed
 update_shared.RELEASE_NOTES["llamacpp/rocm/lemonade"] = llamacpp_updates.release_notes
+update_shared.RELEASE_RESOLVERS["llamacpp/vulkan-stable"] = llamacpp_updates.stable_release

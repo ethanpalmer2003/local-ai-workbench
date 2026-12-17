@@ -62,6 +62,7 @@ class LinuxDerivationTests(unittest.TestCase):
             "def matches(name, asset):\n"
             "    return re.search(by_name[name].asset_pattern, asset) is not None\n"
             "assert matches('llamacpp/vulkan', 'llama-b1-bin-ubuntu-vulkan-x64.tar.gz')\n"
+            "assert matches('llamacpp/vulkan-stable', 'llama-b1-bin-ubuntu-vulkan-x64.tar.gz')\n"
             "assert not matches('llamacpp/vulkan', 'llama-b1-bin-win-vulkan-x64.zip')\n"
             "assert matches('llamacpp/rocm/lemonade', 'llama-b1-ubuntu-rocm-gfx110X-x64.zip')\n"
             "assert matches('llamacpp/additions/sccache', 'sccache-v1-x86_64-unknown-linux-musl.tar.gz')\n"

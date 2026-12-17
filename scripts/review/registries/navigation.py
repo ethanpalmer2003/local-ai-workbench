@@ -6,7 +6,6 @@ batch names drift from the files, so the pages are derived instead.
 Usage: `python -m scripts.review.registries.navigation --write`
 """
 
-import argparse
 import ast
 import posixpath
 import re
@@ -16,6 +15,7 @@ from pathlib import Path
 
 from scripts.review.core.config import REVIEW
 from scripts.review.registries import entry_points
+from scripts.shared.cli import flag_parser
 from scripts.shared.tables import render_table
 
 BAT_PAGE = REVIEW.batch_root / "GENERATED-BATCHES.md"
@@ -203,8 +203,7 @@ def write_pages(root: Path | None = None) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="write both generated pages")
+    parser = flag_parser(__doc__, "--write", "write both generated pages")
     args = parser.parse_args(argv)
     if args.write:
         write_pages()

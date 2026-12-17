@@ -30,6 +30,7 @@ __all__ = [
     "apply_updates",
     "check_tools",
     "command_runner",
+    "decode_release",
     "download_asset",
     "download_source_folder",
     "end_progress",
@@ -327,6 +328,7 @@ SOURCE_AHEAD_CHECK: Callable[..., bool] | None = None
 SNAPSHOT_MODIFIERS: dict[str, Callable[[Path], list[str]]] = {}
 ASSET_FALLBACKS: dict[str, Callable[[Path], str | None]] = {}
 RELEASE_NOTES: dict[str, Callable[[Release], None]] = {}
+RELEASE_RESOLVERS: dict[str, Callable[[cfg.ToolSpec, UpdateHooks | None], tuple[Release, Asset]]] = {}
 
 
 def report_rebuild(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> None:
@@ -350,7 +352,7 @@ def report_local_changes(tool: cfg.ToolSpec, summary: UpdateSummary | None) -> N
     print("[INFO] Status: LOCAL CHANGES NEED MERGING")
 
 
-def _release(raw: object, where: str) -> Release:
+def decode_release(raw: object, where: str) -> Release:
     """Decode one GitHub release object, dropping assets that lack their name or URL."""
     if not isinstance(raw, dict):
         raise UpdateError(f"{where}: expected a JSON object")
@@ -395,13 +397,13 @@ def get_release(tool: cfg.ToolSpec, *, hooks: UpdateHooks | None = None) -> tupl
             raise UpdateError(f"{tool.name}: release list is malformed")
         releases = []
         for raw in raw_releases:
-            release = _release(raw, tool.name)
+            release = decode_release(raw, tool.name)
             if release["prerelease"]:
                 releases.append(release)
         if not releases:
             raise UpdateError("No prerelease found")
     else:
-        releases = [_release(fetch_json(url + "/latest"), tool.name)]
+        releases = [decode_release(fetch_json(url + "/latest"), tool.name)]
 
     for release in releases:
         asset = next((asset for asset in release["assets"] if re.search(tool.asset_pattern, asset["name"])), None)
@@ -1034,6 +1036,8 @@ def _install_release(tool: cfg.ToolSpec, asset: Asset, dest_dir: Path, tmp_dir: 
 def _release_for_tool(tool: cfg.ToolSpec, hooks: UpdateHooks | None) -> tuple[Release, Asset]:
     if hooks is not None and hooks.get_release is not None:
         return hooks.get_release(tool)
+    if resolver := RELEASE_RESOLVERS.get(tool.name):
+        return resolver(tool, hooks)
     return get_release(tool, hooks=hooks)
 
 

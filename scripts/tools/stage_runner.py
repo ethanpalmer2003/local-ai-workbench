@@ -401,6 +401,14 @@ def _write_summary(log_dir: Path, title: str, results: list[Result], stages: tup
     (log_dir / "summary.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
+def _safe_console(streams: tuple[object, ...] | None = None) -> None:
+    """Replace characters the console encoding cannot show instead of failing the stage."""
+    for stream in (sys.stdout, sys.stderr) if streams is None else streams:
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="replace")
+
+
 def _run(
     stages: tuple[Stage, ...],
     title: str = "stages",
@@ -422,6 +430,7 @@ def _run(
     """
     if not stages:
         return []
+    _safe_console()
     total = sum(stage.typical for stage in stages)
     root = runs_dir(title) if log_root is None else log_root
     log_dir = root / datetime.now().strftime("%Y%m%d-%H%M%S")

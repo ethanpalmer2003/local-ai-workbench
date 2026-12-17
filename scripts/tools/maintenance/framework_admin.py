@@ -158,9 +158,13 @@ def _strip_component_overrides(call: ast.Call, key: str, drop: set[int]) -> None
             drop.update(range(k_node.lineno, (v_node.end_lineno or v_node.lineno) + 1))
 
 
-def _strip_derived_constant(statement: ast.Assign | ast.AnnAssign, key: str, drop: set[int]) -> set[str]:
+def _assigned_names(statement: ast.Assign | ast.AnnAssign) -> set[str]:
     targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
-    names = {target.id for target in targets if isinstance(target, ast.Name)}
+    return {target.id for target in targets if isinstance(target, ast.Name)}
+
+
+def _strip_derived_constant(statement: ast.Assign | ast.AnnAssign, key: str, drop: set[int]) -> set[str]:
+    names = _assigned_names(statement)
     if not names or statement.value is None or not _references_component(statement.value, key):
         return set()
     drop.update(_node_lines(statement))
@@ -174,8 +178,7 @@ def _strip_dependent_constants(tree: ast.Module, removed_names: set[str], drop: 
         for statement in tree.body:
             if not isinstance(statement, (ast.Assign, ast.AnnAssign)) or statement.value is None:
                 continue
-            targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
-            names = {target.id for target in targets if isinstance(target, ast.Name)}
+            names = _assigned_names(statement)
             if names and not (names & removed_names) and _references_names(statement.value, removed_names):
                 drop.update(_node_lines(statement))
                 removed_names.update(names)
@@ -186,8 +189,7 @@ def _strip_assignment(
     statement: ast.Assign | ast.AnnAssign, key: str, drop: set[int]
 ) -> tuple[dict[int, str], set[str]]:
     replacements: dict[int, str] = {}
-    targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
-    names = {target.id for target in targets if isinstance(target, ast.Name)}
+    names = _assigned_names(statement)
     value = statement.value
     if "COMPONENTS" in names and isinstance(value, ast.DictComp):
         _strip_component_tuple(value, key, drop)

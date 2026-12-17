@@ -4,7 +4,6 @@ Every top-level area is classified as foundation, production or tests. An unclas
 before its edges can bypass the floor.
 """
 
-import argparse
 import json
 from collections.abc import Iterable
 from pathlib import Path
@@ -12,6 +11,7 @@ from pathlib import Path
 from scripts.config import project_config as project_cfg
 from scripts.review.core.config import REVIEW
 from scripts.review.core.reuse import MAX_REPORTED
+from scripts.shared.cli import flag_parser
 from scripts.shared.import_graph import import_graph
 from scripts.shared.section_output import emit_findings
 
@@ -109,8 +109,7 @@ def _check(*, areas: Iterable[str] | None = None, edges: set[str] | None = None,
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--update", action="store_true", help="accept today's crossing edges")
+    parser = flag_parser(__doc__, "--update", "accept today's crossing edges")
     args = parser.parse_args(argv)
     if args.update:
         current = _census()

@@ -364,21 +364,33 @@ def _enum_members(node: ast.ClassDef) -> list[str] | None:
     return values or None
 
 
+def _statement_name(node: ast.stmt) -> str | None:
+    """The name an assignment, annotated assignment or class binds, or None for another statement."""
+    if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+        return node.targets[0].id
+    if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+        return node.target.id
+    if isinstance(node, ast.ClassDef):
+        return node.name
+    return None
+
+
 @cache
 def _declared_members(owner: str, name: str) -> frozenset[str]:
     """The literal members of one owned constant or Enum, read from the owner's source."""
     path = project_cfg.BASE_DIR / owner
     tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in tree.body:
-        members: list[str] | None = None
-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            if node.targets[0].id == name:
-                members = _literal_members(node.value)
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name:
-            if node.value is not None:
-                members = _literal_members(node.value)
-        elif isinstance(node, ast.ClassDef) and node.name == name and _enum_class(node):
+        if _statement_name(node) != name:
+            continue
+        if isinstance(node, ast.Assign):
+            members = _literal_members(node.value)
+        elif isinstance(node, ast.AnnAssign):
+            members = _literal_members(node.value) if node.value is not None else None
+        elif isinstance(node, ast.ClassDef) and _enum_class(node):
             members = _enum_members(node)
+        else:
+            continue
         if members is not None:
             return frozenset(members)
     raise KeyError(f"{owner} declares no literal vocabulary {name}")
@@ -392,19 +404,21 @@ def _source_vocabularies(owner: str, text: str) -> list[Vocabulary]:
         return []
     found: list[Vocabulary] = []
     for node in tree.body:
-        name = ""
-        members: list[str] | None = None
-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            name = node.targets[0].id
-            if name.isupper() and not name.startswith("_") and VOCABULARY_NAME.search(name):
-                members = _literal_members(node.value)
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            name = node.target.id
-            if name.isupper() and not name.startswith("_") and VOCABULARY_NAME.search(name) and node.value is not None:
-                members = _literal_members(node.value)
-        elif isinstance(node, ast.ClassDef) and _enum_class(node):
-            name = node.name
+        name = _statement_name(node)
+        if name is None:
+            continue
+        if isinstance(node, ast.ClassDef):
+            if not _enum_class(node):
+                continue
             members = _enum_members(node)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            if node.value is None:
+                continue
+            if not (name.isupper() and not name.startswith("_") and VOCABULARY_NAME.search(name)):
+                continue
+            members = _literal_members(node.value)
+        else:
+            continue
         if members is None or len(members) < 2 or not all(TOKEN.fullmatch(member) for member in members):
             continue
         found.append(Vocabulary(owner, node.lineno, name, frozenset(members)))

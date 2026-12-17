@@ -5,12 +5,12 @@ mode reports the three possible states. `--fix` moves a real folder back into st
 the junction. Stop the app first. The script refuses to move files while it runs.
 """
 
-import argparse
 import os
 import subprocess
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.cli import flag_parser
 
 LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
 PAIRS = {"Strata": "desktop", "ai.strata.desktop": "webview"}
@@ -67,8 +67,7 @@ def _running() -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fix", action="store_true", help="move real folders back into state and recreate junctions")
+    parser = flag_parser(__doc__, "--fix", "move real folders back into state and recreate junctions")
     args = parser.parse_args(argv)
     states = {name: _state(name) for name in PAIRS}
     for name, value in states.items():

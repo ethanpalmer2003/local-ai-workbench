@@ -6,12 +6,12 @@ restores Medium on the root and the executable-bearing subtrees.
 data/ holds model weights and needs no launch. The rest can carry executables
 """
 
-import argparse
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
 from scripts.config import project_config as project_cfg
+from scripts.shared.cli import flag_parser
 from scripts.shared.section_output import emit_findings
 
 SUBTREES = ("frameworks", "scripts", "bat", ".agents", "notes", "trash")
@@ -74,8 +74,7 @@ def _fix(*, base: Path | None = None, run: CommandRunner | None = None) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fix", action="store_true", help="restore Medium instead of only reporting")
+    parser = flag_parser(__doc__, "--fix", "restore Medium instead of only reporting")
     args = parser.parse_args(argv)
     return _fix() if args.fix else _check()
 

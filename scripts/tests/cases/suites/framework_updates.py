@@ -4,12 +4,14 @@ import tarfile
 import unittest
 from pathlib import Path
 
+from scripts.config import launcher_base as base_cfg
 from scripts.config import project_config as project_cfg
 from scripts.download.frameworks import framework_catalog as cfg
 from scripts.download.frameworks import update_frameworks as entry
 from scripts.download.frameworks import update_shared as updater
 from scripts.download.frameworks import update_types
 from scripts.download.frameworks.asr import whispercpp
+from scripts.download.frameworks.llamacpp import updates as llamacpp_updates
 from scripts.download.frameworks.shared import other_updates
 from scripts.shared.timing import timed
 from scripts.tests.shared.paths import CasePaths
@@ -143,6 +145,53 @@ class FrameworkUpdates(unittest.TestCase):
             "body": "Nightly build: [b5454](https://github.com/ggml-org/whisper.cpp/releases/tag/b5454)",
         }
         self.assertEqual(whispercpp._latest_source_tag(tool, get_json=FakeJson(payload)), "b5454")
+
+    def test_stable_llamacpp_fallback_resolves_the_linked_nightly_asset(self):
+        tool = next(tool for tool in cfg.TOOLS if tool.name == "llamacpp/vulkan-stable")
+        stable: dict[str, object] = {
+            "tag_name": "v1.2.0",
+            "published_at": "2026-12-16T10:53:23Z",
+            "prerelease": False,
+            "body": "## Assets\n\n**Nightly build:** [b13368](https://github.com/ggml-org/llama.cpp/releases/tag/b13368)",
+            "assets": [{"name": "nightly-tag.txt", "browser_download_url": "https://example.test/nightly-tag.txt"}],
+        }
+        nightly: dict[str, object] = {
+            "tag_name": "b13368",
+            "published_at": "2026-12-16T10:53:23Z",
+            "prerelease": True,
+            "assets": [
+                {
+                    "name": "llama-b13368-bin-ubuntu-vulkan-x64.tar.gz",
+                    "browser_download_url": "https://example.test/linux.tar.gz",
+                },
+                {
+                    "name": "llama-b13368-bin-win-vulkan-x64.zip",
+                    "browser_download_url": "https://example.test/windows.zip",
+                },
+            ],
+        }
+        calls: list[str] = []
+
+        def get_json(url: str, *_args: object, **_kwargs: object) -> dict[str, object]:
+            calls.append(url)
+            if url.endswith("/releases/latest"):
+                return stable
+            if url.endswith("/releases/tags/b13368"):
+                return nightly
+            raise AssertionError(url)
+
+        release, asset = llamacpp_updates.stable_release(tool, updater.UpdateHooks(get_json=get_json))
+        self.assertEqual(release["tag_name"], "v1.2.0")
+        self.assertEqual(asset["name"], "llama-b13368-bin-win-vulkan-x64.zip")
+        self.assertEqual(len(calls), 2)
+        self.assertIsNotNone(tool.version_regex)
+        self.assertRegex("version: 1.2.0-dev (build 13368, commit 7b923e6)", tool.version_regex or "")
+        self.assertEqual(project_cfg.framework_install_dir(tool.name).name, "vulkan-stable")
+        self.assertEqual(
+            base_cfg.LLAMACPP_BUILDS["vulkan-stable"].bin_dir, project_cfg.framework_install_dir(tool.name)
+        )
+        self.assertNotIn("vulkan-1.1.0", base_cfg.LLAMACPP_BUILDS)
+        self.assertIs(updater.RELEASE_RESOLVERS.get(tool.name), llamacpp_updates.stable_release)
 
     def test_the_native_whisper_build_is_the_only_whisper_entry(self):
         tools = [tool for tool in cfg.TOOLS if tool.name.startswith("asr/whispercpp/")]
