@@ -211,12 +211,7 @@ def _run_task(
     for name, text in task.files.items():
         (workspace / name).write_text(text, encoding="utf-8", newline="\n")
     (folder / "task-spec.json").write_text(json.dumps(asdict(task), indent=2) + "\n", encoding="utf-8")
-    instructions = (
-        "# Benchmark Workspace\n\n- Modify only task source files in this directory.\n"
-        "- Fix the requested behavior; do not ask for confirmation.\n"
-        "- No package installs, network access, or background processes.\n"
-        "- Source edits and focused tests here are authorized.\n"
-    )
+    instructions = (project_cfg.BENCHMARK_TEMPLATES_DIR / "CODING-AGENT-WORKSPACE.md").read_text(encoding="utf-8")
     (workspace / "AGENTS.md").write_text(instructions, encoding="utf-8")
     label = f"{backend}/{client}/{task.name}/{repeat}"
     build_command = client_command if command_builder is None else command_builder

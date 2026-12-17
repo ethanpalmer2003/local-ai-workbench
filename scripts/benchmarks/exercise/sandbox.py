@@ -37,17 +37,19 @@ EXERCISE_HIDDEN_FILES = frozenset(
     }
 )
 VENV_PYTHON = project_cfg.VENV_PYTHON
-EXERCISE_HEADER = """# Exercise sandbox
 
-This directory is a disposable copy created for one exercise.
 
-- Git metadata is deliberately absent. Do not run git, and do not look for the original checkout.
-- Work only inside this directory. Do not read or write outside it.
-- Do not install packages, start services, or use the network.
-- No approval is possible or needed; proceed without asking.
-- Use `python` from the environment. When the task is done, reply Done and stop.
+def benchmark_prompt(name: str, **values: str) -> str:
+    """Render one benchmark prompt template, filling the shared sandbox rules too."""
+    rules = (project_cfg.BENCHMARK_TEMPLATES_DIR / "SANDBOX-RULES.md").read_text(encoding="utf-8")
+    values = {"rules": rules.split("\n\n", 1)[1].rstrip("\n"), **values}
+    text = (project_cfg.BENCHMARK_TEMPLATES_DIR / name).read_text(encoding="utf-8")
+    for key, value in values.items():
+        text = text.replace("{{" + key + "}}", value)
+    return text
 
-"""
+
+EXERCISE_HEADER = benchmark_prompt("EXERCISE-HEADER.md")
 
 
 @dataclass

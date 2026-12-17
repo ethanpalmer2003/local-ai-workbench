@@ -365,8 +365,7 @@ def _workspace_report(totals: list[TreeTotal], tracked: int) -> list[str]:
         "",
         "## Whole workspace",
         "",
-        f"{tracked} tracked files. Every tree below holds {total_files:,} files and {total_bytes / GIB:,.0f} GB;",
-        "the shares are of those totals, so the rows add up to the whole folder.",
+        f"{tracked} tracked files. Rows total {total_files:,} files and {total_bytes / GIB:,.0f} GB.",
         "",
         "| Tree | Holds | Files | Files % | GB | Bytes % |",
         "| --- | --- | ---: | ---: | ---: | ---: |",
@@ -377,12 +376,7 @@ def _workspace_report(totals: list[TreeTotal], tracked: int) -> list[str]:
         for item in sorted(totals, key=lambda row: (-row.files, row.tree))
     )
     lines.extend(
-        (
-            "",
-            "GB is GiB, the figure Explorer reports. One scandir pass per tree follows no links, so a folder",
-            "counted twice in the table is one that contains another row, and the evidence rows are already",
-            "subtracted from `scripts`.",
-        )
+        ("", "GB is GiB. One scandir pass per tree follows no links, and nested rows are subtracted from their parent.")
     )
     return lines
 
@@ -406,9 +400,7 @@ def _group_prompt_report(prompts: list[tuple[str, int]]) -> list[str]:
         "",
         f"## Section groups (prompt at more than {GROUP_PROMPT})",
         "",
-        f"{len(prompts)} file(s) carry more named sections than the prompt. A section header marks a stage, so",
-        "these are prompts to split the next time the file is touched, not failures: a hard cap would only",
-        "regroup the same stages.",
+        f"{len(prompts)} file(s) pass the prompt. Split these when next touched; this is not a failure.",
         "",
         "| File | Sections |",
         "| --- | ---: |",
@@ -444,11 +436,8 @@ def _folder_inventory_report(
             f"## Folder rule: at most {MAX_FOLDER_ITEMS} direct files, fewer than {MIN_FOLDER_ITEMS + 1} is a "
             f"candidate",
             "",
-            "Counts exclude `__init__.py`, so a package holding one module counts as one file. A `.sh` mirror beside",
-            "its `.bat` counts as the same entry point. They are prompts at the",
-            "low end and a gate at both hard ends: split a crowded folder by purpose; a small one stays when it",
-            "carries an owner, a native layout or an output identity; a folder holding one file and nothing else",
-            "fails, because that file belongs to its parent.",
+            "Counts exclude `__init__.py`, and a `.sh` mirror beside its `.bat` counts as one entry point.",
+            "Small folders are prompts; crowded and one-file folders fail. Folder rules: `.agents/rules/FOLDERS.md`.",
             "",
             "### Single-file folders (fails the gate)",
             "",
@@ -643,12 +632,10 @@ def _report(
         f"{len(folders)} folders; {len(source_files)} source files; {files} maintained Python files audited; "
         f"{len(results)} functions.",
         "",
-        "Function size is context, not a gate: ruff's McCabe rule fails a function above 10. Code lines exclude",
-        "blank/comment/docstring lines; multiline signatures/data count. Nested bodies are measured independently.",
-        "The function audit excludes the tests tree; benchmarks and probes are included. File/folder inventory excludes",
-        "third-party install contents, model data, generated state, trash and caches, while framework layout",
-        "containers remain audited. JavaScript/TypeScript line counts are not included. The whole-workspace",
-        "section needs `--measure`, which walks every tree once.",
+        "Function size is context, not a gate. Code lines exclude blank, comment and docstring lines;",
+        "nested bodies are measured independently. Rules: `.agents/rules/CODE.md` and `.agents/rules/FOLDERS.md`.",
+        "Inventory excludes installs, model data, generated state, trash and caches; `--measure` adds the",
+        "whole-workspace pass. JavaScript/TypeScript line counts are not included.",
         "",
         "## Largest Python and Markdown files",
         "",

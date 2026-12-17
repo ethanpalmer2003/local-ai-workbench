@@ -7,6 +7,7 @@ from scripts.benchmarks.exercise.sandbox import (
     EXERCISE_HIDDEN_PREFIXES,
     Workspace,
     apply_edits,
+    benchmark_prompt,
     prepare_workspace,
 )
 from scripts.benchmarks.feature_impl.cases import MODES, FeatureCase
@@ -36,16 +37,7 @@ def _prompt(root: Path, case: FeatureCase, mode: str, error: str) -> str:
             "Reimplement it from the specification below; the surrounding callers show how it is used.\n\n"
             f"{case.spec}\n"
         )
-    return (
-        f"You are in a disposable copy of a repository at {root}.\n\n"
-        f"{task}\n"
-        "Rules:\n"
-        f"- Work only inside {root}. Do not read or write outside it.\n"
-        "- Git metadata is absent. Do not use git, network access, package installs, or background services.\n"
-        "- No approval is possible or needed; proceed without asking.\n"
-        "- Read the repository docs, tests and callers. Use `python` from the environment.\n"
-        "- When the feature is implemented, reply Done and stop.\n"
-    )
+    return benchmark_prompt("FEATURE-IMPL-PROMPT.md", root=str(root), task=task)
 
 
 def prepare_feature(case: FeatureCase, mode: str, require_clean: bool = True) -> Workspace:

@@ -355,7 +355,7 @@ def _stale_note(evidence: SimilarityEvidence) -> str | None:
 
 def _template(name: str, values: Mapping[str, str]) -> str:
     """One Markdown template from the review skill, with its placeholders filled."""
-    text = (project_cfg.REVIEW_QUESTIONS_DIR / name).read_text(encoding="utf-8")
+    text = (project_cfg.REVIEW_TEMPLATES_DIR / name).read_text(encoding="utf-8")
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
     return text

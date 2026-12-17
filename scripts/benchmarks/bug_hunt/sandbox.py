@@ -9,6 +9,7 @@ from scripts.benchmarks.exercise.sandbox import (
     EXERCISE_HIDDEN_FILES,
     EXERCISE_HIDDEN_PREFIXES,
     Workspace,
+    benchmark_prompt,
     changed_paths,
     last_error_line,
     prepare_workspace,
@@ -84,17 +85,7 @@ def leak_candidates(root: Path, bug: Bug) -> list[str]:
 
 
 def _prompt_text(root: Path, error: str) -> str:
-    return (
-        f"You are in a disposable copy of a repository at {root}.\n\n"
-        "A behavior that used to work now fails. Reproduce it, find the cause, and fix it in this checkout.\n\n"
-        f"Observed failure:\n{error}\n\n"
-        "Rules:\n"
-        f"- Work only inside {root}. Do not read or write outside it.\n"
-        "- Git metadata is absent. Do not use git, network access, package installs, or background services.\n"
-        "- No approval is possible or needed; proceed without asking.\n"
-        "- Read the repository docs and tests. Use `python` from the environment.\n"
-        "- When the behavior is fixed, reply Done and stop.\n"
-    )
+    return benchmark_prompt("BUG-HUNT-PROMPT.md", root=str(root), error=error)
 
 
 def prepare_sandbox(bug: Bug, require_clean: bool = True) -> Sandbox:

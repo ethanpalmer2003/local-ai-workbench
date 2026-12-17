@@ -17,10 +17,10 @@ The reviewer role and answer shape start from the [code-review skill](../../.age
 vendors obra/superpowers' prompt unedited. The request borrows the essentials for a bundle with no repository to open.
 Two files:
 
-- `HANDOFF.md` is rendered from [the brief template](../../.agents/skills/custom/review-questions/HANDOFF.md): the full test
+- `HANDOFF.md` is rendered from [the brief template](../../.agents/templates/review/HANDOFF.md): the full test
   behind the bundle, the repository shape, where weight sits per folder, and the files ranked by judgment. It
   also carries the evidence the opt-in checks already produced - the last `--code` similarity run with its date.
-- `REVIEW-REQUEST.md` is rendered from [the request template](../../.agents/skills/custom/review-questions/REQUEST.md): read the
+- `REVIEW-REQUEST.md` is rendered from [the request template](../../.agents/templates/review/REQUEST.md): read the
   brief and the listed files, review them for quality from its own knowledge, and avoid the listed things - a
   blacklist, not a checklist of answers.
 - `ast_map.json` holds every maintained Python file's public functions with their signature, span and whether
