@@ -13,7 +13,7 @@ from typing import Any
 import requests
 
 from scripts.benchmarks.shared.audio_reader import AudioReader
-from scripts.benchmarks.shared.backends import backend_sessions
+from scripts.benchmarks.shared.backends import _backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.config import launcher_speech as speech_cfg
 from scripts.launchers.runtime.service_identity import _audio_identity
@@ -116,7 +116,7 @@ def main() -> None:
     report: dict[str, Any] = {"name": "audio.cpp SSE versus raw PCM", "category": "probes", "status": "failed"}
     print(run.root, flush=True)
     try:
-        with backend_sessions(run, ("audio",), args.start_backends) as memory:
+        with _backend_sessions(run, ("audio",), args.start_backends) as memory:
             lifecycle = BenchmarkLifecycle(_audio_identity)
             lifecycle.adopt_prepared(time.perf_counter() - started, acquisition=True)
             report["setup_boundary"] = (

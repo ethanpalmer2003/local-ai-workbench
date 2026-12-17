@@ -21,6 +21,7 @@ import time
 import unittest
 import wave
 from collections.abc import Callable, Generator, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,8 @@ from scripts.shared.wait import wait_ready
 from scripts.tests.shared.paths import CasePaths, RunPaths
 from scripts.tests.shared.progress import ProgressBar
 from scripts.tests.shared.timing import TimedTextTestResult
+
+type Listener = Callable[[set[str]], list[tuple[str, Any]]]
 
 live_timeout = 300.0
 LAUNCHER_TARGETS: tuple[str, ...] = TEST_LAUNCHER_TARGETS
@@ -280,8 +283,9 @@ def worker_main(framework: str, ini_set: list[str] | None = None) -> int:
     return 1
 
 
-def _require_free_ports(framework: str, ports: list[int]) -> set[str]:
-    old_pids = {pid for _, pid in processes._listening_pids({str(port) for port in ports})}
+def _require_free_ports(framework: str, ports: list[int], *, listening: Listener | None = None) -> set[str]:
+    listener = processes._listening_pids if listening is None else listening
+    old_pids = {pid for _, pid in listener({str(port) for port in ports})}
     if old_pids:
         raise RuntimeError(f"Existing {framework} ports are occupied; sessions retained: {sorted(old_pids)}")
     if framework == "llamacpp" and launch_util.llama_server_running():
@@ -315,9 +319,10 @@ def _ready_url(framework: str, ports: list[int]) -> str:
     return f"http://127.0.0.1:{ports[0]}/health"
 
 
-def _ports_ready(ports: list[int], old_pids: set[str], ready_url: str) -> bool:
+def _ports_ready(ports: list[int], old_pids: set[str], ready_url: str, *, listening: Listener | None = None) -> bool:
+    listener = processes._listening_pids if listening is None else listening
     try:
-        listeners = processes._listening_pids({str(port) for port in ports})
+        listeners = listener({str(port) for port in ports})
         new_ports = {int(port) for port, pid in listeners if pid not in old_pids}
         return set(ports).issubset(new_ports) and request(ready_url, timeout=2)[0] == 200
     except (requests.RequestException, ConnectionError):
@@ -325,10 +330,17 @@ def _ports_ready(ports: list[int], old_pids: set[str], ready_url: str) -> bool:
 
 
 def _await_ready(
-    worker: subprocess.Popen[Any], framework: str, ports: list[int], old_pids: set[str], ready_url: str, log_path: Path
+    worker: subprocess.Popen[Any],
+    framework: str,
+    ports: list[int],
+    old_pids: set[str],
+    ready_url: str,
+    log_path: Path,
+    *,
+    listening: Listener | None = None,
 ) -> None:
     wait_ready(
-        lambda: _ports_ready(ports, old_pids, ready_url),
+        lambda: _ports_ready(ports, old_pids, ready_url, listening=listening),
         live_timeout,
         label=f"{framework} (log: {log_path})",
         process=worker,
@@ -336,38 +348,61 @@ def _await_ready(
     )
 
 
-def _stop_worker(worker: subprocess.Popen[Any], framework: str, ports: list[int], log_path: Path) -> None:
+def _stop_worker(
+    worker: subprocess.Popen[Any],
+    framework: str,
+    ports: list[int],
+    log_path: Path,
+    *,
+    kill: Callable[[int], Any] | None = None,
+    listening: Listener | None = None,
+) -> None:
     """A forced tree kill also covers packaged executables that escape job inheritance."""
+    killer = launch_util.kill_process_tree if kill is None else kill
+    listener = processes._listening_pids if listening is None else listening
     if worker.poll() is None:
-        launch_util.kill_process_tree(worker.pid)
+        killer(worker.pid)
     if worker.stdin is not None:
         worker.stdin.close()
     try:
         worker.wait(timeout=10)
     except subprocess.TimeoutExpired:
-        launch_util.kill_process_tree(worker.pid)
+        killer(worker.pid)
         worker.wait(timeout=10)
     targets = {str(port) for port in ports}
     deadline = time.monotonic() + 10
-    while processes._listening_pids(targets) and time.monotonic() < deadline:
+    while listener(targets) and time.monotonic() < deadline:
         time.sleep(0.25)
-    if processes._listening_pids(targets):
+    if listener(targets):
         raise RuntimeError(f"{framework} shutdown left occupied ports {ports}; see {log_path}")
     print(f"[STOPPED] {framework}: ports released", flush=True)
 
 
+@dataclass(frozen=True)
+class FrameworkSeams:
+    listening: Listener | None = None
+    spawn: Callable[..., Any] | None = None
+    kill: Callable[[int], Any] | None = None
+
+
 @contextlib.contextmanager
 def running_framework(
-    framework: str, output: RunPaths | None = None, ini_overrides: dict[str, str] | None = None
+    framework: str,
+    output: RunPaths | None = None,
+    ini_overrides: dict[str, str] | None = None,
+    *,
+    seams: FrameworkSeams | None = None,
 ) -> Generator[Path]:
+    active = FrameworkSeams() if seams is None else seams
+    spawn = subprocess.Popen if active.spawn is None else active.spawn
     if platform_api.TARGET != "windows":
         raise RuntimeError("live start/stop tests require Windows")
     ports = workflow_ports(framework)
-    old_pids = _require_free_ports(framework, ports)
+    old_pids = _require_free_ports(framework, ports, listening=active.listening)
     output = output or CasePaths(__file__).new_run()
     log_path = output.logs / f"{framework}_{time.time_ns()}.log"
     with log_path.open("wb") as log:
-        worker = subprocess.Popen(
+        worker = spawn(
             _worker_command(framework, ini_overrides),
             cwd=project_cfg.BASE_DIR,
             env=_worker_env(output),
@@ -379,11 +414,13 @@ def running_framework(
         try:
             launch_util.assign_process_to_job(worker.pid)
             print(f"[START] {framework}: reserved free ports {ports}; log: {log_path}", flush=True)
-            _await_ready(worker, framework, ports, old_pids, _ready_url(framework, ports), log_path)
+            _await_ready(
+                worker, framework, ports, old_pids, _ready_url(framework, ports), log_path, listening=active.listening
+            )
             print(f"[READY] {framework}", flush=True)
             yield log_path
         finally:
-            _stop_worker(worker, framework, ports, log_path)
+            _stop_worker(worker, framework, ports, log_path, kill=active.kill, listening=active.listening)
 
 
 def run_live(frameworks: list[str]) -> bool:

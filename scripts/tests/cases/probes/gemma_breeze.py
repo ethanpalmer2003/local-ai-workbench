@@ -10,7 +10,7 @@ from typing import Any
 import requests
 
 from scripts.benchmarks.shared import provenance
-from scripts.benchmarks.shared.backends import backend_sessions
+from scripts.benchmarks.shared.backends import _backend_sessions
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_profiles as profile_cfg
 from scripts.config import launcher_speech as speech_cfg
@@ -122,7 +122,7 @@ def run(timeout: float, max_tokens: int) -> Path:
         "llm_generation_finished_before_tts": True,
     }
     try:
-        with backend_sessions(paths, ("audio",)) as memory:
+        with _backend_sessions(paths, ("audio",)) as memory:
             memory.stage = "gemma_startup"
             gemma_process = language_practice.start_chat(profile_cfg.LANGUAGE_PRACTICE.llm_model)
             port = speech_cfg.LLAMACPP_PRACTICE.internal_port

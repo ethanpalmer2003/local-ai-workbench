@@ -1,6 +1,7 @@
 """Process ownership, listener inspection and backend readiness shared by every role."""
 
 from collections.abc import Callable, Iterable
+from typing import Any
 
 import psutil
 
@@ -164,7 +165,9 @@ def backend_for_port(port: int) -> str:
     return "llamacpp"
 
 
-def backend_running(port: int, timeout: float = 2.0, backend: str | None = None) -> bool:
+def backend_running(
+    port: int, timeout: float = 2.0, backend: str | None = None, *, get: Callable[..., Any] | None = None
+) -> bool:
     """True if the backend's shared readiness route answers right now.
 
     - Generic check for any backend (llamacpp 9931, audiocpp 8889, sdcpp 1235,
@@ -173,7 +176,7 @@ def backend_running(port: int, timeout: float = 2.0, backend: str | None = None)
       this returns False is NOT being served by the local llama-server.
     """
     selected = backend or backend_for_port(port)
-    return http_ready(ready_url(selected, port), timeout=timeout)
+    return http_ready(ready_url(selected, port), timeout=timeout, get=get)
 
 
 def llama_server_running(timeout: float = 2.0) -> bool:

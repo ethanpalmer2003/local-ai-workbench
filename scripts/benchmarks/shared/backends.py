@@ -7,6 +7,7 @@ import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Any
 
 from scripts.benchmarks.shared.paths import RunPaths
@@ -126,12 +127,31 @@ def start(
     print(f"[READY] {backend}, pid {process.pid}", flush=True)
 
 
+@dataclass(frozen=True)
+class SessionSeams:
+    native_context: Callable[[str], dict[str, Any]] | None = None
+    vram: Callable[..., Any] | None = None
+    listening_ids: Callable[[int], list[int]] | None = None
+    probing: Callable[..., bool] | None = None
+    starter: Callable[..., None] | None = None
+    kill: Callable[[int], Any] | None = None
+    free: Callable[[str], None] | None = None
+    is_listening: Callable[[int], bool] | None = None
+    llama_running: Callable[[], bool] | None = None
+
+
 @contextmanager
-def backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missing: bool = True):
-    context = dict(require_native_execution("Live backend benchmark"))
-    with BenchmarkVram(run, context) as memory, owned_backend_sessions(run, backends, start_missing):
+def _backend_sessions(
+    run: RunPaths, backends: tuple[str, ...], start_missing: bool = True, *, seams: SessionSeams | None = None
+):
+    active = SessionSeams() if seams is None else seams
+    read_context = require_native_execution if active.native_context is None else active.native_context
+    monitor_factory = BenchmarkVram if active.vram is None else active.vram
+    listening_ids = launch_util.listening_process_ids if active.listening_ids is None else active.listening_ids
+    context = dict(read_context("Live backend benchmark"))
+    with monitor_factory(run, context) as memory, owned_backend_sessions(run, backends, start_missing, seams=active):
         for backend in backends:
-            memory.watch_backend(backend, launch_util.listening_process_ids(ports(backend)[0]))
+            memory.watch_backend(backend, listening_ids(ports(backend)[0]))
         memory.stage = "ready"
         try:
             yield memory
@@ -140,36 +160,45 @@ def backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missing: bo
 
 
 @contextmanager
-def owned_backend_sessions(run: RunPaths, backends: tuple[str, ...], start_missing: bool):
+def owned_backend_sessions(
+    run: RunPaths, backends: tuple[str, ...], start_missing: bool, *, seams: SessionSeams | None = None
+):
     """Lifecycle primitive for probes that supply their own mandatory resource monitor.
 
     Refuse occupied unhealthy services before starting anything. Never clear user ports.
     one stubborn process must not leave the rest of the owned set running
     """
+    active = SessionSeams() if seams is None else seams
+    probe = http_ready if active.probing is None else active.probing
+    starter = start if active.starter is None else active.starter
+    killer = launch_util.kill_process_tree if active.kill is None else active.kill
+    is_listening = listening if active.is_listening is None else active.is_listening
+    free = (lambda backend: require_free(backend, is_listening=is_listening)) if active.free is None else active.free
+    llama_running = launch_util.llama_server_running if active.llama_running is None else active.llama_running
     owned: list[subprocess.Popen[Any]] = []
     try:
         missing = []
         for backend in backends:
             url = ready_url(NATIVE_BACKENDS[backend], ports(backend)[0])
-            if http_ready(url, strict=True):
+            if probe(url, strict=True):
                 print(f"[REUSE] {backend}", flush=True)
             else:
                 missing.append(backend)
         if missing and not start_missing:
             raise RuntimeError(f"Missing/unhealthy backends: {missing}; automatic startup is disabled")
         for backend in missing:
-            require_free(backend)
-        if "kobold" in missing and launch_util.llama_server_running():
+            free(backend)
+        if "kobold" in missing and llama_running():
             raise RuntimeError("Local llama-server is active; confirm session safety before starting Kobold")
         with ThreadPoolExecutor(max_workers=max(1, len(missing))) as pool:
-            futures = [pool.submit(start, backend, run, owned) for backend in missing]
+            futures = [pool.submit(starter, backend, run, owned) for backend in missing]
             for future in futures:
                 future.result()
         yield
     finally:
         for process in reversed(owned):
             if process.poll() is None:
-                launch_util.kill_process_tree(process.pid)
+                killer(process.pid)
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:

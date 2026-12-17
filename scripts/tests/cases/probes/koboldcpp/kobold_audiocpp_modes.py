@@ -9,7 +9,7 @@ from typing import Any
 
 from scripts.benchmarks.koboldcpp.kobold_helpers import kobold_reply, speech_request, split_text
 from scripts.benchmarks.shared import provenance
-from scripts.benchmarks.shared.backends import backend_sessions
+from scripts.benchmarks.shared.backends import _backend_sessions
 from scripts.config import launcher_base as base_cfg
 from scripts.config import launcher_speech as speech_cfg
 from scripts.config.audiocpp import server as audio_cfg
@@ -38,7 +38,7 @@ def run(timeout: float, max_tokens: int, context: dict[str, Any]) -> Path:
     started = time.perf_counter()
     case = CasePaths(__file__)
     paths = case.new_run()
-    with backend_sessions(paths, ("kobold", "audio")) as memory:
+    with _backend_sessions(paths, ("kobold", "audio")) as memory:
         memory.stage = "chat-generation"
         generated = kobold_reply(timeout, max_tokens)
         (paths.artifacts / "chat-reply.txt").write_text(generated["text"] + "\n", encoding="utf-8")

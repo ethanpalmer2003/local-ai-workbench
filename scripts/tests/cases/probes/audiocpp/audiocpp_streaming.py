@@ -14,7 +14,7 @@ from typing import Any, NamedTuple, cast
 import requests
 
 from scripts.benchmarks.shared import provenance
-from scripts.benchmarks.shared.backends import backend_sessions
+from scripts.benchmarks.shared.backends import _backend_sessions
 from scripts.benchmarks.shared.benchmark import BenchmarkLifecycle
 from scripts.benchmarks.shared.vram import BenchmarkVram
 from scripts.config import launcher_speech as speech_cfg
@@ -137,7 +137,7 @@ def main() -> None:
     args = parser.parse_args()
     run = CasePaths(__file__).new_run()
     setup_started = time.perf_counter()
-    with backend_sessions(run, ("audio",), args.start_backends) as memory:
+    with _backend_sessions(run, ("audio",), args.start_backends) as memory:
         run_comparison(args, run, memory, time.perf_counter() - setup_started)
 
 
